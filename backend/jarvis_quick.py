@@ -2757,6 +2757,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "why are approval cards not showing?" (2026-11-28) -------------------
+    # Answered from the REAL queue (`jarvis_gate.pending()` - the list
+    # `GET /api/pending` serves - and its `expired` history), never from a
+    # guess. HERE, immediately before the capability lane, because every action
+    # matcher above has already declined and a whole-sentence card question has
+    # no other owner. See `_card_diagnosis_intent`.
+    got = _card_diagnosis_intent(text)
+    if got is not None:
+        return got
+
     # --- a capability question the catalogue answers (2026-11-06) -------------
     # LAST, beside `_notion` and `_open` and for the same reason: every action
     # matcher above has already declined, so a sentence that asks Jarvis to DO
@@ -6994,18 +7004,30 @@ _SET_CHOICE_HELP = re.compile(
     r"(?:what\s+are\s+)?(?:the\s+)?(?:choices|options)\s+for\s+(?:the\s+|my\s+|a\s+)?(.+)"
     r"|what\s+can\s+i\s+set\s+(?:the\s+|my\s+|a\s+)?(.+?)\s+to")
 
-#: The PC's own "hey Jarvis" switch (jarvis_speech.set_wake_enabled, POST
-#: /api/voice/wake). OFF at once; ON is ONE approval card that either app's
+#: The PC's own "hey Jarvis" / "Hey Atlas" switch (jarvis_speech.set_wake_enabled,
+#: POST /api/voice/wake). OFF at once; ON is ONE approval card that either app's
 #: approval list can answer. It is NOT a BOOL_SETTINGS row - the desktop draws
 #: it as a status line and a button in the Voice card, not a toggle - so it has
 #: its own intent, the same shape settings_budget and settings_card_mode use.
+#:
+#: BOTH PHRASES, and that is not a widening (2026-11-28). The product was
+#: renamed to Atlas on 2026-11-18 and a fresh PC ships `[voice] wake_phrase =
+#: "hey_atlas"`, but these two patterns still named only the OLD phrase. Measured
+#: on main: "can you enable hey atlas" and "enable hey atlas" reached the model,
+#: which told the owner it saw no such setting and offered to find a plugin for
+#: it - while it is the shipped phrase. `hey jarvis` stays accepted because an
+#: existing PC is never re-pointed (CLAUDE.md says so), so both PCs are served by
+#: one grammar. The sentence after "hey" is the switch's NAME, not an address:
+#: the tail normaliser used to strip "jarvis", turning the owner's own sentence
+#: into "turn on hey" and missing the switch (the 2026-11-13 measured failure).
 _WAKE_WORD = re.compile(
     r"(?:turn|switch)\s+(?P<on>on|off)\s+(?:the\s+|my\s+|your\s+)?"
-    r"(?:wake\s+word|hey\s+jarvis(?:\s+wake\s+word)?)"
-    r"|(?:turn|switch)\s+(?:the\s+|my\s+|your\s+)?(?:wake\s+word|hey\s+jarvis)"
+    r"(?:wake\s+word|hey\s+(?:jarvis|atlas)(?:\s+wake\s+word)?)"
+    r"|(?:turn|switch)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?:wake\s+word|hey\s+(?:jarvis|atlas))"
     r"\s+(?P<on2>on|off)"
     r"|(?P<enable>enable|disable)\s+(?:the\s+|my\s+|your\s+)?"
-    r"(?:wake\s+word|hey\s+jarvis(?:\s+wake\s+word)?)")
+    r"(?:wake\s+word|hey\s+(?:jarvis|atlas)(?:\s+wake\s+word)?)")
 
 #: "How do I activate Hey Jarvis on my Android app?" - a QUESTION about turning
 #: it on, not the request above (2026-11-13).
@@ -7021,13 +7043,20 @@ _WAKE_WORD = re.compile(
 #: "turn off"/"disable" stay with the switch above, so a change is never read as
 #: a question. The answer is `_run_wake_word_howto`, built from the catalogue
 #: row itself - no model, no card, nothing changed.
+#:
+#: BOTH PHRASES here too (2026-11-28): "how do I activate Hey Atlas on my phone?"
+#: is the same question about the phrase a fresh PC and the phone's own model
+#: really ship, and it reached the model for the same reason as the switch
+#: above. `hey jarvis` is kept, not replaced - a PC left on the old phrase keeps
+#: its own answer, and `backend/test_self_knowledge_honesty.py` pins that answer's
+#: own wording.
 _WAKE_WORD_ACTIVATE = re.compile(
     r"(?:how\s+(?:do|can|should|would)\s+i|how\s+to"
     r"|where\s+(?:do|can)\s+i)"
     r"\s+(?:activate|enable|turn\s+on|switch\s+on|start|use)"
     r"\s+(?:the\s+|my\s+|your\s+|a\s+)?"
-    r"(?:hey\s+jarvis(?:\s+wake\s+word)?"
-    r"|wake\s+word(?:\s+\"?hey\s+jarvis\"?)?"
+    r"(?:hey\s+(?:jarvis|atlas)(?:\s+wake\s+word)?"
+    r"|wake\s+word(?:\s+\"?hey\s+(?:jarvis|atlas)\"?)?"
     r"|hey)"
     r"(?:\s+(?:on|in)\s+(?:(?:my|the|this)\s+)?"
     r"(?:android\s+app|android|phone|handset))?")
@@ -8015,6 +8044,17 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
         tool = R.find_tool_target(name)
         if tool is not None:
             return Intent("settings_tool", {"tool": tool, "on": bool(on)})
+    # PHONE CONTROL IN THE OWNER'S OWN WORDS (2026-11-28). It sits HERE, beside
+    # the tool grammar above, because it is the same act - offering one tool to
+    # the model - and the registry simply has no alias for it: its table calls
+    # the tool "control phone", and the owner calls it "phone control". The
+    # sentence fell to the model, which has no door to raise the card and
+    # answered "You said yes ... I will raise it now" about a yes that never
+    # happened. Nothing is raised here: the intent carries only the tool's name
+    # and the run lane calls `jarvis_asks_first.request_tool_enable`.
+    got = _phone_control_intent(s)
+    if got is not None:
+        return got
     m = _GITHUB_READS_SWITCH.fullmatch(s)
     if m is not None:
         on = (m.groupdict().get("on") or m.groupdict().get("on2")) == "on"
@@ -9127,6 +9167,296 @@ def _cap_resolve(raw) -> Optional[dict]:
     return best["row"]
 
 
+# --------------------------------------------------------------------------
+#   "Why are approval cards not showing?" - answered from the REAL queue
+#   (2026-11-28)
+#
+# THE OWNER'S TRANSCRIPT. He asked Atlas to raise a card for phone control, was
+# told "You said yes to raising the approval card for phone control. I will
+# raise it now" about a yes that never happened, and no card appeared. Asked
+# again, it said "You probably didn't actually say yes ... I misread that
+# earlier". Then he asked why the cards were not showing, and the model
+# answered from nothing at all.
+#
+# So this lane answers those questions from what is actually on this PC, never
+# from a guess: `jarvis_gate.pending()` - the same list `GET /api/pending`
+# serves, which is what the HUD and the phone draw - and the `expired` rows in
+# `jarvis_gate.history()`, plus `jarvis_asks_first.tools_status()` for a tool's
+# own switch row and `jarvis_asks_first._tier()` for the tier the gate records.
+# It says plainly which of those it could not read, because on a backend
+# without `jarvis_gate.py` (every CI run of this repository) it can read none of
+# the queue - and "I could not read it" is the only honest answer then.
+#
+# Every check in this lane is a WHOLE-SENTENCE shape about a CARD, so nothing
+# already answered changes hands. A sentence that also asks for something else
+# ("... and submit a pull request to GitHub") does not fullmatch and keeps the
+# model's path - one lane must not answer half of a two-part request.
+_CARD_DIAGNOSIS_LEAD = re.compile(
+    r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+")
+#: "diagnose why the cards aren't showing" and its siblings: the request is
+#: still the card question underneath, so the lead is stripped and the rest
+#: must fullmatch one of the shapes below.
+_CARD_DIAGNOSIS_ASK = re.compile(
+    r"^(?:please\s+)?(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?"
+    r"(?:go\s+ahead\s+and\s+)?"
+    r"(?:diagnose|check|find\s+out|work\s+out|look\s+into)\s+")
+_CARD_DIAGNOSIS_SHAPES = (
+    # "why are approval cards not showing", "why aren't the cards showing up"
+    re.compile(
+        r"(?:why|how\s+come)\s+(?:are|aren't|is|isn't|were|weren't)\s+"
+        r"(?:(?:the|my|any|these|those|no)\s+)?"
+        r"(?:(?:approval|phone\s+control|tool)\s+)?cards?\s+"
+        r"(?:not\s+)?(?:showing|appearing|coming\s+up|show(?:ing)?\s+up|"
+        r"appear(?:ing)?)(?:\s+up)?"
+        r"(?:\s+(?:yet|again|any\s+more|at\s+all))?"),
+    # "why THE cards aren't showing" - the same question, subject first
+    re.compile(
+        r"(?:why|how\s+come)\s+(?:(?:the|my|any|these|those|no)\s+)?"
+        r"(?:(?:approval|phone\s+control|tool)\s+)?cards?\s+"
+        r"(?:aren't|are\s+not|isn't|is\s+not|weren't|were\s+not|don't|do\s+not)\s+"
+        r"(?:not\s+)?(?:showing|appearing|coming\s+up|show(?:ing)?\s+up|"
+        r"appear(?:ing)?)(?:\s+up)?"
+        r"(?:\s+(?:yet|again|any\s+more|at\s+all))?"),
+    # "why don't I see the card", "why can't I see any approval card"
+    re.compile(
+        r"(?:why|how\s+come)\s+(?:don't|do\s+not|can't|cannot|can\s+not|didn't|"
+        r"did\s+not)\s+i\s+see\s+(?:the|a|any|my|your)\s+"
+        r"(?:(?:approval|phone\s+control|tool)\s+)?cards?"
+        r"(?:\s+(?:yet|at\s+all|any\s+more|now))?"),
+    # "no card appeared", "no approval card showed up", "why did no card appear"
+    re.compile(
+        r"(?:why\s+(?:did|has|have|is)\s+)?(?:no|not\s+a|not\s+any)\s+"
+        r"(?:(?:approval|phone\s+control|tool)\s+)?cards?\s+"
+        r"(?:appeared|showed(?:\s+up)?|shown(?:\s+up)?|come\s+up|came\s+up|"
+        r"is\s+showing|is\s+appearing|was\s+raised|is\s+waiting)"
+        r"(?:\s+yet)?"),
+    # "the card never showed up", "my card didn't appear"
+    re.compile(
+        r"(?:the|my|that|your|this)\s+(?:(?:approval|phone\s+control|tool)\s+)?"
+        r"cards?\s+(?:never|didn't|did\s+not|hasn't|has\s+not)\s+"
+        r"(?:show(?:ed)?(?:\s+up)?|appear(?:ed)?|come|came)(?:\s+up)?(?:\s+yet)?"),
+    # "have you raised the card yet", "did you raise a card for phone control"
+    re.compile(
+        r"(?:have|has|did)\s+you\s+"
+        r"(?:raise|raised|create|created|show|shown|put\s+up|offer|offered|draw|drawn)"
+        r"\s+(?:the|a|an|any|my)\s+(?:(?:approval|phone\s+control|tool)\s+)?cards?"
+        r"(?:\s+(?:for|to)\s+(?:the\s+)?(?:phone\s+control|control\s+phone|phone)"
+        r"(?:\s+tool)?)?(?:\s+yet)?"),
+    # "is there a card waiting", "what cards are waiting"
+    re.compile(
+        r"(?:is|are)\s+there\s+(?:a|any|the)\s+"
+        r"(?:(?:approval|phone\s+control|tool)\s+)?cards?\s+waiting(?:\s+for\s+me)?"),
+    re.compile(
+        r"(?:what|which)\s+(?:(?:approval|phone\s+control|tool)\s+)?cards?\s+"
+        r"are\s+waiting"),
+)
+
+
+def _card_diagnosis_intent(raw) -> Optional[Intent]:
+    """"Why are approval cards not showing?" -> read the real queue, or None."""
+    text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip(" ?!.").split())
+    text = _CARD_DIAGNOSIS_LEAD.sub("", text)
+    text = _CARD_DIAGNOSIS_ASK.sub("", text)
+    if not text or "card" not in text:
+        return None
+    for shape in _CARD_DIAGNOSIS_SHAPES:
+        if shape.fullmatch(text):
+            # A sentence about PHONE CONTROL's card names its tool, so the
+            # answer can read that tool's own switch row as well.
+            tool = (PHONE_CONTROL_TOOL if "phone control" in text else "")
+            return Intent("card_diagnosis", {"tool": tool})
+    return None
+
+
+#: How many recent approvals the diagnosis reads for an `expired` row. Bounded
+#: on purpose: `history()` is a database read, and this lane runs on a chat turn.
+_CARD_DIAGNOSIS_HISTORY = 40
+
+
+def _card_diagnosis_when(value) -> str:
+    """A card's own timestamp, as the owner reads it - or "" when unreadable."""
+    try:
+        stamp = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if stamp <= 0:
+        return ""
+    try:
+        return time.strftime("%H:%M", time.localtime(stamp))
+    except Exception:                       # noqa: BLE001 - a clock is not a claim
+        return ""
+
+
+def _run_card_diagnosis(f: dict) -> Result:
+    """What the approval queue really holds, and what could not be read.
+
+    Three facts, each from the module that owns it: the waiting cards
+    (`jarvis_gate.pending()`, the same list `GET /api/pending` serves), the
+    cards that EXPIRED unanswered (`jarvis_gate.history()`'s `expired` rows),
+    and - when the question names a tool - that tool's own switch row
+    (`jarvis_asks_first.tools_status`) with the tier the gate records for an
+    offer-the-tool card (`jarvis_asks_first._tier`). Nothing is written, no card
+    is raised and no model is asked. A read that fails is SAID, never smoothed
+    over: "I could not read it" is a real answer and a guess is not.
+    """
+    parts = []
+    unread = []
+    gate = None
+    try:
+        # LOADED BY NAME, deliberately: `jarvis_quick.py` has exactly ONE static
+        # `import jarvis_gate`, and it is the update lane's own gate door (pinned
+        # in `backend/test_ask_to_change.py`). This lane only READS the queue, so
+        # it asks for `pending`/`history` by module name and names no decision.
+        import importlib
+        gate = importlib.import_module("jarvis_gate")
+    except Exception:                       # noqa: BLE001 - every CI run reaches here
+        gate = None
+    waiting = None
+    if gate is not None:
+        try:
+            waiting = list(gate.pending() or [])
+        except Exception:                   # noqa: BLE001 - unreadable is unknown
+            waiting = None
+    if waiting is None:
+        unread.append("the waiting cards")
+    elif not waiting:
+        parts.append("No approval card is waiting right now - the list both apps "
+                     "read is empty.")
+    else:
+        first = waiting[0] if isinstance(waiting[0], dict) else {}
+        action = str(first.get("action") or "an action")
+        tier = str(first.get("tier") or "")
+        said = f"{len(waiting)} card" + ("" if len(waiting) == 1 else "s") + \
+               f" waiting right now, the oldest for {action}"
+        if tier:
+            said += f" at tier {tier}"
+        parts.append(said + ".")
+    expired = None
+    if gate is not None:
+        try:
+            rows = list(gate.history(limit=_CARD_DIAGNOSIS_HISTORY) or [])
+            expired = [r for r in rows if isinstance(r, dict)
+                       and str(r.get("state") or "") == "expired"]
+        except Exception:                   # noqa: BLE001 - unreadable is unknown
+            expired = None
+    if expired is None:
+        unread.append("the cards that expired")
+    elif not expired:
+        parts.append("No card has expired unanswered.")
+    else:
+        newest = expired[0]
+        action = str(newest.get("action") or "an action")
+        when = _card_diagnosis_when(newest.get("decided"))
+        said = f"The newest card that expired unanswered was for {action}"
+        parts.append(said + (f", at {when}." if when else "."))
+    # THE TOOL'S OWN ROW, when the question named one. `tools_status` is the
+    # same read the Settings page and the phone's switch list make.
+    tool = str(f.get("tool") or "")
+    if tool:
+        row = {}
+        tier = ""
+        label = tool
+        try:
+            import jarvis_asks_first as AF
+            row = _github_switch_row(AF.tools_status(here=True), tool)
+            tier = str(getattr(AF, "_tier", lambda _a: "")("enable_reading_tool") or "")
+            label = str(AF.tool_label(tool) or tool)
+        except Exception:                   # noqa: BLE001 - unreadable is unknown
+            row, tier = {}, ""
+        if not row:
+            unread.append(f"{label}'s own switch row")
+        else:
+            state = "offered to the model" if row.get("on") else "off"
+            if row.get("waiting"):
+                state += ", with a card waiting"
+            said = f"{label}'s own switch reads {state}"
+            if tier:
+                said += f", and offering it asks at tier {tier}"
+            parts.append(said + ".")
+    if unread:
+        parts.append("I could not read " + _join_words(unread)
+                     + ", so I will not guess about " +
+                     ("it" if len(unread) == 1 else "them") + ".")
+    parts.append(_CARD_DIAGNOSIS_NEXT)
+    return Result(" ".join(parts), "card_diagnosis")
+
+
+#: One next step, the same one the card's own switch has: ask on the PC.
+_CARD_DIAGNOSIS_NEXT = (
+    "If you expected a card, say \"turn on phone control\" (or name the tool) in "
+    "a chat on the PC and I will offer its switch card there.")
+
+
+def _join_words(items) -> str:
+    """["a", "b", "c"] -> "a, b and c" - the plain-English list join."""
+    words = [str(i) for i in items if str(i)]
+    if len(words) <= 1:
+        return words[0] if words else ""
+    return ", ".join(words[:-1]) + " and " + words[-1]
+
+
+#: THE ACTION REQUEST, TOLD APART FROM THE CAPABILITY QUESTION (2026-11-28).
+#:
+#: MEASURED, on the owner's own transcript. He asked:
+#:     "Can you go ahead and diagnose why these cards aren't showing up and
+#:      submit a pull request to GitHub?"
+#: and the answer was `capability_answer` naming THREE feature rows -
+#: `talk-button`, `second-card` and `connected-github` - hundreds of words of
+#: unrelated feature descriptions, which is the message he called "no sense and
+#: way too long". Two paths did it, and neither is the precise one:
+#: `_cap_multi_question` split the sentence on "and" and ranked each half by
+#: shared words (`_cap_part_row`), and `_explicit_feature_question` does the
+#: same through `_feature_echo_row`. `_cap_resolve` - which requires NAMING a
+#: row and a confidence margin - had already declined it, correctly.
+#:
+#: So the rule is: a sentence that asks Atlas to DO WORK on the speaker's
+#: situation ("diagnose why ...", "fix the card", "submit a pull request to
+#: GitHub") is not a question about what it can do, and the capability lane
+#: declines it entirely. Where it goes instead is whatever lane owns it - the
+#: card diagnosis below for the cards, the GitHub lane for a named GitHub
+#: action, the model for the rest. Declining is the fix, not an answer: it is
+#: the difference between saying nothing and saying something false.
+#:
+#: THE VERB LIST IS CLOSED AND MEASURED. Every verb here is absent from the
+#: LEADING word of every catalogue row's id, title and aliases (checked against
+#: `features/features.json` and folded by `test_capability_answers.py`'s
+#: 5,410-question sweep), so this cannot take a genuine capability question.
+#: The two verbs a feature really owns are handled by requiring their object:
+#: "file" is also a noun ("send a file to my phone") and "open" is a whole row
+#: ("open a program"), so only "file/raise/open/create a report|issue|ticket|
+#: bug|card|pull request" counts. "send" is deliberately ABSENT: "Can you send
+#: a file for me to my PC?" is a measured capability question with a row.
+_CAP_WORK_VERB = re.compile(
+    r"\b(?:diagnos\w*|debug\w*|fix(?:es|ed|ing)?|repair\w*|investigat\w*|"
+    r"troubleshoot\w*|resolv\w*|submit(?:s|ted|ting)?|publish\w*|deploy\w*|"
+    r"re-?run|rerun)\b"
+    r"|\b(?:file|raise|open|create)\s+(?:a\s+|an\s+|the\s+|one\s+|my\s+|your\s+)?"
+    r"(?:report|issue|ticket|bug|complaint|card|pull\s*request|pr)\b"
+    r"|\bsort\s+(?:it|this|that)\s+out\b"
+    r"|\bpush\s+(?:it|this|that|the\s+commit|the\s+change|to\s+github)\b")
+#: A request to ATLAS, not a description of something. "can you ..." is this
+#: conversation's measured request shape; "please" and "go ahead and" the other
+#: two. A sentence with no request lead is left alone even when it carries one
+#: of the verbs above, because "can I delete a note?" is a capability question
+#: and the action paths above own the bare imperatives already.
+_CAP_REQUEST_LEAD = re.compile(
+    r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis[,:]?\s+|atlas[,:]?\s+)?"
+    r"(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+"
+    r"|please\s+|go\s+ahead\s+and\s+|go\s+ahead\s+)")
+
+
+def _cap_action_request(raw) -> bool:
+    """True when the sentence asks Atlas to DO work, not what it can do.
+
+    Read from the RAW sentence: `normalize_spoken_command` strips a leading
+    "can you ", which is exactly the word this rule needs to see.
+    """
+    text = " ".join(str(raw or "").replace("\u2019", "'").lower().split())
+    if not _CAP_REQUEST_LEAD.match(text):
+        return False
+    return bool(_CAP_WORK_VERB.search(text))
+
+
 def _cap_question(raw) -> Optional[Intent]:
     """A capability question answered from the catalogue, or None (2026-11-06).
 
@@ -9135,6 +9465,14 @@ def _cap_question(raw) -> Optional[Intent]:
     when the question asks about a card or the row is off until switched on.
     """
     text = " ".join(str(raw or "").lower().split())
+    # AN ACTION REQUEST IS NOT A CAPABILITY QUESTION (2026-11-28): see
+    # `_cap_action_request`. Declining here leaves the precise single-row path
+    # untouched for real questions ("Can you send a file for me to my PC?") and
+    # stops the two LOOSE paths below from turning a request into a feature
+    # list. It runs FIRST because both of those loose paths are reached through
+    # this function.
+    if _cap_action_request(raw):
+        return None
     ask = bool(_CAP_ASKS_ABOUT_A_CARD.search(text))
     # ONE row first: the ordinary deep shapes have to keep resolving exactly as
     # they did before Q3 existed. A sentence that resolves as a single row is
@@ -30634,10 +30972,156 @@ GITHUB_CREATE_REPO_CARD_NO = {
                "so its tool stays off and I cannot ask GitHub to create one."),
 }
 
-#: `github_create_repo` -> the card outcome's own `at` that this answer has
-#: already reported. In memory on purpose: a decline is said once, and the next
-#: question offers the card again.
-_GITHUB_CARD_REPORTED: dict = {}
+#: `tool` -> the card outcome's own `at` that this answer has already reported.
+#: In memory on purpose: a decline is said once, and the next question offers
+#: the card again. ONE map for every tool this lane can offer (the owner's
+#: 2026-11-16 ruling is about tools, not about GitHub).
+_TOOL_SWITCH_REPORTED: dict = {}
+
+
+def _tool_switch_words_github_create_repo() -> dict:
+    """Every sentence the create-a-repository switch answer can say.
+
+    The five honest states, in this lane's own words: a card already waiting, a
+    card answered WITHOUT a yes (said once), the card just raised, the route's
+    refusal (quoted), and a PC that cannot draw it at all. `GITHUB_CREATE_REPO_OFF`
+    is the last of those, unchanged since 2026-11-16.
+    """
+    return {
+        "missing": GITHUB_CREATE_REPO_OFF,
+        "fallback": GITHUB_CREATE_REPO_OFF,
+        "waiting": ("A card to offer its own tool to me is already waiting - it is "
+                    "the same card the Settings switch raises. Approve it on your PC "
+                    "(Windows Hello) or on your phone (its fingerprint or PIN), and I "
+                    "can ask GitHub to create one."),
+        "no_yes": GITHUB_CREATE_REPO_CARD_NO,
+        "already_on": ("Its own tool is offered to me now, so ask me again and I can "
+                       "create one."),
+        "pc_only": ("Its own tool is switched OFF, and a tool switch can only be "
+                    "turned on from a chat on the PC. Ask me there and I'll offer "
+                    "the card; you can approve it from this phone. While it is off, "
+                    "I cannot ask GitHub to create one."),
+        # The route's own message, then what stays impossible while it waits / is
+        # off. Both are tails rather than replacements: the route owns the fact.
+        "raised_tail": (" While that card waits the tool is still off, so I cannot "
+                        "ask GitHub to create one."),
+        "refusal_tail": (" While it is off, I cannot ask GitHub to create one."),
+    }
+
+
+#: PHONE CONTROL (2026-11-28). The owner's whole complaint: he asked Atlas to
+#: raise a card for phone control, was told "You said yes ... I will raise it
+#: now" about a yes that never happened, and no card appeared. The cause is
+#: that `control_phone` could not be switched on from chat at all: the tool
+#: grammar finds a tool by a WHOLE alias in the registry's table, and that
+#: table's aliases are "control phone" / "the control phone tool" - never the
+#: owner's words "phone control". So the sentence fell to the model, which has
+#: no door to raise the card and invented the consent instead.
+#:
+#: This is the SAME lane `github_create_repo` uses (`request_tool_enable` - the
+#: one function `POST /api/asks_first/tools` calls), so it adds no permission of
+#: its own: the card is `enable_reading_tool`, tier "ask", Windows Hello on the
+#: PC or the phone's own signed approval, and nothing is written until a person
+#: approves. The card's own words come from `jarvis_asks_first.tool_enable_card`.
+PHONE_CONTROL_TOOL = "control_phone"
+
+#: The words the owner really uses for it (his own transcript, 2026-11-28),
+#: plus the two shapes that say the same thing as a permission. Whole-sentence
+#: shapes only: `fullmatch`, never a search - "turn on the phone charger" and a
+#: sentence about a phone control in some other app are not this lane's.
+_PHONE_CONTROL_SWITCH = re.compile(
+    # turn/switch on|off the phone control [tool] - his own words
+    r"(?:turn|switch)\s+(on|off)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?:phone\s+control|control\s+phone)(?:\s+tool)?"
+    # activate/enable/disable [the] phone control [tool]
+    r"|(activate|enable|disable)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?:phone\s+control|control\s+phone)(?:\s+tool)?"
+    # "let you control my phone", "give you control of my phone"
+    r"|(?:let|allow)\s+(?:you|jarvis|atlas)\s+(?:to\s+)?(?:control|use|tap\s+and\s+type\s+on)"
+    r"\s+(?:my|the)\s+phone"
+    r"|give\s+(?:you|jarvis|atlas)\s+(?:control|access)\s+(?:of|over|to)\s+(?:my|the)\s+phone"
+    # his own request for the CARD, in his own words
+    r"|(?:raise|open|show|offer)\s+(?:a\s+|an\s+|the\s+|me\s+a\s+|me\s+the\s+)?"
+    r"(?:approval\s+)?card\s+(?:for|to)\s+(?:the\s+)?"
+    r"(?:phone\s+control|control\s+phone)(?:\s+tool)?")
+
+
+def _phone_control_intent(s: str) -> Optional[Intent]:
+    """"turn on phone control" and friends -> the tool-switch lane, or None.
+
+    Whole sentences only, so nothing already answered changes hands. The `on`
+    flag is read from the sentence: OFF is the same route's instant, cardless
+    half (a switch OFF only ever narrows what the model may do).
+    """
+    m = _PHONE_CONTROL_SWITCH.fullmatch(" ".join(str(s or "").split()))
+    if m is None:
+        return None
+    groups = m.groups()
+    if groups[0] is not None:
+        on = groups[0] == "on"
+    elif groups[1] is not None:
+        on = groups[1] in ("activate", "enable")
+    else:
+        on = True
+    return Intent("tool_switch_offer", {"tool": PHONE_CONTROL_TOOL, "on": bool(on)})
+
+
+def _tool_switch_words_phone_control() -> dict:
+    """Every sentence the phone-control switch answer can say.
+
+    The same five honest states as the GitHub one, in phone-control's own
+    words. `missing` is the state where this PC cannot draw the card at all
+    (an older backend without `jarvis_asks_first.request_tool_enable`): it says
+    the real Settings row instead of promising a card.
+    """
+    off_tail = " While it is off, I cannot tap or type on your phone."
+    return {
+        "missing": ("Phone control is switched OFF. This PC's Jarvis is too old to "
+                    "offer its switch card from chat - run apply-patches.ps1, or "
+                    "turn it on in Settings, What asks first, under \"Let the AI use "
+                    "this\"." + off_tail),
+        "fallback": ("Phone control is switched OFF, and I could not offer its switch "
+                     "card just now. Settings, What asks first, under \"Let the AI "
+                     "use this\", has the switch." + off_tail),
+        "waiting": ("A card to offer phone control to me is already waiting - the "
+                    "same card the Settings switch raises. Approve it on your PC "
+                    "(Windows Hello) or on your phone (its fingerprint or PIN), and "
+                    "I can tap and type on your phone."),
+        "no_yes": {
+            "denied": ("You declined that card, so phone control stays off. Ask me "
+                       "again and I'll offer the card again."),
+            "timed_out": ("Nobody answered that card in time, so phone control stays "
+                          "off. Ask me again and I'll offer the card again."),
+            "refused": ("Your PC's settings do not let that card be approved, so "
+                        "phone control stays off."),
+            "withdrawn": ("That card was taken back before it was answered, so phone "
+                          "control stays off. Ask me again and I'll offer the card "
+                          "again."),
+            "failed": ("The card was approved, but the settings file could not be "
+                       "changed, so phone control stays off."),
+        },
+        "already_on": "Phone control is offered to me now, so I can tap and type on your phone.",
+        "pc_only": ("Phone control is switched OFF, and a tool switch can only be "
+                    "turned on from a chat on the PC. Ask me there and I'll offer the "
+                    "card; you can approve it from this phone." + off_tail),
+        "raised_tail": " While that card waits, phone control is still off - nothing is written until you approve it.",
+        "refusal_tail": off_tail,
+    }
+
+
+#: Which sentences belong to which tool switch. A CLOSED map: the lane can only
+#: offer a tool written here, so a new one is a deliberate edit with its own
+#: sentences rather than a name the model guessed at.
+_TOOL_SWITCH_WORDS = {
+    GITHUB_CREATE_REPO_TOOL: _tool_switch_words_github_create_repo,
+    PHONE_CONTROL_TOOL: _tool_switch_words_phone_control,
+}
+
+#: Said when a `tool_switch_offer` intent somehow names a tool this lane has no
+#: sentences for. A coding mistake, and a plain refusal beats a guessed card.
+_TOOL_SWITCH_UNKNOWN = (
+    "I do not have switch words for that tool, so I have raised nothing and "
+    "changed nothing. Its switch is in Settings, What asks first.")
 
 
 def _github_switch_row(status: dict, tool: str) -> dict:
@@ -30648,8 +31132,21 @@ def _github_switch_row(status: dict, tool: str) -> dict:
     return {}
 
 
-def _github_switch_offer(peer=None, local=None) -> str:
-    """Offer the create-a-repository tool's OWN switch card where it was asked.
+def _tool_switch_said(said: str, tail: str) -> str:
+    """The route's own sentence, then this lane's tail, joined as sentences.
+
+    The route's messages usually end with a full stop and one refusal shape
+    does not ("... must be 'ask'"), so the join is done here rather than by
+    trusting the route's punctuation.
+    """
+    said = " ".join(str(said or "").split())
+    if said and said[-1] not in ".!?":
+        said += "."
+    return said + str(tail or "")
+
+
+def _tool_switch_offer(tool: str, *, peer=None, local=None) -> str:
+    """Offer `tool`'s OWN switch card where it was asked, and say what happened.
 
     THE OWNER'S RULING (2026-11-16): "no need to visit Settings to enable a
     tool". This raises the SAME approval card the Settings switch raises - it
@@ -30665,59 +31162,67 @@ def _github_switch_offer(peer=None, local=None) -> str:
     Five honest states, each in the route's own words where it has them: a card
     already waiting, a card answered WITHOUT a yes (said once), the card just
     raised, the route's refusal (quoted), and a PC that cannot draw it at all
-    (the older Settings sentence - never a promise of a card).
+    (the older Settings sentence - never a promise of a card). THE ANSWER NEVER
+    SAYS A CARD WAS RAISED UNLESS THE ROUTE SAID SO: the raised sentence is the
+    route's own `message`, and it is only produced when the route answered 202
+    with `waiting` true.
     """
+    factory = _TOOL_SWITCH_WORDS.get(str(tool or ""))
+    if factory is None:
+        return ""
+    words = factory()
+    missing = str(words.get("missing") or "")
     try:
         import jarvis_asks_first as AF
     except Exception:                       # noqa: BLE001 - older PC
-        return GITHUB_CREATE_REPO_OFF
+        return missing
     if not callable(getattr(AF, "request_tool_enable", None)):
-        return GITHUB_CREATE_REPO_OFF
+        return missing
     try:
-        row = _github_switch_row(AF.tools_status(here=True), GITHUB_CREATE_REPO_TOOL)
+        row = _github_switch_row(AF.tools_status(here=True), tool)
     except Exception:                       # noqa: BLE001 - unreadable is unknown
         row = {}
     if row.get("waiting"):
-        return ("A card to offer its own tool to me is already waiting - it is the "
-                "same card the Settings switch raises. Approve it on your PC "
-                "(Windows Hello) or on your phone (its fingerprint or PIN), and I can "
-                "ask GitHub to create one.")
+        return str(words.get("waiting") or missing)
     last = row.get("last") if isinstance(row.get("last"), dict) else {}
     outcome = str(last.get("outcome") or "")
     try:
         at = float(last.get("at") or 0.0)
     except (TypeError, ValueError):
         at = 0.0
-    if (outcome in GITHUB_CREATE_REPO_CARD_NO
-            and at > float(_GITHUB_CARD_REPORTED.get(GITHUB_CREATE_REPO_TOOL) or 0.0)):
-        _GITHUB_CARD_REPORTED[GITHUB_CREATE_REPO_TOOL] = at
-        return GITHUB_CREATE_REPO_CARD_NO[outcome]
+    no_yes = words.get("no_yes") if isinstance(words.get("no_yes"), dict) else {}
+    if outcome in no_yes and at > float(_TOOL_SWITCH_REPORTED.get(tool) or 0.0):
+        _TOOL_SWITCH_REPORTED[tool] = at
+        return str(no_yes[outcome])
     try:
         code, out = AF.request_tool_enable(
-            {"tool": GITHUB_CREATE_REPO_TOOL, "enabled": True},
-            peer=peer, local=local)
+            {"tool": tool, "enabled": True}, peer=peer, local=local)
     except Exception:                       # noqa: BLE001 - never a broken answer
-        return GITHUB_CREATE_REPO_OFF
+        return missing
     out = out if isinstance(out, dict) else {}
     said = " ".join(str(out.get("message") or out.get("error") or "").split())
     if code == 202 and out.get("waiting"):
-        return (said + " While that card waits the tool is still off, so I cannot ask "
-                       "GitHub to create one.")
+        return _tool_switch_said(said, str(words.get("raised_tail") or ""))
     if code == 200 and out.get("ok") and not out.get("changed", True):
         # It turned on between the read and this request: saying OFF now would
         # contradict the write that just happened.
-        return ("Its own tool is offered to me now, so ask me again and I can create "
-                "one.")
+        return str(words.get("already_on") or missing)
     if out.get("pc_only"):
         # The route's PC-only rule, said for a chat rather than as a trip to
         # Settings: the owner asks on the PC, and approves the card from here.
-        return ("Its own tool is switched OFF, and a tool switch can only be turned "
-                "on from a chat on the PC. Ask me there and I'll offer the card; you "
-                "can approve it from this phone. While it is off, I cannot ask GitHub "
-                "to create one.")
+        return str(words.get("pc_only") or missing)
     if said:
-        return said + " While it is off, I cannot ask GitHub to create one."
-    return GITHUB_CREATE_REPO_OFF
+        return _tool_switch_said(said, str(words.get("refusal_tail") or ""))
+    return str(words.get("fallback") or missing)
+
+
+def _github_switch_offer(peer=None, local=None) -> str:
+    """The create-a-repository tool's own switch card (the 2026-11-16 answer).
+
+    Kept as its own name because that answer's words are pinned; the mechanics
+    live in `_tool_switch_offer`, which phone control uses too.
+    """
+    return _tool_switch_offer(GITHUB_CREATE_REPO_TOOL, peer=peer, local=local)
 
 
 def _github_create_repo_words(peer=None, local=None) -> str:
@@ -35627,6 +36132,40 @@ def _run_settings_tool(f: dict, peer, local,
     return Result(out.said, "settings_tool")
 
 
+def _run_tool_switch_offer(f: dict, peer, local) -> Result:
+    """"turn on phone control": offer that tool's own switch card where asked.
+
+    `_tool_switch_offer` is the ON half and answers in the route's own five
+    states. OFF is the route's instant, cardless half and its own sentence is
+    the answer - the same call, `enabled: False`, that
+    `POST /api/asks_first/tools` makes. NOTHING IS EVER WRITTEN FOR AN ON HERE:
+    the write happens in `jarvis_asks_first._tools_decide`, after a person says
+    yes to the card, and this answer only reports what the route returned.
+    """
+    tool = str(f.get("tool") or "")
+    if not tool or tool not in _TOOL_SWITCH_WORDS:
+        return Result(_TOOL_SWITCH_UNKNOWN, "tool_switch_offer")
+    if bool(f.get("on", True)):
+        return Result(_tool_switch_offer(tool, peer=peer, local=local),
+                      "tool_switch_offer")
+    words = _TOOL_SWITCH_WORDS[tool]()
+    missing = str(words.get("missing") or "")
+    try:
+        import jarvis_asks_first as AF
+    except Exception:                       # noqa: BLE001 - older PC
+        return Result(missing, "tool_switch_offer")
+    if not callable(getattr(AF, "request_tool_enable", None)):
+        return Result(missing, "tool_switch_offer")
+    try:
+        code, out = AF.request_tool_enable({"tool": tool, "enabled": False},
+                                           peer=peer, local=local)
+    except Exception:                       # noqa: BLE001 - never a broken answer
+        return Result(str(words.get("fallback") or missing), "tool_switch_offer")
+    out = out if isinstance(out, dict) else {}
+    said = " ".join(str(out.get("message") or out.get("error") or "").split())
+    return Result(said or str(words.get("fallback") or missing), "tool_switch_offer")
+
+
 # --------------------------------------------------------------------------
 #   Explaining a feature, its state and how to change it (2026-10-20) - no
 #   model, no network: every word comes from jarvis_feature_guide, which reads
@@ -36184,6 +36723,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # the undo record behaves exactly as for every other non-read answer.
     if n == "stop_all":
         return _run_stop_everything()
+    if n == "card_diagnosis":
+        # "Why are approval cards not showing?" (2026-11-28): read the gate's
+        # queue and its expired rows, write nothing, raise nothing.
+        return _run_card_diagnosis(f)
     # The two pre-push review gates (2026-11-10, wave 16E): the review packet
     # and the record check. Read-only and cardless - `jarvis_review` writes no
     # file, opens no socket and reads no token - so nothing is planned and
@@ -36704,6 +37247,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "settings_tool":
         return _run_settings_tool(f, peer, local, conversation=conversation,
                                   live=live)
+    if n == "tool_switch_offer":
+        # "turn on phone control" and the other names this lane knows (2026-11-28):
+        # the SAME `request_tool_enable` card Settings raises, offered in place,
+        # with the route's own five states reported honestly.
+        return _run_tool_switch_offer(f, peer, local)
     # Explaining a feature (2026-10-20). `feature_switch` goes through
     # _run_settings_bool below, which calls the SAME BoolSetting.set every other
     # spoken setting change uses - the setting's own card rule is unchanged.
@@ -37648,6 +38196,13 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # "Why are approval cards not showing?" (2026-11-28): the answer reads the
+    # gate's queue, its expired history and a tool's own switch row, and writes
+    # nothing at all - no card, no file, no model. So it must not take away what
+    # "cancel that" would undo, and a private chat hands it to the model rather
+    # than quoting this PC's card queue back (see `_run_card_diagnosis`).
+    "card_diagnosis",
+
     # "How do I activate Hey Jarvis on my Android app?" (2026-11-13): the answer
     # only reads the catalogue row and says its where/asks, so it must not take
     # away what "cancel that" would undo.

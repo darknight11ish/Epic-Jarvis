@@ -1723,6 +1723,214 @@ def t_a_github_request_is_never_answered_with_the_feature_list():
           got.name if got is not None else "went to the model")
 
 
+def t_an_action_request_is_not_a_capability_question():
+    """MEASURED, 2026-11-28, in the owner's own words - and it is the whole point.
+
+    He asked:
+
+        "Can you go ahead and diagnose why these cards aren't showing up and
+         submit a pull request to GitHub?"
+
+    and the fast path answered `capability_answer` with THREE rows -
+    `talk-button`, `second-card` and `connected-github` - hundreds of words of
+    unrelated feature descriptions. That is the message he called "no sense and
+    way too long". The precise matcher (`_cap_resolve`) had already declined the
+    sentence; the two LOOSE paths (`_cap_multi_question`'s shared-word ranking
+    and `_explicit_feature_question`'s echo finder) turned a request for work
+    into a feature list.
+
+    Every check below states the fixed behaviour, and each one runs through the
+    real `match()`, so removing `_cap_action_request` from `_cap_question`
+    reddens them: measured 2026-11-28, that removal fails 3 checks here (the
+    transcript sentence and its two consequences) and changes no other answer.
+    """
+    sentence = ("Can you go ahead and diagnose why these cards aren't showing up "
+                "and submit a pull request to GitHub?")
+    intent = Q.match(sentence)
+    check("the owner's transcript sentence is NOT a capability answer",
+          intent is None or intent.name != "capability_answer",
+          (intent.name, intent.f) if intent is not None else "the model")
+    rows = _ids_of(intent)
+    check("... and it names none of the three feature rows it used to",
+          not ({"talk-button", "second-card", "connected-github"} & set(rows)),
+          rows)
+    res, _intent = _answer(sentence)
+    check("... and no feature list is printed for it",
+          res is None or "is in both apps" not in res.reply,
+          res.reply[:200] if res is not None else None)
+
+    # THE MECHANISM, pinned separately from the sentence: the gate is what
+    # declines it, and the precise name matcher had already declined it too.
+    check("the action-request gate claims exactly that sentence",
+          Q._cap_action_request(sentence) is True)
+    check("... while the precise single-row matcher had already declined it",
+          Q._cap_resolve(sentence) is None)
+
+    # A REQUEST FOR WORK, in the shapes the owner uses. None of these is a
+    # question about what Atlas can do, so none may be answered as one.
+    for asked in ("Can you fix the approval cards?",
+                  "Can you submit a pull request?",
+                  "Can you file a bug report?",
+                  "Please diagnose why no card appears.",
+                  "Can you investigate why the card did not show up?",
+                  "Can you go ahead and fix it?"):
+        got = Q.match(asked)
+        check(f"an action request is not a capability answer: {asked!r}",
+              got is None or got.name != "capability_answer",
+              (got.name, got.f) if got is not None else "the model")
+
+    # THE NEGATIVE CONTROLS: the measured capability questions that DO have a
+    # row must keep it. These are the sentences a blanket "can you <verb>"
+    # rule would have broken, so they are the reason the verb list is closed.
+    for asked, row_id in (
+            ("Can you send a file for me to my PC?", "document-from-phone"),
+            ("Can you read my phone notifications?", "phone-notifications"),
+            ("Can you add up my spending?", "spending"),
+            ("Can I upload documents from my phone app and have you process them?",
+             "document-from-phone")):
+        check(f"... while a real capability question still answers its row: {asked!r}",
+              _row_of(Q.match(asked)) == row_id, _row_of(Q.match(asked)))
+        check(f"... and it is not read as an action request: {asked!r}",
+              Q._cap_action_request(asked) is False)
+
+
+def t_the_action_gate_claims_no_catalogue_word():
+    """The gate cannot cost a catalogue row a question - the measured proof.
+
+    The full 5,410-question sweep is the authority, but it only runs when the
+    catalogue changed. This is the same claim in a form every PR runs: run the
+    new gate over every ordinary question the sweep would ask and require it to
+    claim NONE of them. A verb added to `_CAP_WORK_VERB` that a feature's own
+    words contain fails here by name, before it can silently cost a row.
+    """
+    claimed = []
+    for row in C.FEATURES:
+        for asked in _ordinary_shapes(row):
+            if Q._cap_action_request(asked):
+                claimed.append(f"{row['id']}: {asked!r}")
+    check(f"the action-request gate claims none of the {len(C.FEATURES)} rows' "
+          "ordinary questions", not claimed, "; ".join(claimed[:5]))
+
+
+def t_the_card_diagnosis_answers_from_the_real_queue():
+    """A card question is answered from what is really waiting, or says so.
+
+    MEASURED, 2026-11-28. The owner asked why the approval cards were not
+    showing and the model answered from nothing at all. The lane reads
+    `jarvis_gate.pending()` - the same list `GET /api/pending` serves to both
+    apps - and the `expired` rows in `jarvis_gate.history()`, plus
+    `jarvis_asks_first.tools_status()` for a tool's own switch row. This suite
+    runs without `jarvis_gate.py` (it is the owner's own file, not shipped), so
+    the module is STUBBED here, exactly as the HUD would read it: one waiting
+    card, one expired card, and nothing at all.
+
+    Removing the lane from `match()` reddens these checks: measured 2026-11-28,
+    that removal fails 6 of them (the four `match` checks, the waiting-card
+    answer, and this test function itself).
+    """
+    import types
+
+    sentences = ("why are approval cards not showing",
+                 "why don't I see the card",
+                 "no card appeared",
+                 "have you raised the card yet")
+    old = sys.modules.get("jarvis_gate")
+
+    def gate(pending_rows, history_rows):
+        mod = types.ModuleType("jarvis_gate")
+        mod.pending = lambda: list(pending_rows)
+        mod.history = lambda limit=50: list(history_rows)[:limit]
+        sys.modules["jarvis_gate"] = mod
+
+    def asked(sentence):
+        intent = Q.match(sentence)
+        if intent is None:
+            return None, None
+        return Q.run(intent, None, NOW), intent
+
+    try:
+        # 1. A WAITING CARD: named, with the tier the gate itself recorded.
+        gate([{"id": "p1", "action": "send_email", "tier": "ask"}], [])
+        for sentence in sentences:
+            intent = Q.match(sentence)
+            check(f"a card question is claimed without the model: {sentence!r}",
+                  intent is not None and intent.name == "card_diagnosis",
+                  intent.name if intent is not None else "the model")
+        res, _intent = asked("why are approval cards not showing")
+        check("... a waiting card is named, and the gate's own tier with it",
+              res is not None and "1 card waiting" in res.reply
+              and "send_email" in res.reply and "tier ask" in res.reply,
+              res.reply if res is not None else None)
+        check("... and the answer is SHORT (four sentences or fewer plus the "
+              "next step)",
+              res is not None and res.reply.count(".") <= 5, res.reply)
+
+        # 2. AN EXPIRED CARD: the one that was never answered is reported.
+        gate([], [{"id": "p0", "action": "control_phone", "tier": "ask",
+                   "state": "expired", "created": NOW - 90,
+                   "decided": NOW - 30}])
+        res, _intent = asked("no card appeared")
+        check("... an expired card is reported, never an invented answer",
+              res is not None and "expired" in res.reply
+              and "control_phone" in res.reply
+              and "No approval card is waiting" in res.reply,
+              res.reply if res is not None else None)
+
+        # 3. NOTHING WAITING: the honest empty answer, and no false card.
+        gate([], [])
+        res, _intent = asked("have you raised the card yet")
+        check("... and with nothing waiting it says exactly that",
+              res is not None and "No approval card is waiting right now" in res.reply
+              and "No card has expired unanswered" in res.reply,
+              res.reply if res is not None else None)
+        check("... never claiming a card was raised",
+              res is not None and "Waiting for your approval" not in res.reply,
+              res.reply if res is not None else None)
+        check("... and it is read-only: no card, no open screen, no write",
+              res is not None and not res.made and res.open_settings is None
+              and res.open_brain is None, res.reply if res is not None else None)
+
+        # 4. THE TOOL'S OWN ROW, when the question names phone control.
+        res, intent = asked("have you raised the card for phone control yet")
+        check("a question about phone control's card names that tool",
+              intent is not None and intent.f.get("tool") == "control_phone",
+              intent.f if intent is not None else None)
+        check("... and its answer reads that tool's own switch row",
+              res is not None and "Phone control's own switch reads" in res.reply,
+              res.reply if res is not None else None)
+
+        # 5. WHAT IT COULD NOT READ IS SAID, never guessed at.
+        sys.modules.pop("jarvis_gate", None)
+        for sentence in sentences:
+            intent = Q.match(sentence)
+            check(f"a card question still answers with no gate module: {sentence!r}",
+                  intent is not None and intent.name == "card_diagnosis",
+                  intent.name if intent is not None else "the model")
+        res, _intent = asked("why are approval cards not showing")
+        check("... and it says plainly that it could not read the queue",
+              res is not None and "could not read" in res.reply
+              and "will not guess" in res.reply,
+              res.reply if res is not None else None)
+        check("... while claiming no card either way",
+              res is not None and "No approval card is waiting" not in res.reply
+              and "Waiting for your approval" not in res.reply, res.reply)
+
+        # 6. A TWO-PART REQUEST IS NOT HALF-ANSWERED. The owner's transcript
+        # sentence also asks for a pull request; answering only the card half
+        # would drop the other half silently.
+        gate([], [])
+        got = Q.match("Can you go ahead and diagnose why these cards aren't "
+                      "showing up and submit a pull request to GitHub?")
+        check("a request that also asks for something else is not claimed",
+              got is None or got.name != "card_diagnosis",
+              got.name if got is not None else "the model")
+    finally:
+        if old is None:
+            sys.modules.pop("jarvis_gate", None)
+        else:
+            sys.modules["jarvis_gate"] = old
+
+
 def t_the_measured_report_quote_is_reproduced():
     """The three answers the report quotes, reproduced in-process."""
     report = REPO / ".dsh-scratch" / "SELF-AWARENESS-2026-11-06" / "results.json"
@@ -1794,6 +2002,9 @@ def main(argv=None):
                t_it_is_dispatched_and_arrives_without_a_card,
                t_a_question_about_a_destructive_verb_answers_and_never_starts_it,
                t_a_github_request_is_never_answered_with_the_feature_list,
+               t_an_action_request_is_not_a_capability_question,
+               t_the_action_gate_claims_no_catalogue_word,
+               t_the_card_diagnosis_answers_from_the_real_queue,
                t_the_measured_report_quote_is_reproduced):
         print(f"\n--- {fn.__name__} ---")
         try:
