@@ -578,6 +578,14 @@ def t_the_bench_refuses_when_the_cards_cannot_be_read():
     check("a PC whose cards cannot be read is refused, not measured",
           out["ok"] is False and "no graphics card" in out["why"], out)
     check("... and nothing was started or stopped", out["restored"] == [])
+    class Broken(FakeBench):
+        def pause_for_run(self, lane):
+            raise OSError("ollama ps did not answer")
+    broke = L.bench("hf.co/x/y:Q4_K_M", bench_mod=Broken())
+    check("a bench step that raises is reported, never raised at the caller",
+          broke["ok"] is False and "OSError" in broke["why"], broke)
+    check("... and it still reports a restore state instead of claiming one",
+          broke["restore_ok"] is True and broke["restored"] == [], broke)
 
 
 # --------------------------------------------------------------------------

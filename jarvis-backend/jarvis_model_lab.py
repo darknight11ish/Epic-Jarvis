@@ -764,7 +764,12 @@ def bench(ref: str, *, ctx: int = 16384, lane: str = "everyday",
            "stored": False, "paused": [], "restored": [], "restore_ok": None,
            "restore_why": "", "stopped": None}
     try:
-        out.update(_bench_once(B, ref, ctx, lane, choice, state, store))
+        try:
+            out.update(_bench_once(B, ref, ctx, lane, choice, state, store))
+        except Exception as exc:                     # noqa: BLE001 - said plainly
+            out["ok"] = False
+            out["why"] = ("the benchmark stopped (%s); nothing was measured"
+                          % type(exc).__name__)
     finally:
         try:
             stopped = B.stop_throwaway(state["server"])
