@@ -867,6 +867,20 @@ object JarvisRuntime {
     private val pendingReadOrder = PendingRefreshOrder()
 
     /**
+     * When the last `/api/pending` read was STARTED, by this phone's clock
+     * (2026-11-28). [QueueBeat.discover] reads it to bound its own traffic to
+     * one read a minute.
+     *
+     * A read that FAILED counts, deliberately: otherwise a PC whose queue route
+     * is broken would be asked again every 30 s for ever. Zero means "never
+     * read in this process", so the first beat after the runtime starts
+     * discovers at once - which is the safe direction for a queue whose first
+     * connect read also failed.
+     */
+    @Volatile
+    private var lastQueueReadAt = 0L
+
+    /**
      * How much of an approval card is shown at first (the owner's request of
      * 2026-10-09; [com.jarvis.client.net.CardSummary], backend
      * `jarvis_card_summary.py`).
@@ -1476,21 +1490,46 @@ object JarvisRuntime {
         // that could only say "no longer waiting". One re-read of the queue,
         // every 30 seconds, and only while a card is actually waiting on a link
         // that can answer (QueueBeat.due) - which is the desktop's own
-        // safety-net read, not a new poller: it reads nothing when the queue is
-        // empty.
+        // safety-net read, not a new poller for a card already on screen.
+        //
+        // AND THE HALF THAT FINDS A CARD (2026-11-28): `due` cannot see a card
+        // the phone never received, because it counts `pending`. So the same
+        // beat also takes a discovery read once a minute while the link is up
+        // (QueueBeat.discover) - the owner's "all cards on pc should also be
+        // duplicated on the atlas android app", after a `price_radar_enable`
+        // card expired unseen although this phone could approve it with one
+        // tap. Nothing is started or woken: it is one GET of the route every
+        // surface already reads, on a runtime the OS already has alive.
         //
         // Every surface follows from it without a line of its own. A shorter
         // queue emits `_pending`, which is what widgetJob redraws the widgets
         // from and what EventService's own watcher resyncs the notification
         // drawer from - so the card leaves the home screen, the drawer and the
-        // in-app list together, in one beat.
+        // in-app list together, in one beat. A card ARRIVING does the same in
+        // reverse: it appears on every surface in the pass that discovers it.
         queueBeat?.cancel()
         queueBeat = scope.launch {
             while (true) {
                 delay(QueueBeat.EVERY_MS)
+                val connected = _link.value == LinkState.CONNECTED
                 if (QueueBeat.due(
                         waiting = _pending.value.size,
-                        connected = _link.value == LinkState.CONNECTED,
+                        connected = connected,
+                    ) ||
+                    // ...and the half that FINDS a card rather than correcting
+                    // one (2026-11-28). `due` reads `waiting` from `_pending`,
+                    // so it is silent for the one case this beat exists to
+                    // survive: a missed `approval` event means no card arrived,
+                    // which means `waiting` is 0, which means no read. A
+                    // `price_radar_enable` card lapsed that way on 2026-11-28
+                    // with `decided_by: null` - and it is a one-tap approve on
+                    // this phone, so nothing about the card was unrenderable.
+                    // Discovery is one GET a minute, only while this runtime is
+                    // already running and the link is CONNECTED, so it wakes
+                    // nothing and starts nothing.
+                    QueueBeat.discover(
+                        connected = connected,
+                        idleForMs = System.currentTimeMillis() - lastQueueReadAt,
                     )
                 ) {
                     refreshPending()
@@ -5189,6 +5228,9 @@ object JarvisRuntime {
         // response is dropped whole, success or failure (see
         // PendingRefreshOrder for why dropping the failure is safe too).
         val generation = pendingReadOrder.begin()
+        // Before the request, not after: a read that fails or is superseded is
+        // still a read, and `QueueBeat.discover` bounds its traffic on this.
+        lastQueueReadAt = System.currentTimeMillis()
         when (val read = api.pendingRead()) {
             is ApiResult.Ok -> {
                 if (!pendingReadOrder.applyIfLatest(generation) { applyQueueRead(read.value) }) {

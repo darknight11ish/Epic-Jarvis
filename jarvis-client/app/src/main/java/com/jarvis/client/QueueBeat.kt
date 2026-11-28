@@ -50,6 +50,35 @@ package com.jarvis.client
  * number the desktop's own safety net uses, so the two apps answer "how stale
  * can a card be" with one number instead of two.
  *
+ * THE HOLE THAT LEFT (2026-11-28, the owner's "all cards on pc should also be
+ * duplicated on the atlas android app"). [due] corrects a card the phone
+ * ALREADY holds. It cannot FIND one: `waiting` is read from `pending`, and a
+ * card that never arrived is not in `pending`, so the beat stayed silent in
+ * exactly the case this file exists to survive. The three miss reasons above
+ * are not stale-card reasons - a missed `approval` event means the phone has no
+ * card to be stale. The measured case: a `price_radar_enable` card was raised
+ * at 03:41 PT and expired at 03:56 with `decided_by: null`, and that action is
+ * `("yes", "local")` in the gate's `_RISK` - a one-tap approve on this phone -
+ * so the card was not unrenderable, it was never read.
+ *
+ * [discover] is that missing half: while the runtime is up and the link is
+ * CONNECTED, the queue is read once a minute EVEN WHEN NOTHING IS WAITING. It
+ * is still not the "second poller" the 2026-10-27 decision refused: that one
+ * would have woken a phone to fetch a queue nobody was showing, and duplicated
+ * `widgetJob`. This one starts no service, wakes no widget, sends no
+ * notification by itself and cannot approve or deny anything - it is one GET
+ * of a route every surface already reads, on a runtime the OS already has
+ * alive. The PC's own approval window is `approval_timeout_seconds = 900`, so a
+ * minute is fourteen further chances to find a card while it can still be
+ * answered.
+ *
+ * WHAT THIS DOES NOT PROMISE. It cannot reach a phone Android has suspended: a
+ * card raised while the phone is dozing is still found only when the phone
+ * wakes, and a card whose request ends before then has lapsed. Closing THAT
+ * needs either a longer request window on the PC or a push service, and this
+ * project forbids a public tunnel. The code says so rather than implying a
+ * guarantee the platform cannot make.
+ *
  * Pure and Android-free, so `QueueBeatTest` can check the whole matrix on the
  * JVM: the runtime it feeds (a singleton built from a `Context`) cannot be
  * constructed off a device.
@@ -58,6 +87,17 @@ object QueueBeat {
 
     /** How often the fallback read runs. See "WHY 30 SECONDS" above. */
     const val EVERY_MS = 30_000L
+
+    /**
+     * How often the queue is read when NOTHING is waiting, to find a card whose
+     * doorbell was missed. See "THE HOLE THAT LEFT" above.
+     *
+     * One minute: frequent enough that a card raised on a PC the phone can
+     * reach is found with ~14 of its 15 minutes still on the clock, and slow
+     * enough that a phone with no card waiting makes one small read a minute
+     * rather than twelve a minute.
+     */
+    const val DISCOVERY_MS = 60_000L
 
     /**
      * Whether this beat should re-read the queue now.
@@ -79,4 +119,27 @@ object QueueBeat {
      * @param connected whether the event stream is CONNECTED right now.
      */
     fun due(waiting: Int, connected: Boolean): Boolean = waiting > 0 && connected
+
+    /**
+     * Whether the queue should be read to FIND a card, with nothing waiting.
+     *
+     * Two conditions, both the same shape [due] uses and for the same reasons:
+     *
+     *  - `connected`: a dead link has its own recovery (`startStream`'s
+     *    watchdog, `EventStream`'s reconnect), and asking anyway would only
+     *    fail and replace a fine queue with a notice about a phone that has no
+     *    signal. Discovery therefore adds NO request to an offline phone.
+     *  - `idleForMs >= DISCOVERY_MS`: the caller passes how long since the last
+     *    queue read, and this is what bounds the new traffic to one read a
+     *    minute. A read that FAILED still counts as a read, or a PC whose queue
+     *    route is down would be asked again every 30 s for ever.
+     *
+     * It cannot offer anything beyond a read: nothing here decides, approves,
+     * denies, starts a service or posts a notification.
+     *
+     * @param connected whether the event stream is CONNECTED right now.
+     * @param idleForMs milliseconds since the last queue read was started.
+     */
+    fun discover(connected: Boolean, idleForMs: Long): Boolean =
+        connected && idleForMs >= DISCOVERY_MS
 }
