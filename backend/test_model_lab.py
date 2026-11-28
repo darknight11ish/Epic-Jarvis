@@ -365,16 +365,34 @@ def t_no_size_or_no_card_measured_is_unknown_never_a_yes():
 
 
 def t_the_cards_are_this_pc_s_own_measurement():
+    # The bench's own reader: every card nvidia-smi reports, at its real total.
+    bench_read = lambda: {"driver": "617.42", "cards": [
+        {"index": 0, "name": "NVIDIA GeForce RTX 2060", "total_mb": 12288.0,
+         "display_active": "Disabled"},
+        {"index": 1, "name": "NVIDIA GeForce RTX 2080 SUPER", "total_mb": 8192.0,
+         "display_active": "Disabled"},
+        {"index": 2, "name": "NVIDIA GeForce RTX 2080 SUPER", "total_mb": 8192.0,
+         "display_active": "Enabled"},
+        {"index": 3, "name": "no size was read", "total_mb": None}]}
+    got = L.cards_here(read=bench_read)
+    check("the cards come from jarvis_bench's own nvidia-smi reader, all of them",
+          [c["name"] for c in got] == ["NVIDIA GeForce RTX 2060",
+                                       "NVIDIA GeForce RTX 2080 SUPER",
+                                       "NVIDIA GeForce RTX 2080 SUPER"], got)
+    check("... with the measured 12 GB and 8 GB totals, not a hard-coded table",
+          [c["vram_gb"] for c in got] == [12.0, 8.0, 8.0], got)
+    check("... and a card whose total was never read is left out",
+          all(c["name"] != "no size was read" for c in got), got)
+    # The fallback reader is the Hardware screen's, used only when the bench
+    # reader is absent or answers no cards.
     rows = [{"name": "NVIDIA GeForce RTX 2060", "total_gib": 12.0, "used": True},
             {"name": "NVIDIA GeForce RTX 2080 SUPER", "total_gib": 8.0, "used": False,
              "sources": ["nvidia-smi"]},
             {"name": "Intel UHD Graphics 770", "total_gib": 1.0, "used": False}]
-    got = L.cards_here(detect=lambda: rows)
-    check("the cards come from the project's own measured_gpus reader",
-          [c["name"] for c in got] == ["NVIDIA GeForce RTX 2060",
-                                       "NVIDIA GeForce RTX 2080 SUPER"], got)
-    check("... with the measured 12 GB and 8 GB, not a hard-coded table",
-          [c["vram_gb"] for c in got] == [12.0, 8.0], got)
+    fell = L.cards_here(read=lambda: {"cards": []}, detect=lambda: rows)
+    check("an empty bench reader falls back to the Hardware screen's reader",
+          [c["name"] for c in fell] == ["NVIDIA GeForce RTX 2060",
+                                        "NVIDIA GeForce RTX 2080 SUPER"], fell)
 
 
 # --------------------------------------------------------------------------

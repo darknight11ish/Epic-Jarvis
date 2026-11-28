@@ -3352,7 +3352,10 @@ $SHIPPED = @(
     # not a second model manager: ONE keyless public search GET to
     # huggingface.co behind the EXISTING `browse_model_catalog` gate action, the
     # file list through `jarvis_hf_inspect`, the cards through
-    # `jarvis_model_recommendations.measured_gpus`, the download through
+    # `jarvis_bench.read_cards` (EVERY card nvidia-smi reports; measured
+    # 2026-11-28, the Hardware reader saw one while nvidia-smi saw three) with
+    # `jarvis_model_recommendations.measured_gpus` as the fallback, the download
+    # through
     # `jarvis_models.install` (its own `download_model` card, tier "ask"), the
     # benchmark through `jarvis_bench`'s speed suite on its own throwaway server
     # with `pause_for_run`/`warm_back` around it, and the preset as a PROPOSAL

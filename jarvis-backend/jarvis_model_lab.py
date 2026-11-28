@@ -15,8 +15,13 @@ Every action it takes is an existing one, called rather than rebuilt:
                     the EXISTING `browse_model_catalog` gate action first
     the file list   `jarvis_hf_inspect.read_tree` - the repository's own reader,
                     reused, so there is not a second tree parser to drift
-    the cards       `jarvis_model_recommendations.measured_gpus()` - nvidia-smi
-                    through `jarvis_hardware.detect()`, never a hard-coded list
+    the cards       `jarvis_bench.read_cards()` - the benchmark's direct
+                    nvidia-smi reader, which lists EVERY card - with
+                    `jarvis_model_recommendations.measured_gpus()` as the
+                    fallback. Measured on this PC, 2026-11-28: the bench reader
+                    saw all three cards; `jarvis_hardware.detect()` saw one,
+                    because only Ollama's log answered it. A fit on one card is
+                    how a 30 GB model looks affordable.
     the download    `jarvis_models.install(ref)` - the EXISTING `download_model`
                     card, tier "ask": its handler raises the card itself and
                     starts the pull only after a person says yes
@@ -479,14 +484,48 @@ def fit_check(need_bytes, cards: list) -> dict:
     return out
 
 
-def cards_here(*, detect: Optional[Callable] = None) -> list:
-    """This PC's cards, from the project's own measurement.
+def cards_here(*, read: Optional[Callable] = None,
+               detect: Optional[Callable] = None) -> list:
+    """This PC's cards, from the project's own measurement - every card.
 
-    `jarvis_model_recommendations.measured_gpus()` is the reader: it asks
-    `jarvis_hardware.detect()` (nvidia-smi and Ollama's own log), keeps every
-    card nvidia-smi actually reported, and drops a card whose memory was never
-    read. A missing reader or a PC that cannot be read is [] - never a guess.
+    TWO readers, in this order, because the first one was measured to be the
+    one that answers with the whole machine:
+
+      1. `jarvis_bench.read_cards()` - the benchmark's direct `nvidia-smi`
+         reader. Measured on this PC on 2026-11-28: it listed all THREE cards
+         (RTX 2060 12 GB, RTX 2080 SUPER 8 GB, RTX 2080 SUPER 8 GB), while
+         `jarvis_hardware.detect()` returned ONE 8 GB card because its
+         nvidia-smi half did not run and only Ollama's log answered. A fit
+         built on one card is how a 30 GB model looks affordable;
+      2. `jarvis_model_recommendations.measured_gpus()` - the Hardware screen's
+         reader, as the fallback when the bench's reader is absent or empty.
+
+    Neither reader is trusted to invent a size: a card with no measured total
+    is left out, and a PC that cannot be read is [], never a guessed card.
     """
+    reader = read
+    if reader is None:
+        try:
+            import jarvis_bench as B
+            reader = B.read_cards
+        except Exception:                            # noqa: BLE001 - try the other
+            reader = None
+    rows = []
+    if reader is not None:
+        try:
+            cards = (reader() or {}).get("cards") or []
+        except Exception:                            # noqa: BLE001 - try the other
+            cards = []
+        for card in cards if isinstance(cards, list) else ():
+            if not isinstance(card, dict):
+                continue
+            name = _clean_tag(card.get("name") or "", 80)
+            mb = _number(card.get("total_mb"))
+            if not name or mb is None or mb <= 0:
+                continue
+            rows.append({"name": name, "vram_gb": round(mb / 1024.0, 1)})
+    if rows:
+        return rows
     try:
         import jarvis_model_recommendations as R
         rows = R.measured_gpus(detect) if detect is not None else R.measured_gpus()
