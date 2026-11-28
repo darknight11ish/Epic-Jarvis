@@ -1496,19 +1496,22 @@ def _registry_source_counts(doc: dict) -> dict:
 def _registry_company(brokers: dict, key: str) -> str:
     """The id of the COMPANY an entry belongs to, following `same_as`.
 
-    A chain is followed to its end and a loop stops at the key it reached, so a
-    hand-edited file cannot make this spin. An id whose `same_as` target is not
-    in the file is its own company: the link is only believed when it points at
-    something.
+    A chain is followed to its end, and a hand-edited LOOP maps every id in it
+    to the same company - the smallest id in the cycle - so a loop can neither
+    spin forever nor split one company into two rows. An id whose `same_as`
+    target is not in the file is its own company: the link is only believed when
+    it points at something.
     """
-    seen = set()
+    path = [key]
     while True:
         item = brokers.get(key)
         parent = (str(item.get("same_as") or "").strip()
                   if isinstance(item, dict) else "")
-        if not parent or parent == key or parent not in brokers or parent in seen:
+        if not parent or parent == key or parent not in brokers:
             return key
-        seen.add(key)
+        if parent in path:
+            return min(path[path.index(parent):])
+        path.append(parent)
         key = parent
 
 

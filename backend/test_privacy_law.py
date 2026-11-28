@@ -287,6 +287,37 @@ def t_a_company_in_two_states_is_one_supplier_row():
           str(rows.get(PAIR_CANONICAL, {}).get("aliases")))
 
 
+def t_a_hand_edited_loop_still_writes_one_row():
+    """A loop in `same_as` is not in the shipped file, and must not split a
+    company in two (or spin forever) if one is ever typed in by hand."""
+    doc = {"brokers": {
+        "ca-1": {"name": "Loop Co", "same_as": "or-2",
+                 "email": "privacy@loop.example", "source": "test"},
+        "or-2": {"name": "Loop Co", "same_as": "tx-3",
+                 "rights_url": "https://loop.example/privacy", "source": "test"},
+        "tx-3": {"name": "Loop Co", "same_as": "ca-1", "source": "test"},
+        "ca-9": {"name": "Loose End", "same_as": "zz-missing",
+                 "email": "hi@loose.example", "source": "test"},
+        "ca-4": {"name": "Chain Co", "same_as": "or-5", "source": "test"},
+        "or-5": {"name": "Chain Co", "email": "hi@chain.example",
+                 "source": "test"},
+    }}
+    rows = PR.registry_companies(doc)["rows"]
+    keys = sorted(row["broker_id"] for row in rows)
+    check("a loop of three ids is ONE company, not three rows",
+          keys.count("ca-1") == 1 and keys == ["ca-1", "ca-9", "or-5"],
+          str(keys))
+    check("... and every id in the loop names the same company",
+          {PR._registry_company(doc["brokers"], key)
+           for key in ("ca-1", "or-2", "tx-3")} == {"ca-1"}, "")
+    check("... so the loop has an end, not an exception",
+          len(PR.registry_companies(doc)["rows"]) == 3, str(keys))
+    check("a link to an id that is not in the file leaves the entry its own "
+          "company", PR._registry_company(doc["brokers"], "ca-9") == "ca-9", "")
+    check("... and a plain chain resolves to its end",
+          PR._registry_company(doc["brokers"], "ca-4") == "or-5", "")
+
+
 def t_the_dedupe_is_what_the_check_measures():
     """The check above must fail without `same_as`, or it proves nothing."""
     doc = json.loads(json.dumps(registry_doc()))          # a private copy
@@ -758,6 +789,7 @@ def main():
                t_broker_count_reports_the_measured_numbers,
                t_a_missing_registry_answers_with_zeros_rather_than_raising,
                t_a_company_in_two_states_is_one_supplier_row,
+               t_a_hand_edited_loop_still_writes_one_row,
                t_the_dedupe_is_what_the_check_measures,
                t_an_import_writes_the_company_once_and_a_second_import_updates_it,
                t_every_place_has_a_law_a_quote_and_a_regulator,
