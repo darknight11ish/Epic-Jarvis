@@ -57,7 +57,9 @@ WHAT IS HERE, AND IN WHAT ORDER
    a label and the last four characters, never a whole address, phone number or
    email address.
 5. THE TRACKER - `connect()` creates `privacy/tracker.db` with the three
-   tables the owner specified (`brokers`, `requests`, `official_portals`), and
+   tables the owner specified (`brokers`, `requests`, `official_portals`) plus
+   this FILE's own `settings` table (one row per one-word setting of the tool,
+   which is where `set_place()` keeps the place), and
    `counts()`/`tracker_summary()` read it. An empty tracker answers with zeros
    in plain words: it never invents a number and never refuses to answer.
 6. THE TWO FREE OFFICIAL PORTALS - `official_portals()` and
@@ -103,6 +105,22 @@ WHAT IS HERE, AND IN WHAT ORDER
     himself, and `status_words()` reports the live counts by status, the rows
     whose wait window has passed with no answer, and the official-portal
     checklist.
+13. THE BROKER REGISTRY THIS REPOSITORY SHIPS (2026-11-28) -
+    `privacy_broker_registry.json`, beside this module in both copies: the three
+    official registries (California, Oregon, Texas), kept whole, with the same
+    company registered in several states deduplicated along the file's own
+    `same_as` link so it is written to ONCE.
+    `import_broker_registry()` reads it and writes it through the SAME
+    `import_brokers()` / `brokers_cache_path()` path the Optery directory uses,
+    and `broker_count()` reports its own numbers. Nothing is fetched at request
+    time, so this adds no outbound host.
+14. THE LAW BY PLACE AND THE EXCUSE TABLE (2026-11-28) - `PLACES`, `LAW_NAME`,
+    `LAW_TEXT` and `REGULATOR` copied word for word, with `places()`,
+    `law_for()`, `set_place()` and `place()` (one row in the tracker's own
+    `settings` table, never a second state file); and `classify_reply(text)`,
+    which turns a broker's answer into one of nine kinds and hands the owner the
+    letter to send back. It never sends, never clicks and never moves a request
+    row: `_reply_kind()` and the scanner above do that.
 
 WHAT THIS SLICE STILL DOES NOT DO, PLAINLY
 
@@ -1731,7 +1749,7 @@ REGULATOR = {
     ],
     "policy": [
         "",
-        "No privacy law backs this request, so there is no regulator to complain to. The broker was asked nicely and said no. Classy."
+        "No privacy law backs this request, so there is no regulator to complain to. The broker was asked and said no."
     ]
 }
 
@@ -2482,16 +2500,31 @@ def _reply_kind(text: str) -> str:
 # owner the letter that fits, so an answer to "what does this mean and what do I
 # say" needs no model and invents no law.
 #
-# COPIED FROM THE TOOL, AND ITS PATTERNS COMPARED CHARACTER FOR CHARACTER in
-# `backend/test_privacy_law.py`. The tool's own kind names became this file's
-# (`done` -> `deleted`, `no_record` -> `no_records`, `wants_details` ->
-# `needs_more`, `use_form` -> `wants_form`); its two extra categories - a bounced
-# letter and a "write to this other address instead" - are NOT here, because this
-# interface's nine kinds are fixed and neither of them is an excuse about the
-# request itself. The meanings and the four letters are the tool's own, kept in
-# its plain voice; the two sentences that sneered were rewritten, because the
-# owner's rule is that the letters and the answers are never rude even when the
-# broker is.
+# TAKEN FROM THE TOOL, THEN WIDENED WHERE A PERSON REALLY TALKS THAT WAY. The
+# patterns and the meanings started as the tool's own and came over by machine;
+# the tool's kind names became this file's (`done` -> `deleted`, `no_record` ->
+# `no_records`, `wants_details` -> `needs_more`, `use_form` -> `wants_form`); its
+# two extra categories - a bounced letter and a "write to this other address
+# instead" - are NOT here, because this interface's nine kinds are fixed and
+# neither of them is an excuse about the request itself.
+#
+# TWO RULES WERE WIDENED ON PURPOSE, after the chat lane measured them as misses
+# on this file (2026-11-28): "they need my ID" read as unknown because the ID
+# rule wanted the words "photo id" or "passport", and "they refuse to delete it"
+# read as unknown because there was no "refuse" rule at all. An `unknown` there
+# is not a harmless shrug - it silently withholds the no-ID letter, which is the
+# one answer that protects the owner, and it withholds the escalation a refusal
+# is owed. So `wants_id` now also matches a bare possessive ID ("my ID", "your
+# id") and "driver licence" without the apostrophe, and `refused` matches
+# "refuse(s|d|ing)" and "will not / do not delete". Nothing else was loosened:
+# the two checks that keep the widening honest are in `backend/test_privacy_law.py`
+# - "your data has been deleted" must stay `deleted` and "we received your
+# request" must stay `received`, so a wrong `wants_id` can never refuse a
+# deletion that really happened.
+#
+# The meanings and the four letters are the tool's own, kept in its plain voice;
+# the two sentences that sneered were rewritten, because the owner's rule is that
+# the letters and the answers are never rude even when the broker is.
 #
 # WHAT THIS NEVER DOES. It sends nothing, it writes nothing, and it moves no
 # request row: the scanner above (`_reply_kind()` and `_apply_reply()`) is what
@@ -2504,53 +2537,63 @@ def _reply_kind(text: str) -> str:
 EXCUSE_KINDS = ("deleted", "no_records", "received", "wants_id", "wants_form",
                 "click_link", "needs_more", "refused", "unknown")
 
+#: The rules, checked in this ORDER: the first match wins, so a "we deleted it"
+#: sentence is not read as a receipt, a link is not read as a deletion, and the
+#: broad "we received your request" rule is last so it cannot swallow a refusal.
+EXCUSE_RULES = [
+    ("deleted",
+     r"""\b(?:has|have) been (?:deleted|removed|erased|suppressed|opted out|processed|"""
+     r"""completed)\b|\b(?:we have|we\'ve) (?:deleted|removed|erased|suppressed|completed|"""
+     r"""processed|opted you out)\b|\bsuccessfully (?:deleted|removed|opted|processed)\b|"""
+     r"""\brequest (?:is|has been) complete"""),
+    ("click_link",
+     r"""\b(?:click|follow|open|use) (?:on )?(?:the|this) (?:link|button)\b|"""
+     r"""\bverification (?:link|code)\b|\b(?:verify|confirm) your e-?mail\b"""),
+    ("wants_id",
+     r"""\b(?:government[- ]issued|photo id|driver'?s? licen[cs]e|passport|identity document|"""
+     r"""proof of identity|copy of (?:your |my )?(?:photo )?(?:id|i\.d\.)|notari[sz]ed|"""
+     r"""power of attorney)\b|\b(?:your|my|their|his|her)\s+(?:photo\s+|"""
+     r"""government[- ]issued\s+)?(?:id|i\.d\.)\b|\b(?:need|needs|want|wants|require|"""
+     r"""requires|request|requests)\b[^.!?]{0,30}\b(?:a |an |your |my )?(?:photo )?(?:id|"""
+     r"""i\.d\.|passport)\b"""),
+    ("needs_more",
+     r"""\b(?:additional|more|further) (?:information|details|identifiers)\b|"""
+     r"""\b(?:insufficient|not (?:have )?(?:sufficient|enough)|(?:do|"""
+     r"""does) not have (?:sufficient|enough)) information\b|\bplease (?:provide|reply with|"""
+     r"""send)\b[^.!?]{0,80}\b(?:date of birth|address|phone|full name)\b"""),
+    ("no_records",
+     r"""\b(?:found no|did not (?:locate|find)|(?:were|are) unable to (?:locate|find)|"""
+     r"""could not (?:find|locate)|no records? (?:matching|found|"""
+     r"""were found))\b[^.!?]{0,120}\b(?:records?|information|data|match)|\b(?:have|has|hold|"""
+     r"""holds) no (?:records?|data|information)\b|\b(?:do|does) not (?:have|"""
+     r"""hold) (?:any )?(?:records?|data|personal information)\b[^.!?]{0,60}\b(?:about|on|"""
+     r"""for|matching|associated)\b"""),
+    ("wants_form",
+     r"""\b(?:web ?form|online form|our form|privacy (?:portal|center|request page)|"""
+     r"""opt[- ]?out (?:form|page|portal)|submit (?:your|the|a) request (?:through|via|using|"""
+     r"""at|on)|complete (?:the|our) (?:form|portal)|does not (?:accept|"""
+     r"""process)[^.!?]{0,60}(?:by|via) e-?mail|not monitored)\b|\bto (?:opt[- ]?out|"""
+     r"""submit (?:a|your) request|exercise your (?:privacy )?rights)\b[^.!?]{0,80}\b(?:visit"""
+     r"""|go to|use)\b|\bplease visit\b[^.!?]{0,80}\b(?:opt[- ]?out|privacy|request)"""),
+    ("refused",
+     r"""\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|"""
+     r"""honou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|"""
+     r"""declined|rejected)|we (?:deny|decline)|not (?:subject to|covered by|applicable)|"""
+     r"""does not apply|exempt)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|"""
+     r"""processed)\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b|"""
+     r"""\brefus(?:e|es|ed|ing)\b|\b(?:will not|won't|would not|do not|does not)\s+(?:delete|"""
+     r"""remove|erase|process|comply|honou?r|act on)\b"""),
+    ("received",
+     r"""\b(?:received|receipt of|acknowledge|thank you for (?:contacting|your)|ticket|"""
+     r"""case (?:number|id)|will (?:respond|review|process|get back)|will be (?:deleted|"""
+     r"""removed|erased|processed|completed))\b|\b(?:not (?:been )?(?:completed|processed|"""
+     r"""finished) yet|(?:stays?|remains?) open|on file|in progress|being processed|"""
+     r"""will (?:email|contact|notify|update) you|will be in touch)\b"""),
+]
+
 #: What each kind means, in the owner's words. One sentence or two, and never a
 #: claim that something HAS happened: a broker's own sentence is not a listing
 #: that is gone, which is why the tracker's `removed` status has one writer.
-EXCUSE_RULES = [
-    ("deleted",
-     r"""\b(?:has|have) been (?:deleted|removed|erased|suppressed|opted out|processed|complet"""
-     r"""ed)\b|\b(?:we have|we\'ve) (?:deleted|removed|erased|suppressed|completed|processed|"""
-     r"""opted you out)\b|\bsuccessfully (?:deleted|removed|opted|processed)\b|\brequest (?:i"""
-     r"""s|has been) complete"""),
-    ("click_link",
-     r"""\b(?:click|follow|open|use) (?:on )?(?:the|this) (?:link|button)\b|\bverification (?"""
-     r""":link|code)\b|\b(?:verify|confirm) your e-?mail\b"""),
-    ("wants_id",
-     r"""\b(?:government[- ]issued|photo id|driver\'?s licen[cs]e|passport|identity document|"""
-     r"""proof of identity|copy of (?:your )?id|notari[sz]ed|power of attorney)\b"""),
-    ("needs_more",
-     r"""\b(?:additional|more|further) (?:information|details|identifiers)\b|\b(?:insufficien"""
-     r"""t|not (?:have )?(?:sufficient|enough)|(?:do|does) not have (?:sufficient|enough)) in"""
-     r"""formation\b|\bplease (?:provide|reply with|send)\b[^.!?]{0,80}\b(?:date of birth|add"""
-     r"""ress|phone|full name)\b"""),
-    ("no_records",
-     r"""\b(?:found no|did not (?:locate|find)|(?:were|are) unable to (?:locate|find)|could n"""
-     r"""ot (?:find|locate)|no records? (?:matching|found|were found))\b[^.!?]{0,120}\b(?:rec"""
-     r"""ords?|information|data|match)|\b(?:have|has|hold|holds) no (?:records?|data|informat"""
-     r"""ion)\b|\b(?:do|does) not (?:have|hold) (?:any )?(?:records?|data|personal informatio"""
-     r"""n)\b[^.!?]{0,60}\b(?:about|on|for|matching|associated)\b"""),
-    ("wants_form",
-     r"""\b(?:web ?form|online form|our form|privacy (?:portal|center|request page)|opt[- ]?o"""
-     r"""ut (?:form|page|portal)|submit (?:your|the|a) request (?:through|via|using|at|on)|co"""
-     r"""mplete (?:the|our) (?:form|portal)|does not (?:accept|process)[^.!?]{0,60}(?:by|via)"""
-     r""" e-?mail|not monitored)\b|\bto (?:opt[- ]?out|submit (?:a|your) request|exercise you"""
-     r"""r (?:privacy )?rights)\b[^.!?]{0,80}\b(?:visit|go to|use)\b|\bplease visit\b[^.!?]{0"""
-     r""",80}\b(?:opt[- ]?out|privacy|request)"""),
-    ("refused",
-     r"""\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|h"""
-     r"""onou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|dec"""
-     r"""lined|rejected)|we (?:deny|decline)|not (?:subject to|covered by|applicable)|does no"""
-     r"""t apply|exempt)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|processed)"""
-     r"""\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b"""),
-    ("received",
-     r"""\b(?:received|receipt of|acknowledge|thank you for (?:contacting|your)|ticket|case ("""
-     r"""?:number|id)|will (?:respond|review|process|get back)|will be (?:deleted|removed|era"""
-     r"""sed|processed|completed))\b|\b(?:not (?:been )?(?:completed|processed|finished) yet|"""
-     r"""(?:stays?|remains?) open|on file|in progress|being processed|will (?:email|contact|n"""
-     r"""otify|update) you|will be in touch)\b"""),
-]
-
 EXCUSE_MEANING = {
     "deleted": "They say it is done. A broker saying so is a claim, not proof, but it is the answer you wanted.",
     "no_records": "They say they hold nothing about you. If that is true, there is nothing left to delete and this request is settled.",
@@ -2560,7 +2603,6 @@ EXCUSE_MEANING = {
     "needs_more": "They want more detail before they will delete the detail they hold. The details already sent are enough to find the record; nothing further is owed.",
     "refused": "They refused. Answer once; if they refuse again, the next step is the final notice and then the regulator.",
     "received": "An automatic \"we got it\". It means nothing has happened yet, and the clock keeps running.",
-    "unclear": "I cannot tell what this means. Read it yourself; if they ask for a link click or an ID, do not.",
     "unknown": "This file cannot tell what that answer means. Read it yourself, and if it asks you to open a link or to send ID, do not."
 }
 
