@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "bf54ca1d2172a99e1aa8e68ef0f563a96e472538",
- "built_at": "2026-11-28T08:47:08-08:00",
+ "ref": "717135c0e6b2a8d5a5704cdeca6b015640d6ed6f",
+ "built_at": "2026-11-28T10:05:08-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -3522,9 +3522,10 @@
     "backend/jarvis_secrets.py",
     "backend/jarvis_sensitive.py",
     "backend/jarvis_source_independence.py",
-    "backend/jarvis_vault.py"
+    "backend/jarvis_vault.py",
+    "backend/privacy_broker_registry.json"
    ],
-   "file_count": 18,
+   "file_count": 19,
    "key_modules": [
     {
      "path": "backend/jarvis_egress_gate.py",
@@ -4286,6 +4287,7 @@
     "backend/test_price_radar_honesty.py",
     "backend/test_price_sources.py",
     "backend/test_privacy_answer_honestly.py",
+    "backend/test_privacy_law.py",
     "backend/test_privacy_removal.py",
     "backend/test_private_aloud.py",
     "backend/test_private_chat.py",
@@ -4533,7 +4535,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 759,
+   "file_count": 760,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -4580,7 +4582,11 @@
     "LICENSE",
     "README.md",
     "THIRD-PARTY-NOTICES.txt",
+    "changelog.d/2026-11-28-privacy-law-chat-surface.md",
+    "changelog.d/2026-11-28-privacy-registry-and-law-letters.md",
     "changelog.d/README.md",
+    "decisions.d/2026-11-28-privacy-registry-and-law-inside-the-engine.md",
+    "decisions.d/2026-11-28-the-privacy-law-answers-are-chat.md",
     "decisions.d/README.md",
     "docs/ABOUT-JARVIS.md",
     "docs/ACCOUNT-KEYS-DESIGN.md",
@@ -5088,7 +5094,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 514,
+   "file_count": 518,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -6196,6 +6202,7 @@
     "jarvis-backend/lane-warning.js",
     "jarvis-backend/lipsync.js",
     "jarvis-backend/manifest.webmanifest",
+    "jarvis-backend/privacy_broker_registry.json",
     "jarvis-backend/private-speech.js",
     "jarvis-backend/quiz_grader_cases.json",
     "jarvis-backend/quotes_corpus.json",
@@ -6207,7 +6214,7 @@
     "jarvis-backend/sw.js",
     "jarvis-backend/theme.css"
    ],
-   "file_count": 350,
+   "file_count": 351,
    "key_modules": [
     {
      "path": "jarvis-backend/jarvis_self_code.py",
@@ -6237,29 +6244,24 @@
  ],
  "recent_commits": [
   {
-   "sha": "bf54ca1d2172a99e1aa8e68ef0f563a96e472538",
+   "sha": "717135c0e6b2a8d5a5704cdeca6b015640d6ed6f",
    "date": "2026-11-28",
-   "subject": "chore(records): fold the repair-tool row into the rolled records"
+   "subject": "feat(privacy): talk to Atlas about the data removal work (#1553)"
   },
   {
-   "sha": "8416a8460d5dfa459737162438f0b2ef4b33b1a2",
+   "sha": "aeba481c33e53f3e3ce859f03e529e7d22558797",
    "date": "2026-11-28",
-   "subject": "Merge remote-tracking branch 'origin/main' into chore/records-and-generated-refresh"
+   "subject": "feat(privacy): the removal engine ships the three-registry broker list, the law letters and the reply table (#1552)"
+  },
+  {
+   "sha": "5c620caeb83fe898539b841bb74383f98f74c9a7",
+   "date": "2026-11-28",
+   "subject": "chore(records): roll the changelog and the decisions, regenerate the generated files (#1550)"
   },
   {
    "sha": "481d4f41c7279bd873729040bba2f6f5cc390ce1",
    "date": "2026-11-28",
    "subject": "fix(repair): the live-gate repair stops refusing its own output (#1551)"
-  },
-  {
-   "sha": "4a72489849b86d28e3196b0b83c71fbdc5b3dda6",
-   "date": "2026-11-28",
-   "subject": "chore(map): regenerate the self-code map on the rolled tree"
-  },
-  {
-   "sha": "d9fca5004793dc77e68c93c65702dc59360e65a4",
-   "date": "2026-11-28",
-   "subject": "chore(records): roll the changelog and the decisions, regenerate recent changes"
   },
   {
    "sha": "958faca76d0eae8bbf560c3eb1830df3bec143e4",
@@ -6335,13 +6337,18 @@
    "sha": "abf0ad811e90ac3c30faa18d32f0eabe7e1c2bb4",
    "date": "2026-11-27",
    "subject": "fix(chat): 'how many tools do I have' answers from the inventory, not the model (Q2) (#1538)"
+  },
+  {
+   "sha": "31fe1a92249ab9d6f2cdd3a3103ba9f8fe2ccd88",
+   "date": "2026-11-27",
+   "subject": "fix(update): the app-triggered updater deploys origin/main, never the local checkout (#1534)"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 1528
+   "files": 1530
   },
   {
    "path": "jarvis-desktop/",
@@ -6361,7 +6368,7 @@
   {
    "path": "jarvis-backend/",
    "line": "the published base: a complete runnable copy of the backend",
-   "files": 363
+   "files": 364
   },
   {
    "path": "tools/",
@@ -6414,6 +6421,16 @@
    "files": 6
   },
   {
+   "path": "changelog.d/",
+   "line": "one bullet per pull request, rolled into CHANGELOG.md",
+   "files": 3
+  },
+  {
+   "path": "decisions.d/",
+   "line": "one dated decision per pull request, rolled into DECISIONS.md",
+   "files": 3
+  },
+  {
    "path": "server/",
    "line": "the old Android app's WebSocket server, kept for reference",
    "files": 3
@@ -6427,16 +6444,6 @@
    "path": "skills/",
    "line": "skill packs a person can add",
    "files": 2
-  },
-  {
-   "path": "changelog.d/",
-   "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 1
-  },
-  {
-   "path": "decisions.d/",
-   "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 1
   },
   {
    "path": "features/",
@@ -6460,8 +6467,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 5575,
-  "covered": 5085,
+  "tracked_files": 5582,
+  "covered": 5092,
   "excluded": 490,
   "subsystems": 27
  },
