@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
+    'The live-gate repair tool stops refusing its own output, and the Price Radar switch is proven on the PC',
     'The Windows CI job is four shards behind one required check, and a checker now catches the shape that deleted a checkout',
     "The app-triggered updater deploys the release's commit, never the checkout's HEAD",
     'The one-command updater hands a deploy-managed backend to the deploy tool',
     'Two measured defects are on the register instead of in a chat message',
-    'The one-install runbook carries the installer fallback that worked on this PC',
 )
 
 
