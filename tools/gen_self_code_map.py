@@ -580,7 +580,7 @@ SUBSYSTEMS = (
             # own details never leave this PC unless he says so, on a card.
             "jarvis_privacy_removal",
         ),
-        "paths": (),
+        "paths": ("backend/privacy_broker_registry.json",),
         "key_modules": ("jarvis_egress_gate", "jarvis_scrub", "jarvis_injection",
                         "jarvis_vault", "jarvis_private_chat"),
         "tests": ("backend/test_chatbot_api.py", "backend/test_scrub.py",

@@ -90,6 +90,7 @@ BESIDE = (
     "jarvis-framework.toml",    # the settings template, never the owner's live file
     "requirements.lock",        # jarvis_tool_updates.py, jarvis_backup.py, jarvis_pc_help.py
     "quiz_grader_cases.json",   # eval_quiz_grader.py
+    "privacy_broker_registry.json",  # jarvis_privacy_removal.py, read beside itself
     "jarvis-visual-spec.json",  # /api/visual-spec
     "rust-crates.lock",         # jarvis_tool_updates.py
     # The browser's own files (2026-10-23, PWA Slice 3a): jarvis_hud.py's

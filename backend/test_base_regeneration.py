@@ -88,7 +88,11 @@ def t_the_rule_is_the_readme_s_rule():
     beside = [n for n, _w, _y in G.BESIDE] + [n for n, _w, _y in G.BESIDE_BINARY]
     check("the files beside the code are the README's own list",
           beside == ["jarvis_hud.html", "jarvis-framework.toml", "requirements.lock",
-                     "quiz_grader_cases.json", "quotes_corpus.json",
+                     "quiz_grader_cases.json",
+                     # the data broker registry (2026-11-28): the personal-data
+                     # removal tool reads it beside itself, so the deploy has to
+                     # carry it or a fresh base has no brokers at all
+                     "privacy_broker_registry.json", "quotes_corpus.json",
                      # the map of its own code (2026-11-07): jarvis_self_code.py
                      # reads it beside itself, so a base without it could not
                      # answer a question about its own parts at all
