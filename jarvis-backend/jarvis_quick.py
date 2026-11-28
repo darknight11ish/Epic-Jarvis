@@ -853,6 +853,15 @@ class Clock:
 
 def parse_clock(s: str) -> Optional[Clock]:
     s = s.strip()
+    # "3 P.M." / "3 p.m" / "3 a. m." (2026-11-28). MEASURED, on the owner's own
+    # sentence: "Set a reminder for me for meeting at 3 p.m. today." reached the
+    # model and set nothing, and the cause started here - a DOTTED meridiem
+    # never parsed at all, so every reminder, alarm or timer written that way
+    # was lost. `_MER` below already reads "pm"/"am"; this fixes the SPELLING
+    # before it, which is a normalisation, not a second grammar. Any mix of
+    # case, and the spaces some keyboards put around the dots, are accepted.
+    s = re.sub(r"(?<![a-z])([ap])\s*\.\s*m\.?",
+               lambda m: m.group(1).lower() + "m", s, flags=re.IGNORECASE)
     s = re.sub(r"^at\s+", "", s)
     # "AROUND 1PM" IS A TIME (2026-11-27, the owner's own sentence). He asked
     # for "a reminder tomorrow at around 1pm" and got no reminder at all: the
@@ -3462,6 +3471,20 @@ _REMIND_ASK = (_REMIND_LEAD
                  r"|new\s+reminder|reminder)")
 _REMIND = re.compile(_REMIND_ASK)
 
+#: A reminder title that says nothing. A pronoun was already here; the joining
+#: words and the reminder's own command verbs are added because the
+#: words-before-the-time split (2026-11-28) can offer "at", "for" or "set" as a
+#: title. Two measured cases made that necessary: "set a reminder at 3 p.m."
+#: must keep its honest "your reminder" rather than storing "at", and
+#: "reminder set for 6pm" is a CLAIM, not a command - it must reach the model,
+#: never a reminder titled "set" (`backend/test_schedule.py` pins it).
+_REMIND_NOTHING_TITLES = frozenset({
+    "it", "this", "that", "something", "things", "stuff",
+    "at", "for", "on", "in", "to", "about", "by", "the", "a", "an", "me", "us",
+    "set", "add", "make", "create", "schedule", "put", "send", "give", "drop",
+    "remind", "reminder", "reminders", "scheduled", "created", "added", "made",
+})
+
 
 # ---- multi-part reminders / routines (2026-11-03) ---------------------------
 #
@@ -3813,6 +3836,29 @@ def _reminder(s: str, now: float) -> Optional[Intent]:
         words = body.split()
         for k in range(1, len(words)):
             candidates.append((" ".join(words[:k]), " ".join(words[k:])))
+    # "set a reminder for <what> at <when>" (2026-11-28, the owner's own
+    # sentence). MEASURED: "set a reminder for meeting at 3pm today" and "set a
+    # reminder for the meeting at 3 p.m. today" both reached the model and set
+    # nothing, while "set a reminder at 3 p.m." and "remind me at 3 p.m. today
+    # to go to the meeting" already worked. The gap is the words BEFORE the
+    # time with no "to" clause: neither shape above can split it. The split is
+    # taken from a tail that `parse_when` really reads, tried SHORTEST HEAD
+    # FIRST so "meeting | at 3pm today" wins before a longer head can swallow
+    # the time into the title, and every candidate above is tried first - so
+    # nothing already resolved changes hands. "for me" is the owner's own
+    # filler the sentence may carry twice ("for me for meeting ..."); it is
+    # stripped only when the sentence really says it, never from the title.
+    bodies = []
+    for pattern in (r"^for\s+(?:me|us)\s+(?:for\s+)?", r"^for\s+"):
+        body = re.sub(pattern, "", rest.strip())
+        if body != rest.strip() and body not in bodies:
+            bodies.append(body)
+    if not bodies:
+        bodies = [rest.strip()]
+    for body in bodies:
+        words = body.split()
+        for k in range(1, len(words)):
+            candidates.append((" ".join(words[:k]), " ".join(words[k:])))
     for text, when_s in candidates:
         # The ACTION, never the sentence's own time framing (2026-11-09): the
         # candidate loop stops at the first split that leaves a readable time,
@@ -3822,8 +3868,12 @@ def _reminder(s: str, now: float) -> Optional[Intent]:
         text = reminder_action_words(text, now)
         if not text or len(text) > 300:
             continue
-        # A reminder "about" nothing is not one.
-        if text in ("it", "this", "that", "something", "things", "stuff"):
+        # A reminder "about" nothing is not one - and neither is one about a
+        # joining word. The new text-before-time split below can offer "at" /
+        # "for" as a head, and "set a reminder at 3 p.m." must keep answering
+        # "your reminder" (the bare time is the whole sentence) rather than
+        # storing the word "at" as its title.
+        if text in _REMIND_NOTHING_TITLES:
             continue
         when = parse_when(re.sub(r"^(?:at|for|on)\s+(?=\d|noon|midday|midnight)", "", when_s),
                           now, "reminder")

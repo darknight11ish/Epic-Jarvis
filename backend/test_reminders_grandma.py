@@ -532,6 +532,85 @@ def t_the_owners_around_and_send_me_phrasings_are_reminders():
               and "around" not in (got.f.get("text") or ""),
               str(got.f.get("text"))[:80])
 
+def t_the_dotted_meridiem_and_the_words_before_the_time_are_reminders():
+    """His own sentence, 2026-11-28, measured on the live PC.
+
+    "Set a reminder for me for meeting at 3 p.m. today." reached the model and
+    set nothing. The model answered "Setting a reminder for your meeting at
+    three p.m. today. To be clear, nothing was actually done - no action ran in
+    this answer." The anti-false-Done guard worked; the lane never fired. He was
+    on the Coding preset, and that is irrelevant: these are deterministic lanes
+    and preset-independent.
+
+    TWO independent grammar gaps had to be fixed, and each is pinned separately:
+
+      a) `parse_clock` rejected a DOTTED meridiem outright ("3 p.m.", "3 p.m",
+         "3:00 p.m."), so EVERY reminder, alarm or timer written that way was
+         lost. `_MER` already read "pm"; the spelling is normalised before it.
+      b) "set a reminder for <what> at <when>" - the words BEFORE the time with
+         no "to" clause - had no shape, while "set a reminder at 3 p.m." and
+         "remind me at 3 p.m. today to go to the meeting" already worked.
+
+    Measured 2026-11-28: removing the dotted-meridiem normalisation fails 6
+    checks here (and the function then crashes on the 15:00 check), and removing
+    the words-before-the-time split fails 9.
+    """
+    # (a) THE CLOCK. Every dotted spelling is the same clock as its plain form,
+    # and "3 p.m." is FIFTEEN hundred, never three in the morning.
+    plain = Q.parse_clock("3 pm")
+    check("'3 pm' is the clock the rest are compared with",
+          plain is not None and (plain.hh, plain.mm, plain.mer) == (3, 0, "pm"),
+          plain)
+    for written in ("3 p.m.", "3 p.m", "3:00 p.m.", "3 P.M.", "3:00 P.M.", "3 a.m."):
+        got = Q.parse_clock(written)
+        want = Q.parse_clock("3 am") if "a.m." in written.lower() else plain
+        check(f"{written!r} parses, like its plain form",
+              got == want, (got, want))
+    check("... and '3 p.m.' still reads as 15:00, not 03:00",
+          Q._hour24(Q.parse_clock("3 p.m."), None) == [15],
+          Q._hour24(Q.parse_clock("3 p.m."), None))
+    check("... while '3 a.m.' is still 3 in the morning",
+          Q._hour24(Q.parse_clock("3 a.m."), None) == [3],
+          Q._hour24(Q.parse_clock("3 a.m."), None))
+
+    # (b) THE LANE, end to end through the REAL fast path and a real scheduler
+    # in a throwaway folder: the reminder exists, with the action as its title
+    # and 15:00 today as its due moment.
+    due = S.wall_to_epoch(2026, 11, 9, 15, 0)
+    for said, words in (
+            ("Set a reminder for me for meeting at 3 p.m. today.", "meeting"),
+            ("set a reminder for meeting at 3pm today", "meeting"),
+            ("set a reminder for the meeting at 3 p.m. today", "the meeting"),
+    ):
+        r, w = ask(said)
+        job = only_row(w)
+        check(f"a reminder, not the model: {said!r}",
+              r is not None and r.intent == "reminder_set" and job is not None,
+              None if r is None else r.reply)
+        check(f"... whose title is the action, not the time framing ({said!r})",
+              job is not None and job["text"] == words,
+              None if job is None else job["text"])
+        check(f"... and it is due at 15:00 today ({said!r})",
+              job is not None and job["due"] == due,
+              None if job is None else time_text(job["due"]))
+
+    # THE SHAPES THAT ALREADY WORKED, kept exactly: a bare time is still "your
+    # reminder", and the "to" clause still reads its own action.
+    for said, words in (
+            ("set a reminder at 3 p.m.", "your reminder"),
+            ("remind me at 3 p.m. today to go to the meeting", "go to the meeting"),
+    ):
+        r, w = ask(said)
+        job = only_row(w)
+        check(f"the older shape is unchanged: {said!r}",
+              r is not None and r.intent == "reminder_set" and job is not None
+              and job["text"] == words,
+              None if job is None else job["text"])
+        check(f"... and still due at 15:00 today ({said!r})",
+              job is not None and job["due"] == due,
+              None if job is None else time_text(job["due"]))
+
+
 def main():
     try:
         for name, fn in list(globals().items()):
