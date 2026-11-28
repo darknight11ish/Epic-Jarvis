@@ -401,8 +401,27 @@ def t_the_committed_map_is_true_to_the_commit_it_names():
     # still uncommitted it IS HEAD. Both are true statements about this history.
     at_head = ref == git("rev-parse", "HEAD")
     ancestor, _out = _git_run("merge-base", "--is-ancestor", ref, "HEAD")
-    check("the map's commit is this tree's HEAD or one of its ancestors",
-          at_head or ancestor == 0, f"{ref} is not in HEAD's history")
+    in_history = at_head or ancestor == 0
+    # A SQUASH MERGE ORPHANS THE COMMIT THE MAP NAMES (2026-11-28, measured on
+    # main at 717135c0e). Every pull request here is squash-merged, so a map
+    # regenerated on a branch records THAT branch's commit, and the squash makes a
+    # new commit with no parent link to it: the provenance can never be reachable,
+    # while the map itself may describe this tree perfectly. main went red on this
+    # exact check after the records chore merged, and it would go red again after
+    # every future chore.
+    #
+    # The rule this check exists for is "the map describes a tree somebody
+    # committed" - not "the map's commit is still reachable". So when the commit is
+    # out of history the map is accepted ONLY if the generator's own check says it
+    # still describes this tree exactly. The recorded commit stays as the honest
+    # provenance line, and a stale map still fails here.
+    if not in_history:
+        with contextlib.redirect_stdout(io.StringIO()):
+            in_history = GEN.check(REPO) == 0
+    check("the map's commit is this tree's HEAD or an ancestor, or the map still "
+          "matches this tree after a squash merge",
+          in_history,
+          f"{ref} is not in HEAD's history and the map no longer describes this tree")
     check("the map's build date is that commit's own date, not now",
           MAP["built_at"] == git("show", "-s", "--format=%cI", ref),
           f"{MAP['built_at']} != {git('show', '-s', '--format=%cI', ref)}")
