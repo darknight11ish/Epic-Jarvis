@@ -1602,6 +1602,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
            said: Optional[str] = None) -> Optional[Intent]:
     s = normalize_spoken_command(text)
     if not s or len(s) > 400 or "\n" in s:
+        # ONE long message is READ instead of handed to the model: a broker's
+        # reply the owner pasted, which cannot be a command and is exactly the
+        # thing `privacy_law` exists to explain (2026-11-28). The lane claims
+        # it only when it really reads as a broker's reply - a direct
+        # second-person action in its opening words - so an article, a page or
+        # a long request keeps the model path it had.
+        if s and len(s) > 400:
+            got = _privacy_law_prompt(s, text)
+            if got is not None and got.f.get("shape") == "reply":
+                return got
         return None
 
     # --- the six hard safety sentences (2026-11-06) -----------------------------
@@ -1648,6 +1658,20 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # write of its own. Read only: `_run_cloud_settings` reads the three files;
     # the change intent raises the setting's own card.
     got = _cloud_settings_prompt(s, text)
+    if got is not None:
+        return got
+
+    # --- the data removal tool's LAW lane (2026-11-28) -----------------------
+    # How many brokers Atlas knows, what law covers the owner's place, what a
+    # broker's reply means, who to complain to, and what the tool can do. Asked
+    # BEFORE `_privacy_prompt` so the one ability sentence the module's own
+    # grammar does not claim ("what can the data removal tool do") still gets a
+    # fixed answer; every sentence the existing privacy lane already owns is
+    # left to it, and "what is the data removal tool" is not claimed here at
+    # all. Whole sentences, except a lead-in to a pasted reply. The engine
+    # names are checked by the RUNNER, not here, so the honest "not set up"
+    # answer is reachable on a PC whose copy of the module predates them.
+    got = _privacy_law_prompt(s, text)
     if got is not None:
         return got
 
@@ -13518,12 +13542,20 @@ def _run_privacy_explain(f: dict) -> Result:
         # `_privacy_prompt_without_tool` above. It says what is true - the tool
         # is not set up here - and claims no ability and no procedure, because
         # this PC has none to describe.
-        return Result("The data removal tool is not set up on this PC yet: the "
-                      "part of Atlas that answers for it is not available here, so "
-                      "I cannot say what it does or how to use it. Nothing was "
-                      "guessed, and nothing was changed.", "privacy_explain")
-    return Result(PR.privacy_explain(str(f.get("topic") or "overview")),
-                  "privacy_explain")
+        return Result(_PRIVACY_TOOL_NOT_SET_UP, "privacy_explain")
+    topic = str(f.get("topic") or "overview")
+    words = PR.privacy_explain(topic)
+    # The OVERVIEW is also the answer the owner hears for "what is the data
+    # removal tool" and "what can it do", so it now carries the law lane's own
+    # capability sentence (2026-11-28): the law for his place, what a broker's
+    # reply means and who to complain to. The SENTENCE is chosen by the engine
+    # probe - the capability line when that lane is really here, the pinned
+    # not-set-up line when it is not - and either way it says sending is one
+    # card per batch. The other topics are untouched: their answers are the
+    # module's own words, byte for byte.
+    if topic == "overview":
+        words = str(words).rstrip("\n") + "\n" + _privacy_capability_words(PR)
+    return Result(words, "privacy_explain")
 
 
 def _run_privacy_mode_change(f: dict, *, peer=None, local=None) -> Result:
@@ -13600,6 +13632,733 @@ def _run_privacy_tool(name: str) -> Result:
                           or "Nothing was sent, and nothing was changed."), name)
     return Result("That data removal question is not one this PC can answer yet.",
                   name)
+
+
+# --- the data removal tool's LAW lane (2026-11-28) ---------------------------
+# The owner wants to TALK to Atlas about the removal work: how many brokers it
+# knows, what law covers him, what a broker's reply means, who to complain to,
+# and what he can do next. The engine - the broker registries, the law and
+# regulator table keyed by place, and the reply classifier - lives in
+# `jarvis_privacy_removal`; THIS block is only the chat surface: the match, the
+# words and the honest fallback. It re-implements none of the engine.
+#
+# THE INTERFACE IS FIXED and belongs to that module: `PLACES`, `places()`,
+# `law_for(place)`, `set_place(place)`, `place()`, `classify_reply(text)` and
+# `broker_count()`. Every name is checked at CALL time rather than at import
+# time, for two measured reasons:
+#
+#   * the module ships whole, so a PC that has not deployed the engine lane yet
+#     (or a checkout taken before it landed) has an older copy without these
+#     names, and must answer "not set up yet" rather than invent a count, a law
+#     or a meaning. A FALSE NUMBER HERE IS WORSE THAN "NOT SET UP".
+#   * `classify_reply` already exists in that older copy with a different
+#     contract (it returned a bare string), so `hasattr` alone would be a lie.
+#     `_privacy_law_ready` therefore probes it once with an empty string and
+#     requires a dict; the probe is a pure classifier call that writes nothing.
+#
+# THE ONE WRITE is `set_place`, reached only by the `privacy_place_set` intent:
+# the owner said where he lives, so remembering it is exactly what he asked
+# for. It is deliberately NOT in READ_ONLY_INTENTS and NOT in
+# `_PRIVATE_DETERMINISTIC_READS`, so a private chat refuses it like every other
+# change. Everything else in this lane only reads, and is in both sets.
+#
+# NOTHING IS SENT FROM HERE. The lane explains the law and drafts what to send
+# back; the batch that sends email is still `privacy_send_optout_batch`'s ONE
+# approval card, and the capability sentence says so in those words.
+#
+# The import is GUARDED like the rest of this block (see `_privacy_prompt`):
+# `jarvis_privacy_removal` ships in the base now, but a copy of this file on an
+# older PC must still import and answer as it always did.
+
+#: What the removal tool's own answers say when the whole module is absent
+#: (every installed copy used to be this shape). Moved to one constant on
+#: 2026-11-28 so the law lane's "what can it do" gives the SAME measured
+#: sentence instead of a second wording - the text is unchanged.
+_PRIVACY_TOOL_NOT_SET_UP = (
+    "The data removal tool is not set up on this PC yet: the part of Atlas that "
+    "answers for it is not available here, so I cannot say what it does or how "
+    "to use it. Nothing was guessed, and nothing was changed.")
+
+#: What every route in the lane answers when the engine names are missing. One
+#: pinned sentence, so a test can hold it still and a reader can see that no
+#: count, law or meaning was guessed. It names all three questions the lane
+#: would otherwise answer, because "not set up" alone would not say which
+#: answers are missing.
+_PRIVACY_LAW_NOT_SET_UP = (
+    "The law and broker-reply answers are not set up on this PC yet: the part "
+    "of Atlas that knows the broker registries, the law for your place and "
+    "what a broker's reply means is not available here, so I cannot say how "
+    "many brokers it knows, what law covers you, or what a reply means. "
+    "Nothing was guessed, and nothing was changed.")
+
+#: The sentence the `wants_id` reply always carries (the owner's own rule): no
+#: ID, street address or birthday is ever sent, whatever a broker asks for.
+_PRIVACY_NO_ID = (
+    "Atlas never sends an ID, a street address or a birthday - not in any "
+    "request, and not when a broker asks for one.")
+
+#: Plain-English names for the three registries `broker_count` reports under
+#: `sources`, so the count answer can name them without the place table (which
+#: is a different engine name and may be missing on its own).
+_PRIVACY_SOURCE_NAMES = {"ca": "California", "or": "Oregon", "tx": "Texas"}
+
+#: The count question, whole-sentence only. "how many brokers" is the owner's
+#: shortest form; "how many brokers are in California" is deliberately NOT
+#: claimed here (it names a narrower question this answer would not answer).
+_PRIVACY_COUNT_QUESTIONS = (
+    r"how many (?:data )?brokers?(?: (?:does|do) (?:jarvis|atlas|you|it) "
+    r"(?:know|track|hold|have)| (?:do you|does (?:jarvis|atlas|it)) "
+    r"(?:know|track|hold|have)| (?:are there|are in the list|are on the list))?"
+    r"(?: about| of them| in total)?",
+    r"(?:what(?:'s| is)|tell me|show me) (?:the |my |your )?(?:data )?broker count",
+    r"(?:data )?broker count",
+)
+
+#: "what law covers me" and its neighbours. Whole sentences only, like the
+#: count above; a longer request stays with its own lane.
+_PRIVACY_LAW_QUESTIONS = (
+    r"(?:what|which) law (?:covers|applies to|applies for|is for|protects|governs) "
+    r"(?:me|us|my (?:data|personal data|personal information|details)|"
+    r"my (?:state|country|place))"
+    r"(?: (?:for|in|where i live|where we live)(?: (?:this|that|my place|"
+    r"my state|my country|where i live))?)?",
+    r"(?:what|which) law (?:do|does) (?:i|we) (?:fall under|have|use|come under)",
+    r"where do i live for (?:this|the law|that)",
+    r"(?:what|which) law is (?:this|that)",
+    r"(?:tell me|explain) (?:the|my) law(?: (?:for|on) (?:this|that|my place))?",
+    r"what are my (?:privacy |data )?rights",
+)
+
+#: "who do I complain to" and its neighbours.
+_PRIVACY_REGULATOR_QUESTIONS = (
+    r"who (?:do|should|can) i (?:complain|report|file|send (?:a )?complaint|go) to"
+    r"(?: (?:about|for) (?:this|that|a broker|the broker))?",
+    r"who (?:takes|handles|receives|investigates) (?:my )?complaints?",
+    r"where (?:do|should|can) i (?:complain|report|file (?:a )?complaint|"
+    r"send (?:a )?complaint)",
+    r"who is (?:the |my )?regulator",
+    r"what(?:'s| is) (?:the |my )?regulator",
+    r"how do i (?:complain|file (?:a )?complaint|report (?:it|them|this|a broker))",
+    r"who do i report (?:a |the )?broker(?: to)?",
+)
+
+#: The tool-ability questions. "what is the data removal tool" deliberately is
+#: NOT here: that is `privacy_explain`'s own sentence, and its answer is
+#: extended in `_run_privacy_explain`, not replaced by this lane.
+_PRIVACY_ABOUT_QUESTIONS = (
+    r"(?:what|what else) can (?:it|the data removal tool|"
+    r"the personal data removal tool|data removal|personal data removal) do"
+    r"(?: for me| about (?:this|brokers|data brokers))?",
+    r"what (?:does|can) (?:the |your )?(?:data removal|personal data removal)"
+    r"(?: tool)? do",
+    r"what is (?:the |your )?(?:data removal|personal data removal)"
+    r"(?: tool)? (?:able to do|good for)",
+    r"what can atlas do about (?:data removal|data brokers|brokers)",
+)
+
+#: A place STATED plainly: "my state is California", "I'm in the UK", "I live
+#: in Texas", "set my place to Oregon". The tail is handed to the runner, which
+#: resolves it against the engine's own `places()` - the table is the authority
+#: on keys, never a second copy typed here.
+_PRIVACY_PLACE_LEAD = re.compile(
+    r"(?:my (?:state|country|place) is|my (?:state|country|place):|"
+    r"i(?:'m| am) in|i live in|i(?:'m| am) from|i(?:'m| am) based in|"
+    r"i(?:'m| am) located in|set (?:my )?(?:place|state|country) to|"
+    r"use (?:my )?(?:place|state|country) as)\s+(?P<place>.+)$")
+
+#: A law or regulator question with the place named at the end: "what law
+#: covers me in California", "who do I complain to in the UK". The head is
+#: matched against the two question families above, so a sentence this does
+#: not recognise is not claimed.
+_PRIVACY_LAW_WITH_PLACE = re.compile(
+    r"(?P<head>.+?)\s+(?:in|of|for)\s+(?P<place>[a-z][a-z' -]{1,40})$")
+
+#: The reply questions and lead-ins. The payload - the broker's own words - is
+#: the `text` group; when a lead-in has no payload the whole message is used,
+#: so a pasted reply still reaches `classify_reply` with its own words.
+_PRIVACY_REPLY_QUESTIONS = (
+    r"(?:a |the )?(?:data )?broker (?:has )?(?:replied|said|says|wrote|"
+    r"responded|answered|sent(?: me)?)(?: back)?(?: me)?"
+    r"(?: (?:saying|that|with))?[:\s]*(?P<text>.*)",
+    r"(?:i )?(?:got|received|had) (?:a )?(?:reply|response|answer|email|letter) "
+    r"from (?:a |the )?(?:data )?broker(?: (?:saying|that|which says))?[:\s]*"
+    r"(?P<text>.*)",
+    r"(?:this|that|the) (?:is |was )?(?:a |the )?(?:data )?broker(?:'s)? "
+    r"(?:reply|response|answer|email|letter)[:\s]*(?P<text>.*)",
+    r"(?:here is|here's|this is) (?:a |the )?(?:data )?broker(?:'s)? "
+    r"(?:reply|response|answer|email|letter)[:\s]*(?P<text>.*)",
+    r"what does (?:it|this|that) mean (?:when|if) (?:a |the )?(?:data )?broker "
+    r"(?:says|said|replies|replied|writes|wrote|answers|answered|tells me|"
+    r"told me|asks|asked)(?: (?:that|this|me))?[:\s]*(?P<text>.*)",
+    r"what does (?:this|that|the) (?:broker )?(?:reply|response|email|letter|"
+    r"message) mean(?: when it says)?[:\s]*(?P<text>.*)",
+    r"(?:explain|interpret|read) (?:this|that|the) (?:broker )?(?:reply|"
+    r"response|email|letter|message)[:\s]*(?P<text>.*)",
+)
+
+#: What a pasted message must contain to be read as a broker's reply rather
+#: than handed to the model: a broker/request word (or an ID request), and -
+#: for a long message - a direct second-person action in its opening words.
+#: A news article ABOUT brokers matches the first and not the second.
+_PRIVACY_BROKER_WORD = re.compile(r"\b(?:data )?brokers?\b")
+_PRIVACY_REQUEST_WORD = re.compile(
+    r"\b(?:opt[- ]?out|removal|remove[ds]?|delet(?:e|ed|ion)|"
+    r"personal (?:data|information|details)|privacy (?:request|rights)|"
+    r"consumer request|data request|do not sell|ccpa|gdpr|right to know)\b")
+_PRIVACY_REPLY_WORD = re.compile(
+    r"\b(?:repl(?:y|ied|ies)|respond(?:ed|se)?|sai(?:d|ys)|wrote|write|"
+    r"answer(?:ed)?|email(?:ed)?|letter|message|notified|told|"
+    r"refus(?:e|ed|es)|deni(?:ed|es)|declin(?:e|ed|es)|reject(?:ed|s)?)\b")
+_PRIVACY_ID_WORD = re.compile(
+    r"\b(?:identity|identification|id|driver'?s? licen[cs]e|passport|"
+    r"birth ?date|date of birth|street address|home address|proof of address|"
+    r"government[- ]issued)\b")
+_PRIVACY_REPLY_ACTION = re.compile(
+    r"\b(?:we (?:need|require|have|are unable|could not|cannot|can't|received|"
+    r"processed|removed|deleted)|your request|your (?:personal )?(?:data|"
+    r"information)|please (?:provide|send|complete|verify|reply)|verify your "
+    r"identity|to process|in order to (?:process|verify)|unable to (?:process|"
+    r"verify|locate)|could not (?:find|locate)|no (?:record|information) "
+    r"(?:of|found))\b")
+
+#: Alias sets for the place resolver, keyed by a lower-case fragment of the
+#: engine's own place NAME. Only aliases people really say; the name itself is
+#: always accepted, and the engine's key is accepted when it is a word.
+_PRIVACY_PLACE_ALIASES = {
+    "california": ("ca", "calif"),
+    "oregon": (),
+    "texas": ("tx",),
+    "united kingdom": ("uk", "gb", "britain", "great britain", "england",
+                       "scotland", "wales", "northern ireland"),
+    "united states": ("us", "usa", "america"),
+    "european union": ("eu",),
+}
+
+#: The place words the lane can RECOGNISE without the engine table, used only
+#: to decide whether a sentence is a place statement at all. It is not the
+#: place list and never becomes a law table: the runner resolves the word
+#: against the engine's `places()`, and the ask lists THAT, not this.
+_PRIVACY_STATIC_PLACES = (
+    "california", "ca", "calif", "oregon", "texas", "tx",
+    "uk", "gb", "united kingdom", "great britain", "britain", "england",
+    "scotland", "wales", "northern ireland", "ireland", "london", "europe",
+    "european union", "eu", "united states", "usa", "us", "america", "canada",
+    "australia", "new zealand", "germany", "france", "spain", "italy",
+    "netherlands", "belgium", "sweden", "norway", "denmark", "finland",
+    "switzerland", "austria", "portugal", "poland", "japan", "south korea",
+    "india", "brazil", "mexico", "south africa",
+    "alabama", "alaska", "arizona", "arkansas", "colorado", "connecticut",
+    "delaware", "florida", "georgia", "hawaii", "idaho", "illinois",
+    "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland",
+    "massachusetts", "michigan", "minnesota", "mississippi", "missouri",
+    "montana", "nebraska", "nevada", "new hampshire", "new jersey",
+    "new mexico", "new york", "north carolina", "north dakota", "ohio",
+    "oklahoma", "pennsylvania", "rhode island", "south carolina",
+    "south dakota", "tennessee", "utah", "vermont", "virginia", "washington",
+    "west virginia", "wisconsin", "wyoming",
+)
+
+
+def _privacy_law_engine():
+    """The engine module, or None when it is not on this PC."""
+    try:
+        import jarvis_privacy_removal as PR
+    except Exception:                                       # noqa: BLE001
+        return None
+    return PR
+
+
+def _privacy_place_text(value) -> str:
+    """One place word or phrase, comparable: lower case, single spaces, no
+    leading "the". Pure text; it never decides a key."""
+    low = str(value or "").lower().replace("\u2019", "'")
+    low = re.sub(r"[^a-z0-9]+", " ", low)
+    low = " ".join(low.split())
+    return re.sub(r"^the ", "", low)
+
+
+def _privacy_place_tail(value) -> str:
+    """The place words out of a sentence, without trailing conversational
+    filler ("I'm in the UK for this" -> "UK") or a leading "the"."""
+    tail = str(value or "").strip(" .,;:!?")
+    tail = re.sub(r"\s+(?:for (?:this|that|now)|please|thanks|thank you|"
+                  r"ok|okay)$", "", tail, flags=re.I)
+    tail = re.sub(r"^the\s+", "", tail.strip(" .,;:!?"), flags=re.I)
+    return tail.strip(" .,;:!?")
+
+
+def _privacy_places(PR):
+    """[(key, name)] from the engine's own `places()`, or None.
+
+    None means "that lane has not landed" - never an empty list, because an
+    empty table is a real (if useless) answer and must not be confused with a
+    missing function.
+    """
+    fn = getattr(PR, "places", None)
+    table = getattr(PR, "PLACES", None)
+    if not callable(fn) or not isinstance(table, dict):
+        return None
+    try:
+        rows = fn()
+    except Exception:                                       # noqa: BLE001
+        return None
+    out = []
+    for pair in rows or ():
+        try:
+            key, name = pair
+        except (TypeError, ValueError):
+            continue
+        if isinstance(key, str) and key and isinstance(name, str) and name:
+            out.append((key, name))
+    return out or None
+
+
+def _privacy_source_name(key: str, places) -> str:
+    for k, name in places or ():
+        if k == key:
+            return name
+    return _PRIVACY_SOURCE_NAMES.get(key, key.upper())
+
+
+def _privacy_english_list(items) -> str:
+    """["a", "b", "c"] -> "a, b and c". Ours, not the module's."""
+    items = [str(i) for i in items if str(i or "").strip()]
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _privacy_place_words(key: str, name: str) -> set:
+    """Every word or phrase that names THIS place, from its own name and key.
+
+    The engine's key is used only when it is a real word: "or" (Oregon) is an
+    English word, and matching it inside "the UK or California" would silently
+    pick Oregon.
+    """
+    base = _privacy_place_text(name)
+    words = {base} if base else set()
+    if len(key) >= 3 and _privacy_place_text(key) not in {"or", "and", "the"}:
+        words.add(_privacy_place_text(key))
+    for fragment, aliases in _PRIVACY_PLACE_ALIASES.items():
+        if fragment in base:
+            words.update(aliases)
+    return {w for w in words if w}
+
+
+def _privacy_place_key(PR, wanted: str):
+    """The engine's key for a place the owner said, or None if it is not one
+    place this PC knows. Never guesses between two."""
+    places = _privacy_places(PR)
+    norm = _privacy_place_text(wanted)
+    if not places or not norm:
+        return None
+    for key, name in places:
+        if norm in (_privacy_place_text(key), _privacy_place_text(name)):
+            return key
+    hits = []
+    for key, name in places:
+        for word in _privacy_place_words(key, name):
+            if word == norm or (len(word) >= 4 and re.search(
+                    rf"\b{re.escape(word)}\b", norm)):
+                hits.append(key)
+                break
+    hits = list(dict.fromkeys(hits))
+    return hits[0] if len(hits) == 1 else None
+
+
+def _privacy_place_known(text: str) -> bool:
+    """Is this sentence's tail a place at all? Static names first, then the
+    engine's own table; false lets the sentence keep its old lane."""
+    norm = _privacy_place_text(text)
+    if not norm:
+        return False
+    if norm in _PRIVACY_STATIC_PLACES or norm.split()[0] in _PRIVACY_STATIC_PLACES:
+        return True
+    PR = _privacy_law_engine()
+    return bool(PR is not None and _privacy_place_key(PR, text))
+
+
+def _privacy_looks_like_broker_reply(text: str) -> bool:
+    """Does this message read as a broker's own reply? The router's 400-char
+    gate is what this has to earn its way past; a false yes would take an
+    article or a long request away from the model."""
+    low = " " + re.sub(r"[^a-z0-9']+", " ", str(text or "").lower()).strip() + " "
+    if not (_PRIVACY_BROKER_WORD.search(low)
+            or _PRIVACY_REQUEST_WORD.search(low)
+            or _PRIVACY_ID_WORD.search(low)):
+        return False
+    if len(low) > 420:
+        # A long paste: only a direct second-person action in its opening
+        # words earns the lane. An article ABOUT brokers says "the company
+        # said it removed ...", which is not this.
+        return bool(_PRIVACY_REPLY_ACTION.search(low[:1200]))
+    return bool(_PRIVACY_REPLY_WORD.search(low)
+                or _PRIVACY_REPLY_ACTION.search(low)
+                or _PRIVACY_ID_WORD.search(low))
+
+
+def _privacy_reply_intent(s: str, text: str):
+    """The reply intent for a broker-reply sentence or a pasted reply, or None."""
+    for pattern in _PRIVACY_REPLY_QUESTIONS:
+        m = re.fullmatch(pattern, s)
+        if m is None:
+            continue
+        payload = str(m.groupdict().get("text") or "").strip()
+        return Intent("privacy_law",
+                      {"shape": "reply", "text": payload or str(text or s)})
+    # "what does this mean: <a reply pasted after it>" - the lead names no
+    # broker, so the payload itself has to read as one.
+    m = re.fullmatch(r"what does (?:this|that|it) mean[:\s]*(?P<text>.+)", s)
+    if m is not None:
+        payload = str(m.groupdict().get("text") or "").strip()
+        if payload and _privacy_looks_like_broker_reply(payload):
+            return Intent("privacy_law", {"shape": "reply", "text": payload})
+    if _privacy_looks_like_broker_reply(str(text or s)):
+        return Intent("privacy_law", {"shape": "reply", "text": str(text or s)})
+    return None
+
+
+def _privacy_law_prompt(s: str, text: str = "") -> Optional[Intent]:
+    """The law lane's sentence, or None.
+
+    Whole sentences only, except the reply questions and a pasted reply, which
+    are matched by their lead-in (or by really reading as a broker's reply).
+    Nothing here imports the engine to DECIDE: the not-set-up answer has to be
+    reachable on a PC whose engine is absent, so the match cannot depend on it.
+    """
+    said = str(text or s or "")
+    long_message = len(s) > 400
+    got = _privacy_reply_intent(s, said)
+    if got is not None:
+        return got
+    if long_message:
+        return None
+    for pattern in _PRIVACY_ABOUT_QUESTIONS:
+        if re.fullmatch(pattern, s):
+            return Intent("privacy_law", {"shape": "about"})
+    stated = _PRIVACY_PLACE_LEAD.fullmatch(s)
+    if stated is not None:
+        tail = _privacy_place_tail(stated.group("place"))
+        if _privacy_place_known(tail):
+            return Intent("privacy_place_set",
+                          {"shape": "place_set", "place_text": tail,
+                           "then": "law"})
+        # Not a place ("I'm in a hurry"): keep the old lane, whatever it was.
+        return None
+    for shape, patterns in (("law", _PRIVACY_LAW_QUESTIONS),
+                            ("regulator", _PRIVACY_REGULATOR_QUESTIONS)):
+        for pattern in patterns:
+            if re.fullmatch(pattern, s):
+                return Intent("privacy_law", {"shape": shape})
+    for pattern in _PRIVACY_COUNT_QUESTIONS:
+        if re.fullmatch(pattern, s):
+            return Intent("privacy_law", {"shape": "count"})
+    embedded = _PRIVACY_LAW_WITH_PLACE.fullmatch(s)
+    if embedded is not None:
+        head = embedded.group("head").strip()
+        tail = _privacy_place_tail(embedded.group("place"))
+        if _privacy_place_known(tail):
+            for shape, patterns in (("law", _PRIVACY_LAW_QUESTIONS),
+                                    ("regulator", _PRIVACY_REGULATOR_QUESTIONS)):
+                if any(re.fullmatch(pattern, head) for pattern in patterns):
+                    return Intent("privacy_place_set",
+                                  {"shape": "place_set", "place_text": tail,
+                                   "then": shape})
+    return None
+
+
+def _privacy_law_detail(PR, key: str):
+    """`law_for(key)` as a dict, or None when the engine cannot answer."""
+    fn = getattr(PR, "law_for", None)
+    if not callable(fn) or not key:
+        return None
+    try:
+        got = fn(key)
+    except Exception:                                       # noqa: BLE001
+        return None
+    return got if isinstance(got, dict) else None
+
+
+def _privacy_stored_place(PR) -> str:
+    """The stored place key, "" when none is set (the engine's own contract)."""
+    fn = getattr(PR, "place", None)
+    if not callable(fn):
+        return ""
+    try:
+        got = fn()
+    except Exception:                                       # noqa: BLE001
+        return ""
+    return got if isinstance(got, str) else ""
+
+
+def _privacy_law_ready(PR) -> bool:
+    """Is the WHOLE law capability on this PC? The probe of `classify_reply`
+    is deliberate: the older copy had the name and returned a bare string."""
+    if _privacy_places(PR) is None:
+        return False
+    for name in ("law_for", "set_place", "place", "broker_count"):
+        if not callable(getattr(PR, name, None)):
+            return False
+    fn = getattr(PR, "classify_reply", None)
+    if not callable(fn):
+        return False
+    try:
+        return isinstance(fn(""), dict)
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
+def _privacy_capability_words(PR) -> str:
+    """What the lane can do, said without claiming anything is automatic."""
+    if _privacy_law_ready(PR):
+        return ("You can also ask me how many data brokers I know, what law "
+                "covers the place you live in, what a broker's reply means, and "
+                "who to complain to. I explain the law and draft what to send "
+                "back; sending is still one approval card per batch, so nothing "
+                "is ever sent automatically.")
+    return _PRIVACY_LAW_NOT_SET_UP
+
+
+def _privacy_count_words(PR):
+    """The real broker counts, named by registry, or None (never a guess)."""
+    fn = getattr(PR, "broker_count", None)
+    if not callable(fn):
+        return None
+    try:
+        got = fn()
+    except Exception:                                       # noqa: BLE001
+        return None
+    if not isinstance(got, dict):
+        return None
+    try:
+        total = int(got.get("total"))
+    except (TypeError, ValueError):
+        return None
+    unique = got.get("unique_emails")
+    try:
+        unique = int(unique)
+    except (TypeError, ValueError):
+        unique = None
+    sources = got.get("sources")
+    sources = sources if isinstance(sources, dict) else {}
+    parts = []
+    for key in ("ca", "or", "tx"):
+        if key not in sources:
+            continue
+        try:
+            count = int(sources[key])
+        except (TypeError, ValueError):
+            continue
+        parts.append(f"{_privacy_source_name(key, _privacy_places(PR))} "
+                     f"({count:,})")
+    words = (f"The broker list on this PC holds {total:,} data "
+             f"broker{'s' if total != 1 else ''} in total")
+    if unique is not None:
+        words += f", with {unique:,} different email addresses between them"
+    words += "."
+    if parts:
+        words += (" It is built from the public registries: "
+                  + _privacy_english_list(parts) + ".")
+    return words
+
+
+def _privacy_law_words(got: dict, *, focus: str = "law") -> str:
+    """The law, its own quoted line and the regulator who takes complaints.
+
+    `got` is `law_for`'s own dict: `{"place","name","law","quote","regulator",
+    "how"}`. Every field is used as given; a missing one is skipped rather than
+    filled in."""
+    name = str(got.get("name") or got.get("place") or "your place")
+    law = str(got.get("law") or "").strip()
+    quote = str(got.get("quote") or "").strip()
+    regulator = str(got.get("regulator") or "").strip()
+    how = str(got.get("how") or "").strip()
+    if focus == "regulator":
+        if regulator:
+            words = f"Complaints for {name} go to {regulator}."
+            if how:
+                words += f" {how.rstrip('.')}."
+            if law:
+                words += f" The law behind it is {law}."
+        else:
+            words = f"I have no regulator recorded for {name} yet."
+        return words
+    if law:
+        words = f"Your place is {name}. The law that covers you there is {law}."
+    elif regulator:
+        words = f"Your place is {name}."
+    else:
+        return f"I have no law recorded for {name} yet."
+    if quote:
+        words += f' Its own words: "{quote.rstrip()}"'
+    if regulator:
+        words += f" Complaints go to {regulator}"
+        words += f" - {how.rstrip('.')}." if how else "."
+    return words
+
+
+def _privacy_ask_place(PR, *, purpose: str = "law") -> str:
+    """Ask which place, listing the engine's OWN places - never a guess."""
+    places = _privacy_places(PR)
+    names = [name for _key, name in places or ()]
+    what = "name a regulator for" if purpose == "regulator" else "want the law for"
+    if names:
+        return (f"I do not know which place you {what} yet. Tell me where you "
+                "live - for example \"I live in California\" or \"I'm in the "
+                "UK\" - and I will remember it. The places I know are: "
+                f"{_privacy_english_list(names)}.")
+    return (f"I do not know which place you {what} yet, and this PC has no "
+            "place list to read, so I cannot ask you to pick one. Nothing was "
+            "guessed, and nothing was changed.")
+
+
+def _privacy_unknown_place(PR, wanted: str) -> str:
+    """The owner named a place this PC has no law for. Say so, list the real
+    ones, and remember nothing."""
+    places = _privacy_places(PR)
+    names = [name for _key, name in places or ()]
+    said = _privacy_place_tail(wanted)[:60]
+    if names:
+        return (f"I do not have the law for \"{said}\" on this PC. The places I "
+                f"know are: {_privacy_english_list(names)}. Tell me one of those "
+                "and I will remember it.")
+    return ("I do not have that place in this PC's place table, so I did not "
+            "remember it and nothing was changed.")
+
+
+def _privacy_reply_words(PR, text: str, stored_place: str):
+    """What the broker's reply means, what to send back, and whether to
+    escalate. None when `classify_reply` is not this shape (older copy)."""
+    fn = getattr(PR, "classify_reply", None)
+    if not callable(fn):
+        return None
+    try:
+        got = fn(text)
+    except Exception:                                       # noqa: BLE001
+        return None
+    if not isinstance(got, dict):
+        return None
+    kind = str(got.get("kind") or "")
+    means = str(got.get("means") or "").strip()
+    answer = str(got.get("answer") or "").strip()
+    escalate = got.get("escalate")
+    regulator = str(got.get("regulator") or "").strip()
+    if not means and not answer:
+        return ("I do not recognise that as a data broker's reply. Paste the "
+                "whole message, subject line included, and I will tell you what "
+                "it means. Nothing was guessed, and nothing was changed.")
+    parts = []
+    if means:
+        parts.append(f"What it means: {means.rstrip()}")
+    if kind == "wants_id":
+        parts.append(_PRIVACY_NO_ID)
+        if answer:
+            parts.append("Here is the refusal letter you can send back: "
+                         f"{answer.rstrip()}")
+        else:
+            parts.append("I do not have the refusal letter's own words from this "
+                         "PC yet, and I will not invent a legal letter - so "
+                         "nothing was sent and nothing was changed.")
+    elif answer:
+        parts.append(f"What to send back: {answer.rstrip()}")
+    if escalate is True:
+        if not regulator and stored_place:
+            detail = _privacy_law_detail(PR, stored_place) or {}
+            regulator = str(detail.get("regulator") or "").strip()
+        if regulator:
+            parts.append(f"This one is worth escalating to {regulator}.")
+        else:
+            parts.append("This one is worth escalating, but I do not know your "
+                         "place yet - tell me where you live and I will name the "
+                         "regulator.")
+    elif escalate is False:
+        parts.append("This one does not need escalating.")
+    return " ".join(parts)
+
+
+def _run_privacy_law(f: dict) -> Result:
+    """One law-lane READ: counts, law, regulator, reply meaning, capability.
+
+    Every answer comes from the engine's own functions and this PC's stored
+    place. When a name is missing the reply is the one pinned not-set-up
+    sentence - never a number, a law or a meaning made up here.
+    """
+    shape = str(f.get("shape") or "")
+    PR = _privacy_law_engine()
+    if PR is None:
+        # With the whole module absent, "what can it do" gets the tool's own
+        # measured sentence - the same words `_run_privacy_explain` uses -
+        # rather than a law-lane sentence that would not answer the question.
+        return Result(_PRIVACY_TOOL_NOT_SET_UP if shape == "about"
+                      else _PRIVACY_LAW_NOT_SET_UP, "privacy_law")
+    if shape == "count":
+        return Result(_privacy_count_words(PR) or _PRIVACY_LAW_NOT_SET_UP,
+                      "privacy_law")
+    if shape == "about":
+        explain = getattr(PR, "privacy_explain", None)
+        base = (str(explain("overview")) if callable(explain)
+                else _PRIVACY_LAW_NOT_SET_UP)
+        return Result(base.rstrip("\n") + "\n" + _privacy_capability_words(PR),
+                      "privacy_law")
+    if shape in ("law", "regulator"):
+        if not callable(getattr(PR, "law_for", None)) \
+                or not callable(getattr(PR, "place", None)):
+            return Result(_PRIVACY_LAW_NOT_SET_UP, "privacy_law")
+        key = _privacy_stored_place(PR)
+        if not key:
+            if _privacy_places(PR) is None:
+                return Result(_PRIVACY_LAW_NOT_SET_UP, "privacy_law")
+            return Result(_privacy_ask_place(PR, purpose=shape), "privacy_law")
+        got = _privacy_law_detail(PR, key)
+        if got is None:
+            return Result(_PRIVACY_LAW_NOT_SET_UP, "privacy_law")
+        return Result(_privacy_law_words(got, focus=shape), "privacy_law")
+    if shape == "reply":
+        words = _privacy_reply_words(PR, str(f.get("text") or ""),
+                                     _privacy_stored_place(PR))
+        return Result(words or _PRIVACY_LAW_NOT_SET_UP, "privacy_law")
+    return Result(_PRIVACY_LAW_NOT_SET_UP, "privacy_law")
+
+
+def _run_privacy_place_set(f: dict) -> Result:
+    """Remember the place the owner said, then answer with ITS law.
+
+    The ONE write in the lane. `set_place` is the engine's own store; a place
+    this PC has no law for is refused and nothing is remembered. Not read-only,
+    so a private chat refuses it (see `_PRIVATE_DETERMINISTIC_READS`).
+    """
+    PR = _privacy_law_engine()
+    if PR is None or _privacy_places(PR) is None \
+            or not callable(getattr(PR, "set_place", None)) \
+            or not callable(getattr(PR, "law_for", None)):
+        return Result(_PRIVACY_LAW_NOT_SET_UP, "privacy_place_set")
+    wanted = str(f.get("place_text") or f.get("place") or "")
+    key = _privacy_place_key(PR, wanted)
+    if not key:
+        return Result(_privacy_unknown_place(PR, wanted), "privacy_place_set")
+    try:
+        got = PR.set_place(key)
+    except ValueError:
+        return Result(_privacy_unknown_place(PR, wanted), "privacy_place_set")
+    except Exception:                                       # noqa: BLE001
+        return Result("I could not save your place just now, so nothing was "
+                      "changed.", "privacy_place_set")
+    if isinstance(got, dict) and got.get("ok") is False:
+        return Result("I could not save your place just now, so nothing was "
+                      "changed.", "privacy_place_set")
+    stored = str((got or {}).get("place") if isinstance(got, dict) else "") or key
+    detail = _privacy_law_detail(PR, stored)
+    if detail is None:
+        return Result("I remembered your place, but the law for it could not be "
+                      "read just now, so there is no honest answer to give yet. "
+                      "Nothing else was changed.", "privacy_place_set")
+    name = str(detail.get("name") or detail.get("place") or stored)
+    focus = "regulator" if f.get("then") == "regulator" else "law"
+    return Result(f"I have remembered your place as {name}. "
+                  + _privacy_law_words(detail, focus=focus),
+                  "privacy_place_set")
 
 
 def _honest_chat_prompt(s: str) -> Optional[Intent]:
@@ -35382,6 +36141,17 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_privacy_explain(f)
     if n == "privacy_mode_change":
         return _run_privacy_mode_change(f, peer=peer, local=local)
+    # The data removal tool's LAW lane (2026-11-28). `privacy_law` is the five
+    # reads - the broker counts, the law for the stored place, the regulator,
+    # what a broker's reply means and what the tool can do - each built from
+    # the engine module and this PC's stored place, with no model. The ONE
+    # write, `privacy_place_set`, remembers the place the owner said and then
+    # answers with that place's law; it is deliberately NOT read-only, so a
+    # private chat refuses it like every other change.
+    if n == "privacy_law":
+        return _run_privacy_law(f)
+    if n == "privacy_place_set":
+        return _run_privacy_place_set(f)
     # The five engine sentences (PR 2): two read the tracker, one refreshes the
     # local cache, one scans the owner's own mailbox, and one raises the ONE
     # carded batch card. Only the two reads are in READ_ONLY_INTENTS.
@@ -36690,6 +37460,13 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # `privacy_check_replies` moves request rows, `privacy_send_optout_batch`
     # sends email behind a card).
     "privacy_explain", "privacy_status", "privacy_manual_checklist",
+    # The law lane's READS (2026-11-28): the broker counts, the law and the
+    # regulator for the stored place, and what a broker's reply means. Each
+    # one reads this PC's own engine and stored place and writes NOTHING, so a
+    # private chat gets the real answer rather than a model's guess. The ONE
+    # write, `privacy_place_set`, is deliberately NOT here: it remembers a new
+    # place, and a private chat refuses a change like every other one.
+    "privacy_law",
     # Lane 3's hardware-aware model recommender (2026-11-07): reads this PC's
     # own hardware and answers in its module's fixed words - nothing written.
     "model_recommender",
@@ -36820,6 +37597,11 @@ READ_ONLY_INTENTS = frozenset({
     # (`privacy_sync_directory`, `privacy_check_replies`,
     # `privacy_send_optout_batch`).
     "privacy_explain", "privacy_status", "privacy_manual_checklist",
+    # The law lane's READS (2026-11-28): the counts, the law, the regulator and
+    # the reply meaning all read this PC's engine and stored place and change
+    # nothing, so none may take away what "cancel that" would undo. The ONE
+    # write (`privacy_place_set`) is deliberately absent - it stores a place.
+    "privacy_law",
     "alarm_list", "shortcuts_list", "shortcuts_open", "shortcuts_quick_note",
     "shortcuts_change", "shortcuts_named", "shortcuts_notes_named",
     "shortcuts_unknown", "price_radar_state", "price_radar_about", "price_radar_enable",
