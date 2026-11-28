@@ -1524,6 +1524,43 @@ FFmpeg (the program on this PC, NEVER bundled), GNU GPL v3 build -
   is GPL. Credited because a shipped feature really requires the program,
   not because its code is in this repository.
 
+DATA BROKER REGISTRY, LAW LETTERS AND REPLY TABLE (adapted, 2026-11-28)
+-----------------------------------------------------------------------
+A separate MIT tool - one Python file and a 382 KB registry JSON - was folded
+into the personal-data removal engine on the owner's ruling, so Jarvis has one
+system and one approval place rather than a second tool beside it.
+
+gary23w/f-ck_data_brokers - https://github.com/gary23w/f-ck_data_brokers
+License: MIT, the same MIT terms as every other MIT entry in this file (the full
+text is in section 5; the project's own LICENSE carries its author's copyright
+line, which the copy read for this work did not include, so no copyright line is
+invented here). Adapted into backend/jarvis_privacy_removal.py and shipped as
+data: the law-by-place table (the paragraphs a letter quotes and the regulator
+each one answers to), the reply/excuse table (nine kinds, what each means and
+the letter back), and the broker registry itself - kept whole, byte for byte,
+as backend/privacy_broker_registry.json and its byte-identical twin under
+jarvis-backend/. Nothing is fetched at run time and no outbound host is added:
+the JSON ships in this repository and in the published base (it is in the
+re-take rule's BESIDE table), so a deploy carries it. No source file from that
+project is shipped, and its README's tone is deliberately not carried over -
+the letters and the answers this file writes are firm, correct and never rude.
+
+The registry inside that data is three official public records, and it is
+credited here as the tool credits it:
+
+  Broker list: California Privacy Protection Agency data broker registry;
+  Oregon Division of Financial Regulation data broker registry; Texas
+  Secretary of State data broker registry.
+
+  California Privacy Protection Agency - https://cppa.ca.gov/data_broker_registry/
+  Oregon Division of Financial Regulation -
+  https://dfr.oregon.gov/business/licensing/data-broker-registry
+  Texas Secretary of State - https://www.sos.state.tx.us/statdoc/data-brokers.shtml
+
+  These are public registries a government body publishes; the counts in the
+  shipped file are California 625, Oregon 397, Texas 455, captured from each
+  registry's own page on the dates the file records.
+
 2. RUST LIBRARIES IN THE DESKTOP PROGRAM (generated)
 ====================================================
 
