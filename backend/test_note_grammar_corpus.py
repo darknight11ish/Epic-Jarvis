@@ -592,6 +592,13 @@ ROWS = [
     ("find my notes about the day after tomorrow", ("note_search",),
      searched_for("day after tomorrow")),
     ("search my notes for the doctor", ("note_search",), searched_for("doctor")),
+    # 2026-11-28, the owner's own sentence, measured live: the answer searched
+    # for the literal "any titled workout log", found nothing and reported "no
+    # notes match" - the wrong QUERY reading as "you have no such note".
+    ("can you search my notes for any titled workout log", ("note_search",),
+     searched_for("workout log")),
+    ("search my notes for notes titled workout log", ("note_search",),
+     searched_for("workout log")),
     # Which notes are PINNED, four ways - a flag read, never a note called
     # "pinned notes" and never a note read of the wrong note.
     ("which notes did I pin", ("note_pinned",), nothing_written()),

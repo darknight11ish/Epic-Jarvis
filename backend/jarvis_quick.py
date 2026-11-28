@@ -25812,11 +25812,31 @@ def _run_note_read_about(needle: str) -> Result:
 #: `chat_search_notes` is a substring match, so the article made it find nothing).
 _NOTE_SEARCH_LEAD = re.compile(r"^(?:the|a|an|my|our|their)\s+", re.I)
 
+#: "any notes titled X" / "notes named X" / "any titled X" is the owner's own
+#: framing, NOT words in a title (2026-11-28, measured live). He asked "can you
+#: search my notes for any titled workout log" and the answer searched for the
+#: literal "any titled workout log", found nothing, and said so - which reads as
+#: "you have no such note" when it was the QUERY that was wrong. The filler is
+#: dropped, so the words searched for are "workout log".
+_NOTE_SEARCH_FILLER = (
+    re.compile(r"^(?:any|all)\s+(?:notes?|note)\s+(?:called|titled|named)\s+", re.I),
+    re.compile(r"^(?:notes?|note)\s+(?:called|titled|named)\s+", re.I),
+    re.compile(r"^(?:any|all)\s+(?:called|titled|named)\s+", re.I),
+)
+
 
 def _note_search_needle(raw: str) -> str:
-    """The words to search for: one leading article/possessive removed, nothing else."""
+    """The words to search for: the owner's framing removed, nothing else.
+
+    One leading article/possessive goes, exactly as before, and the "any notes
+    titled" filler above goes too - it is a request, never a title. Nothing else
+    is dropped: the words after the framing are what he asked about."""
     text = " ".join(str(raw or "").replace("\u2019", "'").split()).strip(' "')
     text = text.strip("'").strip()
+    if not text:
+        return ""
+    for framing in _NOTE_SEARCH_FILLER:
+        text = framing.sub("", text, count=1).strip()
     if not text:
         return ""
     stripped = _NOTE_SEARCH_LEAD.sub("", text, count=1).strip()
