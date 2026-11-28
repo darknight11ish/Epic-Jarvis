@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "d9fca5004793dc77e68c93c65702dc59360e65a4",
- "built_at": "2026-11-28T03:14:04-08:00",
+ "ref": "bf54ca1d2172a99e1aa8e68ef0f563a96e472538",
+ "built_at": "2026-11-28T08:47:08-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -6237,6 +6237,26 @@
  ],
  "recent_commits": [
   {
+   "sha": "bf54ca1d2172a99e1aa8e68ef0f563a96e472538",
+   "date": "2026-11-28",
+   "subject": "chore(records): fold the repair-tool row into the rolled records"
+  },
+  {
+   "sha": "8416a8460d5dfa459737162438f0b2ef4b33b1a2",
+   "date": "2026-11-28",
+   "subject": "Merge remote-tracking branch 'origin/main' into chore/records-and-generated-refresh"
+  },
+  {
+   "sha": "481d4f41c7279bd873729040bba2f6f5cc390ce1",
+   "date": "2026-11-28",
+   "subject": "fix(repair): the live-gate repair stops refusing its own output (#1551)"
+  },
+  {
+   "sha": "4a72489849b86d28e3196b0b83c71fbdc5b3dda6",
+   "date": "2026-11-28",
+   "subject": "chore(map): regenerate the self-code map on the rolled tree"
+  },
+  {
    "sha": "d9fca5004793dc77e68c93c65702dc59360e65a4",
    "date": "2026-11-28",
    "subject": "chore(records): roll the changelog and the decisions, regenerate recent changes"
@@ -6315,26 +6335,6 @@
    "sha": "abf0ad811e90ac3c30faa18d32f0eabe7e1c2bb4",
    "date": "2026-11-27",
    "subject": "fix(chat): 'how many tools do I have' answers from the inventory, not the model (Q2) (#1538)"
-  },
-  {
-   "sha": "31fe1a92249ab9d6f2cdd3a3103ba9f8fe2ccd88",
-   "date": "2026-11-27",
-   "subject": "fix(update): the app-triggered updater deploys origin/main, never the local checkout (#1534)"
-  },
-  {
-   "sha": "931ec951680efb25b3103b3aafb0f12cc30b5484",
-   "date": "2026-11-27",
-   "subject": "docs(runbook): the installer fallback that worked on this PC, and why NSIS is already per-user (#1533)"
-  },
-  {
-   "sha": "c424daa492b34d9b29fa632918c87b0ba9a05ceb",
-   "date": "2026-11-27",
-   "subject": "fix(tools): the repair tool accepts its own output; homework stops waking the wrong model (#1532)"
-  },
-  {
-   "sha": "492243df33bb026f2402514a5fb54a7270e679df",
-   "date": "2026-11-27",
-   "subject": "fix(self-knowledge): a failed settings read says cannot read, not 0 tools (#1530)"
   }
  ],
  "top_level": [
