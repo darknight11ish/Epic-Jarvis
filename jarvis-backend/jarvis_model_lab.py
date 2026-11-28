@@ -749,8 +749,8 @@ def bench(ref: str, *, ctx: int = 16384, lane: str = "everyday",
     B = bench_mod or _bench_module()
     if B is None:
         return {"ok": False, "ref": str(ref),
-                "why": ("jarvis_bench is not on this backend, so nothing was "
-                        "measured"), "paused": [], "restored": [],
+                "why": ("the benchmark engine is not on this backend, so "
+                        "nothing was measured"), "paused": [], "restored": [],
                 "restore_ok": True}
     try:
         choice = B.card_choice(lane)
@@ -1003,8 +1003,8 @@ def preset_proposal(candidate_row: dict, bench_result: Optional[dict],
             "context": context,
             "measured": measured,
             "source_url": candidate_row.get("source_url") or "",
-            "note": ("adding this row to jarvis_presets.PRESETS is a code change; "
-                     "nothing here writes the preset table")}
+            "note": ("adding this row to the preset table is a code change; "
+                     "nothing here writes that table")}
 
 
 def offer_preset(proposal: dict) -> dict:
@@ -1022,9 +1022,8 @@ def offer_preset(proposal: dict) -> dict:
             "action": "",
             "switch_action": ACTION_SWITCH,
             "why": ("no action in this backend creates a preset: a preset is a "
-                    "row in jarvis_presets.PRESETS, and adding one is a code "
-                    "change. This is a proposal, not a write, and no card was "
-                    "raised."),
+                    "row in the preset table, and adding one is a code change. "
+                    "This is a proposal, not a write, and no card was raised."),
             "switch_why": ("to use it now, the existing switch_model card is the "
                            "road (`jarvis_models.switch_to`); nothing is switched "
                            "here, and nothing switches without that card's yes.")}
