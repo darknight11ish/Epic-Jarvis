@@ -642,6 +642,10 @@ def download(candidate_row: dict, *, install: Optional[Callable] = None,
         return {"ok": False, "ref": ref, "card": ACTION_DOWNLOAD,
                 "reason": ("the listing gives no size for %s, so nothing was "
                            "asked for" % label)}
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", label):
+        return {"ok": False, "ref": ref, "card": ACTION_DOWNLOAD,
+                "reason": ("%r is not a model tag, so nothing was asked for"
+                           % label)}
     download_ref = "hf.co/%s:%s" % (ref, label)
     if install is None:
         try:
@@ -980,12 +984,19 @@ def preset_proposal(candidate_row: dict, bench_result: Optional[dict],
     worse = ("It is measured at one window on one card, not across every window "
              "the everyday lane serves, and its conversation-cache need is not "
              "measured here.")
+    cost = "; ".join(cost_bits) or "no measurement yet"
+    # `.capitalize()` would lowercase the rest ("GiB" -> "gib"), so only the
+    # first character moves.
+    cost = cost[0].upper() + cost[1:]
+    worse = ("It is measured at one window on one card, not across every window "
+             "the everyday lane serves, and its conversation-cache need is not "
+             "measured here.")
     return {"id": "lab-" + _slug(ref + "-" + label),
             "title": title[:80],
             "focus": "found and measured by the model lab",
             "what": ("%s at %s, %s" % (ref, label or "GGUF",
                                        fit.get("why") or "fit not measured")),
-            "cost": ("; ".join(cost_bits) or "no measurement yet").capitalize(),
+            "cost": cost,
             "worse": worse,
             "model": model,
             "lane": lane,

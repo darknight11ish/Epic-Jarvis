@@ -216,13 +216,15 @@ def t_the_live_answer_parses_and_a_bad_row_is_counted():
     got = L.parse_search(bad, limit=5)
     check("... a row whose id is not owner/name is dropped and COUNTED",
           [r["ref"] for r in got["rows"]] == ["good/repo"] and got["dropped"] == 2, got)
+    accepted = []
     for raw in ("{}", "not json", '"one string"'):
         try:
             L.parse_search(raw)
-            check("a search answer that is not a JSON list is refused: %r" % raw, False)
+            accepted.append(raw)
         except ValueError:
             pass
-    check("a search answer that is not a JSON list is refused (all three shapes)", True)
+    check("a search answer that is not a JSON list is refused (all three shapes)",
+          not accepted, accepted)
 
 
 def t_the_existing_catalogue_gate_is_asked_before_the_socket():
@@ -422,6 +424,9 @@ def t_the_download_is_one_call_to_the_existing_route():
           L.download(dict(CAND, quants=[{"label": "Q4_K_M", "bytes": 0,
                                          "missing_size": True}]),
                      install=boom)["ok"] is False)
+    check("a tag that is not a model tag is refused before the route",
+          L.download(dict(CAND, quants=[]), install=boom,
+                     quant="bad/label")["ok"] is False)
 
 
 def t_the_reused_route_raises_its_card_before_any_pull():
@@ -663,6 +668,9 @@ def t_the_preset_offer_is_a_proposal_that_switches_nothing():
     check("the proposal is a Preset-shaped row with a measured number",
           prop["model"] == "hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M"
           and prop["measured"]["tokens_per_s"] == 41.3, prop)
+    check("... and its cost keeps the measured units capitalised",
+          "GiB" in prop["cost"] and "41.3 tokens a second" in prop["cost"],
+          prop["cost"])
     check("... on the one-card lane, because the file fits one card",
           prop["lane"] == "main", prop["lane"])
     offer = L.offer_preset(prop)
