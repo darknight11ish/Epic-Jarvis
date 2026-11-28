@@ -19,11 +19,15 @@ import java.io.File
  * because the runtime is a singleton built from a `Context` and cannot be
  * constructed in a JVM test.
  *
- * Four cases, and the two that must be FALSE matter as much as the two that
- * must be true: a beat that fired on an empty queue would be a poll of the
- * owner's PC every 30 seconds for nothing, and one that fired on a dead link
- * would replace a card with "Could not re-read what is waiting" over a queue
- * that is fine.
+ * The cases that must be FALSE matter as much as the ones that must be true: a
+ * beat that fired on an empty queue would be a poll of the owner's PC every 30
+ * seconds for nothing, and one that fired on a dead link would replace a card
+ * with "Could not re-read what is waiting" over a queue that is fine.
+ *
+ * The DISCOVERY half (2026-11-28) is the other question: with nothing waiting,
+ * when is it worth one read a minute to find a card the phone never received?
+ * `due` cannot answer that - it counts `pending`, and a card that never arrived
+ * is not in `pending` - so `discover` is its own rule with its own bounds.
  */
 class QueueBeatTest {
 
@@ -37,10 +41,63 @@ class QueueBeatTest {
     }
 
     @Test
-    fun `an empty queue is never asked about`() {
+    fun `an empty queue is never asked about by the stale-card beat`() {
         // Nothing is drawn from the queue, so there is nothing a stale read could
-        // hold open. This is what keeps the beat from being a poll.
+        // hold open. This is what keeps `due` - the 30-second correction of a
+        // card already on screen - from being a poll. FINDING a card is
+        // `discover`'s job, and it is bounded separately (below).
         assertFalse(QueueBeat.due(waiting = 0, connected = true))
+    }
+
+    // ------------------------------------------- finding a card that never came
+
+    /**
+     * The half that left (2026-11-28): a missed `approval` event means no card
+     * arrived, so `pending` is empty, so `due` is false - and the beat that
+     * exists to survive a missed doorbell was silent in exactly that case. A
+     * `price_radar_enable` card lapsed that way with `decided_by: null`, and it
+     * is a one-tap approve here, so the card was never the problem.
+     */
+    @Test
+    fun `a quiet queue on a live link is read once a minute to find a card`() {
+        assertTrue(
+            "a minute with nothing waiting is exactly when a missed card is found",
+            QueueBeat.discover(connected = true, idleForMs = QueueBeat.DISCOVERY_MS),
+        )
+        assertTrue(QueueBeat.discover(connected = true, idleForMs = 5 * QueueBeat.DISCOVERY_MS))
+        assertFalse(
+            "the beat ticks every 30 s, so every other tick must be silent",
+            QueueBeat.discover(connected = true, idleForMs = QueueBeat.EVERY_MS),
+        )
+        assertFalse(QueueBeat.discover(connected = true, idleForMs = 0L))
+    }
+
+    @Test
+    fun `discovery adds no request to a phone with no link`() {
+        // Same rule `due` follows: a dead link has its own recovery, and asking
+        // anyway would replace a fine queue with "Could not re-read what is
+        // waiting" about a phone with no signal.
+        assertFalse(QueueBeat.discover(connected = false, idleForMs = 0L))
+        assertFalse(QueueBeat.discover(connected = false, idleForMs = 10 * QueueBeat.DISCOVERY_MS))
+    }
+
+    @Test
+    fun `discovery is slower than the stale-card beat and well inside the PC's card window`() {
+        assertTrue(
+            "discovery must not run on every 30 s tick: ${QueueBeat.DISCOVERY_MS}",
+            QueueBeat.DISCOVERY_MS >= 2 * QueueBeat.EVERY_MS,
+        )
+        // The PC's own `[autonomy] approval_timeout_seconds = 900`. A minute is
+        // fourteen more chances to find a card while it can still be answered;
+        // a discovery beat near that window would find cards already too late.
+        assertTrue(
+            "discovery must find a card while the PC can still answer it: ${QueueBeat.DISCOVERY_MS}",
+            QueueBeat.DISCOVERY_MS <= 900_000L / 3,
+        )
+        assertTrue(
+            "and it must not be a busy loop either: ${QueueBeat.DISCOVERY_MS}",
+            QueueBeat.DISCOVERY_MS >= 30_000L,
+        )
     }
 
     @Test
@@ -150,6 +207,11 @@ class QueueBeatTest {
             "and it must ask the rule rather than re-read unconditionally",
             src.contains("QueueBeat.due("),
         )
+        assertTrue(
+            "the beat must also FIND a card, not only correct one already on screen " +
+                "(2026-11-28: a price_radar_enable card expired with decided_by null)",
+            src.contains("QueueBeat.discover("),
+        )
         // The read itself must be refreshPending - the ONE assignment of
         // `pending` every Android surface draws from.
         val fromBeat = src.substringAfter("queueBeat = scope.launch {")
@@ -168,6 +230,11 @@ class QueueBeatTest {
         assertTrue(
             "and only the newest read may write the queue",
             src.contains("pendingReadOrder.applyIfLatest(generation)"),
+        )
+        assertTrue(
+            "discovery's own traffic must be bounded by a real read timestamp, " +
+                "taken before the request so a failure counts",
+            src.contains("lastQueueReadAt = System.currentTimeMillis()"),
         )
     }
 
