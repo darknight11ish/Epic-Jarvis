@@ -574,6 +574,12 @@ def fake_show(repo, ref, repo_path):
         "jarvis_hud.html": b"<html>same</html>\n",
         "requirements.lock": b"# fixture requirements lock\n",
         "quiz_grader_cases.json": b'{"cases": []}\n',
+        # The third beside file (2026-11-28): the broker registry the removal
+        # engine reads beside itself. It is here so `fake_show` can serve it and
+        # every release fixture has it - the fixtures that COUNT a beside write
+        # keep their pinned arithmetic because `make_fixture_pc` lands it in
+        # `live` byte-identically.
+        "privacy_broker_registry.json": b'{"brokers": {}, "sources": {}}\n',
         "demo-unknown.patch": b"",
     }
     if repo_path in blobs:
@@ -1197,6 +1203,12 @@ def make_fixture_pc(root: Path):
     live = make_live(root)
     (live / "jarvis_agent.py").write_bytes(b'"""agent old"""\nVALUE = 1\n')
     (live / "jarvis_hud.html").write_bytes(b"<html>same</html>\n")
+    # The broker registry arrives byte-identical, so it is a beside file the
+    # deploy FINDS UNCHANGED: every release fixture keeps its pinned arithmetic
+    # (one differing beside file), and the test that deletes this copy is the
+    # one that proves the deploy would carry it.
+    (live / "privacy_broker_registry.json").write_bytes(
+        fake_show(repo, "origin/main", "privacy_broker_registry.json"))
     return repo, live, fake_show
 
 
@@ -5434,6 +5446,9 @@ def t_release_markers_leave_unchanged_files_alone():
 FIXTURE_MANIFEST_LEAVES = (
     "SOURCE-COMMIT", "VERSION", "jarvis_agent.py", "jarvis_compute.py",
     "jarvis_gate.py", "jarvis_hud.html", "jarvis_hud.py",
+    # the broker registry (2026-11-28): a managed beside file, so the manifest
+    # hashes it like every other leaf the deploy can write
+    "privacy_broker_registry.json",
     "quiz_grader_cases.json", "requirements.lock",
 )
 
@@ -5444,6 +5459,47 @@ def manifest_record(live: Path) -> dict:
     if not path.is_file():
         raise AssertionError(f"no DEPLOY-MANIFEST in {live}")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def t_the_broker_registry_is_carried_to_the_live_folder():
+    """The third beside file, proven the hard way (2026-11-28).
+
+    Measured on the owner's PC: his deploy PASSED, the removal module arrived,
+    and `privacy_broker_registry.json` did not - so `broker_count()` answered
+    zeros and the chat truthfully said the broker list was not beside the
+    module. The generator's BESIDE table had the file; THIS tool keeps its own
+    list and that list did not. A data file is not shipped by being in the
+    published base, and this is the check that would have caught it.
+
+    Bite proof: drop the name from BESIDE_DEPLOY_FILES and the first check fails
+    because nothing is planned; drop the write itself and the second fails
+    because the bytes never arrive.
+    """
+    root = tmpdir()
+    try:
+        repo, live, _show = make_fixture_pc(root)
+        exe = fake_desktop(root)
+        reader = fixture_version_reader(exe)
+        live_file = live / "privacy_broker_registry.json"
+        want = fake_show(repo, "origin/main", "privacy_broker_registry.json")
+        live_file.unlink()                      # exactly the state his PC was in
+        lines = []
+        code = run_fixture(repo, live, apply=False, out_lines=lines,
+                           desktop_exe=exe, version_reader=reader)
+        text = "\n".join(lines)
+        check("beside: a missing broker registry is PLANNED, never skipped",
+              code == 0
+              and "BESIDE: would write privacy_broker_registry.json" in text,
+              [line for line in lines if "BESIDE" in line])
+        lines2 = []
+        code2 = run_fixture(repo, live, apply=True, out_lines=lines2,
+                            desktop_exe=exe, version_reader=reader)
+        check("beside: ... and the apply writes the ref's own bytes there",
+              code2 == 0 and live_file.is_file()
+              and live_file.read_bytes() == want,
+              (code2, live_file.exists()))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def t_the_deploy_manifest_records_the_release_and_every_managed_leaf():
@@ -7080,7 +7136,8 @@ def main():
                t_an_unguarded_call_is_required_and_a_fallback_is_not,
                t_the_cloud_honesty_patch_is_carried_from_the_live_shape,
                t_the_attached_file_rule_is_decided_by_its_own_probes,
-               t_the_cloud_turn_identity_is_carried_as_two_literal_replaces):
+               t_the_cloud_turn_identity_is_carried_as_two_literal_replaces,
+               t_the_broker_registry_is_carried_to_the_live_folder):
         fn()
     print()
     if FAILED:

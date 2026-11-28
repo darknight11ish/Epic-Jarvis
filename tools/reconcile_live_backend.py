@@ -370,7 +370,17 @@ DESKTOP_EXE_ENV = "JARVIS_DESKTOP_EXE"
 #: `plan_release_files`: the owner's `jarvis-framework.toml`, the derived
 #: `_where.py`, the live-only `jarvis-visual-spec.json`, and the desktop's
 #: `Cargo.lock`.
-BESIDE_DEPLOY_FILES = ("requirements.lock", "quiz_grader_cases.json")
+#:
+#: `privacy_broker_registry.json` JOINED THIS LIST on 2026-11-28, and only after
+#: a deploy proved it had to. The generator's BESIDE table had it, so the
+#: PUBLISHED BASE carried it and every base/regen check passed - but this tool
+#: keeps its OWN list, so the deployed PC got the module and not its data:
+#: measured on the owner's machine, `privacy_broker_registry.json` was absent
+#: after a PASS deploy, `broker_count()` therefore answered zeros, and the chat
+#: answer truthfully said the broker list was not beside the module. A data file
+#: is not shipped by being in the base; it is shipped when this list names it.
+BESIDE_DEPLOY_FILES = ("requirements.lock", "quiz_grader_cases.json",
+                       "privacy_broker_registry.json")
 
 #: The commit record written BESIDE `VERSION` (Gemini's ruling Q8, 2026-11-15).
 #: It says which commit the bytes this run deployed came from, so the owner's
