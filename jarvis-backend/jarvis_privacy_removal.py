@@ -1708,14 +1708,74 @@ LAW_NAME = {
 }
 
 LAW_TEXT = {
-    "ccpa": "Under the California Consumer Privacy Act, Cal. Civ. Code section 1798.105, I request that you delete all personal information you hold about me and direct your service providers and contractors to do the same. Under section 1798.120 I also direct you not to sell or share my personal information. Please confirm within the time the law allows, and state the categories of information deleted or the specific reason any part of this request is declined.",
-    "us_other": "Under the privacy law of my state of residence and your own privacy policy, I request that you delete the personal information you hold about me and opt me out of the sale of personal information, targeted advertising and profiling. Please confirm the action taken or state the specific reason any part of this request is declined.",
-    "pipeda": "Under the Personal Information Protection and Electronic Documents Act (PIPEDA), I withdraw any consent to your collection, use and disclosure of my personal information (Schedule 1, Principle 4.3.8) and ask that it be destroyed, erased or made anonymous (Principle 4.5.3). Under Principle 4.9 I also ask you to confirm what personal information you hold about me and its source. Section 8 of PIPEDA requires a written response not later than thirty days after this request is received; a request that is not answered in that time is treated as refused.",
-    "quebec": "Under section 28.1 of Quebec's Act respecting the protection of personal information in the private sector, I request that you cease disseminating my personal information and de-index any hyperlink attached to my name that gives access to it. Under sections 28 and 30, I also request correction or deletion of the information and a written response within 30 days.",
-    "gdpr": "Under Article 17(1) of the General Data Protection Regulation, I request erasure of the personal data you hold about me, and under Article 21(1) and 21(2) I object to further processing, including for direct marketing. Article 12(3) requires a response without undue delay and in any event within one month; Article 17(2) requires you to inform other controllers to which you disclosed the data.",
-    "uk_gdpr": "Under Article 17(1) of the UK General Data Protection Regulation and the Data Protection Act 2018, I request erasure of the personal data you hold about me, and under Article 21 I object to further processing, including for direct marketing. A response is required within one month of receipt.",
-    "lgpd": "Under Article 18 of Brazil's General Data Protection Law (LGPD, Law No. 13,709/2018), I request the anonymization, blocking or elimination of my personal data that is unnecessary, excessive or processed in non-compliance with the Law (item IV), and the elimination of any personal data processed with my consent (item VI). I revoke any such consent (item IX). I also request information on the public and private entities with which you have shared my data (item VII). Under paragraph 2 of Article 18, I object to any processing carried out without my consent that does not comply with the Law. Under paragraph 4, if you cannot act on this at once, please reply stating that you are not the processing agent and naming that agent where possible, or giving the reasons of fact or law that prevent you.",
-    "policy": "Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined."
+    "ccpa": (
+      "Under the California Consumer Privacy Act, Cal. Civ. Code section "
+      "1798.105, I request that you delete all personal information you hold "
+      "about me and direct your service providers and contractors to do the "
+      "same. Under section 1798.120 I also direct you not to sell or share my "
+      "personal information. Please confirm within the time the law allows, and "
+      "state the categories of information deleted or the specific reason any "
+      "part of this request is declined."
+    ),
+    "us_other": (
+      "Under the privacy law of my state of residence and your own privacy "
+      "policy, I request that you delete the personal information you hold about "
+      "me and opt me out of the sale of personal information, targeted "
+      "advertising and profiling. Please confirm the action taken or state the "
+      "specific reason any part of this request is declined."
+    ),
+    "pipeda": (
+      "Under the Personal Information Protection and Electronic Documents Act "
+      "(PIPEDA), I withdraw any consent to your collection, use and disclosure "
+      "of my personal information (Schedule 1, Principle 4.3.8) and ask that it "
+      "be destroyed, erased or made anonymous (Principle 4.5.3). Under Principle "
+      "4.9 I also ask you to confirm what personal information you hold about me "
+      "and its source. Section 8 of PIPEDA requires a written response not later "
+      "than thirty days after this request is received; a request that is not "
+      "answered in that time is treated as refused."
+    ),
+    "quebec": (
+      "Under section 28.1 of Quebec's Act respecting the protection of personal "
+      "information in the private sector, I request that you cease disseminating "
+      "my personal information and de-index any hyperlink attached to my name "
+      "that gives access to it. Under sections 28 and 30, I also request "
+      "correction or deletion of the information and a written response within "
+      "30 days."
+    ),
+    "gdpr": (
+      "Under Article 17(1) of the General Data Protection Regulation, I request "
+      "erasure of the personal data you hold about me, and under Article 21(1) "
+      "and 21(2) I object to further processing, including for direct marketing. "
+      "Article 12(3) requires a response without undue delay and in any event "
+      "within one month; Article 17(2) requires you to inform other controllers "
+      "to which you disclosed the data."
+    ),
+    "uk_gdpr": (
+      "Under Article 17(1) of the UK General Data Protection Regulation and the "
+      "Data Protection Act 2018, I request erasure of the personal data you hold "
+      "about me, and under Article 21 I object to further processing, including "
+      "for direct marketing. A response is required within one month of receipt."
+    ),
+    "lgpd": (
+      "Under Article 18 of Brazil's General Data Protection Law (LGPD, Law No. "
+      "13,709/2018), I request the anonymization, blocking or elimination of my "
+      "personal data that is unnecessary, excessive or processed in "
+      "non-compliance with the Law (item IV), and the elimination of any "
+      "personal data processed with my consent (item VI). I revoke any such "
+      "consent (item IX). I also request information on the public and private "
+      "entities with which you have shared my data (item VII). Under paragraph 2 "
+      "of Article 18, I object to any processing carried out without my consent "
+      "that does not comply with the Law. Under paragraph 4, if you cannot act "
+      "on this at once, please reply stating that you are not the processing "
+      "agent and naming that agent where possible, or giving the reasons of fact "
+      "or law that prevent you."
+    ),
+    "policy": (
+      "Under your privacy policy and any privacy law that applies where I live, "
+      "I request that you delete the personal information you hold about me, "
+      "stop publishing it, and confirm the action taken or the reason it is "
+      "declined."
+    ),
 }
 
 REGULATOR = {
@@ -2614,26 +2674,88 @@ EXCUSE_RULES = [
 #: claim that something HAS happened: a broker's own sentence is not a listing
 #: that is gone, which is why the tracker's `removed` status has one writer.
 EXCUSE_MEANING = {
-    "deleted": "They say it is done. A broker saying so is a claim, not proof, but it is the answer you wanted.",
-    "no_records": "They say they hold nothing about you. If that is true, there is nothing left to delete and this request is settled.",
-    "click_link": "They want you to open a link to confirm. Atlas never clicks a link for you and never opens one on your behalf. Look at where it goes before you decide: a link on the broker's own website is the one to consider, and anything else is ignored.",
-    "wants_id": "They want your ID. A company that sells personal data is asking for more personal data, and this request does not need it: a deletion request carries a name, an email address and a city, and no document.",
-    "wants_form": "They want their web form instead of email. The written request you already sent is a valid request, and the form is their preference rather than the law's requirement.",
-    "needs_more": "They want more detail before they will delete the detail they hold. The details already sent are enough to find the record; nothing further is owed.",
-    "refused": "They refused. Answer once; if they refuse again, the next step is the final notice and then the regulator.",
-    "received": "An automatic \"we got it\". It means nothing has happened yet, and the clock keeps running.",
-    "unknown": "This file cannot tell what that answer means. Read it yourself, and if it asks you to open a link or to send ID, do not."
+    "deleted": (
+      "They say it is done. A broker saying so is a claim, not proof, but it is "
+      "the answer you wanted."
+    ),
+    "no_records": (
+      "They say they hold nothing about you. If that is true, there is nothing "
+      "left to delete and this request is settled."
+    ),
+    "click_link": (
+      "They want you to open a link to confirm. Atlas never clicks a link for "
+      "you and never opens one on your behalf. Look at where it goes before you "
+      "decide: a link on the broker's own website is the one to consider, and "
+      "anything else is ignored."
+    ),
+    "wants_id": (
+      "They want your ID. A company that sells personal data is asking for more "
+      "personal data, and this request does not need it: a deletion request "
+      "carries a name, an email address and a city, and no document."
+    ),
+    "wants_form": (
+      "They want their web form instead of email. The written request you "
+      "already sent is a valid request, and the form is their preference rather "
+      "than the law's requirement."
+    ),
+    "needs_more": (
+      "They want more detail before they will delete the detail they hold. The "
+      "details already sent are enough to find the record; nothing further is "
+      "owed."
+    ),
+    "refused": (
+      "They refused. Answer once; if they refuse again, the next step is the "
+      "final notice and then the regulator."
+    ),
+    "received": (
+      "An automatic \"we got it\". It means nothing has happened yet, and the "
+      "clock keeps running."
+    ),
+    "unknown": (
+      "This file cannot tell what that answer means. Read it yourself, and if it "
+      "asks you to open a link or to send ID, do not."
+    ),
 }
 
 EXCUSE_ANSWERS = {
-    "wants_form": "You have directed this request to your web form or portal. I made it in writing to this address, which you publish for privacy matters. Please act on it using the details in my original request and the information you hold. If you will not accept a request by email, reply stating the legal requirement you rely on.",
-    "wants_id": "You have asked for an identity document. I do not agree to send one. Please verify this request from the details already provided and the information you hold. At the least, act on it as a request to stop publishing, selling and sharing the personal information that matches those details; that part discloses nothing to the requester. If you will not act without a document, reply stating the specific legal requirement you rely on.",
-    "needs_more": "You have asked for more details. The details in my original request are the ones I am providing. Please act on them, or reply stating which single further detail is strictly necessary and why.",
-    "refused": "You have declined this request. Please act on it at least as a request to stop publishing, selling and sharing the personal information that matches the details I provided. If you will not, reply stating the specific legal requirement you rely on.",
-    "click_link": "You have sent a link to confirm this request. I do not follow links sent by email. Please confirm the request by reply to this message, or state what the link asks for and the specific reason the request cannot be confirmed without it."
+    "wants_form": (
+      "You have directed this request to your web form or portal. I made it in "
+      "writing to this address, which you publish for privacy matters. Please "
+      "act on it using the details in my original request and the information "
+      "you hold. If you will not accept a request by email, reply stating the "
+      "legal requirement you rely on."
+    ),
+    "wants_id": (
+      "You have asked for an identity document. I do not agree to send one. "
+      "Please verify this request from the details already provided and the "
+      "information you hold. At the least, act on it as a request to stop "
+      "publishing, selling and sharing the personal information that matches "
+      "those details; that part discloses nothing to the requester. If you will "
+      "not act without a document, reply stating the specific legal requirement "
+      "you rely on."
+    ),
+    "needs_more": (
+      "You have asked for more details. The details in my original request are "
+      "the ones I am providing. Please act on them, or reply stating which "
+      "single further detail is strictly necessary and why."
+    ),
+    "refused": (
+      "You have declined this request. Please act on it at least as a request to "
+      "stop publishing, selling and sharing the personal information that "
+      "matches the details I provided. If you will not, reply stating the "
+      "specific legal requirement you rely on."
+    ),
+    "click_link": (
+      "You have sent a link to confirm this request. I do not follow links sent "
+      "by email. Please confirm the request by reply to this message, or state "
+      "what the link asks for and the specific reason the request cannot be "
+      "confirmed without it."
+    ),
 }
 
-CCPA_OPT_OUT = "California's regulations (11 CCR section 7026) do not allow a business to require a verifiable consumer request for an opt-out of sale or sharing."
+CCPA_OPT_OUT = (
+    "California's regulations (11 CCR section 7026) do not allow a business to "
+    "require a verifiable consumer request for an opt-out of sale or sharing.")
 
 #: Words that mention something without saying it happened or is wanted.
 #: Each runs to the next comma or the end of the sentence, and is removed
