@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "330ff83bfb7d3357d844d70a8d21d7bc73e7c526",
- "built_at": "2026-11-28T12:16:41-08:00",
+ "ref": "717135c0e6b2a8d5a5704cdeca6b015640d6ed6f",
+ "built_at": "2026-11-28T10:05:08-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -4582,11 +4582,9 @@
     "LICENSE",
     "README.md",
     "THIRD-PARTY-NOTICES.txt",
-    "changelog.d/2026-11-28-a-squash-merge-cannot-redden-the-self-code-map.md",
     "changelog.d/2026-11-28-privacy-law-chat-surface.md",
     "changelog.d/2026-11-28-privacy-registry-and-law-letters.md",
     "changelog.d/README.md",
-    "decisions.d/2026-11-28-a-squash-merge-orphans-the-map-s-commit.md",
     "decisions.d/2026-11-28-privacy-registry-and-law-inside-the-engine.md",
     "decisions.d/2026-11-28-the-privacy-law-answers-are-chat.md",
     "decisions.d/README.md",
@@ -5096,7 +5094,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 520,
+   "file_count": 518,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -6246,11 +6244,6 @@
  ],
  "recent_commits": [
   {
-   "sha": "330ff83bfb7d3357d844d70a8d21d7bc73e7c526",
-   "date": "2026-11-28",
-   "subject": "test(self-code): a squash merge cannot redden the map's provenance check"
-  },
-  {
    "sha": "717135c0e6b2a8d5a5704cdeca6b015640d6ed6f",
    "date": "2026-11-28",
    "subject": "feat(privacy): talk to Atlas about the data removal work (#1553)"
@@ -6344,6 +6337,11 @@
    "sha": "abf0ad811e90ac3c30faa18d32f0eabe7e1c2bb4",
    "date": "2026-11-27",
    "subject": "fix(chat): 'how many tools do I have' answers from the inventory, not the model (Q2) (#1538)"
+  },
+  {
+   "sha": "31fe1a92249ab9d6f2cdd3a3103ba9f8fe2ccd88",
+   "date": "2026-11-27",
+   "subject": "fix(update): the app-triggered updater deploys origin/main, never the local checkout (#1534)"
   }
  ],
  "top_level": [
@@ -6425,12 +6423,12 @@
   {
    "path": "changelog.d/",
    "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 4
+   "files": 3
   },
   {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 4
+   "files": 3
   },
   {
    "path": "server/",
@@ -6469,8 +6467,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 5584,
-  "covered": 5094,
+  "tracked_files": 5582,
+  "covered": 5092,
   "excluded": 490,
   "subsystems": 27
  },
