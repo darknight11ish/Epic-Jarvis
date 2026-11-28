@@ -812,7 +812,8 @@ def parse_duration(s: str) -> Optional[float]:
 
 _WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 _WD = "|".join(_WEEKDAYS)
-_MER = r"(?:\s*(am|pm)|\s+in\s+the\s+(morning|afternoon|evening)|\s+at\s+night)?"
+_MER = (r"(?:\s*(a\.?m\.?|p\.?m\.?)"
+        r"|\s+in\s+the\s+(morning|afternoon|evening)|\s+at\s+night)?")
 
 
 def _small(word: str) -> Optional[int]:
@@ -870,16 +871,23 @@ def parse_clock(s: str) -> Optional[Clock]:
         return Clock(0, 0, "24")
     mer = None
     night_word = False
-    m = re.fullmatch(r"(.+?)" + _MER, s)
+    # CASE-INSENSITIVE, and the dotted form is a time (2026-11-28). The owner's
+    # own sentence was "set a reminder for the meeting at 3 p.m.": `_MER` only
+    # knew "am"/"pm", so parse_clock answered None for every "p.m." sentence and
+    # the reminder grammar declined it - no reminder, and the model answered
+    # instead. The pattern now accepts "a.m."/"p.m."/"a.m"/"p.m" and the whole
+    # clock is matched without regard to case ("3 P.M." is the same time).
+    m = re.fullmatch(r"(.+?)" + _MER, s, re.IGNORECASE)
     body = s
     if m:
         body = m.group(1)
         if m.group(2):
-            mer = m.group(2)
+            mer = m.group(2).replace(".", "").lower()
         elif m.group(3):
-            mer = "am" if m.group(3) == "morning" else "pm"
-            night_word = m.group(3) == "evening"
-        elif s.endswith("at night"):
+            part = m.group(3).lower()
+            mer = "am" if part == "morning" else "pm"
+            night_word = part == "evening"
+        elif s.lower().endswith("at night"):
             mer = "pm"
             night_word = True
     body = re.sub(r"\s*o'?\s?clock$", "", body).strip()
@@ -3829,6 +3837,39 @@ def _reminder(s: str, now: float) -> Optional[Intent]:
     when = parse_when(bare, now, "reminder")
     if when is not None:
         return Intent("reminder_set", {"text": "your reminder", "when": when})
+    # "set a reminder FOR <what> AT <when>" (2026-11-28, the owner's own shape).
+    # The text comes BEFORE the time and there is no "to", so every branch above
+    # missed it: "set a reminder for the meeting at 3 p.m." went to the model,
+    # which is how a reminder request turns into "I cannot". Only the "for ..."
+    # shape is read here, and that is deliberate: "reminder set for 6pm" is the
+    # owner TELLING us something (a claim, not a command) and must still reach
+    # the model, so a sentence whose words after the ask do not begin with "for"
+    # is never rewritten into a reminder. Read LAST, so every shape the branches
+    # above already understand keeps its exact answer - and the bare-time read
+    # above has already run, so "set a reminder for tomorrow at 3pm" is still
+    # "your reminder" rather than a reminder about the word "tomorrow".
+    if rest.startswith("for "):
+        body = rest[4:].strip()
+        words = body.split()
+        for k in range(1, len(words)):
+            tail = " ".join(words[k:])
+            text = reminder_action_words(" ".join(words[:k]), now)
+            if not text or len(text) > 300:
+                continue
+            if text.lower() in ("it", "this", "that", "something", "things",
+                                "stuff"):
+                continue
+            # A title that is ITSELF a time is the bare-time sentence the block
+            # above already answered; it must not become the reminder's words.
+            if parse_when(text, now, "reminder") is not None:
+                continue
+            when = parse_when(
+                re.sub(r"^(?:at|for|on)\s+(?=\d|noon|midday|midnight)", "", tail),
+                now, "reminder")
+            if when is None and tail.startswith(("at ", "on ")):
+                when = parse_when(tail[3:], now, "reminder")
+            if when is not None:
+                return Intent("reminder_set", {"text": text, "when": when})
     return None
 
 
