@@ -174,6 +174,12 @@ ALLOWED = {
     "backend/test_speed_record.py":
         "a suite; its host and URL are fixture strings on a fake usage record, and no "
         "socket is opened",
+    # A SUITE, not a sender (2026-11-28). test_model_lab.py's host strings are a
+    # fixture candidate, the search URL it asserts on, and the regex that proves
+    # the module names one host; every fetch in it is an injected seam.
+    "backend/test_model_lab.py":
+        "a suite; its host and URL are fixture strings and the assertion's own"
+        " regex, and every fetch is a replaced seam, so no socket is opened",
     # ------------------------------------------------------------------
     # Production senders the audit found and this round did NOT wire.
     # Each waits for the lane that owns it, and says so plainly: a "not
@@ -195,6 +201,13 @@ ALLOWED = {
     "backend/jarvis_hf_inspect.py":
         "the Hugging Face listing reader - NOT wired by this round; listed for the"
         " next egress lane",
+    "backend/jarvis_model_lab.py":
+        "the Hugging Face SEARCH reader (2026-11-28): its one keyless public"
+        " listing GET asks the EXISTING browse_model_catalog action through"
+        " jarvis_gate.check in code, but it does not ask"
+        " jarvis_egress_gate.check_egress - the catalogue pass does not either -"
+        " so it is listed for the egress lane. It opens no download socket: the"
+        " pull is jarvis_models.install's own carded request",
     "backend/jarvis_parking.py":
         "the parking reader (three map services) - NOT wired by this round; listed"
         " for the next egress lane",

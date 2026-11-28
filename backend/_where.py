@@ -1949,6 +1949,20 @@ SHIPPED = (
     # The same entry, in the same position, is in scripts/apply-patches.ps1
     # $SHIPPED, above jarvis_bench.py, which stays LAST.
     "jarvis_privacy_removal.py",
+    # The model lab (jarvis_model_lab.py, 2026-11-28; the owner's own ask: "find
+    # one for me through hugging face and download it and benchmark test it,
+    # then give me the results and i can set it as a new preset"). It is a LANE,
+    # not a second model manager: ONE keyless public search GET to
+    # huggingface.co behind the EXISTING `browse_model_catalog` gate action, the
+    # file list through `jarvis_hf_inspect`, the cards through
+    # `jarvis_model_recommendations.measured_gpus`, the download through
+    # `jarvis_models.install` (its own `download_model` card, tier "ask"), the
+    # benchmark through `jarvis_bench`'s speed suite on its own throwaway server
+    # with `pause_for_run`/`warm_back` around it, and the preset as a PROPOSAL
+    # only - it never writes the preset table and never switches. The same
+    # entry, in the same position, is in scripts/apply-patches.ps1 $SHIPPED,
+    # above jarvis_bench.py, which stays LAST.
+    "jarvis_model_lab.py",
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 
