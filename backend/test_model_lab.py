@@ -50,6 +50,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
+# This suite imports `jarvis_models` from the PUBLISHED BASE (`jarvis-backend/`).
+# A bytecode cache written there by a by-hand run would show up in
+# `backend/test_base_matches_repo.py`'s "no generated file is in the base"
+# check, so the suite never writes one - the same rule `run_suites.py` applies
+# to every suite it runs.
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import jarvis_hf_inspect as H  # noqa: E402
 import jarvis_model_lab as L  # noqa: E402
