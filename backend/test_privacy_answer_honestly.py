@@ -715,6 +715,11 @@ def t_a_stored_place_yields_its_own_law_quote_and_regulator():
               and "you said Texas" in texas, texas)
         check("... and it says what law that bucket carries",
               "State privacy law deletion and opt-out request" in texas, texas)
+    with law_api(stored="") as api:
+        britain = answer("I'm in Britain") or ""
+        check("an alias that is not the place's exact name still resolves to "
+              "the engine's OWN key (Britain -> United Kingdom)",
+              api.store["place"] == "uk" and "United Kingdom" in britain, britain)
 
 
 def t_an_unknown_place_is_refused_without_storing():

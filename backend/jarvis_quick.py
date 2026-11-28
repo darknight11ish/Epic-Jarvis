@@ -13829,7 +13829,8 @@ _PRIVACY_REPLY_ACTION = re.compile(
 
 #: Alias sets for the place resolver, keyed by a lower-case fragment of the
 #: engine's own place NAME. Only aliases people really say; the name itself is
-#: always accepted, and the engine's key is accepted when it is a word.
+#: always accepted, and a caller's exact key resolves too (never a key matched
+#: inside a sentence - "or" and "other" are ordinary words).
 _PRIVACY_PLACE_ALIASES = {
     "california": ("ca", "calif"),
     "oregon": (),
@@ -13955,7 +13956,7 @@ def _privacy_english_list(items) -> str:
     return ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def _privacy_place_words(key: str, name: str) -> set:
+def _privacy_place_words(name: str) -> set:
     """Every word or phrase that names THIS place, from its own NAME.
 
     The engine's key is deliberately NOT used for matching: "or" (Oregon's old
@@ -13990,11 +13991,11 @@ def _privacy_place_key(PR, wanted: str):
             if key == "us_other":
                 return key
     hits = []
-    for key, name in places:
-        for word in _privacy_place_words(key, name):
+    for place_key, name in places:
+        for word in _privacy_place_words(name):
             if word == norm or (len(word) >= 4 and re.search(
                     rf"\b{re.escape(word)}\b", norm)):
-                hits.append(key)
+                hits.append(place_key)
                 break
     hits = list(dict.fromkeys(hits))
     return hits[0] if len(hits) == 1 else None
@@ -14298,15 +14299,16 @@ def _privacy_ask_place(PR, *, purpose: str = "law") -> str:
     """Ask which place, listing the engine's OWN places - never a guess."""
     places = _privacy_places(PR)
     names = [name for _key, name in places or ()]
-    what = "name a regulator for" if purpose == "regulator" else "want the law for"
+    lead = ("I do not know which place to name a regulator for yet. "
+            if purpose == "regulator"
+            else "I do not know which place you want the law for yet. ")
     if names:
-        return (f"I do not know which place you {what} yet. Tell me where you "
-                "live - for example \"I live in California\" or \"I'm in the "
-                "UK\" - and I will remember it. The places I know are: "
+        return (lead + "Tell me where you live - for example \"I live in "
+                "California\" or \"I'm in the UK\" - and I will remember it. "
+                "The places I know are: "
                 f"{_privacy_english_list(names)}.")
-    return (f"I do not know which place you {what} yet, and this PC has no "
-            "place list to read, so I cannot ask you to pick one. Nothing was "
-            "guessed, and nothing was changed.")
+    return (lead + "This PC has no place list to read, so I cannot ask you to "
+            "pick one. Nothing was guessed, and nothing was changed.")
 
 
 def _privacy_unknown_place(PR, wanted: str) -> str:
@@ -14321,6 +14323,16 @@ def _privacy_unknown_place(PR, wanted: str) -> str:
                 "and I will remember it.")
     return ("I do not have that place in this PC's place table, so I did not "
             "remember it and nothing was changed.")
+
+
+def _privacy_sentence(text) -> str:
+    """`text` with its own full stop when it has none, so two sentences never
+    run together. The engine's `means` sentences end in one; this only guards a
+    future one that does not."""
+    said = str(text or "").strip()
+    if said and said[-1] not in ".!?":
+        said += "."
+    return said
 
 
 def _privacy_reply_words(PR, text: str, stored_place: str):
@@ -14346,7 +14358,7 @@ def _privacy_reply_words(PR, text: str, stored_place: str):
                 "it means. Nothing was guessed, and nothing was changed.")
     parts = []
     if means:
-        parts.append(f"What it means: {means.rstrip()}")
+        parts.append(f"What it means: {_privacy_sentence(means)}")
     if kind == "wants_id":
         parts.append(_PRIVACY_NO_ID)
         if answer:
