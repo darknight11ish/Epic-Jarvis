@@ -405,7 +405,7 @@ def t_the_unclaimed_neighbours_stay_unclaimed_with_the_module_present():
 #: Every engine name the lane may use. Hidden together to prove the honest
 #: fallback; a name that lands later is hidden too, because it is on this list.
 _LAW_NAMES = ("PLACES", "places", "law_for", "set_place", "place",
-              "classify_reply", "broker_count")
+              "classify_reply", "broker_count", "read_broker_registry")
 
 
 class law_api:
@@ -413,60 +413,75 @@ class law_api:
 
     The fakes are the SHAPE the engine lane agreed to, not a second engine
     here: counts are whatever this fixture says, law_for answers per place, and
-    classify_reply returns the dict contract. `classify_as_str` swaps in the
-    OLD contract (a bare string) to prove the lane does not mistake it for the
-    new one.
+    classify_reply returns the dict contract (with `regulator` as the engine's
+    `{}` or `{"name", "how"}`, not a string). `classify_as_str` swaps in the OLD
+    contract (a bare string) to prove the lane does not mistake it for the new
+    one; `registry_missing` makes `broker_count` answer the engine's own zeros
+    and puts a reason in `read_broker_registry()[1]`, as the real loader does.
     """
 
     def __init__(self, *, stored="", counts=None, replies=None,
-                 classify_as_str=False):
-        self.places = [("ca", "California"), ("or", "Oregon"),
-                       ("tx", "Texas"), ("uk", "United Kingdom")]
+                 classify_as_str=False, registry_missing=False):
+        self.places = [("california", "California"), ("or", "Oregon"),
+                       ("uk", "United Kingdom"),
+                       ("us_other", "Another US state")]
         self.laws = {
-            "ca": {"place": "ca", "name": "California",
-                   "law": "California Consumer Privacy Act (CCPA)",
-                   "quote": "A consumer shall have the right to request that a "
-                            "business delete any personal information about the "
-                            "consumer.",
-                   "regulator": "California Privacy Protection Agency",
-                   "how": "File a complaint at cppa.ca.gov"},
+            "california": {"place": "california", "name": "California",
+                           "law": "California Consumer Privacy Act deletion and "
+                                  "opt-out request",
+                           "quote": "Under the California Consumer Privacy Act, I "
+                                    "request that you delete all personal "
+                                    "information you hold about me.",
+                           "regulator": "the California Privacy Protection Agency",
+                           "how": "File at cppa.ca.gov"},
             "or": {"place": "or", "name": "Oregon",
                    "law": "Oregon Consumer Information Protection Act",
                    "quote": "A consumer may request that a controller delete "
                             "the consumer's personal data.",
-                   "regulator": "Oregon Attorney General",
+                   "regulator": "the Oregon Attorney General",
                    "how": "File a complaint at oregon.gov"},
             "uk": {"place": "uk", "name": "United Kingdom",
-                   "law": "UK GDPR",
+                   "law": "UK GDPR Article 17 erasure",
                    "quote": "The data subject shall have the right to obtain "
                             "from the controller the erasure of personal data.",
-                   "regulator": "Information Commissioner's Office",
-                   "how": "File a complaint at ico.org.uk"},
+                   "regulator": "the Information Commissioner's Office",
+                   "how": "File at ico.org.uk"},
+            "us_other": {"place": "us_other", "name": "Another US state",
+                         "law": "State privacy law deletion and opt-out request",
+                         "quote": "Under the privacy law of my state of residence, "
+                                  "I request that you delete the personal "
+                                  "information you hold about me.",
+                         "regulator": "your state attorney general",
+                         "how": "Search for your state attorney general's "
+                                "consumer complaint form."},
         }
+        self.registry_missing = registry_missing
         self.counts = counts or {"total": 1477, "unique_emails": 1412,
                                  "sources": {"ca": 625, "or": 397, "tx": 455}}
         wants_id = {"kind": "wants_id",
                     "means": "They want identity documents before they act.",
                     "answer": "Please do not send an ID; delete the listing "
                               "using the details in your request.",
-                    "escalate": False, "regulator": ""}
+                    "escalate": False, "regulator": {}}
         self.replies = replies or (
             ("need my id", dict(wants_id)),
             ("verify your identity", dict(wants_id)),
             ("driver's license", dict(wants_id)),
-            ("removed", {"kind": "removed",
-                         "means": "They say the listing is gone.",
-                         "answer": "Nothing - keep the reply and check the listing "
-                                   "again.",
-                         "escalate": False, "regulator": ""}),
+            ("removed", {"kind": "deleted",
+                         "means": "They say it is done.",
+                         "answer": "",
+                         "escalate": False, "regulator": {}}),
             ("refuse", {"kind": "refused",
                         "means": "They are refusing to delete it.",
                         "answer": "Ask for the reason in writing.",
-                        "escalate": True, "regulator": ""}),
+                        "escalate": True,
+                        "regulator": {"name": "the Information Commissioner's "
+                                              "Office",
+                                      "how": "File at ico.org.uk"}}),
             ("more information", {"kind": "needs_more",
                                   "means": "They want more before they act.",
                                   "answer": "Send only what the law requires.",
-                                  "escalate": True, "regulator": ""}),
+                                  "escalate": True, "regulator": {}}),
         )
         self.classify_as_str = classify_as_str
         self._stored = stored
@@ -497,7 +512,15 @@ class law_api:
         PR.law_for = lambda key: dict(self.laws[key])
         PR.place = lambda: self.store["place"]
         PR.set_place = self._set_place
-        PR.broker_count = lambda: dict(self.counts)
+        if self.registry_missing:
+            PR.broker_count = lambda: {"total": 0, "unique_emails": 0,
+                                       "sources": {}}
+            PR.read_broker_registry = lambda: (
+                None, "the registry file privacy_broker_registry.json is not "
+                      "beside jarvis_privacy_removal.py")
+        else:
+            PR.broker_count = lambda: dict(self.counts)
+            PR.read_broker_registry = lambda: ({"brokers": {}}, "")
         PR.classify_reply = self._classify
         return self
 
@@ -566,7 +589,11 @@ def t_every_law_question_reaches_the_lane_not_the_model():
         got = match(sentence)
         check(f"{sentence!r} is the one place write",
               got is not None and got.name == "privacy_place_set"
-              and got.f.get("place_text") == place,
+              and Q._privacy_place_text(got.f.get("place_text")) == place,
+              str(getattr(got, "f", None)))
+        check(f"... and {sentence!r} keeps the owner's own capitals in the "
+              "words shown back", got is not None
+              and str(got.f.get("place_text") or "")[:1].isupper(),
               str(getattr(got, "f", None)))
     check("... and 'what is the data removal tool' keeps the explainer's own lane",
           (match("what is the data removal tool") or Q.Intent("x")).name
@@ -588,6 +615,8 @@ def t_the_counts_answer_carries_the_engine_s_own_numbers():
             check(f"the count answer carries {piece!r}", piece in said, said)
         check("... and it names the three public registries",
               "public registries" in said, said)
+        check("... and it says the total is after duplicates are removed",
+              "after duplicates are removed" in said, said)
         check("... and it does not answer 'not set up'", "not set up" not in said,
               said)
         check("... and the same sentence twice is the same answer (deterministic)",
@@ -595,9 +624,29 @@ def t_the_counts_answer_carries_the_engine_s_own_numbers():
     with law_api(counts={"total": 3, "unique_emails": 2, "sources": {"ca": 3}}):
         said = answer("how many brokers") or ""
         check("a different engine count changes the answer, so it is READ not "
-              "hardcoded", "3 data brokers" in said and "1,477" not in said, said)
+              "hardcoded", "3 broker companies" in said and "1,477" not in said,
+              said)
         check("... and only the registries the engine reported are named",
               "California (3)" in said and "Oregon" not in said, said)
+
+
+def t_a_missing_registry_answers_the_list_is_missing_not_zero():
+    """`broker_count()` answers zeros when its registry file is gone, so a zero
+    is a fact about the install - never "Atlas knows 0 brokers" (2026-11-28)."""
+    with law_api(registry_missing=True):
+        said = answer("how many brokers") or ""
+        check("a missing registry says the shipped list is not beside the module",
+              "not beside the module" in said, said)
+        check("... and never prints a zero count as a fact about brokers",
+              "0 broker" not in said and "0 data broker" not in said, said)
+        check("... and quotes the loader's own reason",
+              "privacy_broker_registry.json is not beside" in said, said)
+        check("... and says it comes back with the next deploy",
+              "next deploy" in said, said)
+        check("... and says nothing was guessed", "Nothing was guessed" in said,
+              said)
+        check("... and the answer is deterministic", answer("how many brokers")
+              == said, "")
 
 
 def t_the_no_place_case_asks_and_never_guesses_a_law():
@@ -606,8 +655,9 @@ def t_the_no_place_case_asks_and_never_guesses_a_law():
         check("with no place stored, the law answer ASKS which place",
               "which place" in law and "remember it" in law, law)
         check("... and it lists the engine's own places, not a typed-in list",
-              all(name in law for name in ("California", "Oregon", "Texas",
-                                           "United Kingdom")), law)
+              all(name in law for name in ("California", "Oregon",
+                                           "United Kingdom",
+                                           "Another US state")), law)
         check("... and it states no law and names no regulator",
               not any(word in law for word in ("CCPA", "GDPR", "Attorney General",
                                                "Commissioner")), law)
@@ -623,8 +673,10 @@ def t_a_stored_place_yields_its_own_law_quote_and_regulator():
         said = answer("what law covers me") or ""
         check("Oregon's own law is named",
               "Oregon Consumer Information Protection Act" in said, said)
-        check("... with its own quoted line",
+        check("... with the request letter's own words",
               "A consumer may request that a controller delete" in said, said)
+        check("... and the letter is not described as the statute's own words",
+              "The letter it would send says, word for word" in said, said)
         check("... and who takes complaints", "Oregon Attorney General" in said
               and "oregon.gov" in said, said)
         reg = answer("who do I complain to") or ""
@@ -641,18 +693,47 @@ def t_a_stored_place_yields_its_own_law_quote_and_regulator():
         with law_api(stored="") as api:
             said = answer("my state is California") or ""
             check("a place said in chat is remembered with the engine's own key",
-                  api.store["place"] == "ca", str(api.store))
+                  api.store["place"] == "california", str(api.store))
             check("... and the answer is that place's law, not a question",
                   "remembered your place as California" in said
-                  and "CCPA" in said, said)
+                  and "California Consumer Privacy Act" in said, said)
             check("... and its regulator", "California Privacy Protection Agency"
                   in said, said)
             unknown = answer("my state is Florida") or ""
-            check("a place the engine has no law for is refused, and NOT stored",
-                  "do not have the law" in unknown and api.store["place"] == "ca",
-                  unknown)
-            check("... and the refusal lists the real places",
-                  "California" in unknown and "United Kingdom" in unknown, unknown)
+            check("a US state the engine groups under 'Another US state' is "
+                  "stored under that bucket, not refused",
+                  "Another US state" in unknown
+                  and api.store["place"] == "us_other", unknown)
+            check("... and it says which state the owner said",
+                  "you said Florida" in unknown, unknown)
+    with law_api(stored="") as api:
+        texas = answer("my state is Texas") or ""
+        check("a US state other than California uses the engine's own "
+              "'Another US state' bucket, not a guess at a statute",
+              api.store["place"] == "us_other"
+              and "Another US state" in texas
+              and "you said Texas" in texas, texas)
+        check("... and it says what law that bucket carries",
+              "State privacy law deletion and opt-out request" in texas, texas)
+
+
+def t_an_unknown_place_is_refused_without_storing():
+    """The handler's safety net: even a place the router would not claim (a
+    table that changed between match and run, say) is refused, not remembered."""
+    with law_api(stored="") as api:
+        got = Q.Intent("privacy_place_set",
+                       {"shape": "place_set", "place_text": "atlantis",
+                        "then": "law"})
+        res = Q.run(got, None, NOW)
+        check("an unknown place at the handler is refused, and lists the real "
+              "places", res is not None and "do not have the law" in res.reply
+              and "California" in res.reply, getattr(res, "reply", ""))
+        check("... and nothing was stored", api.store["place"] == "",
+              str(api.store))
+    got = match("I'm in Atlantis")
+    check("... and a place the lane cannot recognise is not claimed from chat",
+          got is None or got.name not in ("privacy_law", "privacy_place_set"),
+          str(getattr(got, "name", None)))
 
 
 def t_each_reply_kind_produces_its_own_promised_sentence():
@@ -665,19 +746,24 @@ def t_each_reply_kind_produces_its_own_promised_sentence():
               "refusal letter" in wants
               and "Please do not send an ID" in wants, wants)
         removed = answer("a broker replied saying they removed my information") or ""
-        check("removed: what it means", "listing is gone" in removed, removed)
-        check("removed: what to send back",
-              "keep the reply and check the listing again" in removed, removed)
-        check("removed: says it does not need escalating",
+        check("deleted: what it means", "say it is done" in removed, removed)
+        check("deleted: no letter is invented where none is needed",
+              "What to send back" not in removed
+              and "refusal letter" not in removed, removed)
+        check("deleted: says it does not need escalating",
               "does not need escalating" in removed, removed)
         refused = answer("a broker replied saying they refuse to delete it") or ""
         check("refused: what it means", "refusing to delete" in refused, refused)
-        check("refused: escalates to the STORED place's regulator",
-              "worth escalating to Information Commissioner's Office" in refused,
-              refused)
+        check("refused: escalates to the classifier's own regulator object, "
+              "read as a name and never as a Python dict",
+              "worth escalating to the Information Commissioner's Office" in refused
+              and "{'name'" not in refused, refused)
         more = answer("a broker replied that they need more information") or ""
         check("needs_more: what it means", "want more before they act" in more, more)
-        check("needs_more: escalates too", "worth escalating" in more, more)
+        check("needs_more: escalates to the STORED place's regulator when the "
+              "classifier gives none",
+              "worth escalating to the Information Commissioner's Office" in more,
+              more)
         unknown = answer("here is a broker reply: something entirely unrecognised") or ""
         check("an unrecognised reply is said plainly, never guessed",
               "do not recognise" in unknown and "Nothing was guessed" in unknown,
@@ -755,7 +841,9 @@ def t_the_lane_does_not_swallow_its_neighbours():
               str(getattr(got, "name", None)))
     for sentence in ("remind me to look at data removal tomorrow",
                      "show me my notes about data removal",
-                     "set my cap to $5"):
+                     "set my cap to $5",
+                     "where did I put my passport",
+                     "how do I renew my driver's license"):
         got = match(sentence)
         check(f"{sentence!r} is not the law lane",
               got is None or got.name not in ("privacy_law", "privacy_place_set"),
@@ -828,8 +916,10 @@ def main():
                t_the_unclaimed_neighbours_stay_unclaimed_with_the_module_present,
                t_every_law_question_reaches_the_lane_not_the_model,
                t_the_counts_answer_carries_the_engine_s_own_numbers,
+               t_a_missing_registry_answers_the_list_is_missing_not_zero,
                t_the_no_place_case_asks_and_never_guesses_a_law,
                t_a_stored_place_yields_its_own_law_quote_and_regulator,
+               t_an_unknown_place_is_refused_without_storing,
                t_each_reply_kind_produces_its_own_promised_sentence,
                t_the_engine_missing_path_is_deterministic_and_guesses_nothing,
                t_the_old_string_classify_reply_is_not_mistaken_for_the_new_one,

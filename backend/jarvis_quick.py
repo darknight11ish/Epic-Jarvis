@@ -1558,6 +1558,12 @@ def match(text, now: Optional[float] = None,
     # landed as groceries.md - the matching form, not the owner's capitals
     # (measured 2026-11-25). A merge's names ride in `tries`, a list of name
     # lists, so each one is restored too.
+    # The law lane's place words are shown back to the owner ("you said
+    # Texas"), so his own capitals are restored the same way the names above
+    # are (2026-11-28).
+    if got is not None and isinstance(got.f.get("place_text"), str) \
+            and got.f["place_text"]:
+        got.f["place_text"] = _restore(text, got.f["place_text"])
     for key in ("heading", "into", "as"):
         if got is not None and isinstance(got.f.get(key), str) and got.f.get(key):
             got.f[key] = _restore(text, got.f[key])
@@ -13858,6 +13864,25 @@ _PRIVACY_STATIC_PLACES = (
     "west virginia", "wisconsin", "wyoming",
 )
 
+#: The US states that are NOT California, plus DC. The engine's own place table
+#: groups these under ONE key, `us_other` ("Another US state"), because they
+#: share the generic state-law letter; saying "I live in Texas" therefore means
+#: that bucket and nothing invented. The mapping is used only when the engine
+#: really has the `us_other` key, and California is deliberately absent because
+#: it has a law of its own.
+_PRIVACY_US_STATES = frozenset({
+    "alabama", "alaska", "arizona", "arkansas", "colorado", "connecticut",
+    "delaware", "florida", "georgia", "hawaii", "idaho", "illinois", "indiana",
+    "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland",
+    "massachusetts", "michigan", "minnesota", "mississippi", "missouri",
+    "montana", "nebraska", "nevada", "new hampshire", "new jersey",
+    "new mexico", "new york", "north carolina", "north dakota", "ohio",
+    "oklahoma", "oregon", "pennsylvania", "rhode island", "south carolina",
+    "south dakota", "tennessee", "texas", "utah", "vermont", "virginia",
+    "washington", "west virginia", "wisconsin", "wyoming",
+    "district of columbia", "washington dc",
+})
+
 
 def _privacy_law_engine():
     """The engine module, or None when it is not on this PC."""
@@ -13931,16 +13956,16 @@ def _privacy_english_list(items) -> str:
 
 
 def _privacy_place_words(key: str, name: str) -> set:
-    """Every word or phrase that names THIS place, from its own name and key.
+    """Every word or phrase that names THIS place, from its own NAME.
 
-    The engine's key is used only when it is a real word: "or" (Oregon) is an
-    English word, and matching it inside "the UK or California" would silently
-    pick Oregon.
+    The engine's key is deliberately NOT used for matching: "or" (Oregon's old
+    key), "other" and "us other" are English words or fragments, and matching
+    one inside an ordinary sentence would silently pick a place the owner never
+    said. A key passed EXACTLY by a caller still resolves (see the exact loop in
+    `_privacy_place_key`); this set is only for words inside a sentence.
     """
     base = _privacy_place_text(name)
     words = {base} if base else set()
-    if len(key) >= 3 and _privacy_place_text(key) not in {"or", "and", "the"}:
-        words.add(_privacy_place_text(key))
     for fragment, aliases in _PRIVACY_PLACE_ALIASES.items():
         if fragment in base:
             words.update(aliases)
@@ -13957,6 +13982,13 @@ def _privacy_place_key(PR, wanted: str):
     for key, name in places:
         if norm in (_privacy_place_text(key), _privacy_place_text(name)):
             return key
+    if norm in _PRIVACY_US_STATES:
+        # The engine groups every US state but California under `us_other`
+        # ("Another US state"); it is that bucket's own meaning, not a guess at
+        # a law, and the answer says both the bucket and the state said.
+        for key, _name in places:
+            if key == "us_other":
+                return key
     hits = []
     for key, name in places:
         for word in _privacy_place_words(key, name):
@@ -13994,9 +14026,12 @@ def _privacy_looks_like_broker_reply(text: str) -> bool:
         # words earns the lane. An article ABOUT brokers says "the company
         # said it removed ...", which is not this.
         return bool(_PRIVACY_REPLY_ACTION.search(low[:1200]))
+    # An ID word EARNS the read above (a pasted "please provide your passport"
+    # has no broker in it) but is not enough on its own: "where did I put my
+    # passport" is a lost-object question, not a broker's reply. The sentence
+    # must also say or do something - a reply verb or a second-person action.
     return bool(_PRIVACY_REPLY_WORD.search(low)
-                or _PRIVACY_REPLY_ACTION.search(low)
-                or _PRIVACY_ID_WORD.search(low))
+                or _PRIVACY_REPLY_ACTION.search(low))
 
 
 def _privacy_reply_intent(s: str, text: str):
@@ -14121,8 +14156,46 @@ def _privacy_capability_words(PR) -> str:
     return _PRIVACY_LAW_NOT_SET_UP
 
 
+def _privacy_regulator_name(value) -> str:
+    """The regulator's NAME from either shape the engine uses.
+
+    `law_for` returns it as a string; `classify_reply` returns it as `{}` or
+    `{"name", "how"}` (the engine's own two shapes). Both are read here, never
+    str()-ed into a Python dict's repr.
+    """
+    if isinstance(value, dict):
+        return str(value.get("name") or "").strip()
+    return str(value or "").strip()
+
+
+def _privacy_count_missing(PR) -> str:
+    """Why the shipped registry cannot be counted, or "" when it can.
+
+    `broker_count` deliberately answers zeros when its registry file is missing
+    or unreadable, so a STATUS sentence can still be written - but a zero is a
+    fact about the install, not about brokers. The reason is the loader's own
+    words, so this answer never has to guess it.
+    """
+    fn = getattr(PR, "read_broker_registry", None)
+    if not callable(fn):
+        return ""
+    try:
+        got = fn()
+    except Exception:                                       # noqa: BLE001
+        return ""
+    if (isinstance(got, tuple) and len(got) == 2 and got[0] is None):
+        return str(got[1] or "").strip()
+    return ""
+
+
 def _privacy_count_words(PR):
-    """The real broker counts, named by registry, or None (never a guess)."""
+    """The real broker counts, named by registry, or None (never a guess).
+
+    A missing or unreadable registry file is NOT "0 brokers": the count comes
+    back as zeros with empty `sources` so a status line can be written, and this
+    answer says the list itself is missing instead - the exact class of false
+    statement that once made the removal tool look unreachable.
+    """
     fn = getattr(PR, "broker_count", None)
     if not callable(fn):
         return None
@@ -14143,6 +14216,15 @@ def _privacy_count_words(PR):
         unique = None
     sources = got.get("sources")
     sources = sources if isinstance(sources, dict) else {}
+    why = _privacy_count_missing(PR)
+    if not sources or (total == 0 and why):
+        words = ("The broker list that ships with Atlas is not beside the module "
+                 "on this PC, so I cannot give you a count - a zero here would be "
+                 "a fact about the install, not about brokers. It comes back with "
+                 "the next deploy.")
+        if why:
+            words += f" The engine's own reason: {why.rstrip('.')}."
+        return words + " Nothing was guessed."
     parts = []
     for key in ("ca", "or", "tx"):
         if key not in sources:
@@ -14153,27 +14235,39 @@ def _privacy_count_words(PR):
             continue
         parts.append(f"{_privacy_source_name(key, _privacy_places(PR))} "
                      f"({count:,})")
-    words = (f"The broker list on this PC holds {total:,} data "
-             f"broker{'s' if total != 1 else ''} in total")
+    for key in sorted(sources):
+        if key in ("ca", "or", "tx"):
+            continue
+        try:
+            count = int(sources[key])
+        except (TypeError, ValueError):
+            continue
+        parts.append(f"{_privacy_source_name(key, _privacy_places(PR))} "
+                     f"({count:,})")
+    words = (f"The broker list on this PC holds {total:,} broker "
+             f"compan{'y' if total == 1 else 'ies'} after duplicates are "
+             "removed")
     if unique is not None:
         words += f", with {unique:,} different email addresses between them"
     words += "."
     if parts:
-        words += (" It is built from the public registries: "
+        words += (" The public registries behind it list: "
                   + _privacy_english_list(parts) + ".")
     return words
 
 
 def _privacy_law_words(got: dict, *, focus: str = "law") -> str:
-    """The law, its own quoted line and the regulator who takes complaints.
+    """The law, the request letter it carries and the regulator who complains.
 
     `got` is `law_for`'s own dict: `{"place","name","law","quote","regulator",
-    "how"}`. Every field is used as given; a missing one is skipped rather than
-    filled in."""
+    "how"}`. `quote` is the engine's own paragraph the letter carries, word for
+    word - it is NOT described as the statute's own sentence, because it is the
+    letter's. Every field is used as given; a missing one is skipped rather
+    than filled in."""
     name = str(got.get("name") or got.get("place") or "your place")
     law = str(got.get("law") or "").strip()
     quote = str(got.get("quote") or "").strip()
-    regulator = str(got.get("regulator") or "").strip()
+    regulator = _privacy_regulator_name(got.get("regulator"))
     how = str(got.get("how") or "").strip()
     if focus == "regulator":
         if regulator:
@@ -14192,7 +14286,8 @@ def _privacy_law_words(got: dict, *, focus: str = "law") -> str:
     else:
         return f"I have no law recorded for {name} yet."
     if quote:
-        words += f' Its own words: "{quote.rstrip()}"'
+        words += (' The letter it would send says, word for word: '
+                  f'"{quote.rstrip()}"')
     if regulator:
         words += f" Complaints go to {regulator}"
         words += f" - {how.rstrip('.')}." if how else "."
@@ -14244,7 +14339,7 @@ def _privacy_reply_words(PR, text: str, stored_place: str):
     means = str(got.get("means") or "").strip()
     answer = str(got.get("answer") or "").strip()
     escalate = got.get("escalate")
-    regulator = str(got.get("regulator") or "").strip()
+    regulator = _privacy_regulator_name(got.get("regulator"))
     if not means and not answer:
         return ("I do not recognise that as a data broker's reply. Paste the "
                 "whole message, subject line included, and I will tell you what "
@@ -14266,7 +14361,7 @@ def _privacy_reply_words(PR, text: str, stored_place: str):
     if escalate is True:
         if not regulator and stored_place:
             detail = _privacy_law_detail(PR, stored_place) or {}
-            regulator = str(detail.get("regulator") or "").strip()
+            regulator = _privacy_regulator_name(detail.get("regulator"))
         if regulator:
             parts.append(f"This one is worth escalating to {regulator}.")
         else:
@@ -14274,7 +14369,7 @@ def _privacy_reply_words(PR, text: str, stored_place: str):
                          "place yet - tell me where you live and I will name the "
                          "regulator.")
     elif escalate is False:
-        parts.append("This one does not need escalating.")
+        parts.append("This one does not need escalating yet.")
     return " ".join(parts)
 
 
@@ -14356,8 +14451,15 @@ def _run_privacy_place_set(f: dict) -> Result:
                       "Nothing else was changed.", "privacy_place_set")
     name = str(detail.get("name") or detail.get("place") or stored)
     focus = "regulator" if f.get("then") == "regulator" else "law"
-    return Result(f"I have remembered your place as {name}. "
-                  + _privacy_law_words(detail, focus=focus),
+    # The engine may group several of the owner's words under one place: he said
+    # "Texas" and the bucket is "Another US state". Say both, so he can see that
+    # what he said was heard and which law the words were filed under.
+    heard = _privacy_place_tail(wanted)
+    if heard and _privacy_place_text(heard) not in _privacy_place_text(name):
+        lead = f"I have remembered your place as {name} (you said {heard}). "
+    else:
+        lead = f"I have remembered your place as {name}. "
+    return Result(lead + _privacy_law_words(detail, focus=focus),
                   "privacy_place_set")
 
 
