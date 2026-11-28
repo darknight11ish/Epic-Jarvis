@@ -599,6 +599,14 @@ ROWS = [
      searched_for("workout log")),
     ("search my notes for notes titled workout log", ("note_search",),
      searched_for("workout log")),
+    # 2026-11-28, same live round: "can you search my notes for duplicates?" was
+    # claimed by the SEARCH lane and answered `No notes in your vault match
+    # "duplicates"` - which reads as "you have no duplicates". Asking to search
+    # FOR duplicates is asking for the duplicate scan.
+    ("can you search my notes for duplicates", ("note_duplicates",),
+     lambda _res: (True, "")),
+    ("can you search my notes for any duplicate notes", ("note_duplicates",),
+     lambda _res: (True, "")),
     # Which notes are PINNED, four ways - a flag read, never a note called
     # "pinned notes" and never a note read of the wrong note.
     ("which notes did I pin", ("note_pinned",), nothing_written()),

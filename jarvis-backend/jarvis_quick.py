@@ -25591,10 +25591,27 @@ _DUPLICATES_ASKING = re.compile(
 
 _DUPLICATES_DELETE_SHAPE = re.compile(r"^(?:delete|remove|erase|trash)\b", re.I)
 
+#: "can you search my notes for duplicates?" (2026-11-28, measured live). The
+#: note SEARCH grammar below claimed it first and searched the vault for the
+#: literal word "duplicates", so `No notes in your vault match "duplicates"`
+#: read as "you have no duplicates" - while the duplicate SCAN exists and would
+#: have answered the real question. Asking to search FOR duplicates is asking
+#: for the scan, not for the word.
+_DUPLICATES_SEARCH_SHAPE = re.compile(
+    # The lead is OPTIONAL because this runs on the normalised sentence, where
+    # the router has already taken "can you" off: both "can you search my notes
+    # for duplicates" and "search my notes for duplicates" must land here.
+    r"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"
+    r"search\s+(?:(?:my|the|our)\s+)?(?:obsidian\s+)?notes?\s+for\s+"
+    r"(?:any\s+|all\s+|the\s+)?"
+    r"(?:duplicates?|duplicate\s+notes?|identical\s+notes?|copies)\s*\??",
+    re.I)
+
 
 def _note_duplicates_asking(s: str) -> Optional[Intent]:
     """The duplicate-finding sentences, or None - answered by the scan, no model."""
-    if not _DUPLICATES_ASKING.fullmatch(s):
+    if not (_DUPLICATES_ASKING.fullmatch(s)
+            or _DUPLICATES_SEARCH_SHAPE.fullmatch(s)):
         return None
     return Intent("note_duplicates",
                   {"asked_delete": bool(_DUPLICATES_DELETE_SHAPE.match(s))})
