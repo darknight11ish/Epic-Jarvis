@@ -1719,38 +1719,57 @@ LAW_TEXT = {
 }
 
 REGULATOR = {
-    "ccpa": [
+    "ccpa": (
         "the California Privacy Protection Agency",
-        "File at https://cppa.ca.gov/webapplications/complaint (anyone may complain; you do not need to live in California). The Attorney General also takes complaints: https://oag.ca.gov/contact/consumer-complaint-against-business-or-company"
-    ],
-    "pipeda": [
+        "File at https://cppa.ca.gov/webapplications/complaint (anyone may "
+        "complain; you do not need to live in California). The Attorney General "
+        "also takes complaints: "
+        "https://oag.ca.gov/contact/consumer-complaint-against-business-or-compan"
+        "y",
+    ),
+    "pipeda": (
         "the Office of the Privacy Commissioner of Canada",
-        "File at https://www.priv.gc.ca/en/report-a-concern/file-a-formal-privacy-complaint/file-a-complaint-about-a-business/ . They expect you to have tried the company first (you have). Complain within six months of the refusal."
-    ],
-    "quebec": [
+        "File at https://www.priv.gc.ca/en/report-a-concern/file-a-formal-privacy"
+        "-complaint/file-a-complaint-about-a-business/ . They expect you to have "
+        "tried the company first (you have). Complain within six months of the "
+        "refusal.",
+    ),
+    "quebec": (
         "the Commission d'acces a l'information du Quebec",
-        "Fill in the form at https://www.cai.gouv.qc.ca/uploads/pdfs/CAI_FO_Plainte_Citoyen.pdf and email it to cai.communications@cai.gouv.qc.ca ."
-    ],
-    "uk_gdpr": [
+        "Fill in the form at https://www.cai.gouv.qc.ca/uploads/pdfs/CAI_FO_Plain"
+        "te_Citoyen.pdf and email it to cai.communications@cai.gouv.qc.ca .",
+    ),
+    "uk_gdpr": (
         "the Information Commissioner's Office",
-        "File at https://ico.org.uk/make-a-complaint/data-protection-complaints/ . Complain within three months of the company's response and attach your original request."
-    ],
-    "gdpr": [
+        "File at https://ico.org.uk/make-a-complaint/data-protection-complaints/ "
+        ". Complain within three months of the company's response and attach "
+        "your original request.",
+    ),
+    "gdpr": (
         "your national data protection authority",
-        "GDPR Article 77 gives you the right to complain to the data protection authority of the country where you live or work. Every authority and its contact details are listed at https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
-    ],
-    "lgpd": [
-        "the Autoridade Nacional de Proteção de Dados (ANPD)",
-        "Read https://www.gov.br/anpd/pt-br/canais_atendimento/cidadao-titular-de-dados/denuncia-peticao-de-titular-referente-lgpd . A petition has to name you and include proof that you asked the company first; your letter is that proof. It is filed with a gov.br login. The ANPD says it usually does not reply to each person."
-    ],
-    "us_other": [
+        "GDPR Article 77 gives you the right to complain to the data protection "
+        "authority of the country where you live or work. Every authority and "
+        "its contact details are listed at "
+        "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en",
+    ),
+    "lgpd": (
+        "the Autoridade Nacional de Prote\u00e7\u00e3o de Dados (ANPD)",
+        "Read https://www.gov.br/anpd/pt-br/canais_atendimento/cidadao-titular-de"
+        "-dados/denuncia-peticao-de-titular-referente-lgpd . A petition has to "
+        "name you and include proof that you asked the company first; your "
+        "letter is that proof. It is filed with a gov.br login. The ANPD says it "
+        "usually does not reply to each person.",
+    ),
+    "us_other": (
         "your state attorney general",
-        "Most US state privacy laws are enforced by the state attorney general. Search for your state attorney general's consumer complaint form."
-    ],
-    "policy": [
+        "Most US state privacy laws are enforced by the state attorney general. "
+        "Search for your state attorney general's consumer complaint form.",
+    ),
+    "policy": (
         "",
-        "No privacy law backs this request, so there is no regulator to complain to. The broker was asked and said no."
-    ]
+        "No privacy law backs this request, so there is no regulator to complain "
+        "to. The broker was asked and said no.",
+    ),
 }
 
 #: Days a broker gets before the owner chases it, where a law fixes the time.
