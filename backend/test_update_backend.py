@@ -2764,7 +2764,17 @@ def _deploy_fake_repo(root: Path, *, script: str):
 _DEPLOY_SHIFTED = ("--- a/other.txt\n+++ b/other.txt\n@@ -1 +1 @@\n-old\n"
                    "+new\n")
 _DEPLOY_BESIDE = {"requirements.lock": b"locked\n",
-                  "quiz_grader_cases.json": b"{}\n"}
+                  "quiz_grader_cases.json": b"{}\n",
+                  # 2026-11-28: `privacy_broker_registry.json` is a beside-file
+                  # now (tools/reconcile_live_backend.py's BESIDE_DEPLOY_FILES),
+                  # so this fixture must carry a blob for it or the deploy route
+                  # refuses with "the fixture has no blob for ..." - which is
+                  # exactly what it did when the name was added and the fixture
+                  # was not. Shape-compatible with the real registry on purpose:
+                  # the real file is 382 KB of 851 brokers, and the test only
+                  # needs the deploy to copy the ref's bytes.
+                  "privacy_broker_registry.json":
+                      b'{"brokers": [], "credit": {}, "sources": {}}\n'}
 
 
 def _deploy_show(script: str):
