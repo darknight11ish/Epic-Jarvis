@@ -869,6 +869,12 @@ def profile_words() -> str:
 #: The three tables the owner specified (2026-11-26, section 2), word for word
 #: in their columns. Written with IF NOT EXISTS so a second open is a no-op and
 #: an existing tracker is never rebuilt - the owner's history IS the table.
+#:
+#: `settings` is a FOURTH table and it is this FILE's own, not one of the owner's
+#: three: one row per one-word setting of the tool itself, which is where
+#: `set_place()` keeps the place its letters quote. It lives in the same database
+#: rather than a second file on disk, because "one system, no second state file"
+#: is the whole point of the 2026-11-28 ruling.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS brokers (
     broker_id     TEXT PRIMARY KEY,
@@ -901,6 +907,11 @@ CREATE TABLE IF NOT EXISTS official_portals (
     note         TEXT NOT NULL DEFAULT '',
     done         INTEGER NOT NULL DEFAULT 0,
     last_checked TEXT
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX IF NOT EXISTS idx_requests_broker ON requests(broker_id);
@@ -1364,6 +1375,469 @@ def sync_words(result: dict) -> str:
                  "counted and left out rather than listed as dead ends.")
     return said + (f" The parsed list is cached at {result.get('cache')} on this "
                    "PC only, never in the repository.")
+
+
+# --------------------------------------------------------------------------
+#   The broker registry this repository ships: three official registries
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S RULING (2026-11-28). The directory of data brokers is DATA THIS
+# REPOSITORY SHIPS, not something downloaded when a request is built. Three
+# official public registries are vendored in `privacy_broker_registry.json`
+# beside this module - California, Oregon and Texas, with every entry each one
+# publishes - and that is what keeps the egress census still: the counts below
+# come from a file on this PC, so an import adds no outbound host and no fetch
+# at request time. The registry's own credit line travels in the file.
+#
+# WHERE THE DATA CAME FROM. The MIT tool `gary23w/f-ck_data_brokers` publishes
+# this exact list; its notice and the registries' credit are in
+# THIRD-PARTY-NOTICES.txt. The FILE is kept whole, with its own shape
+# (`{"brokers": ..., "credit": ..., "sources": ...}`) and its own numbers, so a
+# reader can compare it against the tool's copy without this file in the way.
+#
+# ONE COMPANY, ONE ROW. The same company is usually registered in several states
+# under several ids, and the file links them with `same_as`. This file follows
+# that link to the company it names, so a company is written to ONCE, under the
+# canonical id, and a second import UPDATES that row instead of adding a twin -
+# which is exactly what `import_brokers()` already does (`broker_id` is the
+# primary key and the statement is an upsert). An alias may hold the only route
+# its registry printed, so a missing email or rights page is taken from the
+# aliases and never the other way round: the canonical record's own values win.
+#
+# A ROUTE OR NOTHING. A company is imported only if it has a privacy email or a
+# consumer-rights page; one with neither is counted and left out, the same rule
+# the Optery directory's entries follow. Measured 2026-11-28: 851 companies
+# after the dedupe, every one of them with one of the two.
+
+REGISTRY_FILE = "privacy_broker_registry.json"
+REGISTRY_NAME = ("the California, Oregon and Texas data broker registries")
+REGISTRY_LICENSE = (
+    "Official public registry data, credited in the file's own `credit` line "
+    "and in THIRD-PARTY-NOTICES.txt; the file itself ships with the MIT tool "
+    "gary23w/f-ck_data_brokers")
+
+#: path text -> the parsed document, read once per process (382 KB is cheap to
+#: hold and dear to re-read on every count).
+_REGISTRY_MEMO = {}
+
+
+def broker_registry_path() -> Path:
+    """`privacy_broker_registry.json`, BESIDE this module in both copies.
+
+    The published base carries the same file under the same bare name (it is in
+    the re-take rule's `BESIDE` table), so a repository checkout and an installed
+    copy both read it from their own folder and neither needs a path setting.
+    """
+    return Path(__file__).resolve().parent / REGISTRY_FILE
+
+
+def read_broker_registry() -> tuple:
+    """(the registry document, "") or (None, why it could not be read).
+
+    Never raises, and never fetches: a missing or damaged file is said in plain
+    words and every caller above it answers with zeros rather than a guess.
+    """
+    path = broker_registry_path()
+    key = str(path)
+    if key in _REGISTRY_MEMO:
+        return _REGISTRY_MEMO[key], ""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, (f"the registry file {REGISTRY_FILE} is not beside "
+                      f"{Path(__file__).name}")
+    except OSError as exc:
+        return None, f"the registry file could not be read ({type(exc).__name__})"
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        return None, "the registry file is not readable JSON"
+    if not isinstance(doc, dict) or not isinstance(doc.get("brokers"), dict):
+        return None, "the registry file is not the shape this file writes"
+    _REGISTRY_MEMO[key] = doc
+    return doc, ""
+
+
+def _registry_source_counts(doc: dict) -> dict:
+    """`{"ca": 625, "or": 397, "tx": 455}` - one count per registry.
+
+    The shipped file keeps each source as an object (its page, its capture date,
+    its count); a plain number is accepted too, so a future file that says
+    `{"ca": 625}` reads the same way.
+    """
+    out = {}
+    for key, value in (doc.get("sources") or {}).items():
+        count = value.get("brokers") if isinstance(value, dict) else value
+        try:
+            out[str(key)] = int(count)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def _registry_company(brokers: dict, key: str) -> str:
+    """The id of the COMPANY an entry belongs to, following `same_as`.
+
+    A chain is followed to its end and a loop stops at the key it reached, so a
+    hand-edited file cannot make this spin. An id whose `same_as` target is not
+    in the file is its own company: the link is only believed when it points at
+    something.
+    """
+    seen = set()
+    while True:
+        item = brokers.get(key)
+        parent = (str(item.get("same_as") or "").strip()
+                  if isinstance(item, dict) else "")
+        if not parent or parent == key or parent not in brokers or parent in seen:
+            return key
+        seen.add(key)
+        key = parent
+
+
+def registry_companies(doc: Optional[dict] = None) -> dict:
+    """The shipped registry -> the `brokers` table's own rows, ONE PER COMPANY.
+
+    Returns `{"rows", "count", "companies", "duplicates", "skipped", "no_route",
+    "email", "web_form", "sources", "credit"}`. `count` is what an import writes
+    and `companies` is what the dedupe found; they differ only when a company
+    has no route at all, and then `skipped` says how many.
+
+    Raises `ValueError` when the file is missing or is not the shape this file
+    writes: a caller that asked for the registry must be told, not handed an
+    empty list that reads like "there are no brokers".
+    """
+    if doc is None:
+        doc, why = read_broker_registry()
+        if doc is None:
+            raise ValueError(why)
+    brokers = doc.get("brokers") or {}
+    groups = {}
+    for key in sorted(brokers):
+        if isinstance(brokers[key], dict):
+            groups.setdefault(_registry_company(brokers, key), []).append(key)
+    stamp = _now_text()
+    rows, email_count, web_count, no_route = [], 0, 0, 0
+    for key in sorted(groups):
+        members = groups[key]
+        item = brokers[key]
+        name = " ".join(str(item.get("name") or "").split())[:200]
+        if not name:
+            no_route += 1
+            continue
+        email = _clean_email(item.get("email"))
+        rights = _clean_url(item.get("rights_url"))
+        website = str(item.get("website") or "").strip()[:300]
+        for other in members[1:]:
+            alias = brokers.get(other) or {}
+            email = email or _clean_email(alias.get("email"))
+            rights = rights or _clean_url(alias.get("rights_url"))
+            website = website or str(alias.get("website") or "").strip()[:300]
+        if email:
+            method, email_count = "email", email_count + 1
+        elif rights:
+            method, web_count = "web_form", web_count + 1
+        else:
+            no_route += 1
+            continue
+        rows.append({
+            "broker_id": key,
+            "name": name,
+            "category": str(item.get("source") or "").strip()[:120],
+            "method": method,
+            "optout_url": rights,
+            "privacy_email": email,
+            "dead_url": 0,
+            "last_updated": stamp,
+            # Kept in the CACHE for the owner's own eye; the tracker's table has
+            # no column for these three and `import_brokers()` ignores them.
+            "website": website,
+            "source": str(item.get("source") or "").strip()[:120],
+            "aliases": members[1:],
+        })
+    return {"rows": rows, "count": len(rows), "companies": len(groups),
+            "duplicates": len(brokers) - len(groups), "skipped": no_route,
+            "no_route": no_route, "email": email_count, "web_form": web_count,
+            "sources": _registry_source_counts(doc),
+            "credit": str(doc.get("credit") or "")}
+
+
+def import_broker_registry(*, conn: Optional[sqlite3.Connection] = None) -> dict:
+    """Load the shipped registry into this module's own broker table. NO network.
+
+    This is the importer the owner's ruling asked for, and it is deliberately
+    the SAME path the Optery directory takes: the parsed rows are cached at
+    `brokers_cache_path()` in the shape `sync_directory()` writes, and handed to
+    `import_brokers()`, which upserts on `broker_id`. Nothing here downloads,
+    nothing sends, and nothing touches a request row.
+
+    Returns `{"ok", "count", "companies", "skipped", "email", "web_form",
+    "sources", "credit", "cache", "error"}` - a failure is SAID, never raised.
+    """
+    try:
+        found = registry_companies()
+    except ValueError as exc:
+        return {"ok": False, "count": 0, "companies": 0, "skipped": 0,
+                "email": 0, "web_form": 0, "sources": {}, "credit": "",
+                "cache": str(brokers_cache_path()), "error": str(exc)}
+    try:
+        _write_json(brokers_cache_path(), {
+            "source": str(broker_registry_path()),
+            "name": REGISTRY_NAME,
+            "license": REGISTRY_LICENSE,
+            "fetched_at": _now_text(),
+            "count": found["count"],
+            "skipped": found["skipped"],
+            "credit": found["credit"],
+            "sources": found["sources"],
+            "brokers": found["rows"],
+        })
+        imported = import_brokers(found["rows"], conn)
+    except Exception as exc:                    # noqa: BLE001 - said, never raised
+        return {"ok": False, "count": 0, "companies": found["companies"],
+                "skipped": found["skipped"], "email": found["email"],
+                "web_form": found["web_form"], "sources": found["sources"],
+                "credit": found["credit"], "cache": str(brokers_cache_path()),
+                "error": f"the broker list could not be saved "
+                         f"({type(exc).__name__})"}
+    _audit("privacy.registry", {"count": imported, "skipped": found["skipped"]})
+    return {"ok": True, "count": imported, "companies": found["companies"],
+            "skipped": found["skipped"], "email": found["email"],
+            "web_form": found["web_form"], "sources": found["sources"],
+            "credit": found["credit"], "cache": str(brokers_cache_path()),
+            "error": ""}
+
+
+def broker_count() -> dict:
+    """The shipped registry's own counts, for an answer that quotes a number.
+
+    `{"total": <companies after the dedupe>, "unique_emails": <distinct privacy
+    addresses those companies have>, "sources": {"ca": 625, "or": 397, "tx":
+    455}}`. A missing registry answers with zeros and an empty `sources` rather
+    than raising, so a status sentence can still be written on a PC whose copy
+    was deleted.
+    """
+    doc, _why = read_broker_registry()
+    if doc is None:
+        return {"total": 0, "unique_emails": 0, "sources": {}}
+    try:
+        found = registry_companies(doc)
+    except ValueError:
+        return {"total": 0, "unique_emails": 0,
+                "sources": _registry_source_counts(doc)}
+    emails = {row["privacy_email"].strip().lower() for row in found["rows"]
+              if row["privacy_email"]}
+    return {"total": found["companies"], "unique_emails": len(emails),
+            "sources": found["sources"]}
+
+
+# --------------------------------------------------------------------------
+#   The law by place: copied from the tool word for word
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S RULE: the legal wording is COPIED, never paraphrased, and so is the
+# route to the regulator - a letter that misquotes a statute is worse than no
+# letter. These tables came out of the MIT tool's own source by machine (they are
+# compared against it, character for character, in
+# `backend/test_privacy_law.py`), because retyping a paragraph is how a
+# paraphrase gets in.
+#
+# The letters are firm, correct and legal, and they are never rude: the tool's
+# README is where the rudeness lives, and none of it is in a letter here. The one
+# jibe in the tool's own regulator note ("Classy.", for a broker with no law
+# behind the request) is deliberately not carried over, because that sentence is
+# read by the owner in an answer rather than by a broker in a letter.
+#
+# WHERE THE PLACE LIVES. `set_place()` writes ONE row in the tracker's own
+# `settings` table - the module's own database, so there is no second state file
+# and nothing new on disk. The owner's private `profile.json` is NOT written by
+# this file's place setting: that file is his details, and a setting of ours has
+# no business in it.
+
+PLACES = {
+    "california": "California",
+    "us_other": "Another US state",
+    "quebec": "Quebec",
+    "canada_other": "Canada, outside Quebec",
+    "eu": "European Union",
+    "uk": "United Kingdom",
+    "brazil": "Brazil",
+    "other": "Anywhere else"
+}
+
+#: Which law each place's letters quote. The tool kept the pair in one tuple;
+#: they are two tables here so `PLACES` reads as what a person sees - the
+#: place's own plain-English name.
+PLACE_LAW = {
+    "california": "ccpa",
+    "us_other": "us_other",
+    "quebec": "quebec",
+    "canada_other": "pipeda",
+    "eu": "gdpr",
+    "uk": "uk_gdpr",
+    "brazil": "lgpd",
+    "other": "policy"
+}
+
+LAW_NAME = {
+    "ccpa": "California Consumer Privacy Act deletion and opt-out request",
+    "us_other": "State privacy law deletion and opt-out request",
+    "pipeda": "PIPEDA withdrawal of consent and deletion request",
+    "quebec": "Quebec Law 25 cessation of dissemination request",
+    "gdpr": "GDPR Article 17 erasure and Article 21 objection",
+    "uk_gdpr": "UK GDPR Article 17 erasure and Article 21 objection",
+    "lgpd": "LGPD Article 18 elimination and objection request",
+    "policy": "Deletion request under your privacy policy"
+}
+
+LAW_TEXT = {
+    "ccpa": "Under the California Consumer Privacy Act, Cal. Civ. Code section 1798.105, I request that you delete all personal information you hold about me and direct your service providers and contractors to do the same. Under section 1798.120 I also direct you not to sell or share my personal information. Please confirm within the time the law allows, and state the categories of information deleted or the specific reason any part of this request is declined.",
+    "us_other": "Under the privacy law of my state of residence and your own privacy policy, I request that you delete the personal information you hold about me and opt me out of the sale of personal information, targeted advertising and profiling. Please confirm the action taken or state the specific reason any part of this request is declined.",
+    "pipeda": "Under the Personal Information Protection and Electronic Documents Act (PIPEDA), I withdraw any consent to your collection, use and disclosure of my personal information (Schedule 1, Principle 4.3.8) and ask that it be destroyed, erased or made anonymous (Principle 4.5.3). Under Principle 4.9 I also ask you to confirm what personal information you hold about me and its source. Section 8 of PIPEDA requires a written response not later than thirty days after this request is received; a request that is not answered in that time is treated as refused.",
+    "quebec": "Under section 28.1 of Quebec's Act respecting the protection of personal information in the private sector, I request that you cease disseminating my personal information and de-index any hyperlink attached to my name that gives access to it. Under sections 28 and 30, I also request correction or deletion of the information and a written response within 30 days.",
+    "gdpr": "Under Article 17(1) of the General Data Protection Regulation, I request erasure of the personal data you hold about me, and under Article 21(1) and 21(2) I object to further processing, including for direct marketing. Article 12(3) requires a response without undue delay and in any event within one month; Article 17(2) requires you to inform other controllers to which you disclosed the data.",
+    "uk_gdpr": "Under Article 17(1) of the UK General Data Protection Regulation and the Data Protection Act 2018, I request erasure of the personal data you hold about me, and under Article 21 I object to further processing, including for direct marketing. A response is required within one month of receipt.",
+    "lgpd": "Under Article 18 of Brazil's General Data Protection Law (LGPD, Law No. 13,709/2018), I request the anonymization, blocking or elimination of my personal data that is unnecessary, excessive or processed in non-compliance with the Law (item IV), and the elimination of any personal data processed with my consent (item VI). I revoke any such consent (item IX). I also request information on the public and private entities with which you have shared my data (item VII). Under paragraph 2 of Article 18, I object to any processing carried out without my consent that does not comply with the Law. Under paragraph 4, if you cannot act on this at once, please reply stating that you are not the processing agent and naming that agent where possible, or giving the reasons of fact or law that prevent you.",
+    "policy": "Under your privacy policy and any privacy law that applies where I live, I request that you delete the personal information you hold about me, stop publishing it, and confirm the action taken or the reason it is declined."
+}
+
+REGULATOR = {
+    "ccpa": [
+        "the California Privacy Protection Agency",
+        "File at https://cppa.ca.gov/webapplications/complaint (anyone may complain; you do not need to live in California). The Attorney General also takes complaints: https://oag.ca.gov/contact/consumer-complaint-against-business-or-company"
+    ],
+    "pipeda": [
+        "the Office of the Privacy Commissioner of Canada",
+        "File at https://www.priv.gc.ca/en/report-a-concern/file-a-formal-privacy-complaint/file-a-complaint-about-a-business/ . They expect you to have tried the company first (you have). Complain within six months of the refusal."
+    ],
+    "quebec": [
+        "the Commission d'acces a l'information du Quebec",
+        "Fill in the form at https://www.cai.gouv.qc.ca/uploads/pdfs/CAI_FO_Plainte_Citoyen.pdf and email it to cai.communications@cai.gouv.qc.ca ."
+    ],
+    "uk_gdpr": [
+        "the Information Commissioner's Office",
+        "File at https://ico.org.uk/make-a-complaint/data-protection-complaints/ . Complain within three months of the company's response and attach your original request."
+    ],
+    "gdpr": [
+        "your national data protection authority",
+        "GDPR Article 77 gives you the right to complain to the data protection authority of the country where you live or work. Every authority and its contact details are listed at https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+    ],
+    "lgpd": [
+        "the Autoridade Nacional de Proteção de Dados (ANPD)",
+        "Read https://www.gov.br/anpd/pt-br/canais_atendimento/cidadao-titular-de-dados/denuncia-peticao-de-titular-referente-lgpd . A petition has to name you and include proof that you asked the company first; your letter is that proof. It is filed with a gov.br login. The ANPD says it usually does not reply to each person."
+    ],
+    "us_other": [
+        "your state attorney general",
+        "Most US state privacy laws are enforced by the state attorney general. Search for your state attorney general's consumer complaint form."
+    ],
+    "policy": [
+        "",
+        "No privacy law backs this request, so there is no regulator to complain to. The broker was asked nicely and said no. Classy."
+    ]
+}
+
+#: Days a broker gets before the owner chases it, where a law fixes the time.
+#: For Brazil and for a request under a broker's own policy no law fixes one;
+#: thirty days is how long this file waits.
+DEADLINE_DAYS = {
+    "ccpa": 45,
+    "us_other": 45,
+    "pipeda": 30,
+    "quebec": 30,
+    "gdpr": 30,
+    "uk_gdpr": 30,
+    "lgpd": 30,
+    "policy": 30
+}
+
+def _place_key(value) -> str:
+    """The place key a person's or a caller's word names, or "" (never a guess).
+
+    The key itself, or the plain-English name, in any case: `california`,
+    `California`, `United Kingdom`, `uk`. Nothing else - a country this file has
+    no law for is not bent into the nearest one.
+    """
+    raw = str(value or "").strip().lower()
+    if raw in PLACES:
+        return raw
+    said = " ".join(raw.replace("_", " ").replace("-", " ").split())
+    for key, name in PLACES.items():
+        if said == " ".join(name.lower().replace("-", " ").split()):
+            return key
+    return ""
+
+
+def places() -> list:
+    """`[(key, plain-English name), ...]` sorted by NAME - the order a person reads."""
+    return sorted(PLACES.items(), key=lambda item: item[1].lower())
+
+
+def law_for(place) -> dict:
+    """The law this file quotes for a place, and where to complain.
+
+    `{"place", "name", "law", "quote", "regulator", "how"}`. `quote` is the
+    paragraph the letter carries, word for word; `regulator` is the body to
+    complain to and `how` its own route. Raises `ValueError` for a place this
+    file does not know, so no caller can quietly quote the wrong statute.
+    """
+    key = _place_key(place)
+    if not key:
+        raise ValueError("a place is one of: " + ", ".join(sorted(PLACES)))
+    law = PLACE_LAW[key]
+    regulator, how = REGULATOR[law]
+    return {"place": key, "name": PLACES[key], "law": LAW_NAME[law],
+            "quote": LAW_TEXT[law], "regulator": regulator, "how": how}
+
+
+def set_place(value) -> dict:
+    """Remember which place's law this PC writes letters under.
+
+    ONE row in the tracker's `settings` table - `privacy/tracker.db`, the
+    module's own database, never a second file and never the owner's profile.
+    Returns `{"ok": True, "place": key}`; raises `ValueError` for anything that
+    is not a place this file knows, because a wrong place means the wrong law
+    quoted in a letter to a broker.
+    """
+    key = _place_key(value)
+    if not key:
+        raise ValueError("a place is one of: " + ", ".join(sorted(PLACES)))
+    conn = connect()
+    try:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES ('place', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key,))
+        conn.commit()
+    finally:
+        conn.close()
+    _audit("privacy.place", {"place": key})
+    return {"ok": True, "place": key}
+
+
+def place() -> str:
+    """The place this PC writes under, or "" when it was never set.
+
+    NEVER CREATES THE TRACKER: a PC that has never set a place has no row and no
+    file, and reading must not make one. A file this file cannot read, a tracker
+    built before the `settings` table existed, and a stored value that is not a
+    place all read as "" - the caller then says no place is set rather than
+    quoting a law nobody chose.
+    """
+    path = tracker_path()
+    if not path.is_file():
+        return ""
+    try:
+        conn = sqlite3.connect(str(path))
+    except sqlite3.Error:
+        return ""
+    try:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT value FROM settings WHERE key = 'place'").fetchone()
+    except sqlite3.Error:
+        return ""
+    finally:
+        conn.close()
+    value = str(row["value"] if row is not None else "").strip().lower()
+    return value if value in PLACES else ""
 
 
 # --------------------------------------------------------------------------
@@ -1905,7 +2379,8 @@ _PUBLIC_MAIL_DOMAINS = frozenset({
     "me.com", "gmx.com", "mail.com", "zoho.com",
 })
 
-#: The kinds of answer this scan can recognise.
+#: The kinds of answer this SCAN can recognise. The nine the owner is shown are
+#: `EXCUSE_KINDS` below; these three are the only ones that move a row.
 REPLY_KINDS = ("confirmation_link", "id_request", "confirmation")
 
 _CLICK_URL = re.compile(
@@ -1968,13 +2443,20 @@ def _reply_analysis(raw: bytes) -> dict:
             "text": _plain_text(msg)}
 
 
-def classify_reply(text: str) -> str:
+def _reply_kind(text: str) -> str:
     """Which of `REPLY_KINDS` this answer is, or "" when it is none of them.
 
     The ORDER is the meaning: a confirmation LINK wins over everything (the
     owner has an action to take), then an ID request (also his action), then a
     completion sentence. A reply that only says "we received your request" is
     none of the three and changes nothing.
+
+    IT IS PRIVATE AND NARROW ON PURPOSE (2026-11-28). This is the scanner's own
+    question - "is there a row to move, and which way" - and it answers with the
+    three kinds `_apply_reply()` understands. The public `classify_reply()` below
+    answers the OWNER's question - what the excuse means and what to write back -
+    with nine kinds, and it must not be confused with this one: this one may move
+    a request, that one never does.
     """
     said = str(text or "")
     if not said.strip():
@@ -1986,6 +2468,201 @@ def classify_reply(text: str) -> str:
     if _DONE.search(said):
         return "confirmation"
     return ""
+
+
+# --------------------------------------------------------------------------
+#   The excuse table: what a broker's answer means, and the letter back
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S QUESTION, ANSWERED WITHOUT A MODEL. A broker's reply is usually one
+# of a handful of moves - it says the data is gone, it says it has nothing, it
+# asks for ID, it points at a form, it asks you to click, it wants more detail,
+# it refuses - and the hard part is not reading it but knowing what to write
+# back. This table classifies the reply into ONE of nine kinds and hands the
+# owner the letter that fits, so an answer to "what does this mean and what do I
+# say" needs no model and invents no law.
+#
+# COPIED FROM THE TOOL, AND ITS PATTERNS COMPARED CHARACTER FOR CHARACTER in
+# `backend/test_privacy_law.py`. The tool's own kind names became this file's
+# (`done` -> `deleted`, `no_record` -> `no_records`, `wants_details` ->
+# `needs_more`, `use_form` -> `wants_form`); its two extra categories - a bounced
+# letter and a "write to this other address instead" - are NOT here, because this
+# interface's nine kinds are fixed and neither of them is an excuse about the
+# request itself. The meanings and the four letters are the tool's own, kept in
+# its plain voice; the two sentences that sneered were rewritten, because the
+# owner's rule is that the letters and the answers are never rude even when the
+# broker is.
+#
+# WHAT THIS NEVER DOES. It sends nothing, it writes nothing, and it moves no
+# request row: the scanner above (`_reply_kind()` and `_apply_reply()`) is what
+# changes a row, and it may only say "a link arrived" or "an ID was asked for"
+# so the OWNER takes his own step. `answer` here is a DRAFT, and every draft that
+# could be read as complying refuses instead: a name, an email address and a city
+# are what a request carries, and no document, no street address and no birthday.
+
+#: The nine kinds, in the order this file will name them to a person.
+EXCUSE_KINDS = ("deleted", "no_records", "received", "wants_id", "wants_form",
+                "click_link", "needs_more", "refused", "unknown")
+
+#: What each kind means, in the owner's words. One sentence or two, and never a
+#: claim that something HAS happened: a broker's own sentence is not a listing
+#: that is gone, which is why the tracker's `removed` status has one writer.
+EXCUSE_RULES = [
+    ("deleted",
+     r"""\b(?:has|have) been (?:deleted|removed|erased|suppressed|opted out|processed|complet"""
+     r"""ed)\b|\b(?:we have|we\'ve) (?:deleted|removed|erased|suppressed|completed|processed|"""
+     r"""opted you out)\b|\bsuccessfully (?:deleted|removed|opted|processed)\b|\brequest (?:i"""
+     r"""s|has been) complete"""),
+    ("click_link",
+     r"""\b(?:click|follow|open|use) (?:on )?(?:the|this) (?:link|button)\b|\bverification (?"""
+     r""":link|code)\b|\b(?:verify|confirm) your e-?mail\b"""),
+    ("wants_id",
+     r"""\b(?:government[- ]issued|photo id|driver\'?s licen[cs]e|passport|identity document|"""
+     r"""proof of identity|copy of (?:your )?id|notari[sz]ed|power of attorney)\b"""),
+    ("needs_more",
+     r"""\b(?:additional|more|further) (?:information|details|identifiers)\b|\b(?:insufficien"""
+     r"""t|not (?:have )?(?:sufficient|enough)|(?:do|does) not have (?:sufficient|enough)) in"""
+     r"""formation\b|\bplease (?:provide|reply with|send)\b[^.!?]{0,80}\b(?:date of birth|add"""
+     r"""ress|phone|full name)\b"""),
+    ("no_records",
+     r"""\b(?:found no|did not (?:locate|find)|(?:were|are) unable to (?:locate|find)|could n"""
+     r"""ot (?:find|locate)|no records? (?:matching|found|were found))\b[^.!?]{0,120}\b(?:rec"""
+     r"""ords?|information|data|match)|\b(?:have|has|hold|holds) no (?:records?|data|informat"""
+     r"""ion)\b|\b(?:do|does) not (?:have|hold) (?:any )?(?:records?|data|personal informatio"""
+     r"""n)\b[^.!?]{0,60}\b(?:about|on|for|matching|associated)\b"""),
+    ("wants_form",
+     r"""\b(?:web ?form|online form|our form|privacy (?:portal|center|request page)|opt[- ]?o"""
+     r"""ut (?:form|page|portal)|submit (?:your|the|a) request (?:through|via|using|at|on)|co"""
+     r"""mplete (?:the|our) (?:form|portal)|does not (?:accept|process)[^.!?]{0,60}(?:by|via)"""
+     r""" e-?mail|not monitored)\b|\bto (?:opt[- ]?out|submit (?:a|your) request|exercise you"""
+     r"""r (?:privacy )?rights)\b[^.!?]{0,80}\b(?:visit|go to|use)\b|\bplease visit\b[^.!?]{0"""
+     r""",80}\b(?:opt[- ]?out|privacy|request)"""),
+    ("refused",
+     r"""\b(?:unable to (?:process|verify|honou?r|complete|fulfil)|cannot (?:process|verify|h"""
+     r"""onou?r|complete|fulfil)|can\'?t (?:process|verify)|(?:is|has been|are) (?:denied|dec"""
+     r"""lined|rejected)|we (?:deny|decline)|not (?:subject to|covered by|applicable)|does no"""
+     r"""t apply|exempt)\b|\b(?:have|has) not (?:been )?(?:deleted|removed|erased|processed)"""
+     r"""\b|\bcannot be (?:deleted|removed|erased|processed|completed|honou?red)\b"""),
+    ("received",
+     r"""\b(?:received|receipt of|acknowledge|thank you for (?:contacting|your)|ticket|case ("""
+     r"""?:number|id)|will (?:respond|review|process|get back)|will be (?:deleted|removed|era"""
+     r"""sed|processed|completed))\b|\b(?:not (?:been )?(?:completed|processed|finished) yet|"""
+     r"""(?:stays?|remains?) open|on file|in progress|being processed|will (?:email|contact|n"""
+     r"""otify|update) you|will be in touch)\b"""),
+]
+
+EXCUSE_MEANING = {
+    "deleted": "They say it is done. A broker saying so is a claim, not proof, but it is the answer you wanted.",
+    "no_records": "They say they hold nothing about you. If that is true, there is nothing left to delete and this request is settled.",
+    "click_link": "They want you to open a link to confirm. Atlas never clicks a link for you and never opens one on your behalf. Look at where it goes before you decide: a link on the broker's own website is the one to consider, and anything else is ignored.",
+    "wants_id": "They want your ID. A company that sells personal data is asking for more personal data, and this request does not need it: a deletion request carries a name, an email address and a city, and no document.",
+    "wants_form": "They want their web form instead of email. The written request you already sent is a valid request, and the form is their preference rather than the law's requirement.",
+    "needs_more": "They want more detail before they will delete the detail they hold. The details already sent are enough to find the record; nothing further is owed.",
+    "refused": "They refused. Answer once; if they refuse again, the next step is the final notice and then the regulator.",
+    "received": "An automatic \"we got it\". It means nothing has happened yet, and the clock keeps running.",
+    "unclear": "I cannot tell what this means. Read it yourself; if they ask for a link click or an ID, do not.",
+    "unknown": "This file cannot tell what that answer means. Read it yourself, and if it asks you to open a link or to send ID, do not."
+}
+
+EXCUSE_ANSWERS = {
+    "wants_form": "You have directed this request to your web form or portal. I made it in writing to this address, which you publish for privacy matters. Please act on it using the details in my original request and the information you hold. If you will not accept a request by email, reply stating the legal requirement you rely on.",
+    "wants_id": "You have asked for an identity document. I do not agree to send one. Please verify this request from the details already provided and the information you hold. At the least, act on it as a request to stop publishing, selling and sharing the personal information that matches those details; that part discloses nothing to the requester. If you will not act without a document, reply stating the specific legal requirement you rely on.",
+    "needs_more": "You have asked for more details. The details in my original request are the ones I am providing. Please act on them, or reply stating which single further detail is strictly necessary and why.",
+    "refused": "You have declined this request. Please act on it at least as a request to stop publishing, selling and sharing the personal information that matches the details I provided. If you will not, reply stating the specific legal requirement you rely on.",
+    "click_link": "You have sent a link to confirm this request. I do not follow links sent by email. Please confirm the request by reply to this message, or state what the link asks for and the specific reason the request cannot be confirmed without it."
+}
+
+CCPA_OPT_OUT = "California's regulations (11 CCR section 7026) do not allow a business to require a verifiable consumer request for an opt-out of sale or sharing."
+
+#: Words that mention something without saying it happened or is wanted.
+#: Each runs to the next comma or the end of the sentence, and is removed
+#: before the rules named for it are checked.
+_NOT_NEEDED = r"""\b(?:(?:do|does|did) not|don\'?t|doesn\'?t|no) need to\b[^.!?;]*"""
+_NOT_YET = r"""\b(?:once|when|after|until|as soon as|if)\b[^,.!?;]*"""
+_IF_WE_NEED = r"""\bif (?:we|they|our team) (?:need|require)s?\b[^,.!?;]*"""
+_SET_ASIDE = {"deleted": _NOT_YET, "needs_more": _IF_WE_NEED}
+
+
+def _excuse_kind(text: str) -> str:
+    """Which of `EXCUSE_KINDS` a broker's words are, or "unknown".
+
+    The ORDER is the meaning: a "we deleted it" sentence wins over a "we got it"
+    one, a link wins over everything a link usually comes with, and the broad
+    "we received your request" rule is last so it cannot swallow a refusal. The
+    set-asides are the tool's own: "you do not need to fill in the opt-out form"
+    is not a demand to use the form, "once all actions have been completed" is
+    not done, and "if we need any additional information" is not a request for
+    more details.
+    """
+    flat = re.sub(_NOT_NEEDED, " ", " ".join(str(text or "").lower().split()))
+    for kind, pattern in EXCUSE_RULES:
+        said = re.sub(_SET_ASIDE[kind], " ", flat) if kind in _SET_ASIDE else flat
+        if re.search(pattern, said):
+            return kind
+    return "unknown"
+
+
+def _excuse_letter(kind: str, *, name: str = "", broker: str = "",
+                   ref: str = "") -> str:
+    """The letter to send back for one kind, or "" when none is needed.
+
+    A letter is written only for the kinds where something must be SAID: an ID
+    request, a form demand, a link, a demand for more detail and a refusal.
+    "Deleted", "nothing held" and "we got it" need no answer, and inventing one
+    would give a broker a reason to reply instead of acting.
+
+    The California paragraph (`CCPA_OPT_OUT`) is added ONLY where the tool added
+    it - an ID demand and a refusal, under a California place - because 11 CCR
+    section 7026 is about an opt-out of sale, which is the part of the request
+    that needs no verification at all.
+    """
+    body = EXCUSE_ANSWERS.get(kind, "")
+    if not body:
+        return ""
+    lines = [("To the privacy contact at " + str(broker).strip().strip(",") + ",")
+             if str(broker).strip() else "To the privacy contact,"]
+    if str(ref).strip():
+        lines.append("This concerns my privacy request " + str(ref).strip() + ".")
+    lines += ["", body]
+    if PLACE_LAW.get(place(), "") == "ccpa" and kind in ("wants_id", "refused"):
+        lines += ["", CCPA_OPT_OUT]
+    lines += ["", ("Sincerely,\n" + str(name).strip()) if str(name).strip()
+              else "Sincerely,"]
+    return "\n".join(lines)
+
+
+def classify_reply(text: str, *, name: str = "", broker: str = "",
+                   ref: str = "") -> dict:
+    """What a broker's answer means, and the letter this file would write back.
+
+    `{"kind", "means", "answer", "escalate", "regulator"}`, with `kind` one of
+    `EXCUSE_KINDS`. `answer` is a draft letter with `name`, `broker` and `ref`
+    filled in when they are given, and "" for the three kinds that need no
+    reply. `regulator` is `{}` until a place is set (or for a place whose law has
+    no regulator to complain to), and then `{"name", "how"}` - the body and its
+    own route, copied from `REGULATOR`, never invented.
+
+    `escalate` is True for ONE case: a REFUSAL with a regulator to take it to.
+    That is the tool's own sequence - answer a refusal once, send the final
+    notice if they refuse again, then complain - and it is False everywhere else,
+    including a refusal on a PC with no place set, where there is nobody to
+    escalate to yet.
+
+    Nothing is sent, written or clicked by this function, and `answer` is a draft
+    for the owner to send himself. The link kind never implies Atlas opened
+    anything: its `means` says so in words, and its letter asks the broker to
+    confirm by reply instead.
+    """
+    kind = _excuse_kind(text) if str(text or "").strip() else "unknown"
+    law = PLACE_LAW.get(place(), "")
+    regulator = {}
+    if law and REGULATOR.get(law, ("", ""))[0]:
+        regulator = {"name": REGULATOR[law][0], "how": REGULATOR[law][1]}
+    return {"kind": kind,
+            "means": EXCUSE_MEANING[kind],
+            "answer": _excuse_letter(kind, name=name, broker=broker, ref=ref),
+            "escalate": bool(kind == "refused" and regulator),
+            "regulator": regulator}
 
 
 def _open_requests(conn: sqlite3.Connection) -> list:
@@ -2281,7 +2958,7 @@ def check_replies(*, imap=None, opener=None, now=None) -> tuple:
         click = confirmed = 0
         for raw in raws:
             got = _reply_analysis(raw)
-            kind = classify_reply(got["text"] + "\n" + got["subject"])
+            kind = _reply_kind(got["text"] + "\n" + got["subject"])
             if not kind:
                 continue
             row = _match_request(open_rows, got["from"])

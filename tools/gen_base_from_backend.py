@@ -150,6 +150,14 @@ BESIDE = (
      "jarvis_tool_updates.py, jarvis_backup.py, jarvis_pc_help.py read it"),
     ("quiz_grader_cases.json", "{repo}/backend/quiz_grader_cases.json",
      "eval_quiz_grader.py reads it"),
+    # The broker registry (2026-11-28): jarvis_privacy_removal.py reads it beside
+    # itself, and it is the file that keeps the personal-data removal tool from
+    # fetching a registry at request time - a base without it has no brokers, so
+    # the deploy has to carry it. The bytes are the point: the registry is
+    # checked against the copy committed beside the module, SHA-256 and all.
+    ("privacy_broker_registry.json", "{repo}/backend/privacy_broker_registry.json",
+     "jarvis_privacy_removal.py reads it beside itself, and a base without it has "
+     "no broker list at all"),
     # The quote corpus (2026-11-05): jarvis_quotes.py reads it beside itself, so
     # a fresh copy of the base has to carry it or its first quote fails.
     ("quotes_corpus.json", "{repo}/backend/quotes_corpus.json",
