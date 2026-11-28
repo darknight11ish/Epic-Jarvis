@@ -252,6 +252,10 @@ def t_a_missing_registry_answers_with_zeros_rather_than_raising():
           got == {"total": 0, "unique_emails": 0, "sources": {}}, str(got))
     check("... and says WHY it has no registry", doc is None
           and PR.REGISTRY_FILE in why, why)
+    check("... and the reason is the pinned sentence the chat answer quotes "
+          "word for word (it is user-facing now)",
+          why == "the registry file privacy_broker_registry.json is not beside "
+                 "jarvis_privacy_removal.py", why)
     check("... and the import says it failed instead of writing an empty list",
           failed["ok"] is False and failed["count"] == 0
           and PR.REGISTRY_FILE in failed["error"], str(failed))
