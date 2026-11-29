@@ -9,7 +9,7 @@ whenever you want today's numbers rather than this page's:
 ```powershell
 (Get-ChildItem docs -Recurse -Filter *.md).Count                        # 425 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
-  Measure-Object -Property Length -Sum).Sum                             # about 14,060,320 bytes
+  Measure-Object -Property Length -Sum).Sum                             # about 14,095,416 bytes
 ```
 
 Both lines count the documents in the subfolders too, not only the ones sitting

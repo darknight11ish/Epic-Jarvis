@@ -18668,6 +18668,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # the turn - the truth line and the `claimed_undone` receipt, never a
     # footer under the claim. Empty on an honest turn.
     replaced_claims: list = []
+    # THE CARD NO ONE RAISED (the owner's ruling Q3, 2026-11-28): how many
+    # sentences this turn's gate DROPPED because they claimed an approval card
+    # the answer never raised - or told the owner to approve one in the HUD.
+    # Shared by every round's gate; the turn says the replacement line ONCE, at
+    # the end, and only if the turn really ends with no card raised.
+    card_claims = {"dropped": 0}
     # The Anti-Slop filter (2026-10-28): its prose/code scrub for THIS turn, or
     # None when the owner has it off (or is in `after` mode, where an audit may
     # quote what it reports). When it is None not one extra call is made.
@@ -18931,10 +18937,22 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         if not holding and not dropping:
             try:
                 import jarvis_claims as _JC
-                if not _JC.action_succeeded(steps):
+                # TWO concerns ride this one seam. The completion gate (the
+                # 2026-11-26 one) is on while nothing in this answer has
+                # succeeded. The CARD gate (the owner's ruling Q3, 2026-11-28)
+                # is on for that same shape AND whenever the owner's own words
+                # asked for a change - because the measured false card claim
+                # answered exactly such a request ("turn on your ability to
+                # search my notes"), and a card claim is false whatever tool
+                # ran before it.
+                if (not _JC.action_succeeded(steps)
+                        or _owner_may_expect_a_card(watch.newest_own_words)):
                     claim_gate = _ClaimGate(
                         steps, spoken=watch.spoken,
-                        owner_bare_yes=_JC.bare_yes(watch.newest_own_words))
+                        owner_bare_yes=_JC.bare_yes(watch.newest_own_words),
+                        cards=lambda: getattr(watch, "cards", None),
+                        waiting=_waiting_approvals_now,
+                        card_sink=card_claims)
             except Exception:
                 claim_gate = None
 
@@ -19656,6 +19674,26 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 _truth = replaced_claims[0].truth_line()
                 if _truth:
                     tell_owner(_truth)
+        # THE CARD NO ONE RAISED (the owner's ruling Q3, 2026-11-28). The gate
+        # above already DROPPED every sentence that claimed a card this answer
+        # never raised, or told the owner to approve one in the HUD - so the
+        # false claim is not in the answer at all. What the owner reads in its
+        # place is `jarvis_claims.CARD_CLAIM_REPLACEMENT`, said ONCE here (and
+        # before the correction lines, so a crisis help line still comes last).
+        # The condition is the ruling's own: the turn really ended with no card
+        # raised. A card raised in any round means the claim may have been true,
+        # so nothing is said over it.
+        if card_claims.get("dropped"):
+            try:
+                _cards_end = getattr(watch, "cards", None)
+            except Exception:                              # noqa: BLE001
+                _cards_end = None
+            if _cards_end == 0:
+                try:
+                    import jarvis_claims as _JC_card
+                    tell_owner(_JC_card.CARD_CLAIM_REPLACEMENT)
+                except Exception:                          # noqa: BLE001
+                    pass
         # EVERY one of these corrections now comes from `postscript_lines`
         # (2026-10-27 audit, H1), which is also what jarvis_hud.py's cloud
         # relay asks for - so a cloud answer and a local one are corrected by
@@ -19916,6 +19954,42 @@ def _claim_release_point(buf: str) -> int:
     return best
 
 
+#: The owner's own words that ask for a CHANGE - a setting, a tool, a switch,
+#: an approval. They are where the model is likely to talk about an approval
+#: card, and they are the only case in which the card gate is turned on for a
+#: turn where some other action already succeeded (the completion gate is
+#: still driven by the turn's own steps). A false match costs one sentence of
+#: streaming delay and nothing else: the gate corrects only when the turn's own
+#: card count is 0, whatever the words were.
+_OWNER_EXPECTS_A_CARD = re.compile(
+    r"\b(?:turn\s+(?:on|off)|enable|disable|activate|deactivate|approve|"
+    r"switch\s+(?:to|on|off)|let\s+you|allow\s+you|give\s+you|permission|"
+    r"should\s+be\s+able|set\s+up)\b", re.I)
+
+
+def _owner_may_expect_a_card(words) -> bool:
+    """True when the owner's newest words asked for a change a card may carry."""
+    try:
+        return bool(_OWNER_EXPECTS_A_CARD.search(str(words or "")))
+    except Exception:                                      # noqa: BLE001
+        return False
+
+
+def _waiting_approvals_now():
+    """How many approvals are waiting right now, or None when unreadable.
+
+    The same read `_card_claim_line` makes at the end of an answer: a card
+    already waiting leaves a claim alone (the owner is not waiting for a card
+    that will never come). None - this checkout has no `jarvis_gate.py` - is
+    not "none" and never suppresses a correction by itself.
+    """
+    try:
+        import jarvis_gate
+        return len(jarvis_gate.pending() or [])
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
 class _ClaimGate:
     """Holds the model's words one sentence at a time and DROPS a sentence that
     claims an action this answer did not take (2026-11-26).
@@ -19943,12 +20017,26 @@ class _ClaimGate:
     at the end: the action really ran, so the turn must not say nothing did.
     A missing or broken jarvis_claims.py lets every word through: a broken
     checker must cost the correction, never the answer.
+
+    THE CARD CLAIM (the owner's ruling Q3, 2026-11-28) rides the same seam. A
+    sentence that says an approval card was raised or tells the owner to
+    approve one in the HUD is dropped unless THIS answer really raised a card
+    (`cards`, the turn's own count). Its replacement line is said once at the
+    end of the turn, and only when the turn ends with no card raised - the
+    drop happens while the word streams, but whether the claim ended up being
+    true is a fact about the whole turn, so the sentence is decided live and
+    the replacement is decided at the end. `card_sink` is the turn's mutable
+    counter shared by every round's gate.
     """
 
-    def __init__(self, steps, *, spoken: bool = False, owner_bare_yes: bool = False):
+    def __init__(self, steps, *, spoken: bool = False, owner_bare_yes: bool = False,
+                 cards=None, waiting=None, card_sink=None):
         self.steps = steps
         self.spoken = bool(spoken)
         self.owner_bare_yes = bool(owner_bare_yes)
+        self.cards = cards                 # callable -> int|None, or None
+        self.waiting = waiting             # callable -> int|None, or None
+        self.card_sink = card_sink         # the turn's {"dropped": n} counter
         self.buf = ""
         self.dropped = 0
         self.said_any = False
@@ -19968,6 +20056,20 @@ class _ClaimGate:
         chunk, self.buf = self.buf, ""
         return self._decide(chunk)
 
+    def _cards_now(self):
+        """This answer's card count so far, or None when the caller cannot tell."""
+        try:
+            return self.cards() if callable(self.cards) else self.cards
+        except Exception:                                  # noqa: BLE001
+            return None
+
+    def _waiting_now(self):
+        """Approvals waiting right now, or None - a failed read is not "none"."""
+        try:
+            return self.waiting() if callable(self.waiting) else self.waiting
+        except Exception:                                  # noqa: BLE001
+            return None
+
     def _decide(self, chunk: str) -> list:
         if not chunk or not chunk.strip():
             return []
@@ -19977,6 +20079,21 @@ class _ClaimGate:
         except Exception:
             kept, dropped = chunk, 0
         self.dropped += dropped
+        # A CARD that was never raised may not be claimed or pointed at (the
+        # owner's ruling Q3, 2026-11-28). `jarvis_claims` holds the words and
+        # this half supplies the turn's own card count, exactly as
+        # `_card_claim_line` does it at the end of the answer.
+        if kept and kept.strip():
+            try:
+                import jarvis_claims as _JC
+                kept, cards_dropped = _JC.strip_false_card_claim(
+                    kept, self._cards_now(), waiting=self._waiting_now())
+            except Exception:                              # noqa: BLE001
+                cards_dropped = 0
+            if cards_dropped:
+                if isinstance(self.card_sink, dict):
+                    self.card_sink["dropped"] = (
+                        int(self.card_sink.get("dropped") or 0) + cards_dropped)
         if not kept or not kept.strip():
             return []
         if not self.said_any:

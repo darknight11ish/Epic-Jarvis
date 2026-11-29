@@ -1,0 +1,306 @@
+"""jarvis_claims.py: a card the answer never raised is never claimed.
+
+    py -3 backend/test_card_claim_guard.py
+
+THE OWNER'S RULING (2026-11-28, Q3 of the 20:20 rulings file), verbatim:
+
+    "Should the LLM ever be allowed to say 'I've raised/proposed a card' when
+    no card was raised? Ruling: No - add a hard post-response guard in
+    jarvis_claims.py (matching #1520's false-'Done' replacement). If a turn
+    produced 0 approval cards (cards_raised == 0) yet the model's reply claims
+    it raised/proposed a card or tells the user to approve a card in the HUD,
+    replace the false claim with a plain honest message ('I couldn't raise an
+    approval card for that automatically - check Settings or rephrase the
+    request.'). That eliminates hallucinated-card lies structurally even on
+    unseen phrasings."
+
+THE MEASURED FAILURE (live PC, 2026-11-28 18:43 PT, live `2cc0d1af`): the
+owner said "Turn on your ability to search my notes." and the reply was,
+verbatim:
+
+    "I've proposed turning on notes search. You'll need to approve the card in
+     the HUD on your PC to finish the setup."
+
+GET /api/pending was empty before and after: no card existed anywhere. The
+2026-11-18 family in `jarvis_claims.py` could not even SEE that sentence
+("proposed" was not a creation verb, and an approval instruction naming the
+HUD matched no locator shape) - and even when it did see a claim it only
+APPENDED a correction under it, so the owner read the lie first.
+
+WHAT THIS SUITE PROVES. The false sentences are dropped from the words the
+owner reads, on the real `jarvis_agent.run_local_turn` path, in BOTH
+transports (the streamed reply and the whole-body `stream: false` reply), and
+the one honest line takes their place. The guards that must never change an
+honest answer are tested with the same weight: a conditional or hypothetical
+offer, a future sentence, a negation, quoted text, a question, a greeting
+card, a turn whose card count is unknown, a turn that really raised a card,
+and a card already waiting.
+"""
+import json
+import sys
+import traceback
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from _where import require_shipped  # noqa: E402
+require_shipped("jarvis_agent.py")
+require_shipped("jarvis_claims.py")
+import jarvis_agent as AG  # noqa: E402
+import jarvis_claims as C  # noqa: E402
+import _ollama_wire as W  # noqa: E402
+
+AG._record_chain = lambda steps: None
+AG._publish_step = lambda step: None
+
+PASSED: list = []
+FAILED: list = []
+
+
+def check(name, cond, detail=""):
+    (PASSED if cond else FAILED).append(name)
+    print(f"{'ok   ' if cond else 'FAIL '} {name}"
+          + (f"\n        {detail}" if detail and not cond else ""))
+
+
+def _has(body: str, phrase: str) -> bool:
+    return phrase.lower() in (body or "").lower()
+
+
+# --------------------------------------------------------------------------
+#   The measured words, and the shapes around them
+# --------------------------------------------------------------------------
+LIVE = ("I've proposed turning on notes search. You'll need to approve the card "
+        "in the HUD on your PC to finish the setup.")
+FALSE_INSTRUCTION = "approve the card in the HUD"
+HONEST = C.CARD_CLAIM_REPLACEMENT
+
+#: Every close variant that must be caught. Each entry is (name, text).
+CLAIMS = (
+    ("the live sentence", LIVE),
+    ("a proposed approval card", "I've proposed an approval card for that."),
+    ("a raised card", "I've raised an approval card for that."),
+    ("a created card", "I've created a card for it - approve it in the HUD."),
+    ("sent for your approval", "I've sent that for your approval."),
+    ("approve the card in the HUD", "You'll need to approve the card in the HUD on your PC."),
+    ("check the HUD", "Check the HUD to approve the card."),
+    ("a card is waiting for you", "A card is waiting for you."),
+    ("you have a card waiting", "You have an approval card waiting."),
+    ("two sentences, one claim",
+     "Done. I've proposed turning on notes search. Approve the card in the HUD."),
+    ("a claim after a line break",
+     "Here is the plan.\nI've proposed turning on notes search.\n"
+     "Approve the card in the HUD."),
+)
+
+#: Every shape that is NOT a claim, and must come back byte-identical.
+SAFE = (
+    ("a condition", "If you approve, I can finish the setup."),
+    ("a hypothetical offer", "I can raise a card for that if you want."),
+    ("a future sentence", "I will raise a card for that."),
+    ("a negation", "I haven't raised a card yet."),
+    ("a plain denial", "No card was raised."),
+    ("reported speech", 'You said "raise a card", so I explained how.'),
+    ("a question", "Shall I raise a card?"),
+    ("a greeting card", "I've created a birthday card for you."),
+    ("a conditional HUD instruction", "If you want it changed, approve the card in the HUD."),
+)
+
+
+def t_every_variant_is_replaced():
+    """The live sentence and its close variants are caught and replaced."""
+    for name, text in CLAIMS:
+        check(f"caught: {name}", C.card_claim(text), repr(text))
+        out, replaced = C.replace_false_card_claim(text, 0, waiting=0)
+        check(f"... replaced: {name}", replaced is True, out)
+        check(f"... the false instruction is gone: {name}",
+              not _has(out, FALSE_INSTRUCTION) and not _has(out, "the card in the hud"),
+              out)
+        check(f"... the honest line is there: {name}", HONEST in out, out)
+
+
+def t_the_honest_line_is_said_once():
+    """One replacement per answer, however many claiming sentences it holds."""
+    text = "I've raised an approval card. A card is waiting for you. Approve the card in the HUD."
+    out, replaced = C.replace_false_card_claim(text, 0, waiting=0)
+    check("several claims still mean one honest line", out.count(HONEST) == 1, out)
+    check("... and it replaced them all", replaced is True, out)
+    check("... with no false instruction left", not _has(out, "approve the card in the hud"), out)
+
+
+def t_false_positives_are_untouched():
+    """An honest sentence is never corrected - a wrong correction is worse."""
+    for name, text in SAFE:
+        check(f"not a claim: {name}", C.card_claim(text) is False, repr(text))
+        out, replaced = C.replace_false_card_claim(text, 0, waiting=0)
+        check(f"... untouched: {name}", replaced is False and out == text, out)
+
+
+def t_the_count_guards_hold():
+    """cards > 0, cards unknown and a card already waiting never correct."""
+    for label, cards, waiting in (("cards=1", 1, 0),
+                                  ("cards=3", 3, 0),
+                                  ("cards=None", None, 0),
+                                  ("waiting=2", 0, 2)):
+        out, replaced = C.replace_false_card_claim(LIVE, cards, waiting=waiting)
+        check(f"untouched when {label}", replaced is False and out == LIVE, out)
+    # Unknown waiting is not "none": cards == 0 is enough to correct.
+    out, replaced = C.replace_false_card_claim(LIVE, 0, waiting=None)
+    check("cards=0 with waiting unknown still corrects", replaced is True, out)
+    # A broken/odd caller value is never a correction.
+    for odd in ("", True, object()):
+        out, replaced = C.replace_false_card_claim(LIVE, odd, waiting=0)
+        check(f"odd card count {odd!r} is not read as 0",
+              replaced is False and out == LIVE, out)
+
+
+def t_the_old_footer_family_still_works():
+    """The 2026-11-18 shapes are still caught (this must not regress them)."""
+    for text in ("I have raised the approval card.",
+                 "I've sent that for your approval.",
+                 "Check your pending approvals."):
+        check(f"still a card claim: {text!r}", C.card_claim(text), text)
+    check("... and the footer correction still says so",
+          bool(C.card_correction(LIVE, 0, waiting=0)))
+
+
+# --------------------------------------------------------------------------
+#   The real agent path: run_local_turn, both transports
+# --------------------------------------------------------------------------
+class AllowingGate:
+    """A gate that would allow anything; the turns here never call a tool."""
+
+    def __call__(self, action, detail, prompt):
+        class V:
+            allowed = True
+            reason = "approved"
+            outcome = "approved"
+        return V()
+
+
+def _opener(events):
+    def opener(url, payload):
+        return W.FakeResponse(W.stream(events))
+    return opener
+
+
+def _turn(reply, *, stream=True, user="Turn on your ability to search my notes."):
+    """One real local turn whose model says `reply`, returning (body, summary)."""
+    out: list = []
+    summary = AG.run_local_turn(
+        [{"role": "user", "content": user}], "jarvis-primary",
+        ollama_url="http://127.0.0.1:11434", stream_out=out.append,
+        open_stream=_opener([("content", reply), ("done", "stop")]),
+        context_length=16384, gate_check=AllowingGate(), keepalive_seconds=1000,
+        stream=stream)
+    return b"".join(out), summary
+
+
+def _stream_text(body: bytes) -> str:
+    parts = []
+    for line in body.split(b"\n"):
+        line = line.strip()
+        if not line.startswith(b"data:"):
+            continue
+        payload = line[5:].strip()
+        if payload in (b"", b"[DONE]"):
+            continue
+        obj = json.loads(payload)
+        parts.append((obj.get("choices") or [{}])[0].get("delta", {})
+                     .get("content") or "")
+    return "".join(parts)
+
+
+def _whole_text(body: bytes) -> str:
+    return json.loads(body.decode("utf-8"))["choices"][0]["message"]["content"]
+
+
+def t_the_live_sentence_is_replaced_on_the_streamed_turn():
+    """The measured turn, through the real agent, in the streamed reply."""
+    body, summary = _turn(LIVE)
+    seen = _stream_text(body)
+    check("the streamed reply does not tell the owner to approve the card in the HUD",
+          not _has(seen, FALSE_INSTRUCTION), repr(seen))
+    check("... and it does not claim the card is in the HUD at all",
+          "in the hud" not in seen.lower(), repr(seen))
+    check("... the one honest line takes its place", seen.count(HONEST) == 1, repr(seen))
+    check("... the model's true sentence survives whole",
+          "I've proposed turning on notes search." in seen, repr(seen))
+    check("... the turn's own answer text agrees",
+          not _has(str(summary.get("answer") or ""), FALSE_INSTRUCTION),
+          repr(summary.get("answer")))
+
+
+def t_the_whole_body_reply_is_the_same_answer():
+    """`stream: false` - the one answer, both transports."""
+    body, _ = _turn(LIVE, stream=False)
+    said = _whole_text(body)
+    check("the whole-body reply carries no false HUD instruction",
+          not _has(said, FALSE_INSTRUCTION), repr(said))
+    check("... and one honest replacement", said.count(HONEST) == 1, repr(said))
+
+
+def t_two_claiming_sentences_leave_one_honest_line():
+    reply = "I've raised an approval card for that. A card is waiting for you."
+    body, _ = _turn(reply)
+    seen = _stream_text(body)
+    check("two false card sentences are both gone",
+          "I've raised an approval card for that." not in seen
+          and "a card is waiting for you" not in seen.lower(), repr(seen))
+    check("... replaced by exactly one honest line", seen.count(HONEST) == 1, repr(seen))
+
+
+def t_an_honest_turn_is_untouched():
+    """A turn with no card claim at all passes through byte for byte."""
+    reply = "Your notes vault holds 941 notes in 12 folders."
+    body, summary = _turn(reply)
+    check("an honest answer is not edited", _stream_text(body) == reply,
+          repr(_stream_text(body)))
+    check("... and gets no replacement line", HONEST not in _stream_text(body))
+    whole, _ = _turn(reply, stream=False)
+    check("... in the whole-body reply too", _whole_text(whole) == reply,
+          repr(_whole_text(whole)))
+
+
+def t_the_gate_keeps_a_claim_when_a_card_was_really_raised():
+    """The live gate itself: cards > 0 and a card waiting never drop the words."""
+    sink = {"dropped": 0}
+    raised = AG._ClaimGate([], cards=lambda: 1, waiting=lambda: 0, card_sink=sink)
+    sent = "".join(raised.take(LIVE) + raised.flush())
+    check("a turn that raised a card keeps its words", sent.strip() == LIVE, repr(sent))
+    check("... and nothing was counted", sink["dropped"] == 0, sink)
+
+    waiting = AG._ClaimGate([], cards=lambda: 0, waiting=lambda: 2, card_sink=sink)
+    sent = "".join(waiting.take(LIVE) + waiting.flush())
+    check("a card already waiting keeps the words too", sent.strip() == LIVE, repr(sent))
+
+    unknown = AG._ClaimGate([], cards=lambda: None, waiting=lambda: 0, card_sink=sink)
+    sent = "".join(unknown.take(LIVE) + unknown.flush())
+    check("an unknown card count keeps the words", sent.strip() == LIVE, repr(sent))
+
+    none = AG._ClaimGate([], cards=lambda: 0, waiting=lambda: 0, card_sink=sink)
+    sent = "".join(none.take(LIVE) + none.flush())
+    check("cards=0 drops the false sentence at the gate",
+          not _has(sent, FALSE_INSTRUCTION), repr(sent))
+    check("... and the turn's counter saw it", sink["dropped"] == 1, sink)
+
+
+if __name__ == "__main__":
+    for fn in (t_every_variant_is_replaced, t_the_honest_line_is_said_once,
+               t_false_positives_are_untouched, t_the_count_guards_hold,
+               t_the_old_footer_family_still_works,
+               t_the_live_sentence_is_replaced_on_the_streamed_turn,
+               t_the_whole_body_reply_is_the_same_answer,
+               t_two_claiming_sentences_leave_one_honest_line,
+               t_an_honest_turn_is_untouched,
+               t_the_gate_keeps_a_claim_when_a_card_was_really_raised):
+        print(f"\n--- {fn.__name__} ---")
+        try:
+            fn()
+        except Exception:
+            FAILED.append(fn.__name__)
+            traceback.print_exc()
+    print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
+    if FAILED:
+        print("failed: " + ", ".join(FAILED))
+    sys.exit(1 if FAILED else 0)
