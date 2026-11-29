@@ -318,6 +318,107 @@ def t_a_timed_out_card_is_said_too_and_nothing_else_is_an_outcome():
           AG.CARD_OUTCOME_WORDS == ("approved", "denied", "timed_out"))
 
 
+class _TimedOutGate:
+    """The gate's own answer when the request's wait ends with nobody there.
+
+    Refused - an unanswered request must not run - and recorded as
+    "timed_out", never "denied": nobody decided anything. This is the shape
+    `jarvis_gate.check()` returns after its wait
+    (jarvis-backend/jarvis_gate.py's timed_out Verdict); a timeout is a lapse,
+    not a decision.
+    """
+
+    def __init__(self, wait: float = 0.3):
+        self.wait = wait
+        self.asked = []
+
+    def __call__(self, action, detail, prompt):
+        self.asked.append(action)
+        time.sleep(self.wait)
+
+        class V:
+            allowed = False
+            reason = "nobody answered before the request stopped waiting"
+            outcome = "timed_out"
+        return V()
+
+
+def _answer_after_lapsed_card(*, stream=True, calls=None):
+    """One turn whose card waits and then lapses, and the body the app got.
+
+    MEASURED BEFORE THE FIX IN `_Out.card_answered`: the answer held the
+    model's own words and nothing else. The PC's only word about the lapse was
+    the machine status `: jarvis-status timed_out` - drawn by the desktop as
+    "Thinking…" (main.js's WAIT_STATUS) and ignored by the phone's chat
+    (ChatSession.WAITING has no timed_out row) - so the shared sentence both
+    cards already show, `jarvis_card_words.TIMED_OUT`, never reached the one
+    record of the turn the owner reads afterwards.
+    """
+    tool_calls = calls if calls is not None else [{"name": "calculator",
+                                                   "arguments": {"expression": "2+2"}}]
+    opener, _ = opener_for([("tool_calls", tool_calls), ("done", "stop")],
+                           [("content", "I could not do that."), ("done", "stop")])
+    body, _ = turn(opener, enabled_tools={"calculator"}, stream=stream,
+                   gate_check=_TimedOutGate(), status_delay=0.05,
+                   keepalive_seconds=1000)
+    return body
+
+
+def t_an_expired_card_leaves_one_sentence_the_owner_can_read():
+    """The owner's ruling Q3 of 2026-11-28, verbatim: "Keep card expiry
+    (fail-closed security - stale cards must not stay approvable forever), AND
+    surface a quiet 'expired without decision' notice where the owner will see
+    it."
+
+    EXPIRY STAYS: no gate file is touched by this change and the gate still
+    refuses an unanswered card; nothing here makes an expired card decidable,
+    extends a card's life or retries an action. THE NOTICE: a card whose
+    request waited and lapsed must leave ONE line the owner can read, in the
+    answer itself - not only the machine status word and not only the card's
+    sentence while the card still happens to be on a screen. The words are the
+    shared `jarvis_card_words.TIMED_OUT`, which both apps already hold, so no
+    new sentence was invented.
+
+    The answer is asserted in BOTH transports: the streamed reply (what the PC
+    and phone chats receive) and the whole-body `stream: false` reply.
+    """
+    import jarvis_card_words as W
+    body = _answer_after_lapsed_card()
+    seen = text_of(body)
+    check("an expired card leaves the shared Timed out sentence in the answer",
+          W.TIMED_OUT in seen, repr(seen))
+    check("... said once, not once per round", seen.count(W.TIMED_OUT) == 1, repr(seen))
+    check("... and the model's own answer still arrives whole",
+          "I could not do that." in seen, repr(seen))
+    check("... with the machine status word still sent too, so a spoken turn says it",
+          b": jarvis-status timed_out\n\n" in body, repr(body))
+
+    whole = json.loads(_answer_after_lapsed_card(stream=False).decode("utf-8"))
+    said = whole["choices"][0]["message"]["content"]
+    check("the stream:false reply carries the same sentence (one answer, both transports)",
+          said.count(W.TIMED_OUT) == 1, repr(said))
+
+    # A DENIAL IS NOT A LAPSE. A person said no: the card was answered, so the
+    # expired card's sentence must not appear over it (or the notice would
+    # teach the owner that a refusal and an absence look the same).
+    opener, _ = opener_for([calc_call(), ("done", "stop")],
+                           [("content", "OK, I won't."), ("done", "stop")])
+    denied, _ = turn(opener, enabled_tools={"calculator"},
+                     gate_check=Gate(allowed=False, wait=0.3), status_delay=0.05,
+                     keepalive_seconds=1000)
+    check("a denied card is not called expired",
+          W.TIMED_OUT not in text_of(denied), repr(text_of(denied)))
+
+    # ONE QUIET NOTICE PER ANSWER, even when two cards lapse in the same one.
+    twice = _answer_after_lapsed_card(calls=[{"name": "calculator",
+                                              "arguments": {"expression": "1+1"}},
+                                             {"name": "calculator",
+                                              "arguments": {"expression": "2+2"}}])
+    twice_text = text_of(twice)
+    check("two lapsed cards in one answer still leave ONE notice",
+          twice_text.count(W.TIMED_OUT) == 1, repr(twice_text))
+
+
 def t_no_outcome_for_a_card_the_app_was_never_told_about():
     opener, _ = opener_for([calc_call(), ("done", "stop")],
                            [("content", "4"), ("done", "stop")])
@@ -608,6 +709,9 @@ if __name__ == "__main__":
                t_ollama_dying_mid_answer_is_said_plainly,
                t_only_real_tools_are_offered,
                t_the_app_hears_from_the_pc_while_a_card_waits,
+               t_after_a_card_the_app_hears_how_it_ended,
+               t_a_timed_out_card_is_said_too_and_nothing_else_is_an_outcome,
+               t_an_expired_card_leaves_one_sentence_the_owner_can_read,
                t_a_gate_that_answers_at_once_never_says_waiting,
                t_an_approved_tool_does_not_run_for_an_app_that_left,
                t_an_app_leaving_mid_answer_stops_ollama,

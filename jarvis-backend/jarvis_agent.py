@@ -10032,6 +10032,27 @@ REASK_NOTE = ("Your last tool call was not valid JSON, so it could not be read. 
               "Write it again: the tool's name, and its arguments as one JSON object.")
 
 
+def expired_card_line() -> str:
+    """The one sentence for a card that expired with nobody answering, or "".
+
+    `jarvis_card_words.TIMED_OUT` - the SAME words both apps already draw on an
+    expired card (the owner's ruling of 2026-10-28 made it one sentence on the
+    two screens the owner compares; the owner's ruling Q3 of 2026-11-28 kept
+    expiry and asked for a quiet "expired without decision" notice wherever the
+    owner will see it). So this module says those words as the answer's line
+    for a card whose request waited and lapsed - it does NOT invent a second
+    sentence, and there is nothing for the two apps' word fixtures to learn.
+
+    Read lazily and never raised: a backend without the words module loses this
+    one line and nothing else. "" means "say nothing", never a guess.
+    """
+    try:
+        import jarvis_card_words as W
+        return str(getattr(W, "TIMED_OUT", "") or "")
+    except Exception:
+        return ""
+
+
 def _status_line(word: str) -> bytes:
     return f"{STATUS_PREFIX}{word}\n\n".encode("utf-8")
 
@@ -10069,6 +10090,14 @@ class _Out:
         self.status: Optional[str] = None
         self.status_since = time.monotonic()
         self.status_said = True
+        #: Whether a card this answer waited on ended with nobody answering.
+        #: `card_answered` sets it and puts the one owner-readable sentence in
+        #: the answer, so a turn with two lapsed cards still says it once.
+        self.card_lapsed = False
+        #: How this turn tells the owner a plain line in the answer itself.
+        #: run_local_turn sets it to its own `tell_owner`; an _Out built by a
+        #: suite with no turn keeps None and then says nothing.
+        self.owner_line: Optional[Callable[[str], None]] = None
 
     def send(self, data: bytes) -> bool:
         with self._lock:
@@ -10093,11 +10122,38 @@ class _Out:
         answered before that line never gets an outcome it cannot place.
         Sent at once, not after a delay: a spoken question is waiting to
         hear it. The gate's outcome word only (CARD_OUTCOME_WORDS); a gate
-        from before gate-outcome.patch says none, and then nothing is sent."""
+        from before gate-outcome.patch says none, and then nothing is sent.
+
+        AN EXPIRED CARD ALSO LEAVES ONE LINE THE OWNER CAN READ (the owner's
+        ruling Q3, 2026-11-28). Expiry STAYS - a stale card must not stay
+        approvable forever, and nothing here decides anything - but the old
+        path told the owner only the machine status word: `approved` and
+        `denied` map to "Thinking…" on the desktop and `timed_out` is not in
+        the phone's chat status table at all, so a card whose request waited
+        and lapsed could leave nothing the owner would ever read once the card
+        itself was gone from the queue. (The card's own sentence existed all
+        along - `jarvis_card_words.TIMED_OUT`, which both apps already draw -
+        but nothing carried it past the dead control.)
+
+        So a "timed_out" verdict puts that same sentence into the answer
+        itself, through `owner_line`, ONCE per answer. It is code's own fixed
+        line (never the model's words and never anything from the card), it
+        reaches both apps because the answer does, and it is said for every
+        card-waiting path - a direct tool call, a plan step, the web search's
+        card, the form-review Submit card - because every one of them reports
+        through here. A DENIAL is not a lapse and does not get it: a person
+        answered, so there is nothing to explain.
+        """
         outcome = getattr(verdict, "outcome", None)
         told = self.status == "approval" and self.status_said
         if self.sse and told and outcome in CARD_OUTCOME_WORDS:
             self.send(_status_line(outcome))
+        if outcome == "timed_out" and not self.card_lapsed:
+            self.card_lapsed = True
+            if self.owner_line is not None and not self.gone:
+                line = expired_card_line()
+                if line:
+                    self.owner_line(line)
 
 
 def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> None:
@@ -19188,6 +19244,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         """A plain line in the answer itself, which both apps show."""
         said["gap"] = True
         emit(line)
+
+    # A card that expires without a decision puts `expired_card_line()` into the
+    # answer through this - the one place every card-waiting path reports the
+    # card's end (`_Out.card_answered`), so a direct tool call, a plan step, the
+    # web search's card and the form-review card are all covered by one line.
+    out.owner_line = tell_owner
 
     # "Stop everything" (jarvis_stop_all.py): this answer's mark. A press
     # after it refuses every tool call the answer makes from then on.
