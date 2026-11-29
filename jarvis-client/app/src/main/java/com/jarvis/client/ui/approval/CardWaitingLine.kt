@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.PendingItem
-import com.jarvis.client.ui.parts.Quiet
+import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalRadii
 
@@ -37,6 +37,24 @@ import com.jarvis.client.ui.theme.LocalRadii
  * card's title only - the PC builds it from its own tables - never the
  * summary or the detail. The desktop's Settings and Brain have the same line
  * (card-link.js), with the same words ([CardWords]).
+ *
+ * THE WHOLE BAND IS THE TAP TARGET, AND ONLY EVER OPENS (DEF-113, 2026-11-28).
+ * This line is drawn as an OVERLAY over every screen but Home, and until this
+ * change its only tap target was the little [Quiet] link at the bottom - so a
+ * tap on any other part of the drawn band (the kicker, the card's title, the
+ * "and N more waiting" line) was delivered to whatever the overlay covered,
+ * a control the tap never named. The owner's phone approved a `tier=ask` card
+ * from a probe tap on this line's footer, which is the failure this shape is
+ * for: a banner that says "Open the card" must open the card and do nothing
+ * else, and a tap on it must not reach anything underneath.
+ *
+ * So: ONE `pressable` on the whole [Column], placed BEFORE the padding so the
+ * target includes every pixel the band paints, and the action it can produce
+ * is [CardBannerTap]'s sealed [CardBannerAction] - a type with no approve and
+ * no deny case. The `when` below has one branch and no `else`, so adding a
+ * decision to this banner is a compile error until somebody writes it, here,
+ * next to this paragraph. Approving stays where it belongs: the explicit
+ * `Approve` button inside the opened card ([ApprovalCard]).
  */
 @Composable
 fun CardWaitingLine(
@@ -53,6 +71,16 @@ fun CardWaitingLine(
             .clip(shape)
             .background(chrome.surface1)
             .border(1.dp, chrome.warnInk.copy(alpha = 0.55f), shape)
+            // The one target, over the whole band: before the padding above so
+            // the padding is part of it, and before the texts so every row in
+            // the band is drawn inside it. It opens - see the class comment.
+            .pressable(
+                onClick = {
+                    when (val tap = CardBannerTap.action(waiting.id)) {
+                        is CardBannerAction.OpenCard -> onOpen(tap.cardId)
+                    }
+                },
+            )
             .padding(horizontal = 12.dp, vertical = 8.dp)
             // Said once as it appears, politely - not on every recomposition.
             .semantics { liveRegion = LiveRegionMode.Polite },
@@ -62,11 +90,15 @@ fun CardWaitingLine(
         if (waiting.more.isNotEmpty()) {
             Text(waiting.more, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         }
-        Quiet(
+        // The words are unchanged. This is drawn as plain text rather than as
+        // its own control: the band above is the target, so a tap here opens
+        // the card through the SAME one action, and a second clickable would
+        // only make a second way to say the same thing.
+        Text(
             "${CardWords.OPEN_CARD} →",
+            style = MaterialTheme.typography.labelMedium,
             color = chrome.warnInk,
-            modifier = Modifier.padding(top = 2.dp),
-            onClick = { onOpen(waiting.id) },
+            modifier = Modifier.padding(top = 2.dp, start = 10.dp, end = 10.dp, bottom = 6.dp),
         )
     }
 }
