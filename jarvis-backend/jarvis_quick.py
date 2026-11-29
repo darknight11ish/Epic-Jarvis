@@ -6826,6 +6826,41 @@ def _cap_part_row(part: str):
     return best if best_score >= 3 else None
 
 
+def _cap_part_row_strong(part: str):
+    """The row a question half NAMES - two of its own name words - or None.
+
+    The 2026-11-29 rule for compound questions. `_cap_part_row` above accepts a
+    single shared word (score >= 3), and a single generic word is how every
+    measured pair of unrelated rows appeared: "request to remove it for me"
+    named phone-apps on the bare word "remove", and "difference between your
+    notes tools" named notes-write on "notes". Two name words is the same bar
+    the legitimate halves clear - "read my email" matches email-read's two name
+    words (6), "search my past chats" matches history-search's (8) - so a real
+    named half is still answered and the weak overlaps are dropped instead of
+    printed as a second row.
+    """
+    index = _cap_index()
+    words = set()
+    for w in re.findall(r"[a-z0-9]+", str(part or "").lower()):
+        if w in _CAP_PART_SKIP or len(w) < 2:
+            continue
+        # One crude singular, the same matching-only rule `_cap_part_row` uses.
+        if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        words.add(w)
+    if not index or not words:
+        return None
+    best, best_score = None, 0
+    for item in index:
+        names = words & set(item["name"])
+        if len(names) < 2:
+            continue
+        score = 3 * len(names) + len(words & set(item["what"]))
+        if score > best_score:
+            best, best_score = item["row"], score
+    return best
+
+
 def _cap_multi_question(raw) -> list:
     text = " ".join(str(raw or "").lower().rstrip(" ?!.").split())
     text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[ ,:]+", "", text)
@@ -6848,19 +6883,22 @@ def _cap_multi_question(raw) -> list:
         return []
     rows, seen = [], set()
     for part in parts:
-        # STRICT ONLY (2026-11-29, the measured compound defect). The fuzzy
-        # `_cap_part_row` fallback used to look at every row's name and `what`
-        # words and take the best scoring one, and it was the ONLY source of
-        # every pile of unrelated rows measured live: "Can you search for my
-        # name on the internet and request to remove it for me?" named
-        # history-search + phone-apps, "can you request permission to control my
-        # home lights and put the card up" named computer-control + second-card,
-        # and "what is the difference between your notes tools and your file
-        # tools" named notes-write + file-from-pc. A two-part answer now needs
-        # each half to be a real NAMED question (`_cap_resolve`, the same
-        # whole-shape resolver the single-row path uses); anything less falls
-        # through to one coherent answer instead of printing two unrelated rows.
+        # STRICT FIRST, then a STRONG fuzzy match (2026-11-29). The fuzzy
+        # `_cap_part_row` fallback used to take the best scoring row from every
+        # row's name and `what` words, and that was the ONLY source of every
+        # pile of unrelated rows measured live: "Can you search for my name on
+        # the internet and request to remove it for me?" named history-search +
+        # phone-apps (one weak name word each), and "what is the difference
+        # between your notes tools and your file tools" named notes-write +
+        # file-from-pc. A clause is still answered when it NAMES a row strongly
+        # - at least TWO of the row's own name words, the same bar that makes
+        # "read my email" email-read (6) and "search my past chats"
+        # history-search (8) real named questions - and the weak single-word
+        # overlaps are dropped rather than piled. A one-clause answer is still
+        # one coherent row answer; the rows it does name are joined as before.
         row = _cap_resolve("can you " + part) or _cap_resolve(part)
+        if row is None:
+            row = _cap_part_row_strong(part)
         if row is None:
             continue
         rid = str(row.get("id") or "")
@@ -6870,7 +6908,7 @@ def _cap_multi_question(raw) -> list:
         rows.append(row)
         if len(rows) >= 3:
             break
-    return rows if len(rows) >= 2 else []
+    return rows
 
 
 #: The plain on/off settings (jarvis_settings_registry.BOOL_SETTINGS): "turn
@@ -9553,7 +9591,14 @@ _CAP_WORK_VERB = re.compile(
     r"|\b(?:file|raise|open|create)\s+(?:a\s+|an\s+|the\s+|one\s+|my\s+|your\s+)?"
     r"(?:report|issue|ticket|bug|complaint|card|pull\s*request|pr)\b"
     r"|\bsort\s+(?:it|this|that)\s+out\b"
-    r"|\bpush\s+(?:it|this|that|the\s+commit|the\s+change|to\s+github)\b")
+    r"|\bpush\s+(?:it|this|that|the\s+commit|the\s+change|to\s+github)\b"
+    # "put the card up" (2026-11-29, measured): raising an approval card is
+    # asking Atlas to DO something, so it belongs to the action lanes, never to
+    # the capability catalogue. The measured sentence was "can you request
+    # permission to control my home lights and put the card up", which the
+    # compound matcher used to answer with two unrelated catalogue rows; it is
+    # an action request and `_cap_question` must decline it.
+    r"|\bput\s+(?:the\s+|a\s+|my\s+)?(?:approval\s+)?card\s+up\b")
 #: A request to ATLAS, not a description of something. "can you ..." is this
 #: conversation's measured request shape; "please" and "go ahead and" the other
 #: two. A sentence with no request lead is left alone even when it carries one
@@ -30865,11 +30910,16 @@ _TOOLS_COMPARE = re.compile(
 
 #: "tell me more about the notes ones" (2026-11-29, measured: fell to the model,
 #: which gave a vague offer and named no tool). It re-answers the SAME group the
-#: previous answer listed, with each tool's own line, and nothing new.
+#: previous answer listed, with each tool's own line, and nothing new. The word
+#: "more" (or the plural "ones") is REQUIRED: "tell me about the notes tool" is
+#: a question about ONE tool and belongs to the tool-profile dossier, which this
+#: shape must not take (test_tool_profiles_chat.py measured that steal).
 _TOOLS_MORE_ABOUT = re.compile(
-    r"(?:tell|show|give)\s+me\s+(?:a\s+bit\s+)?(?:more\s+)?(?:about|on)\s+"
+    r"(?:tell|show|give)\s+me\s+(?:a\s+bit\s+)?more\s+(?:about|on)\s+"
     r"(?:the\s+|your\s+)?(?P<area>" + _TOOL_CATEGORY_ALT + r")\s+"
-    r"(?:ones?|tools?)\s*\??$")
+    r"(?:ones?|tools?)\s*\??$"
+    r"|(?:tell|show|give)\s+me\s+(?:about|on)\s+(?:the\s+|your\s+)?"
+    r"(?P<area2>" + _TOOL_CATEGORY_ALT + r")\s+ones?\s*\??$")
 
 #: "what tools do you have for data removal" / "which tools are for privacy"
 #: (2026-11-29, measured: answered with the whole 90-tool inventory). There is
@@ -30936,7 +30986,7 @@ def _tool_topic_question(s: str) -> Optional[Intent]:
         return Intent("tools_privacy_topic")
     m = _TOOLS_MORE_ABOUT.fullmatch(s)
     if m is not None:
-        word = " ".join(str(m.group("area") or "").split())
+        word = " ".join(str(m.group("area") or m.group("area2") or "").split())
         return Intent("tools_in_category",
                       {"areas": list(_TOOL_CATEGORY_AREAS.get(word) or ()),
                        "words": word, "detail": True})
