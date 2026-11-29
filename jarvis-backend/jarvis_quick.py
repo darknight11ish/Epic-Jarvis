@@ -8096,6 +8096,16 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     got = _phone_control_intent(s)
     if got is not None:
         return got
+    # NOTES SEARCH IN THE OWNER'S OWN WORDS (2026-11-29). The same act as phone
+    # control, one sentence further: "Turn on your ability to search my notes."
+    # fell to the model, which told him to go to Settings - or invented a card
+    # claim with no card raised - for a tool that was already on. The registry
+    # has no alias for the owner's words ("search my notes"), so it is claimed
+    # here as a whole sentence; nothing is raised here, the run lane calls
+    # `jarvis_asks_first.request_tool_enable` and reports what it answered.
+    got = _notes_search_switch_intent(s)
+    if got is not None:
+        return got
     m = _GITHUB_READS_SWITCH.fullmatch(s)
     if m is not None:
         on = (m.groupdict().get("on") or m.groupdict().get("on2")) == "on"
@@ -31238,6 +31248,68 @@ def _phone_control_intent(s: str) -> Optional[Intent]:
     return Intent("tool_switch_offer", {"tool": PHONE_CONTROL_TOOL, "on": bool(on)})
 
 
+#: NOTES SEARCH (2026-11-29). The owner's own live sentence: "Turn on your
+#: ability to search my notes." The tool exists in `jarvis_asks_first` (id
+#: `notes_search`, title "Searching your notes", the reading-tools group, Tier A)
+#: and it was already ON on his PC - yet the sentence reached the local model,
+#: which answered "I cannot do that from here. You need to go to Settings in the
+#: app to turn on notes search." and, in an earlier session, invented a card
+#: claim ("I've proposed turning on notes search. You'll need to approve the
+#: card in the HUD") while `GET /api/pending` was empty. Both are the same
+#: defect: the sentence never reached the deterministic switch lane.
+#:
+#: The cause is the same one phone control had: no grammar named this tool in the
+#: owner's words, so `_settings_adjust` declined. This is the SAME lane
+#: (`tool_switch_offer` -> `_tool_switch_offer` -> `request_tool_enable`), so it
+#: adds no permission of its own. Whole sentences only, and every shape carries
+#: an explicit turn-on/turn-off/enable/let-you lead - a bare "can you search my
+#: notes" is an actual SEARCH request (the #1562 lane: `note_search` /
+#: `note_list`) and must never be claimed as a switch.
+NOTES_SEARCH_TOOL = "notes_search"
+
+#: The owner's words for the notes-search switch. Whole-sentence `fullmatch`
+#: only: "search my notes for workout log" has no switch lead and stays the
+#: notes search lane, and "turn on the kitchen light" names no notes at all.
+_NOTES_SEARCH_SWITCH = re.compile(
+    # "turn on your ability to search my notes" - his own words
+    r"(?:turn|switch)\s+(?P<on1>on|off)\s+(?:your\s+)?(?:ability\s+to\s+)?"
+    r"(?:search|read|look\s+through)\s+(?:(?:my|the)\s+)?notes?"
+    # "turn on notes search", "switch off the notes search tool"
+    r"|(?:turn|switch)\s+(?P<on2>on|off)\s+(?:the\s+|your\s+|my\s+)?"
+    r"notes?\s+search(?:\s+tool)?"
+    # "enable notes search", "disable the notes search tool"
+    r"|(?P<verb>enable|disable)\s+(?:the\s+|your\s+|my\s+)?notes?\s+search(?:\s+tool)?"
+    # "enable your ability to search my notes"
+    r"|(?P<verb2>enable|disable)\s+(?:your\s+)?ability\s+to\s+(?:search|read)"
+    r"\s+(?:(?:my|the)\s+)?notes?"
+    # "let you search my notes", "allow jarvis to read my notes"
+    r"|(?:let|allow)\s+(?:you|jarvis|atlas)\s+(?:to\s+)?(?:search|read|look\s+through)"
+    r"\s+(?:(?:my|the)\s+)?notes?")
+
+
+def _notes_search_switch_intent(s: str) -> Optional[Intent]:
+    """"turn on your ability to search my notes" -> the tool-switch lane, or None.
+
+    Whole sentences only, so nothing already answered changes hands. The `on`
+    flag is read from the sentence: OFF is the same route's instant, cardless
+    half (a switch OFF only ever narrows what the model may do), and
+    "let you search my notes" is a request to offer it, so it is ON.
+    """
+    m = _NOTES_SEARCH_SWITCH.fullmatch(" ".join(str(s or "").split()))
+    if m is None:
+        return None
+    g = m.groupdict()
+    if g.get("on1") or g.get("on2"):
+        on = (g.get("on1") or g.get("on2")) == "on"
+    elif g.get("verb"):
+        on = g["verb"] == "enable"
+    elif g.get("verb2"):
+        on = g["verb2"] == "enable"
+    else:
+        on = True
+    return Intent("tool_switch_offer", {"tool": NOTES_SEARCH_TOOL, "on": bool(on)})
+
+
 def _tool_switch_words_phone_control() -> dict:
     """Every sentence the phone-control switch answer can say.
 
@@ -31281,12 +31353,62 @@ def _tool_switch_words_phone_control() -> dict:
     }
 
 
+def _tool_switch_words_notes_search() -> dict:
+    """Every sentence the notes-search switch answer can say.
+
+    The same honest states as the GitHub and phone-control ones, in notes
+    search's own words. The ONE sentence that matters for the measured defect
+    is `already_on`: `jarvis_asks_first.request_tool_enable` answers 200
+    `changed: false` for a tool that is already offered, and the answer must say
+    that instead of inventing a card. `missing` is the state where this PC
+    cannot draw the card at all (an older backend without
+    `jarvis_asks_first.request_tool_enable`): it says the real Settings row
+    instead of promising a card.
+    """
+    off_tail = " While it is off, I cannot search your notes."
+    return {
+        "missing": ("Notes search is switched OFF. This PC's Jarvis is too old to "
+                    "offer its switch card from chat - run apply-patches.ps1, or "
+                    "turn it on in Settings, What asks first, under \"Let the AI use "
+                    "this\"." + off_tail),
+        "fallback": ("Notes search is switched OFF, and I could not offer its switch "
+                     "card just now. Settings, What asks first, under \"Let the AI "
+                     "use this\", has the switch." + off_tail),
+        "waiting": ("A card to offer notes search to me is already waiting - the "
+                    "same card the Settings switch raises. Approve it on your PC "
+                    "(Windows Hello) or on your phone (its fingerprint or PIN), and "
+                    "I can search your notes."),
+        "no_yes": {
+            "denied": ("You declined that card, so notes search stays off. Ask me "
+                       "again and I'll offer the card again."),
+            "timed_out": ("Nobody answered that card in time, so notes search stays "
+                          "off. Ask me again and I'll offer the card again."),
+            "refused": ("Your PC's settings do not let that card be approved, so "
+                        "notes search stays off."),
+            "withdrawn": ("That card was taken back before it was answered, so notes "
+                          "search stays off. Ask me again and I'll offer the card "
+                          "again."),
+            "failed": ("The card was approved, but the settings file could not be "
+                       "changed, so notes search stays off."),
+        },
+        "already_on": ("Notes search is offered to me now, so I can search your "
+                       "notes."),
+        "pc_only": ("Notes search is switched OFF, and a tool switch can only be "
+                    "turned on from a chat on the PC. Ask me there and I'll offer "
+                    "the card; you can approve it from this phone." + off_tail),
+        "raised_tail": (" While that card waits, notes search is still off - "
+                        "nothing is written until you approve it."),
+        "refusal_tail": off_tail,
+    }
+
+
 #: Which sentences belong to which tool switch. A CLOSED map: the lane can only
 #: offer a tool written here, so a new one is a deliberate edit with its own
 #: sentences rather than a name the model guessed at.
 _TOOL_SWITCH_WORDS = {
     GITHUB_CREATE_REPO_TOOL: _tool_switch_words_github_create_repo,
     PHONE_CONTROL_TOOL: _tool_switch_words_phone_control,
+    NOTES_SEARCH_TOOL: _tool_switch_words_notes_search,
 }
 
 #: Said when a `tool_switch_offer` intent somehow names a tool this lane has no

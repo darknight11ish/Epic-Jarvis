@@ -90,7 +90,14 @@ PR 2 OF 3 ADDS, all offline and over a temporary settings folder:
    `jarvis_quick.match()`, the module claims it too, and ten neighbouring
    sentences keep their old lanes ("check my email" is still `honest_chat`,
    "sync my calendar" still `calendar_setup`, and neither "show my status" nor
-   "send my email" becomes this feature's).
+   "send my email" becomes this feature's). THE MEASURED REMOVAL ASK
+   (2026-11-29) is in this section too: "remove my personal data from data
+   brokers" and its whole-sentence neighbours reach the READ-ONLY
+   `privacy_status` lane - the same answer "what data brokers have my info"
+   gets - and never the carded `privacy_send_optout_batch`; the module itself
+   does not claim them, and a batch ask, a longer request with another action,
+   a reminder around it, a how-to and the "from the internet" question keep
+   their own paths.
 17. THE TWO NEW ROWS BITE WHEN REVERTED. Reverting the 20-broker cap and the
    403 guard really makes the checks that name them fail.
 18. NO PII IN ANY LOG LINE, AUDIT EVENT, PRINTED SENTENCE OR TRACKER NOTE, on
@@ -1832,6 +1839,89 @@ def t_the_engine_answers_come_from_the_real_run():
 
 
 # ---------------------------------------------------------------------------
+#   16b. The measured false refusal: "remove my personal data from data brokers"
+# ---------------------------------------------------------------------------
+
+#: THE MEASURED FALSE REFUSAL (2026-11-29, on the owner's live PC). The owner
+#: asked one of these and the local model answered "Removing your data from
+#: brokers is a manual process. I can't browse the web to submit forms..." -
+#: about a tool that IS installed here and answers "what data brokers have my
+#: info" from the real tracker. The removal engine's ONLY writer is the carded
+#: batch (`privacy_send_optout_batch`, one card, up to 20 brokers and 250 a
+#: day), so a plain ask must NEVER start one: each sentence below must reach the
+#: READ-ONLY status lane instead - the same answer its own "what data brokers
+#: have my info" gets - with no card and nothing sent.
+BROKER_REMOVAL_ASKS = (
+    "remove my personal data from data brokers",
+    "can you get my personal data removed from data brokers",
+    "take my info off data brokers",
+    "can you remove my personal data from data brokers",
+    "remove my personal data from the data brokers",
+)
+
+#: Neighbours that keep their own paths - the new lead is WHOLE-SENTENCE only:
+#:   * the module's own "from the internet" question keeps `privacy_explain`,
+#:     unchanged (the new lead requires "from/off data brokers");
+#:   * a real batch ask is still the carded `privacy_send_optout_batch`;
+#:   * a longer sentence with another action in it, a reminder wrapped around
+#:     it, and a how-to question are not claimed by the new lead at all.
+BROKER_REMOVAL_NEIGHBOURS = (
+    ("can you remove my personal info from the internet", "privacy_explain"),
+    ("send my removal emails", "privacy_send_optout_batch"),
+    ("remove my personal data from data brokers and send my removal emails", None),
+    ("remind me to remove my personal data from data brokers tomorrow",
+     "reminder_set"),
+    ("how do I remove my personal data from data brokers", None),
+    ("what data brokers have my info", "privacy_status"),
+)
+
+
+def t_a_data_broker_removal_ask_reaches_the_read_only_status_lane():
+    """The measured ask answers from the tracker - never a refusal, never a send."""
+    clean()
+    stub_gmail()
+    for sentence in BROKER_REMOVAL_ASKS:
+        intent = Q.match(sentence, 1000.0)
+        check(f"{sentence!r} reaches the read-only status lane",
+              intent is not None and intent.name == "privacy_status",
+              str(getattr(intent, "name", None)))
+        check(f"... and NEVER the carded removal batch: {sentence!r}",
+              intent is None or intent.name != "privacy_send_optout_batch",
+              str(getattr(intent, "name", None)))
+        check(f"... and the module's own grammar does not claim it: {sentence!r}",
+              PR.prompt(PR._norm(sentence), sentence) is None,
+              str(PR.prompt(PR._norm(sentence), sentence)))
+        if intent is None:
+            continue
+        got = Q.run(intent, None, 1000.0)
+        check(f"... and running it answers from the real tracker, not the model: "
+              f"{sentence!r}",
+              got is not None and got.intent == "privacy_status"
+              and "data removal mode" in got.reply,
+              getattr(got, "reply", "")[:200])
+        if got is None:
+            continue
+        check(f"... carrying what is tracked and the two official portals: "
+              f"{sentence!r}",
+              "Nothing is tracked yet" in got.reply and "California DROP" in got.reply,
+              got.reply[-300:])
+        check(f"... and it is not a refusal: {sentence!r}",
+              "i can't" not in got.reply.lower()
+              and "i cannot" not in got.reply.lower(), got.reply[:240])
+        good, who = no_pii(got.reply)
+        check(f"... and it carries no raw value: {sentence!r}", good, who)
+    # A REAL summer timestamp, not the tiny one the read-only loop can use: the
+    # reminder neighbour really parses "tomorrow", and `jarvis_schedule`'s
+    # `mktime` refuses to add a day to 1970-01-01 on this PC's timezone.
+    _neighbour_now = 1_800_000_000.0
+    for sentence, expected in BROKER_REMOVAL_NEIGHBOURS:
+        intent = Q.match(sentence, _neighbour_now)
+        name = None if intent is None else intent.name
+        check(f"a broker-removal neighbour keeps its own path: {sentence!r}",
+              name == expected, f"{name!r} != {expected!r}")
+
+
+# ---------------------------------------------------------------------------
 #   17. The two new rows bite when reverted
 # ---------------------------------------------------------------------------
 
@@ -1978,6 +2068,7 @@ def main():
                t_every_engine_phrase_reaches_its_own_intent,
                t_the_engine_phrases_keep_their_neighbours_lanes,
                t_the_engine_answers_come_from_the_real_run,
+               t_a_data_broker_removal_ask_reaches_the_read_only_status_lane,
                t_the_two_new_rows_bite_when_reverted,
                t_the_module_is_stdlib_only_and_every_network_seam_is_injectable):
         try:

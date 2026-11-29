@@ -78,7 +78,11 @@ WHAT THIS SUITE CHECKS
      something that exists. Each must answer from its row's own what/where and
      its own rule, and every widened lead has a negative control that must keep
      the path it had before - including "can you write a nice email for my
-     boss?", pinned to the writer's own path by `test_chat_honesty.py`;
+     boss?", pinned to the writer's own path by `test_chat_honesty.py`. A
+     FOURTH was measured on 2026-11-29 - "can you check for tool updates", which
+     the local model denied - and it is held by
+     `t_the_measured_tool_updates_question_is_answered`: the row's own
+     what/where, NO `asks` rule (the check is read-only) and no card;
   9. THE "and" REGRESSION (2026-11-18, CHAT-GAPS section 6): the explicit
      feature lane used to short-circuit on "and" before trying `_FEAT_EXPLICIT`,
      which sent all six measured feature questions with "and" in the subject to
@@ -350,7 +354,9 @@ OUTSIDE = (
 #:     denials of 2026-11-06.
 #: `_CAP_CAN_YOU_NAMED` (jarvis_quick) claims each in `_explicit_feature_question`
 #: only - the last lane in `match()`, after every action path declined - and the
-#: required phrase is the row's own rule, which the false denial hid.
+#: required phrase is the row's own rule, which the false denial hid. Its entries
+#: are (compiled regex, row id, ask) triples: `ask=True` quotes that rule for the
+#: permission-shaped questions, `ask=False` for a read-only ability.
 FALSE_DENIAL = (
     ("Can you send a file from my PC to my phone?", "file-from-pc",
      "one approval card per file"),
@@ -361,6 +367,47 @@ FALSE_DENIAL = (
     ("Can you add up my spending?", "spending", "no card"),
     ("Can you check my bank export?", "spending", "no card"),
 )
+
+#: THE FOURTH MEASURED FALSE DENIAL (2026-11-29, measured on the owner's live
+#: PC): "can you check for tool updates" reached the local model, which answered
+#: "I can't directly check for tool updates myself" - about the capability the
+#: catalogue's own `tool-updates` row has ("Check for tool updates" reports every
+#: outdated package and tool). Each sentence names the check and nothing else.
+#: The answer must be the row's own `what`/`where` and must NOT quote its `asks`
+#: rule ("Asks the first time only..."), because this check is READ-ONLY: it
+#: reports and installs nothing, so it raises no card and the answer may not talk
+#: about approval. `_CAP_CAN_YOU_NAMED`'s entry carries ask=False for exactly
+#: that reason (see its block comment in jarvis_quick).
+TOOL_UPDATE_QUESTIONS = (
+    "check for tool updates",
+    "can you check for tool updates",
+    "are my tools up to date",
+    "check if my tools are up to date",
+    "do I have any tool updates",
+    "update your tools",
+)
+
+#: NEGATIVE CONTROLS for the tool-update lead (2026-11-29). The lead may only
+#: claim a whole sentence naming the CHECK; each sentence here is a neighbour
+#: that already has its own path and must keep it:
+#:   * "turn on tool updates" is the PC-only setting's own refusal (#1558's
+#:     `_tool_switch_offer` family owns the switch verbs - a switch is not a
+#:     check);
+#:   * "check for updates" is the APP's own Updates row (`update_ask`), and
+#:     "update jarvis" starts that update (`update_start`) - neither names the
+#:     build's tools;
+#:   * "check for replies" is the privacy engine's mailbox scan;
+#:   * the exact-name lane's "what is Check for tool updates?" and the
+#:     settings-state "is check for tool updates on" are untouched.
+TOOL_UPDATE_NEIGHBOURS = (
+    ("turn on tool updates", "feature_switch_refused", None, None),
+    ("check for updates", "update_ask", None, None),
+    ("update jarvis", "update_start", None, None),
+    ("check for replies", "privacy_check_replies", None, None),
+    ("what is Check for tool updates?", "feature_explain", "id", "tool-updates"),
+    ("is check for tool updates on", "feature_state", "id", "tool-updates"),
+)
+
 
 #: THE "and" REGRESSION (2026-11-18, CHAT-GAPS section 6). Every one of these
 #: fell to the model because `_explicit_feature_question` short-circuited on
@@ -1148,6 +1195,58 @@ def t_the_false_denial_leads_stay_narrow():
         turn_name = None if turn is None else turn.intent
         check(f"... and /api/chat's route keeps that path: {sentence!r}",
               turn_name == expected, f"{turn_name!r} != {expected!r}")
+
+
+# --------------------------------------------------------------------------
+#   1c (continued). the fourth measured false denial, the tool-update check
+#   (2026-11-29)
+# --------------------------------------------------------------------------
+def t_the_measured_tool_updates_question_is_answered():
+    """The tool-update check answers, read-only, instead of being denied.
+
+    Before the `_CAP_CAN_YOU_NAMED` entry existed every sentence in
+    TOOL_UPDATE_QUESTIONS returned None from `match()`, so the local model
+    answered - and on the owner's live PC it answered "I can't directly check
+    for tool updates myself" about the capability the catalogue's own row has.
+    The check only REPORTS (it installs nothing), so the answer is the row's
+    own what/where with NO `asks` rule and no card.
+    """
+    row = BY_ID["tool-updates"]
+    for sentence in TOOL_UPDATE_QUESTIONS:
+        res, intent = _answer(sentence)
+        check(f"the measured tool-update question reaches its row: {sentence!r}",
+              _row_of(intent) == "tool-updates", _row_of(intent))
+        if res is None:
+            continue
+        check(f"... quoting the row's own what: {sentence!r}",
+              _quote(row, "what") in res.reply, res.reply[:220])
+        check(f"... quoting the row's own where: {sentence!r}",
+              _quote(row, "where") in res.reply, res.reply[:240])
+        low = res.reply.lower()
+        check(f"... never denying it: {sentence!r}",
+              not any(d in low for d in DENIALS), res.reply[:240])
+        check(f"... with no card and no question about approval: {sentence!r}",
+              (intent.f or {}).get("ask") is False
+              and _quote(row, "asks") not in res.reply
+              and "card" not in low, res.reply[:300])
+        # THE REAL ROUTE, not only match(): /api/chat calls `answer_turn`.
+        body = {"messages": [{"role": "user", "content": sentence,
+                              "provenance": "typed"}]}
+        turn = Q.answer_turn(body, sched=Sched())
+        check(f"... and /api/chat's own route answers it without the model: "
+              f"{sentence!r}",
+              turn is not None and turn.intent == "capability_answer"
+              and _quote(row, "what") in turn.reply,
+              None if turn is None else (turn.intent, turn.reply[:160]))
+    for sentence, expected, field, value in TOOL_UPDATE_NEIGHBOURS:
+        intent = Q.match(sentence)
+        name = None if intent is None else intent.name
+        check(f"the tool-update lead did not claim its control: {sentence!r}",
+              name == expected, f"{name!r} != {expected!r}")
+        if field is not None and intent is not None:
+            got = (intent.f or {}).get(field)
+            check(f"... and it still carries its own {field}: {sentence!r}",
+                  got == value, f"{field}={got!r}")
 
 
 # --------------------------------------------------------------------------
@@ -1984,6 +2083,7 @@ def main(argv=None):
                t_the_phone_door_and_a_pc_only_row_are_both_said_plainly,
                t_the_three_measured_false_denial_questions,
                t_the_false_denial_leads_stay_narrow,
+               t_the_measured_tool_updates_question_is_answered,
                t_a_feature_question_with_and_reaches_its_row,
                t_the_last_fourteen_measured_questions_reach_their_rows,
                t_the_exact_name_lane_steals_no_other_row_s_question,
