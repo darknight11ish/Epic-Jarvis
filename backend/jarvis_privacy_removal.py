@@ -161,6 +161,7 @@ from __future__ import annotations
 
 import email.message
 import email.utils
+import hashlib
 import imaplib
 import json
 import os
@@ -1434,6 +1435,21 @@ REGISTRY_LICENSE = (
     "and in THIRD-PARTY-NOTICES.txt; the file itself ships with the MIT tool "
     "gary23w/f-ck_data_brokers")
 
+#: THE SHA-256 PIN (the owner's 1525PT Q5 ruling, 2026-11-28). The broker list
+#: is vendored in this repository, so the exact bytes every copy reads are
+#: fixed and auditable; this constant is the hash of those bytes. A file that
+#: does not hash to it is REFUSED by `read_broker_registry` - a swapped registry
+#: would otherwise change who receives a removal request with nobody noticing.
+#: When the list is refreshed, the file and this constant change in ONE commit,
+#: and `refreshed_at` inside the file says the new date. Measured 2026-11-29:
+#: 382,253 bytes, 1,560 broker entries (851 companies after the dedupe).
+REGISTRY_SHA256 = ("5f5255d022acbc14b42c2ab2df4e1e6d348eebfaeb700e0a82dbbdc5b6578fff")
+
+#: The owner's ruling asks for a QUARTERLY reminder when the vendored list is
+#: old. 90 days is that quarter; the reminder is one sentence in the status
+#: answer, never a card and never a write.
+REGISTRY_REFRESH_DAYS = 90
+
 #: path text -> the parsed document, read once per process (382 KB is cheap to
 #: hold and dear to re-read on every count).
 _REGISTRY_MEMO = {}
@@ -1452,28 +1468,112 @@ def broker_registry_path() -> Path:
 def read_broker_registry() -> tuple:
     """(the registry document, "") or (None, why it could not be read).
 
-    Never raises, and never fetches: a missing or damaged file is said in plain
-    words and every caller above it answers with zeros rather than a guess.
+    Never raises, and never fetches: a missing, damaged or UNPINNED file is said
+    in plain words and every caller above it answers with zeros rather than a
+    guess. The SHA-256 check is deliberately part of the read, not a separate
+    lint: a registry whose bytes are not the ones this build pinned is refused,
+    so a swapped broker list cannot quietly change who gets a removal request.
     """
     path = broker_registry_path()
     key = str(path)
     if key in _REGISTRY_MEMO:
         return _REGISTRY_MEMO[key], ""
     try:
-        raw = path.read_text(encoding="utf-8")
+        raw_bytes = path.read_bytes()
     except FileNotFoundError:
         return None, (f"the registry file {REGISTRY_FILE} is not beside "
                       f"{Path(__file__).name}")
     except OSError as exc:
         return None, f"the registry file could not be read ({type(exc).__name__})"
+    digest = hashlib.sha256(raw_bytes).hexdigest()
+    if digest != REGISTRY_SHA256:
+        return None, (f"the registry file {REGISTRY_FILE} is not the copy this "
+                      f"build pinned (sha256 {digest}, expected "
+                      f"{REGISTRY_SHA256}), so its broker data is not used")
     try:
-        doc = json.loads(raw)
-    except ValueError:
+        doc = json.loads(raw_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
         return None, "the registry file is not readable JSON"
     if not isinstance(doc, dict) or not isinstance(doc.get("brokers"), dict):
         return None, "the registry file is not the shape this file writes"
     _REGISTRY_MEMO[key] = doc
     return doc, ""
+
+
+# ---- how old the vendored list is (the owner's quarterly-reminder ruling) ----
+
+def _registry_date(value):
+    """`datetime.date` for a `YYYY-MM-DD` string, or None. Never raises."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        return datetime.strptime(text, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def registry_refreshed_at(doc: Optional[dict] = None) -> str:
+    """The registry's own `refreshed_at` date (`YYYY-MM-DD`), or "".
+
+    Read from the vendored file, never from the network and never from a clock.
+    A missing or malformed value answers "" - the answer then claims no age
+    rather than inventing one.
+    """
+    if doc is None:
+        doc, _why = read_broker_registry()
+    if not isinstance(doc, dict):
+        return ""
+    when = _registry_date(doc.get("refreshed_at"))
+    return when.isoformat() if when is not None else ""
+
+
+def registry_age_days(doc: Optional[dict] = None, *, today=None) -> Optional[int]:
+    """Days since `refreshed_at`, or None when the date cannot be read.
+
+    `today` may be a `date`, a `datetime`, or a `YYYY-MM-DD` string, so the
+    suite can measure a fixed day instead of the clock. Never negative: a file
+    dated in the future answers 0 rather than a made-up age.
+    """
+    when = _registry_date(registry_refreshed_at(doc))
+    if when is None:
+        return None
+    if today is None:
+        now = datetime.now(timezone.utc).date()
+    elif isinstance(today, datetime):
+        now = today.date()
+    else:
+        now = _registry_date(today) if not isinstance(today, type(when)) else today
+    if now is None:
+        return None
+    return max(0, (now - when).days)
+
+
+def registry_refresh_due(doc: Optional[dict] = None, *, today=None) -> bool:
+    """True when the vendored list is at least `REGISTRY_REFRESH_DAYS` old."""
+    age = registry_age_days(doc, today=today)
+    return age is not None and age >= REGISTRY_REFRESH_DAYS
+
+
+def registry_age_words(doc: Optional[dict] = None, *, today=None) -> str:
+    """ONE sentence about the vendored list's age, or "" when it cannot be read.
+
+    Additive to the status answer: it names the file's own date and, once the
+    quarter has passed, says a refresh is due. It reads only the vendored file -
+    no network, no card, no write - so it can be said in any chat.
+    """
+    when = registry_refreshed_at(doc)
+    age = registry_age_days(doc, today=today)
+    if not when or age is None:
+        return ""
+    days = "day" if age == 1 else "days"
+    if age >= REGISTRY_REFRESH_DAYS:
+        return (f"The broker list that ships with Atlas was last refreshed on "
+                f"{when} ({age} {days} ago) - past the {REGISTRY_REFRESH_DAYS}-day "
+                f"rule, so a quarterly refresh is due.")
+    return (f"The broker list that ships with Atlas was last refreshed on "
+            f"{when} ({age} {days} ago).")
+
 
 
 def _registry_source_counts(doc: dict) -> dict:

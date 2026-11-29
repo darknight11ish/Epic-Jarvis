@@ -913,6 +913,49 @@ def _stored_speed(model: str, bench_mod) -> Optional[dict]:
     return None
 
 
+def stored_speed(model: str, *, bench_mod=None) -> Optional[dict]:
+    """The newest stored speed measurement for `model` on this PC, or None.
+
+    A PUBLIC read of `jarvis_bench`'s own scorecards (the same store the Brain's
+    benchmark history shows): no model is called, no server is started and
+    nothing is written. The chat lane uses it so "how fast is it" can quote a
+    measurement that really ran instead of guessing at one.
+    """
+    return _stored_speed(str(model or ""), bench_mod or _bench_module())
+
+
+def compare_stored(model: str, *, base: Optional[dict] = None,
+                   bench_mod=None) -> dict:
+    """Two stored measurements set against each other - `model` vs the preset's.
+
+    Both sides come from `jarvis_bench`'s store on THIS PC: the named model's
+    newest speed suite and the current preset model's. Neither is a run started
+    here, so `compare()`'s own words are used but the answer says where both
+    numbers came from. With no stored number there is no comparison and the
+    reason says exactly that.
+    """
+    base = base if isinstance(base, dict) else baseline()
+    row = stored_speed(model, bench_mod=bench_mod)
+    if not row:
+        return {"ok": False, "base_model": str((base or {}).get("model") or ""),
+                "new_tps": None, "base_tps": None, "delta_pct": None,
+                "why": ("no stored speed measurement for %s on this PC, so "
+                        "there is nothing to compare" % str(model or "that model"))}
+    fps = _number(row.get("decode_tps"))
+    if fps is None:
+        return {"ok": False, "base_model": str((base or {}).get("model") or ""),
+                "new_tps": None, "base_tps": None, "delta_pct": None,
+                "why": ("the stored speed row for %s carries no tokens-a-second "
+                        "number, so there is nothing to compare"
+                        % str(model or "that model"))}
+    out = compare({"result": {"decode_tps": fps}}, base,
+                  bench_mod=bench_mod or _bench_module())
+    out["stored"] = True
+    out["stored_at"] = row.get("at")
+    out["stored_ctx"] = row.get("ctx")
+    return out
+
+
 def compare(bench_result: dict, base: dict, *, bench_mod=None) -> dict:
     """The measured number against the current model's stored number.
 

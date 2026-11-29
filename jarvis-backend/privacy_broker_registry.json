@@ -11745,6 +11745,7 @@
   }
  },
  "credit": "Broker list: California Privacy Protection Agency data broker registry; Oregon Division of Financial Regulation data broker registry; Texas Secretary of State data broker registry.",
+ "refreshed_at": "2026-11-26",
  "sources": {
   "ca": {
    "brokers": 625,
