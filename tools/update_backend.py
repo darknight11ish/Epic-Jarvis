@@ -2865,6 +2865,19 @@ EGRESS_CHECKER_REL = Path("tools") / "check_egress_gate.py"
 PROOF_HUD_START_SECONDS = 60.0
 #: One HTTP read against the live HUD, once it is up.
 PROOF_HUD_READ_TIMEOUT = 10.0
+#: How many times ONE instant route is read before "no answer" is the answer.
+#: MEASURED 2026-11-28, on TWO CONSECUTIVE DEPLOYS: the bounded proof reported
+#: `live_hud` failed with `/api/presets -> no answer` (deploy d 19:50 PT, main
+#: 527f7147; deploy e 21:14 PT, main 84b3aedb7), and the SAME probe re-run by
+#: hand immediately after answered 3 of 3 (version/status/presets all 200). The
+#: machine had lane worktrees running both times, so `/api/presets` exceeded the
+#: 10 s read. A read that did not finish is not a route failure: it is retried
+#: once. An HTTP status that is not 200 is a real answer and is NEVER retried
+#: into a different one - this can only turn a timeout into a pass when the
+#: route really answers.
+PROOF_HUD_READ_ATTEMPTS = 2
+#: The pause before that one retry.
+PROOF_HUD_RETRY_SECONDS = 0.5
 #: How many failed module/route names a line shows before it summarises.
 PROOF_SHOW_LIMIT = 8
 
@@ -3029,6 +3042,36 @@ def _proof_hud_get(base: str, path: str, token: str):
         return reply.status, reply.read()
 
 
+def _read_hud_route(base: str, path: str, token: str, *, get=None,
+                    sleep=time.sleep,
+                    attempts: int = PROOF_HUD_READ_ATTEMPTS) -> "int | None":
+    """One instant route's status, retried ONCE when the READ did not finish.
+
+    A read that timed out (or the connection dropped) says nothing about the
+    route: it says this read did not finish, and the measured cause on this PC
+    was other work on the machine (two deploys in a row reported
+    `/api/presets -> no answer` while a hand re-run answered 200). So an
+    exception is retried once. An HTTP status - 200 or anything else - is the
+    route's real answer and is returned at once, never retried into another.
+
+    `None` therefore means "no attempt got an answer", which the caller reports
+    as `no answer` and counts as a failure, exactly as before.
+    """
+    get = get or _proof_hud_get
+    tries = max(1, int(attempts))
+    for attempt in range(tries):
+        try:
+            code, _body = get(base, path, token)
+            return int(code)
+        except urllib.error.HTTPError as exc:
+            return int(exc.code)          # the route answered; that IS the answer
+        except Exception:                 # noqa: BLE001 - a timeout is not a status
+            if attempt + 1 >= tries:
+                return None
+            sleep(PROOF_HUD_RETRY_SECONDS)
+    return None
+
+
 def probe_live_hud(backend, *, say=print) -> dict:
     """Start the LIVE folder's own HUD on a spare loopback port; read three routes.
 
@@ -3083,13 +3126,7 @@ def probe_live_hud(backend, *, say=print) -> dict:
                            f"within {int(PROOF_HUD_START_SECONDS)}s"}
         answers = {}
         for path in routes:
-            try:
-                code, _body = _proof_hud_get(base, path, token)
-                answers[path] = int(code)
-            except urllib.error.HTTPError as exc:
-                answers[path] = int(exc.code)
-            except Exception:                 # noqa: BLE001 - not answering is the answer
-                answers[path] = None
+            answers[path] = _read_hud_route(base, path, token)
         answered = sum(1 for code in answers.values() if code == 200)
         for path in routes:
             shown = "no answer" if answers[path] is None else answers[path]
@@ -3827,8 +3864,22 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
            say=print, run=_run, clock=time.time, lock_file=None,
            previous_release=None, full_proof=False,
            tool_defaults=None, beside_files=None, deploy=None, ref=None,
-           pin=None) -> int:
+           pin=None, restart=None, restart_fn=None) -> int:
     """Run one backend update at `mode`'s pace; return 0 only when it proved it.
+
+    THE CLEAN RESTART (the owner's ruling Q1, 2026-11-28). `restart` is a
+    TRI-STATE and its default is deliberately `None`, not True: a direct caller
+    (the suites drive this function with fake runners, and a fixture deploy must
+    never stop the owner's backend) keeps the old file-half-only behaviour
+    unless it opts in. The COMMAND LINE passes True unless `--no-restart` was
+    given, so the owner's own route - the CLI the desktop's Updates card runs -
+    restarts by default. `restart=False` is the explicit "I was told not to
+    restart" case: it prints the one warning sentence so the owner is never
+    left believing the running process reads the new files.
+    `restart_fn(backend, say=say)` is the seam (default
+    `restart_after_deploy`) and only runs after a successful run whose file
+    half really carried: `_update_locked` marks that in `outcome`, and a failed
+    update returns 1 before the marker can be set.
 
     The whole state machine is in `_update_locked`, so the fallback can be
     driven end to end with a fake runner: patch, verify, test; if a quick mode
@@ -3889,6 +3940,9 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
     failed. The desktop's `read_verdict` already distinguishes proven from
     unproven off the final words.
     """
+    restart = None if restart is None else bool(restart)
+    outcome: dict = {}
+    restart_fn = restart_fn or restart_after_deploy
     repo = Path(repo)
     backend = Path(backend)
     pin = pin or deploy_source
@@ -3926,7 +3980,7 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                 # a release that moved one of these two programs out of the way
                 # must be a plain refusal, not a crash three steps later.
                 preflight(pinned, backend)
-            return _update_locked(pinned, backend, mode,
+            code = _update_locked(pinned, backend, mode,
                                   requested_workers=requested_workers,
                                   timings_path=timings_path, say=say, run=run,
                                   clock=clock,
@@ -3935,7 +3989,24 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                                   beside_files=beside_files,
                                   deploy=deploy, full_proof=bool(full_proof),
                                   lock_file=target if taken.get("ok") else None,
-                                  source=source)
+                                  source=source, outcome=outcome)
+        # THE CLEAN RESTART, AFTER the update's own verdict (ruling Q1).
+        # Only a successful run whose file half really carried is restarted:
+        # `_update_locked` sets `outcome["carried"]` after the file half passed
+        # and before the proof, so a failed update never reaches this line with
+        # the marker set (it returns 1 first, which is why `code == 0` is
+        # required as well). `restart=None` is a direct caller keeping the old
+        # behaviour; the command line always passes True or False.
+        if code == 0 and outcome.get("carried"):
+            if restart is True:
+                return restart_fn(backend, say=say)
+            if restart is False:
+                say("")
+                say("NOTE  --no-restart was given, so the backend was NOT restarted: "
+                    "the files are in place, but the running process still has the "
+                    "OLD code in memory. Start Atlas (or restart the desktop app) "
+                    "before using it.")
+        return code
     finally:
         if taken.get("ok"):
             released = release_lock(path=target)
@@ -3948,7 +4019,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                    timings_path=None, say=print, run=_run, clock=time.time,
                    lock_file=None, previous_release=None, full_proof=False,
                    tool_defaults=None, beside_files=None, deploy=None,
-                   source=None) -> int:
+                   source=None, outcome=None) -> int:
     """The update itself. The lock is already held by `update()`; `lock_file`
     is refreshed as suites finish (the heartbeat) and released by the caller.
 
@@ -3959,7 +4030,15 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
     `source` is `deploy_source`'s answer for this run (which commit it pinned
     and where it read the code from). It is `None` only for a caller that drives
     this state machine directly, and then no pinning decision is made here.
+
+    `outcome` is the one mutable fact the caller needs about how far this run
+    got: `outcome["carried"]` is set to True once the FILE half has really
+    carried - after the deploy route finished or the patch stack applied - and
+    before the proof. `update()` uses it to decide whether a clean restart is
+    owed. It is never set on a run that returns 1, so a failed update cannot
+    restart anything.
     """
+    outcome = outcome if outcome is not None else {}
     tool_defaults = tool_defaults or enable_new_tool_defaults
     beside_files = beside_files or deliver_visual_spec
     deploy = deploy or deploy_route
@@ -4277,6 +4356,12 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                     say("")
                     say("DONE WITH PROBLEMS - do not trust this update yet")
                     return 1
+
+        # THE FILE HALF HAS CARRIED: every route that reaches this line either
+        # ran the deploy tool to a PASS or had the patch stack apply cleanly.
+        # A route that returned 1 above never reaches it (ruling Q1's
+        # "restart only after the file half succeeded" is this one marker).
+        outcome["carried"] = True
 
         # ---- 2. verify the live files -----------------------------------
         emit_progress("verifying", measured=measured_now,
@@ -4959,12 +5044,273 @@ def _minutes(seconds: int) -> str:
 
 
 # ---------------------------------------------------------------------------
+#   The clean restart after a successful update (the owner's ruling Q1,
+#   2026-11-28)
+# ---------------------------------------------------------------------------
+#
+# WHY THIS EXISTS (DEF-112, measured 2026-11-27 ON THIS PC). A CLI deploy wrote
+# the new files and exited 0, but the process already serving them kept
+# executing the OLD modules from memory: the desktop supervisor only restarts
+# the backend when the process EXITS. The owner read a successful update and
+# then used yesterday's code. The ruling: the deploy tool must cleanly restart
+# the backend by default, and must not exit 0 into a silent outage.
+#
+# THE RULING'S LITERAL HEALTH FIELD HAD TO BE READ CAREFULLY. It says "poll
+# GET /api/status for up to 15 s until `jarvis: true`". On this PC `jarvis` is
+# `_reachable("http://127.0.0.1:8000/health")` - an OPTIONAL upstream - and it
+# is FALSE on a completely healthy backend (measured 2026-11-28 19:56-20:25 PT:
+# `jarvis: false, models: []` while /api/version answered 200 and chat answered
+# a real question in 33.8 s; `models: []` only means no model is loaded). A
+# literal poll of that field would make every successful deploy on this PC
+# report failure. The INTENT is "never exit 0 into a silent outage", and the
+# proof that matches it here is: the HUD answers `GET /api/version` 200 from a
+# DIFFERENT pid than the one that was serving before the restart.
+#
+# WHAT IT IS NOT. It never kills a process, never starts one, never retries a
+# failed update, and never approves anything. It asks the documented clean
+# route (`POST /api/shutdown`, the supervisor protocol) and then PROVES the
+# supervisor started a new process. If that does not happen within 15 s it
+# exits NON-ZERO with one plain sentence naming what to do - it never claims a
+# restart it did not see. A backend that was not running before the update had
+# nothing to restart: that case is reported and is not a failure of the update.
+
+RESTART_SECONDS = 15.0
+RESTART_POLL_SECONDS = 0.5
+HUD_PORT_ENV = "JARVIS_HUD_PORT"
+HUD_PORT_DEFAULT = 4719
+
+
+def hud_port(environ=None) -> int:
+    """The port the HUD listens on (`JARVIS_HUD_PORT`, else 4719)."""
+    raw = (environ or os.environ).get(HUD_PORT_ENV)
+    try:
+        value = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return HUD_PORT_DEFAULT
+    return value if value > 0 else HUD_PORT_DEFAULT
+
+
+def _parse_netstat_listening(text: str, port: int) -> "int | None":
+    """The pid LISTENING on `port` in `netstat -ano` output, or None.
+
+    Windows' own text, parsed as the table it is: the local address ends in
+    `:<port>` and the state column reads LISTENING. Split on whitespace, never
+    on fixed columns, so the IPv4/IPv6 rows and any spacing agree.
+    """
+    wanted = ":" + str(int(port))
+    for line in str(text or "").splitlines():
+        parts = line.split()
+        if len(parts) < 5 or parts[0].upper() != "TCP":
+            continue
+        if not parts[1].endswith(wanted):
+            continue
+        if parts[3].upper() != "LISTENING":
+            continue
+        try:
+            return int(parts[4])
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def hud_listening(port: int, *, popen=subprocess.run) -> dict:
+    """{"listening", "pid", "why"} for the HUD's port, read-only.
+
+    `netstat -ano` is the dependency-free Windows answer; anywhere else this
+    says it cannot read the table rather than guessing. Tests replace this
+    whole function through `restart_after_deploy`'s `listening` seam.
+    """
+    if os.name != "nt":
+        return {"listening": False, "pid": None,
+                "why": f"the process table can be read only on Windows ({os.name})"}
+    try:
+        done = popen(["netstat", "-ano"], capture_output=True, text=True,
+                     timeout=10)
+    except Exception as exc:                  # noqa: BLE001 - never a crash
+        return {"listening": False, "pid": None,
+                "why": f"netstat could not be run ({type(exc).__name__})"}
+    pid = _parse_netstat_listening(getattr(done, "stdout", "") or "", port)
+    if pid is None:
+        return {"listening": False, "pid": None,
+                "why": f"nothing is listening on 127.0.0.1:{port}"}
+    return {"listening": True, "pid": pid, "why": ""}
+
+
+def _hud_http(url: str, *, token: "str | None" = None, method: str = "GET",
+              timeout: float = 5.0) -> "tuple[int | None, str, str]":
+    """One token-carrying LOOPBACK request. (status|None, body, error sentence).
+
+    No proxy is used for a loopback address (urllib honours the system proxy on
+    Windows, which has made a loopback probe answer for the wrong thing), the
+    token is never printed, and a refusal is a status, never an exception.
+    """
+    headers = {"X-Jarvis-Client": "hud", "Content-Type": "application/json"}
+    if token:
+        headers["X-Jarvis-Token"] = token
+    data = b"{}" if method.upper() == "POST" else None
+    request = urllib.request.Request(url, data=data, headers=headers,
+                                     method=method.upper())
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=timeout) as reply:
+            return reply.status, reply.read(4096).decode("utf-8", "replace"), ""
+    except urllib.error.HTTPError as exc:
+        try:
+            body = exc.read(4096).decode("utf-8", "replace")
+        except Exception:                     # noqa: BLE001
+            body = ""
+        return int(exc.code), body, ""
+    except Exception as exc:                  # noqa: BLE001 - not answering is the answer
+        return None, "", f"{type(exc).__name__}: {exc}"
+
+
+class _TokenArgs:
+    """The tiny shape `check_live_awareness_sanity.token_candidates` reads."""
+
+    def __init__(self, backend_path):
+        self.backend_path = backend_path
+
+
+def hud_token_candidates(backend) -> list:
+    """(source, token) candidates for the LIVE HUD, in the documented order.
+
+    READ-ONLY and never printed. The environment first (the desktop hands the
+    backend its own token), then the repo's own awareness-gate discovery, which
+    reads Credential Manager and the config files exactly as the phone and the
+    HUD do. That module is imported lazily and optionally: a checkout without
+    it still gets the environment route and says which sources it could read.
+    """
+    out = []
+    env = (os.environ.get("HUD_TOKEN") or os.environ.get("JARVIS_HUD_TOKEN")
+           or "").strip()
+    if env:
+        out.append(("environment HUD_TOKEN", env))
+    try:
+        import check_live_awareness_sanity as gate   # noqa: PLC0415 - optional
+    except Exception:                                # noqa: BLE001 - optional
+        gate = None
+    if gate is not None:
+        try:
+            for source, value in gate.token_candidates(_TokenArgs(str(backend))):
+                if value and all(value != seen for _s, seen in out):
+                    out.append((source, value))
+        except Exception:                            # noqa: BLE001 - optional
+            pass
+    return out
+
+
+def hud_token_for(base: str, backend, *, http=None) -> "tuple[str | None, str]":
+    """(token or None, where it came from). PROVED by `GET /api/version` 200.
+
+    A token that a stale Credential Manager entry still holds is rejected by
+    the HUD, so the candidate is only used once the HUD itself answered with
+    it; a token the HUD never asked for (loopback with none configured) is
+    reported as "no token needed" rather than being presented.
+    """
+    http = http or _hud_http
+    code, _body, _err = http(base + "/api/version", token=None)
+    if code == 200:
+        return None, "no token needed on loopback"
+    tried = []
+    for source, value in hud_token_candidates(backend):
+        code, _body, _err = http(base + "/api/version", token=value)
+        if code == 200:
+            return value, source
+        tried.append(f"{source} was rejected ({code if code is not None else 'no answer'})")
+    return None, ("; ".join(tried) or "no token is configured for this backend")
+
+
+def restart_after_deploy(backend, *, say=print, port=None, listening=None,
+                         http=None, token_finder=None, sleep=time.sleep,
+                         clock=time.monotonic,
+                         seconds: float = RESTART_SECONDS) -> int:
+    """Restart the supervised backend after an update, and PROVE it happened.
+
+    0 only when: nothing was listening before the update (nothing to restart -
+    the words say the files land on the next start), or a DIFFERENT process is
+    serving `GET /api/version` 200 within `seconds` of the clean stop. Every
+    other outcome is 1 with one plain sentence naming what to do; no outcome
+    claims a restart that was not seen, and this function never raises.
+
+    Injected seams (`listening`, `http`, `token_finder`, `sleep`, `clock`) are
+    how the suite proves every outcome without opening a socket or starting
+    anything on the owner's PC.
+    """
+    backend = Path(backend)
+    port = hud_port() if port is None else int(port)
+    listening = listening or hud_listening
+    http = http or _hud_http
+    token_finder = token_finder or (lambda base: hud_token_for(base, backend, http=http))
+    base = f"http://127.0.0.1:{port}"
+    say("")
+    say("RESTART  checking whether the running backend must be restarted to read "
+        "the new files...")
+    try:
+        before = listening(port) or {}
+        if not before.get("listening"):
+            why = str(before.get("why") or "nothing is listening")
+            say(f"RESTART  the backend was not running before this update ({why}), so "
+                "there is nothing to restart; the files are in place and the next "
+                "start reads them.")
+            return 0
+        pid_before = before.get("pid")
+        token, source = token_finder(base)
+        code, body, err = http(base + "/api/version", token=token)
+        if code != 200:
+            # Name the REAL reason when the token is the problem: a 401/403
+            # here means the HUD refused this tool, not that the route is
+            # broken, and "check the token source" is a different instruction
+            # from "restart Atlas". Both are non-zero and neither claims a
+            # restart.
+            why_token = (" (the token could not be used: %s)" % source
+                         if token is None and code in (401, 403) else "")
+            say("RESTART  the backend is listening, but it did not answer its own "
+                f"/api/version ({err or f'HTTP {code}'}){why_token}, so it was NOT "
+                "asked to stop. Start Atlas (or restart the desktop app) so it reads "
+                "the new files.")
+            return 1
+        code, body, err = http(base + "/api/shutdown", token=token, method="POST")
+        if code != 200:
+            say("RESTART  the backend did not accept the clean stop "
+                f"({err or f'HTTP {code}'}); it is still serving the OLD code in memory. "
+                "Start Atlas (or restart the desktop app) so it reads the new files.")
+            return 1
+        deadline = clock() + float(seconds)
+        while clock() < deadline:
+            sleep(RESTART_POLL_SECONDS)
+            now = listening(port) or {}
+            if not now.get("listening"):
+                continue
+            pid_now = now.get("pid")
+            if pid_now is None or pid_now == pid_before:
+                continue
+            vcode, _vbody, verr = http(base + "/api/version", token=token)
+            if vcode != 200:
+                continue
+            say(f"RESTART  the backend restarted cleanly: pid {pid_before} -> {pid_now}, "
+                "and /api/version answers 200. The running process is reading the new "
+                f"files (token from {source}).")
+            return 0
+        say(f"RESTART  the backend accepted the clean stop, but a new process was NOT "
+            f"proven within {int(seconds)}s (the old pid was {pid_before}). The files "
+            "are in place and the running process still has the OLD code in memory. "
+            "Start Atlas (or restart the desktop app) so it reads them.")
+        return 1
+    except Exception as exc:                  # noqa: BLE001 - never fail the file half here
+        say("RESTART  the restart check itself failed "
+            f"({type(exc).__name__}: {exc}), so a restart is NOT claimed. Start Atlas "
+            "(or restart the desktop app) so it reads the new files.")
+        return 1
+
+
+# ---------------------------------------------------------------------------
 #   The command line
 # ---------------------------------------------------------------------------
 
 def _usage() -> str:
     return ("usage: update_backend.py --repo <program folder> --backend <backend folder> "
             "[--mode max_speed|responsive|safe] [--workers N] [--full-proof] "
+            "[--no-restart] "
             "[--ref HEAD|<branch>|<commit>] "
             "[--modes-json] [--timings PATH] [--previous-release COMMIT]; or "
             "update_backend.py --restore-lane --backend <backend folder>")
@@ -4977,6 +5323,7 @@ def parse_args(argv) -> dict:
     read by the owner, so they are written like the rest of the card's words."""
     out = {"mode": DEFAULT_MODE, "workers": None, "modes_json": False,
            "restore_lane": False, "full_proof": False,
+           "no_restart": False,
            "repo": None, "backend": None, "timings": None,
            "previous_release": None, "ref": None}
     rest = list(argv)
@@ -4993,6 +5340,11 @@ def parse_args(argv) -> dict:
             continue
         if word == "--full-proof":
             out["full_proof"] = True
+            continue
+        if word == "--no-restart":
+            # The ruling's own switch for tests and rehearsals: a run that must
+            # not stop the supervisor's backend (a fixture, a demo, a CI job).
+            out["no_restart"] = True
             continue
         if word in ("--repo", "--backend", "--mode", "--workers", "--timings",
                     "--previous-release", "--ref"):
@@ -5080,7 +5432,11 @@ def line_buffered_stdout() -> None:
         pass
 
 
-def main(argv=None, *, say=print, run=_run) -> int:
+def main(argv=None, *, say=print, run=_run, restart_fn=None) -> int:
+    """The command line. Restarts the backend after a successful run unless
+    `--no-restart` was given (the owner's ruling Q1, 2026-11-28); `restart_fn`
+    is the test seam so this wiring is proved without touching a real backend.
+    """
     line_buffered_stdout()
     argv = sys.argv[1:] if argv is None else list(argv)
     try:
@@ -5093,6 +5449,8 @@ def main(argv=None, *, say=print, run=_run) -> int:
             return restore_saved_lane(args["backend"], say=say)
         mode_spec(args["mode"])            # unknown mode refused before anything
         if args["modes_json"]:
+            # A READ-ONLY question ("what modes are there, and what do they
+            # cost?"): nothing is patched and nothing is restarted.
             data = mode_plan(args["repo"], args["backend"],
                              timings_path=args["timings"],
                              requested=args["workers"])
@@ -5102,7 +5460,9 @@ def main(argv=None, *, say=print, run=_run) -> int:
                       requested_workers=args["workers"],
                       timings_path=args["timings"], say=say, run=run,
                       previous_release=args["previous_release"],
-                      full_proof=args["full_proof"], ref=args["ref"])
+                      full_proof=args["full_proof"], ref=args["ref"],
+                      restart=not args["no_restart"],
+                      restart_fn=restart_fn)
     except UpdateRefused as exc:
         print(f"REFUSED  {exc.message}", file=sys.stderr)
         return 2
