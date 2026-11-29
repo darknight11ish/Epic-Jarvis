@@ -261,6 +261,19 @@ def t_a_backend_that_never_answered_version_was_not_asked_to_stop():
               in line for line in said2), said2)
 
 
+def t_a_refused_token_is_named_as_the_reason_nothing_was_asked_to_stop():
+    said = []
+    http = FakeHttp([(401, "bad token", "")])
+    code = U.restart_after_deploy(
+        Path("C:/fake/backend"), say=said.append, port=4719,
+        listening=FakeTable([{"listening": True, "pid": 7}] * 3), http=http,
+        token_finder=lambda base: (None, "no token is configured for this backend"),
+        sleep=lambda s: None, clock=FakeClock())
+    check("a 401 with no usable token exits 1 and names the token as the reason",
+          code == 1 and any("token could not be used" in line for line in said),
+          (code, said))
+
+
 def t_the_test_seam_default_never_reaches_a_socket_by_itself():
     # Guard against a future refactor silently dropping the seams: the real
     # function's signatures still accept every fake this suite passes.

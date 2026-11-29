@@ -5257,9 +5257,17 @@ def restart_after_deploy(backend, *, say=print, port=None, listening=None,
         token, source = token_finder(base)
         code, body, err = http(base + "/api/version", token=token)
         if code != 200:
+            # Name the REAL reason when the token is the problem: a 401/403
+            # here means the HUD refused this tool, not that the route is
+            # broken, and "check the token source" is a different instruction
+            # from "restart Atlas". Both are non-zero and neither claims a
+            # restart.
+            why_token = (" (the token could not be used: %s)" % source
+                         if token is None and code in (401, 403) else "")
             say("RESTART  the backend is listening, but it did not answer its own "
-                f"/api/version ({err or f'HTTP {code}'}), so it was NOT asked to stop. "
-                "Start Atlas (or restart the desktop app) so it reads the new files.")
+                f"/api/version ({err or f'HTTP {code}'}){why_token}, so it was NOT "
+                "asked to stop. Start Atlas (or restart the desktop app) so it reads "
+                "the new files.")
             return 1
         code, body, err = http(base + "/api/shutdown", token=token, method="POST")
         if code != 200:
