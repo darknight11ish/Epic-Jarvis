@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "527f7147940588863a201ab85bb403c301d99084",
- "built_at": "2026-11-28T19:40:21-08:00",
+ "ref": "717135c0e6b2a8d5a5704cdeca6b015640d6ed6f",
+ "built_at": "2026-11-28T10:05:08-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -207,7 +207,6 @@
     "backend/jarvis_hardware.py",
     "backend/jarvis_hf_inspect.py",
     "backend/jarvis_model_knowledge.py",
-    "backend/jarvis_model_lab.py",
     "backend/jarvis_model_lanes.py",
     "backend/jarvis_model_recommendations.py",
     "backend/jarvis_model_recommender.py",
@@ -224,7 +223,7 @@
     "backend/jarvis_work.py",
     "backend/rebuilt/jarvis_compute.py"
    ],
-   "file_count": 43,
+   "file_count": 42,
    "key_modules": [
     {
      "path": "backend/jarvis_model_lanes.py",
@@ -253,7 +252,6 @@
     "backend/test_cloud_honesty.py",
     "backend/test_model_recommendations.py",
     "backend/test_model_resources.py",
-    "backend/test_model_lab.py",
     "backend/test_cloud_settings_chat.py"
    ],
    "docs": [
@@ -3888,7 +3886,6 @@
     "backend/test_bench.py",
     "backend/test_bench_chat.py",
     "backend/test_bench_suites.py",
-    "backend/test_beside_shipped_one_list.py",
     "backend/test_better_voice.py",
     "backend/test_between_us.py",
     "backend/test_big_coder.py",
@@ -4174,7 +4171,6 @@
     "backend/test_mesh_tls_cert.py",
     "backend/test_model_chat_cases.py",
     "backend/test_model_conversation.py",
-    "backend/test_model_lab.py",
     "backend/test_model_lanes.py",
     "backend/test_model_profiles.py",
     "backend/test_model_recommendations.py",
@@ -4379,7 +4375,6 @@
     "backend/test_self_answers.py",
     "backend/test_self_awareness.py",
     "backend/test_self_code.py",
-    "backend/test_self_code_provenance.py",
     "backend/test_self_facts.py",
     "backend/test_self_improve.py",
     "backend/test_self_improve_diagnostic.py",
@@ -4540,7 +4535,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 763,
+   "file_count": 760,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -4587,7 +4582,11 @@
     "LICENSE",
     "README.md",
     "THIRD-PARTY-NOTICES.txt",
+    "changelog.d/2026-11-28-privacy-law-chat-surface.md",
+    "changelog.d/2026-11-28-privacy-registry-and-law-letters.md",
     "changelog.d/README.md",
+    "decisions.d/2026-11-28-privacy-registry-and-law-inside-the-engine.md",
+    "decisions.d/2026-11-28-the-privacy-law-answers-are-chat.md",
     "decisions.d/README.md",
     "docs/ABOUT-JARVIS.md",
     "docs/ACCOUNT-KEYS-DESIGN.md",
@@ -5095,7 +5094,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 514,
+   "file_count": 518,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -6033,7 +6032,6 @@
     "jarvis-backend/jarvis_menus.py",
     "jarvis-backend/jarvis_microwake.py",
     "jarvis-backend/jarvis_model_knowledge.py",
-    "jarvis-backend/jarvis_model_lab.py",
     "jarvis-backend/jarvis_model_lanes.py",
     "jarvis-backend/jarvis_model_recommendations.py",
     "jarvis-backend/jarvis_model_recommender.py",
@@ -6216,7 +6214,7 @@
     "jarvis-backend/sw.js",
     "jarvis-backend/theme.css"
    ],
-   "file_count": 352,
+   "file_count": 351,
    "key_modules": [
     {
      "path": "jarvis-backend/jarvis_self_code.py",
@@ -6245,71 +6243,6 @@
   }
  ],
  "recent_commits": [
-  {
-   "sha": "527f7147940588863a201ab85bb403c301d99084",
-   "date": "2026-11-28",
-   "subject": "fix(routing): three measured false refusals answer instead of denying (or inventing) a card (#1566)"
-  },
-  {
-   "sha": "cd250ab63f84435b8ffafe59af70a2bc7bec086b",
-   "date": "2026-11-28",
-   "subject": "chore(map): record the commit main keeps, not the branch tip (#1565)"
-  },
-  {
-   "sha": "7daa78f89f19502dd224102da0cedabd2cb641ee",
-   "date": "2026-11-28",
-   "subject": "fix(cards): an expired card leaves one sentence the owner can read (ruling Q3) (#1563)"
-  },
-  {
-   "sha": "2cc0d1afc1432d8d0181a817eec8d7cb2c84981b",
-   "date": "2026-11-28",
-   "subject": "fix(beside): one canonical BESIDE_SHIPPED table for the base and the deploy (#1564)"
-  },
-  {
-   "sha": "349fe8cef25426107b54596f866d3623c712e24d",
-   "date": "2026-11-28",
-   "subject": "feat(models): the model lab finds, fits, downloads and benchmarks a Hugging Face model (#1559)"
-  },
-  {
-   "sha": "ed1537280746091de81f6ff82501972fe6f53f21",
-   "date": "2026-11-28",
-   "subject": "fix(cards): a card that shows, and phone control from chat (#1558)"
-  },
-  {
-   "sha": "e911d5f0b9c0f460d7cc52b67cd9117c9e6f4c3c",
-   "date": "2026-11-28",
-   "subject": "fix(notes): a search drops the words that are a request, not a title (#1562)"
-  },
-  {
-   "sha": "3da9f8016ce235402f88fbc0716071a7dc6a2107",
-   "date": "2026-11-28",
-   "subject": "fix(reminders): a clock with dots, and the words before the time (#1561)"
-  },
-  {
-   "sha": "18846416e414d1c94fedf0a1f33955f06651cccc",
-   "date": "2026-11-28",
-   "subject": "fix(deploy): carry the broker registry to the live folder (#1555)"
-  },
-  {
-   "sha": "25537f37cced95c4434f5b06ffce16ae5892a387",
-   "date": "2026-11-28",
-   "subject": "fix(pause): wait out the model the unload asked for (#1560)"
-  },
-  {
-   "sha": "518231e82e7d6560eec8d6836d0ae0608ee4c695",
-   "date": "2026-11-28",
-   "subject": "feat(phone): every PC card is found by the app, not only corrected by it (#1554)"
-  },
-  {
-   "sha": "c9585bb5067664b97ddf43fce488b3a8279685ff",
-   "date": "2026-11-28",
-   "subject": "chore(map): the map names an ancestor a squash merge cannot replace (#1557)"
-  },
-  {
-   "sha": "0de4c6a25c6bb04afb1407606d1bfe8d249264cf",
-   "date": "2026-11-28",
-   "subject": "test(self-code): a squash merge cannot redden the map's provenance check (#1556)"
-  },
   {
    "sha": "717135c0e6b2a8d5a5704cdeca6b015640d6ed6f",
    "date": "2026-11-28",
@@ -6344,13 +6277,78 @@
    "sha": "933bd26cabb4fa2a42c5f71831db3add9cb885d0",
    "date": "2026-11-28",
    "subject": "ci(safety): a destructive rmtree cannot reach the checkout (Q2) (#1547)"
+  },
+  {
+   "sha": "694b2f70f80921a1129da75f8296b98c97f0ba65",
+   "date": "2026-11-28",
+   "subject": "fix(features): a config-file-only row says off by default, not \"no switch needed\" (Q3) (#1546)"
+  },
+  {
+   "sha": "18dbb65b9beb0664097bf5e30bf53d6264db2cc5",
+   "date": "2026-11-28",
+   "subject": "fix(update): the deploy prefers the newer commit, decided by ancestry (#1545)"
+  },
+  {
+   "sha": "41499b116d3b98179d8aca0bb9c11ec8ba7325bd",
+   "date": "2026-11-27",
+   "subject": "docs(register): DEF-106 closed on a driven sentence; DEF-112 filed (#1544)"
+  },
+  {
+   "sha": "1df6e3bd220501141b117ca25b28ffe8bc550da9",
+   "date": "2026-11-27",
+   "subject": "fix(chat): a reminder asked for in his own words is a reminder again (#1543)"
+  },
+  {
+   "sha": "2c4d54bded158a130425707685111493c5f52d52",
+   "date": "2026-11-27",
+   "subject": "fix(chat): a GitHub request is not a feature question, and never an app (#1542)"
+  },
+  {
+   "sha": "1c3b24480b8cfe44dd9f3aab12a36f45173af8fa",
+   "date": "2026-11-27",
+   "subject": "docs(gate): mark the seven dormant note rows instead of deleting them (Q3) (#1540)"
+  },
+  {
+   "sha": "a2fc9020bfcedc191ea8e3346aade191694410c8",
+   "date": "2026-11-27",
+   "subject": "feat(privacy): ship the personal data removal tool (PR 3) (#1541)"
+  },
+  {
+   "sha": "9282a1c3f7721d465109be6ff100e64d8b912606",
+   "date": "2026-11-27",
+   "subject": "docs(register): file DEF-109 and DEF-110, and keep DEF-106 open until the deploy (#1539)"
+  },
+  {
+   "sha": "0749d89ef3e9198d096e95850e41ad08a705f54c",
+   "date": "2026-11-27",
+   "subject": "feat(update): hand a deploy-managed backend to the deploy tool (#1535)"
+  },
+  {
+   "sha": "73f41e715cb3e766d1dd3edd9d5812dc9cb0e96c",
+   "date": "2026-11-27",
+   "subject": "fix(chat): a question about a destructive note verb answers instead of starting it (DEF-106) (#1536)"
+  },
+  {
+   "sha": "f765a4321c0adb8f0544394c6dc7f790447ca07d",
+   "date": "2026-11-27",
+   "subject": "ci(windows): four shards behind the same required check, and a safe-rmtree checker (#1537)"
+  },
+  {
+   "sha": "abf0ad811e90ac3c30faa18d32f0eabe7e1c2bb4",
+   "date": "2026-11-27",
+   "subject": "fix(chat): 'how many tools do I have' answers from the inventory, not the model (Q2) (#1538)"
+  },
+  {
+   "sha": "31fe1a92249ab9d6f2cdd3a3103ba9f8fe2ccd88",
+   "date": "2026-11-27",
+   "subject": "fix(update): the app-triggered updater deploys origin/main, never the local checkout (#1534)"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 1534
+   "files": 1530
   },
   {
    "path": "jarvis-desktop/",
@@ -6370,7 +6368,7 @@
   {
    "path": "jarvis-backend/",
    "line": "the published base: a complete runnable copy of the backend",
-   "files": 365
+   "files": 364
   },
   {
    "path": "tools/",
@@ -6423,6 +6421,16 @@
    "files": 6
   },
   {
+   "path": "changelog.d/",
+   "line": "one bullet per pull request, rolled into CHANGELOG.md",
+   "files": 3
+  },
+  {
+   "path": "decisions.d/",
+   "line": "one dated decision per pull request, rolled into DECISIONS.md",
+   "files": 3
+  },
+  {
    "path": "server/",
    "line": "the old Android app's WebSocket server, kept for reference",
    "files": 3
@@ -6436,16 +6444,6 @@
    "path": "skills/",
    "line": "skill packs a person can add",
    "files": 2
-  },
-  {
-   "path": "changelog.d/",
-   "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 1
-  },
-  {
-   "path": "decisions.d/",
-   "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 1
   },
   {
    "path": "features/",
@@ -6469,8 +6467,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 5583,
-  "covered": 5093,
+  "tracked_files": 5582,
+  "covered": 5092,
   "excluded": 490,
   "subsystems": 27
  },
