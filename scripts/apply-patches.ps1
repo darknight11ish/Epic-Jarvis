@@ -3363,6 +3363,18 @@ $SHIPPED = @(
     # library only. The same entry, in the same position, is in
     # backend/_where.py's SHIPPED, above jarvis_bench.py, which stays LAST.
     'jarvis_model_lab.py'
+    # The Live Capability Truth Card (jarvis_capability_card.py, 2026-11-29;
+    # PR1 of the owner-approved Capability Truth Card plan): a deterministic
+    # DATA system message naming every built-in tool, split into offered now /
+    # built in but not offered, with one marker that can only say "may ask".
+    # Injected directly after the rules block and before any volatile context,
+    # so the cached prefix stays a prefix. SHIPS OFF: `[tools]
+    # dynamic_tool_routing` missing or "off" builds no message and the request
+    # is byte-identical to before. A registry or settings file that cannot be
+    # read sends ONE honest UNREADABLE line, never a partial card. The same
+    # entry, in the same position, is in backend/_where.py's SHIPPED, above
+    # jarvis_bench.py, which stays LAST.
+    'jarvis_capability_card.py'
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_bench.py'
 )
