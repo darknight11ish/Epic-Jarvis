@@ -655,7 +655,18 @@ def download(candidate_row: dict, *, install: Optional[Callable] = None,
                     "reason": ("the model manager is not on this backend (%s), so "
                                "nothing was downloaded"
                                % type(exc).__name__)}
-        install = MODELS.install
+        # A getattr fallback, deliberately: the deploy's cross-file guard
+        # requires an unguarded `jarvis_models.install` read to be bound by
+        # every published base it may refresh, and an older base legitimately
+        # predates the download handler. So this is the module's own
+        # `getattr()` fallback (the shape `tools/reconcile_live_backend.py`
+        # documents as "not required"), and a manager without it refuses in
+        # plain words instead of raising AttributeError on the owner's PC.
+        install = getattr(MODELS, "install", None)
+        if not callable(install):
+            return {"ok": False, "ref": download_ref, "card": ACTION_DOWNLOAD,
+                    "reason": ("the model manager on this backend has no "
+                               "download handler, so nothing was downloaded")}
     try:
         answer = install(download_ref)
     except Exception as exc:                         # noqa: BLE001 - said plainly
