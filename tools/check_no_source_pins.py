@@ -225,6 +225,14 @@ SOURCE_PIN_CEILING: dict[str, int] = {
     # exactly once - so this file now has no source pins at all. The ratchet
     # only turns down; a ceiling left at 2 would be room for the next pin.
     "backend/test_memory_rerank.py": 0,
+    # The model lab suite (2026-11-28): six source-text pins in its own new
+    # suite, all of them in ONE check - it reads `jarvis_model_lab.py` as text
+    # to prove the module names no outbound host but huggingface.co, imports no
+    # new package, contains no pull of its own, writes no file of its own, and
+    # invents no gate action. That is the same shape the other honesty suites
+    # carry, and measured debt rather than approval: `--measure` on this tree
+    # reports 6. The ratchet only turns DOWN, so a later wave pays it down.
+    "backend/test_model_lab.py": 6,
     # RAISED 2026-10-18, 16 -> 17, for test_model_lanes.py's one named-lane
     # check: the old "for lane in LANES" string pin was replaced by real
     # behaviour checks (one start(lane=...) call from start_lane, lane_by_key

@@ -3299,6 +3299,12 @@ CROSS_FILE_DEPENDENCIES = (
     CrossFileDependency("jarvis_gate.py", "check"),
     CrossFileDependency("jarvis_gate.py", "pending"),
     CrossFileDependency("jarvis_models.py", "discover"),
+    # The model lab (2026-11-28) downloads through `jarvis_models.install(ref)`
+    # on its one download path, and that attribute read is not inside a
+    # try/except: a live `jarvis_models.py` older than the download handler
+    # would raise AttributeError exactly where the owner asked for "download it
+    # and benchmark test it". So the deploy must insist the name is bound.
+    CrossFileDependency("jarvis_models.py", "install"),
     CrossFileDependency("jarvis_models.py", "probe_refusal"),
     CrossFileDependency("jarvis_models.py", "rollback"),
     CrossFileDependency("jarvis_models.py", "safe_ref"),
