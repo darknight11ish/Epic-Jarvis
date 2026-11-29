@@ -3879,7 +3879,13 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
     `restart_fn(backend, say=say)` is the seam (default
     `restart_after_deploy`) and only runs after a successful run whose file
     half really carried: `_update_locked` marks that in `outcome`, and a failed
-    update returns 1 before the marker can be set.
+    update returns 1 before the marker can be set. THE UPDATE LOCK IS RELEASED
+    BEFORE THAT SEAM RUNS (measured root cause, deploy h): the desktop
+    supervisor refuses to start a backend while a valid update lock is held, so
+    a restart polled under our own lock could never see one; the release is the
+    one this run acquired, nothing after it needs the lock, and nothing
+    re-acquires it. A release that fails is a non-zero, honestly-worded
+    outcome with no restart claimed.
 
     The whole state machine is in `_update_locked`, so the fallback can be
     driven end to end with a fake runner: patch, verify, test; if a quick mode
@@ -3971,6 +3977,12 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
             "Other test runs will wait while this update is running.")
     else:
         say(f"NOTE  {taken.get('why') or 'the update lock is not held'}.")
+    # The lock is still ours until it is released, and it must be released
+    # BEFORE the clean restart waits for the supervisor (measured: deploy h,
+    # below). `lock_outstanding` is what the `finally` releases on every path
+    # that does not hand the release to the restart branch - and nothing ever
+    # re-acquires it.
+    lock_outstanding = bool(taken.get("ok"))
     try:
         with pin(repo, ref=ref, say=say) as source:
             pinned = Path(source["tree"])
@@ -3999,6 +4011,32 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
         # behaviour; the command line always passes True or False.
         if code == 0 and outcome.get("carried"):
             if restart is True:
+                # THE UPDATE LOCK IS RELEASED FIRST (measured root cause, deploy h,
+                # 2026-11-29 03:26-03:33 PT, main aef78156d). The DESKTOP SUPERVISOR
+                # REFUSES TO START A BACKEND WHILE A VALID UPDATE LOCK IS HELD
+                # (`backend_update.rs`'s held_update_lock, read by sidecar.rs's
+                # watchdog), so polling for a new process under our own lock could
+                # never see one: with the 180 s window the tool waited the whole
+                # window with nothing listening, exited 1, and the HUD came back as
+                # pid 12348 at 03:33:16 - THREE SECONDS AFTER the tool exited. The
+                # lock is this tool's own, nothing after this point needs it, the
+                # heartbeat only ran inside `_update_locked` (finished), and nothing
+                # re-acquires it. A release that fails is reported honestly and is
+                # never a fake success.
+                if lock_outstanding:
+                    lock_outstanding = False          # this is the one release try
+                    freed = release_lock(path=target)
+                    if not freed:
+                        say("")
+                        say("NOTE  the update lock could not be removed "
+                            f"({target}). The desktop supervisor refuses to start a "
+                            "backend while a live update holds it, so a restart cannot "
+                            "be proven in this run and is NOT claimed; it starts once "
+                            "this tool exits and the lock's owner is gone. Start Atlas "
+                            "(or restart the desktop app) to load the new files now.")
+                        return 1
+                    say("The update lock is released, so the supervisor may start the "
+                        "new backend while this tool waits.")
                 return restart_fn(backend, say=say)
             if restart is False:
                 say("")
@@ -4008,7 +4046,7 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                     "before using it.")
         return code
     finally:
-        if taken.get("ok"):
+        if lock_outstanding:
             released = release_lock(path=target)
             if not released:
                 say("NOTE  the update lock could not be removed. A later run will "
@@ -5091,6 +5129,21 @@ def _minutes(seconds: int) -> str:
 # bounded, and every successful line reports the observed wait. This comment is
 # the record; the tests pin the bound, that the measured ~100 s start fits, and
 # that a real non-restart still fails.
+#
+# AND THE WINDOW WAS STILL NOT THE BLOCKER - THE TOOL'S OWN UPDATE LOCK WAS
+# (measured root cause, deploy h, 2026-11-29 03:26-03:33 PT, main aef78156d).
+# With the 180 s window the tool waited the whole window and reported "nothing
+# is listening on the HUD port", exited 1, and the HUD came back as pid 12348 at
+# 03:33:16 - THREE SECONDS AFTER the tool exited. The desktop supervisor's
+# watchdog refuses to start a backend while a VALID UPDATE LOCK is held
+# (`jarvis-desktop/src-tauri/src/backend_update.rs`'s `held_update_lock`, read
+# by `sidecar.rs`'s watchdog), and this tool holds that lock for the whole run -
+# so polling for a new process under it could never succeed. `update()` now
+# RELEASES the lock (the one it acquired; never anyone else's) BEFORE the
+# restart wait begins: nothing after that point needs it, the heartbeat only ran
+# inside `_update_locked` (already finished), and nothing re-acquires it. A
+# release that fails is reported honestly and is a non-zero outcome - never a
+# fake success.
 RESTART_SECONDS = 180.0
 RESTART_POLL_SECONDS = 0.5
 HUD_PORT_ENV = "JARVIS_HUD_PORT"
