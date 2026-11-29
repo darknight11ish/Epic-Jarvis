@@ -3441,9 +3441,25 @@ def _run_model_lab_download(f: dict, name: str) -> Result:
                       "nothing is claimed." % holder["error"], name)
     answer = holder.get("result") or {}
     if not answer.get("ok"):
-        return Result("No download card was approved and nothing was downloaded: "
-                      "%s" % (answer.get("state") or answer.get("reason") or
-                              "the route refused"), name)
+        # THREE refusals, said differently, because they are different things:
+        # a preflight refusal never reached the gate (no card existed), a card
+        # refused by the owner has one, and anything else is the route's own
+        # state. Never "no card was approved" when no card could have been.
+        if answer.get("preflight") and answer.get("reason"):
+            return Result("It was refused before any card was raised - %s. "
+                          "Nothing was downloaded."
+                          % str(answer.get("reason")).rstrip("."), name)
+        if answer.get("tier"):
+            return Result("No download card was approved and nothing was "
+                          "downloaded: %s"
+                          % (answer.get("state") or answer.get("reason") or
+                             "the card was refused"), name)
+        return Result("Nothing was downloaded: %s"
+                      % (answer.get("state") or answer.get("reason") or
+                         "the route refused"), name)
+    if answer.get("already_installed"):
+        return Result("%s is already on this machine, so nothing was downloaded "
+                      "again and no card was raised." % row.get("ref"), name)
     return Result("Download for %s (%s): %s\n%s"
                   % (row.get("ref"), size_words,
                      answer.get("state") or "the route reported ok.",

@@ -349,6 +349,38 @@ def t_download_answers_while_the_pull_is_still_running():
     release.set()
 
 
+def t_download_says_already_installed_without_claiming_a_card():
+    def fake(row, *, install=None, quant=""):
+        return {"ok": True, "already_installed": True,
+                "state": "already on this machine; nothing was downloaded again"}
+
+    with patched(L, candidates=lambda *a, **k: _found([_row()]), download=fake):
+        out = _run("download Qwen/Qwen3-8B-GGUF")
+    reply = getattr(out, "reply", "") or ""
+    check("an already-installed model is said plainly",
+          "already on this machine" in reply, reply)
+    check("... and no card is claimed",
+          "no card was raised" in reply.lower() and
+          "ONE download card" not in reply, reply)
+
+
+def t_download_a_preflight_refusal_never_claims_a_card():
+    def fake(row, *, install=None, quant=""):
+        return {"ok": False, "preflight": {"fits": False},
+                "reason": "needs about 40.0 GB of VRAM against a 26.0 GB budget, "
+                          "so it would spill into system RAM and run slower"}
+
+    with patched(L, candidates=lambda *a, **k: _found([_row()]), download=fake):
+        out = _run("download Qwen/Qwen3-8B-GGUF")
+    reply = getattr(out, "reply", "") or ""
+    check("a preflight refusal says it happened before any card was raised",
+          "before any card was raised" in reply, reply)
+    check("... and quotes the handler's own reason",
+          "26.0 GB budget" in reply, reply)
+    check("... and never claims a card was not approved",
+          "not approved" not in reply.lower(), reply)
+
+
 # ---------------------------------------------------------------------------
 #   Bench - stored measurements only; a run is NOT read-only
 # ---------------------------------------------------------------------------
