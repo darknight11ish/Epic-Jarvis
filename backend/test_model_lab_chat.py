@@ -123,6 +123,14 @@ def t_the_four_doors_route_and_existing_owners_keep_theirs():
             ("can you find me a model for creative writing", "model_lab_search"),
             ("search hugging face for qwen3", "model_lab_search"),
             ("what models are there for roleplay", "model_lab_search"),
+            # THE OWNER'S NATURAL SEARCH SHAPES, measured live on 2026-11-29:
+            # "find me a model on hugging face for qwen3 8b" reached the model
+            # (7.63 s, "I don't have direct access to browse Hugging Face...").
+            ("find me a model on hugging face for qwen3 8b", "model_lab_search"),
+            ("find a model at hugging face for qwen3", "model_lab_search"),
+            ("look for a gguf for qwen3 8b", "model_lab_search"),
+            ("find me a model for coding on hugging face", "model_lab_search"),
+            ("find me a model on hugging face", "model_lab_search"),
             ("does Qwen/Qwen3-8B-GGUF fit on my pc", "model_lab_fit"),
             ("would a 30b model fit on my pc", "model_lab_fit"),
             ("which models fit my gpu", "model_lab_fit"),
@@ -135,6 +143,17 @@ def t_the_four_doors_route_and_existing_owners_keep_theirs():
     ):
         intent = Q.match(said)
         check("%r is %s" % (said, want),
+              getattr(intent, "name", None) == want, intent)
+    # THE FOUR MEASURED PASS NEIGHBOURS keep the doors they had on the live PC
+    # (2026-11-29): this change is additive and may not move any of them.
+    for said, want in (
+            ("does Qwen/Qwen3-8B-GGUF fit on my pc", "model_lab_fit"),
+            ("benchmark qwen3.5:9b at 16k", "model_lab_bench"),
+            ("download Qwen/Qwen3-8B-GGUF quant Q4_K_M", "model_lab_download"),
+            ("compare qwen3.5:9b with what I run now", "model_lab_bench"),
+    ):
+        intent = Q.match(said)
+        check("measured PASS neighbour %r still is %s" % (said, want),
               getattr(intent, "name", None) == want, intent)
     # Existing owners keep their sentences: this lane runs LAST.
     for said, want in (
@@ -152,6 +171,37 @@ def t_the_four_doors_route_and_existing_owners_keep_theirs():
     intent = Q.match("benchmark qwen3.5:9b at 16k")
     check("the context is read from the sentence",
           intent is not None and intent.f.get("context") == 16384, intent)
+
+
+def t_the_owner_natural_search_sentence_reaches_the_catalogue_read_only():
+    seen = []
+
+    def fake_candidates(query, *, limit=L.DEFAULT_LIMIT, detail=L.DEFAULT_DETAIL,
+                        context=16384, cards=None, fetch=None, gate=None,
+                        timeout=20.0):
+        seen.append({"query": query, "fetch": fetch, "gate": gate})
+        return _found([_row()])
+
+    with patched(L, candidates=fake_candidates):
+        out = _run("find me a model on hugging face for qwen3 8b")
+    reply = getattr(out, "reply", "") or ""
+    check("the natural sentence asked the catalogue for the owner's words",
+          seen and seen[0]["query"] == "qwen3 8b", seen)
+    check("... with the lab's own gate (no fetch/gate of its own)",
+          seen and seen[0]["fetch"] is None and seen[0]["gate"] is None, seen)
+    check("... the answer names the repository and the listing's size",
+          "Qwen/Qwen3-8B-GGUF" in reply and "GiB" in reply, reply)
+    check("... says it was a read", "nothing was downloaded" in reply, reply)
+    check("... and raises no card", not getattr(out, "made", []), out)
+    # A catalogue question with no words yet is CLAIMED and asks for them; it
+    # must not fall through to the model.
+    with patched(L, candidates=fake_candidates):
+        before = len(seen)
+        out = _run("find me a model on hugging face")
+    reply = getattr(out, "reply", "") or ""
+    check("a wordless catalogue question asks which words",
+          "Which words should I look for" in reply, reply)
+    check("... and did not call the catalogue", len(seen) == before, seen)
 
 
 # ---------------------------------------------------------------------------

@@ -254,6 +254,73 @@ def t_the_status_answer_gains_one_age_line_and_keeps_the_rest():
             setattr(PR, name, value)
 
 
+# ---------------------------------------------------------------------------
+#   The direct age question (2026-11-29, measured live)
+# ---------------------------------------------------------------------------
+
+
+def t_the_direct_age_question_answers_from_the_pinned_date():
+    for said in ("how old is the broker list",
+                 "when was the broker list refreshed",
+                 "when was the broker list last refreshed",
+                 "how old is the data broker list",
+                 "is the broker list out of date"):
+        intent = Q.match(said)
+        check("%r is privacy_broker_age" % said,
+              getattr(intent, "name", None) == "privacy_broker_age", intent)
+    out = Q.run(Q.match("how old is the broker list"), None, time.time())
+    reply = getattr(out, "reply", "") or ""
+    doc, _why = PR.read_broker_registry()
+    when = PR.registry_refreshed_at(doc)
+    check("the direct answer names the pinned refreshed_at date",
+          bool(when) and when in reply, reply)
+    check("... and reports the age in days",
+          "days ago" in reply or "day ago" in reply, reply)
+    check("... and points at the full removal status",
+          "remove my personal data from data brokers" in reply, reply)
+    check("... it is read-only and raises no card",
+          not getattr(out, "made", []), out)
+    check("... under the privacy_broker_age intent",
+          out.intent == "privacy_broker_age", out.intent)
+
+
+def t_the_direct_age_question_handles_due_and_unreadable():
+    saved = {"registry_age_words": PR.registry_age_words,
+             "registry_refresh_due": PR.registry_refresh_due}
+    try:
+        PR.registry_age_words = lambda *a, **k: "AGE LINE"
+        PR.registry_refresh_due = lambda *a, **k: True
+        out = Q.run(Q.Intent("privacy_broker_age"), None, time.time())
+        reply = out.reply or ""
+        check("a due list keeps the age words", reply.startswith("AGE LINE"),
+              reply)
+        check("... and says a newer build is what refreshes it",
+              "installing a newer build" in reply, reply)
+        PR.registry_refresh_due = lambda *a, **k: False
+        out = Q.run(Q.Intent("privacy_broker_age"), None, time.time())
+        check("a list inside its quarter never claims a refresh is due",
+              "installing a newer build" not in (out.reply or ""), out.reply)
+        PR.registry_age_words = lambda *a, **k: ""
+        out = Q.run(Q.Intent("privacy_broker_age"), None, time.time())
+        check("an unreadable date says so instead of guessing an age",
+              "carries no refresh date" in (out.reply or ""), out.reply)
+    finally:
+        for name, value in saved.items():
+            setattr(PR, name, value)
+
+
+def t_the_two_measured_privacy_sentences_keep_their_own_door():
+    for said in ("remove my personal data from data brokers",
+                 "what data brokers have my info"):
+        intent = Q.match(said)
+        check("%r is still privacy_status" % said,
+              getattr(intent, "name", None) == "privacy_status", intent)
+    check("the age question is in READ_ONLY_INTENTS",
+          "privacy_broker_age" in Q.READ_ONLY_INTENTS)
+    check("... and a private chat may answer it from this PC",
+          "privacy_broker_age" in Q._PRIVATE_DETERMINISTIC_READS)
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("t_") and callable(fn)]
