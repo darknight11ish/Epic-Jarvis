@@ -736,9 +736,10 @@ NEVER_WORDS = ("Jarvis can never force-push, squash-merge or rebase, use an "
 #:   default_state    the literal "off": every one ships off until switched on
 #:   absolute_bans    the names from `NEVER` that apply to THIS tool (a subset)
 #:   two_stage_kind   None for a single-stage row; for `github_fix_and_push`,
-#:                    "prepare_write_then_push" - prepare and push are carded,
-#:                    the write is carded, and a read of the copy is free
-#:                    because it sends nothing
+#:                    "prepare_write_check_then_push" - prepare and push are
+#:                    carded, the write is carded, the 2026-11-29 check stage is
+#:                    carded (it runs the copy's own code), and a read of the
+#:                    copy is free because it sends nothing
 #:
 #: `capabilities_text()` renders it in plain words, `capabilities_line()` is the
 #: same inventory in one breath, `capabilities_for(tool)` is one row, and
@@ -2959,8 +2960,14 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
     def add(entries, name, argv, why, timeout=CHECK_TIMEOUT):
         entries.append((name, tuple(str(a) for a in argv), why, float(timeout)))
 
-    changed = [str(p).replace("\\", "/").lstrip("./") for p in (changed or [])
-               if str(p).strip()]
+    paths = []
+    for path in (changed or ()):
+        path = str(path).replace("\\", "/").strip()
+        if path.startswith("./"):
+            path = path[2:]
+        if path:
+            paths.append(path)
+    changed = paths
     out = []
     # 1. Always: the diff itself must be clean (whitespace errors, conflict
     #    markers). `git diff --check` exits non-zero and prints the offending
