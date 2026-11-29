@@ -151,11 +151,13 @@ WHAT IT DOES, IN ORDER (see --help and the summary it prints)
        `jarvis_hud.py` holds, so a single anchor insert cannot express it.
 
     2b. RELEASE MARKERS (VERSION, SOURCE-COMMIT and the backend's beside-files). The live backend
-        reads two files beside itself without importing them - `requirements.lock`
-        and `quiz_grader_cases.json` (the BESIDE table in
-        `tools/gen_base_from_backend.py`) - and neither is in `$SHIPPED`, so step 1
-        cannot carry them. They are copied here from `--ref:backend/<name>` by
-        bytes, and reported on their own `BESIDE:` lines. The shared release
+        reads files beside itself without importing them - today `requirements.lock`,
+        `quiz_grader_cases.json` and `privacy_broker_registry.json` - and none
+        of them is in `$SHIPPED`, so step 1 cannot carry them. WHICH FILES THOSE
+        ARE is not a list kept in this file: it is the `deploy` rows of the one
+        canonical table, `backend/_where.py`'s `BESIDE_SHIPPED`, which the base
+        generator imports for its half too. The bytes are copied here from
+        `--ref:backend/<name>`, and reported on their own `BESIDE:` lines. The shared release
         marker is `VERSION`, the file the in-app updater writes and the desktop
         HUD compares against: its value is the installed desktop exe's
         `FileVersion` (read-only, overridable with `JARVIS_DESKTOP_EXE`), NEVER
@@ -285,14 +287,17 @@ WHAT IT DOES NOT DO
     * It never copies `jarvis-backend/*` over live and has no code path that reads it.
     * It never writes a token, prints one, or puts one in the report.
     * It does not restart Jarvis; restart after it and read the start-up banner.
-    * It carries only the two backend beside-files named in `BESIDE_DEPLOY_FILES`
-      (`requirements.lock`, `quiz_grader_cases.json`). It deliberately NEVER
-      touches `jarvis-framework.toml` (the OWNER'S settings - a deploy must not
-      overwrite his choices), `_where.py` (derived: the base's copy plus
-      `BASE_WHERE_TRAILER`, and it already arrives through `$SHIPPED`),
-      `jarvis-visual-spec.json` (re-taken from the live folder; this repository
-      holds no copy to compare against) or `jarvis-desktop/src-tauri/Cargo.lock`
-      (the desktop's lockfile, not the backend's).
+    * It carries only the backend beside-files named by `BESIDE_DEPLOY_FILES`,
+      which is the `deploy` view of the one canonical table (`requirements.lock`,
+      `quiz_grader_cases.json`, `privacy_broker_registry.json` today). It
+      deliberately NEVER touches `jarvis-framework.toml` (the OWNER'S settings -
+      a deploy must not overwrite his choices), `_where.py` (derived for the
+      base as this repository's copy plus `BASE_WHERE_TRAILER`, never carried by
+      a deploy; the base's `import_history.py` falls back to its own folder when
+      it is absent), `jarvis-visual-spec.json` (re-taken from the live folder;
+      this repository holds no copy to compare against) or
+      `jarvis-desktop/src-tauri/Cargo.lock` (the desktop's lockfile, not the
+      backend's).
 
 USAGE
     py -3 tools/reconcile_live_backend.py --backend-path "<live backend>"            # dry run
@@ -362,25 +367,71 @@ DEFAULT_DESKTOP_EXE = Path(
     r"C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe")
 DESKTOP_EXE_ENV = "JARVIS_DESKTOP_EXE"
 
-#: The backend beside-files that are NOT in `$SHIPPED`, so step 1 cannot carry
-#: them (the authority is the BESIDE table in `tools/gen_base_from_backend.py`).
-#: `quotes_corpus.json` is deliberately absent: wave 3 put it IN `$SHIPPED`, so
-#: step 1 already carries it. The four BESIDE entries this list must never grow
-#: to include are excluded in the module docstring and named at
-#: `plan_release_files`: the owner's `jarvis-framework.toml`, the derived
-#: `_where.py`, the live-only `jarvis-visual-spec.json`, and the desktop's
-#: `Cargo.lock`.
+#: The one canonical beside-file table lives in `backend/_where.py`, beside the
+#: SHIPPED tuple it belongs to: this tool must not keep a second list that can
+#: drift from the base generator's, and `tools/gen_base_from_backend.py` imports
+#: the same tuple for its half (2026-11-29). Loaded BY PATH from this
+#: repository's own backend folder, computed from `__file__` and never from the
+#: caller's working directory - this tool runs as a standalone script with no
+#: package around it.
+def _load_beside_where():
+    """`backend/_where.py`, from THIS checkout: the one canonical beside table.
+
+    An `_where` the importing process already loaded from the same file is
+    reused, so the tools and the suites share one object rather than executing
+    the module twice. Any failure is raised: a list that cannot be read is a
+    refusal, never an empty one.
+    """
+    import importlib.util
+    path = Path(__file__).resolve().parent.parent / "backend" / "_where.py"
+    loaded = sys.modules.get("_where")
+    if loaded is not None and Path(getattr(loaded, "__file__", "") or "").resolve() == path:
+        return loaded
+    spec = importlib.util.spec_from_file_location("_where", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"the beside-files table is {path}, and it could not be loaded")
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.modules.get("_where")
+    sys.modules["_where"] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        if previous is None:
+            sys.modules.pop("_where", None)
+        else:
+            sys.modules["_where"] = previous
+        raise
+    return module
+
+
+_BESIDE_WHERE = _load_beside_where()
+
+BESIDE_SHIPPED = _BESIDE_WHERE.BESIDE_SHIPPED
+
+#: The backend beside-files a deploy must carry itself, derived from the one
+#: canonical table: the rows whose route is `BESIDE_ROUTE_DEPLOY` - the files
+#: that are NOT in `$SHIPPED`, so step 1 cannot carry them. This is a VIEW, not
+#: a second list, and `backend/test_beside_shipped_one_list.py` proves it equals
+#: the canonical rows in both directions.
 #:
-#: `privacy_broker_registry.json` JOINED THIS LIST on 2026-11-28, and only after
-#: a deploy proved it had to. The generator's BESIDE table had it, so the
+#: `quotes_corpus.json` and `jarvis-self-code.json` are correctly absent: they
+#: are IN `$SHIPPED`, so step 1 already carries them. The three rows whose route
+#: is `BESIDE_ROUTE_NEVER` - the owner's `jarvis-framework.toml`, the live-only
+#: `jarvis-visual-spec.json` and the desktop's `Cargo.lock` (which lands in the
+#: base as `rust-crates.lock`) - are excluded on purpose, and
+#: `plan_release_files` says why for each.
+#:
+#: `privacy_broker_registry.json` JOINED THE DEPLOY LIST on 2026-11-28, and only
+#: after a deploy proved it had to. The generator's table had it, so the
 #: PUBLISHED BASE carried it and every base/regen check passed - but this tool
-#: keeps its OWN list, so the deployed PC got the module and not its data:
+#: kept its OWN list, so the deployed PC got the module and not its data:
 #: measured on the owner's machine, `privacy_broker_registry.json` was absent
 #: after a PASS deploy, `broker_count()` therefore answered zeros, and the chat
 #: answer truthfully said the broker list was not beside the module. A data file
-#: is not shipped by being in the base; it is shipped when this list names it.
-BESIDE_DEPLOY_FILES = ("requirements.lock", "quiz_grader_cases.json",
-                       "privacy_broker_registry.json")
+#: is not shipped by being in the base; it is shipped when the deploy carries
+#: it. That is why the two lists are one table now.
+BESIDE_DEPLOY_FILES = tuple(name for name, _source, _why, route in BESIDE_SHIPPED
+                            if route == _BESIDE_WHERE.BESIDE_ROUTE_DEPLOY)
 
 #: The commit record written BESIDE `VERSION` (Gemini's ruling Q8, 2026-11-15).
 #: It says which commit the bytes this run deployed came from, so the owner's
@@ -4416,11 +4467,14 @@ def plan_release_files(repo: Path, ref: str, live: Path, *, desktop_exe=None,
     backend can say which commit it came from; an empty one is reported as
     "skipped" with `source_why` and nothing is written - never a guessed sha.
 
-    WHY THE OTHER BESIDE ENTRIES ARE NOT HERE, one line each:
+    WHY THE OTHER BESIDE ENTRIES ARE NOT HERE, one line each (they are the
+    `BESIDE_ROUTE_NEVER` rows of `backend/_where.py`'s `BESIDE_SHIPPED`):
       * `jarvis-framework.toml` - the OWNER'S settings; the base carries a
         TEMPLATE, and a deploy must not overwrite his choices.
-      * `_where.py` - derived: the base's copy plus `BASE_WHERE_TRAILER`, and it
-        already arrives through `$SHIPPED`; copying it here would drop the trailer.
+      * `_where.py` - derived for the base as this repository's copy plus
+        `BASE_WHERE_TRAILER`, and never carried by a deploy: the patcher does
+        not ship it, and the base's `import_history.py` falls back to its own
+        folder when it is absent, so copying it here would only drop the trailer.
       * `jarvis-visual-spec.json` - re-taken from the owner's live folder, so this
         repository holds no copy to compare against.
       * `jarvis-desktop/src-tauri/Cargo.lock` - the desktop's lockfile, not the

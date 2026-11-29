@@ -1953,6 +1953,260 @@ SHIPPED = (
 )
 
 
+# --------------------------------------------------------------------------
+#   THE BESIDE-FILES: ONE TABLE FOR BOTH ROUTES TO A LIVE PC (2026-11-29)
+# --------------------------------------------------------------------------
+#
+# The published base carries more than the modules it copies whole: some of its
+# code reads files that sit beside it without importing them. TWO tools carry
+# those files, and until 2026-11-29 each kept its OWN hand-typed list of which
+# files they are:
+#
+#   * tools/gen_base_from_backend.py - `BESIDE` / `BESIDE_BINARY` - re-takes
+#     them into the published base (`jarvis-backend/`);
+#   * tools/reconcile_live_backend.py - `BESIDE_DEPLOY_FILES` - carries onto the
+#     owner's live PC the ones the patcher cannot.
+#
+# TWO LISTS FOR ONE FACT DRIFTED, ONCE, AT THE OWNER'S EXPENSE (2026-11-28).
+# The broker registry was added to the generator's list, so the base carried it
+# and every base/regen check passed - and the deploy tool's list did not name
+# it, so the owner's live PC got `jarvis_privacy_removal.py` and not
+# `privacy_broker_registry.json`. `broker_count()` answered zeros and the chat
+# truthfully said the broker list was not beside the module, after a deploy
+# that printed PASS. The mirror image would be as bad: a file named only to
+# the deploy would reach a live PC and never the base a fresh install starts
+# from.
+#
+# SO THERE IS NOW ONE LIST, and this tuple is it. Both tools import it and
+# derive their public names from it - the generator's `BESIDE` is this table's
+# (name, where, why) view, and the deploy's `BESIDE_DEPLOY_FILES` is its
+# `deploy` rows - so a file added here reaches both routes with no second edit.
+# The byte-for-byte copies stay in the generator's `BESIDE_BINARY` tuple: every
+# one of them is in `$SHIPPED`, so both routes already carry them the same way
+# they carry a module, and `backend/test_beside_shipped_one_list.py` proves it.
+#
+# WHAT THE FOURTH ITEM IS, and why it is still typed here: it is a CLAIM about
+# how the file reaches a live PC, and that test checks every claim against the
+# authoritative `$SHIPPED` list in `scripts/apply-patches.ps1`.
+#
+#   BESIDE_ROUTE_SHIPPED  the file is in `$SHIPPED`, so the patcher copies it
+#                         and the deploy's shipped sync carries it too.
+#   BESIDE_ROUTE_DEPLOY   the file is NOT in `$SHIPPED`, so a deploy has to
+#                         carry it or a live PC never gets it;
+#                         `tools/reconcile_live_backend.py` does, by bytes from
+#                         the ref it deploys.
+#   BESIDE_ROUTE_NEVER    a deploy deliberately does not carry it, and the
+#                         entry says why: the owner's settings file is never
+#                         overwritten, the look spec is re-taken from his own
+#                         folder, and the desktop's lockfile is not the
+#                         backend's.
+BESIDE_ROUTE_SHIPPED = "shipped"
+BESIDE_ROUTE_DEPLOY = "deploy"
+BESIDE_ROUTE_NEVER = "never"
+
+#: Every TEXT file the published base carries beside the modules it copies
+#: whole: (name in the base, where it comes from, why, how a live PC gets it).
+#: The rows keep the generator's long-standing order, and the comments that
+#: used to sit in its table are here with the rows they explain.
+#: `{repo}` is this repository and `{source}` is the backend folder being
+#: re-taken; no other placeholder is used.
+BESIDE_SHIPPED = (
+    ("jarvis_hud.html", "{repo}/jarvis-desktop/src/jarvis_hud.html",
+     "jarvis_hud.py serves HERE/jarvis_hud.html at \"/\", and it was never in "
+     "the backend folder",
+     BESIDE_ROUTE_SHIPPED),
+    ("jarvis-framework.toml", "{repo}/backend/rebuilt/jarvis-framework.toml",
+     "the TEMPLATE a new user needs, never the owner's live settings file",
+     BESIDE_ROUTE_NEVER),
+    ("requirements.lock", "{repo}/backend/requirements.lock",
+     "jarvis_tool_updates.py, jarvis_backup.py, jarvis_pc_help.py read it",
+     BESIDE_ROUTE_DEPLOY),
+    ("quiz_grader_cases.json", "{repo}/backend/quiz_grader_cases.json",
+     "eval_quiz_grader.py reads it",
+     BESIDE_ROUTE_DEPLOY),
+    # The broker registry (2026-11-28): jarvis_privacy_removal.py reads it
+    # beside itself, and it is the file that keeps the personal-data removal
+    # tool from fetching a registry at request time - a base without it has no
+    # brokers, so the deploy has to carry it. The bytes are the point: the
+    # registry is checked against the copy committed beside the module, SHA-256
+    # and all.
+    ("privacy_broker_registry.json", "{repo}/backend/privacy_broker_registry.json",
+     "jarvis_privacy_removal.py reads it beside itself, and a base without it "
+     "has no broker list at all",
+     BESIDE_ROUTE_DEPLOY),
+    # The quote corpus (2026-11-05): jarvis_quotes.py reads it beside itself, so
+    # a fresh copy of the base has to carry it or its first quote fails.
+    ("quotes_corpus.json", "{repo}/backend/quotes_corpus.json",
+     "jarvis_quotes.py reads it beside itself",
+     BESIDE_ROUTE_SHIPPED),
+    # The self-code map (2026-11-07): jarvis_self_code.py reads it beside itself
+    # too, so a base without it answers every question about its own code with
+    # "the map was not installed with this build".
+    ("jarvis-self-code.json", "{repo}/backend/jarvis-self-code.json",
+     "jarvis_self_code.py reads it beside itself",
+     BESIDE_ROUTE_SHIPPED),
+    ("rust-crates.lock", "{repo}/jarvis-desktop/src-tauri/Cargo.lock",
+     "jarvis_tool_updates.py reads it",
+     BESIDE_ROUTE_NEVER),
+    ("jarvis-visual-spec.json", "{source}/jarvis-visual-spec.json",
+     "the owner's own copy, which is what /api/visual-spec reads",
+     BESIDE_ROUTE_NEVER),
+    # --- The browser's own files (2026-10-23, PWA Slice 3a) -----------------
+    # `jarvis_hud.py`'s STATIC_ASSETS whitelist serves each of these from
+    # beside itself at the URL the page asks for, so a fresh copy of the base
+    # has to carry them or the page loads half-dressed (no theme, no fonts,
+    # every module a 404). This repository keeps them under backend/static/,
+    # flattened to the single names the whitelist reads; the page's real
+    # copies are in jarvis-desktop/src/, and backend/test_hud_static.py fails
+    # if the two ever differ.
+    ("theme.css", "{repo}/backend/static/theme.css",
+     "the page's stylesheet: jarvis_hud.py serves it at /theme.css",
+     BESIDE_ROUTE_SHIPPED),
+    ("fonts.css", "{repo}/backend/static/fonts.css",
+     "the @font-face declarations the page loads at /fonts/fonts.css",
+     BESIDE_ROUTE_SHIPPED),
+    ("lane-warning.js", "{repo}/backend/static/lane-warning.js",
+     "a module the page imports; served at /lane-warning.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-actions.js", "{repo}/backend/static/hud-actions.js",
+     "a module the page imports; served at /hud-actions.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-safety.js", "{repo}/backend/static/hud-safety.js",
+     "a module the page imports; served at /hud-safety.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-edit.js", "{repo}/backend/static/hud-edit.js",
+     "a module the page imports; served at /hud-edit.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-presets.js", "{repo}/backend/static/hud-presets.js",
+     "a module the page imports; served at /hud-presets.js",
+     BESIDE_ROUTE_SHIPPED),
+    # The History sidebar (2026-10-27): the page loads it with a plain
+    # `<script src="hud-history.js" defer>`, so the browser HUD needs it
+    # beside the server as well - a deploy that leaves it out hands a browser
+    # a page whose History button never appears, silently.
+    ("hud-history.js", "{repo}/backend/static/hud-history.js",
+     "the History sidebar the page loads at /hud-history.js (2026-10-27)",
+     BESIDE_ROUTE_SHIPPED),
+    ("history-actions.js", "{repo}/backend/static/history-actions.js",
+     "the row-action table the History sidebar imports at "
+     "/history-actions.js, shared with the Brain (2026-10-27)",
+     BESIDE_ROUTE_SHIPPED),
+    ("invoke-budget.js", "{repo}/backend/static/invoke-budget.js",
+     "a module hud-presets.js imports; served at /invoke-budget.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("galaxy-presets.js", "{repo}/backend/static/galaxy-presets.js",
+     "the module the Galaxy's look switcher imports; served at "
+     "/galaxy-presets.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("galaxy-cosmos.js", "{repo}/backend/static/galaxy-cosmos.js",
+     "the module the Galaxy's 3D engine imports; served at "
+     "/galaxy-cosmos.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("private-speech.js", "{repo}/backend/static/private-speech.js",
+     "the page's speech rule; served at /private-speech.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("face-voice.js", "{repo}/backend/static/face-voice.js",
+     "a module the page imports; served at /face-voice.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("face-moments.js", "{repo}/backend/static/face-moments.js",
+     "a module the page imports; served at /face-moments.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("face-tuning.js", "{repo}/backend/static/face-tuning.js",
+     "a module the page imports; served at /face-tuning.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("animal-shared.js", "{repo}/backend/static/animal-shared.js",
+     "a module the page imports; served at /animal-shared.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-layout.js", "{repo}/backend/static/hud-layout.js",
+     "a module hud-edit.js/hud-presets.js import; served at /hud-layout.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-layout-store.js", "{repo}/backend/static/hud-layout-store.js",
+     "a module hud-edit.js imports; served at /hud-layout-store.js",
+     BESIDE_ROUTE_SHIPPED),
+    # PWA Slice 2 (2026-10-23): the page's external browser bridge. It is not a
+    # front-end module the page imports, but the page loads it with a <script
+    # src>, so the closed-world whitelist has to serve it from beside the
+    # server too - and a deploy that leaves it out hands a browser a page whose
+    # bridge 404s (the F1 cross-slice blocker the independent review found).
+    ("hud-web-bridge.js", "{repo}/backend/static/hud-web-bridge.js",
+     "the browser bridge the page loads at /hud-web-bridge.js (PWA Slice 2)",
+     BESIDE_ROUTE_SHIPPED),
+    # PWA Slice 3b (2026-10-23): the home-screen manifest the page head links,
+    # and the service worker the bridge registers in a secure context. Both are
+    # text files served beside the server.
+    ("manifest.webmanifest", "{repo}/backend/static/manifest.webmanifest",
+     "the home-screen manifest the page links at /manifest.webmanifest",
+     BESIDE_ROUTE_SHIPPED),
+    ("sw.js", "{repo}/backend/static/sw.js",
+     "the privacy-safe service worker the bridge registers at /sw.js",
+     BESIDE_ROUTE_SHIPPED),
+    # The browser HUD's face (2026-10-25, the owner's decision: serve it). The
+    # HUD page's #reactor iframe asks for faces.html; the page and the scripts
+    # it loads are served by the closed whitelist from beside the server, so
+    # the published base has to carry them or a fresh copy of the base answers
+    # the face with the server's own 404 again.
+    ("faces.html", "{repo}/backend/static/faces.html",
+     "the HUD's face page; served at /faces.html",
+     BESIDE_ROUTE_SHIPPED),
+    ("faces-spec.js", "{repo}/backend/static/faces-spec.js",
+     "a script faces.html loads; served at /faces-spec.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("face-pace.js", "{repo}/backend/static/face-pace.js",
+     "a script faces.html loads; served at /face-pace.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critter-pose.js", "{repo}/backend/static/critter-pose.js",
+     "a script faces.html loads; served at /critter-pose.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critter-owl.js", "{repo}/backend/static/critter-owl.js",
+     "a script faces.html loads; served at /critter-owl.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critter-otter.js", "{repo}/backend/static/critter-otter.js",
+     "a script faces.html loads; served at /critter-otter.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critter-monkey.js", "{repo}/backend/static/critter-monkey.js",
+     "a script faces.html loads; served at /critter-monkey.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critter-robot.js", "{repo}/backend/static/critter-robot.js",
+     "a script faces.html loads; served at /critter-robot.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critters-gen.js", "{repo}/backend/static/critters-gen.js",
+     "a script faces.html loads (generated critters); served at "
+     "/critters-gen.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("lipsync.js", "{repo}/backend/static/lipsync.js",
+     "a script faces.html loads; served at /lipsync.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("sky.js", "{repo}/backend/static/sky.js",
+     "a script faces.html loads; served at /sky.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("season.js", "{repo}/backend/static/season.js",
+     "a script faces.html loads; served at /season.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("face-words.js", "{repo}/backend/static/face-words.js",
+     "a module faces.html imports; served at /face-words.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("jarvis-link.js", "{repo}/backend/static/jarvis-link.js",
+     "a module faces.html imports (the face signal); served at /jarvis-link.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("card-words.js", "{repo}/backend/static/card-words.js",
+     "a module jarvis-link.js imports; served at /card-words.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("replace-confirm.js", "{repo}/backend/static/replace-confirm.js",
+     "a module jarvis-link.js imports; served at /replace-confirm.js",
+     BESIDE_ROUTE_SHIPPED),
+    # The HUD's offline 3D library (2026-10-27): three.js r128, the official
+    # MIT build the approved "exact Gemini cosmos" port draws with. It is
+    # carried like the files above but deliberately NOT a whitelist key yet,
+    # and no page loads it - the port PR adds both together. It is plain ASCII
+    # with LF endings, so the text copy is byte for byte the official build;
+    # backend/test_vendored_three.py pins its SHA-256 in every copy.
+    ("three.min.js", "{repo}/backend/static/three.min.js",
+     "the vendored three.js r128 the HUD's 3D port will load; served at "
+     "/three.min.js",
+     BESIDE_ROUTE_SHIPPED),
+)
+
+
 def _same_text(a: Path, b: Path) -> bool:
     # Line endings do not count: a Windows clone may hold CRLF copies of
     # files that are LF here, and Python reads both the same.
