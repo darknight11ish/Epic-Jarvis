@@ -1043,12 +1043,22 @@ def t_the_card_claim_gets_the_line_in_a_turn():
     """The row's exact sentence through the real local turn, then through the
     same `postscript_lines` list both lanes call. The turn's card count decides
     it: 0 corrects, 1 leaves the answer alone, and a readable empty pending list
-    is what lets the correction say nothing is waiting."""
+    is what lets the correction say nothing is waiting.
+
+    CHANGED 2026-11-29 by the owner's ruling Q3: a false card claim is now
+    REPLACED in the answer, not footnoted under it. The turn below still has
+    cards == 0, but the sentence claiming the card never reaches the owner -
+    the agent's claim gate drops it and the ruling's honest line takes its
+    place, exactly as `backend/test_card_claim_guard.py` proves. The
+    `postscript_lines` half below is unchanged: the older footer wording is
+    still what a caller that sees the model's words WITHOUT the gate (the
+    cloud relay, or a watch-driven check) gets.
+    """
     res, blob = _with_gate_pending([], lambda: _turn("I have raised the approval card."))
     text = TA.answer_text([blob])
-    check("the measured sentence ends with the card correction",
-          text.startswith("I have raised the approval card")
-          and text.endswith(CL.CARD_CLAIM_CORRECTION), text)
+    check("the measured sentence is replaced, not footnoted under",
+          CL.CARD_CLAIM_REPLACEMENT in text
+          and "I have raised the approval card" not in text, text)
     check("... and it is not reported as an undone-action claim",
           res["claimed_undone"] is False, res["claimed_undone"])
     watch = types.SimpleNamespace(cards=0, newest_own_words="", conversation_id="")

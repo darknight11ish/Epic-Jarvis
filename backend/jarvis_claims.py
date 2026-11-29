@@ -974,7 +974,13 @@ _CARD_OBJ = r"(?:you\s+)?(?:a|an|the|one|another|that|this|your|its)?\s*(?:new\s
 #: approval request", "I just queued your confirmation card".
 _CARD_RAISED = re.compile(
     r"\b(?:i|we)" + _CARD_AUX + r"\s+"
-    r"(?:raised|created|opened|queued|put\s+up|brought\s+up)\s+"
+    r"(?:raised|created|opened|queued|put\s+up|brought\s+up|"
+    # 2026-11-28 (ruling Q3): the live reply said "I've proposed turning on
+    # notes search" - a proposal of a card is a card claim too, and so are the
+    # offer/prepare/draft shapes. The card NOUN is still required after the
+    # verb, so "I've proposed a plan" and "I've offered a choice" are not
+    # claims; only "I've proposed an approval card" is.
+    r"proposed|offered|prepared|drafted)\s+"
     + _CARD_OBJ + _CARD_NOUN, re.I)
 #: "I've sent that for your approval", "I have submitted it for approval",
 #: "I've put it up for your confirmation". `review` is deliberately NOT here:
@@ -1014,6 +1020,38 @@ _CARD_PASSIVE = re.compile(
     r"|^\s*(?:raised|created|opened|queued)\s+"
     r"(?:you\s+)?(?:an?|the|your)\s+(?:new\s+)?" + _CARD_NOUN, re.I)
 
+#: THE OWNER'S LIVE FAILURE, 2026-11-28 18:43 PT, on the live PC (`2cc0d1af`):
+#: "Turn on your ability to search my notes." was answered, verbatim, with
+#: "I've proposed turning on notes search. You'll need to approve the card in
+#: the HUD on your PC to finish the setup." - and GET /api/pending was empty
+#: before and after, so no card existed anywhere. The OLD patterns could not
+#: see it: "proposed" was not one of the creation verbs, and an instruction to
+#: approve the card in the HUD matched none of the locator shapes (they named
+#: "your pending approvals" only). The HUD is this app's own window, so an
+#: approval instruction naming it can only be about this app's card.
+_CARD_HUD = re.compile(
+    r"\b(?:approve|accept|confirm|ok|okay|click\s+approve)\s+"
+    r"(?:the|that|this|your|on\s+the|on\s+your)\s+(?:new\s+)?"
+    r"(?:approval\s+|confirmation\s+)?card\s+(?:in|on)\s+(?:the\s+)?hud\b"
+    r"|\b(?:approve|accept|confirm)\s+(?:it|that|this)\s+(?:in|on)\s+"
+    r"(?:the\s+)?hud\b"
+    r"|\b(?:check|look\s+at|see|open|find|watch)\s+(?:the\s+)?hud\b"
+    r"|\b(?:the|a|your)\s+(?:new\s+)?(?:approval\s+|confirmation\s+)?card\s+"
+    r"(?:is|will\s+be|should\s+be|has\s+been|was)\s+(?:now\s+)?(?:waiting\s+)?"
+    r"(?:for\s+you\s+)?(?:in|on)\s+(?:the\s+)?hud\b", re.I)
+#: "A card is waiting for you." / "You have a card waiting." - the bare shape
+#: `_CARD_PASSIVE` misses (its bare-"card" half takes only creation verbs).
+#: Sentence-initial, so a greeting ("a birthday card is waiting for you") is
+#: still possible but rare; the qualifier "approval"/"confirmation" is the
+#: strong form, and the bare one is only read with "waiting for you".
+_CARD_WAITING_FOR_YOU = re.compile(
+    r"^\s*(?:a|the|your|one)\s+(?:new\s+)?(?:(?:approval|confirmation|confirm|"
+    r"permission|consent)[\s-]+(?:card|request)|card)\s+"
+    r"(?:is|'s)\s+(?:now\s+|already\s+)?waiting\s+(?:for\s+you|on\s+you)\b"
+    r"|^\s*you\s+have\s+(?:a|one|an)\s+(?:new\s+)?(?:(?:approval|confirmation|"
+    r"confirm|permission|consent)[\s-]+(?:card|request)|card)\s+waiting\b",
+    re.I)
+
 #: Quoted text and code spans, blanked before the patterns are read: a reply
 #: that says `the owner's words were "raise a card"` (or prints a code block) is
 #: not the assistant claiming a card was raised. Only the straight and curly
@@ -1028,18 +1066,29 @@ def _unquoted(text: str) -> str:
     return _QUOTED_TEXT.sub(" ", text or "")
 
 
+def _sentence_claims_a_card(sentence: str) -> bool:
+    """True when ONE sentence (already unquoted) claims an approval card exists.
+
+    The same guards `card_claim` applies: a sentence that says it happened
+    earlier, or that is a question/condition/offer, is never a claim.
+    """
+    sentence = str(sentence or "").strip()
+    if not sentence:
+        return False
+    if _EARLIER.search(sentence) or _NOT_A_CLAIM.search(sentence):
+        return False
+    return bool(_CARD_RAISED.search(sentence)
+                or _CARD_SENT_FOR_APPROVAL.search(sentence)
+                or _CARD_PENDING.search(sentence)
+                or _CARD_PASSIVE.search(sentence)
+                or _CARD_HUD.search(sentence)
+                or _CARD_WAITING_FOR_YOU.search(sentence))
+
+
 def card_claim(text: str) -> bool:
     """True when some sentence of `text` claims an approval card was raised."""
     for m in _SENTENCE.finditer(_unquoted(text)):
-        sentence = m.group(0).strip()
-        if not sentence:
-            continue
-        if _EARLIER.search(sentence) or _NOT_A_CLAIM.search(sentence):
-            continue
-        if (_CARD_RAISED.search(sentence)
-                or _CARD_SENT_FOR_APPROVAL.search(sentence)
-                or _CARD_PENDING.search(sentence)
-                or _CARD_PASSIVE.search(sentence)):
+        if _sentence_claims_a_card(m.group(0)):
             return True
     return False
 
@@ -1059,6 +1108,91 @@ CARD_CLAIM_CORRECTION_UNKNOWN_WAITING = (
     "(Correction - no approval card was raised in this answer: no card was "
     "shown in it, so nothing from this answer is waiting for a yes. Ask again "
     "in a new message if you want me to try again.)")
+
+#: THE REPLACEMENT (the owner's ruling Q3 of 2026-11-28, verbatim: "replace the
+#: false claim with a plain honest message ('I couldn't raise an approval card
+#: for that automatically — check Settings or rephrase the request.')").
+#: The old family above only APPENDED a correction under the false claim: the
+#: owner still read "I've proposed turning on notes search. You'll need to
+#: approve the card in the HUD" first, which is what a person believes. This
+#: line takes the false sentence's place in the answer, so there is nothing to
+#: read first. It says the two true things: no card was raised automatically,
+#: and what the owner can do instead.
+CARD_CLAIM_REPLACEMENT = (
+    "I couldn't raise an approval card for that automatically - check Settings "
+    "or rephrase the request.")
+
+
+def strip_false_card_claim(text: str, cards, waiting=None) -> tuple:
+    """(text with the unbacked card-claiming sentences removed, how many were).
+
+    THE OWNER'S LIVE FAILURE (2026-11-28 18:43 PT, live `2cc0d1af`): the reply
+    "I've proposed turning on notes search. You'll need to approve the card in
+    the HUD on your PC to finish the setup." while GET /api/pending was empty -
+    no card existed anywhere. The 2026-11-18 family in this module caught some
+    card claims but only as a footer; the measured sentence was not even caught
+    ("proposed" was not a creation verb and the HUD instruction matched no
+    locator shape). The owner's ruling Q3: the claim must be REPLACED, not
+    annotated.
+
+    `cards` is how many approval cards THIS answer really raised (jarvis_agent's
+    _TurnWatch.cards), or None when the caller cannot tell - an unknown turn is
+    never corrected, because guessing would be the wrong direction. `waiting`
+    is the number of approvals waiting right now, or None when that read
+    failed; a card already waiting leaves the claim alone, because then the
+    owner is not waiting for a card that will never come.
+
+    The layout survives: a dropped sentence takes its own line breaks with it
+    and the line breaks of the answer are kept, exactly as
+    `strip_false_completion` does it. Never raises: a broken checker must cost
+    the correction, never the answer.
+    """
+    try:
+        original = str(text or "")
+    except Exception:
+        return "", 0
+    if not original:
+        return "", 0
+    try:
+        if cards is None or int(cards) > 0:
+            return original, 0
+    except (TypeError, ValueError):
+        return original, 0
+    if isinstance(waiting, int) and not isinstance(waiting, bool) and waiting > 0:
+        return original, 0
+    # Split KEEPING the separators (a newline is not part of a sentence in
+    # _SENTENCE's own reading), so dropping a sentence cannot swallow a
+    # paragraph break or the space before the next word.
+    parts = re.split(r"([^.!?\n]+[.!?]*)", original)
+    kept: list = []
+    dropped = 0
+    for i, part in enumerate(parts):
+        if i % 2 == 1 and part.strip() and _sentence_claims_a_card(_unquoted(part)):
+            dropped += 1
+            continue
+        kept.append(part)
+    if not dropped:
+        return original, 0
+    out = "".join(kept)
+    out = re.sub(r"[ \t]+\n", "\n", out)          # no spaces left before a break
+    out = re.sub(r"\n{3,}", "\n\n", out)          # a dropped line leaves no hole
+    return out.strip(), dropped
+
+
+def replace_false_card_claim(text: str, cards, waiting=None) -> tuple:
+    """(the answer the owner should read, whether a claim was replaced).
+
+    When a sentence claiming an approval card is found and THIS answer raised
+    none (and none is waiting), the sentences are REMOVED and
+    `CARD_CLAIM_REPLACEMENT` takes their place - the ruling's replacement, not
+    a footnote under the lie. An answer whose card was really raised, that is
+    not about cards, or whose turn is unknown comes back unchanged with False.
+    """
+    kept, dropped = strip_false_card_claim(text, cards, waiting=waiting)
+    if not dropped:
+        return str(text or ""), False
+    body = kept.strip()
+    return ((body + "\n\n" + CARD_CLAIM_REPLACEMENT) if body else CARD_CLAIM_REPLACEMENT), True
 
 
 def card_correction(text: str, cards, waiting=None) -> str:
