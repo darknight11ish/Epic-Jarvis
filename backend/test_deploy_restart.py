@@ -186,9 +186,77 @@ def t_a_new_pid_serving_version_200_is_a_proven_restart():
     check("exit 0 when a DIFFERENT pid answers /api/version 200", code == 0, code)
     check("... and the words name the old and new pid",
           any("pid 100 -> 200" in line for line in said), said)
+    check("... and the words report the observed latency",
+          any("after 0.5 s" in line for line in said), said)
     check("... /api/shutdown was posted exactly once",
           [call for call in http.calls if call[0] == "POST"] == [
               ("POST", "http://127.0.0.1:4719/api/shutdown")], http.calls)
+
+
+def t_a_late_restart_is_reported_as_late_and_is_not_a_silent_outage():
+    """The measured shape on this PC: pid 33912 -> 8616 about 60 s after the
+    stop, past the ruling's 15 s. A window that expires must not describe the
+    replaced pid as "still serving the OLD code" - the final look finds the new
+    process and the words say the restart was LATE, with the wait."""
+    said = []
+    old = {"listening": True, "pid": 33912}
+    new = {"listening": True, "pid": 8616}
+    # before + four in-window polls (all the old pid) + the final look (new).
+    table = FakeTable([old, old, old, old, old, new])
+    http = FakeHttp([_ok_http(), _ok_http(), _ok_http()])
+    clock = FakeClock()
+    code = U.restart_after_deploy(
+        Path("C:/fake/backend"), say=said.append, port=4719, listening=table,
+        http=http, token_finder=lambda base: (None, "no token needed"),
+        sleep=clock.sleep, clock=clock, seconds=2.0)
+    check("a restart that appears just after the window still exits 0",
+          code == 0, code)
+    check("... and the words say it was LATE and name the wait",
+          any("LATE" in line and "after 2.0 s" in line for line in said), said)
+    check("... and the words do NOT say the old process is still serving",
+          not any("still the one serving" in line for line in said), said)
+    check("... and the words do NOT claim the old code is in memory",
+          not any("OLD code" in line for line in said), said)
+
+
+def t_a_genuine_non_restart_with_nothing_listening_is_still_a_failure():
+    said = []
+    old = {"listening": True, "pid": 100}
+    gone = {"listening": False, "pid": None, "why": "nothing is listening"}
+    table = FakeTable([old, gone, gone, gone, gone, gone])
+    http = FakeHttp([_ok_http(), _ok_http()])
+    clock = FakeClock()
+    code = U.restart_after_deploy(
+        Path("C:/fake/backend"), say=said.append, port=4719, listening=table,
+        http=http, token_finder=lambda base: (None, "no token needed"),
+        sleep=clock.sleep, clock=clock, seconds=2.0)
+    check("nothing listening after the stop is still exit 1", code == 1, code)
+    check("... and the words say nothing is listening (not 'OLD code')",
+          any("nothing is listening" in line for line in said), said)
+
+
+def t_the_measured_window_is_bounded_and_default_is_ninety_seconds():
+    """The ruling's 15 s is superseded by measurement (26.6 s by hand, about
+    60 s on deploy f). The default must be above both, bounded, and the polling
+    must stop at the window, never run on."""
+    check("the default window is above both measured latencies and bounded",
+          60.0 < U.RESTART_SECONDS <= 120.0, U.RESTART_SECONDS)
+    said = []
+    old = {"listening": True, "pid": 100}
+    table = FakeTable([old] * 400)
+    http = FakeHttp([_ok_http(), _ok_http()])
+    clock = FakeClock()
+    code = U.restart_after_deploy(
+        Path("C:/fake/backend"), say=said.append, port=4719, listening=table,
+        http=http, token_finder=lambda base: (None, "no token needed"),
+        sleep=clock.sleep, clock=clock)          # the DEFAULT window
+    check("a backend that never restarts still fails inside the default window",
+          code == 1, code)
+    check("... and the wait ended exactly at the default window",
+          abs(clock.now - U.RESTART_SECONDS) < 1e-6, clock.now)
+    check("... and the process table was read no more than the window allows",
+          table.calls == 1 + int(U.RESTART_SECONDS / U.RESTART_POLL_SECONDS) + 1,
+          table.calls)
 
 
 def t_the_same_pid_after_the_deadline_is_not_a_pass():
