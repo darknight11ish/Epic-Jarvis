@@ -17,7 +17,8 @@ temporary folder for the whole run, so no check can touch the owner's real
 WHAT THIS PROVES:
 
 1. THE REGISTRY IS THE FILE THIS REPOSITORY SHIPS. It is beside the module, it is
-   the shape the tool writes (`brokers`, `credit`, `sources`), it holds ALL of
+   the shape the tool writes (`brokers`, `credit`, `sources`) plus this
+   repository's one documented addition (`refreshed_at`), it holds ALL of
    the tool's entries (1,560, not a subset), its own credit line names the three
    registries, and `broker_count()` reports the measured numbers: 851 companies
    after the dedupe, 742 distinct privacy addresses, and 625/397/455 per
@@ -184,8 +185,20 @@ def t_the_registry_is_beside_the_module_and_is_the_tool_s_shape():
           f"{path} vs {HERE}")
     check("... and it really is there", path.is_file(), str(path))
     doc = registry_doc()
+    # THE SHAPE, WITH THE ONE FIELD THIS REPOSITORY ADDS (2026-11-29). The tool
+    # writes `brokers`, `credit` and `sources`; the owner's 1525PT Q5 ruling adds
+    # ONE top-level date, `refreshed_at`, so Atlas can report the vendored list's
+    # age (and the pin suite proves that date's evidence). This check keeps its
+    # job: every section the tool writes must still be present, and nothing else
+    # may appear or replace them.
+    required = {"brokers", "credit", "sources"}
+    extra = sorted(set(doc) - required)
     check("it has the tool's own shape: brokers, credit, sources",
-          sorted(doc) == ["brokers", "credit", "sources"], str(sorted(doc)))
+          required <= set(doc), str(sorted(doc)))
+    check("... plus only the one documented addition, refreshed_at",
+          extra == ["refreshed_at"], str(extra))
+    check("... and refreshed_at is a real date, not a placeholder",
+          bool(PR.registry_refreshed_at(doc)), str(doc.get("refreshed_at")))
     check("the credit line names all three registries",
           all(name in doc["credit"] for name in REGISTRIES), doc["credit"])
     check("... and it is the tool's own credit line, character for character",
