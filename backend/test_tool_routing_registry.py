@@ -41,9 +41,14 @@ Three measured failures on the owner's live PC (2026-11-28/29, base
      it, never typed).
 
   C2. THE COMPOUND DEFECT behind C: `_cap_multi_question`'s fuzzy
-     `_cap_part_row` fallback answered a two-clause sentence with two unrelated
-     rows. Three measured pairs are pinned here as GONE, and every single-row
-     capability answer is pinned as unchanged.
+     `_cap_part_row` fallback accepted a SINGLE shared word, and that is how a
+     two-clause sentence came back with two unrelated rows. The rule is now two
+     of the row's own name words (the bar "search old chats" -> history-search
+     and "read my email" -> email-read both clear), so a real two-part question
+     still joins its rows and a weak one-word overlap is dropped instead of
+     printed. Three measured pairs are pinned here as GONE, the coherent join is
+     pinned as STILL WORKING, and every single-row capability answer is pinned
+     as unchanged.
 
 Nothing here changes a setting, sends, removes or raises a card: every route
 call is stubbed, every removal action is stubbed to fail if called, and the
@@ -455,6 +460,17 @@ def t_the_measured_compound_rows_are_gone():
             ids.update(str(x) for x in (f.get("ids") or ()))
         check(f"the two unrelated rows are gone: {sentence[:60]!r}",
               not (gone <= ids), f"{getattr(intent, 'name', None)!r} {ids!r}")
+    # ... and the feature itself still works: two REAL named halves still join.
+    intent = Q.match("can you search old chats and read my email?", 1000.0)
+    ids = list((intent.f or {}).get("ids") or ()) if intent is not None else []
+    check("a genuinely two-part capability question still joins its rows",
+          getattr(intent, "name", None) == "capability_answer"
+          and {"history-search", "email-read"} <= set(ids), ids)
+    joined = Q._run_capability_answer({"ids": ids, "ask": False})
+    words = str(getattr(joined, "reply", ""))
+    check("... and the joined answer is newline-separated",
+          "\n" in words and "chat" in words.lower() and "email" in words.lower(),
+          words[:200])
 
 
 def t_the_single_row_capability_answers_are_untouched():
