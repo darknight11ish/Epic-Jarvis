@@ -391,6 +391,10 @@ class FakeGit:
         for needle, answer in self.answers:
             if needle in joined:
                 return answer
+        # The 2026-11-29 check stage records its table against the copy's HEAD,
+        # and the push stage reads it; a fake push fixture answers it here.
+        if joined.startswith("rev-parse HEAD"):
+            return 0, HEAD_SHA + "\n", ""
         return 0, "", ""
 
     def commands(self):
@@ -2327,12 +2331,21 @@ def _prepared_folder(root: Path, *, repo="darknight11ish/Epic-Jarvis",
                      number="1116", head_ref="feature/tray-icon",
                      head_sha=HEAD_SHA, checks=None, title="",
                      base_ref="") -> Path:
-    """A folder the prepare stage could have made: the marker in its `.git`."""
+    """A folder the prepare stage could have made: the marker in its `.git`.
+
+    It carries a PASSING check record too, because since 2026-11-29 the push
+    stage refuses a copy whose checks were never run; a fixture that plans a
+    push is a copy whose checks passed.
+    """
     owner, name = repo.split("/", 1)
     folder = Path(root) / f"{owner}__{name}__pr{number}"
     (folder / ".git").mkdir(parents=True, exist_ok=True)
     doc = {"repo": repo, "number": number, "head_ref": head_ref,
-           "head_sha": head_sha, "failing_checks": checks or []}
+           "head_sha": head_sha, "failing_checks": checks or [],
+           "checks": {"head": head_sha, "base": head_sha, "ran_at": 0.0,
+                      "verdict": "pass",
+                      "checks": [{"name": "git diff --check", "status": "pass",
+                                  "seconds": 0.1, "why": ""}]}}
     if title:
         doc["title"] = title
     if base_ref:
@@ -2340,6 +2353,24 @@ def _prepared_folder(root: Path, *, repo="darknight11ish/Epic-Jarvis",
     (folder / ".git" / GH.MARKER_NAME).write_text(json.dumps(doc),
                                                   encoding="utf-8")
     return folder
+
+
+def _record_passing_checks(folder, head=None):
+    """Record a passing check table in a folder the MODULE prepared.
+
+    The `prepare` run writes the marker; before a push card can exist, the check
+    stage would write this into it, so a test that plans a push writes the same
+    record here.
+    """
+    marker = Path(folder) / ".git" / GH.MARKER_NAME
+    doc = json.loads(marker.read_text(encoding="utf-8"))
+    head = head or doc.get("head_sha") or HEAD_SHA
+    doc["checks"] = {"head": head, "base": doc.get("head_sha") or head,
+                     "ran_at": 0.0, "verdict": "pass",
+                     "checks": [{"name": "git diff --check", "status": "pass",
+                                 "seconds": 0.1, "why": ""}]}
+    marker.write_text(json.dumps(doc), encoding="utf-8")
+    return head
 
 
 def _push_git(*, branch="feature/tray-icon", status="", files="src/tray.rs\nREADME.md\n",
@@ -2635,6 +2666,7 @@ def t_prepare_names_pending_checks_and_never_calls_them_passing():
               marker.get("failing_checks") == []
               and marker.get("pending_checks")
               == [{"name": "audit", "status": "in_progress"}], marker)
+        _record_passing_checks(target)
         push = GH.plan_fix_and_push(
             {"repo": "darknight11ish/Epic-Jarvis", "number": "1116",
              "stage": "push", "worktree": str(target)}, git=_push_git())
@@ -3043,6 +3075,7 @@ def t_git_auth_is_basic_and_one_helper_serves_both_git_stages():
             folder = box.root / "darknight11ish__Epic-Jarvis__pr1116"
             check("... and made the scratch folder the push stage uses",
                   folder.is_dir(), str(folder))
+            _record_passing_checks(folder)
             push_git = _push_git()
             push = GH.plan_fix_and_push({"repo": "darknight11ish/Epic-Jarvis",
                                          "number": "1116", "stage": "push",
@@ -3187,6 +3220,7 @@ def t_a_private_repository_fix_and_push_carries_the_token_on_the_head_fetch():
         check("the write stage finishes on a PRIVATE repository's copy",
               wrote.get("ok") is True, wrote)
 
+        _record_passing_checks(folder)
         push_git = _private_push_git()
         push = GH.plan_fix_and_push(
             {"repo": "darknight11ish/Epic-Jarvis", "number": "1116",
@@ -4937,10 +4971,13 @@ def t_an_invented_target_is_refused_before_anything_else_is_sent():
           and "connect GitHub" in out.get("error", ""), out)
 
     # 8. NOT SKIPPABLE. The gate is inside run(), and run() has no argument that
-    #    can turn it off - the parameter list is pinned exactly.
+    #    can turn it off - the parameter list is pinned exactly. `runner` is the
+    #    2026-11-29 check stage's process seam: it can only execute the local
+    #    check commands inside a prepared copy, and it is consulted AFTER the same
+    #    dispatch, so it cannot skip the target check.
     names = list(inspect.signature(GH.run).parameters)
     check("run() takes no argument that could skip the target check",
-          names == ["r", "fetch", "approved", "git", "log"], names)
+          names == ["r", "fetch", "approved", "git", "log", "runner"], names)
 
     # 9. ... and no planner can dodge it by forgetting to record the name the
     #    address is built from: every repository-naming planner sets it.

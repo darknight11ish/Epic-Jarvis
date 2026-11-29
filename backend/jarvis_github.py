@@ -261,6 +261,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -863,29 +864,36 @@ CAPABILITIES = (
                        "auto_merge", "bypass_required_checks", "approve_pr"),
      "two_stage_kind": None},
     {"tool": "github_fix_and_push", "kind": "write", "gate": ACTION_FIX_PUSH,
-     "short": "copy a failing PR, write one file, push to its own branch",
+     "short": "copy a failing PR, write one file, check it, push to its own branch",
      "extra_gates": (ACTION_FIX_WRITE,),
      "words": "copy a failing pull request into an isolated scratch folder on "
-              "this PC, write ONE file of the fix there on its own card, then "
-              "push those commits to that pull request's OWN branch on a further "
-              "card",
+              "this PC, write ONE file of the fix there on its own card, RUN "
+              "that copy's own checks there on their own card, then push those "
+              "commits to that pull request's OWN branch on a further card",
      "card_fields": ("prepare: the repository, the number and the scratch folder "
                      "it will copy into",
                      "write: the file's path, its exact before/after change and "
                      "the one commit's message",
-                     "push: the failing checks, every changed file, every commit "
-                     "and the exact git command"),
+                     "check: the exact commands and each one's time limit, and "
+                     "that nothing is pushed in that stage",
+                     "push: the failing checks, the checks Jarvis ran on the "
+                     "copy, every changed file, every commit and the exact git "
+                     "command"),
      "limit": "prepare only reads and copies; write changes ONE file inside that "
               "copy and makes ONE commit there - never delete, rename, move or "
               "change permissions, never a path outside the prepared copy for "
               "this pull request, never a credential file, and no network or "
-              "token at all; push refuses a folder outside the scratch root, a "
-              "branch that is not the pull request's own, "
-              "main/master/release/*/hotfix/*, a fork's branch, a dirty tree, a "
-              "changed credential file, or any force/delete/mirror flag",
+              "token at all; check runs this repository's own checks inside the "
+              "copy (no token, no socket) and records the table against the "
+              "copy's commit - a check that cannot run is NOT-RUN, never a pass; "
+              "push refuses a folder outside the scratch root, a branch that is "
+              "not the pull request's own, main/master/release/*/hotfix/*, a "
+              "fork's branch, a dirty tree, a changed credential file, any "
+              "force/delete/mirror flag, a copy whose checks were never run, "
+              "were run for a different commit, or had a check FAIL",
      "default_state": "off",
      "absolute_bans": ("force_push", "delete_branch", "push_to_main"),
-     "two_stage_kind": "prepare_write_then_push"},
+     "two_stage_kind": "prepare_write_check_then_push"},
     {"tool": "github_open_pr", "kind": "write", "gate": ACTION_OPEN_PR,
      "short": "push one new branch and open one pull request from it",
      "words": "copy a repository at a base branch into an isolated scratch "
@@ -1330,7 +1338,10 @@ class Request:
     cockpit: bool = False
     expected_sha: str = ""
     base_ref: str = ""
-    fix_stage: str = ""
+    fix_stage: str = ""           # fix flow: prepare | read | write | check | push
+    fix_head: str = ""            # check stage: the copy's HEAD commit the card named
+    fix_checks: tuple = ()        # check stage: the exact (name, argv, why, timeout)
+                                  # commands the card showed, in order
     repo: str = ""
     number: str = ""
     head_ref: str = ""
@@ -1394,6 +1405,17 @@ FIX_WRITE_TOUCHES = (
     "GitHub changes. Nothing is pushed - a SEPARATE card must be approved before "
     "any commit leaves this PC. Jarvis cannot delete, rename, move or change the "
     "permissions of anything, and cannot write outside that one copy.")
+
+#: What the check card says. It is local, but it is not a read: it RUNS the
+#: pull request's own code inside the isolated copy, which is why it has its own
+#: card. No token, no socket, no GitHub change - and nothing is pushed.
+FIX_CHECK_TOUCHES = (
+    "This uses NO GitHub token and sends NOTHING to GitHub. It runs the "
+    "repository's own checks INSIDE the isolated copy of that pull request on "
+    "this PC, so the code being run is the pull request's code, not the owner's "
+    "checkout and not his live backend. Nothing is pushed and nothing on GitHub "
+    "changes; a SEPARATE card must be approved before any commit leaves this "
+    "PC. A check that cannot run is reported as NOT-RUN, never as a pass.")
 
 #: What an open-pull-request final card says about the two things it does. Both
 #: are real GitHub changes: one new branch pushed, then one pull request created.
@@ -2215,19 +2237,22 @@ def _check_sha(value, what: str = "head commit") -> str:
 
 
 def _check_stage(value) -> str:
-    """Which half of the fix flow this call is: prepare, read, write or push.
+    """Which half of the fix flow this call is: prepare, read, write, check or push.
 
     `read` sends nothing and is answered without a card; `write` is carded under
-    `ACTION_FIX_WRITE`; `prepare` and `push` are carded under
-    `ACTION_FIX_PUSH`. Anything else is refused in words, not guessed at.
+    `ACTION_FIX_WRITE`; `check` and `push` are carded under `ACTION_FIX_PUSH`
+    (the check card is raised BEFORE the copy's own code is run). Anything else
+    is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "read", "write", "push"):
-        raise GitHubError('Jarvis fixes a pull request in four stages: "prepare" '
+    if stage not in ("prepare", "read", "write", "check", "push"):
+        raise GitHubError('Jarvis fixes a pull request in five stages: "prepare" '
                           '(the default) copies it into a scratch folder here, '
                           '"read" shows one file in that copy, "write" changes '
-                          'ONE file there on its own card, and "push" sends the '
-                          'commits you made there. Nothing else is a stage.')
+                          'ONE file there on its own card, "check" runs the '
+                          'repository\'s own checks inside that copy on its own '
+                          'card, and "push" sends the commits you made there. '
+                          'Nothing else is a stage.')
     return stage
 
 
@@ -2857,6 +2882,451 @@ def read_copy_file(args: Optional[dict] = None) -> str:
         return head + "\n\nThat file is empty."
     body = _clean_github_text(text, limit=MAX_FILE_CHARS)
     return head + "\n\n" + (body or "That file is empty.")
+
+
+# --------------------------------------------------------------------------
+#   THE CHECK STAGE (2026-11-29): run the repository's own checks in the copy
+# --------------------------------------------------------------------------
+# The owner's choice, 2026-11-29, on "can Atlas troubleshoot in conversation and
+# push the fix to GitHub?": *"Build the missing check-run step first"* - a
+# card-gated stage that runs the repository's checks INSIDE the prepared copy, so
+# a push never carries a fix nothing verified.
+#
+# WHY IT IS NOT A NEW GATE ACTION. `backend/jarvis_gate.py` is base-only and the
+# owner's rule is that a new row goes through the base + repair tool, which is
+# expensive. This stage reuses `ACTION_FIX_PUSH`'s card, which already governs
+# the fix flow and is already tier "ask"; the card's own words say exactly what
+# will run, and the touch sentence says it runs the pull request's code.
+#
+# WHAT IS RUN, AND WHAT IS NOT CLAIMED. A bounded, deterministic list chosen from
+# the copy itself: the generic `git diff --check` first (whitespace errors and
+# conflict markers), the changed Python files compiled, then this repository's
+# own checkers when the copy has them (twins, self-code, base, the record
+# checks), then the owning suite for a changed backend module or test. Every
+# command has a time limit; the whole run has a hard total budget. A check that
+# cannot run - a missing script, a killed child, a timeout, the repository's own
+# "Not run" refusal - is NOT-RUN, never a pass. The owner's live-backend
+# variables are REMOVED from the child environment (`_check_env`), so the copy's
+# suites test the copy and never the live backend they would otherwise read.
+
+#: One command's own time limit, seconds.
+CHECK_TIMEOUT = 120.0
+#: The whole check run's hard budget, seconds. After this, the checks that have
+#: not started are NOT-RUN - never skipped silently.
+CHECK_TOTAL_BUDGET = 600.0
+#: How much of a failing command's output the answer keeps.
+CHECK_TAIL_LINES = 12
+CHECK_TAIL_CHARS = 1200
+#: The most checks one card may name. More than this is a fix touching too many
+#: separate areas for one honest card; it is refused rather than truncated.
+MAX_FIX_CHECKS = 16
+
+
+def _check_env() -> dict:
+    """The environment the copy's checks run with: the live backend REMOVED.
+
+    `JARVIS_BACKEND` is set at user level on the owner's PC to the live backend
+    folder, so a suite run without clearing it tests the INSTALLED copy instead
+    of the checkout - the repo's own CLAUDE.md measures that trap. The same goes
+    for the framework/config variables a checkout's suites might trust, and for
+    this check stage's own scratch-root override: none of them may reach a child
+    that is supposed to be testing the copy.
+    """
+    env = dict(os.environ)
+    for key in list(env):
+        if (key in ("JARVIS_BACKEND", "JARVIS_CONFIG_DIR", "JARVIS_HOME",
+                    "JARVIS_FRAMEWORK_TOML", "JARVIS_REVIEW_REPO",
+                    "JARVIS_DEFECT_REGISTER")
+                or key.startswith("OPENJARVIS_")
+                or key.startswith("JARVIS_GITHUB_")):
+            env.pop(key, None)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
+def _check_commands(worktree: str, changed: list, base: str) -> list:
+    """The exact checks this copy would run: (name, argv, why, timeout) tuples.
+
+    Chosen from the copy itself, in a fixed order, each only when the thing it
+    needs is really there. Nothing is guessed: a foreign repository that has none
+    of these still gets `git diff --check`, and a copy whose check scripts are
+    missing simply gets fewer real checks - each named on the card.
+    """
+    def present(rel: str) -> bool:
+        return os.path.isfile(os.path.join(worktree, *rel.split("/")))
+
+    def add(entries, name, argv, why, timeout=CHECK_TIMEOUT):
+        entries.append((name, tuple(str(a) for a in argv), why, float(timeout)))
+
+    changed = [str(p).replace("\\", "/").lstrip("./") for p in (changed or [])
+               if str(p).strip()]
+    out = []
+    # 1. Always: the diff itself must be clean (whitespace errors, conflict
+    #    markers). `git diff --check` exits non-zero and prints the offending
+    #    lines when it finds any.
+    add(out, "git diff --check", ["git", "diff", "--check", base],
+        "whitespace errors and conflict markers in the fix", 60.0)
+    # 2. Every changed Python file must compile.
+    py_files = [p for p in changed if p.endswith(".py")
+                and os.path.isfile(os.path.join(worktree, *p.split("/")))]
+    if py_files:
+        add(out, "py_compile (" + str(len(py_files)) + " file(s))",
+            [sys.executable, "-B", "-m", "py_compile", *py_files],
+            "the changed Python files compile", 60.0)
+    modules = [p for p in changed
+               if p.startswith("backend/") or p.startswith("jarvis-backend/")]
+    # 3. This repository's own structural checkers, only when the copy has them.
+    if modules and present("tools/check_stale_twins.py"):
+        add(out, "check_stale_twins", [sys.executable, "-B",
+                                       "tools/check_stale_twins.py"],
+            "every shipped module still matches its twin")
+    if present("backend/test_self_code.py"):
+        add(out, "test_self_code", [sys.executable, "-B",
+                                    "backend/test_self_code.py"],
+            "the tree is coherent (every file owned, every key file present)")
+    if modules and present("backend/test_base_matches_repo.py"):
+        add(out, "test_base_matches_repo", [sys.executable, "-B",
+                                            "backend/test_base_matches_repo.py"],
+            "the published base still matches this repository")
+    if modules and present("backend/test_base_regeneration.py"):
+        add(out, "test_base_regeneration", [sys.executable, "-B",
+                                            "backend/test_base_regeneration.py"],
+            "the published base can be regenerated from this repository")
+    # 4. The owning suite for a changed module or test, when the copy has it.
+    suites = []
+    for path in changed:
+        candidates = []
+        if path.startswith("backend/jarvis_") and path.endswith(".py"):
+            candidates.append("backend/test_" + path[len("backend/jarvis_"):])
+        elif path.startswith("backend/test_") and path.endswith(".py"):
+            candidates.append(path)
+        elif path.startswith("tools/") and path.endswith(".py"):
+            candidates.append("backend/test_" + path[len("tools/"):])
+        for rel in candidates:
+            if rel not in suites and present(rel):
+                suites.append(rel)
+    for rel in suites[:4]:
+        add(out, rel, [sys.executable, "-B", rel],
+            "the suites that own the changed file")
+    # 5. The record checks every change must keep passing.
+    if present("tools/roll_changelog.py"):
+        add(out, "roll_changelog --check",
+            [sys.executable, "-B", "tools/roll_changelog.py", "--check"],
+            "the changelog fragment is well formed", 60.0)
+    if present("tools/roll_decisions.py"):
+        add(out, "roll_decisions --check",
+            [sys.executable, "-B", "tools/roll_decisions.py", "--check"],
+            "the decision fragment is well formed", 60.0)
+    if present("tools/check_docs_map.py"):
+        add(out, "check_docs_map", [sys.executable, "-B",
+                                    "tools/check_docs_map.py"],
+            "the docs index still agrees with the tree", 60.0)
+    if present("tools/check_defect_register.py"):
+        add(out, "check_defect_register", [sys.executable, "-B",
+                                           "tools/check_defect_register.py"],
+            "the defect register and its page agree", 60.0)
+    if len(out) > MAX_FIX_CHECKS:
+        raise GitHubError(
+            f"That fix changes {len(out)} kinds of thing, which is more checks "
+            f"than one card can name honestly (at most {MAX_FIX_CHECKS}), so "
+            f"nothing was run. Make the fix smaller, or run the repository's "
+            f"checks by hand.")
+    return out
+
+
+def _fix_check_arguments(args: dict, git: Callable) -> dict:
+    """Everything the check card shows, read from the LOCAL copy only. No socket.
+
+    The copy must be a PULL REQUEST's prepared copy (a fix copy, not an
+    open-pull-request branch copy - that one has no pull request to check), it
+    must have at least one commit after the pull request's head (otherwise there
+    is no fix to check), and the commands are derived from the files that commit
+    changed. Nothing runs here; the card comes before any code is executed.
+    """
+    worktree = _copy_worktree(args)
+    marker = _read_marker(worktree)
+    if not marker:
+        raise GitHubError(
+            "Only a PULL REQUEST's prepared copy can be checked: that folder is "
+            "the new-branch copy made by github_open_pr, which has no pull "
+            "request yet. Prepare the pull request with github_fix_and_push "
+            'stage="prepare" first.')
+    base = str(marker.get("head_sha") or "").strip().lower()
+    if not _SHA.match(base):
+        raise GitHubError("That scratch folder's note does not name the pull "
+                          "request's head commit, so Jarvis cannot tell what the "
+                          "fix changed. Prepare it again.")
+    code, head_out, err = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
+    head = str(head_out or "").strip().lower()
+    if code != 0 or not _SHA.match(head):
+        raise GitHubError(_git_words("Reading that folder's commit", err, ""))
+    code, commits_text, err = _git(git, ["log", "--oneline", f"{base}..HEAD"],
+                                   cwd=worktree)
+    commits = [line for line in str(commits_text or "").splitlines()
+               if line.strip()]
+    if code != 0 or not commits:
+        raise GitHubError(
+            "There is nothing to check yet: that copy has no commit after the "
+            'pull request\'s head commit. Make the fix first (stage="write"), '
+            "then run the checks on it.")
+    code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                 cwd=worktree)
+    if code != 0:
+        raise GitHubError(_git_words("Reading that folder's changed files",
+                                     err, ""))
+    changed = [line.strip() for line in str(files_text or "").splitlines()
+               if line.strip()]
+    commands = _check_commands(worktree, changed, base)
+    return {"worktree": os.path.normpath(worktree), "head": head, "base": base,
+            "changed": changed, "commands": commands, "commits": commits,
+            "marker": marker}
+
+
+def _default_runner(argv, *, cwd, env, timeout) -> tuple:
+    """(code, out, err) for ONE check command. The only process seam for checks.
+
+    A real child, no shell (the arguments are a list). A timeout raises
+    `subprocess.TimeoutExpired` and a missing program raises `OSError`; the
+    caller classifies both as NOT-RUN, because neither is a failed check.
+    """
+    done = subprocess.run([str(a) for a in argv], cwd=str(cwd),
+                          env=dict(env or os.environ), capture_output=True,
+                          text=True, timeout=float(timeout),
+                          stdin=subprocess.DEVNULL)
+    return int(done.returncode), done.stdout or "", done.stderr or ""
+
+
+_NOT_RUN_LINE = re.compile(r"(?im)^\s*(?:not run|skipped)\b[^\n]*")
+_DID_NOT_RUN = re.compile(r"(?i)\bdid not run\b")
+
+
+def _not_run_words(text: str) -> str:
+    """The sentence a runner printed to say a check did NOT run, or "".
+
+    The repo's suites refuse with a line starting "Not run:" when they would
+    have tested the installed copy instead of the checkout; the Rust suite says
+    "did NOT run". Either way that is NOT-RUN, never a pass.
+    """
+    body = str(text or "")
+    found = _NOT_RUN_LINE.search(body)
+    if found:
+        return found.group(0).strip()[:300]
+    found = _DID_NOT_RUN.search(body)
+    if found:
+        return body[max(0, found.start() - 40):found.end() + 80].strip()[:300]
+    return ""
+
+
+def _check_tail(out: str, err: str) -> str:
+    """A bounded tail of one command's output, for the owner to read."""
+    text = "\n".join(part for part in (str(out or ""), str(err or "")) if part)
+    lines = [line for line in text.splitlines() if line.strip()]
+    tail = "\n".join(lines[-CHECK_TAIL_LINES:])
+    return tail[:CHECK_TAIL_CHARS]
+
+
+def _check_table(repo: str, number: str, head: str, results: list,
+                 verdict: str) -> str:
+    """The answer the owner (and the model) reads: one row per check, one verdict."""
+    rows = []
+    for row in results:
+        status = "PASS" if row["status"] == "pass" else (
+            "FAIL" if row["status"] == "fail" else "NOT-RUN")
+        detail = row.get("why") or ""
+        seconds = row.get("seconds")
+        shown = "" if seconds is None else f" {seconds:.1f} s"
+        rows.append(f"  {status:<8}{row['name']}{shown}"
+                    + (f" - {detail}" if detail else ""))
+        if row["status"] == "fail" and row.get("tail"):
+            for line in row["tail"].splitlines()[-6:]:
+                rows.append("            " + line[:180])
+    passed = sum(1 for r in results if r["status"] == "pass")
+    failed = sum(1 for r in results if r["status"] == "fail")
+    not_run = sum(1 for r in results if r["status"] == "not-run")
+    if verdict == "pass":
+        said = (f"VERDICT: {passed} passed, {failed} failed, {not_run} did not "
+                f"run. The push is allowed for this commit.")
+    elif verdict == "fail":
+        said = (f"VERDICT: {passed} passed, {failed} FAILED, {not_run} did not "
+                f"run. Jarvis will NOT push this fix until the failure is fixed "
+                f"and the checks are run again.")
+    else:
+        said = (f"VERDICT: no check actually ran ({passed} passed, {failed} "
+                f"failed, {not_run} did not run), so nothing has verified this "
+                f"fix and the push will refuse.")
+    header = (f"Checks run INSIDE the scratch copy of pull request #{number} in "
+              f"{repo} at commit {head[:12]} (local only - no token was read and "
+              f"nothing was sent to GitHub):")
+    return "\n".join([header] + rows + ["", said,
+                     "The push refuses a copy with no check result, with a "
+                     "result for another commit, or with any check failed."])
+
+
+def _run_fix_check(r: Request, git: Callable,
+                   runner: Optional[Callable] = None) -> dict:
+    """Run the checks on the card, inside the copy, then record the table.
+
+    Nothing is run until the card is approved (that is `run()`'s rule for every
+    action). Then: the copy must be the SAME one and the SAME commit the card
+    named, and the command list is recomputed and must match the card's - so a
+    file (or a script) that changed after the card was shown cannot silently
+    change what runs. The result is stored in the copy's own note, keyed to the
+    commit, and that record is what the push stage reads.
+    """
+    def no(why: str) -> dict:
+        return {"ok": False, "error": why}
+
+    runner = runner or _default_runner
+    try:
+        worktree = _copy_worktree({"repo": r.repo, "number": r.number,
+                                   "worktree": r.worktree})
+    except GitHubError as exc:
+        return no(str(exc))
+    code, head_out, err = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
+    head = str(head_out or "").strip().lower()
+    if code != 0 or not _SHA.match(head):
+        return no(_git_words("Reading that folder's commit", err, "")
+                  + " Nothing was run.")
+    if head != r.fix_head:
+        return no("That copy's commit changed since the check card was shown, so "
+                  "the checks on the card are not the checks that would run now. "
+                  "Nothing was run; ask for the check stage again.")
+    marker = _read_marker(worktree)
+    base = str(marker.get("head_sha") or "").strip().lower()
+    if not _SHA.match(base):
+        return no("That copy's note no longer says which commit the fix started "
+                  "from. Nothing was run; prepare it again.")
+    code, files_text, err = _git(git, ["diff", "--name-only", base],
+                                 cwd=worktree)
+    if code != 0:
+        return no(_git_words("Reading that folder's changed files", err, "")
+                  + " Nothing was run.")
+    changed = [line.strip() for line in str(files_text or "").splitlines()
+               if line.strip()]
+    try:
+        commands = _check_commands(worktree, changed, base)
+    except GitHubError as exc:
+        return no(str(exc))
+    shown = [(str(n), tuple(a)) for n, a, _w, _t in r.fix_checks]
+    now = [(str(n), tuple(a)) for n, a, _w, _t in commands]
+    if now != shown:
+        return no("The files in that copy changed since the check card was "
+                  "shown, so the checks on the card are not the checks that "
+                  "would run now. Nothing was run; ask for the check stage "
+                  "again.")
+
+    env = _check_env()
+    results = []
+    started = time.monotonic()
+    for name, argv, why, timeout in r.fix_checks:
+        row = {"name": name, "command": " ".join(argv), "why": "", "seconds": None,
+               "tail": ""}
+        elapsed = time.monotonic() - started
+        if elapsed > CHECK_TOTAL_BUDGET:
+            row["status"] = "not-run"
+            row["why"] = (f"the {int(CHECK_TOTAL_BUDGET)} s total budget ran out "
+                          f"before this check started")
+            results.append(row)
+            continue
+        began = time.monotonic()
+        try:
+            code, out, err = runner(list(argv), cwd=worktree, env=dict(env),
+                                    timeout=timeout)
+        except subprocess.TimeoutExpired:
+            row["status"] = "not-run"
+            row["why"] = f"timed out after {int(timeout)} s (NOT-RUN, not a pass)"
+        except OSError as exc:
+            row["status"] = "not-run"
+            row["why"] = f"could not be started ({type(exc).__name__})"
+        else:
+            row["seconds"] = round(time.monotonic() - began, 2)
+            text = "\n".join(part for part in (out, err) if part)
+            refused = _not_run_words(text)
+            if refused:
+                row["status"] = "not-run"
+                row["why"] = refused
+            elif int(code) == 0:
+                row["status"] = "pass"
+            else:
+                row["status"] = "fail"
+                row["why"] = f"exited {int(code)}"
+                row["tail"] = _check_tail(out, err)
+        results.append(row)
+
+    passed = sum(1 for row in results if row["status"] == "pass")
+    failed = sum(1 for row in results if row["status"] == "fail")
+    verdict = "fail" if failed else ("pass" if passed else "not-run")
+    record = {"head": head, "base": base, "ran_at": time.time(),
+              "verdict": verdict,
+              "checks": [{"name": row["name"], "status": row["status"],
+                          "seconds": row["seconds"], "why": row["why"]}
+                         for row in results]}
+    note = dict(marker)
+    note["checks"] = record
+    bad = _write_marker(worktree, note)
+    table = _check_table(r.repo, r.number, head, results, verdict)
+    if bad:
+        return no("Jarvis ran the checks, but could not record the result in "
+                  "that folder, so the push would refuse. " + bad
+                  + "\n\n" + table)
+    return {"ok": True, "text": table, "verdict": verdict,
+            "checks": record["checks"]}
+
+
+def _checks_enforcement(marker: dict, current_head: str, *,
+                        tail: bool = True) -> str:
+    """The push refusal when this copy's checks do not cover the code to push.
+
+    "" means the record is for exactly this commit and nothing failed. Any other
+    answer is one plain sentence, and the push does not happen. `tail=False`
+    leaves off the closing "Nothing was pushed." for callers that add it.
+    """
+    def done(said: str) -> str:
+        return said if not tail else said + " Nothing was pushed."
+
+    local = marker.get("checks") if isinstance(marker, dict) else None
+    if not isinstance(local, dict) or not local.get("checks"):
+        return done("nothing has verified this fix on this copy: run the checks "
+                    'on it first (stage="check"), then push.')
+    recorded = str(local.get("head") or "").strip().lower()
+    if recorded != str(current_head or "").strip().lower():
+        return done("the checks on this copy were run for commit "
+                    + (recorded[:12] or "an unknown commit") + " but the folder "
+                    "is now at "
+                    + (str(current_head or "")[:12] or "an unknown commit")
+                    + ", so they do not describe the code a push would carry. "
+                    "Run the checks again, then push.")
+    verdict = str(local.get("verdict") or "")
+    if verdict == "fail":
+        failed = [str(c.get("name") or "a check")
+                  for c in (local.get("checks") or [])
+                  if str(c.get("status") or "") == "fail"]
+        return done("the checks on this copy FAILED ("
+                    + (", ".join(failed) or "a check")
+                    + "), so Jarvis will not push it. Fix the failure and run "
+                    "the checks again.")
+    if verdict != "pass":
+        return done("no check actually ran on this copy, so nothing has "
+                    "verified the fix. Run the checks again, then push.")
+    return ""
+
+
+def _local_checks_lines(local: dict) -> list:
+    """The push card's lines for the checks Jarvis itself ran on this copy."""
+    checks = [c for c in ((local or {}).get("checks") or []) if isinstance(c, dict)]
+    if not checks:
+        return []
+    head = str(local.get("head") or "")[:12]
+    lines = [f"The repository's own checks Jarvis ran on this copy (commit {head}):"]
+    for row in checks:
+        status = str(row.get("status") or "").upper() or "?"
+        shown = {"PASS": "PASS", "FAIL": "FAIL"}.get(status, "NOT-RUN")
+        why = str(row.get("why") or "")
+        lines.append("  " + shown + "  " + str(row.get("name") or "a check")
+                     + ((" - " + why) if why else ""))
+    lines.append("  verdict: " + str(local.get("verdict") or "?"))
+    return lines
 
 
 def _git(git: Callable, args, *, cwd: Optional[str] = None,
@@ -3949,20 +4419,36 @@ def _push_arguments(args: dict, git: Callable) -> dict:
     checks = [c for c in checks if isinstance(c, dict)]
     pending = marker.get("pending_checks") or []
     pending = [c for c in pending if isinstance(c, dict)]
+    # THE CHECK STAGE'S RECORD (2026-11-29). The push refuses unless the checks
+    # were run on exactly the commit this folder is at, and none failed - the
+    # owner's words: "so Atlas never pushes a fix it could not verify".
+    code, head_out, err = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
+    head = str(head_out or "").strip().lower()
+    if code != 0 or not _SHA.match(head):
+        raise GitHubError(_git_words("Reading that folder's commit",
+                                     err or head_out, "")
+                          + " Nothing was pushed.")
+    refusal = _checks_enforcement(marker, head)
+    if refusal:
+        raise GitHubError(refusal[0].upper() + refusal[1:])
+    local_checks = dict(marker.get("checks") or {})
     return {"repo": repo, "number": number, "worktree": os.path.normpath(worktree),
             "branch": branch, "head_ref": head_ref, "base": base,
+            "head": head,
             "title": _clean_github_text(marker.get("title"), wrap=False),
             "base_ref": _clean_github_text(marker.get("base_ref"), wrap=False),
             "commits": commits, "files": files, "checks": checks,
-            "pending": pending}
+            "pending": pending, "local_checks": local_checks}
 
 
 def _checks_summary(parts: dict) -> str:
-    """The check lines on the push card, from the prepare evidence.
+    """The check lines on the push card, from the prepare evidence and the run.
 
     Failing and unfinished are separate sentences on purpose: a check that has
     not finished is not a failure, and it is not a pass either. The old card
-    said only "none recorded" when every check was still running.
+    said only "none recorded" when every check was still running. Since
+    2026-11-29 the card also carries the checks Jarvis RAN on the copy, which is
+    what the push refuses without.
     """
     checks = parts.get("checks") or []
     pending = parts.get("pending") or []
@@ -3978,6 +4464,9 @@ def _checks_summary(parts: dict) -> str:
                          f"{str(c.get('name') or 'a check')} "
                          f"({str(c.get('status') or 'unfinished')})"
                          for c in pending))
+    local = _local_checks_lines(parts.get("local_checks") or {})
+    if local:
+        lines += local
     if not lines:
         return "Failing checks: none recorded when this folder was prepared"
     return "\n".join(lines)
@@ -3990,11 +4479,15 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
     folder: its card says where it will be copied and that nothing is pushed.
     `stage="write"` plans the ONE file change inside that copy, on its own card
     (wave 16B): the card shows the exact before/after as a real unified diff and
-    the commit message, and nothing leaves this PC. `stage="push"` plans the push
-    and reads only local git state, so the card can show the exact commits, files
-    and command before anything leaves this PC. `stage="read"` raises here: a
-    read of the copy is answered by `read_copy_file` and raises no card at all,
-    because it sends nothing and changes nothing.
+    the commit message, and nothing leaves this PC. `stage="check"` (2026-11-29,
+    the owner's choice) plans the run of the repository's own checks INSIDE that
+    copy on its own card; nothing runs until the card is approved, and the push
+    stage refuses until a check result for that commit exists and none failed.
+    `stage="push"` plans the push and reads only local git state, so the card can
+    show the exact commits, files, the check table and command before anything
+    leaves this PC. `stage="read"` raises here: a read of the copy is answered by
+    `read_copy_file` and raises no card at all, because it sends nothing and
+    changes nothing.
     """
     args = args or {}
     stage = _check_stage(args.get("stage"))
@@ -4003,6 +4496,53 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         raise GitHubError("Reading a file in the scratch copy raises no approval "
                           "card, because it sends nothing anywhere; ask for it "
                           "with stage \"read\" and a path.")
+    if stage == "check":
+        parts = _fix_check_arguments(args, git)
+        marker = parts["marker"]
+        repo = str(marker.get("repo") or "")
+        number = str(marker.get("number") or "")
+        rows = [f"  {i}. {label}  (up to {int(timeout)} s) - {why}"
+                for i, (label, _argv, why, timeout)
+                in enumerate(parts["commands"], 1)]
+        shown = [
+            f"Repository: {repo}",
+            f"Pull request: #{number} (branch {marker.get('head_ref') or '?'})",
+            f"Scratch folder: {parts['worktree']}",
+            f"Commit being checked: {parts['head']}",
+            f"The pull request's head commit: {parts['base']}",
+            "Changed files in this fix:",
+        ]
+        shown += [f"  {name}" for name in parts["changed"]] or ["  (none)"]
+        shown += [
+            "",
+            f"Checks, in order (each within its own limit; the whole run stops "
+            f"after {int(CHECK_TOTAL_BUDGET)} s):",
+        ]
+        shown += rows
+        shown += [
+            "",
+            "Nothing is pushed in this stage, and nothing is sent to GitHub. The "
+            "copy's checks run with JARVIS_BACKEND and the framework/config "
+            "variables removed, so they test the copy and never your live backend.",
+            "A check that cannot run is reported as NOT-RUN, never as a pass - "
+            "and the push refuses until the checks pass for this exact commit.",
+        ]
+        return Request(
+            ACTION_FIX_PUSH,
+            f"Jarvis will run the repository's own checks INSIDE the scratch copy "
+            f"of pull request #{number} in {repo} (a folder on this PC), and "
+            f"nothing is pushed in this stage:",
+            (),
+            shows="\n".join(shown),
+            touches=FIX_CHECK_TOUCHES,
+            fix_stage="check",
+            repo=repo,
+            number=number,
+            head_ref=str(marker.get("head_ref") or ""),
+            worktree=parts["worktree"],
+            fix_head=parts["head"],
+            fix_checks=tuple(parts["commands"]),
+        )
     if stage == "write":
         parts = _write_arguments(args)
         where = (f"New branch in {parts['repo']}: {parts['head_ref']}"
@@ -4067,6 +4607,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             f"Title: {parts['title'] or '(not recorded in this copy)'}",
             f"Base branch: {parts['base_ref'] or '(not recorded in this copy)'}",
             f"Scratch folder: {parts['worktree']}",
+            f"Commit to push: {parts['head']}",
             _checks_summary(parts),
             "Changed files:",
         ]
@@ -5105,7 +5646,7 @@ def _writes_at_run(r: Request) -> bool:
         return False
     # The fix flow's prepare stage only copies the repository; the push has its
     # own card, so prepare is a read here.
-    if r.action == ACTION_FIX_PUSH and r.fix_stage == "prepare":
+    if r.action == ACTION_FIX_PUSH and r.fix_stage in ("prepare", "check"):
         return False
     return True
 
@@ -5151,7 +5692,8 @@ def _target_refusal(r: Request, fetch: Callable, headers: dict,
 
 def run(r: Request, *, fetch: Optional[Callable] = None,
         approved: bool = False, git: Optional[Callable] = None,
-        log: Optional[Callable] = None) -> dict:
+        log: Optional[Callable] = None,
+        runner: Optional[Callable] = None) -> dict:
     """Do the one request `r` describes. `approved` is not a courtesy argument.
 
     It has no default of True on purpose: the caller has to have gone and got an
@@ -5160,9 +5702,10 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
     never an HTTP code in the text the owner reads.
 
     `fetch` is the HTTP seam (no test opens a socket), `git` is the process seam
-    (no test starts git), and `log` is the job-log seam - it returns
+    (no test starts git), `log` is the job-log seam - it returns
     `(status, text, headers)` so the 302's `Location` can be checked instead of
-    followed.
+    followed - and `runner` is the check stage's process seam (no test runs the
+    repository's checks for real).
     """
     if not approved:
         return {"ok": False, "error": "not approved; nothing was sent"}
@@ -5177,6 +5720,13 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
         # it changes nothing on GitHub, and the separate carded push is the only
         # thing that can send a commit anywhere.
         return _run_fix_write(r, git=git or _default_git)
+    if r.action == ACTION_FIX_PUSH and r.fix_stage == "check":
+        # The check stage is LOCAL too: it runs the copy's own checks on this PC
+        # and reads no token, so it is dispatched before `_need_token()` for the
+        # same reason the write is. It is still carded: the copy is a pull
+        # request's code, and the card was raised before any of it runs.
+        return _run_fix_check(r, git=git or _default_git,
+                              runner=runner or _default_runner)
     if r.scan:
         # THE ONE READ THAT MAY RUN WITHOUT A TOKEN (DEF-097, 2026-11-25). A
         # public repository is readable with no credential, and the owner asked
@@ -6629,10 +7179,12 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
     said.append("Next steps:")
     said.append("  1. Edit the files in that folder and commit the fix there "
                 "(Jarvis only pushes commits).")
-    said.append("  2. Run the repository's own checks.")
+    said.append('  2. Ask again with stage="check" and that folder; Jarvis runs '
+                'the repository\'s own checks inside the copy on their own card '
+                'and shows you the table (nothing is pushed).')
     said.append(f'  3. Ask again with stage="push" and that folder; Jarvis shows '
-                f"you the exact commits, files and command before anything is "
-                f"pushed.")
+                f"you the exact commits, files, the check table and command "
+                f"before anything is pushed.")
     said.append("")
     said.append("Nothing has been pushed.")
     return {"ok": True, "text": "\n".join(said)}
@@ -6682,6 +7234,18 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
         return ("That push would use a flag Jarvis never uses (" +
                 ", ".join(banned) + "), so nothing was pushed. "
                 + TIER_WORDS["refuse"], "")
+    # THE CHECK RECORD, RE-READ IMMEDIATELY BEFORE THE PUSH (2026-11-29). The
+    # planner refused already; reading it again here, against the live folder, is
+    # what makes "the checks on this card are about the code about to be pushed"
+    # true rather than assumed.
+    code, head_out, err_text = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
+    head = str(head_out or "").strip().lower()
+    if code != 0 or not _SHA.match(head):
+        return ("Jarvis could not read that folder's commit, so nothing was "
+                "pushed.", "")
+    refusal = _checks_enforcement(_read_marker(worktree), head, tail=False)
+    if refusal:
+        return (refusal, "")
     return "", {"files": files, "command": command}
 
 

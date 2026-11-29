@@ -169,8 +169,17 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # line joins now names the bounded repository scan, and this
                    # module's own rule measured github_pr_scan 1535 and
                    # github_merge_pr 1695 on that tree.
+                   # RAISED 640 on 2026-11-29, by the same rule, for ONE reason:
+                   # github_fix_and_push gained its fifth stage, `check` - the
+                   # owner's 2026-11-29 choice ("Build the missing check-run step
+                   # first"), which runs the repository's own checks inside the
+                   # scratch copy before a push. The description now names that
+                   # stage and says the push refuses until those checks passed for
+                   # that exact commit; this module's own rule measures 619 on this
+                   # tree, so 640 keeps the same small headroom the other pins use.
+                   # Paid only when the `github` group is opened, never every turn.
                    "github_pr_scan": 1560, "github_merge_pr": 1720,
-                   "github_fix_and_push": 540,
+                   "github_fix_and_push": 640,
                    # The 2026-11-10 22:30 ruling's actions carry no whole-surface
                    # sentence, but three are a little over the 300 default legitimately:
                    # open_pr names stage/base/branch/body semantics (433), edit_pr
