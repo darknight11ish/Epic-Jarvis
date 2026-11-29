@@ -405,9 +405,14 @@ def t_the_live_checkout_records_a_commit_main_keeps():
     check_ancestry("... and is an ancestor of origin/main, so a squash merge "
                    "cannot orphan it", REPO, info["ref"], GEN.MAIN_REF, str(info["ref"]))
     code, head, _err = repo_git("rev-parse", "HEAD")
-    if code == 0 and head and head != base:
-        check("... and on a branch it is not the branch's own tip",
-              info["ref"] != head, f"{info['ref']} is HEAD")
+    if code != 0 or not head:
+        skip("this checkout's HEAD could not be read, so whether the recorded "
+             "commit is the branch's tip was NOT checked")
+    else:
+        check("... and it equals HEAD exactly when HEAD already IS the merge base "
+              "(so on a branch it is not the branch's own tip)",
+              head == base or info["ref"] != head,
+              f"recorded {info['ref']}, HEAD {head}, merge base {base}")
     doc = json.loads((REPO / GEN.MAP_REL).read_text(encoding="utf-8"))
     check("the committed map's shape did not change: no 'basis' key, schema 1",
           "basis" not in doc and doc["schema"] == 1, str(sorted(doc))[:200])
