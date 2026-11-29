@@ -370,13 +370,14 @@ def t_an_expired_card_leaves_one_sentence_the_owner_can_read():
     surface a quiet 'expired without decision' notice where the owner will see
     it."
 
-    EXPIRY STAYS: this suite's other card tests keep proving that a card the
-    gate refused does not run; nothing here makes an expired card decidable.
-    THE NOTICE: a card whose request waited and lapsed must leave ONE line the
-    owner can read, in the answer itself - not only the machine status word
-    and not only the card's sentence while the card still happens to be on a
-    screen. The words are the shared `jarvis_card_words.TIMED_OUT`, which both
-    apps already hold, so no new sentence was invented.
+    EXPIRY STAYS: no gate file is touched by this change and the gate still
+    refuses an unanswered card; nothing here makes an expired card decidable,
+    extends a card's life or retries an action. THE NOTICE: a card whose
+    request waited and lapsed must leave ONE line the owner can read, in the
+    answer itself - not only the machine status word and not only the card's
+    sentence while the card still happens to be on a screen. The words are the
+    shared `jarvis_card_words.TIMED_OUT`, which both apps already hold, so no
+    new sentence was invented.
 
     The answer is asserted in BOTH transports: the streamed reply (what the PC
     and phone chats receive) and the whole-body `stream: false` reply.
