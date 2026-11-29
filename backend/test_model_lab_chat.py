@@ -227,7 +227,7 @@ def t_fit_reads_the_repos_own_listing_and_this_pcs_cards():
           "RTX 2060 (12.0 GB)" in reply and "RTX 2080 SUPER" in reply, reply)
     check("... the listing's own fit sentence", "10.20 GiB usable" in reply, reply)
     check("... and claims no download and raises no card",
-          "downloaded" not in reply.lower() and "card" not in reply.lower(),
+          "download" not in reply.lower() and not getattr(out, "made", []),
           reply)
 
 
