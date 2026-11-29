@@ -8767,22 +8767,56 @@ _CAP_CAN_YOU_TO_PC = re.compile(
     r"[^.!?\n]*\b(?:to|onto|into)\s+(?:my|the|this|a|your)\s+"
     r"(?:pc|computer|laptop|desktop)\b)")
 
-#: THE THREE MEASURED FALSE-DENIAL QUESTIONS (2026-11-18, CHAT-GAPS section 4).
-#: Each is a NAMED question, not a shape: the owner asked it, the catalogue row
-#: exists with the real steps, and today the sentence reaches the local model,
-#: which has already been measured denying this class on this PC ("I can't send
-#: files directly"; phone notifications and spending were named in the
-#: self-awareness denials of 2026-11-06). `_explicit_feature_question` checks
-#: these, and that function runs LAST in `match()` through `_cap_question`,
-#: after every action matcher - so a sentence another path owns was never
-#: reachable here, and one of these can only claim a sentence nothing else
-#: answered.
+#: THE MEASURED FALSE-DENIAL QUESTIONS (2026-11-18, CHAT-GAPS section 4; the
+#: tool-update one added 2026-11-29). Each is a NAMED question, not a shape: the
+#: owner asked it, the catalogue row exists with the real steps, and today the
+#: sentence reaches the local model, which has already been measured denying
+#: this class on this PC ("I can't send files directly"; phone notifications and
+#: spending were named in the self-awareness denials of 2026-11-06; on
+#: 2026-11-29 "can you check for tool updates" got "I can't directly check for
+#: tool updates myself"). `_explicit_feature_question` checks these, and that
+#: function runs LAST in `match()` through `_cap_question`, after every action
+#: matcher - so a sentence another path owns was never reachable here, and one
+#: of these can only claim a sentence nothing else answered.
 #:
 #: WHY NOT A GENERIC "can you ..." LEAD. The audit measured that widening it
 #: would claim "Can you write a nice email for my boss?" as `email-send` - a
 #: sentence `backend/test_chat_honesty.py` pins to the writer's own path. Each
 #: pattern below is only the words of the ONE question it serves; the negative
 #: controls are in `backend/test_capability_answers.py` beside the tests.
+#:
+#: EACH ENTRY IS (pattern, row id, ask). `ask=True` quotes the row's own `asks`
+#: rule, which is what the permission-shaped questions need (the file row's
+#: one-card rule, the notification row's off-by-default state). `ask=False`
+#: for a READ-ONLY ability: the tool-update check only reports, it installs
+#: nothing, so its answer must not talk about asking for approval.
+#:
+#: THE TOOL-UPDATE QUESTION (2026-11-29, measured on the owner's live PC).
+#: "can you check for tool updates" reached the local model and it refused a
+#: capability the catalogue's own `tool-updates` row has ("Check for tool
+#: updates", a report of the outdated packages and tools). BOTH parts are
+#: required here - an update word AND a tools word - so "check for updates"
+#: (the app's own Updates row, `update_ask`) and "update jarvis"
+#: (`update_start`) keep their own paths, "turn on tool updates" stays the
+#: PC-only setting's refusal (`feature_switch_refused`), and the exact
+#: catalogue phrase "check for tool updates" is the measured shape.
+_CAP_TOOL_UPDATES = re.compile(
+    r"^(?:"
+    # "check for tool updates" / "can you check for tool updates please"
+    r"(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+(?:please\s+)?"
+    r"|(?:please\s+)?)"
+    r"(?:check|see|verify|find\s+out)\s+(?:for\s+)?"
+    r"(?:any\s+|the\s+|my\s+|your\s+|some\s+)?tool\s+updates?"
+    # "are my tools up to date" / "check if my tools are up to date"
+    r"|(?:can\s+you\s+)?(?:check\s+)?(?:if\s+|whether\s+)?(?:are\s+)?"
+    r"(?:my|the|your)\s+tools?\s+(?:(?:are|is)\s+)?(?:all\s+)?"
+    r"(?:up[\s-]?to[\s-]?date|out[\s-]?of[\s-]?date|updated|outdated)"
+    # "do I have any tool updates"
+    r"|do\s+i\s+have\s+(?:any\s+)?tool\s+updates?"
+    # "update your tools"
+    r"|(?:can\s+you\s+)?(?:please\s+)?update\s+(?:your|my|the)\s+tools?"
+    r")(?:\s+please)?$")
+
 _CAP_CAN_YOU_NAMED = (
     # "Can you send a file from my PC to my phone?" - the mirror of the
     # phone->PC sentence above: the `file-from-pc` row describes this direction
@@ -8802,7 +8836,7 @@ _CAP_CAN_YOU_NAMED = (
         r"(?:from|off)\s+(?:my|this|the)\s+(?:pc|computer|laptop|desktop)\b"
         r"(?:\s*,?\s*(?:to|onto|over\s+to)\s+(?:my|the|your)\s+"
         r"(?:phone|android|mobile)\b)?\s*$"),
-     "file-from-pc"),
+     "file-from-pc", True),
     # "Can you read my phone notifications?" - `phone-notifications` exists with
     # the exact Settings path and its own off-by-default rule. Only READ/SEE
     # words are taken and "phone notifications" is required: "Can you show my
@@ -8811,7 +8845,7 @@ _CAP_CAN_YOU_NAMED = (
     (re.compile(
         r"can\s+(?:you|jarvis)\s+(?:read|see|view|check)\s+"
         r"(?:my|the)\s+phone(?:'s)?\s+notifications\b"),
-     "phone-notifications"),
+     "phone-notifications", True),
     # "Can you add up my spending?" and "Can you check my bank export?" - the
     # `spending` row says plain code on the PC adds it up. Both are the owner's
     # words for that row in the audit; "how much did I spend last month" is the
@@ -8820,7 +8854,10 @@ _CAP_CAN_YOU_NAMED = (
         r"can\s+(?:you|jarvis)\s+(?:add\s+up|total|sum\s+up|work\s+out)\s+"
         r"(?:my|the|our)\s+spending\b"
         r"|can\s+(?:you|jarvis)\s+check\s+(?:my|the)\s+bank\s+export\b"),
-     "spending"),
+     "spending", True),
+    # "Check for tool updates" and its whole-sentence neighbours (2026-11-29) -
+    # the report the `tool-updates` row describes. Read-only: see the note above.
+    (_CAP_TOOL_UPDATES, "tool-updates", False),
 )
 
 #: The limit/permission questions answered EARLY, in the owner's terms, from the
@@ -12541,13 +12578,16 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # 4), before the explicit "feature" shapes because these sentences do not
     # say "feature". Each lead is a named question (see `_CAP_CAN_YOU_NAMED`)
     # and this lane runs last, so it cannot take a sentence an action path owns.
-    for pattern, row_id in _CAP_CAN_YOU_NAMED:
+    for pattern, row_id, ask in _CAP_CAN_YOU_NAMED:
         if pattern.search(text):
-            # ask=True: these three are permission-shaped questions, so the
-            # row's own `asks` rule belongs in the answer - the file row's
-            # one-card-per-file rule and the notification row's honest
-            # "Off by default" state are exactly what the false denial hid.
-            return Intent("capability_answer", {"id": row_id, "ask": True})
+            # The READ flag rides on each entry (see the block comment): True
+            # for the permission-shaped questions, whose answer quotes the
+            # row's own `asks` rule (the file row's one-card-per-file rule and
+            # the notification row's honest "Off by default" state are exactly
+            # what the false denial hid), and False for the read-only
+            # tool-update check, which installs nothing and must not talk about
+            # asking for approval.
+            return Intent("capability_answer", {"id": row_id, "ask": ask})
     m = _FEAT_EXPLICIT.fullmatch(text)
     if m:
         area = next((g for g in (m.group("area"), m.group("area2"),
@@ -13873,6 +13913,51 @@ _PRIVACY_QUESTIONS = (
 )
 
 
+#: THE MEASURED FALSE REFUSAL (2026-11-29, on the owner's live PC): "remove my
+#: personal data from data brokers" reached the local model, which answered
+#: "Removing your data from brokers is a manual process. I can't browse the web
+#: to submit forms..." - a refusal about a tool that IS installed and answers
+#: "what data brokers have my info", "show my removal status" and the checklist
+#: from the real tracker. The sentence is a REQUEST TO REMOVE, and the removal
+#: engine's only writer is `privacy_send_optout_batch` (one approval card, up to
+#: 20 brokers a batch) - so a plain sentence must NEVER start one. This claims
+#: the READ-ONLY lane instead: the same answer "what data brokers have my info"
+#: gets (what is tracked, what is missing, the two official portals), with no
+#: card and no email. It is checked BEFORE the module's own grammar, so no copy
+#: of the module can turn this sentence into the carded batch.
+#:
+#: WHOLE SENTENCES ONLY, and the shape is tight: a removal verb, the owner's
+#: personal data, and "from/off data brokers" ending the sentence. A longer
+#: sentence with another action in it ("... and send my removal emails"), a
+#: reminder around it, or a how-to ("how do I remove ...") is not claimed and
+#: keeps its old path. The text is normalised exactly as the module normalises
+#: its own sentences, so the two grammars read the same words.
+_PRIVACY_REMOVE_FROM_BROKERS = re.compile(
+    r"(?:(?:can|could|would|will) you (?:please )?|please )?"
+    r"(?:remove|delete|erase|scrub|wipe|take down|take|get(?: me)?)"
+    r"(?: my| our)?"
+    r"(?: personal)?"
+    r" (?:data|info|information|details)"
+    r"(?: (?:removed|deleted|erased|taken down|down|off|out))?"
+    r" (?:from|off) (?:the )?data brokers?"
+    r"(?: please)?")
+
+
+def _privacy_remove_brokers_intent(normalized: str,
+                                   raw: str = "") -> Optional[Intent]:
+    """The read-only status answer for a whole "remove my data from brokers" ask.
+
+    See `_PRIVACY_REMOVE_FROM_BROKERS`: the sentence asks for a removal, and the
+    honest thing this PC can say without a card is what the tracker already
+    holds and where the removal happens. None for every other sentence.
+    """
+    said = str(raw or normalized or "").lower().replace("\u2019", "'")
+    said = " ".join(re.sub(r"[^a-z0-9]+", " ", said.replace("'", "")).split())
+    if _PRIVACY_REMOVE_FROM_BROKERS.fullmatch(said):
+        return Intent("privacy_status")
+    return None
+
+
 def _privacy_prompt_without_tool(normalized: str, raw: str = "") -> Optional[Intent]:
     """The removal QUESTION, answered by intent when the module cannot load.
 
@@ -13900,6 +13985,15 @@ def _privacy_prompt_without_tool(normalized: str, raw: str = "") -> Optional[Int
 
 def _privacy_prompt(s: str, text: str) -> Optional[Intent]:
     """The data removal sentence, or None (see jarvis_privacy_removal)."""
+    # THE MEASURED FALSE REFUSAL, ASKED FIRST (2026-11-29): a whole sentence
+    # that asks to remove the owner's personal data from data brokers is
+    # answered by the READ-ONLY status lane, never by the model and never by
+    # the carded batch - see `_PRIVACY_REMOVE_FROM_BROKERS`. Asked BEFORE the
+    # module so no copy of its grammar can route the sentence anywhere that
+    # writes or sends.
+    got = _privacy_remove_brokers_intent(s, text)
+    if got is not None:
+        return got
     try:
         import jarvis_privacy_removal as PR
     except Exception:                                       # noqa: BLE001
