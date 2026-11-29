@@ -42283,12 +42283,17 @@ _TOOLQ2_WAKE = re.compile(
 #: (measured live: model 5.09 s, and it denied that cards exist at all). The two
 #: unrelated capability rows are gone; this sentence is an ACTION request for a
 #: Home Assistant change, and the honest answer says what a card needs - a named
-#: change - instead of denying the capability. The "can you" lead is optional
-#: because the spoken-command normaliser strips it before `_match`.
+#: change - instead of denying the capability. It must be a CONTROL request:
+#: "does lights without a card need the home tool" is the self-knowledge rule's
+#: own sentence (measured 2026-11-29 - the first draft's bare lookaheads took
+#: it). The "can you" lead is optional because the spoken-command normaliser
+#: strips it before `_match`.
 _TOOLQ2_HOME_LIGHTS = re.compile(
     r"(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
     r"(?:request\s+permission\s+to\s+)?"
-    r"(?=.*\b(?:home\s+)?lights?\b)(?=.*\b(?:card|permission|approval)\b).{0,160}$")
+    r"(?:control|turn\s+(?:on|off)|switch\s+(?:on|off)|change|dim|set)\s+"
+    r".{0,60}\blights?\b"
+    r"(?=.*\b(?:card|permission|approval)\b).{0,100}$")
 
 #: "is there a tool that can check my email" - the same answer, asked as a yes/no.
 _TOOLQ2_THERE = re.compile(
@@ -42512,6 +42517,11 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
     m = _TOOLQ2_STATE.fullmatch(text)
     if m is not None:
         name = " ".join(str(m.group("name") or "").split())
+        # A GitHub sentence keeps the GitHub self-answer: "are the github tools
+        # on" is `github_self`'s own question (measured 2026-11-29; the state
+        # lane briefly took it as the github_tools_group switch).
+        if "github" in text:
+            return None
         # A name that is ALSO a plain settings switch keeps the settings lane:
         # "is web search on" is a BOOL_SETTINGS row (settings_bool) and its answer
         # was pinned long before this lane existed. Only the tool-switch names

@@ -576,6 +576,14 @@ def t_the_round_two_neighbours_keep_their_owners():
         # grammar briefly took it (measured 2026-11-29, both phrase suites).
         ("what github tools do you have", "github_self"),
         ("which github tools do you have", "tools_in_category"),
+        # The GitHub self-answer's state question: the derived state lane
+        # briefly took it as the github_tools_group switch (measured by
+        # test_github_tools_by_chat on the pushed tip).
+        ("are the github tools on", "github_self"),
+        # The self-knowledge lights rule keeps its own sentence: the round-2
+        # home-lights shape briefly took it (measured by test_self_knowledge).
+        # The pair rule answers it as `pair_answer` with pair=lights_home_tool.
+        ("does lights without a card need the home tool", "pair_answer"),
     )
     for sentence, expected in cases:
         intent = Q.match(sentence, 1000.0)
