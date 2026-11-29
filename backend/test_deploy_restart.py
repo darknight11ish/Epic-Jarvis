@@ -444,16 +444,28 @@ def _fake_pin(tree):
     yield {"tree": Path(tree)}
 
 
-def _drive_update(*, code=0, carried=True, restart=True, restart_fn=None):
-    """Run the REAL update() over fake seams and return (code, said, restarted)."""
+def _drive_update(*, code=0, carried=True, restart=True, restart_fn=None,
+                  lock_held=False, release_ok=True, events=None):
+    """Run the REAL update() over fake seams and return (code, said, restarted).
+
+    `lock_held` makes the fake `acquire_lock` report a held lock (so the real
+    release-before-restart path runs); `events` receives "release" and
+    "restart" in the order they happen, which is how the lock order is proved.
+    """
     said = []
     restarted = []
+    events = events if events is not None else []
 
     def fake_restart(backend, *, say=print):
+        events.append("restart")
         restarted.append(Path(backend))
         if restart_fn is not None:
             return restart_fn(backend, say=say)
         return 0
+
+    def fake_release(**kwargs):
+        events.append("release")
+        return release_ok
 
     def fake_locked(*args, **kwargs):
         outcome = kwargs.get("outcome")
@@ -463,9 +475,10 @@ def _drive_update(*, code=0, carried=True, restart=True, restart_fn=None):
 
     saved = (U.preflight, U.acquire_lock, U.release_lock, U._update_locked)
     U.preflight = lambda *a, **k: None
-    U.acquire_lock = lambda mode, *, path=None, now=None: {"ok": False,
-                                                           "why": "suite"}
-    U.release_lock = lambda **k: True
+    U.acquire_lock = lambda mode, *, path=None, now=None: (
+        {"ok": True, "pid": 4242, "pace": "responsive"} if lock_held
+        else {"ok": False, "why": "suite"})
+    U.release_lock = fake_release
     U._update_locked = fake_locked
     try:
         got = U.update("repo", "C:/fake/backend", "responsive", say=said.append,
@@ -474,6 +487,43 @@ def _drive_update(*, code=0, carried=True, restart=True, restart_fn=None):
     finally:
         (U.preflight, U.acquire_lock, U.release_lock, U._update_locked) = saved
     return got, said, restarted
+
+
+def t_the_update_lock_is_released_before_the_restart_wait():
+    """The measured root cause of deploy h: the desktop supervisor refuses to
+    start a backend while a valid update lock is held, so the restart wait must
+    happen AFTER the release, and the lock must not be re-acquired."""
+    events = []
+    got, said, restarted = _drive_update(lock_held=True, events=events)
+    check("the held update lock is released exactly once", events.count("release") == 1,
+          events)
+    check("... and it is released BEFORE the restart waits",
+          events.index("release") < events.index("restart"), events)
+    check("... so the sequence is release then restart, nothing between",
+          events == ["release", "restart"], events)
+    check("... the success path still exits 0", got == 0, got)
+    check("... and the words say the supervisor may start the new backend",
+          any("supervisor may start" in line for line in said), said)
+
+
+def t_a_lock_that_is_not_held_is_never_released_here():
+    events = []
+    got, said, restarted = _drive_update(events=events)
+    check("without a held lock no release is attempted", "release" not in events,
+          events)
+    check("... and the restart still runs", restarted and got == 0, (restarted, got))
+
+
+def t_a_failed_lock_release_is_honest_and_never_a_fake_success():
+    events = []
+    got, said, restarted = _drive_update(lock_held=True, release_ok=False,
+                                         events=events)
+    check("a lock that cannot be released exits 1", got == 1, got)
+    check("... and no restart is attempted under the held lock",
+          "restart" not in events, events)
+    check("... and it names the lock as the reason, without claiming a restart",
+          any("update lock could not be removed" in line for line in said)
+          and any("NOT claimed" in line for line in said), said)
 
 
 def t_a_carried_update_restarts_the_backend():
