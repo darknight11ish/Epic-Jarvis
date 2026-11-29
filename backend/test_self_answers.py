@@ -348,9 +348,16 @@ def the_full_list_phrasings_reach_the_complete_inventory():
               got.name if got else "went to the model")
     # And the count question keeps its own answer: the distinction only works
     # if both sides stay put.
+    #
+    # "what tools do you have around notes" LEFT THIS LIST on 2026-11-29: the
+    # owner's measured natural forms include exactly that shape ("what tools
+    # (are there|do you have) (around|about|for|on|with|in) <topic>"), and it
+    # now answers from the Notes group - the whole 90-tool count was the
+    # measured defect, not the desired answer. The near-miss control keeps its
+    # job with a topic the registry really does not know.
     for words in ("what tools do you have", "how many tools do you have",
                   "how many tools do you have switched on right now",
-                  "list tools", "what tools do you have around notes"):
+                  "list tools", "what tools do you have around the house"):
         got = Q.match(words)
         check(f"{words!r} keeps the count answer",
               got is not None and got.name == "tools_inventory",
@@ -593,9 +600,17 @@ CATEGORY_CASES = (
     ("what obsidian tools are there", "tools_in_category", ["Notes"]),
     ("show me the mail tools", "tools_in_category", ["Email"]),
     ("which pr tools do you have", "tools_in_category", ["GitHub"]),
-    ("the phone tools", "tools_in_category", ["Phone and messages"]),
+    # "phone"/"android" means BOTH phone groups since 2026-11-29 (the owner's
+    # measured live question "what tools are there around my phone"): the
+    # registry splits the phone tools 1 + 4 between "Phone and messages" (the
+    # one text-message tool) and "Controlling your PC and phone" (phone
+    # control and the rest), and answering with only the first hid the four a
+    # person asking about their phone most likely meant. The rule is in
+    # `jarvis_quick._TOOL_CATEGORY_WORDS`.
+    ("the phone tools", "tools_in_category",
+     ["Phone and messages", "Controlling your PC and phone"]),
     ("which android tools do you have", "tools_in_category",
-     ["Phone and messages"]),
+     ["Phone and messages", "Controlling your PC and phone"]),
     ("the memory tools", "tools_in_category", ["Memory"]),
     ("what settings tools do you have", "tools_in_category", ["Settings"]),
     ("the web tools", "tools_in_category", ["The web"]),
