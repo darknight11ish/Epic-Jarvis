@@ -510,9 +510,61 @@ def t_the_short_list_path_is_untouched():
           repr(offer["tool_routing"]))
 
 
+# --------------------------------------------------------------------------
+#   The two measured mis-fires (Decision 8, ship bar 2) and a real control
+# --------------------------------------------------------------------------
+
+def _github_group_tools():
+    for group, _what, members in A.TOOL_GROUPS:
+        if str(group) == "github":
+            return {str(n) for n in members}
+    return set()
+
+
+def t_the_measured_misfires_do_not_load_the_other_service():
+    """Decision 8's ship bar 2 at the selector, not the model: the two
+    measured phrases must not load the forbidden tool, while a question that
+    really is about GitHub must still get its tools (no blanket mute)."""
+    allowed = list(A.TOOLS)
+    github = _github_group_tools()
+    check("the registry still has a github group to gate", bool(github), repr(len(github)))
+
+    sel = R.select_tools_for_turn("check for tool updates", allowed, mode="on")
+    tools = set(sel["tools"])
+    check('"check for tool updates": github_ci_status is not shown',
+          "github_ci_status" not in tools, repr(sorted(tools)))
+    check("... and no other github-group tool is shown either",
+          not (github & tools), repr(sorted(github & tools)))
+    check("... while a tool that answers the question is shown",
+          bool(tools & {"feature_guide", "self_portrait", "refresh_abilities"}),
+          repr(sorted(tools)))
+    shadow = R.select_tools_for_turn("check for tool updates", allowed, mode="shadow")
+    check("... the same holds for the shadow selection",
+          "github_ci_status" not in set(shadow["tools"]))
+
+    sel = R.select_tools_for_turn("merge my Ideas and Shopping notes", allowed, mode="on")
+    tools = set(sel["tools"])
+    check('"merge my Ideas and Shopping notes": github_merge_pr is not shown',
+          "github_merge_pr" not in tools, repr(sorted(tools)))
+    check("... and no other github-group tool rides in either",
+          not (github & tools), repr(sorted(github & tools)))
+    check("... while notes_search is shown", "notes_search" in tools, repr(sorted(tools)))
+    shadow = R.select_tools_for_turn("merge my Ideas and Shopping notes", allowed, mode="shadow")
+    check("... the same holds for the shadow selection",
+          "github_merge_pr" not in set(shadow["tools"]))
+
+    control = R.select_tools_for_turn("are any of my repos' CI runs failing",
+                                      allowed, mode="on")
+    ctl = set(control["tools"])
+    check("a real GitHub question still loads a GitHub tool",
+          bool(github & ctl), repr(sorted(ctl)))
+    check("... including github_ci_status", "github_ci_status" in ctl, repr(sorted(ctl)))
+
+
 def main():
     for fn in (t_the_flag_and_its_default,
                t_recall_on_the_pr0_corpus,
+               t_the_measured_misfires_do_not_load_the_other_service,
                t_no_full_list_fallback_anywhere,
                t_an_off_only_match_loads_no_off_schema,
                t_chitchat_gets_the_minimal_set,

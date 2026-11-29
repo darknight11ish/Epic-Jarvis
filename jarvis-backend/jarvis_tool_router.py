@@ -174,6 +174,8 @@ _SYNONYMS = {
     "journal": ("note", "logseq"),
     "todo": ("task", "remind"),
     "task": ("todo", "work"),
+    "tool": ("ability", "feature", "skill", "capability"),
+    "updat": ("refresh", "latest", "current", "new"),
     "pric": ("cost", "deal"),
     "cost": ("price", "deal"),
     "mail": ("email", "inbox"),
@@ -211,6 +213,50 @@ def query_tokens(text: Any) -> tuple:
         for extra in _SYNONYMS.get(token, ()):
             out.extend(tokenize(extra))
     return tuple(out)
+
+
+#: A display group that acts on a named OUTSIDE service only matches when the
+#: question names that service or one of its documented nouns. The mechanism is
+#: generic (see `_service_anchor_sets`); these are the service nouns it knows
+#: today. "check"/"checks" is deliberately NOT here: it is ordinary English,
+#: and a generic word must never pull a tool from another subject area into a
+#: question that has nothing to do with that service.
+_SERVICE_GROUP_DOMAINS = {
+    "github": ("github", "git", "repo", "repos", "repository", "repositories",
+               "pull", "request", "requests", "pr", "prs", "ci", "workflow",
+               "workflows", "issue", "issues", "branch", "branches", "commit",
+               "commits"),
+}
+
+#: When a question is about Jarvis itself - its tools, abilities, skills,
+#: features or settings - the group that answers such questions (Jarvis's own
+#: Settings group) is the subject, and its tools deserve the signal even when
+#: they share no ordinary word with the question. This is the mirror of the
+#: service gate: "whose subject is this?" decides which groups may answer.
+_SELF_WORDS = ("jarvis", "atlas", "tool", "tools", "ability", "abilities",
+               "skill", "skills", "feature", "features", "capability",
+               "capabilities", "setting", "settings", "self", "persona")
+
+
+def _stems(words) -> frozenset:
+    """The lightly-stemmed forms of a word list, so a table can be written in
+    ordinary English and still compare against tokenised text."""
+    return frozenset(tok for word in words for tok in tokenize(word))
+
+
+def _service_anchor_sets(agent=None) -> dict:
+    """{display group: its anchor words} for the outside services this router
+    knows. Only labels that really exist in this registry are returned, so an
+    older backend without the group has nothing to gate."""
+    agent = _load_agent(agent)
+    labels = {str(group) for group, _what, _members
+              in getattr(agent, "TOOL_GROUPS", ()) or ()}
+    return {label: _stems(words) for label, words in _SERVICE_GROUP_DOMAINS.items()
+            if label in labels}
+
+
+def _self_tokens() -> frozenset:
+    return _stems(_SELF_WORDS)
 
 
 def _load_agent(agent=None):
@@ -417,6 +463,11 @@ def _score_tools(question: str, candidates: list, agent, *, history_groups=(),
     named_set = set(named)
     history = {str(g) for g in (history_groups or ())}
     query_set = set(query)
+    raw_tokens = set(tokenize(question))
+    service_anchors = _service_anchor_sets(agent)
+    open_services = {group for group, words in service_anchors.items()
+                     if raw_tokens & words}
+    self_subject = bool(raw_tokens & _self_tokens())
     # A word most tool descriptions also contain ("search", "read", "file")
     # says almost nothing about WHICH tool is meant. Coverage counts only the
     # words that are not everywhere, so "search my notes" does not look like
@@ -432,6 +483,7 @@ def _score_tools(question: str, candidates: list, agent, *, history_groups=(),
     for name in docs:
         covered = len(informative & set(docs[name][1]))
         coverage[name] = covered
+        group = docs[name][2]
         score = (4.0 if name in named_set else 0.0)
         score += min(3, hints.get(name) or 0) * 2.2
         score += min(2, group_hits.get(name) or 0) * 0.4
@@ -441,7 +493,15 @@ def _score_tools(question: str, candidates: list, agent, *, history_groups=(),
         score += min(6, covered) * 0.3
         score += 0.7 * lexical.get(name, 0.0)
         score += 0.4 * bm25.get(name, 0.0)
-        if docs[name][2] in history:
+        # The question names this outside service: a real domain signal,
+        # stronger than one shared ordinary word.
+        if group in open_services:
+            score += 1.2
+        # The question is about Jarvis itself: its own Settings group is the
+        # subject, so its tools are candidates even without a shared word.
+        if self_subject and group == "settings":
+            score += 1.5
+        if group in history:
             score += 0.5
         if embed_scores and name in embed_scores:
             score += EMBED_WEIGHT * float(embed_scores[name])
@@ -578,6 +638,21 @@ def _ranked(question: str, enabled: Iterable[str], *, agent, history_groups=(),
     names = [str(n) for n in (enabled or ())]
     order = {str(n): i for i, n in enumerate(agent.TOOLS)}
     names = _canonical(names, order)
+    # A gated outside-service group's tools are candidates only when the
+    # question names that service (or a name it is known by): a generic word
+    # like "check" must not pull GitHub tools into a question about something
+    # else. A named thing (a repository, PR or workflow by name) is exempt.
+    service_anchors = _service_anchor_sets(agent)
+    if service_anchors:
+        raw = set(tokenize(question))
+        closed = {group for group, words in service_anchors.items()
+                  if not (raw & words)}
+        if closed:
+            docs_all = registry_text(agent)
+            named_early = set(_named_floor(question, names, agent))
+            names = [n for n in names
+                     if (docs_all.get(n) or {}).get("group") not in closed
+                     or n in named_early]
     embed_scores, embed_used = _embed_scores(question, names, agent, embed_fn)
     scored = _score_tools(question, names, agent,
                           history_groups=history_groups,
