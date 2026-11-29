@@ -235,12 +235,13 @@ def t_a_genuine_non_restart_with_nothing_listening_is_still_a_failure():
           any("nothing is listening" in line for line in said), said)
 
 
-def t_the_measured_window_is_bounded_and_default_is_ninety_seconds():
-    """The ruling's 15 s is superseded by measurement (26.6 s by hand, about
-    60 s on deploy f). The default must be above both, bounded, and the polling
-    must stop at the window, never run on."""
-    check("the default window is above both measured latencies and bounded",
-          60.0 < U.RESTART_SECONDS <= 120.0, U.RESTART_SECONDS)
+def t_the_measured_window_is_bounded_and_default_is_180_seconds():
+    """The ruling's 15 s is now TWO measurements behind (26.6 s by hand, about
+    60 s on deploy f, about 100 s on deploy g). The default must be above the
+    worst measured latency with room, bounded, and the polling must stop at the
+    window, never run on."""
+    check("the default window is above the worst measured latency and bounded",
+          100.0 < U.RESTART_SECONDS <= 240.0, U.RESTART_SECONDS)
     said = []
     old = {"listening": True, "pid": 100}
     table = FakeTable([old] * 400)
@@ -257,6 +258,33 @@ def t_the_measured_window_is_bounded_and_default_is_ninety_seconds():
     check("... and the process table was read no more than the window allows",
           table.calls == 1 + int(U.RESTART_SECONDS / U.RESTART_POLL_SECONDS) + 1,
           table.calls)
+    check("... and the failure line reports the observed wait",
+          any(f"waited {int(U.RESTART_SECONDS)}.0 s" in line for line in said),
+          said[-1:])
+    check("... and it still says the old code is NOT proven",
+          any("NOT proven" in line for line in said), said[-1:])
+
+
+def t_the_measured_100_second_start_fits_inside_the_window():
+    """Deploy g: the new HUD started about 100 s after the stop, just past the
+    old 90 s window. That latency must now be a PASS, reported with its wait."""
+    said = []
+    old = {"listening": True, "pid": 8616}
+    new = {"listening": True, "pid": 32856}
+    # before + 199 polls on the old pid (99.5 s) + the new pid at 100.0 s.
+    table = FakeTable([old] * 200 + [new] + [new] * 10)
+    http = FakeHttp([_ok_http(), _ok_http(), _ok_http()])
+    clock = FakeClock()
+    code = U.restart_after_deploy(
+        Path("C:/fake/backend"), say=said.append, port=4719, listening=table,
+        http=http, token_finder=lambda base: (None, "no token needed"),
+        sleep=clock.sleep, clock=clock)          # the DEFAULT window
+    check("the measured ~100 s restart is a PASS inside the 180 s window",
+          code == 0, code)
+    check("... and the line reports the observed 100 s wait",
+          any("after 100.0 s" in line for line in said), said)
+    check("... and names the measured pids 8616 -> 32856",
+          any("pid 8616 -> 32856" in line for line in said), said)
 
 
 def t_the_same_pid_after_the_deadline_is_not_a_pass():
