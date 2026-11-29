@@ -3080,6 +3080,33 @@ _MODEL_LAB_PATTERNS = tuple(
          r"(?:for\s+)?(?P<query>.+)", "search"),
         (r"(?:what|which)\s+models?\s+(?:are\s+there|do\s+you\s+(?:have|recommend)|"
          r"can\s+(?:i|you)\s+get)\s+(?:for|to\s+run)\s+(?P<query>.+)", "search"),
+        # THE OWNER'S NATURAL SEARCH PHRASINGS (2026-11-29, measured live):
+        # "find me a model on hugging face for qwen3 8b" reached the model
+        # (7.63 s, "I don't have direct access to browse Hugging Face ...").
+        # These shapes claim the words the owner really says - the catalogue
+        # named in the middle or at the end of the sentence, "a gguf", and the
+        # plain "find a model for X" - and all of them end at the SAME
+        # read-only `candidates()` call behind the existing
+        # `browse_model_catalog` gate: nothing downloaded and no card.
+        (r"(?:find|search(?:\s+for)?|look(?:\s+for)?|suggest|recommend)\s+"
+         r"(?:me\s+)?(?:a\s+|some\s+|any\s+)?"
+         r"(?:good\s+|small\s+|big\s+|fast\s+|cheap\s+|local\s+|new\s+)?"
+         r"(?:models?|gguf(?:\s+(?:model|file|repo(?:sitory)?))?)\s+"
+         r"(?:on|at|in)\s+(?:hugging\s*face|hf)\s+"
+         r"(?:for\s+|called\s+|named\s+)?(?P<query>.+)", "search"),
+        (r"(?:find|search(?:\s+for)?|look(?:\s+for)?|suggest|recommend)\s+"
+         r"(?:me\s+)?(?:a\s+|some\s+|any\s+)?"
+         r"(?:good\s+|small\s+|big\s+|fast\s+|cheap\s+)?"
+         r"gguf(?:\s+(?:model|file|repo(?:sitory)?))?\s+"
+         r"(?:for|of|that\s+runs?)\s+(?P<query>.+)", "search"),
+        (r"(?:find|search(?:\s+for)?|look(?:\s+for)?|suggest|recommend)\s+"
+         r"(?:me\s+)?(?:a\s+|some\s+)?(?:good\s+|small\s+|big\s+|fast\s+)?"
+         r"models?\s+(?:for|to\s+run|that\s+(?:fits?|runs?|works?)\s+(?:on|in)|"
+         r"suitable\s+for)\s+(?P<query>.+?)\s+"
+         r"(?:on|at|in)\s+(?:hugging\s*face|hf)\s*", "search"),
+        (r"(?:find|search(?:\s+for)?|look(?:\s+for)?)\s+(?:me\s+)?"
+         r"(?:a\s+|some\s+)?models?\s+(?:on|at|in)\s+(?:hugging\s*face|hf)\s*",
+         "search_ask"),
         # ---- fit ---------------------------------------------------------
         (r"(?:does|would|will|can)\s+(?P<ref>" + _LAB_REPO + r")\s+"
          r"(?:fit|run|work)\s+(?:on|in|with)\s+(?:my|this)\s+"
@@ -3218,12 +3245,13 @@ def _model_lab_intent(raw: str) -> Optional[Intent]:
             continue
         groups = m.groupdict()
         ctx = _lab_context(groups)
-        if kind == "search":
+        if kind in ("search", "search_ask"):
             query = _lab_clean_query(groups.get("query") or "")
-            if query:
-                return Intent("model_lab_search",
-                              {"query": query, "context": ctx})
-            continue
+            # An empty query is a real answer request ("find me a model on
+            # hugging face"): claim it and let the runner ask which words -
+            # never hand a catalogue question to the model.
+            return Intent("model_lab_search",
+                          {"query": query, "context": ctx})
         if kind in ("fit", "fit_cards"):
             size = groups.get("size")
             ref = str(groups.get("ref") or "").strip()
@@ -14590,6 +14618,41 @@ def _privacy_remove_brokers_intent(normalized: str,
     return None
 
 
+# --- how old is the broker list (2026-11-29, the follow-up of ruling Q5) ----
+# MEASURED ON THE LIVE PC, 2026-11-29 02:13 PT: "how old is the broker list"
+# reached the local model (35.01 s) and asked what a broker list was, while the
+# age line was already present inside the privacy-status answer. The direct
+# question now answers from the vendored registry's own pinned `refreshed_at`
+# (see `jarvis_privacy_removal.registry_age_words`): read-only, no network, no
+# card and no write. Whole sentences only, so "remove my personal data from
+# data brokers" (privacy_status, measured 0.08 s) and "what data brokers have
+# my info" (privacy_status, 0.09 s) keep their own owners exactly as they were.
+_BROKER_AGE = tuple(re.compile(p) for p in (
+    r"how\s+old\s+is\s+(?:the\s+|my\s+|your\s+|this\s+)?(?:data\s+)?broker\s+"
+    r"(?:list|registry|directory)"
+    r"(?:\s+on\s+(?:this|my)\s+(?:pc|computer))?",
+    r"when\s+was\s+(?:the\s+|my\s+|your\s+|this\s+)?(?:data\s+)?broker\s+"
+    r"(?:list|registry|directory)\s+(?:last\s+)?"
+    r"(?:refreshed|updated|renewed|checked)",
+    r"what\s+date\s+(?:is|was)\s+(?:the\s+|my\s+)?(?:data\s+)?broker\s+"
+    r"(?:list|registry|directory)\s+(?:refreshed|updated)",
+    r"(?:is|does)\s+(?:the\s+|my\s+|your\s+|this\s+)?(?:data\s+)?broker\s+"
+    r"(?:list|registry|directory)\s+"
+    r"(?:out\s+of\s+date|stale|need\s+(?:a\s+)?refresh(?:ing)?|"
+    r"need\s+updating)",
+))
+
+
+def _broker_age_intent(normalized: str, raw: str = "") -> Optional[Intent]:
+    """The broker list's AGE, asked directly, or None for every other sentence."""
+    said = str(raw or normalized or "").lower().replace("\u2019", "'")
+    said = " ".join(re.sub(r"[^a-z0-9]+", " ", said.replace("'", "")).split())
+    for pattern in _BROKER_AGE:
+        if pattern.fullmatch(said):
+            return Intent("privacy_broker_age")
+    return None
+
+
 def _privacy_prompt_without_tool(normalized: str, raw: str = "") -> Optional[Intent]:
     """The removal QUESTION, answered by intent when the module cannot load.
 
@@ -14624,6 +14687,12 @@ def _privacy_prompt(s: str, text: str) -> Optional[Intent]:
     # module so no copy of its grammar can route the sentence anywhere that
     # writes or sends.
     got = _privacy_remove_brokers_intent(s, text)
+    if got is not None:
+        return got
+    # THE BROKER LIST'S AGE, ASKED DIRECTLY (2026-11-29): "how old is the broker
+    # list" reached the model while the age line was already in the status
+    # answer. Read-only, from the pinned `refreshed_at`; see `_BROKER_AGE`.
+    got = _broker_age_intent(s, text)
     if got is not None:
         return got
     try:
@@ -15617,6 +15686,42 @@ def _privacy_reply_words(PR, text: str, stored_place: str):
     elif escalate is False:
         parts.append("This one does not need escalating yet.")
     return " ".join(parts)
+
+
+def _run_privacy_broker_age() -> Result:
+    """"How old is the broker list?" - from the pinned registry's own date.
+
+    The owner's 1525PT Q5 ruling puts `refreshed_at` in the vendored file so
+    Atlas can report the list's age; this is the DIRECT question (the same
+    sentence already appears inside the privacy-status answer). Read-only: the
+    module reads the vendored file beside itself, no network, no card and no
+    write. A file whose date cannot be read says so instead of guessing an age.
+    """
+    try:
+        import jarvis_privacy_removal as PR
+    except Exception:                                      # noqa: BLE001
+        return Result("The data removal tool is not set up on this PC, so I "
+                      "cannot say how old the broker list is. Nothing was "
+                      "changed.", "privacy_broker_age")
+    try:
+        words = PR.registry_age_words()
+    except Exception:                                      # noqa: BLE001
+        words = ""
+    if not words:
+        return Result("The broker list on this PC carries no refresh date I can "
+                      "read, so I cannot say how old it is. Nothing was "
+                      "changed.", "privacy_broker_age")
+    try:
+        due = bool(PR.registry_refresh_due())
+    except Exception:                                      # noqa: BLE001
+        due = False
+    if due:
+        words += (" The list ships inside Atlas, so installing a newer build is "
+                  "what refreshes it; this build keeps using the pinned copy "
+                  "until then.")
+    words += (' Say "remove my personal data from data brokers" for the full '
+              "removal status.")
+    return Result(words, "privacy_broker_age")
 
 
 def _run_privacy_law(f: dict) -> Result:
@@ -38405,6 +38510,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # carded batch card. Only the two reads are in READ_ONLY_INTENTS.
     if n in _PRIVACY_TOOL_INTENTS:
         return _run_privacy_tool(n)
+    if n == "privacy_broker_age":
+        # "how old is the broker list" (2026-11-29): a read of the vendored
+        # registry's own pinned `refreshed_at`; no card, no write, no network.
+        return _run_privacy_broker_age()
     if n == "honest_state":
         return _run_honest_state(f)
     if n == "jobs_priority":
@@ -39752,6 +39861,10 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # `privacy_check_replies` moves request rows, `privacy_send_optout_batch`
     # sends email behind a card).
     "privacy_explain", "privacy_status", "privacy_manual_checklist",
+    # The broker list's direct AGE question (2026-11-29): one read of the
+    # vendored registry's own pinned `refreshed_at` (`registry_age_words`), no
+    # network, no card, no write, so a private chat may answer it too.
+    "privacy_broker_age",
     # The law lane's READS (2026-11-28): the broker counts, the law and the
     # regulator for the stored place, and what a broker's reply means. Each
     # one reads this PC's own engine and stored place and writes NOTHING, so a
@@ -39910,6 +40023,10 @@ READ_ONLY_INTENTS = frozenset({
     # (`privacy_sync_directory`, `privacy_check_replies`,
     # `privacy_send_optout_batch`).
     "privacy_explain", "privacy_status", "privacy_manual_checklist",
+    # The broker list's direct AGE question (2026-11-29): one read of the
+    # vendored registry's own pinned `refreshed_at` (`registry_age_words`), no
+    # network, no card, no write, so a private chat may answer it too.
+    "privacy_broker_age",
     # The law lane's READS (2026-11-28): the counts, the law, the regulator and
     # the reply meaning all read this PC's engine and stored place and change
     # nothing, so none may take away what "cancel that" would undo. The ONE
