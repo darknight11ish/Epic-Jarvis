@@ -2765,6 +2765,18 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "find my name online and get it removed" (2026-11-29) -----------------
+    # The owner's own relayed sentence. HERE, immediately before the capability
+    # lane: the compound capability matcher used to answer it with two unrelated
+    # catalogue rows, and each half alone fell to the model. This lane reads the
+    # removal engine's live state and answers both steps honestly; it is
+    # read-only (nothing searched, sent, removed or carded). It runs AFTER the
+    # privacy grammar, so the sentences that already have a privacy owner keep
+    # it. See `_removal_name_intent`.
+    got = _removal_name_intent(text)
+    if got is not None:
+        return got
+
     # --- "why are approval cards not showing?" (2026-11-28) -------------------
     # Answered from the REAL queue (`jarvis_gate.pending()` - the list
     # `GET /api/pending` serves - and its `expired` history), never from a
@@ -6836,9 +6848,19 @@ def _cap_multi_question(raw) -> list:
         return []
     rows, seen = [], set()
     for part in parts:
-        row = (_cap_resolve("can you " + part)
-               or _cap_resolve(part)
-               or _cap_part_row(part))
+        # STRICT ONLY (2026-11-29, the measured compound defect). The fuzzy
+        # `_cap_part_row` fallback used to look at every row's name and `what`
+        # words and take the best scoring one, and it was the ONLY source of
+        # every pile of unrelated rows measured live: "Can you search for my
+        # name on the internet and request to remove it for me?" named
+        # history-search + phone-apps, "can you request permission to control my
+        # home lights and put the card up" named computer-control + second-card,
+        # and "what is the difference between your notes tools and your file
+        # tools" named notes-write + file-from-pc. A two-part answer now needs
+        # each half to be a real NAMED question (`_cap_resolve`, the same
+        # whole-shape resolver the single-row path uses); anything less falls
+        # through to one coherent answer instead of printing two unrelated rows.
+        row = _cap_resolve("can you " + part) or _cap_resolve(part)
         if row is None:
             continue
         rid = str(row.get("id") or "")
@@ -8244,6 +8266,16 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # a page-only row comes back as `settings_not_by_asking`, naming the row
     # instead of claiming the name is unknown.
     got = _settings_follow_up(s, said)
+    if got is not None:
+        return got
+    # THE OWNER'S NATURAL ON/OFF SENTENCE FOR ANY SWITCHABLE TOOL (2026-11-29,
+    # ruling Q2). "turn on the github ci status" and its neighbours had no owner:
+    # the generic grammar below only accepts a name followed by the word "tool",
+    # so every switchable tool whose owner-lead says just the name fell to the
+    # model. The phrases are DERIVED from the registry (`find_tool_target`), not
+    # typed, and this runs at the END of the settings lane so every sentence that
+    # already has an answer keeps its own words and its own receipt.
+    got = _derived_tool_switch_intent(s)
     if got is not None:
         return got
     # A sentence that clearly asks to change A SETTING, naming one nothing
@@ -14123,6 +14155,122 @@ def _run_privacy_tool(name: str) -> Result:
                   name)
 
 
+# --- "find my name online and remove it" (2026-11-29, relayed by the owner) ---
+# THE MEASURED DEFECT. The owner asked, in the live app at 20:05 PT:
+#
+#     "Can you search for my name on the internet and request to remove it for
+#      me?"
+#
+# and read TWO unrelated capability rows - "Search what was said" (the chat
+# history search box) and "Open an app on your phone". Each half alone was no
+# better: "search for my name on the internet" reached the model, which reported
+# its web-search provider timing out; "request to remove my name from the
+# internet" reached the model, which offered to write a plan. It is ONE job with
+# two steps, and the removal engine already knows both - so it is answered here,
+# read-only, from the engine's own live state.
+#
+# NOT A LAND GRAB. Every shape requires "my/our" + "name" or "personal
+# info/data", so a general "search the web for X" keeps its web-search path, and
+# the phrases that already have a privacy owner keep it: this lane runs AFTER
+# the privacy grammar, so "remove my personal data from data brokers" and
+# "what data brokers have my info" are still `privacy_status`. Nothing is sent,
+# nothing is removed and no card is raised by this answer.
+_REMOVAL_NAME_PATTERNS = tuple(re.compile(p) for p in (
+    # "can you search for my name on the internet and request to remove it"
+    r"(?:can|could|would|will)\s+(?:you|atlas|jarvis)\s+(?:please\s+)?"
+    r"(?:search|look|find|check)\s+(?:for\s+)?(?:my|our)\s+"
+    r"(?:name|personal\s+(?:info|information|data))\s+"
+    r"(?:on|across|all\s+over)\s+(?:the\s+)?(?:internet|web|online)\b.*",
+    # "search for my name on the internet and remove it"
+    r"(?:search|look|find|check)\s+(?:for\s+)?(?:my|our)\s+"
+    r"(?:name|personal\s+(?:info|information|data))\s+"
+    r"(?:on|across)\s+(?:the\s+)?(?:internet|web|online)\b.*",
+    # "remove my name from the internet", "get my personal info off the web".
+    # The destination list deliberately has NO "data brokers": the broker
+    # sentences have their own owners (privacy_status / the carded batch), and
+    # "remove my personal data from data brokers and send my removal emails"
+    # is pinned to stay None (test_privacy_removal.py's neighbour table).
+    r"(?:remove|delete|erase|take\s+down|get|scrub)\s+(?:my|our)\s+"
+    r"(?:name|personal\s+(?:info|information|data)|details?)\s+"
+    r"(?:from|off)\s+(?:the\s+)?(?:internet|web|online|web\s+sites?|sites?)\b.*",
+    # "find where my name is posted and remove it"
+    r"(?:find|check|search)\s+where\s+(?:my|our)\s+(?:name|personal\s+"
+    r"(?:info|information|data))\s+(?:is|are|was)\s+"
+    r"(?:posted|listed|published|shown)\b.*",
+    # "request to remove my name from the internet" (the measured second half)
+    r"(?:request|ask|arrange|handle|start|send)\s+(?:a\s+)?(?:to\s+)?"
+    r"(?:remove|delete|erase|take\s+down)\s+(?:my|our)\s+"
+    r"(?:name|personal\s+(?:info|information|data))\b.*",
+))
+
+
+def _removal_name_intent(s: str) -> Optional[Intent]:
+    """"find my name online and remove it" -> the removal answer, or None.
+
+    Whole-sentence shapes over the owner's own words, with "my/our" and
+    "name"/"personal info" required, so no general question changes hands. The
+    intent is read-only and carries nothing: the runner reads the engine's state
+    and raises nothing.
+    """
+    text = " ".join(str(s or "").replace("\u2019", "'").lower().split())
+    # A sentence that also names an email action belongs to the carded batch or
+    # the reply scan, never here: "remove my personal data from data brokers and
+    # send my removal emails" is pinned to stay None by
+    # `test_privacy_removal.py`'s neighbour table, and the batch itself is the
+    # one that sends mail.
+    if re.search(r"\b(?:send|sending|email|emails|mail|mailbox)\b", text):
+        return None
+    for pattern in _REMOVAL_NAME_PATTERNS:
+        if pattern.fullmatch(text):
+            return Intent("removal_name_help")
+    return None
+
+
+def _run_removal_name_help(f: dict) -> Result:
+    """"Can you find my name online and get it removed?" - honest, read-only.
+
+    The two steps are said separately because they really are different: a web
+    search for a name is a READ, and asking brokers to remove data is a carded
+    BATCH. The batch numbers and the broker counts are read from the engine at
+    answer time, never typed; a PC whose registry cannot be read says so instead
+    of quoting zero. Nothing is searched, sent, removed or carded by this answer.
+    """
+    try:
+        import jarvis_privacy_removal as PR
+    except Exception:                       # noqa: BLE001 - older PC
+        return Result(_PRIVACY_TOOL_NOT_SET_UP, "removal_name_help")
+    try:
+        counts = PR.broker_count()
+    except Exception:                       # noqa: BLE001 - unreadable is said
+        counts = {"total": 0, "unique_emails": 0, "sources": {}}
+    total = int(counts.get("total") or 0)
+    emails = int(counts.get("unique_emails") or 0)
+    batch = int(getattr(PR, "BATCH_CAP", 20) or 20)
+    daily = int(getattr(PR, "DAILY_CAP", 250) or 250)
+    if total:
+        registry = (f" The broker list on this PC holds {total} broker "
+                    f"companies with {emails} privacy email addresses.")
+    else:
+        registry = (" The shipped broker list cannot be read on this PC just "
+                    "now, so I will not quote a count.")
+    said = [
+        "There are two separate jobs in that, and they work differently.",
+        "1. Finding where your name is posted: a web search for your name is "
+        "read-only - say \"search the web for my name\" and I will run it. It "
+        "finds pages; it removes nothing.",
+        f"2. Asking data brokers to remove it: that goes from your own mailbox, "
+        f"at most {batch} brokers per approval card and at most {daily} emails a "
+        f"day - never every broker in one click." + registry,
+        "Some sites only let a person remove data by hand - \"what do I need to "
+        "do by hand\" lists those and the two official portals.",
+        "Nothing has been removed and nothing was sent by this answer. If you "
+        "want to start, say \"how many data brokers does Atlas know\", \"sync "
+        "the broker list\", or \"send my removal emails\" (that one raises one "
+        "card for the first batch).",
+    ]
+    return Result("\n".join(said), "removal_name_help")
+
+
 # --- the data removal tool's LAW lane (2026-11-28) ---------------------------
 # The owner wants to TALK to Atlas about the removal work: how many brokers it
 # knows, what law covers him, what a broker's reply means, who to complain to,
@@ -17685,6 +17833,14 @@ def _self_answers(s: str) -> Optional[Intent]:
     # "how many tools" keep the count-and-flavour summary below.
     if _SELF_TOOLS_ALL.fullmatch(s):
         return Intent("tools_list_all")
+    # A NAMED-TOPIC tool question is NOT the bare inventory (2026-11-29): "what
+    # tools do you have for notes" used to reach `tools_inventory` here and be
+    # answered with all 90 tools. The topic answer is the same partition the
+    # category lane uses; only whole topic shapes are claimed, so "what tools do
+    # you have" keeps the inventory it has always had.
+    got = _tool_topic_question(s)
+    if got is not None:
+        return got
     if _SELF_TOOLS.fullmatch(s):
         return Intent("tools_inventory")
     if _SELF_CONNECTED.fullmatch(s):
@@ -30577,7 +30733,13 @@ _TOOL_CATEGORY_WORDS = (
     (("Memory",), ("memory", "memories", "remember", "fact", "facts")),
     (("Settings",), ("setting", "settings", "config", "configuration",
                      "preference", "preferences")),
-    (("Phone and messages",),
+    # "phone" is TWO areas on purpose (measured 2026-11-29): the owner asked
+    # "what tools are there around my phone" and the registry splits the phone
+    # tools 1 + 4 between "Phone and messages" (the one text-message tool) and
+    # "Controlling your PC and phone" (phone control, browser control and the
+    # rest). Answering with only the first area would hide the four the owner
+    # most likely meant.
+    (("Phone and messages", "Controlling your PC and phone"),
      ("phone", "phones", "android", "mobile", "sms", "text", "texts",
       "text message", "text messages")),
     # "system" is two areas on purpose: the PC tools are the files/document
@@ -30664,6 +30826,129 @@ _TOOLS_SETTINGS_CHANGERS = re.compile(
     r"|which\s+(?:tools?|functions?)\s+change\s+(?:a|one\s+of\s+my)\s+"
     r"settings?\s*\??$")
 
+#: The owner's NATURAL forms for one topic's tools (2026-11-29, measured live on
+#: the PC). Every one of these missed the category answer: "what tools are there
+#: around notes" and "list the tools for notes" reached the local model (26 s,
+#: and it named ONE notes tool while the registry holds four), and "what tools do
+#: you have for notes / for email / for data removal" were answered with the
+#: whole 90-tool inventory. The words a topic is known by are the SAME
+#: `_TOOL_CATEGORY_ALT` table the older shapes use - what was missing was the
+#: grammar, not a second list.
+_TOOL_TOPIC_NATURAL = tuple(re.compile(p) for p in (
+    # "what tools are there around notes", "what tools do you have for email"
+    r"(?:which|what)\s+(?:tools?|functions?|abilities?)\s+"
+    r"(?:(?:are|is)\s+there|(?:do|does)\s+(?:you|jarvis)\s+(?:have|got)"
+    r"|have\s+you\s+got)\s+"
+    r"(?:around|about|for|on|with|in)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?P<area>" + _TOOL_CATEGORY_ALT + r")\s*\??$",
+    # "what tools around notes", "which tools for email"
+    r"(?:which|what)\s+(?:tools?|functions?|abilities?)\s+"
+    r"(?:around|about|for|on|with|in)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?P<area>" + _TOOL_CATEGORY_ALT + r")\s*\??$",
+    # "list the tools for notes", "show me all the tools about email"
+    r"(?:list|show)\s+(?:me\s+)?(?:all\s+(?:of\s+)?)?(?:the\s+|your\s+)?"
+    r"(?:tools?|functions?|abilities?)\s+"
+    r"(?:around|about|for|on|with|in)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?P<area>" + _TOOL_CATEGORY_ALT + r")\s*\??$",
+))
+
+#: "what is the difference between your notes tools and your file tools"
+#: (2026-11-29, measured: it was answered with two unrelated catalogue rows -
+#: "Write a note for you" and "File from your PC" - because the capability lane
+#: read the two halves separately). Two tool GROUPS compared is a tool question,
+#: so it is answered from the same partition the other group answers use.
+_TOOLS_COMPARE = re.compile(
+    r"(?:what(?:'s|\s+is)\s+)?(?:the\s+)?difference\s+between\s+"
+    r"(?:your\s+|the\s+)?(?P<a>" + _TOOL_CATEGORY_ALT + r")\s+tools?\s+"
+    r"and\s+(?:your\s+|the\s+)?(?P<b>" + _TOOL_CATEGORY_ALT + r")\s+tools?"
+    r"\s*\??$")
+
+#: "tell me more about the notes ones" (2026-11-29, measured: fell to the model,
+#: which gave a vague offer and named no tool). It re-answers the SAME group the
+#: previous answer listed, with each tool's own line, and nothing new.
+_TOOLS_MORE_ABOUT = re.compile(
+    r"(?:tell|show|give)\s+me\s+(?:a\s+bit\s+)?(?:more\s+)?(?:about|on)\s+"
+    r"(?:the\s+|your\s+)?(?P<area>" + _TOOL_CATEGORY_ALT + r")\s+"
+    r"(?:ones?|tools?)\s*\??$")
+
+#: "what tools do you have for data removal" / "which tools are for privacy"
+#: (2026-11-29, measured: answered with the whole 90-tool inventory). There is
+#: no privacy TOOL GROUP in the registry - the removal work is chat actions and
+#: approval cards - so this gets its own honest answer from the removal engine's
+#: live state rather than being forced into the category shape.
+_TOOLS_PRIVACY_TOPIC = re.compile(
+    r"(?:which|what)\s+(?:tools?|functions?|abilities?)\s+"
+    r"(?:(?:are|is)\s+there|(?:do|does)\s+(?:you|jarvis)\s+(?:have|got)"
+    r"|have\s+you\s+got)?\s*"
+    r"(?:around|about|for|on|with|in)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?:data\s+removal|privacy|personal\s+data|data\s+brokers?|brokers?|"
+    r"opt(?:ing)?\s+out)\b.*$"
+    r"|(?:list|show)\s+(?:me\s+)?(?:all\s+(?:of\s+)?)?(?:the\s+|your\s+)?"
+    r"(?:tools?|functions?|abilities?)\s+(?:for|around|about|on)\s+"
+    r"(?:data\s+removal|privacy|data\s+brokers?|brokers?|opt(?:ing)?\s+out)\b.*$")
+
+#: What each group is FOR, in one plain line - read only by the compare answer
+#: and the "tell me more" answer, so a group question says what the difference
+#: actually is instead of printing two counts and leaving the reader to infer
+#: it. The suite proves every area `_tool_area_rows` can produce has a line
+#: here, so a new group cannot be listed without one.
+_TOOL_AREA_BLURB = {
+    "Everyday": "the day-to-day tools, like the calculator",
+    "Memory": "what Atlas has learned and can remember",
+    "Notes": "your own notes in Obsidian, Logseq and Joplin",
+    "Email": "reading, drafting and sending email",
+    "Calendar": "reading your calendar",
+    "Timers and reminders": "timers, alarms and reminders",
+    "The web": "web searches and reading web pages",
+    "Smart home": "Home Assistant devices",
+    "GitHub": "your repositories, pull requests, issues and CI",
+    "Files and documents": "files in the folders you listed",
+    "Goals and projects": "your goals and projects",
+    "Settings": "Atlas's own switches and settings",
+    "Accounts": "connecting an account like a calendar or GitHub",
+    "Controlling your PC and phone": "running things on this PC and your phone",
+    "Money": "the money what-ifs (shown on screen only)",
+    "Phone and messages": "text messages from your phone",
+    "Other": "tools that do not belong to one of those groups",
+}
+
+
+def _tool_topic_question(s: str) -> Optional[Intent]:
+    """The owner's NATURAL "tools around <topic>" shapes, or None.
+
+    Returns only whole-sentence intents built from the registry's own topic
+    words, so every other sentence - including the older category shapes and the
+    GitHub self-answers - keeps the precedence it has today. Two new answers:
+    a COMPARE of two groups (`tools_compare`) and the data-removal topic
+    (`tools_privacy_topic`, read from the live removal state); everything else
+    is the existing `tools_in_category`.
+    """
+    m = _TOOLS_COMPARE.fullmatch(s)
+    if m is not None:
+        a = " ".join(str(m.group("a") or "").split())
+        b = " ".join(str(m.group("b") or "").split())
+        return Intent("tools_compare",
+                      {"areas_a": list(_TOOL_CATEGORY_AREAS.get(a) or ()),
+                       "areas_b": list(_TOOL_CATEGORY_AREAS.get(b) or ()),
+                       "words_a": a, "words_b": b})
+    m = _TOOLS_PRIVACY_TOPIC.fullmatch(s)
+    if m is not None:
+        return Intent("tools_privacy_topic")
+    m = _TOOLS_MORE_ABOUT.fullmatch(s)
+    if m is not None:
+        word = " ".join(str(m.group("area") or "").split())
+        return Intent("tools_in_category",
+                      {"areas": list(_TOOL_CATEGORY_AREAS.get(word) or ()),
+                       "words": word, "detail": True})
+    for pattern in _TOOL_TOPIC_NATURAL:
+        m = pattern.fullmatch(s)
+        if m is not None:
+            word = " ".join(str(m.group("area") or "").split())
+            return Intent("tools_in_category",
+                          {"areas": list(_TOOL_CATEGORY_AREAS.get(word) or ()),
+                           "words": word})
+    return None
+
 
 def _self_tools_categories(s: str) -> Optional[Intent]:
     """The category / group-list / switched-off / settings-attribute questions.
@@ -30674,6 +30959,13 @@ def _self_tools_categories(s: str) -> Optional[Intent]:
     claimed there and reaches `tools_in_category` here. Every branch returns a
     whole-sentence intent or None - a near miss still goes to the model.
     """
+    # The owner's natural "tools around notes / for email / difference between
+    # ..." shapes (2026-11-29) are asked FIRST, because their whole point is to
+    # reach the group answer; they are whole-sentence shapes over the same topic
+    # words, so no older shape loses its owner.
+    got = _tool_topic_question(s)
+    if got is not None:
+        return got
     if _TOOLS_SETTINGS_CHANGERS.fullmatch(s):
         return Intent("tools_settings")
     if _TOOLS_CATEGORIES.fullmatch(s):
@@ -30747,10 +31039,127 @@ def _run_tools_in_category(intent: Intent) -> Result:
         switched = sum(1 for n in wanted if n in on)
         said.append(f"{len(wanted)} tools in {where}, {switched} switched on.")
     said.append(_tool_rows_text(wanted, on))
+    if intent.f.get("detail"):
+        # "tell me more about the notes ones" (2026-11-29): the SAME list, with
+        # the group's own purpose line, rather than the model's vague offer.
+        blurb = _TOOL_AREA_BLURB.get(where)
+        if blurb:
+            marks = ("Each line above is the tool's own label and whether it is "
+                     "switched on right now" if on is not None else
+                     "The settings file did not answer, so no tool above is "
+                     "marked on or off")
+            said.append(f"These are the tools for {blurb}. {marks}. Say "
+                        f"\"list all of your tools\" for every tool in the build.")
+        return Result("\n\n".join(said), intent.name)
     if on is not None:
         said.append(f"That is all {len(wanted)} in {where} - nothing is left "
                     f"off. Say \"list all of your tools\" for the whole list.")
     return Result("\n\n".join(said), intent.name)
+
+
+def _run_tools_compare(intent: Intent) -> Result:
+    """"What's the difference between your notes tools and your file tools?"
+
+    Measured live 2026-11-29: this sentence was answered with two unrelated
+    CATALOGUE rows ("Write a note for you" and "File from your PC"), because the
+    capability lane read each half as its own feature question. Both halves name
+    tool GROUPS, so the answer comes from the same partition the category answer
+    uses: each group's real count and switch count, the plain line saying what
+    that group is for, and where the full list is. Nothing is changed, and no
+    feature row is claimed or denied.
+    """
+    inv = _read_tool_inventory()
+    if inv is None:
+        return Result(SELF_TOOLS_MISSING, intent.name)
+    registered = inv.get("registered")
+    if not isinstance(registered, int):
+        return Result(SELF_TOOLS_MISSING, intent.name)
+    names = _inventory_names(inv)
+    if not names:
+        return Result(
+            f"I have {registered} tools built in, but I cannot read their names "
+            f"on this PC just now - so I will not pretend to compare them.",
+            intent.name)
+    rows = _tool_area_rows(names)
+    on = _inventory_on(inv)
+
+    def group_line(areas) -> str:
+        wanted = _category_names(rows, areas)
+        if not wanted:
+            return "I have no built-in tool group for that name."
+        switched = (sum(1 for n in wanted if n in on) if on is not None else None)
+        line = (f"{', '.join(areas)} has {len(wanted)} "
+                f"tool{'' if len(wanted) == 1 else 's'}")
+        if switched is not None:
+            line += f", {switched} switched on"
+        return line + "."
+
+    areas_a = [str(a) for a in (intent.f.get("areas_a") or ())]
+    areas_b = [str(a) for a in (intent.f.get("areas_b") or ())]
+    said = ["They are two different groups in the same tool registry, not two "
+            "names for one thing.",
+            group_line(areas_a) if areas_a else "I do not know that first group.",
+            group_line(areas_b) if areas_b else "I do not know that second group."]
+    blurbs = []
+    for areas in (areas_a, areas_b):
+        for area in areas:
+            blurb = _TOOL_AREA_BLURB.get(area)
+            if blurb:
+                blurbs.append(f"{area} is for {blurb}.")
+    if blurbs:
+        said.append(" ".join(blurbs))
+    first = (areas_a or [""])[0]
+    said.append("Say \"list the " + (first or "notes") + " tools\" for one "
+                "group's full list, each tool with its on or off mark.")
+    return Result("\n\n".join(said), intent.name)
+
+
+def _run_tools_privacy_topic(intent: Intent) -> Result:
+    """"What tools do you have for data removal?" - the removal actions, honestly.
+
+    Measured live 2026-11-29: the question was answered with the whole 90-tool
+    inventory. There is no privacy TOOL GROUP in the registry - the default
+    answer would have to pretend the removal work is a tool the model is offered.
+    It is not: it is a set of chat actions and approval cards. This answer reads
+    the removal engine's own live state (the vendored broker registry's counts and
+    the module's own caps) and names the actions; it writes nothing, sends
+    nothing, raises no card and never claims anything was removed.
+    """
+    try:
+        import jarvis_privacy_removal as PR
+    except Exception:                       # noqa: BLE001 - older PC
+        return Result(_PRIVACY_TOOL_NOT_SET_UP, intent.name)
+    try:
+        counts = PR.broker_count()
+    except Exception:                       # noqa: BLE001 - unreadable is said
+        counts = {"total": 0, "unique_emails": 0, "sources": {}}
+    total = int(counts.get("total") or 0)
+    emails = int(counts.get("unique_emails") or 0)
+    batch = int(getattr(PR, "BATCH_CAP", 20) or 20)
+    daily = int(getattr(PR, "DAILY_CAP", 250) or 250)
+    if total:
+        registry = (f" The broker list this repository ships holds {total} "
+                    f"broker companies with {emails} privacy email addresses, "
+                    f"from the California, Oregon and Texas public registries.")
+    else:
+        registry = (" The shipped broker list cannot be read on this PC just "
+                    "now, so I will not quote a count.")
+    said = [
+        "There is no privacy TOOL GROUP in my tool registry, so this is not a "
+        "tool the AI model is offered: the data removal work is chat actions "
+        "and approval cards." + registry,
+        f" Removal requests go from your own mailbox, at most {batch} brokers "
+        f"per approval card and at most {daily} emails a day - never every "
+        f"broker in one click.",
+        " The actions I really have: \"how many data brokers does Atlas know\" "
+        "(the count), \"show my removal status\" (the tracker), \"what do I "
+        "need to do by hand\" (the checklist and the two official portals), "
+        "\"sync the broker list\" (refresh the directory on this PC), and "
+        "\"send my removal emails\" (one approval card for the first batch of "
+        f"at most {batch}). Nothing was removed and nothing was sent by this "
+        "answer - it only says what exists.",
+    ]
+    return Result("".join(said), intent.name)
 
 
 def _run_tools_categories(intent: Intent) -> Result:
@@ -31402,14 +31811,175 @@ def _tool_switch_words_notes_search() -> dict:
     }
 
 
-#: Which sentences belong to which tool switch. A CLOSED map: the lane can only
-#: offer a tool written here, so a new one is a deliberate edit with its own
-#: sentences rather than a name the model guessed at.
-_TOOL_SWITCH_WORDS = {
+#: The three MEASURED owner sentences keep their pinned words. Everything else
+#: is derived from the registry below, so a closed three-entry map can no longer
+#: be the whole list of tools this lane can answer for (ruling Q2, 2026-11-29:
+#: "replace the 2-entry `_TOOL_SWITCH_WORDS` dict with a registry-derived lookup
+#: covering every switchable tool").
+_TOOL_SWITCH_EXPLICIT = {
     GITHUB_CREATE_REPO_TOOL: _tool_switch_words_github_create_repo,
     PHONE_CONTROL_TOOL: _tool_switch_words_phone_control,
     NOTES_SEARCH_TOOL: _tool_switch_words_notes_search,
 }
+
+
+def _tool_switch_known(tool: str) -> bool:
+    """True when `tool` is one the settings registry says can be switched.
+
+    The registry is `jarvis_settings_registry.tool_targets()` - the switchable
+    subset of the tool registry, generated from it by `tools/gen_tool_targets.py`
+    - and it holds every tool Settings, "What asks first", can switch. Reading it
+    rather than a typed list is what makes every switchable tool covered; the
+    three pinned sentences survive as explicit entries above, they are not the
+    whole world any more.
+    """
+    try:
+        import jarvis_settings_registry as R
+
+        return str(tool or "") in R.tool_targets()
+    except Exception:                       # noqa: BLE001 - no registry here
+        return str(tool or "") in _TOOL_SWITCH_EXPLICIT
+
+
+def _tool_switch_label(tool: str) -> str:
+    """The tool's own spoken label, from the registry's generated first alias.
+
+    The first alias is "the <display name> tool" ("the github create repo
+    tool", "the notes tool"), so stripping the wrapper gives the plain words a
+    sentence can use: "github create repo", "notes". That is the same display
+    name the owner's Settings table draws - typed nowhere in this file.
+    """
+    try:
+        import jarvis_settings_registry as R
+
+        names = R.tool_targets().get(str(tool or "")) or ()
+    except Exception:                       # noqa: BLE001 - no registry, no label
+        names = ()
+    if not names:
+        return str(tool or "that tool").replace("_", " ")
+    label = str(names[0]).strip()
+    if label.lower().startswith("the "):
+        label = label[4:]
+    for suffix in (" tools", " tool"):
+        if label.lower().endswith(suffix):
+            label = label[:-len(suffix)]
+    return label or str(tool or "that tool").replace("_", " ")
+
+
+def _tool_switch_words_registry(tool: str) -> dict:
+    """The same honest states for ANY switchable tool, from the registry.
+
+    The three measured sentences above have their own words pinned; every other
+    switchable tool had no answer-stated map at all. This builds one from the
+    registry's own label, so "turn on the calculator tool" on a PC that cannot
+    draw the card, or whose card already waits, answers with the same five
+    honest states instead of falling to the model or to a guessed card. The
+    state is still the ROUTE's: `_tool_switch_offer` only says "a card was
+    raised" when `jarvis_asks_first.request_tool_enable` itself answered 202
+    with `waiting` true.
+    """
+    label = _tool_switch_label(tool)
+    Label = (label[0].upper() + label[1:]) if label else "That tool"
+    off_tail = f" While it is off, I am not offered {label}."
+    return {
+        "missing": (f"{Label} is switched OFF. This PC's Jarvis is too old to "
+                    f"offer its switch card from chat - run apply-patches.ps1, or "
+                    f"turn it on in Settings, What asks first, under \"Let the AI "
+                    f"use this\"." + off_tail),
+        "fallback": (f"{Label} is switched OFF, and I could not offer its switch "
+                     f"card just now. Settings, What asks first, under \"Let the "
+                     f"AI use this\", has the switch." + off_tail),
+        "waiting": (f"A card to offer {label} to me is already waiting - the same "
+                    f"card the Settings switch raises. Approve it on your PC "
+                    f"(Windows Hello) or on your phone (its fingerprint or PIN), "
+                    f"and I can use it."),
+        "no_yes": {
+            "denied": (f"You declined that card, so {label} stays off. Ask me "
+                       f"again and I'll offer the card again."),
+            "timed_out": (f"Nobody answered that card in time, so {label} stays "
+                          f"off. Ask me again and I'll offer the card again."),
+            "refused": (f"Your PC's settings do not let that card be approved, so "
+                        f"{label} stays off."),
+            "withdrawn": (f"That card was taken back before it was answered, so "
+                          f"{label} stays off. Ask me again and I'll offer the "
+                          f"card again."),
+            "failed": (f"The card was approved, but the settings file could not be "
+                       f"changed, so {label} stays off."),
+        },
+        "already_on": f"{Label} is offered to me now.",
+        "pc_only": (f"{Label} is switched OFF, and a tool switch can only be "
+                    f"turned on from a chat on the PC. Ask me there and I'll offer "
+                    f"the card; you can approve it from this phone." + off_tail),
+        "raised_tail": (f" While that card waits, {label} is still off - nothing "
+                        f"is written until you approve it."),
+        "refusal_tail": off_tail,
+    }
+
+
+def _tool_switch_words(tool: str) -> dict:
+    """`tool`'s answer states: the measured wording, else the registry's own."""
+    factory = _TOOL_SWITCH_EXPLICIT.get(str(tool or ""))
+    if factory is not None:
+        return factory()
+    return _tool_switch_words_registry(tool)
+
+
+#: The owner's natural on/off sentence, resolved through the SAME registry the
+#: Settings switches are drawn from. Whole sentences only, and the name tail is
+#: a closed world (`find_tool_target` accepts only a whole alias or canonical
+#: name), so "turn off the kitchen light" still names no tool and falls through
+#: exactly as before. It runs at the END of `_settings_adjust`, so every shape
+#: that already has an answer keeps its own words - measured 2026-11-29: the
+#: generic "turn on the <alias> tool" form reaches `settings_tool` for all 86
+#: switchable tools, while "turn on the github ci status" (no word "tool") had
+#: NO owner and went to the model.
+_DERIVED_TOOL_SWITCH = re.compile(
+    r"(?:turn|switch)\s+(?P<on>on|off)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?P<name>.+?)"
+    r"|(?P<verb>enable|disable)\s+(?:the\s+|my\s+|your\s+)?(?P<name2>.+?)")
+
+
+def _derived_tool_switch_intent(s: str) -> Optional[Intent]:
+    """"turn off the github ci status" -> that tool's switch lane, or None.
+
+    Ruling Q2: the accepted phrases come from the registry, not a word table.
+    The tail is looked up with `find_tool_target` - the registry's own matcher -
+    so a name that is not a whole alias (or the tool's canonical name spelled
+    out) is not claimed. Nothing is raised or changed here: the intent carries
+    only the tool and the wanted state, and `_run_tool_switch_offer` asks
+    `jarvis_asks_first.request_tool_enable`, the same route the Settings switch
+    uses.
+    """
+    m = _DERIVED_TOOL_SWITCH.fullmatch(" ".join(str(s or "").split()))
+    if m is None:
+        return None
+    g = m.groupdict()
+    name = str(g.get("name") or g.get("name2") or "").strip()
+    # A BARE ONE-WORD NAME IS NOT CLAIMED, and this is the smallest rule that
+    # keeps the designed answers whose words happen to be tool names: measured
+    # on origin/main, "turn on the calendar" is the PC-only calendar refusal
+    # (Settings, Accounts), "turn off the timer" is the timer-cancel lane, and
+    # "turn on the calculator" says it is a command-only ability - all three
+    # are FEATURE words, and answering them with "offer the calendar_read tool
+    # to the AI model" would replace a real answer with a different one. Two
+    # words or more ("my email", "github ci status", "notes search") can only
+    # be the tool, so those are claimed.
+    words = [w for w in name.split() if w not in ("the", "my", "your")]
+    if len(words) < 2:
+        return None
+    if g.get("on"):
+        on = g["on"] == "on"
+    else:
+        on = g.get("verb") == "enable"
+    try:
+        import jarvis_settings_registry as R
+
+        tool = R.find_tool_target(name)
+    except Exception:                       # noqa: BLE001 - no registry, no claim
+        return None
+    if tool is None:
+        return None
+    return Intent("tool_switch_offer", {"tool": tool, "on": bool(on)})
 
 #: Said when a `tool_switch_offer` intent somehow names a tool this lane has no
 #: sentences for. A coding mistake, and a plain refusal beats a guessed card.
@@ -31461,10 +32031,13 @@ def _tool_switch_offer(tool: str, *, peer=None, local=None) -> str:
     route's own `message`, and it is only produced when the route answered 202
     with `waiting` true.
     """
-    factory = _TOOL_SWITCH_WORDS.get(str(tool or ""))
-    if factory is None:
+    factory = _TOOL_SWITCH_EXPLICIT.get(str(tool or ""))
+    if factory is not None:
+        words = factory()
+    elif _tool_switch_known(tool):
+        words = _tool_switch_words_registry(tool)
+    else:
         return ""
-    words = factory()
     missing = str(words.get("missing") or "")
     try:
         import jarvis_asks_first as AF
@@ -36437,12 +37010,12 @@ def _run_tool_switch_offer(f: dict, peer, local) -> Result:
     yes to the card, and this answer only reports what the route returned.
     """
     tool = str(f.get("tool") or "")
-    if not tool or tool not in _TOOL_SWITCH_WORDS:
+    if not tool or not _tool_switch_known(tool):
         return Result(_TOOL_SWITCH_UNKNOWN, "tool_switch_offer")
     if bool(f.get("on", True)):
         return Result(_tool_switch_offer(tool, peer=peer, local=local),
                       "tool_switch_offer")
-    words = _TOOL_SWITCH_WORDS[tool]()
+    words = _tool_switch_words(tool)
     missing = str(words.get("missing") or "")
     try:
         import jarvis_asks_first as AF
@@ -37668,6 +38241,17 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_tools_list_all(intent)
     if n == "tools_in_category":
         return _run_tools_in_category(intent)
+    # The two tool-topic answers added 2026-11-29 (measured live): comparing two
+    # groups, and the data-removal topic (which has no tool group at all). Both
+    # read the same registry/inventory and write nothing.
+    if n == "tools_compare":
+        return _run_tools_compare(intent)
+    if n == "tools_privacy_topic":
+        return _run_tools_privacy_topic(intent)
+    # "find my name online and get it removed" (2026-11-29): read-only, from the
+    # removal engine's own state; writes, sends and cards nothing.
+    if n == "removal_name_help":
+        return _run_removal_name_help(f)
     if n == "tools_categories":
         return _run_tools_categories(intent)
     if n == "tools_switched_off":
@@ -38423,6 +39007,11 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # write, `privacy_place_set`, is deliberately NOT here: it remembers a new
     # place, and a private chat refuses a change like every other one.
     "privacy_law",
+    # The name-removal answer (2026-11-29): built from this PC's own removal
+    # engine - the vendored broker registry's counts and the module's own caps -
+    # with no model, no network, no card and no write, so a private chat gets
+    # the real state rather than a model's guess about a tool it cannot see.
+    "removal_name_help",
     # Lane 3's hardware-aware model recommender (2026-11-07): reads this PC's
     # own hardware and answers in its module's fixed words - nothing written.
     "model_recommender",
@@ -38834,7 +39423,12 @@ READ_ONLY_INTENTS = frozenset({
     # and sets nothing up, so it must not take back what "cancel that" would
     # undo. `reminder_set` with parts - the routine that WAS made - is a write
     # and is deliberately not here.
-    "routine_no_time", "update_ask", "update_notes", "update_state"})
+    "routine_no_time", "update_ask", "update_notes", "update_state",
+    # The tool-topic answers and the name-removal answer (2026-11-29): each
+    # reads this PC's own tool registry / inventory / removal engine and writes
+    # nothing - no card, no model, no file. They are reads, so "cancel that"
+    # must not try to undo them.
+    "tools_compare", "tools_privacy_topic", "removal_name_help"})
 
 
 def _settings_undone_recently(conversation, now: float) -> Optional[Result]:
