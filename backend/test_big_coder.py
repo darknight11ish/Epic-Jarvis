@@ -847,6 +847,99 @@ def t_a_start_that_cannot_pause_starts_nothing():
           and "would not pause" in got.get("why", ""), got)
 
 
+def t_a_model_that_needs_a_moment_to_leave_memory_is_waited_out():
+    """2026-11-28, from the owner's own phone, on his Brain screen: "the pooled
+    lane did not start: Jarvis did not pause every model it must ... still
+    loaded - qwen3.5:9b on port 11436". The unload HAD been asked for and the
+    model was on its way out - three reads of /api/ps still listed it and the
+    fourth did not. That is a pause, and refusing it rolled the whole switch
+    back."""
+    real = (B.ps, B.unload, B.time.sleep)
+    calls = {"reads": 0}
+    unloaded = []
+
+    def fake_ps(url):
+        calls["reads"] += 1
+        # three reads still carry the model; the fourth is empty
+        return ([{"name": LANE_11436.model, "size": 6_000_000_000,
+                  "size_vram": 6_000_000_000}]
+                if calls["reads"] <= 3 else [])
+
+    def fake_unload(url, model):
+        unloaded.append((url, model))
+        return True
+
+    try:
+        B.ps = fake_ps
+        B.unload = fake_unload
+        B.time.sleep = lambda _s: None
+        got = B.pause_lanes()
+    finally:
+        (B.ps, B.unload, B.time.sleep) = real
+    check("a lane that lists its model for three reads and is empty on the "
+          "fourth is a PAUSE, not a refusal",
+          got.get("ok") is True and not got.get("still")
+          and unloaded == [(B._url(LANE_11436.port), LANE_11436.model)], got)
+    check("... and its proof says when the model left, so a slow pause is visible",
+          any("left /api/ps after 1.0 s" in str(p)
+              for p in got.get("proof") or []), got.get("proof"))
+
+
+def t_a_lane_that_never_clears_is_refused_with_the_window_it_waited():
+    """The other half of the same live answer: when the lane really will not
+    clear, the refusal must name how long it waited instead of reading like the
+    pause was never attempted."""
+    real = (B.ps, B.unload, B.time.sleep)
+    calls = {"reads": 0, "sleeps": 0}
+
+    def never(url):
+        calls["reads"] += 1
+        return [{"name": LANE_11436.model, "size": 1, "size_vram": 1}]
+
+    def count_sleep(_s):
+        calls["sleeps"] += 1
+
+    try:
+        B.ps = never
+        B.unload = lambda url, model: True
+        B.time.sleep = count_sleep
+        got = B.pause_lanes()
+    finally:
+        (B.ps, B.unload, B.time.sleep) = real
+    still = " ".join(str(s) for s in got.get("still") or [])
+    check("a lane still loaded after the whole window is refused, and the answer "
+          "names how long it waited",
+          got.get("ok") is False and "still loaded after 15.0 s" in still
+          and "did not pause every model" in got.get("why", ""), got)
+    check("... the window really is the pause's own 15 s at a 500 ms poll",
+          calls["sleeps"] == 30 and calls["reads"] == 32, calls)
+
+
+def t_a_lane_that_stops_answering_is_never_called_paused():
+    """`ps` returns None when the server did not answer, and that is not "nothing
+    is loaded" - so a lane that goes quiet after the unload is NOT proved
+    paused."""
+    real = (B.ps, B.unload, B.time.sleep)
+    reads = {"n": 0}
+
+    def flaky(url):
+        reads["n"] += 1
+        if reads["n"] == 1:
+            return [{"name": LANE_11436.model, "size": 1, "size_vram": 1}]
+        return None
+
+    try:
+        B.ps = flaky
+        B.unload = lambda url, model: True
+        B.time.sleep = lambda _s: None
+        got = B.pause_lanes()
+    finally:
+        (B.ps, B.unload, B.time.sleep) = real
+    still = " ".join(str(s) for s in got.get("still") or [])
+    check("a lane that stops answering after the unload is NOT counted paused",
+          got.get("ok") is False and "stopped answering" in still, got)
+
+
 def t_the_card_count_is_read_and_said_plainly():
     """2026-11-07: three cards ARE the measured minimum now.
 
@@ -909,6 +1002,9 @@ def main() -> int:
                t_the_card_count_is_read_and_said_plainly,
                t_a_direct_server_start_pauses_the_lanes_first,
                t_a_start_that_cannot_pause_starts_nothing,
+               t_a_model_that_needs_a_moment_to_leave_memory_is_waited_out,
+               t_a_lane_that_never_clears_is_refused_with_the_window_it_waited,
+               t_a_lane_that_stops_answering_is_never_called_paused,
                t_the_both_cards_server_is_the_one_this_mode_owns):
         fn()
     print()

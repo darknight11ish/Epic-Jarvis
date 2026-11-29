@@ -126,6 +126,21 @@ ACTION_POWER = "power_manage"
 
 SWITCH_FILE = "big-coder.json"
 SETTLE_S = 6.0
+
+#: The PAUSE's own window and poll, and they are deliberately not SETTLE_S
+#: (2026-11-28). The owner met this live on the phone's Brain screen: "the pooled
+#: lane did not start: Jarvis did not pause every model it must ... still loaded
+#: - qwen3.5:9b on port 11436". `pause_lanes` did already poll before this
+#: change, but only for SETTLE_S's 6 s at 0.25 s; a 9B holding a 196,608-token
+#: KV cache can take longer than that to hand its VRAM back, and the read that
+#: called it "still loaded" rolled back a start that would have worked a few
+#: seconds later. So the pause now asks `/api/ps` every UNLOAD_POLL_S for up to
+#: UNLOAD_SETTLE_S, and a lane that never clears is reported with how long it
+#: waited instead of being called a failure after the sixth second.
+#: `_settle`'s faster poll stays what it was: it settles the LOAD too, which is
+#: a different question (a model that has not appeared yet).
+UNLOAD_POLL_S = 0.5
+UNLOAD_SETTLE_S = 15.0
 STATE: dict = {}
 _STATE_LOCK = threading.Lock()
 
@@ -527,6 +542,38 @@ def _settle(url: str, model: str, *, gone: bool, settle_s: float = SETTLE_S,
         rows = ps(url)
 
 
+def _wait_unloaded(url: str, model: str, *,
+                   settle_s: float = UNLOAD_SETTLE_S,
+                   poll_s: float = UNLOAD_POLL_S,
+                   sleep: Optional[Callable[[float], None]] = None) -> tuple:
+    """Poll /api/ps until `model` is gone, or the pause's window runs out.
+
+    `(rows, waited_s, reads)` - the last rows read, how long the poll waited, and
+    how many times /api/ps was asked. `rows` is None when the LAST read got no
+    answer at all, and that is NOT proof the model left memory: the caller must
+    say so rather than count it a pause (the rule `ps` itself states - None is
+    not "nothing is loaded").
+
+    This is `pause_lanes`'s own poll and not `_settle`'s (2026-11-28). A lane
+    model releasing a 196,608-token KV cache takes longer than SETTLE_S's six
+    seconds sometimes, and the owner's phone answered a real Coding click with
+    "still loaded - qwen3.5:9b on port 11436" while the model was on its way
+    out. The window is generous on purpose: waiting three seconds longer costs
+    nothing, and rolling a good start back costs the whole switch.
+    """
+    waited, reads = 0.0, 0
+    sleeper = sleep or time.sleep
+    while True:
+        rows = ps(url)
+        reads += 1
+        if rows is not None and _row_for(rows, model) is None:
+            return rows, waited, reads
+        if waited >= settle_s:
+            return rows, waited, reads
+        sleeper(poll_s)
+        waited += poll_s
+
+
 # --------------------------------------------------------------------------
 #   The one server this mode needs: all three cards, its own port
 # --------------------------------------------------------------------------
@@ -794,7 +841,16 @@ def pause_lanes(*, url_for: Callable[[int], str] = _url) -> dict:
 
     `ok` is False when ANY lane is still resident (since 2026-11-18 `LANES`
     holds one): the mode must not run beside a lane, so the caller refuses and
-    puts back what this took."""
+    puts back what this took.
+
+    THE WAIT IS PART OF THE PROOF (2026-11-28). `keep_alive: 0` is a request,
+    not an event: Ollama accepts it and hands the memory back a few seconds
+    later. So every lane that was loaded is polled - each UNLOAD_POLL_S for up
+    to UNLOAD_SETTLE_S - and only a lane whose model LEFT /api/ps is called
+    paused. A lane that never clears names how long it waited and what is most
+    likely holding it; a lane that stops answering is "not proved", never
+    "paused".
+    """
     unloaded, still, proof = [], [], []
     for lane in LANES:
         url = url_for(lane.port)
@@ -805,13 +861,27 @@ def pause_lanes(*, url_for: Callable[[int], str] = _url) -> dict:
             continue
         if _row_for(before, lane.model) is not None:
             unload(url, lane.model)
-            rows = _settle(url, lane.model, gone=True)
-            if rows is not None and _row_for(rows, lane.model) is not None:
-                still.append(f"{lane.model} on port {lane.port}")
+            rows, waited, reads = _wait_unloaded(url, lane.model)
+            if rows is None:
+                still.append(f"{lane.model} on port {lane.port} (the lane stopped "
+                             f"answering after the unload)")
+                proof.append(f"port {lane.port}: the unload was accepted, then the "
+                             f"lane stopped answering after {waited:.1f} s - it is "
+                             f"NOT proved paused")
+                continue
+            if _row_for(rows, lane.model) is not None:
+                still.append(f"{lane.model} on port {lane.port} (still loaded after "
+                             f"{waited:.1f} s)")
                 proof.append(f"port {lane.port}: {lane.model} is STILL loaded after "
-                             f"being asked to unload")
+                             f"being asked to unload - {reads} reads of /api/ps over "
+                             f"{waited:.1f} s, so an active chat turn or a running "
+                             f"job is holding it, or Ollama did not release it")
                 continue
             unloaded.append(f"{lane.model} @{lane.port}")
+            proof.append(f"port {lane.port}: {lane.model} left /api/ps after "
+                         f"{waited:.1f} s and {reads} read(s) of it - the lane is "
+                         f"paused")
+            continue
         proof.append(f"port {lane.port}: {lane.model} is not loaded - the lane is paused")
     why = ""
     if still:
