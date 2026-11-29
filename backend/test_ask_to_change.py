@@ -827,7 +827,7 @@ class _Said:
 
 
 @contextlib.contextmanager
-def real_route(verdict=None, enabled=()):
+def real_route(verdict=None, enabled=(), row=None):
     calls = {"cards": 0, "actions": [], "writes": [], "pending": []}
     names = ("_gate", "_tier", "_spawn", "_owner_check_armed", "_person_said_yes",
              "tools_enabled_set", "set_tools_enabled", "tools_status")
@@ -845,7 +845,8 @@ def real_route(verdict=None, enabled=()):
     AF._spawn = lambda fn: calls["pending"].append(fn)
     AF._person_said_yes = lambda v: bool(getattr(v, "approved", False))
     AF.set_tools_enabled = lambda t, on: calls["writes"].append((t, on))
-    AF.tools_status = lambda here=False: {"items": [_phone_row()]}
+    AF.tools_status = lambda here=False: {
+        "items": [row if row is not None else _phone_row()]}
     AF._reset_for_tests()
     Q._TOOL_SWITCH_REPORTED.clear()
     try:
@@ -891,7 +892,208 @@ check("a tool with no switch words is refused, and claims no card",
 print()
 
 # --------------------------------------------------------------------------
-# 9. THE WAKE PHRASE IS "HEY ATLAS" NOW (2026-11-28)
+# 9. NOTES SEARCH: the owner's live sentence, answered by the switch lane
+#
+# MEASURED 2026-11-29 on the owner's live PC (commit ed1537280, through the real
+# chat API): "Turn on your ability to search my notes." reached the local model
+# (15.5 s) and was answered
+#
+#     "I cannot do that from here. You need to go to Settings in the app to
+#      turn on notes search."
+#
+# and in an earlier session the same sentence got "I've proposed turning on
+# notes search. You'll need to approve the card in the HUD on your PC..." while
+# GET /api/pending was EMPTY - a card claim with no card. The tool is
+# `jarvis_asks_first`'s own `notes_search` row and on his PC it is ALREADY ON:
+# the same route the Settings switch uses answers 200 {"ok": true, "changed":
+# false, "message": "The AI model is already offered this tool."}, so the
+# honest answer is "already offered", not a card and not a trip to Settings.
+#
+# THE FIX is the lane phone control already has (section 8): the sentence
+# reaches `tool_switch_offer` -> `_tool_switch_offer` -> `request_tool_enable`,
+# and the answer is the ONE state the route reported - already on, a card
+# waiting, or its refusal - never a guessed card.
+# --------------------------------------------------------------------------
+
+print("--- notes search: the tool switch from chat (2026-11-29) ---")
+
+#: His own sentence and its whole-sentence neighbours, each a switch request.
+NOTES_PHRASES = (
+    "Turn on your ability to search my notes.",
+    "turn on your ability to search my notes",
+    "turn on your ability to read my notes",
+    "turn on notes search",
+    "enable notes search",
+    "let you search my notes",
+)
+
+
+def _notes_row(on=False, waiting=False, last=None):
+    return {"id": "notes_search", "title": "Searching your notes",
+            "group": "Notes and reading", "on": bool(on),
+            "waiting": bool(waiting), "last": last}
+
+
+@contextlib.contextmanager
+def notes_switch(code=202, out=None, row=None):
+    """The route stubbed to ONE answer; the lane itself driven for real.
+
+    `tools_status` and `request_tool_enable` are the only two things replaced,
+    so the check can see the exact body the lane asked for - and a state the
+    route did NOT report cannot leak into the answer.
+    """
+    real_status, real_request = AF.tools_status, AF.request_tool_enable
+    seen = []
+    AF.tools_status = lambda here=False: {
+        "items": [row if row is not None else _notes_row()]}
+    answer = ((code, out) if out is not None
+              else (202, {"ok": True, "waiting": True, "message": WAITING_SAID}))
+
+    def stub(body, **kw):
+        seen.append((dict(body or {}), dict(kw)))
+        return answer
+
+    AF.request_tool_enable = stub
+    Q._TOOL_SWITCH_REPORTED.clear()
+    try:
+        yield seen
+    finally:
+        AF.tools_status, AF.request_tool_enable = real_status, real_request
+        Q._TOOL_SWITCH_REPORTED.clear()
+
+
+for phrase in NOTES_PHRASES:
+    intent = Q.match(phrase)
+    check(f"'{phrase}' reaches the tool-switch lane, not the model",
+          intent is not None and intent.name == "tool_switch_offer",
+          intent.name if intent is not None else "the model")
+    check(f"... and it is the notes search tool, switched ON ({phrase})",
+          intent is not None and intent.f.get("tool") == "notes_search"
+          and intent.f.get("on") is True,
+          intent.f if intent is not None else None)
+intent = Q.match("turn off notes search")
+check("'turn off notes search' reaches the same lane, switched OFF",
+      intent is not None and intent.name == "tool_switch_offer"
+      and intent.f.get("tool") == "notes_search" and intent.f.get("on") is False,
+      intent.f if intent is not None else None)
+
+# The lane asks the route for exactly that tool, with the request's own
+# peer/local - the same call POST /api/asks_first/tools makes.
+with notes_switch() as seen:
+    _intent, res = phone_say("Turn on your ability to search my notes.",
+                             peer="127.0.0.1", local=True)
+check("the lane asks the route for exactly notes_search = true",
+      seen and seen[0][0] == {"tool": "notes_search", "enabled": True}, seen)
+check("... with the request's own peer/local",
+      seen and seen[0][1].get("peer") == "127.0.0.1"
+      and seen[0][1].get("local") is True, seen)
+
+# THE LIVE STATE TODAY: the tool is already ON. The route says so without a
+# card, and the answer must say exactly that - the measured false claim was a
+# card that did not exist.
+with notes_switch(code=200, out={
+        "ok": True, "changed": False,
+        "message": "The AI model is already offered this tool."}) as seen:
+    _intent, res = phone_say("Turn on your ability to search my notes.",
+                             peer="127.0.0.1", local=True)
+check("an already-on notes search says it is already offered",
+      res is not None
+      and "Notes search is offered to me now, so I can search your notes."
+      in res.reply, res.reply if res is not None else None)
+check("... and never says a card was raised or offered",
+      res is not None and "card" not in res.reply.lower()
+      and "Waiting for your approval" not in res.reply,
+      res.reply if res is not None else None)
+
+# A CARD JUST RAISED (a PC where the tool is OFF): the route's own sentence plus
+# this lane's honest tail; the answer never claims notes search is already on.
+with notes_switch() as seen:
+    _intent, res = phone_say("Turn on your ability to search my notes.",
+                             peer="127.0.0.1", local=True)
+check("a card just raised answers with the route's own waiting sentence",
+      res is not None and "Waiting for your approval" in res.reply,
+      res.reply if res is not None else None)
+check("... and says nothing is written until a person approves",
+      res is not None and "nothing is written until you approve it" in res.reply,
+      res.reply if res is not None else None)
+check("... and never claims notes search is already offered",
+      res is not None and "is offered to me now" not in res.reply,
+      res.reply if res is not None else None)
+
+# A CARD ALREADY WAITING: said, and no second card asked for.
+with notes_switch(row=_notes_row(waiting=True)) as seen:
+    _intent, res = phone_say("Turn on your ability to search my notes.")
+check("a card already waiting is said, and no second card is asked for",
+      res is not None and "already waiting" in res.reply and not seen, seen)
+
+# THE ROUTE'S REFUSAL: quoted, never smoothed into a promise of a card.
+with notes_switch(code=503, out={
+        "ok": False,
+        "error": ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no "
+                  "tool can be offered to the AI model from the app - run "
+                  "apply-patches.ps1 on the PC.")}) as seen:
+    _intent, res = phone_say("Turn on your ability to search my notes.")
+check("the route's refusal is quoted, not replaced",
+      res is not None and "cannot ask Windows Hello itself yet" in res.reply,
+      res.reply if res is not None else None)
+check("... and no card is pretended",
+      res is not None and "Waiting for your approval" not in res.reply,
+      res.reply if res is not None else None)
+
+# THE REAL ROUTE over stubbed card plumbing: ONE card really waiting in the
+# route's OWN queue (`jarvis_asks_first._T_STATE["pending"]`, the state the
+# switch page draws its "waiting" row from), nothing written before a yes, and
+# the ONE write after it is notes_search. This is the same proof section 8
+# makes for phone control.
+with real_route(row=_notes_row()) as calls:
+    _intent, res = phone_say("Turn on your ability to search my notes.",
+                             peer="127.0.0.1", local=True)
+    waiting = dict(AF._T_STATE["pending"])
+    check("the real route is reached and its own queue holds ONE pending card",
+          bool(waiting) and waiting.get("tool") == "notes_search"
+          and bool(waiting.get("id")), waiting)
+    check("... one card decision is spawned, and nothing is written yet",
+          len(calls["pending"]) == 1 and calls["cards"] == 0
+          and calls["writes"] == [],
+          (len(calls["pending"]), calls["cards"], calls["writes"]))
+    check("... and the answer says a card is waiting",
+          res is not None and "Waiting for your approval" in res.reply,
+          res.reply if res is not None else None)
+    check("... and never claims notes search is already offered",
+          res is not None and "is offered to me now" not in res.reply,
+          res.reply if res is not None else None)
+    for fn in list(calls["pending"]):
+        fn()                                   # the person says YES
+    check("after the yes: ONE card drawn, under enable_reading_tool",
+          calls["cards"] == 1 and calls["actions"] == [AF.ENABLE_TOOL_ACTION],
+          (calls["cards"], calls["actions"]))
+    check("after the yes: the ONE line written is notes_search = true",
+          calls["writes"] == [("notes_search", True)], calls["writes"])
+
+# THE NOTES SEARCH LANE (#1562) IS NOT TAKEN: a bare search is still a SEARCH,
+# never a switch request.
+for sentence, lane in (
+        ("can you search my notes for workout log", "note_search"),
+        ("search my notes for workout log", "note_search"),
+        ("can you search my notes", "note_list")):
+    intent = Q.match(sentence)
+    check(f"a real notes search keeps its own lane: {sentence!r}",
+          intent is not None and intent.name == lane,
+          intent.name if intent is not None else "the model")
+    check(f"... and is never a switch request: {sentence!r}",
+          intent is None or intent.name != "tool_switch_offer",
+          intent.name if intent is not None else None)
+# The existing "turn on <name> tool" shape already had its own owner; the new
+# lead sits BEHIND it, so that sentence keeps that owner.
+intent = Q.match("turn on the notes search tool")
+check("the existing tool-name shape still reaches its own lane",
+      intent is not None and intent.name == "settings_tool",
+      intent.name if intent is not None else "the model")
+
+print()
+
+# --------------------------------------------------------------------------
+# 10. THE WAKE PHRASE IS "HEY ATLAS" NOW (2026-11-28)
 #
 # THE MEASURED DEFECT, on main. The product was renamed on 2026-11-18 and a
 # fresh PC ships `[voice] wake_phrase = "hey_atlas"`, but `_WAKE_WORD` and
