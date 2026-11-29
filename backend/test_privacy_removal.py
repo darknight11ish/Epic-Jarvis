@@ -1980,9 +1980,11 @@ def t_the_module_is_stdlib_only_and_every_network_seam_is_injectable():
                 imported.add(alias.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
+    # `hashlib` is the standard library too: the vendored broker list's
+    # SHA-256 pin is checked where the file is loaded (2026-11-29, ruling Q5).
     allowed = {"json", "os", "re", "sqlite3", "threading", "time", "pathlib",
                "typing", "__future__", "sys", "datetime", "email", "imaplib",
-               "smtplib", "urllib", "jarvis_framework", "jarvis_gate",
+               "smtplib", "urllib", "hashlib", "jarvis_framework", "jarvis_gate",
                "jarvis_email", "jarvis_token_store"}
     extra = sorted(imported - allowed)
     check("the module imports the standard library and the guarded house "

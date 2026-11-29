@@ -2814,6 +2814,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _model_recommender_question(text)
     if got is not None:
         return got
+    # --- the model lab's four chat doors (2026-11-29, the owner's Q4 ruling) ---
+    # "find me a model for coding", "does X fit on my pc", "download owner/repo",
+    # "benchmark X at 16k". AFTER the recommender, which keeps its own ten
+    # pinned triggers, and after every other matcher - so these can only claim
+    # a sentence nothing else owns. See the section above `_model_lab_intent`.
+    got = _model_lab_intent(text)
+    if got is not None:
+        return got
     # --- a self setting/capability question naming nothing installed ----------
     # LAST of all (Q3.3): only a sentence every matcher above declined, so no
     # existing door loses a word. Fixed honest words, never the model.
@@ -2988,6 +2996,516 @@ _VAGUE = r"(?:it|this|that|them|these|those|something|stuff|things)"
 #: A named list's name as said: one to three words before "list".
 _NAME = r"([a-z][a-z'-]*(?:\s+[a-z][a-z'-]*){0,2})"
 _OWN = r"(?:my|the|our)"
+
+
+# --------------------------------------------------------------------------
+#   The model lab in chat (2026-11-29, the owner's Q4 ruling)
+# --------------------------------------------------------------------------
+#
+# THE MEASURED GAP. `backend/jarvis_model_lab.py` shipped whole (PR #1559) and
+# was driven from its own CLI, but nothing in chat could reach it - a grep for
+# `model_lab` in jarvis_quick/jarvis_agent/jarvis_hud found nothing - so "find
+# me a model for coding" reached a model that has no catalogue, no listing and
+# no measurement.
+#
+# THE FOUR DOORS, each with its own honesty:
+#  - model_lab_search   - `candidates()`: one search GET plus up to three
+#    repository-listing GETs, gated `browse_model_catalog` (tier auto, so no
+#    card). A READ: nothing downloaded, nothing recommended beyond the listing.
+#  - model_lab_fit      - a named repository is measured from its OWN listing
+#    (`fit` on the candidate row, `cards_here()` for this PC's measured cards).
+#    A bare "30b" is an ESTIMATE from the parameter count and says so; it never
+#    pretends to be a listing.
+#  - model_lab_download - `download()` with the EXISTING `download_model` card
+#    and the EXISTING `jarvis_models.install` handler. Measured in the HUD's own
+#    route: the handler BLOCKS (gate first, then the pull), which is why
+#    `/api/models/install` starts it in a daemon thread and answers 202 - this
+#    door does the same, so a multi-hour pull never holds the chat open. Nothing
+#    is downloaded before the card's yes.
+#  - model_lab_bench    - `baseline()`, `stored_speed()` and `compare_stored()`.
+#    It NEVER starts a benchmark from a chat turn: measured in
+#    `jarvis_model_lab.bench()`, a run is NOT read-only on the model store - it
+#    pauses/unloads the resident model, starts a throwaway server, runs the
+#    suite and warms the previous model back. So this door reports measurements
+#    that are already stored and names the existing chat doors that really start
+#    a run (`bench_run`, `bench_suites`).
+#
+# WHERE IT SITS: immediately BEFORE `_model_recommender_question`, which keeps
+# its own ten pinned `CHAT_TRIGGERS`, and after every other matcher - so no
+# existing answer loses a sentence and these can only claim a sentence nothing
+# else owns. Every branch is a whole-sentence `fullmatch`.
+
+#: A Hugging Face repository id (`owner/name`), as the lab's own REPO_ID reads it.
+_LAB_REPO = r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*"
+#: An installed-model reference, `name` or `name:tag` (e.g. qwen3.5:9b).
+_LAB_TAG = r"[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)?"
+#: A GGUF quantisation label the lab understands (Q4_K_M, IQ2_XXS, F16, ...).
+_LAB_QUANT = r"q[0-9][0-9A-Za-z_]*(?:_[A-Za-z0-9]+)*|iq[0-9][0-9A-Za-z_]*|f16|f32|bf16"
+#: Model-family words that make a loose "download ..." sentence a real name.
+_LAB_FAMILY = (r"(?:llama|qwen|gemma|mistral|mixtral|phi|deepseek|glm|yi|command|"
+               r"granite|falcon|starcoder|codestral|gpt[- ]?oss|tinyllama|nomic|"
+               r"smollm)")
+#: A subject: a repository id, an installed tag, or a family name with words.
+_LAB_SUBJECT = (r"(?:%s|%s|%s[A-Za-z0-9._\- ]{0,40})"
+                % (_LAB_REPO, _LAB_TAG, _LAB_FAMILY))
+_LAB_CTX = r"(?:(?:\s+at\s+)(?P<ctx>\d{1,3})\s*k)"
+_LAB_LOOSE = r"(?:(?:%s)[A-Za-z0-9._\- ]{0,40})" % _LAB_FAMILY
+
+#: (compiled pattern, the door it is). ORDER matters only within a kind.
+_MODEL_LAB_PATTERNS = tuple(
+    (re.compile(p, re.I), kind) for p, kind in (
+        # ---- search ------------------------------------------------------
+        (r"(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:help\s+me\s+)?"
+         r"(?:find|search(?:\s+for)?|look(?:\s+for|\s+up)?|suggest|recommend)\s+"
+         r"(?:me\s+)?(?:a\s+|some\s+|any\s+)?"
+         r"(?:good\s+|small\s+|big\s+|fast\s+|cheap\s+|local\s+|new\s+)?"
+         r"models?\s+(?:for|to\s+run|that\s+(?:fits?|runs?|works?)\s+(?:on|in)|"
+         r"suitable\s+for)\s+(?P<query>.+)", "search"),
+        (r"(?:find|suggest|recommend)\s+(?:me\s+)?(?:a\s+|some\s+)?"
+         r"(?:good\s+|small\s+|big\s+|fast\s+|cheap\s+|local\s+|new\s+)?"
+         r"models?\s+(?:for|to\s+run|that\s+(?:fits?|runs?|works?)\s+(?:on|in)|"
+         r"suitable\s+for)\s+(?P<query>.+)", "search"),
+        (r"(?:search|look)\s+(?:(?:on|in|at)\s+)?(?:hugging\s*face|hf)\s+"
+         r"(?:for\s+)?(?P<query>.+)", "search"),
+        (r"(?:what|which)\s+models?\s+(?:are\s+there|do\s+you\s+(?:have|recommend)|"
+         r"can\s+(?:i|you)\s+get)\s+(?:for|to\s+run)\s+(?P<query>.+)", "search"),
+        # ---- fit ---------------------------------------------------------
+        (r"(?:does|would|will|can)\s+(?P<ref>" + _LAB_REPO + r")\s+"
+         r"(?:fit|run|work)\s+(?:on|in|with)\s+(?:my|this)\s+"
+         r"(?:pc|computer|gpu|graphics\s+card|machine|cards?)\b"
+         + _LAB_CTX + r"?\s*", "fit"),
+        (r"(?:can|could)\s+(?:my|this)\s+(?:pc|computer|gpu|graphics\s+card|"
+         r"machine)\s+(?:run|handle|fit)\s+(?P<ref>" + _LAB_REPO + r")\b"
+         + _LAB_CTX + r"?\s*", "fit"),
+        (r"(?:would|will|does)\s+(?:a\s+)?(?P<size>\d{1,3}(?:\.\d+)?)\s*b\s+"
+         r"(?:model\s+)?(?:fit|run)\s+(?:on|in)\s+(?:my|this)\s+"
+         r"(?:pc|computer|gpu|graphics\s+card|machine|cards?)\b"
+         + _LAB_CTX + r"?\s*", "fit"),
+        (r"(?:which|what)\s+models?\s+(?:fit|fits|run|runs)\s+"
+         r"(?:(?:on|in|with)\s+)?(?:my|this)\s+"
+         r"(?:gpu|graphics\s+card|machine|hardware|cards?)\b\s*",
+         "fit_cards"),
+        # ---- download ----------------------------------------------------
+        (r"(?:please\s+)?(?:download|pull|fetch)\s+(?:me\s+)?(?:the\s+)?"
+         r"(?:model\s+)?(?P<ref>" + _LAB_REPO + r")\b"
+         r"(?:\s*(?:[:,]?\s*(?:quant(?:isation)?\s+)?(?P<quant>"
+         + _LAB_QUANT + r"))?)?\s*", "download"),
+        (r"(?:please\s+)?(?:download|pull|install)\s+(?:me\s+)?(?:a|the|some)\s+"
+         r"models?\s*", "download"),
+        (r"(?:please\s+)?(?:download|pull|fetch|install)\s+(?:me\s+)?(?:the\s+)?"
+         r"(?:model\s+)?(?P<query>" + _LAB_LOOSE + r")\s*", "download"),
+        # ---- bench -------------------------------------------------------
+        (r"(?:compare|benchmark|measure)\s+(?P<ref>" + _LAB_SUBJECT + r")\s+"
+         r"(?:with|against|to)\s+(?:what\s+i\s+(?:run|use)(?:\s+now)?|my\s+"
+         r"(?:current|usual|everyday|preset)\s+model|my\s+preset)\s*",
+         "bench_compare"),
+        (r"(?:benchmark|bench|measure|time)\s+(?:the\s+)?(?:speed\s+of\s+)?"
+         r"(?P<ref>" + _LAB_SUBJECT + r")\b" + _LAB_CTX + r"?\s*", "bench"),
+        (r"(?:how\s+fast\s+is|how\s+fast\s+does)\s+(?P<ref>" + _LAB_SUBJECT + r")"
+         r"(?:\s+run)?\b" + _LAB_CTX + r"?\s*", "bench"),
+        (r"(?:benchmark|measure|time)\s+(?P<ref>" + _LAB_SUBJECT + r")\s+and\s+"
+         r"compare\s+(?:it\s+)?(?:with|against|to)\s+(?:what\s+i\s+run(?:\s+now)?|"
+         r"my\s+(?:current|usual|everyday|preset)\s+model|my\s+preset)\s*",
+         "bench_compare"),
+    ))
+
+#: The model lab's four intents. A DISPATCH set for `run()`.
+_MODEL_LAB_INTENTS = frozenset({"model_lab_search", "model_lab_fit",
+                                "model_lab_download", "model_lab_bench"})
+
+_MODEL_LAB_MISSING = ("The model lab is not on this backend, so I cannot read the "
+                      "public catalogue or measure anything from here. Nothing "
+                      "was downloaded.")
+
+#: The background/resume truth, said on every answer where a card is/was raised
+#: (the owner's ruling asks for it so a multi-hour pull never looks hung).
+_MODEL_LAB_PULL_NOTE = (
+    "It asks for your OK with ONE download card first - nothing is downloaded "
+    "before you approve it. After the yes the pull runs in the background, so "
+    "this chat is not held open: progress appears on the model stream, and an "
+    "interrupted pull keeps the bytes Ollama already fetched, so a later pull "
+    "resumes where it stopped.")
+
+#: How long a chat turn waits for the download route to reach its card. The HUD
+#: route answers 202 the moment the pull thread starts; measured 2026-11-29,
+#: `jarvis_models.install` raises its card and then blocks for the whole pull,
+#: so a turn that waited would hang for minutes to an hour. Three seconds is
+#: enough for the fast refusals (no size, does not fit, already installed) to
+#: come back with their real reason.
+_MODEL_LAB_CARD_WAIT_SECONDS = 3.0
+
+
+def _lab_clean_query(text: str) -> str:
+    """The words a catalogue search should use, from the owner's sentence."""
+    out = re.sub(r"\s+", " ", str(text or "")).strip(" ?.!,;:")
+    out = re.sub(r"^(?:a|an|the|some|any)\s+", "", out, flags=re.I)
+    out = re.sub(r"\s+(?:for\s+me|please)$", "", out, flags=re.I)
+    out = re.sub(r"\s+(?:on|for)\s+(?:my|this)\s+(?:pc|computer|gpu|graphics\s+"
+                 r"card|machine|cards?)$", "", out, flags=re.I)
+    return out.strip()
+
+
+def _lab_context(groups: dict) -> int:
+    """The context asked for, in tokens, defaulting to the lab's own 16,384."""
+    raw = str((groups or {}).get("ctx") or "").strip()
+    try:
+        k = int(raw) if raw else 16
+    except (TypeError, ValueError):
+        k = 16
+    return max(1, min(k, 1024)) * 1024
+
+
+def _lab_module():
+    """The lab module, imported lazily - an older PC keeps the old fallthrough."""
+    import jarvis_model_lab as L
+    return L
+
+
+def _lab_size_words(L, file_bytes) -> str:
+    """The listing's size in both units, or an honest "no size"."""
+    gib = L.gib(file_bytes)
+    if gib is None:
+        return "the listing gives no file size"
+    return "%.2f GiB (about %.1f GB)" % (gib, gib * (float(1 << 30) / 1e9))
+
+
+def _lab_fit_line(row: dict) -> str:
+    """The candidate's own fit sentence, or a plain "no fit claimed"."""
+    why = str(((row or {}).get("fit") or {}).get("why") or "").strip()
+    return why or "the listing gives no size, so no fit is claimed"
+
+
+def _lab_candidate_lines(L, rows) -> list:
+    """One line per candidate: its ref, quant, listing size and real fit."""
+    lines = []
+    for row in rows:
+        lines.append("- %s, %s: %s. %s" % (
+            str(row.get("ref") or "a repository"),
+            str(row.get("quant") or "no quant label"),
+            _lab_size_words(L, row.get("file_bytes")),
+            _lab_fit_line(row)))
+    return lines
+
+
+def _lab_card_names(cards) -> str:
+    """The measured cards as plain names, or an honest "none measured"."""
+    names = ["%s (%.1f GB)" % (str(c.get("name") or "a card"),
+                               float(c.get("vram_gb") or 0))
+             for c in cards if isinstance(c, dict)]
+    return ", ".join(names) if names else "no card could be measured"
+
+
+def _model_lab_intent(raw: str) -> Optional[Intent]:
+    """One of the model lab's four sentences, or None. Whole-sentence only."""
+    text = " ".join(str(raw or "").replace("\u2019", "'").split()).strip(
+        " ?.!,;:")
+    if not text:
+        return None
+    for pattern, kind in _MODEL_LAB_PATTERNS:
+        m = pattern.fullmatch(text)
+        if m is None:
+            continue
+        groups = m.groupdict()
+        ctx = _lab_context(groups)
+        if kind == "search":
+            query = _lab_clean_query(groups.get("query") or "")
+            if query:
+                return Intent("model_lab_search",
+                              {"query": query, "context": ctx})
+            continue
+        if kind in ("fit", "fit_cards"):
+            size = groups.get("size")
+            ref = str(groups.get("ref") or "").strip()
+            if kind == "fit_cards":
+                return Intent("model_lab_fit", {"context": ctx,
+                                                "cards_only": True})
+            if ref:
+                return Intent("model_lab_fit",
+                              {"ref": ref, "context": ctx})
+            try:
+                size_b = float(size)
+            except (TypeError, ValueError):
+                continue
+            return Intent("model_lab_fit",
+                          {"size_b": size_b, "context": ctx})
+        if kind == "download":
+            ref = str(groups.get("ref") or "").strip()
+            quant = str(groups.get("quant") or "").strip()
+            query = _lab_clean_query(groups.get("query") or "")
+            if not ref and not query:
+                # "download a model" names nothing: the runner asks for the
+                # repository rather than guessing one.
+                return Intent("model_lab_download", {"context": ctx})
+            return Intent("model_lab_download",
+                          {"ref": ref, "quant": quant,
+                           "query": "" if ref else query, "context": ctx})
+        if kind in ("bench", "bench_compare"):
+            ref = str(groups.get("ref") or "").strip()
+            if not ref:
+                continue
+            return Intent("model_lab_bench",
+                          {"ref": ref, "context": ctx,
+                           "compare": kind == "bench_compare"})
+    return None
+
+
+def _run_model_lab(n: str, f: dict) -> Result:
+    """Dispatch one of the four model-lab doors."""
+    if n == "model_lab_search":
+        return _run_model_lab_search(f, n)
+    if n == "model_lab_fit":
+        return _run_model_lab_fit(f, n)
+    if n == "model_lab_download":
+        return _run_model_lab_download(f, n)
+    return _run_model_lab_bench(f, n)
+
+
+def _run_model_lab_search(f: dict, name: str) -> Result:
+    """"Find me a model for X" - the public catalogue, read-only, no card."""
+    try:
+        L = _lab_module()
+    except Exception:                                      # noqa: BLE001
+        return Result(_MODEL_LAB_MISSING, name)
+    query = str(f.get("query") or "").strip()
+    if not query:
+        return Result("Which words should I look for? Say \"find me a model for "
+                      "coding...\", or name a repository as owner/name - "
+                      "nothing was read and nothing was downloaded.", name)
+    try:
+        found = L.candidates(query, context=int(f.get("context") or 16384),
+                             detail=3)
+    except Exception as exc:                               # noqa: BLE001
+        return Result("The model lab could not run just now (%s), so nothing "
+                      "was read and nothing was downloaded."
+                      % type(exc).__name__, name)
+    if not found.get("ok"):
+        return Result("I could not read the public Hugging Face catalogue just "
+                      "now: %s. Nothing was downloaded."
+                      % (found.get("why") or "the catalogue gave no reason"), name)
+    rows = list(found.get("candidates") or [])
+    if not rows:
+        return Result("The public catalogue answered, but nothing it returned "
+                      "was a GGUF repository this lab could open for %r, so "
+                      "there is nothing to name." % query, name)
+    lines = ["I looked on the public Hugging Face catalogue for %r - a read "
+             "only, nothing was downloaded." % query]
+    lines += _lab_candidate_lines(L, rows)
+    skipped = list(found.get("skipped") or [])
+    if skipped:
+        lines.append("Not opened: " + "; ".join(
+            "%s (%s)" % (s.get("ref"), s.get("why")) for s in skipped) + ".")
+    lines.append("Say \"download <owner>/<repo>\" and I will raise the one "
+                 "download card - nothing downloads before you approve it.")
+    return Result("\n".join(lines), name)
+
+
+def _run_model_lab_fit(f: dict, name: str) -> Result:
+    """Does it fit? A named repository from its own listing, a size as an estimate."""
+    try:
+        L = _lab_module()
+    except Exception:                                      # noqa: BLE001
+        return Result(_MODEL_LAB_MISSING, name)
+    try:
+        cards = L.cards_here()
+    except Exception:                                      # noqa: BLE001
+        cards = []
+    ctx = int(f.get("context") or 16384)
+    ref = str(f.get("ref") or "").strip()
+    if ref:
+        try:
+            found = L.candidates(ref, context=ctx, detail=1)
+        except Exception as exc:                           # noqa: BLE001
+            return Result("The model lab could not read the catalogue just now "
+                          "(%s), so no fit is claimed." % type(exc).__name__,
+                          name)
+        rows = list(found.get("candidates") or [])
+        if not found.get("ok") or not rows:
+            why = (found.get("why") or
+                   "the catalogue returned no GGUF listing for %s" % ref)
+            return Result("I could not measure %s against this PC: %s. Nothing "
+                          "was downloaded and no fit is claimed." % (ref, why),
+                          name)
+        return Result("Measured against this PC's own cards (%s):\n%s"
+                      % (_lab_card_names(cards),
+                         "\n".join(_lab_candidate_lines(L, rows))), name)
+    size_b = f.get("size_b")
+    if size_b is not None:
+        # 4 bits a weight is about half a byte, and Q4_K_M lands near 4.5 bits:
+        # 0.5625 bytes a parameter. This is an ESTIMATE from the parameter count,
+        # not a listing, and the answer says so.
+        need_bytes = int(float(size_b) * 1e9 * 0.5625)
+        fit = L.fit_check(need_bytes, cards)
+        return Result("Estimating from %sB parameters at about 4.5 bits a "
+                      "weight (an estimate, not a listing): %s Say \"does "
+                      "<owner>/<repo> fit\" and I will read the repository's own "
+                      "file sizes instead." % (size_b, fit.get("why") or
+                                               "no fit could be measured."), name)
+    if not cards:
+        return Result("No graphics card could be measured on this PC, so I cannot "
+                      "say what fits. Nothing was downloaded.", name)
+    room = 0.85  # the lab's own ROOM: 85% of VRAM counts as usable
+    lines = ["This PC's cards, measured, at about 85% usable VRAM:"]
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        vram = float(card.get("vram_gb") or 0)
+        if vram <= 0:
+            continue
+        params = int((vram * room) / 0.5625)
+        lines.append("- %s (%.1f GB): a 4-bit model of about %dB parameters."
+                     % (str(card.get("name") or "a card"), vram, params))
+    lines.append("That is a rule-of-thumb ceiling, not a listing. Name a "
+                 "repository (owner/name) and I will measure its own file size "
+                 "against these cards.")
+    return Result("\n".join(lines), name)
+
+
+def _run_model_lab_download(f: dict, name: str) -> Result:
+    """"Download <repo>": the ONE existing download card, started in a thread."""
+    try:
+        L = _lab_module()
+    except Exception:                                      # noqa: BLE001
+        return Result(_MODEL_LAB_MISSING, name)
+    ctx = int(f.get("context") or 16384)
+    ref = str(f.get("ref") or "").strip()
+    quant = str(f.get("quant") or "").strip()
+    query = str(f.get("query") or "").strip()
+    if not ref and not query:
+        return Result("Which model should I download? Give me the Hugging Face "
+                      "repository as owner/name and the quantisation if you have "
+                      "one, e.g. \"download Qwen/Qwen3-8B-GGUF q4_k_m\". Nothing "
+                      "was raised and nothing was downloaded.", name)
+    try:
+        found = L.candidates(ref or query, context=ctx, detail=3)
+    except Exception as exc:                               # noqa: BLE001
+        return Result("The model lab could not read the catalogue just now "
+                      "(%s), so no card was raised and nothing was downloaded."
+                      % type(exc).__name__, name)
+    if not found.get("ok"):
+        return Result("I could not read the public catalogue just now: %s. No "
+                      "card was raised and nothing was downloaded."
+                      % (found.get("why") or "the catalogue gave no reason"),
+                      name)
+    rows = list(found.get("candidates") or [])
+    if not rows:
+        return Result("I found no GGUF listing for %r, so no card was raised and "
+                      "nothing was downloaded." % (ref or query), name)
+    if ref:
+        exact = [r for r in rows
+                 if str(r.get("ref") or "").lower() == ref.lower()]
+        rows = exact or rows
+    if len(rows) > 1:
+        lines = ["%r matches more than one repository, so I have not raised a "
+                 "card. Name the one you want:" % (ref or query)]
+        lines += _lab_candidate_lines(L, rows)
+        lines.append("Say \"download <owner>/<repo>\" (add a quant label if you "
+                     "want a specific one) and I will raise the one card.")
+        return Result("\n".join(lines), name)
+    row = rows[0]
+    label = quant or str(row.get("quant") or "")
+    if not label:
+        labels = [str(q.get("label") or "") for q in
+                  (row.get("quants") or []) if isinstance(q, dict)]
+        return Result("The listing for %s names no quantisation to download%s, "
+                      "so no card was raised."
+                      % (row.get("ref"),
+                         (" (" + ", ".join(sorted(labels)) + ")") if labels else ""),
+                      name)
+    quants = {str(q.get("label") or ""): q for q in
+              (row.get("quants") or []) if isinstance(q, dict)}
+    qrow = quants.get(label) or {}
+    if qrow.get("missing_size"):
+        return Result("The listing gives no size for %s in %s, so no card was "
+                      "raised and nothing was downloaded."
+                      % (row.get("ref"), label), name)
+    size_words = _lab_size_words(
+        L, qrow.get("bytes") or row.get("file_bytes"))
+    holder = {}
+
+    def _start():
+        try:
+            holder["result"] = L.download(row, quant=label)
+        except Exception as exc:                           # noqa: BLE001
+            holder["error"] = "%s: %s" % (type(exc).__name__, exc)
+
+    thread = threading.Thread(target=_start, name="model-lab-download",
+                              daemon=True)
+    thread.start()
+    thread.join(_MODEL_LAB_CARD_WAIT_SECONDS)
+    if thread.is_alive():
+        return Result(
+            "I have started the download route for %s, %s. %s"
+            % (row.get("ref"), size_words, _MODEL_LAB_PULL_NOTE), name)
+    if holder.get("error"):
+        return Result("The download route stopped (%s); no card was approved and "
+                      "nothing is claimed." % holder["error"], name)
+    answer = holder.get("result") or {}
+    if not answer.get("ok"):
+        return Result("No download card was approved and nothing was downloaded: "
+                      "%s" % (answer.get("state") or answer.get("reason") or
+                              "the route refused"), name)
+    return Result("Download for %s (%s): %s\n%s"
+                  % (row.get("ref"), size_words,
+                     answer.get("state") or "the route reported ok.",
+                     _MODEL_LAB_PULL_NOTE), name)
+
+
+def _run_model_lab_bench(f: dict, name: str) -> Result:
+    """"Benchmark X": the stored measurements, and why a run is not started here."""
+    try:
+        L = _lab_module()
+    except Exception:                                      # noqa: BLE001
+        return Result(_MODEL_LAB_MISSING, name)
+    ref = str(f.get("ref") or "").strip()
+    if not ref:
+        return Result("Which model should I look up? Give the repository as "
+                      "owner/name, or an installed model as name:tag. Nothing "
+                      "was measured.", name)
+    try:
+        base = L.baseline()
+    except Exception:                                      # noqa: BLE001
+        base = {}
+    lines = []
+    try:
+        stored = L.stored_speed(ref)
+    except Exception:                                      # noqa: BLE001
+        stored = None
+    if stored:
+        fps = stored.get("decode_tps")
+        tried_ctx = stored.get("ctx")
+        lines.append("%s already has a stored speed measurement on this PC%s."
+                     % (ref, " at %s tokens" % format(int(tried_ctx), ",")
+                        if tried_ctx else ""))
+        if fps is not None:
+            lines[-1] = lines[-1][:-1] + ": %.1f tokens a second decode." % float(fps)
+        if f.get("compare"):
+            try:
+                cmp = L.compare_stored(ref, base=base)
+            except Exception:                              # noqa: BLE001
+                cmp = {"why": ""}
+            lines.append("Both numbers are measurements already stored on this "
+                         "PC: " + str(cmp.get("why") or
+                                      "no comparison could be written."))
+        else:
+            lines.append("Say \"compare %s with what I run now\" and I will set "
+                         "it against the model you run now." % ref)
+    else:
+        lines.append("There is no stored speed measurement for %s on this PC, so "
+                     "I am not comparing tokens a second." % ref)
+    if isinstance(base, dict) and base.get("ok"):
+        lines.append("The model you run now is %s (%s) on the %s lane."
+                     % (base.get("model") or "unnamed",
+                        base.get("title") or base.get("preset") or "the preset",
+                        base.get("lane") or "everyday"))
+    lines.append("A real benchmark takes minutes and is not read-only here: it "
+                 "pauses and unloads the resident model, starts a throwaway "
+                 "server, runs the suite and warms the previous model back. So I "
+                 "did not start one from this chat turn, and no new number is "
+                 "claimed.")
+    lines.append('Say "run a benchmark" for the speed bench, or "run the full '
+                 'benchmark" for the five suites - both already exist and ask for '
+                 "the eviction they need. This door only reports what is stored.")
+    return Result("\n".join(lines), name)
 
 
 def _model_recommender_question(raw: str) -> Optional[Intent]:
@@ -14116,11 +14634,24 @@ def _run_privacy_tool(name: str) -> Result:
                       "is nothing to answer with yet.", name)
     if name == "privacy_status":
         try:
-            return Result(PR.status_words(), name)
+            words = PR.status_words()
         except Exception:                                   # noqa: BLE001
             return Result("The removal tracker could not be read just now, so "
                           "there is no honest status to give. Nothing was "
                           "changed.", name)
+        # HOW OLD THE VENDORED BROKER LIST IS (the owner's 1525PT Q5 ruling,
+        # 2026-11-28): ONE additive line, read from the file's own
+        # `refreshed_at`, that turns into the quarterly reminder once the list
+        # is past 90 days. It reads only the vendored file - no network, no
+        # card, no write - and older backends without the reader simply add
+        # nothing, so the #1566 sentences above are untouched.
+        try:
+            age_line = PR.registry_age_words()
+        except Exception:                                   # noqa: BLE001
+            age_line = ""
+        if age_line:
+            words = str(words).rstrip("\n") + "\n" + age_line
+        return Result(words, name)
     if name == "privacy_manual_checklist":
         try:
             return Result(PR.checklist_words(), name)
@@ -38064,6 +38595,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # Lane 3's hardware-aware recommender (2026-11-07): its own fixed words,
         # a read of this PC's hardware - no model, no card, no write.
         return _run_model_recommender(f)
+    if n in _MODEL_LAB_INTENTS:
+        # The model lab's four chat doors (2026-11-29, ruling Q4). The search
+        # and fit lanes are reads; the download lane raises the EXISTING
+        # `download_model` card through `jarvis_models.install`; the bench lane
+        # reports stored measurements only (see `_run_model_lab_bench`).
+        return _run_model_lab(n, f)
     if n == "face_ask":
         return _run_face_ask()
     if n == "settings_only":
@@ -39079,6 +39616,15 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # The model lab's three READS (2026-11-29, ruling Q4): "find me a model
+    # for ..." reads the public Hugging Face catalogue, "does X fit" reads the
+    # repository's own listing and this PC's measured cards, and "benchmark X"
+    # reads the speed measurements already stored on this PC. None of them
+    # writes anything, downloads anything or starts a benchmark, so none may
+    # take away what "cancel that" would undo. The DOWNLOAD intent is
+    # deliberately absent: it raises the `download_model` card and starts a
+    # pull once approved.
+    "model_lab_search", "model_lab_fit", "model_lab_bench",
     # "Why are approval cards not showing?" (2026-11-28): the answer reads the
     # gate's queue, its expired history and a tool's own switch row, and writes
     # nothing at all - no card, no file, no model. So it must not take away what
