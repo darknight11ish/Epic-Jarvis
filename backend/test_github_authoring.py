@@ -24,6 +24,17 @@ the capability it added:
   * the existing carded push still prints the REAL commits, files and command,
     and it does not happen without its own approval.
 
+AND THE CHECK STAGE (2026-11-29): the owner asked for the missing "run the checks
+in the scratch copy" step *"so Atlas never pushes a fix it could not verify"*.
+`stage="check"` plans ONE card (under the fix-and-push action, because no new
+gate row is added) naming the exact commands and their time limits; nothing runs
+until that card is approved; each result is PASS, FAIL or NOT-RUN (a timeout, a
+missing script, a killed child and the repository's own "Not run" refusal are
+NOT-RUN, never passes); the table is recorded in the copy's note against the
+copy's own commit; and the push REFUSES a copy whose checks are missing, were run
+for a different commit, or include a FAIL. This suite drives all of that with an
+injected runner, so no real check is executed here and no socket is opened.
+
 HERMETIC, AND WHY IT USES REAL GIT
 
 Every folder is a temporary directory; the scratch root is redirected through
@@ -478,6 +489,11 @@ def t_the_push_card_still_shows_the_real_commits_files_and_command():
     copy = Copy()
     out = GH.run(_plan(copy), approved=True, git=_git)
     check("the fix was written and committed", out.get("ok") is True, out)
+    # The check stage is what the push card refuses without (2026-11-29).
+    check_plan = GH.plan_fix_and_push(_check_args(copy), git=_git)
+    ran = GH.run(check_plan, approved=True, git=_git, runner=FakeRunner())
+    check("the copy's checks ran before the push card", ran.get("verdict") == "pass",
+          ran)
     push = GH.plan_fix_and_push({"repo": copy.repo, "number": copy.number,
                                  "stage": "push", "worktree": copy.path}, git=_git)
     text = GH.describe(push)
@@ -490,6 +506,8 @@ def t_the_push_card_still_shows_the_real_commits_files_and_command():
           push.action == GH.ACTION_FIX_PUSH, push.action)
     check("... with the branch and folder the card showed",
           push.head_ref == BRANCH and push.fix_stage == "push", push)
+    check("... and the checks Jarvis ran on that copy",
+          "repository's own checks" in text, text[-800:])
     # The push does NOT happen without its own card: unapproved, it is refused
     # before the token is read, before any read of GitHub, and before any git
     # push. `git` here records every argument it is given.
@@ -506,18 +524,298 @@ def t_the_push_card_still_shows_the_real_commits_files_and_command():
 
 
 # --------------------------------------------------------------------------
-#   5. The wiring: one tool, four stages, two carded actions
+#   5. The check stage (2026-11-29): the copy's own checks, before any push
+# --------------------------------------------------------------------------
+
+#: The files a fix copy needs for the check stage's own command list to have the
+#: real shape: this repository's checkers plus the owning suite for the changed
+#: module. Each one is a tiny stand-in, so the runs here are fast and the suite
+#: never runs the repository's real checks.
+CHECK_SCRIPTS = {
+    "backend/jarvis_quick.py": "def quick():\n    return 1\n",
+    "backend/test_quick.py": "print('the owning suite')\n",
+    "backend/test_self_code.py": "print('self-code checks')\n",
+    "backend/test_base_matches_repo.py": "print('base matches')\n",
+    "backend/test_base_regeneration.py": "print('base regenerates')\n",
+    "tools/check_stale_twins.py": "print('twins match')\n",
+    "tools/roll_changelog.py": "print('changelog ok')\n",
+    "tools/roll_decisions.py": "print('decisions ok')\n",
+    "tools/check_docs_map.py": "print('docs ok')\n",
+    "tools/check_defect_register.py": "print('register ok')\n",
+}
+
+
+def _fix_copy(**over):
+    """A prepared copy with a REAL fix commit on it, as `write` would leave it."""
+    copy = Copy(files=dict(CHECK_SCRIPTS), **over)
+    copy.write("backend/jarvis_quick.py", "def quick():\n    return 0\n")
+    code, _out, err = _git(["add", "--", "."], cwd=copy.path)
+    assert code == 0, err
+    code, _out, err = _git(
+        ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+         "commit", "-qm", "the fix"], cwd=copy.path)
+    assert code == 0, err
+    return copy
+
+
+class FakeRunner:
+    """The check stage's process seam: records commands, answers from a table.
+
+    `answers` is matched by a substring of the joined command, so one entry can
+    make ONE check fail, time out or refuse without touching the others.
+    """
+
+    def __init__(self, answers=None):
+        self.answers = dict(answers or {})
+        self.calls = []
+        self.envs = []
+
+    def __call__(self, argv, *, cwd, env, timeout):
+        argv = [str(a) for a in argv]
+        self.calls.append(argv)
+        self.envs.append(dict(env))
+        joined = " ".join(argv)
+        for needle, answer in self.answers.items():
+            if needle in joined:
+                if isinstance(answer, BaseException):
+                    raise answer
+                return answer
+        return 0, "ok\n", ""
+
+
+def _check_args(copy, **over):
+    args = {"repo": copy.repo, "number": copy.number, "stage": "check",
+            "worktree": copy.path}
+    args.update(over)
+    return args
+
+
+def _push_args(copy, **over):
+    args = {"repo": copy.repo, "number": copy.number, "stage": "push",
+            "worktree": copy.path}
+    args.update(over)
+    return args
+
+
+def t_the_check_stage_plans_a_card_and_runs_nothing():
+    copy = _fix_copy()
+    head = _git(["rev-parse", "HEAD"], cwd=copy.path)[1].strip()
+    r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+    text = GH.describe(r)
+    check("the check stage is carded under the fix-and-push action",
+          r.action == GH.ACTION_FIX_PUSH and r.action in GH.ACTIONS, r.action)
+    check("... and says which stage it is", r.fix_stage == "check", r.fix_stage)
+    check("the card names the commit being checked and the pull request head",
+          head[:12] in text and copy.sha[:12] in text, text[:500])
+    check("... and the changed file", "backend/jarvis_quick.py" in text, text)
+    check("the card lists the exact commands in order",
+          "git diff --check" in text and "py_compile" in text
+          and "backend/test_quick.py" in text and "test_self_code" in text, text)
+    check("... each with its own time limit", "up to 60 s" in text
+          and "up to 120 s" in text, text)
+    check("... and the whole-run budget", "whole run stops after 600 s" in text, text)
+    check("the card says nothing is pushed in this stage",
+          "nothing is pushed" in text.lower(), text)
+    check("... that the live-backend variable is removed for the children",
+          "JARVIS_BACKEND" in text, text)
+    check("... and that a check that cannot run is NOT-RUN, never a pass",
+          "NOT-RUN" in text and "never as a pass" in text, text)
+    check("nothing ran and nothing was recorded while planning",
+          GH._read_marker(copy.path).get("checks") is None
+          and _git(["status", "--porcelain"], cwd=copy.path)[1].strip() == "", "")
+    check("the check plan carries the exact command tuples",
+          len(r.fix_checks) == len(GH._check_commands(
+              copy.path, ["backend/jarvis_quick.py"], copy.sha))
+          and r.fix_head == head, (len(r.fix_checks), r.fix_head))
+
+
+def t_the_check_runs_each_check_and_records_the_table():
+    copy = _fix_copy()
+    r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+    runner = FakeRunner()
+    with NoSocket():
+        out = GH.run(r, approved=True, git=_git, runner=runner)
+    text = str(out.get("text") or "")
+    check("the check stage runs and passes", out.get("ok") is True
+          and out.get("verdict") == "pass", out)
+    check("... it ran every command on the card, once each",
+          len(runner.calls) == len(r.fix_checks)
+          and [" ".join(c) for c in runner.calls]
+          == [" ".join(a) for _n, a, _w, _t in r.fix_checks],
+          (runner.calls, r.fix_checks))
+    check("... the table has a PASS row for each check",
+          text.count("PASS") >= len(r.fix_checks), text)
+    check("... a VERDICT line that allows the push",
+          "VERDICT:" in text and "push is allowed" in text, text)
+    check("... and says no token was read", "no token was read" in text, text)
+    check("every child runs with the live-backend variables removed",
+          all("JARVIS_BACKEND" not in env
+              and not any(k.startswith("OPENJARVIS_") for k in env)
+              and env.get("PYTHONDONTWRITEBYTECODE") == "1"
+              for env in runner.envs), runner.envs[:1])
+    local = GH._read_marker(copy.path).get("checks") or {}
+    check("the result is recorded against the commit the card named",
+          local.get("head") == r.fix_head and local.get("verdict") == "pass",
+          local)
+    check("... and the note still names the pull request's head commit",
+          GH._read_marker(copy.path).get("head_sha") == copy.sha,
+          GH._read_marker(copy.path).get("head_sha"))
+    check("the copy is left clean", copy.dirty() == "", copy.dirty())
+    runner2 = FakeRunner()
+    out2 = GH.run(r, approved=False, git=_git, runner=runner2)
+    check("an unapproved check prompt runs nothing",
+          out2.get("ok") is False and runner2.calls == [], out2)
+
+
+def t_a_failed_check_blocks_the_push_and_a_timeout_is_never_a_pass():
+    copy = _fix_copy()
+    r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+    runner = FakeRunner({
+        "backend/test_self_code.py": (1, "", "FAIL: the tree is not coherent\n"),
+        "tools/check_docs_map.py":
+            subprocess.TimeoutExpired(cmd="check_docs_map", timeout=60),
+    })
+    out = GH.run(r, approved=True, git=_git, runner=runner)
+    text = str(out.get("text") or "")
+    check("a failing check makes the verdict fail", out.get("verdict") == "fail",
+          out)
+    check("... FAIL in the table, with its own output",
+          "FAIL" in text and "the tree is not coherent" in text, text)
+    check("a timeout is NOT-RUN, never a pass",
+          "NOT-RUN" in text and "timed out" in text, text)
+    check("... and the verdict does not claim the push is allowed",
+          "push is allowed" not in text, text)
+    try:
+        GH.plan_fix_and_push(_push_args(copy), git=_git)
+        refused = False
+    except GH.GitHubError as exc:
+        refused = "FAILED" in str(exc) and "will not push" in str(exc)
+    check("the push is refused while a check has failed", refused)
+    # The repo's own "Not run" refusal is NOT-RUN even when it exits non-zero.
+    copy2 = _fix_copy()
+    r2 = GH.plan_fix_and_push(_check_args(copy2), git=_git)
+    runner2 = FakeRunner({
+        "backend/test_self_code.py":
+            (1, "Not run: this suite would have tested the installed copy\n", ""),
+    })
+    out2 = GH.run(r2, approved=True, git=_git, runner=runner2)
+    check("a repository 'Not run' line is NOT-RUN even on exit 1",
+          out2.get("verdict") == "pass" and "NOT-RUN" in
+          str(out2.get("text") or ""), out2)
+
+
+def t_the_copy_that_moved_since_the_card_is_refused():
+    copy = _fix_copy()
+    r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+    copy.write("backend/jarvis_quick.py", "def quick():\n    return 2\n")
+    _git(["add", "--", "."], cwd=copy.path)
+    _git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+          "commit", "-qm", "later"], cwd=copy.path)
+    runner = FakeRunner()
+    out = GH.run(r, approved=True, git=_git, runner=runner)
+    check("a copy that moved since the card is refused",
+          out.get("ok") is False
+          and "changed since the check card" in str(out.get("error")), out)
+    check("... and none of the checks ran", runner.calls == [], runner.calls)
+    # The planner is the same rule: the card for the OLD commit names the old
+    # changed files, so a fresh card is what the owner gets after a new commit.
+    fresh = GH.plan_fix_and_push(_check_args(copy), git=_git)
+    check("a fresh card is built for the copy's new commit",
+          fresh.fix_head != r.fix_head
+          and fresh.fix_head == _git(["rev-parse", "HEAD"],
+                                     cwd=copy.path)[1].strip(),
+          (fresh.fix_head, r.fix_head))
+
+
+def t_the_check_stage_refuses_a_copy_with_nothing_to_check():
+    copy = Copy(files=dict(CHECK_SCRIPTS))          # no fix commit
+    try:
+        GH.plan_fix_and_push(_check_args(copy), git=_git)
+        said = ""
+    except GH.GitHubError as exc:
+        said = str(exc)
+    check("a copy with no fix commit says there is nothing to check",
+          "nothing to check" in said, said)
+    open_copy = os.path.join(ROOT, copy.number + "__new__x")
+    os.makedirs(open_copy)
+    GH._write_open_marker(open_copy, {"repo": REPO_NAME, "branch": "feat/x",
+                                      "base": "main", "base_sha": copy.sha})
+    try:
+        GH.plan_fix_and_push({"repo": REPO_NAME, "number": "",
+                              "stage": "check", "worktree": open_copy}, git=_git)
+        said = ""
+    except GH.GitHubError as exc:
+        said = str(exc)
+    check("a new-branch copy (github_open_pr) has no pull request to check",
+          "PULL REQUEST" in said, said)
+    live = os.path.join(_TMP, "live-checkout-check")
+    os.makedirs(live, exist_ok=True)
+    try:
+        GH.plan_fix_and_push(_check_args(copy, worktree=live), git=_git)
+        said = ""
+    except GH.GitHubError as exc:
+        said = str(exc)
+    check("the owner's live checkout is refused for a check too",
+          "not inside Jarvis's own scratch" in said, said)
+
+
+def t_the_push_card_requires_the_checks_and_shows_them():
+    copy = _fix_copy()
+    try:
+        GH.plan_fix_and_push(_push_args(copy), git=_git)
+        said = ""
+    except GH.GitHubError as exc:
+        said = str(exc)
+    check("the push is refused before any checks have run",
+          'stage="check"' in said and "verified" in said, said)
+    r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+    runner = FakeRunner()
+    out = GH.run(r, approved=True, git=_git, runner=runner)
+    check("the checks ran before the push card", out.get("verdict") == "pass", out)
+    push = GH.plan_fix_and_push(_push_args(copy), git=_git)
+    text = GH.describe(push)
+    check("the push card shows the checks Jarvis ran on the copy",
+          "repository's own checks" in text and "PASS" in text, text)
+    check("... and the commit it would push", "Commit to push" in text, text)
+    check("... and still the exact command",
+          f"git push origin HEAD:refs/heads/{BRANCH}" in text, text)
+    # The run-level gate, against a folder whose commit moved after the card.
+    parts = {"repo": copy.repo, "number": copy.number, "worktree": copy.path,
+             "branch": BRANCH, "head_ref": BRANCH, "base": copy.sha}
+    why, _state = GH._safe_push(parts, copy.path, _git)
+    check("the immediate pre-push gate passes with a matching record",
+          why == "", why)
+    copy.write("backend/jarvis_quick.py", "def quick():\n    return 3\n")
+    _git(["add", "--", "."], cwd=copy.path)
+    _git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+          "commit", "-qm", "moved again"], cwd=copy.path)
+    why, _state = GH._safe_push(parts, copy.path, _git)
+    check("... and refuses at push time when the commit moved",
+          "checks on this copy were run for commit" in why, why)
+    check("the enforcement also names a missing record",
+          'stage="check"' in GH._checks_enforcement({}, "a" * 40))
+    check("... and a record for another commit",
+          "now at" in GH._checks_enforcement(
+              {"checks": {"head": "b" * 40, "verdict": "pass",
+                          "checks": [{"name": "x", "status": "pass"}]}},
+              "c" * 40))
+
+
+# --------------------------------------------------------------------------
+#   6. The wiring: one tool, five stages, two carded actions
 # --------------------------------------------------------------------------
 
 
 def t_the_tool_wires_the_write_to_its_own_card_action():
     tool = AG.TOOLS["github_fix_and_push"]
-    check("the tool advertises all four stages",
+    check("the tool advertises all five stages",
           set(tool.parameters["properties"]["stage"]["enum"])
-          == {"prepare", "read", "write", "push"},
+          == {"prepare", "read", "write", "check", "push"},
           tool.parameters["properties"]["stage"]["enum"])
     check("its write stage is decided under its OWN action",
           tool.gate_lookup_name({"stage": "write"}) == GH.ACTION_FIX_WRITE)
+    check("... and the check stage stays under the fix-and-push card",
+          tool.gate_lookup_name({"stage": "check"}) == GH.ACTION_FIX_PUSH)
     check("anything else stays under the fix-and-push action",
           tool.gate_lookup_name({"stage": "push"}) == GH.ACTION_FIX_PUSH
           and tool.gate_lookup_name({}) == GH.ACTION_FIX_PUSH)
@@ -531,8 +829,9 @@ def t_the_tool_wires_the_write_to_its_own_card_action():
     row = GH.capabilities_for("github_fix_and_push")
     check("the inventory carries the write as a second carded action",
           row["extra_gates"] == (GH.ACTION_FIX_WRITE,), row["extra_gates"])
-    check("... and its two-stage kind names prepare, write and push",
-          row["two_stage_kind"] == "prepare_write_then_push", row["two_stage_kind"])
+    check("... and its flow kind names prepare, write, check and push",
+          row["two_stage_kind"] == "prepare_write_check_then_push",
+          row["two_stage_kind"])
 
 
 def t_no_parameter_can_point_outside_the_prepared_copy():
@@ -592,6 +891,12 @@ if __name__ == "__main__":
                    t_a_link_out_of_the_copy_is_refused,
                    t_the_run_rechecks_the_file_the_card_showed,
                    t_the_write_is_refused_without_approval_and_with_no_token,
+                   t_the_check_stage_plans_a_card_and_runs_nothing,
+                   t_the_check_runs_each_check_and_records_the_table,
+                   t_a_failed_check_blocks_the_push_and_a_timeout_is_never_a_pass,
+                   t_the_copy_that_moved_since_the_card_is_refused,
+                   t_the_check_stage_refuses_a_copy_with_nothing_to_check,
+                   t_the_push_card_requires_the_checks_and_shows_them,
                    t_the_push_card_still_shows_the_real_commits_files_and_command,
                    t_the_tool_wires_the_write_to_its_own_card_action,
                    t_no_parameter_can_point_outside_the_prepared_copy):

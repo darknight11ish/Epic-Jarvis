@@ -252,6 +252,10 @@ class FakeGit:
         for needle, answer in self.answers:
             if needle in joined:
                 return answer
+        # The check stage's record is keyed to the copy's HEAD (2026-11-29), so
+        # the push stage reads it before it plans anything.
+        if joined.startswith("rev-parse HEAD"):
+            return 0, HEAD_SHA + "\n", ""
         return 0, "", ""
 
     def commands(self):
@@ -259,6 +263,23 @@ class FakeGit:
 
     def pushes(self):
         return [c for c in self.calls if c["args"][:1] == ["push"]]
+
+
+def _record_passing_checks(folder, head=None):
+    """Record a passing check table in a prepared copy's note.
+
+    The 2026-11-29 check stage writes this before a push card can exist; a
+    fixture that plans a push must carry it, exactly as the live flow does.
+    """
+    marker = Path(folder) / ".git" / GH.MARKER_NAME
+    doc = json.loads(marker.read_text(encoding="utf-8"))
+    head = head or doc.get("head_sha") or HEAD_SHA
+    doc["checks"] = {"head": head, "base": doc.get("head_sha") or head,
+                     "ran_at": 0.0, "verdict": "pass",
+                     "checks": [{"name": "git diff --check", "status": "pass",
+                                 "seconds": 0.1, "why": ""}]}
+    marker.write_text(json.dumps(doc), encoding="utf-8")
+    return head
 
 
 class FakeLog:
@@ -639,6 +660,7 @@ def t_the_push_card_shows_checks_files_commits_and_the_exact_command():
         with _Token():
             GH.run(r, fetch=fake, approved=True, git=git, log=FakeLog())
         target = os.path.join(root, GH.scratch_folder_name(REPO_NAME, PR_NUMBER))
+        _record_passing_checks(target)
         push_git = FakeGit([
             ("branch --show-current", (0, BRANCH + "\n", "")),
             ("status --porcelain", (0, "", "")),
@@ -675,6 +697,7 @@ def t_the_push_plan_refuses_every_unsafe_folder():
         with _Token():
             GH.run(r, fetch=fake, approved=True, git=_prepare_git(), log=FakeLog())
         target = os.path.join(root, GH.scratch_folder_name(REPO_NAME, PR_NUMBER))
+        _record_passing_checks(target)
         outside = tempfile.mkdtemp(prefix="jarvis-not-scratch-")
         try:
             # Outside the scratch root.
@@ -778,6 +801,7 @@ def t_the_push_run_rechecks_and_pushes_once():
         with _Token():
             GH.run(r, fetch=fake, approved=True, git=_prepare_git(), log=FakeLog())
         target = os.path.join(root, GH.scratch_folder_name(REPO_NAME, PR_NUMBER))
+        _record_passing_checks(target)
         local_git = FakeGit([
             ("branch --show-current", (0, BRANCH + "\n", "")),
             ("status --porcelain", (0, "", "")),
@@ -1006,19 +1030,20 @@ def t_the_capability_inventory_is_the_whole_wired_surface():
               (c.get("absolute_bans"), sorted(GH.NEVER)))
         check(f"{c['tool']}: two_stage_kind names a known flow or is None",
               c.get("two_stage_kind") is None or
-              c.get("two_stage_kind") in ("prepare_write_then_push",
+              c.get("two_stage_kind") in ("prepare_write_check_then_push",
                                           "prepare_then_open"),
               c.get("two_stage_kind"))
     two_stage = [c for c in caps if c.get("two_stage_kind")]
     check("TWO rows are multi-stage flows: fix-and-push and open-a-pull-request",
           [(c["tool"], c["two_stage_kind"]) for c in two_stage]
-          == [("github_fix_and_push", "prepare_write_then_push"),
+          == [("github_fix_and_push", "prepare_write_check_then_push"),
               ("github_open_pr", "prepare_then_open")], two_stage)
     fix_row = next(c for c in caps if c["tool"] == "github_fix_and_push")
     open_row = next(c for c in caps if c["tool"] == "github_open_pr")
-    check("the fix row's card fields name prepare, write and push",
+    check("the fix row's card fields name prepare, write, check and push",
           all(w in " ".join(fix_row["card_fields"]).lower()
-              for w in ("prepare", "write", "push")), fix_row["card_fields"])
+              for w in ("prepare", "write", "check", "push")),
+          fix_row["card_fields"])
     check("the open row's card fields name prepare and open",
           all(w in " ".join(open_row["card_fields"]).lower()
               for w in ("prepare", "open")), open_row["card_fields"])
@@ -1570,6 +1595,7 @@ def t_the_token_never_rides_a_git_argument():
                   for c in prepare_git.calls),
               [c["env"] for c in prepare_git.calls])
         target = os.path.join(root, GH.scratch_folder_name(REPO_NAME, PR_NUMBER))
+        _record_passing_checks(target)
         push_git_plan = FakeGit([
             ("branch --show-current", (0, BRANCH + "\n", "")),
             ("status --porcelain", (0, "", "")),

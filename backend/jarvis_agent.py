@@ -1324,20 +1324,24 @@ def _prepare_github_merge_pr(args: dict):
 
 
 def _prepare_github_fix_and_push(args: dict):
-    """Plan one fix-and-push stage: prepare, read, write or push.
+    """Plan one fix-and-push stage: prepare, read, write, check or push.
 
     `read` is the wave-16B local read of the prepared copy: it sends nothing to
     GitHub and changes nothing, so it answers directly and raises NO card.
     `write` is carded under its OWN action (`github_fix_write`, resolved by the
     tool's `gate_lookup_name`), and it needs no token either - it is dispatched
-    locally in `jarvis_github.run()` before the token is read. `prepare` and
-    `push` keep the GitHub read and the token they always had.
+    locally in `jarvis_github.run()` before the token is read. `check` is the
+    2026-11-29 stage: it runs the copy's own checks on THIS PC, reads no token
+    and opens no socket, so it too is planned without the connected() gate and
+    dispatched before the token - but it IS carded, because the copy is a pull
+    request's code. `prepare` and `push` keep the GitHub read and the token they
+    always had.
     """
     import jarvis_github as GH
     stage = str((args or {}).get("stage") or "prepare").strip().lower()
     if stage == "read":
         return _GitHubAnswered(GH.read_copy_file(args)), ""
-    if stage == "write":
+    if stage in ("write", "check"):
         r = GH.plan_fix_and_push(args)
         return r, GH.describe(r)
     # The push stage reads the LOCAL folder only (no socket): its own git state,
@@ -6907,25 +6911,32 @@ TOOLS: dict = {
                                    "github_pr_scan.",
                  "github_ci_status": "To read CI without merging, use "
                                      "github_ci_status."}),
-    # Fix-and-push (2026-11-10, extended by wave 16B): FOUR stages, and every
-    # change has its own card. Prepare copies the pull request into its own
-    # scratch folder and shows the failing checks; "read" shows one file in that
-    # copy (no card - it sends nothing and changes nothing); "write" changes ONE
-    # file there and makes ONE commit on its own card, showing the exact change;
-    # "push" shows the exact commits, files and command on a further card and
-    # only then pushes to the pull request's own branch.
+    # Fix-and-push (2026-11-10, extended by wave 16B and by the 2026-11-29 check
+    # stage): FIVE stages, and every change has its own card. Prepare copies the
+    # pull request into its own scratch folder and shows the failing checks;
+    # "read" shows one file in that copy (no card - it sends nothing and changes
+    # nothing); "write" changes ONE file there and makes ONE commit on its own
+    # card, showing the exact change; "check" runs the repository's own checks
+    # inside that copy on their own card (nothing runs until it is approved, and
+    # the answer is PASS/FAIL/NOT-RUN per check); "push" shows the exact commits,
+    # files, the check table and command on a further card, and refuses until the
+    # checks on that copy passed for that exact commit.
     "github_fix_and_push": Tool(
         "github_fix_and_push",
         "Fix a failing pull request in an isolated scratch folder on this PC, then "
         "push the fix to its own branch. \"prepare\" copies the pull request there "
         "and reads the failing checks; \"read\" shows one file (no card - nothing "
         "is sent); \"write\" changes ONE file there and makes ONE commit on its own "
-        "card, showing the exact change; \"push\" shows the exact commits, files "
-        "and command. It never force-pushes, never pushes to a protected branch, "
-        "writes only inside that one copy and refuses a credential file.",
+        "card, showing the exact change; \"check\" RUNS the repository's own checks "
+        "inside that copy on their own card and reports PASS, FAIL or NOT-RUN for "
+        "each; \"push\" shows the exact commits, files, the check table and command, "
+        "and refuses until those checks passed for that exact commit. It never "
+        "force-pushes, never pushes to a protected branch, writes only inside that "
+        "one copy, runs code only inside that copy, and refuses a credential file.",
         {"type": "object", "properties": {
-            "stage": {"type": "string", "enum": ["prepare", "read", "write", "push"],
-                      "description": "prepare, read, write or push"},
+            "stage": {"type": "string",
+                      "enum": ["prepare", "read", "write", "check", "push"],
+                      "description": "prepare, read, write, check or push"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "number": {"type": "string", "description": "the pull request number"},
             "worktree": {"type": "string",
