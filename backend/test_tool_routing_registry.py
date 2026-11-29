@@ -572,6 +572,10 @@ def t_the_round_two_neighbours_keep_their_owners():
         ("tell me about the notes tool", "tool_profile"),
         ("what tools do you have", "tools_inventory"),
         ("which settings can you change", "changeable_overview"),
+        # The GitHub self-answer keeps its own question: the round-2 topic
+        # grammar briefly took it (measured 2026-11-29, both phrase suites).
+        ("what github tools do you have", "github_self"),
+        ("which github tools do you have", "tools_in_category"),
     )
     for sentence, expected in cases:
         intent = Q.match(sentence, 1000.0)

@@ -17893,10 +17893,14 @@ def _self_answers(s: str) -> Optional[Intent]:
     # tools do you have for notes" used to reach `tools_inventory` here and be
     # answered with all 90 tools. The topic answer is the same partition the
     # category lane uses; only whole topic shapes are claimed, so "what tools do
-    # you have" keeps the inventory it has always had.
-    got = _tool_topic_question(s)
-    if got is not None:
-        return got
+    # you have" keeps the inventory it has always had, and a GITHUB topic keeps
+    # the GitHub self-answer (`_self_github`, which runs after this function and
+    # lists the tools with their cards - measured 2026-11-29: the round-2 topic
+    # grammar briefly took "what github tools do you have" from it).
+    if "github" not in " ".join(str(s or "").lower().split()):
+        got = _tool_topic_question(s)
+        if got is not None:
+            return got
     if _SELF_TOOLS.fullmatch(s):
         return Intent("tools_inventory")
     if _SELF_CONNECTED.fullmatch(s):
