@@ -1928,6 +1928,17 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the owner's natural TOOL questions, round 2 (2026-11-29) --------------
+    # BEFORE the reminder family, the notes lane and the feature lane, because
+    # two of the ten measured sentences were claimed by a lane that answered a
+    # different question ("which tool can add a reminder" became a reminder
+    # creation; "can you read my notes out loud" became a note list). Every shape
+    # is a whole sentence over words nothing else owns - see the block beside
+    # `_run_tool_switch_state`.
+    got = _tool_question_round2(s)
+    if got is not None:
+        return got
+
     # --- full self-awareness: preset, benchmarks, changes, inventories,
     #     per-tool switches and the same-area groups (2026-11-07, Wave 8.2).
     #     BEFORE the reminder family and the model/feature lanes: "is the set
@@ -18429,10 +18440,14 @@ def _self_answers(s: str) -> Optional[Intent]:
     # tools do you have for notes" used to reach `tools_inventory` here and be
     # answered with all 90 tools. The topic answer is the same partition the
     # category lane uses; only whole topic shapes are claimed, so "what tools do
-    # you have" keeps the inventory it has always had.
-    got = _tool_topic_question(s)
-    if got is not None:
-        return got
+    # you have" keeps the inventory it has always had, and a GITHUB topic keeps
+    # the GitHub self-answer (`_self_github`, which runs after this function and
+    # lists the tools with their cards - measured 2026-11-29: the round-2 topic
+    # grammar briefly took "what github tools do you have" from it).
+    if "github" not in " ".join(str(s or "").lower().split()):
+        got = _tool_topic_question(s)
+        if got is not None:
+            return got
     if _SELF_TOOLS.fullmatch(s):
         return Intent("tools_inventory")
     if _SELF_CONNECTED.fullmatch(s):
@@ -31396,6 +31411,26 @@ _TOOLS_CATEGORIES = re.compile(
 _NOW_ADVERB = (r"(?:(?:currently|now|right\s+now|at\s+the\s+moment|"
                r"at\s+present)\s+)?")
 
+#: "which tools are switched on" and its neighbours (2026-11-29, measured live:
+#: it fell to the model for 101.79 s and came back with a vague "you've got all
+#: 46 tools enabled"). The OFF complement lane has existed since 2026-11-26; the
+#: ON complement shape was simply never claimed. The words that mean the answer
+#: are "switched/turned on", "enabled", "open" or "active" - a bare "on" stays
+#: with the older `tool_switches_on_off` state answer ("which tools are on?"),
+#: which is a different list (the settings switches, not the built-in tools).
+_TOOLS_SWITCHED_ON = re.compile(
+    r"(?:which|what)\s+(?:of\s+your\s+)?(?:tools?|functions?)\s+"
+    r"(?:are|is)\s+" + _NOW_ADVERB +
+    r"(?:switched\s+on|turned\s+on|enabled|active|open)"
+    r"(?:\s+(?:currently|now|right\s+now|at\s+the\s+moment|at\s+present))?"
+    r"\s*\??$"
+    r"|(?:which|what)\s+tools?\s+(?:have|has)\s+(?:you|jarvis)\s+"
+    r"(?:switched|turned)\s+on\s*\??$"
+    r"|(?:list|show)\s+(?:me\s+)?(?:the\s+)?(?:tools?|functions?)\s+"
+    r"(?:that|which)\s+(?:are\s+)?" + _NOW_ADVERB +
+    r"(?:switched\s+on|enabled|open)"
+    r"(?:\s+(?:currently|now|right\s+now))?\s*\??$")
+
 _TOOLS_SWITCHED_OFF = re.compile(
     r"(?:which|what)\s+(?:of\s+your\s+)?(?:tools?|functions?)\s+"
     r"(?:are|is)\s+" + _NOW_ADVERB +
@@ -31442,6 +31477,14 @@ _TOOL_TOPIC_NATURAL = tuple(re.compile(p) for p in (
     r"(?:tools?|functions?|abilities?)\s+"
     r"(?:around|about|for|on|with|in)\s+(?:the\s+|my\s+|your\s+)?"
     r"(?P<area>" + _TOOL_CATEGORY_ALT + r")\s*\??$",
+    # "what note organization tools does atlas have" (2026-11-29, measured:
+    # model 24.73 s, "I don't have information on a tool called 'Atlas'").
+    # Up to three filler words between the topic and "tools", and the
+    # assistant's own name as the subject - "Atlas" in that sentence means the
+    # assistant, never a stranger.
+    r"(?:which|what)\s+(?P<area>" + _TOOL_CATEGORY_ALT + r")\s+"
+    r"(?:[a-z0-9]+\s+){0,3}(?:tools?|functions?|abilities?)\s+"
+    r"(?:does|do)\s+(?:atlas|jarvis|you)\s+(?:have|have\s+got)\s*\??$",
 ))
 
 #: "what is the difference between your notes tools and your file tools"
@@ -31567,6 +31610,10 @@ def _self_tools_categories(s: str) -> Optional[Intent]:
         return Intent("tools_settings")
     if _TOOLS_CATEGORIES.fullmatch(s):
         return Intent("tools_categories")
+    # The ON complement first (2026-11-29): "which tools are switched on" had no
+    # owner and fell to the model, while its OFF complement answered fine.
+    if _TOOLS_SWITCHED_ON.fullmatch(s):
+        return Intent("tools_switched_on")
     if _TOOLS_SWITCHED_OFF.fullmatch(s):
         return Intent("tools_switched_off")
     for pattern in _TOOL_CATEGORY_PATTERNS:
@@ -31587,6 +31634,35 @@ def _category_names(rows, areas) -> list:
         if area in wanted:
             names += area_names
     return names
+
+
+#: The note features that are NOT AI-model tools (2026-11-29). The owner asked
+#: "what note organization tools does atlas have" and the group answer alone
+#: would list the four model tools while the app's note features - writing,
+#: editing, importing and organizing - are what "note organization" means. The
+#: titles are read from the feature catalogue at answer time, never typed.
+_NOTES_FEATURE_IDS = ("notes-write", "notes-editor", "notion-import",
+                      "vault-organizer")
+
+
+def _notes_features_line() -> str:
+    """One line naming the note features outside the model's tool group, or ""."""
+    try:
+        index = _cap_index() or []
+    except Exception:                       # noqa: BLE001 - older PC
+        return ""
+    titles = []
+    for row_id in _NOTES_FEATURE_IDS:
+        row = next((item["row"] for item in index
+                    if str((item.get("row") or {}).get("id") or "") == row_id),
+                   None)
+        title = str((row or {}).get("title") or "").strip()
+        if title:
+            titles.append(title)
+    if not titles:
+        return ""
+    return ("Beyond the AI model's own tools, Atlas also has these note "
+            "features: " + "; ".join(titles) + ".")
 
 
 def _run_tools_in_category(intent: Intent) -> Result:
@@ -31636,6 +31712,13 @@ def _run_tools_in_category(intent: Intent) -> Result:
         switched = sum(1 for n in wanted if n in on)
         said.append(f"{len(wanted)} tools in {where}, {switched} switched on.")
     said.append(_tool_rows_text(wanted, on))
+    if "Notes" in areas:
+        # "what note organization tools does atlas have" (2026-11-29): the group
+        # is the model's four tools; the app's note FEATURES are not tools and
+        # would otherwise be invisible in that answer.
+        features = _notes_features_line()
+        if features:
+            said.append(features)
     if intent.f.get("detail"):
         # "tell me more about the notes ones" (2026-11-29): the SAME list, with
         # the group's own purpose line, rather than the model's vague offer.
@@ -31839,6 +31922,50 @@ def _run_tools_switched_off(intent: Intent) -> Result:
         said.append(f"That is all {len(off)} switched-off tools, nothing left "
                     f"out. Say \"list all of your tools\" for the whole list with "
                     f"both marks.")
+    return Result("\n\n".join(said), intent.name)
+
+
+def _run_tools_switched_on(intent: Intent) -> Result:
+    """"Which tools are switched on?" - the complement, and the count.
+
+    The exact mirror of `_run_tools_switched_off`, reading the same inventory
+    and the same enabled set: the enabled names are the registry's own, grouped
+    by the same `_tool_area_rows` partition the all-tools list uses, so a tool
+    appears here exactly when it appears ON there. A settings file that cannot be
+    read says so instead of marking every tool off.
+    """
+    inv = _read_tool_inventory()
+    if inv is None:
+        return Result(SELF_TOOLS_MISSING, intent.name)
+    registered = inv.get("registered")
+    if not isinstance(registered, int):
+        return Result(SELF_TOOLS_MISSING, intent.name)
+    names = _inventory_names(inv)
+    if not names:
+        return Result(
+            f"I have {registered} tools built in, but I cannot read their names "
+            f"on this PC just now - so I will not pretend to list them.",
+            intent.name)
+    on = _inventory_on(inv)
+    if on is None:
+        return Result(
+            f"I have {registered} tools built in, but I cannot read which of "
+            f"them are switched on - the settings file did not answer, so I "
+            f"will not guess at the list.", intent.name)
+    enabled = [n for n in names if n in on]
+    switched = len(enabled)
+    if not enabled:
+        return Result(
+            f"None - every one of my {registered} built-in tools is switched off "
+            f"in your settings file right now. Ask \"which tools are switched "
+            f"off\" for the list, or say \"turn on <one>\" to offer one.",
+            intent.name)
+    said = [f"{switched} of my {registered} built-in tools are switched on; "
+            f"{len(names) - switched} are switched off."]
+    said.append(_tool_rows_text(enabled, on))
+    said.append(f"That is all {switched} switched-on tools, nothing left out. "
+                f"Say \"list all of your tools\" for the whole list with both "
+                f"marks.")
     return Result("\n\n".join(said), intent.name)
 
 
@@ -38855,6 +38982,28 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # removal engine's own state; writes, sends and cards nothing.
     if n == "removal_name_help":
         return _run_removal_name_help(f)
+    # The owner's natural TOOL questions, round 2 (2026-11-29): the pending
+    # count from the real queue, which-tool-can from the dossiers, and the two
+    # honest notes answers (comprehension limits, read-aloud truth). All reads;
+    # none of them writes, sends, switches or cards anything.
+    if n == "tools_waiting_count":
+        return _run_tools_waiting_count(intent)
+    if n == "tool_can_do":
+        return _run_tool_can_do(f)
+    if n == "notes_comprehension_help":
+        return _run_notes_comprehension(intent)
+    if n == "notes_read_aloud_help":
+        return _run_notes_read_aloud(intent)
+    # Round 2, addendum (2026-11-29): the how-to-use dossier, the CONFIGURED
+    # wake phrase, and the Home Assistant card answer. All reads.
+    if n == "tool_how_use":
+        return _run_tool_how_use(f)
+    if n == "wake_phrase_state":
+        return _run_wake_phrase_state(f)
+    if n == "home_lights_help":
+        return _run_home_lights_help(f)
+    if n == "tools_switched_on":
+        return _run_tools_switched_on(intent)
     if n == "tools_categories":
         return _run_tools_categories(intent)
     if n == "tools_switched_off":
@@ -39994,6 +40143,11 @@ READ_ONLY_INTENTS = frozenset({
     # nothing, so none may take back what "cancel that" would undo.
     "self_version", "self_desktop_version", "self_phone_version", "self_hardware",
     "self_notes", "self_chats", "self_wake", "self_projects", "self_read_aloud",
+    # The round-2 answers that read this PC's own settings file (2026-11-29):
+    # the CONFIGURED wake phrase and the read-aloud switch. Fixed local words,
+    # no model, no network, nothing written - a private chat gets the real
+    # values instead of a model's guess about a feature it cannot see.
+    "wake_phrase_state", "notes_read_aloud_help",
     "self_wifi_reconnect", "wifi_reconnect_about", "wifi_reconnect_when",
     "wifi_reconnect_did",
     "self_setting_state",
@@ -40040,7 +40194,13 @@ READ_ONLY_INTENTS = frozenset({
     # reads this PC's own tool registry / inventory / removal engine and writes
     # nothing - no card, no model, no file. They are reads, so "cancel that"
     # must not try to undo them.
-    "tools_compare", "tools_privacy_topic", "removal_name_help"})
+    "tools_compare", "tools_privacy_topic", "removal_name_help",
+    # The owner's natural TOOL questions, round 2 (2026-11-29): every one reads
+    # this PC's own tool registry, approval queue, catalogue, settings file or
+    # notes store and writes nothing - no card, no model, no file.
+    "tools_switched_on", "tools_waiting_count", "tool_can_do",
+    "notes_comprehension_help", "notes_read_aloud_help", "tool_how_use",
+    "wake_phrase_state", "home_lights_help"})
 
 
 def _settings_undone_recently(conversation, now: float) -> Optional[Result]:
@@ -42572,18 +42732,613 @@ def _run_tool_switches_on_off(f: dict) -> Result:
 def _run_tool_switch_state(f: dict) -> Result:
     import jarvis_settings_registry as R
     tool = str(f.get("tool") or "")
-    names = R.tool_targets().get(tool) or (tool,)
-    label = str(names[0])
+    label = _toolq2_label(tool)
     try:
         value = R.reading_tool_now(tool)
     except Exception:
         value = None
     state = "on" if value else "off"
     other = "off" if value else "on"
-    return Result(f"The {label} switch is {state} right now. Say \"turn {other} "
-                  f"{label}\" to change it - an ON change asks one card plus Windows "
-                  f"Hello on this PC; OFF is instant. Say \"tell me about {label}\" "
-                  "for what it does.", "tool_switch_state")
+    # THE DUPLICATED WORD (2026-11-29, measured live): the label used to be the
+    # registry's raw first alias ("the notes tool"), so the sentence read "The
+    # the notes tool switch is on right now". The label is stripped now and the
+    # sentence says "tool's switch", so no alias can produce a doubled article.
+    return Result(f"The {label} tool's switch is {state} right now. Say \"turn "
+                  f"{other} {label}\" to change it - an ON change asks one card "
+                  f"plus Windows Hello on this PC; OFF is instant. Say \"tell me "
+                  f"about {label}\" for what it does.", "tool_switch_state")
+
+
+# --------------------------------------------------------------------------
+#   The owner's natural TOOL questions, round 2 (2026-11-29, measured live on
+#   main d48754faa, 01:00-01:10 PT)
+# --------------------------------------------------------------------------
+# TEN sentences the owner really typed went to the model, or to a lane that
+# answered a different question. Each is answered from the module that owns the
+# fact - the approval queue, the tool registry, the catalogue row, the notes
+# store's real switch - and none of them writes, sends, raises a card or
+# invents a capability. Measured before this block (live / local Q.match):
+#
+#   "which tools are switched on"            model 101.79 s / None
+#   "which tools are open right now"         model 22.62 s  / None
+#   "is phone control on"                    model 2.19 s   / None
+#   "how many tools are waiting for my yes"  model 3.44 s   / None
+#   "which tool can add a reminder"          reminder lane 0.05 s / None
+#   "is there a tool that can check my email" feature_unknown / feature_unknown
+#   "what can the tool updates check do"     model 5.74 s   / None
+#   "what note organization tools does atlas have" model 24.73 s / None
+#   "can you comprehend my notes and answer questions about what is in them"
+#                                            capability_answer ['typing'] two rows
+#   "can you read my notes out loud"         note_list (5 of 1004 notes)
+#
+# The state answers carry the REAL live switch value (`reading_tool_now`), so
+# the model can no longer tell the owner notes search is off when it is on.
+
+#: The owner's own names for a tool, where the registry's generated alias differs
+#: ("control phone" vs his "phone control"). Whole-phrase patterns; the tool id
+#: is the switchable one the settings registry knows.
+_TOOLQ2_OWNER_WORDS = (
+    (re.compile(r"\bphone\s+control\b|\bcontrol\s+phone\b"), "control_phone"),
+    (re.compile(r"\bnotes?\s+search\b|\bsearch\s+(?:my|the)\s+notes\b"),
+     "notes_search"),
+    (re.compile(r"\bgithub\s+repo(?:sitory)?(?:\s+creating)?\b"
+                r"|\bcreat(?:e|ing)\s+(?:a\s+|an\s+|one\s+)?(?:new\s+)?repo"),
+     "github_create_repo"),
+)
+
+#: "is phone control on", "is the notes search tool off right now". Whole
+#: sentence only, and the tool must resolve through the registry or the owner's
+#: own words above - "is the kitchen light on" names no tool and falls through.
+_TOOLQ2_STATE = re.compile(
+    r"(?:is|are)\s+(?:the\s+|my\s+|your\s+)?(?P<name>.+?)"
+    r"(?:\s+(?:tool|switch))?\s+(?:turned\s+|switched\s+|set\s+)?"
+    r"(?:on|off|enabled|disabled)"
+    r"(?:\s+(?:right\s+now|now|currently|at\s+the\s+moment))?$")
+
+#: "how many tools are waiting for my yes" / "what is waiting for my approval".
+#: The count is read from the SAME queue both apps poll (`jarvis_gate.pending`).
+_TOOLQ2_WAITING = re.compile(
+    r"(?:how\s+many|what|which)\s+(?:tools?|cards?|approvals?|requests?)"
+    r"\s+(?:are\s+)?(?:waiting|pending|queued)"
+    r"(?:\s+for\s+(?:my|your|a)\s+(?:yes|approval|ok))?$"
+    r"|is\s+anything\s+waiting\s+for\s+my\s+(?:yes|approval|ok)$"
+    r"|what\s+is\s+waiting\s+for\s+my\s+(?:yes|approval|ok)$")
+
+#: "which tool can add a reminder" / "what tool is able to check my email". The
+#: task words are scored against the tool dossiers' own titles and what-lines, so
+#: the answer names a REAL tool - and this runs before the action lanes, which
+#: measured it turning the question into a reminder-creation request. The modal
+#: is optional because the owner also says "which tool sends email" and "what
+#: tool reads my files" (measured live, model 13.08 s / 4.42 s); a state
+#: question ("which tool is on") is excluded, because that is a different lane.
+_TOOLQ2_WHICH = re.compile(
+    r"(?:which|what)\s+(?:tool|function|ability)\s+"
+    r"(?:(?:can|could|would|will|does|do|is\s+able\s+to)\s+)?"
+    r"(?!(?:is|are|was|were|has|have|had)\b)(?P<task>.+?)$")
+
+#: "which of your tools should I use to search my notes" (measured live: model
+#: 4.57 s, and it told the owner to turn notes search on when it is already on).
+_TOOLQ2_TOOLS_SHOULD = re.compile(
+    r"(?:which|what)\s+of\s+(?:your|the)\s+tools?\s+"
+    r"(?:should|shall|do|can|could|would)\s+i\s+use\s+(?:to\s+)?(?P<task>.+?)$")
+
+#: "how do I use the notes tools" (measured live: model 5.49 s, false switch
+#: state). One named tool's own dossier, not a guess.
+_TOOLQ2_HOW_USE = re.compile(
+    r"how\s+do\s+i\s+use\s+(?:the\s+|a\s+|an\s+)?(?P<name>.+?)\s+"
+    r"(?:tools?|tool)$")
+
+#: "which settings can you change" (measured live: model 4.04 s with a wrong
+#: four-item list; the build's own changeable overview is the right answer).
+_TOOLQ2_SETTINGS_CHANGE = re.compile(
+    r"(?:which|what)\s+settings\s+(?:can|could|do)\s+you\s+"
+    r"(?:change|adjust|edit)$")
+
+#: "is the wake phrase hey atlas" (measured live: model 2.97 s, and it DENIED
+#: the product's own name - "that's probably from another AI"). The configured
+#: phrase is readable from the settings file; the answer must come from it.
+_TOOLQ2_WAKE = re.compile(
+    r"is\s+(?:the\s+|your\s+)?wake\s+(?:phrase|word)\s+"
+    r"(?:is\s+)?(?P<phrase>.+?)$")
+
+#: "can you request permission to control my home lights and put the card up"
+#: (measured live: model 5.09 s, and it denied that cards exist at all). The two
+#: unrelated capability rows are gone; this sentence is an ACTION request for a
+#: Home Assistant change, and the honest answer says what a card needs - a named
+#: change - instead of denying the capability. It must be a CONTROL request:
+#: "does lights without a card need the home tool" is the self-knowledge rule's
+#: own sentence (measured 2026-11-29 - the first draft's bare lookaheads took
+#: it). The "can you" lead is optional because the spoken-command normaliser
+#: strips it before `_match`.
+_TOOLQ2_HOME_LIGHTS = re.compile(
+    r"(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
+    r"(?:request\s+permission\s+to\s+)?"
+    r"(?:control|turn\s+(?:on|off)|switch\s+(?:on|off)|change|dim|set)\s+"
+    r".{0,60}\blights?\b"
+    r"(?=.*\b(?:card|permission|approval)\b).{0,100}$")
+
+#: "is there a tool that can check my email" - the same answer, asked as a yes/no.
+_TOOLQ2_THERE = re.compile(
+    r"(?:is|are)\s+there\s+(?:a\s+|any\s+)?(?:tool|tools|function|ability)"
+    r"\s+(?:that|which)?\s*(?:can|could|would|will)\s+(?P<task>.+?)$")
+
+#: "what can the tool updates check do" - the catalogue row's own words. The
+#: name is resolved through `_feature_lookup`, the same resolver the feature
+#: guide uses ("tool updates check" resolves to the tool-updates row), so this
+#: cannot invent a feature and cannot answer from a general-knowledge guess.
+_TOOLQ2_FEATURE_WHAT = re.compile(
+    r"what\s+can\s+(?:the\s+|a\s+|an\s+)?(?P<name>.+?)\s+do"
+    r"(?:\s+for\s+me)?$")
+
+#: "can you read my notes out loud". The notes lane below read this as "list my
+#: notes" and showed 5 of 1004 titles. Read-aloud is a switch on the ANSWER, and
+#: notes are read one at a time; that is the truth this must say.
+_TOOLQ2_NOTES_ALOUD = re.compile(
+    r"(?:can|could|would|will)\s+you\s+(?:please\s+)?"
+    r"(?:read|speak|say)\s+(?:my|the|these)\s+notes?"
+    r"\s+(?:out\s+loud|aloud|to\s+me|for\s+me)$"
+    r"|(?:read|speak|say)\s+(?:my|the|these)\s+notes?"
+    r"\s+(?:out\s+loud|aloud|to\s+me|for\s+me)$")
+
+#: "can you comprehend my notes and answer questions about what is in them".
+#: The honest answer: search snippets, duplicates, one note at a time - never a
+#: whole-notebook summariser, which this build does not have. A bare "read my
+#: notes" is NOT this shape: that is the note read/list lane's real read, and
+#: claiming it here would take a working action away (measured 2026-11-29: the
+#: first draft did exactly that). The question has to ask about understanding or
+#: summarising, or join reading to a question.
+_TOOLQ2_NOTES_UNDERSTAND = re.compile(
+    r"(?:(?:can|could|would)\s+you\s+)?(?:actually\s+)?"
+    r"(?:comprehend|understand|analyse|analyze|summari[sz]e|go\s+through|"
+    r"answer\s+(?:questions\s+)?about|tell\s+me\s+what\s+is\s+in)\s+"
+    r"(?:all\s+(?:of\s+)?)?(?:my|the|these)\s+notes\b.*"
+    r"|(?:(?:can|could|would)\s+you\s+)?(?:read|scan)\s+"
+    r"(?:all\s+(?:of\s+)?)?(?:my|the|these)\s+notes\b"
+    r".*(?:and\s+(?:answer|tell|explain)|questions?\s+about).*")
+
+#: Task words that carry no subject, so they cannot pick a tool on their own.
+_TOOLQ2_TASK_STOP = frozenset(
+    "a an the my our your me you i us them it its this that these those can "
+    "could would will does do is are there which what tool tools function "
+    "ability able to for of on in with and or please something anything".split())
+
+
+def _toolq2_words(text) -> set:
+    """Content words of a task phrase, one crude singular, matching only."""
+    out = set()
+    for w in re.findall(r"[a-z0-9]+", str(text or "").lower()):
+        if len(w) < 3 or w in _TOOLQ2_TASK_STOP:
+            continue
+        if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        out.add(w)
+    return out
+
+
+#: What the owner's task VERB usually means in a tool's own title (2026-11-29).
+#: Measured reason: "which tool can add a reminder" tied between set_reminder and
+#: cancel_scheduled (both titles contain "reminder"), and "is there a tool that
+#: can check my email" tied between read-email and send-email (both contain
+#: "email"). The verb hint breaks those ties in the direction a person means:
+#: "add" prefers set/create, "check" prefers read/list/search. It is a preference
+#: bonus only - the object match still has to exist - so it cannot invent a tool.
+_TOOLQ2_VERB_HINTS = {
+    "add": ("add", "set", "create", "new", "append", "write"),
+    "set": ("set", "add", "create"),
+    "create": ("create", "add", "new", "write", "make"),
+    "write": ("write", "add", "create", "note"),
+    "check": ("read", "check", "search", "list", "status"),
+    "read": ("read", "list", "search", "open"),
+    "search": ("search", "find", "look"),
+    "find": ("search", "find", "look", "list"),
+    "send": ("send", "email", "message"),
+    "list": ("list", "read", "search"),
+    "get": ("read", "list", "get"),
+    "show": ("read", "list", "show"),
+    "turn": ("switch", "control", "set"),
+    "change": ("change", "set", "switch", "adjust"),
+}
+
+
+def _toolq2_tool_for_task(task: str) -> str:
+    """The tool whose own dossier NAMES this task, or "" (never a guess).
+
+    The task's words are split into its VERB (the first content word - "check",
+    "add", "search") and its OBJECT (the rest - "email", "reminder", "notes"),
+    and the dossier score weights an object match higher: a tool whose only
+    overlap is the verb ("check the records" for "check my email") must lose to
+    the tool that names the OBJECT ("Read your email"). That split is what fixed
+    the measured wrong answers - "which tool can add a reminder" picked the
+    Logseq journal (an "add" tool) and "is there a tool that can check my email"
+    picked the records checker. An object match in the dossier's TITLE scores 3,
+    in its what/gives lines 1.5; a verb-only hit caps below the threshold, so a
+    task nothing really names answers honestly instead of taking the nearest.
+    """
+    TP = _tool_profiles()
+    if TP is None:
+        return ""
+    ordered = []
+    for w in re.findall(r"[a-z0-9]+", str(task or "").lower()):
+        if len(w) < 3 or w in _TOOLQ2_TASK_STOP:
+            continue
+        if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        if w not in ordered:
+            ordered.append(w)
+    if not ordered:
+        return ""
+    verb, objects = ordered[0], set(ordered[1:])
+    try:
+        names = list(TP.names())
+    except Exception:                       # noqa: BLE001 - older PC
+        return ""
+    best, best_score = "", 0.0
+    hints = tuple(_TOOLQ2_VERB_HINTS.get(verb, ()))
+    for name in names:
+        prof = TP.PROFILES.get(name) or {}
+        title_words = _toolq2_words(prof.get("title") or "")
+        title_low = " ".join(str(prof.get("title") or "").lower().split())
+        title_first = title_low.split()[0] if title_low else ""
+        id_words = _toolq2_words(str(name).replace("_", " "))
+        body = _toolq2_words(" ".join(
+            [str(prof.get("what") or "")]
+            + [str(x) for x in (prof.get("gives") or ())]))
+        # THE TOOL'S OWN NAME counters a vague dossier: email_check's what-line
+        # says "inbox" and "mail", never "email", so a question about email
+        # would otherwise be answered by whichever tool happens to say "email"
+        # in its prose (the sender). The id is the registry's own word.
+        score = (2.5 * len(objects & id_words)
+                 + 3.0 * len(objects & title_words)
+                 + 1.5 * len(objects & body)
+                 + 1.0 * (1 if verb in title_words else 0)
+                 + 0.5 * (1 if verb in body else 0))
+        # The verb's own semantic is the tie-breaker the object cannot give:
+        # "check my email" is about READING mail, so a tool whose title STARTS
+        # with a reading verb (email_check: "Read your inbox") beats the one
+        # that merely mentions email (send_email). A looser hint match still
+        # counts, just far less. Both only add to a real row.
+        if hints and title_first in hints:
+            score += 5.0
+        elif hints and any(h in title_low for h in hints):
+            score += 1.0
+        if score > best_score:
+            best, best_score = name, score
+    return best if best_score >= 1.5 else ""
+
+
+def _toolq2_label(name: str) -> str:
+    """The tool's clearest plain label - the longest bare registry alias.
+
+    "notes_search"'s first alias is "the notes tool" (better said as just
+    "notes"), but its alias list also carries "notes search"; the longest bare
+    form is the clearest name for a sentence, and it stops a state answer saying
+    "the notes tool's switch" when the owner said "notes search".
+    """
+    labels = []
+    try:
+        import jarvis_settings_registry as R
+
+        for alias in (R.tool_targets().get(str(name or "")) or ()):
+            label = str(alias).strip()
+            if label.lower().startswith("the "):
+                label = label[4:]
+            for suffix in (" tools", " tool"):
+                if label.lower().endswith(suffix):
+                    label = label[:-len(suffix)]
+            label = label.strip()
+            if label:
+                labels.append(label)
+    except Exception:                       # noqa: BLE001 - no registry here
+        labels = []
+    if labels:
+        labels.sort(key=lambda s: (-len(s.split()), -len(s)))
+        return labels[0]
+    return str(name or "that tool").replace("_", " ")
+
+
+def _toolq2_resolve_tool(name: str) -> str:
+    """The switchable tool a state question names, or "" (never a guess)."""
+    words = " ".join(str(name or "").split()).strip()
+    words = re.sub(r"\s+(?:tool|switch)$", "", words)
+    words = re.sub(r"^(?:the|my|your)\s+", "", words)
+    try:
+        import jarvis_settings_registry as R
+
+        tool = R.find_tool_target(words)
+        if tool:
+            return tool
+    except Exception:                       # noqa: BLE001 - no registry here
+        pass
+    lowered = " ".join(str(name or "").lower().split())
+    for pattern, tool in _TOOLQ2_OWNER_WORDS:
+        if pattern.search(lowered):
+            return tool
+    return ""
+
+
+def _tool_question_round2(s: str) -> Optional[Intent]:
+    """The ten measured natural tool questions, or None.
+
+    Called early in `match()` (before the reminder, notes and feature lanes),
+    because two of the measured sentences were claimed by a lane that answered a
+    different question: "which tool can add a reminder" became a reminder
+    creation, and "can you read my notes out loud" became a note list. Every
+    shape here is a whole sentence over words nothing else owns, so no pinned
+    answer changes hands.
+    """
+    text = " ".join(str(s or "").replace("\u2019", "'").lower().split())
+    text = text.rstrip(" ?!.")
+    if not text:
+        return None
+    if _TOOLQ2_NOTES_ALOUD.fullmatch(text):
+        return Intent("notes_read_aloud_help")
+    if _TOOLQ2_NOTES_UNDERSTAND.fullmatch(text):
+        return Intent("notes_comprehension_help")
+    if _TOOLQ2_WAITING.fullmatch(text):
+        return Intent("tools_waiting_count")
+    m = _TOOLQ2_STATE.fullmatch(text)
+    if m is not None:
+        name = " ".join(str(m.group("name") or "").split())
+        # A GitHub sentence keeps the GitHub self-answer: "are the github tools
+        # on" is `github_self`'s own question (measured 2026-11-29; the state
+        # lane briefly took it as the github_tools_group switch).
+        if "github" in text:
+            return None
+        # A name that is ALSO a plain settings switch keeps the settings lane:
+        # "is web search on" is a BOOL_SETTINGS row (settings_bool) and its answer
+        # was pinned long before this lane existed. Only the tool-switch names
+        # nothing else owns are claimed here.
+        try:
+            import jarvis_settings_registry as R
+
+            if R.find_bool_setting(name) is not None:
+                return None
+        except Exception:                   # noqa: BLE001 - no registry here
+            pass
+        tool = _toolq2_resolve_tool(name)
+        if tool:
+            return Intent("tool_switch_state", {"tool": tool})
+        return None
+    if _TOOLQ2_SETTINGS_CHANGE.fullmatch(text):
+        return Intent("changeable_overview")
+    if _TOOLQ2_HOME_LIGHTS.fullmatch(text):
+        return Intent("home_lights_help")
+    m = _TOOLQ2_WAKE.fullmatch(text)
+    if m is not None:
+        return Intent("wake_phrase_state", {"phrase": m.group("phrase")})
+    m = _TOOLQ2_HOW_USE.fullmatch(text)
+    if m is not None:
+        tool = _toolq2_resolve_tool(m.group("name"))
+        if tool:
+            return Intent("tool_how_use", {"tool": tool})
+        return None
+    for pattern in (_TOOLQ2_TOOLS_SHOULD, _TOOLQ2_WHICH, _TOOLQ2_THERE):
+        m = pattern.fullmatch(text)
+        if m is not None:
+            task = " ".join(str(m.group("task") or "").split())
+            return Intent("tool_can_do", {"tool": _toolq2_tool_for_task(task),
+                                          "task": task})
+    m = _TOOLQ2_FEATURE_WHAT.fullmatch(text)
+    if m is not None:
+        try:
+            row = _feature_lookup(m.group("name"))
+        except Exception:                   # noqa: BLE001 - no guide, no claim
+            row = None
+        if row is not None and str(row.get("id") or ""):
+            return Intent("feature_explain", {"id": str(row.get("id") or "")})
+    return None
+
+
+def _run_tools_waiting_count(intent: Intent) -> Result:
+    """"How many tools are waiting for my yes?" - the REAL queue's count.
+
+    Read through `_gate_module()` (the file's one gate door) - the same
+    `pending()` list `GET /api/pending` serves and the card-diagnosis lane
+    reads. Nothing is approved, denied or changed here.
+    """
+    try:
+        gate = _gate_module()
+        waiting = list(gate.pending() or [])
+    except Exception:                       # noqa: BLE001 - no gate / unreadable
+        return Result("I cannot read this PC's approval queue right now, so I "
+                      "will not guess how many cards are waiting. Nothing was "
+                      "approved.", intent.name)
+    if not waiting:
+        return Result("No tool is waiting for your yes right now - the approval "
+                      "queue is empty. Nothing was approved.", intent.name)
+    actions = []
+    for row in waiting[:5]:
+        if isinstance(row, dict):
+            actions.append(str(row.get("action") or "an action"))
+    n = len(waiting)
+    said = (f"{n} approval card{'' if n == 1 else 's'} "
+            f"{'is' if n == 1 else 'are'} waiting for your yes right now")
+    if actions:
+        said += ": " + "; ".join(actions)
+    said += (" (the Cards list in the app has every one). Nothing was approved "
+             "by this answer.")
+    return Result(said + ("." if not said.endswith(".") else ""), intent.name)
+
+
+def _run_tool_can_do(f: dict) -> Result:
+    """"Which tool can ...?" - the dossier's own title and its real switch state.
+
+    The tool is resolved by `_toolq2_tool_for_task` from the dossiers' own words.
+    A switchable tool's state is read live (`reading_tool_now`), so the answer
+    cannot say a tool is off when it is on; a tool with no switch says so using
+    its own dossier hint. Nothing is switched on by this answer.
+    """
+    tool = str(f.get("tool") or "")
+    task = str(f.get("task") or "").strip() or "that"
+    if not tool:
+        return Result(f"I do not have one built-in tool named for \"{task}\". "
+                      f"I have {len(_tool_profiles().names()) if _tool_profiles() else 'many'} "
+                      f"tools; say \"list all of your tools\" to see them, or ask "
+                      f"\"what tools do you have for <a topic>\".", "tool_can_do")
+    TP = _tool_profiles()
+    prof = (TP.PROFILES.get(tool) or {}) if TP is not None else {}
+    title = str(prof.get("title") or _toolq2_label(tool))
+    label = _toolq2_label(tool)
+    state = ""
+    tier = str(prof.get("tier") or "")
+    if tier == "switchable":
+        try:
+            import jarvis_settings_registry as R
+
+            on = R.reading_tool_now(tool)
+        except Exception:                   # noqa: BLE001 - unreadable is said
+            on = None
+        if on is None:
+            state = (" I cannot read whether its switch is on right now, so I "
+                     "will not guess.")
+        elif on:
+            state = (" It is switched ON right now, so the AI model is offered "
+                     "it.")
+        else:
+            state = (f" It is switched OFF right now - tell me \"turn on "
+                     f"{label}\" and I will offer the switch card, and nothing "
+                     f"is offered until you approve it.")
+    else:
+        hint = str(prof.get("enable_hint") or "")
+        state = (" " + hint) if hint else (" It needs no switch of its own.")
+    what = str(prof.get("what") or "")
+    said = f"Yes - the tool is {label} ({tool})"
+    if title and title.lower() != label.lower():
+        said += f", \"{title}\""
+    said += "."
+    if what:
+        said += " " + what
+    said += state + f" Say \"tell me about {label}\" for its full dossier."
+    return Result(said, "tool_can_do")
+
+
+def _run_notes_comprehension(intent: Intent) -> Result:
+    """"Can you comprehend my notes and answer questions about them?"
+
+    THE HONEST LIMIT (the build has no whole-notebook summariser): word search
+    with matching snippets, the duplicates scan, and ONE note at a time. The
+    notes-search switch is read live so "turn it on first" is only said when it
+    is really off. Writes nothing, reads no note text here.
+    """
+    on = None
+    try:
+        import jarvis_settings_registry as R
+
+        on = R.reading_tool_now("notes_search")
+    except Exception:                       # noqa: BLE001 - unreadable is said
+        on = None
+    if on is None:
+        state = ("I cannot read whether the notes search tool is on right now, "
+                 "so I will not promise a search. ")
+    elif on:
+        state = ("The notes search tool is switched ON right now, so the AI "
+                 "model can search your notes by words. ")
+    else:
+        state = ("The notes search tool is switched OFF right now, so the model "
+                 "is not offered it - say \"turn on notes search\" and I will "
+                 "offer the switch card. ")
+    return Result(
+        "Partly. I can search your notes by words and show the matching "
+        "snippets, scan them for duplicates, and read ONE note at a time when "
+        "you name it or search for it. I cannot read your whole notebook in one "
+        "go and I have no whole-notebook summariser, so I will not pretend to "
+        "answer questions about everything in it at once. " + state +
+        "Ask \"search my notes for ...\" to find something, or name a note and I "
+        "will read that one.", intent.name)
+
+
+def _run_notes_read_aloud(intent: Intent) -> Result:
+    """"Can you read my notes out loud?" - the read-aloud truth, no invented TTS.
+
+    There is no notes-specific speech path: read-aloud is ONE switch on the
+    ANSWERS (`jarvis_read_aloud.py`, read through `_self_read_aloud_words`), and
+    a note is spoken by answering with it read one at a time. Nothing is read
+    here and nothing is changed.
+    """
+    said = _self_read_aloud_words()
+    return Result(
+        said + " There is no separate notes-only read-aloud switch. I read one "
+        "note at a time: search for it or name it, then ask me to read that one "
+        "aloud and it is spoken through the same read-aloud path.", intent.name)
+
+
+def _toolq2_state_words(tool: str) -> str:
+    """One sentence with a switchable tool's REAL on/off state, or why not."""
+    try:
+        import jarvis_settings_registry as R
+
+        on = R.reading_tool_now(tool)
+    except Exception:                       # noqa: BLE001 - unreadable is said
+        on = None
+    label = _toolq2_label(tool)
+    if on is None:
+        return (" I cannot read whether its switch is on right now, so I will "
+                "not guess.")
+    if on:
+        return " It is switched ON right now, so the AI model is offered it."
+    return (f" It is switched OFF right now - say \"turn on {label}\" and I will "
+            f"offer the switch card; nothing is offered until you approve it.")
+
+
+def _run_tool_how_use(f: dict) -> Result:
+    """"How do I use the notes tools?" - one named tool's own dossier.
+
+    Title, what and what-it-gives come from `jarvis_tool_profiles` (the same
+    module the tool-profile lane reads); the on/off state is read live, so a
+    false "turn it on in Settings" cannot be said while it is already on.
+    Nothing is switched and no card is raised.
+    """
+    tool = str(f.get("tool") or "")
+    TP = _tool_profiles()
+    prof = (TP.PROFILES.get(tool) or {}) if TP is not None else {}
+    label = _toolq2_label(tool)
+    title = str(prof.get("title") or label)
+    said = f"The tool is {label} ({tool}, \"{title}\")."
+    what = str(prof.get("what") or "")
+    if what:
+        said += " " + what
+    gives = [str(x) for x in (prof.get("gives") or ())][:4]
+    if gives:
+        said += " What it gives you: " + " ".join(gives)
+    said += _toolq2_state_words(tool)
+    said += (f" To use it, ask in your own words (for example \"search my notes "
+             f"for ...\"); say \"tell me about {label}\" for its full dossier.")
+    return Result(said, "tool_how_use")
+
+
+def _run_wake_phrase_state(f: dict) -> Result:
+    """"Is the wake phrase hey atlas?" - the CONFIGURED phrase, from this PC.
+
+    `_self_wake_words` reads [voice] wake_phrase and the wake switch from the
+    settings file, so the answer names what this PC really listens for - the
+    shipped default is "hey atlas", and a PC left on "hey jarvis" says so. Both
+    phrases are phrases this build knows; the answer may not call the product's
+    own name a stranger's.
+    """
+    return Result(_self_wake_words(), "wake_phrase_state")
+
+
+def _run_home_lights_help(f: dict) -> Result:
+    """"Control my home lights and put the card up" - the honest card answer.
+
+    THE MEASURED DEFECT (live, 5.09 s): after the two unrelated rows were gone,
+    the model denied that Atlas can put an approval card up at all. That is
+    false: changing a Home Assistant device is a real action, and it always
+    waits for the owner's own approval card. What a card cannot be raised for is
+    a change nobody has named yet - so the answer says what to name and that the
+    card for that exact change is what appears. Nothing is changed or carded by
+    this answer.
+    """
+    return Result(
+        "Changing a Home Assistant device is a real action I have, and it always "
+        "waits for your own approval card - I can put cards up. A card has to "
+        "name the exact change, though: \"put the card up\" alone does not say "
+        "which light or what to do with it. Say the change in your own words, "
+        "for example \"turn on the living room lights\", and the card for that "
+        "exact change is raised; nothing switches until you approve it. Home "
+        "Assistant has to be connected on this PC first, and its changing tools "
+        "are switched off by default in Settings, What asks first.",
+        "home_lights_help")
 
 
 def _run_desktop_row_info(f: dict) -> Result:
