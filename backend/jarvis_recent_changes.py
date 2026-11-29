@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'The live-gate repair tool stops refusing its own output, and the Price Radar switch is proven on the PC',
-    'The Windows CI job is four shards behind one required check, and a checker now catches the shape that deleted a checkout',
-    "The app-triggered updater deploys the release's commit, never the checkout's HEAD",
-    'The one-command updater hands a deploy-managed backend to the deploy tool',
-    'Two measured defects are on the register instead of in a chat message',
+    'Three measured false refusals now answer instead of denying a capability this build has',
+    'The self-code map names a commit a squash merge cannot replace',
+    'An expired card leaves one line the owner can read',
+    'One canonical beside-file list now feeds both routes to a PC, so the base and the deploy cannot drift apart again',
+    'The paused lane is waited out, and its proof says how long it waited',
 )
 
 
