@@ -1983,6 +1983,23 @@ SHIPPED = (
     # position, is in scripts/apply-patches.ps1 $SHIPPED, above jarvis_bench.py,
     # which stays LAST.
     "jarvis_capability_card.py",
+    # The in-place tool router (jarvis_tool_router.py, 2026-11-29; PR2 of the
+    # owner-approved Capability Truth Card plan): the deterministic selection
+    # engine that replaces `jarvis_agent.tool_diet_selection` in place when
+    # `[tools] dynamic_tool_routing` is "on" - owner-word coverage, the
+    # existing hint table, display group words and BM25 over each tool's own
+    # vocabulary, plus an optional embedding hook that is off unless a caller
+    # supplies one. It eliminates the all-offered-schemas fallback: a question
+    # whose only match is a switched-off tool gets the card's honest OFF list
+    # and the minimal escape set (the settings door), never 14,500 tokens of
+    # schemas. It also carries the monotonic union that keeps the tools array
+    # byte-identical across a chat (test_kv_prefix.py). FLAG: default
+    # "shadow" - the new selection is computed and recorded but the legacy
+    # schemas are still sent; "off" is today's exact bytes; "on" sends the new
+    # selection and its fallback. Its suite is backend/test_tool_router.py.
+    # The same entry, in the same position, is in scripts/apply-patches.ps1
+    # $SHIPPED, above jarvis_bench.py, which stays LAST.
+    "jarvis_tool_router.py",
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 
