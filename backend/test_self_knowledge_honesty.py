@@ -303,6 +303,16 @@ def test_heritage_both_halves_and_named_borrows():
 
 
 def test_two_part_capability_question_joins_every_row():
+    """A two-part question joins every row it really NAMES, and only those.
+
+    2026-11-29: the fuzzy half-resolver used to accept a SINGLE shared word,
+    which is how unrelated pairs appeared (measured live: the name-removal
+    sentence named history-search + phone-apps on one weak word each). It now
+    needs two of the row's own name words - the bar both halves here clear
+    ("search old chats" -> history-search, "read my email" -> email-read) - so
+    this join keeps working while the weak pairs are dropped. The defect pairs
+    are pinned in backend/test_tool_routing_registry.py.
+    """
     Q = _quick()
     got = Q.match("can you search old chats and read my email?")
     assert got is not None and got.name == "capability_answer", got

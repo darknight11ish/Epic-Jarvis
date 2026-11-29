@@ -61,7 +61,13 @@ PASSED, FAILED = [], []
 REGRESSIONS = (
     ("what tools do you have", "tools_inventory"),
     ("what tools do you have switched on", "tools_inventory"),
-    ("what tools do you have around notes", "tools_inventory"),
+    # 2026-11-29: "what tools do you have around notes" is one of the owner's
+    # measured natural topic forms, so it answers from the Notes group now (the
+    # whole 90-tool count was the defect). The count answer keeps its own job
+    # through the bare forms above AND through a topic the registry does not
+    # know, which is the near-miss this row used to be.
+    ("what tools do you have around notes", "tools_in_category"),
+    ("what tools do you have around the house", "tools_inventory"),
     ("which of your tools ask first", "tools_asking"),
     ("which tools ask before they act", "tools_asking"),
     ("do any of your tools ask", "tools_asking"),
