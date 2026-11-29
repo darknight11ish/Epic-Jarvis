@@ -601,6 +601,16 @@ OURS = {
                                                                  {"text": "check the oven"}),
     "reminder to call Mum at 6": ("reminder_set", {"text": "call Mum"}),
     "new reminder to pay rent on Friday at 5pm": ("reminder_set", {"text": "pay rent"}),
+    # 2026-11-28, the owner's own shape: "set a reminder FOR <what> AT <when>".
+    # The text comes BEFORE the time and there is no "to", so no branch read it
+    # and the sentence went to the model - which is how a reminder request turns
+    # into "I cannot". The dotted "p.m." is the same clock as "pm".
+    "set a reminder for the meeting at 3 p.m.": ("reminder_set", {"text": "the meeting"}),
+    "set a reminder for the meeting at 3pm": ("reminder_set", {"text": "the meeting"}),
+    "add a reminder for the dentist tomorrow at 9am": ("reminder_set",
+                                                      {"text": "the dentist"}),
+    "set a reminder for the dentist on friday at 5pm": ("reminder_set",
+                                                        {"text": "the dentist"}),
     "remind me on Friday at 5pm to pay rent": ("reminder_set", {"text": "pay rent"}),
     "remind me every weekday at 7 to take my pills": ("reminder_set", {"text": "take my pills"}),
     "remind me to stretch every 2 hours": ("reminder_set", {"text": "stretch"}),
@@ -2534,6 +2544,27 @@ def t_gtd_snooze_resolves_the_original():
     check("the original's packet is resolved and swept after seven days",
           S.expire_context_bundles(now=w.clock.t + 8 * 86400.0, scheduler=w.s) >= 1
           and w.s.bundle(job["id"]) == {})
+
+
+def t_a_clock_typed_with_dots_is_still_a_clock():
+    """2026-11-28, measured on origin/main: `parse_clock("3 p.m.")` answered None
+    while `"3pm"` answered Clock(3, 0, "pm"), so NO sentence with "p.m." could
+    set a reminder at all - the grammar declined it and the model answered. The
+    owner's own sentence was "set a reminder for the meeting at 3 p.m."."""
+    import jarvis_quick as Q
+    for said in ("3 p.m.", "3 p.m", "at 3 p.m.", "3 P.M.", "3 PM"):
+        got = Q.parse_clock(said)
+        check(f"parse_clock({said!r}) is a clock, exactly like '3pm'",
+              got is not None and (got.hh, got.mm, got.mer) == (3, 0, "pm"), got)
+    got = Q.parse_clock("3:30 p.m.")
+    check("... and the minutes survive the dots",
+          got is not None and (got.hh, got.mm, got.mer) == (3, 30, "pm"), got)
+    got = Q.parse_clock("3 a.m.")
+    check("... 3 a.m. is still the morning", got is not None and got.mer == "am",
+          got)
+    got = Q.parse_clock("15:30")
+    check("... and a plain 24-hour clock is untouched",
+          got is not None and got.mer == "24", got)
 
 
 def main():
