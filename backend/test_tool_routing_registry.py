@@ -510,6 +510,151 @@ class _Sched:
         return {"id": "made-up", "text": text, "already": False}
 
 
+# ---------------------------------------------------------------------------
+#   D. the owner's natural TOOL questions, round 2 (measured live 2026-11-29,
+#      01:00-01:14 PT on main d48754faa) - every one went to the model, to a
+#      lane that answered a different question, or answered a false state.
+# ---------------------------------------------------------------------------
+ROUND2_CASES = (
+    ("which tools are switched on", "tools_switched_on", {}),
+    ("which tools are open right now", "tools_switched_on", {}),
+    ("is phone control on", "tool_switch_state", {"tool": "control_phone"}),
+    ("is the notes search tool on", "tool_switch_state", {"tool": "notes_search"}),
+    ("how many tools are waiting for my yes", "tools_waiting_count", {}),
+    ("which tool can add a reminder", "tool_can_do", {"tool": "set_reminder"}),
+    ("is there a tool that can check my email", "tool_can_do",
+     {"tool": "email_check"}),
+    ("which tool sends email", "tool_can_do", {"tool": "send_email"}),
+    ("which tool searches my notes", "tool_can_do", {"tool": "notes_search"}),
+    ("which of your tools should I use to search my notes", "tool_can_do",
+     {"tool": "notes_search"}),
+    ("what tool reads my files", "tool_can_do", {"tool": "file_read"}),
+    ("how do I use the notes tools", "tool_how_use", {"tool": "notes_search"}),
+    ("what can the tool updates check do", "feature_explain",
+     {"id": "tool-updates"}),
+    ("what note organization tools does atlas have", "tools_in_category",
+     {"areas": ["Notes"]}),
+    ("can you read my notes out loud", "notes_read_aloud_help", {}),
+    ("can you comprehend my notes and answer questions about what is in them",
+     "notes_comprehension_help", {}),
+    ("which settings can you change", "changeable_overview", {}),
+    ("is the wake phrase hey atlas", "wake_phrase_state", {}),
+    ("can you request permission to control my home lights and put the card up",
+     "home_lights_help", {}),
+)
+
+
+def t_the_round_two_natural_tool_questions_are_claimed():
+    for sentence, expected, fields in ROUND2_CASES:
+        intent = Q.match(sentence, 1000.0)
+        name = getattr(intent, "name", None)
+        check(f"{sentence[:58]!r} -> {expected}", name == expected, f"{name!r}")
+        for key, want in fields.items():
+            got = (intent.f or {}).get(key) if intent is not None else None
+            check(f"... and names the right {key}: {sentence[:40]!r}",
+                  got == want, f"{got!r} != {want!r}")
+
+
+def t_the_round_two_neighbours_keep_their_owners():
+    """Every sentence that already had a working owner is untouched."""
+    cases = (
+        # the real note read/list lane - the first draft of the comprehension
+        # shape stole these, and that is exactly what the check keeps fixed
+        ("read my notes", "note_read"),
+        ("can you read my notes", "note_read"),
+        # the older settings/tool state answers
+        ("is web search on", "tool_switch_state"),
+        ("which tools are on", "tool_switches_on_off"),
+        ("which tools are switched off", "tools_switched_off"),
+        ("what settings do you have", "settings_help"),
+        ("what can the files tools do", "tools_in_category"),
+        ("tell me more about the notes ones", "tools_in_category"),
+        ("tell me about the notes tool", "tool_profile"),
+        ("what tools do you have", "tools_inventory"),
+        ("which settings can you change", "changeable_overview"),
+    )
+    for sentence, expected in cases:
+        intent = Q.match(sentence, 1000.0)
+        name = getattr(intent, "name", None)
+        check(f"still keeps its owner: {sentence!r}", name == expected,
+              f"{name!r} != {expected!r}")
+    intent = Q.match("I added a tool to my shopping list", 1000.0)
+    check("'I added a tool to my shopping list' is not a tool-registry answer",
+          getattr(intent, "name", None) not in {
+              "tool_can_do", "tool_how_use", "tools_switched_on",
+              "tools_waiting_count"},
+          f"{getattr(intent, 'name', None)!r}")
+
+
+def t_the_round_two_answers_carry_the_real_state():
+    # The ON complement lists the enabled tools from the SAME inventory fixture
+    # the suite already sets, and never the 90-tool count.
+    inv = Q._MEASURED_FIXTURE["tools"]
+    names, enabled = inv["all_names"], inv["enabled_names"]
+    got = Q._run_tools_switched_on(Q.Intent("tools_switched_on"))
+    reply = str(got.reply)
+    check("the ON complement counts the enabled tools",
+          f"{len(enabled)} of my {len(names)} built-in tools are switched on"
+          in reply, reply[:200])
+    for name in enabled:
+        check(f"... and lists the enabled {name}", Q._tool_label(name) in reply)
+    # The state answer has ONE article, not the measured "The the notes tool".
+    state = Q._run_tool_switch_state({"tool": "notes_search"})
+    check("the tool-state sentence has no doubled article",
+          "The the " not in str(state.reply)
+          and "notes search tool's switch" in str(state.reply), state.reply[:160])
+    # The dossier answer names the real tool and carries its live switch state.
+    can = Q._run_tool_can_do({"tool": "set_reminder", "task": "add a reminder"})
+    check("which-tool names the dossier's own tool",
+          "set reminder" in str(can.reply).lower()
+          and "Set a reminder or an alarm" in str(can.reply), str(can.reply)[:200])
+    check("... and says the switch state or that it cannot read it",
+          "switched ON" in str(can.reply) or "switched OFF" in str(can.reply)
+          or "cannot read whether its switch" in str(can.reply), str(can.reply)[:220])
+    # The honest no-tool answer for a task nothing names.
+    none = Q._run_tool_can_do({"tool": "", "task": "order pizza"})
+    check("a task no tool names is answered honestly",
+          "do not have one built-in tool" in str(none.reply), str(none.reply)[:180])
+    # The two notes answers.
+    aloud = Q._run_notes_read_aloud(Q.Intent("notes_read_aloud_help"))
+    check("the read-aloud answer is the read-aloud truth",
+          ("read replies out loud" in str(aloud.reply).lower()
+           or "cannot read whether read-aloud" in str(aloud.reply).lower())
+          and "one note at a time" in str(aloud.reply), str(aloud.reply)[:220])
+    comp = Q._run_notes_comprehension(Q.Intent("notes_comprehension_help"))
+    check("the notes comprehension answer states the real limit",
+          "search your notes by words" in str(comp.reply)
+          and "no whole-notebook summariser" in str(comp.reply),
+          str(comp.reply)[:260])
+    # The wake phrase comes from the settings file, never the model.
+    wake = Q._run_wake_phrase_state({"phrase": "hey atlas"})
+    check("the wake answer reads [voice] wake_phrase",
+          "[voice] wake_phrase" in str(wake.reply)
+          and ("Your wake word is" in str(wake.reply)
+               or "cannot read your wake word" in str(wake.reply)),
+          str(wake.reply)[:220])
+    # The Home Assistant answer never denies that cards exist.
+    home = Q._run_home_lights_help({})
+    low = str(home.reply).lower()
+    check("the home-lights answer never denies cards exist",
+          "can put cards up" in low and "do not have" not in low, str(home.reply)[:200])
+    # The pending count is a READ of the real queue (no gate in a suite: it says
+    # so rather than inventing a number).
+    waiting = Q._run_tools_waiting_count(Q.Intent("tools_waiting_count"))
+    check("the waiting count reads the queue or says it cannot",
+          ("approval" in str(waiting.reply).lower())
+          and ("Nothing was approved" in str(waiting.reply)
+               or "approval queue" in str(waiting.reply)), str(waiting.reply)[:220])
+
+
+def t_the_round_two_intents_are_read_only():
+    new = {"tools_switched_on", "tools_waiting_count", "tool_can_do",
+           "tool_how_use", "notes_comprehension_help", "notes_read_aloud_help",
+           "wake_phrase_state", "home_lights_help"}
+    missing = sorted(new - set(Q.READ_ONLY_INTENTS))
+    check("every round-2 answer is a read-only intent", not missing, missing)
+
+
 if __name__ == "__main__":
     for fn in (t_the_answer_states_are_derived_for_every_switchable_tool,
                t_every_switchable_tool_resolves_to_the_route,
@@ -522,7 +667,11 @@ if __name__ == "__main__":
                t_the_removal_answer_is_read_only_and_claims_nothing,
                t_the_neighbours_keep_their_owners,
                t_the_measured_compound_rows_are_gone,
-               t_the_single_row_capability_answers_are_untouched):
+               t_the_single_row_capability_answers_are_untouched,
+               t_the_round_two_natural_tool_questions_are_claimed,
+               t_the_round_two_neighbours_keep_their_owners,
+               t_the_round_two_answers_carry_the_real_state,
+               t_the_round_two_intents_are_read_only):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
