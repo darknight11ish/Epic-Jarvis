@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'Three measured false refusals now answer instead of denying a capability this build has',
-    'The self-code map names a commit a squash merge cannot replace',
-    'An expired card leaves one line the owner can read',
-    'One canonical beside-file list now feeds both routes to a PC, so the base and the deploy cannot drift apart again',
-    'The paused lane is waited out, and its proof says how long it waited',
+    "The owner's tool questions answer from the registry, not a word table",
+    "The deploy's restart window now matches this PC's measured start-up: 90 s, not the ruling's 15 s",
+    "The deploy's restart window is 180 s: this PC's supervisor measured three times, all above the ruling's 15 s",
+    "The restart wait happens after the deploy's own update lock is released — the measured cause of the last three false failures",
+    'A GitHub fix is now checked before it is pushed',
 )
 
 
