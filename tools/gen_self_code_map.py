@@ -23,6 +23,22 @@ byte for byte, with the committed file - so a module that moved, a docstring
 that changed or a subsystem whose files drifted fails loudly instead of leaving
 a map that quietly describes last week.
 
+WHICH COMMIT THE MAP NAMES, AND WHY IT IS A MERGE BASE (the owner's ruling Q1,
+2026-11-28). It records the commit `git merge-base HEAD origin/main` - the
+nearest commit that is already in `main`'s history - with that commit's own
+committer date. Every pull request here is squash-merged, so a commit made on a
+branch has no parent link from the commit the squash creates and `main` can
+never reach it: a map taken at a branch's own tip made
+`backend/test_self_code.py`'s strict ancestry check fail on `main` after a
+records update (measured at `0de4c6a25`: four checks failed, and two unrelated
+open pull requests inherited the red). A merge base is an ancestor by
+construction, so the commit the map names survives the squash. On `main` itself
+it IS `HEAD`, so a map taken there names the same commit as before. When the
+merge base cannot be computed - no `origin/main` remote-tracking ref, a shallow
+clone without the common history, no git - it falls back to `HEAD`, exactly what
+it recorded before this ruling, and `provenance()` says in its own answer which
+rule named the commit.
+
 WHO RUNS WHAT, AND WHY (the owner's ruling Q1, 2026-11-15). The map is a
 SNAPSHOT OF `main`, not a file a feature pull request carries. Until this
 ruling every feature PR regenerated it, and because the map records every
@@ -87,6 +103,15 @@ MAP_NAME = "jarvis-self-code.json"
 #: behind when only the repository copy is regenerated and committed - the slip
 #: #1214's audit job caught on 2026-11-09 and that cost a full CI cycle.
 TWIN_REL = "jarvis-backend/jarvis-self-code.json"
+
+#: The branch every pull request is squash-merged into, as a remote-tracking
+#: ref. The map records the merge base with THIS rather than `HEAD`, because a
+#: commit made on a branch is replaced by the squash and `main` can never reach
+#: it (the owner's ruling Q1, 2026-11-28; see `provenance`). It is asked for by
+#: this exact name, never guessed: `main` and `master` are ordinary branches a
+#: local checkout may point anywhere, and only the remote-tracking ref is the
+#: history the squash actually lands on.
+MAIN_REF = "origin/main"
 
 #: The public repository the map says Jarvis's code lives in. This is the one
 #: fact the live backend got wrong before the map existed.
@@ -910,14 +935,43 @@ def _run(root: Path, *args: str) -> str:
 
 
 def provenance(root: Path = REPO) -> dict:
-    """The commit the map is built from, and that commit's own date.
+    """The commit the map is built from, that commit's own date, and which rule named it.
 
-    `built_at` is the COMMIT date, never "now": two runs on one commit must
-    produce identical bytes, and a wall-clock timestamp makes that impossible.
+    THE COMMIT IS THE MERGE BASE WITH `origin/main`, NOT `HEAD` (the owner's
+    ruling Q1, 2026-11-28). Every pull request here is squash-merged, so a commit
+    made on a branch is replaced by a new commit with no parent link to it and
+    `main` can never reach it. A map taken at a branch's tip therefore named a
+    commit that `main`'s strict ancestry check could never accept: measured at
+    `0de4c6a25`, four checks failed on `main` and two unrelated open pull
+    requests inherited the red. The merge base is the nearest commit already in
+    `main`'s history, so it is an ancestor by construction and survives the
+    squash. On `main` itself the merge base IS `HEAD`, so nothing changes there.
+
+    IT DEGRADES HONESTLY. When the merge base cannot be computed - there is no
+    `origin/main` remote-tracking ref, the clone is too shallow to hold the
+    common history, HEAD shares no history with `origin/main`, or git is not
+    available - the commit is `HEAD` exactly as it was before this ruling.
+    `basis` says which rule answered (`"merge-base"` or `"HEAD"`), so a reader
+    can tell the durable answer from the fallback instead of having to guess; a
+    map written from the fallback on a branch is the one shape a squash merge
+    can still orphan.
+
+    `built_at` is the COMMIT date of the recorded commit, never "now": two runs
+    on one commit must produce identical bytes, and a wall-clock timestamp makes
+    that impossible.
     """
-    ref = _run(root, "rev-parse", "HEAD").strip()
-    built_at = _run(root, "show", "-s", "--format=%cI", "HEAD").strip()
-    return {"ref": ref, "built_at": built_at}
+    try:
+        base = _run(root, "merge-base", "HEAD", MAIN_REF).strip()
+    except RuntimeError:
+        # No origin/main, a shallow clone that cannot answer, no git at all: the
+        # merge base is genuinely unavailable, and the map records HEAD as before.
+        base = ""
+    ref = base or _run(root, "rev-parse", "HEAD").strip()
+    return {
+        "ref": ref,
+        "built_at": _run(root, "show", "-s", "--format=%cI", ref).strip(),
+        "basis": "merge-base" if base else "HEAD",
+    }
 
 
 def recent_commits(ref: str, root: Path = REPO) -> list:
@@ -1246,8 +1300,9 @@ def _status_paths(root: Path, *, untracked: bool = True) -> list:
 def _uncommitted_inputs(root: Path, *map_paths: Path) -> list:
     """Tracked changes that are NOT the map files, so a write would record a lie.
 
-    The map records `HEAD` as the commit it was built from, while its file lists
-    come from the INDEX. On a clean tree those agree. On a dirty one they do not:
+    The map records its provenance commit (`provenance`: `HEAD`'s merge base with
+    `origin/main`) while its file lists come from the INDEX. On a clean tree the
+    provenance commit's tree and the index agree. On a dirty one they do not:
     measured on `main` on 2026-11-15, a map generated during an in-progress merge
     recorded the pre-merge commit as its `ref` while listing files that commit
     never had. Writing on a dirty tree is what produced that, so `main()` refuses
@@ -1429,14 +1484,15 @@ def main(argv=None, root: Path = None) -> int:
                 return 1
         return rc
     # THE MAP RECORDS THE COMMIT IT WAS BUILT FROM, so it has to be built on a
-    # clean tree: its file lists come from the INDEX while `ref` comes from HEAD,
-    # and on a dirty tree those describe two different trees. Measured on `main`
-    # on 2026-11-15: a map generated during an in-progress merge recorded the
-    # pre-merge commit as its ref while listing files that commit never had.
+    # clean tree: its file lists come from the INDEX while `ref` is HEAD's merge
+    # base with origin/main, and on a dirty tree those describe two different
+    # trees. Measured on `main` on 2026-11-15: a map generated during an
+    # in-progress merge recorded the pre-merge commit as its ref while listing
+    # files that commit never had.
     dirty = _uncommitted_inputs(root, out, root / TWIN_REL)
     if dirty:
         print("the tree has uncommitted changes, so a map written now would record "
-              "HEAD as its commit while describing a different tree:\n  "
+              "a commit from HEAD's history while describing a different tree:\n  "
               + "\n  ".join(dirty[:20])
               + ("\n  ...and more" if len(dirty) > 20 else ""))
         print("Commit or stash first (a merge in progress counts as dirty), then "
