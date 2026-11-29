@@ -1966,6 +1966,23 @@ SHIPPED = (
     # entry, in the same position, is in scripts/apply-patches.ps1 $SHIPPED,
     # above jarvis_bench.py, which stays LAST.
     "jarvis_model_lab.py",
+    # The Live Capability Truth Card (jarvis_capability_card.py, 2026-11-29;
+    # PR1 of the owner-approved Capability Truth Card and Dynamic Top-K Tool
+    # Loading plan): a deterministic, registry-generated DATA system message
+    # that names every one of Atlas's built-in tools, split into what this turn
+    # OFFERS and what is built in but not offered, with one marker that can
+    # only ever say "may ask". It goes immediately after the rules block
+    # (LANE_SYSTEM, untouched) and before any volatile context - the same
+    # post-rules slot jarvis_manner.py and jarvis_answer_style.py use - so
+    # Ollama's cached prefix stays a prefix. SHIPS OFF: `[tools]
+    # dynamic_tool_routing` missing or "off" means no message is built and the
+    # request is byte-identical to before it existed; "on" sends it; "shadow"
+    # is accepted for the next stage. A registry, settings file or gate that
+    # cannot be read sends ONE honest UNREADABLE line, never a partial card.
+    # Its suite is backend/test_capability_card.py. The same entry, in the same
+    # position, is in scripts/apply-patches.ps1 $SHIPPED, above jarvis_bench.py,
+    # which stays LAST.
+    "jarvis_capability_card.py",
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 

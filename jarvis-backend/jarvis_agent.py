@@ -16437,6 +16437,52 @@ def answer_style_message() -> Optional[dict]:
         return None
 
 
+def capability_card_message(enabled_tools=None) -> Optional[dict]:
+    """The Live Capability Truth Card as a POST-RULES data system message.
+
+    The card is `jarvis_capability_card.py`'s deterministic summary of the 90
+    built-in tools: which are offered on this turn, which are built in but not
+    offered, and which may ask for an approval card. It goes immediately after
+    the rules block (`LANE_SYSTEM`), in the same post-rules slot jarvis_manner
+    and jarvis_answer_style use, and before any volatile context - so Ollama's
+    cached prefix stays a prefix.
+
+    None on every ordinary turn: the owner's `[tools] dynamic_tool_routing`
+    defaults to "off" (see `jarvis_capability_card.routing_mode`), and with it
+    off no message is built and the request is byte-identical to before this
+    existed. A card is never the reason a turn fails: any failure here adds
+    nothing. The module itself sends ONE honest "unreadable" line rather than
+    a partial list, which is the fail-closed rule this repo uses everywhere.
+    """
+    try:
+        import jarvis_capability_card as card
+    except Exception:
+        return None
+    try:
+        if card.routing_mode() != "on":
+            return None
+        return card.message(enabled=enabled_tools,
+                            offered=offered_tools(enabled_tools))
+    except Exception:
+        return None
+
+
+def _place_capability_card(messages: list, card: Optional[dict]) -> list:
+    """`messages` with the card inserted right after the rules block, or as-is.
+
+    A pure helper: the input list is never changed, placement needs the first
+    message to be a system message (the shape `dress_messages` guarantees),
+    and the same card is never added twice.
+    """
+    if not card:
+        return messages
+    try:
+        import jarvis_capability_card as module
+        return module.place(messages, card)
+    except Exception:
+        return messages
+
+
 def _has_earlier_exchange(msgs: list, at: int) -> bool:
     """Is there a finished exchange before the newest user message?
 
@@ -17568,13 +17614,16 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    next_time: str = "", spoken: bool = False, live: bool = False,
                    cut_off: str = "", crisis: bool = False,
                    antislop: str = "", grant_note: str = "",
-                   tool_note: str = "") -> list:
+                   tool_note: str = "",
+                   capability_card: Optional[dict] = None) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
     the newest user message - and then keep_rules_first, last, so the rules
-    stay first. A new list; `msgs` is not changed. run_local_turn and the
-    warm-up both call this."""
+    stay first. The Live Capability Truth Card, when the owner's switch is on,
+    goes immediately after the rules and before every one of those notes (see
+    `capability_card_message`). A new list; `msgs` is not changed.
+    `run_local_turn` and the warm-up both call this."""
     # FIRST, before any note: the model's own earlier words, made canonical.
     # See the block above tidy_assistant_whitespace - the warm-up and the real
     # turn must both go through here, or their prefixes differ.
@@ -17648,7 +17697,12 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # when the request context knows the surface. Nothing known -> no line.
     out = with_runtime_identity_note(out)
     # Last, after trimming and every note above: the rules stay first.
-    return keep_rules_first(out)
+    out = keep_rules_first(out)
+    # THE LIVE CAPABILITY TRUTH CARD, when the owner's switch is on: a DATA
+    # system message directly after the rules block and before every note
+    # above (jarvis_capability_card.py; "off" by default, so normally this is
+    # the plain `out` and the request is byte-identical to before it existed).
+    return _place_capability_card(out, capability_card)
 
 
 def _pooled_num_ctx(ollama_url) -> Optional[int]:
@@ -18049,8 +18103,13 @@ def chat_prefix(enabled_tools, *, ollama_url: str, model: str, manner="auto") ->
     # first question may show a diet list instead - the rules and the messages
     # before it are still the same bytes (test_warm_prefix).
     _fill_offer(offer, names, question=WARM_WORD)
+    # The warm-up sends the same prefix a real first question will send, so the
+    # card (when its switch is on) is built here from the SAME enabled tools and
+    # lands in the same slot; with the switch off this is None and the warm-up
+    # head is byte-identical to before.
+    card = capability_card_message(enabled_tools)
     msgs = dress_messages([{"role": "user", "content": WARM_WORD}], manner=manner,
-                          focus=_focus_active_now())
+                          focus=_focus_active_now(), capability_card=card)
     return with_rules_first(msgs[:-1]), list(offer["schemas"])
 
 
@@ -18793,6 +18852,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         style_msg = None if watch.spoken else answer_style_message()
         if style_msg is not None:
             room -= estimate_tokens(style_msg)
+        # THE LIVE CAPABILITY TRUTH CARD, held out of the room like every other
+        # note so a long registry can never push the window over. None until
+        # the owner turns `[tools] dynamic_tool_routing` on
+        # (capability_card_message), so an ordinary turn pays nothing.
+        capability_card = capability_card_message(enabled_tools)
+        if capability_card is not None:
+            room -= estimate_tokens(capability_card)
         if focus_brief:
             room -= estimate_tokens(_FOCUS_MSG)
         if next_time["note"]:
@@ -18845,7 +18911,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             antislop=_antislop_prompt(question_text, watch.spoken, dash_exempt),
             spoken=watch.spoken, live=watch.live,
             cut_off=watch.cut_off, crisis=watch.crisis,
-            grant_note=grant_line, tool_note=tool_note)
+            grant_note=grant_line, tool_note=tool_note,
+            capability_card=capability_card)
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
