@@ -46,6 +46,11 @@
     "clean-tree",
     "zen-ring"
   ],
+  "featured": [
+    "planetary-orbit",
+    "clean-tree",
+    "zen-ring"
+  ],
   "cases": [
     {
       "name": "names",

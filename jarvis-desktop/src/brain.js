@@ -56,10 +56,11 @@ import {
 // nothing it does reads the page or the clock.
 import {
   DEFAULT_PRESET,
-  PRESET_MENU,
+  MORE_LOOKS_LABEL,
   PRESET_STORAGE_KEY,
   layoutFor,
   layoutIsUsable,
+  lookGroups,
   presetMeta,
   presetStatus,
   storedPreset,
@@ -15883,12 +15884,14 @@ function placeActivePresetSafely() {
   }
 }
 
-/** The chips in the Galaxy bar. Built once from the module's own menu. */
+/** The chips in the Galaxy bar. Built once from the module's own menu: the
+ *  three featured looks, then a "More looks" button that shows the others
+ *  (the owner's choice, 2026-11-30). */
 function buildPresetMenu() {
   const host = dom.galaxyPresets;
   if (!host) return;
   host.replaceChildren();
-  for (const meta of PRESET_MENU) {
+  const chipFor = (meta) => {
     const chip = el("button", "preset-chip");
     chip.type = "button";
     chip.setAttribute("data-preset", meta.id);
@@ -15905,8 +15908,22 @@ function buildPresetMenu() {
         : `${meta.hint}. Press ${meta.key}; press it again for the constellation.`;
       chip.addEventListener("click", () => applyGalaxyPreset(meta.id));
     }
-    host.append(chip);
-  }
+    return chip;
+  };
+  const { featured, more } = lookGroups();
+  const rest = el("span", "galaxy-presets-more");
+  rest.id = "graph-presets-more";
+  rest.hidden = true;
+  rest.append(...more.map(chipFor));
+  const toggle = el("button", "preset-more", MORE_LOOKS_LABEL);
+  toggle.type = "button";
+  toggle.id = "graph-presets-more-toggle";
+  toggle.setAttribute("aria-controls", rest.id);
+  toggle.addEventListener("click", () => {
+    rest.hidden = !rest.hidden;
+    syncPresetMenu();
+  });
+  host.append(...featured.map(chipFor), toggle, rest);
   // The owner's last choice comes back on the next launch (a display choice on
   // this device only). A stored value that is not one of the three built
   // layouts reads as the constellation - never as a broken page.
@@ -15933,6 +15950,22 @@ function syncPresetMenu() {
     // a screen reader; the class is what makes the chosen one LOOK chosen.
     chip.classList.toggle("is-chosen", pressed);
   }
+  syncMoreLooks();
+}
+
+/** The "More looks" button. Closed over the chosen look, it names it and wears
+ *  the chosen rectangle, so the choice is never out of sight. */
+function syncMoreLooks() {
+  const toggle = dom.galaxyPresets?.querySelector(".preset-more");
+  const rest = dom.galaxyPresets?.querySelector(".galaxy-presets-more");
+  if (!toggle || !rest) return;
+  const chosen = rest.querySelector(`button[data-preset="${galaxyPreset.id}"]`);
+  const tucked = rest.hidden && chosen !== null;
+  toggle.setAttribute("aria-expanded", String(!rest.hidden));
+  toggle.textContent = tucked
+    ? `${MORE_LOOKS_LABEL}: ${presetMeta(galaxyPreset.id).label}`
+    : MORE_LOOKS_LABEL;
+  toggle.classList.toggle("is-chosen", tucked);
 }
 
 function setPresetStatus(text) {

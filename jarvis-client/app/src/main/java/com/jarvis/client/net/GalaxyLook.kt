@@ -46,6 +46,19 @@ enum class GalaxyLook(val id: String, val label: String) {
         /** Every look the desktop's module builds, in its own order. */
         val BUILT: List<GalaxyLook> = entries.filter { it.drawable }
 
+        /** The looks the picker shows first, in this order (the owner's
+         *  choice, 2026-11-30): the desktop's `FEATURED_LOOK_IDS`, checked
+         *  against it by `GalaxyPictureTest`. */
+        val FEATURED: List<GalaxyLook> = listOf(PlanetaryOrbit, CleanTree, ZenRing)
+
+        /** Every other look, in this list's order, folded under "More looks". */
+        val MORE: List<GalaxyLook> = entries.filterNot { it in FEATURED }
+
+        /** The words on the button that opens [MORE]. Closed over the chosen
+         *  look, it names it, so the choice is never out of sight. */
+        fun moreButtonLabel(chosen: GalaxyLook, open: Boolean): String =
+            if (!open && chosen in MORE) "More looks: ${chosen.label}" else "More looks"
+
         /** What the desktop's `storedPreset()` does with a value it does not
          *  recognise: anything unknown, stale or corrupt is the constellation -
          *  the safe fallback, which can never produce a broken picture. */
