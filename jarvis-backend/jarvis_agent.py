@@ -10294,6 +10294,107 @@ def expired_card_line() -> str:
         return ""
 
 
+
+#: DEF-114 (2026-11-30). A card that expires with nobody answering used to leave
+#: its one owner-readable sentence only in the answer whose OWN turn was waiting
+#: when it lapsed (`_Out.card_answered`). When that answer could not carry it -
+#: the app's stream had already ended, or the turn was gone before the gate's
+#: timeout - the sentence went nowhere, and the measured live sequence showed
+#: exactly that: card `139bb54d5c67` expired at 21:01, the next questions named
+#: it, and no `jarvis_card_words.TIMED_OUT` line ever appeared. So the notice is
+#: now OWED to the next answer that CAN carry it: a bounded, in-memory record of
+#: expiries that happened while this backend was running (`_AGENT_STARTED_AT`),
+#: claimed once, said once. Cards that expired before this process started are
+#: not announced - they may be days old and the owner has long moved on - and a
+#: restart deliberately starts with a clean slate, the same shape as `_OWED`
+#: above. Nothing here decides or changes an expiry: it only delivers the
+#: sentence the ruling promised.
+_EXPIRED_SEEN: "dict[str, float]" = {}
+_EXPIRED_SEEN_MAX = 64
+_EXPIRED_SEEN_LOCK = threading.Lock()
+_AGENT_STARTED_AT = time.time()
+
+
+def _expired_since_start() -> list:
+    """[(card id, decided-at)] for cards that expired while this process ran."""
+    try:
+        import jarvis_gate
+        rows = jarvis_gate.history(limit=50) or []
+    except Exception:                                        # noqa: BLE001
+        return []
+    fresh = []
+    for row in rows:
+        try:
+            if str(row.get("state") or "") != "expired":
+                continue
+            decided = float(row.get("decided") or 0.0)
+            card_id = str(row.get("id") or "")
+            checked_at = float(row.get("checked_at") or 0.0)
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if card_id and (decided >= _AGENT_STARTED_AT or checked_at >= _AGENT_STARTED_AT):
+            fresh.append((card_id, max(decided, checked_at)))
+    return fresh
+
+
+def _remember_expired_told(rows) -> None:
+    """Record that the owner has been told about these expiries, bounded."""
+    if not rows:
+        return
+    with _EXPIRED_SEEN_LOCK:
+        for card_id, when in rows:
+            _EXPIRED_SEEN[card_id] = when
+        while len(_EXPIRED_SEEN) > _EXPIRED_SEEN_MAX:
+            _EXPIRED_SEEN.pop(next(iter(_EXPIRED_SEEN)), None)
+
+
+def mark_expired_notices_told() -> None:
+    """This answer carried the expiry sentence itself; the next one owes nothing.
+
+    Called from `_Out.card_answered` only after the sentence really went into
+    the answer (`owner_line` ran and the stream was not gone).
+    """
+    _remember_expired_told(_expired_since_start())
+
+
+def take_expired_notice() -> str:
+    """The one sentence the next answer owes for heart-answered expiries, or "".
+
+    Exactly ONE `jarvis_card_words.TIMED_OUT`-based sentence per expiry: the
+    rows are recorded told as they are taken, and a second call returns "".
+    Never raises; a missing or broken gate/words module says nothing.
+    """
+    try:
+        rows = _expired_since_start()
+        if not rows:
+            return ""
+        with _EXPIRED_SEEN_LOCK:
+            owed = [(cid, when) for cid, when in rows if cid not in _EXPIRED_SEEN]
+        if not owed:
+            return ""
+        line = expired_card_line()
+        if line:
+            _remember_expired_told(owed)
+        return line
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+def say_owed_expired_notice(tell_owner: Callable[[str], None]) -> bool:
+    """Put the owed line in THIS answer once; True when something was said."""
+    try:
+        line = take_expired_notice()
+    except Exception:                                        # noqa: BLE001
+        return False
+    if not line:
+        return False
+    try:
+        tell_owner(line)
+    except Exception:                                        # noqa: BLE001
+        return False
+    return True
+
+
 def _status_line(word: str) -> bytes:
     return f"{STATUS_PREFIX}{word}\n\n".encode("utf-8")
 
@@ -10391,10 +10492,14 @@ class _Out:
             self.send(_status_line(outcome))
         if outcome == "timed_out" and not self.card_lapsed:
             self.card_lapsed = True
+            spoke_it = False
             if self.owner_line is not None and not self.gone:
                 line = expired_card_line()
                 if line:
                     self.owner_line(line)
+                    spoke_it = True
+            if spoke_it:
+                mark_expired_notices_told()
 
 
 def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> None:
@@ -19687,6 +19792,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # web search's card and the form-review card are all covered by one line.
     out.owner_line = tell_owner
 
+    # A card that expired while no answer could carry its sentence (DEF-114):
+    # the NEXT answer says the one owed line, once. Nothing is said when no
+    # card expired while this backend ran, and a broken gate module costs the
+    # line only.
+    say_owed_expired_notice(tell_owner)
+
     # "Stop everything" (jarvis_stop_all.py): this answer's mark. A press
     # after it refuses every tool call the answer makes from then on.
     sa = _stop_all()
@@ -20570,6 +20681,26 @@ def _surface_claim_line(text: str, steps: list) -> str:
         return ""
 
 
+def _fabricated_reference_line(text: str, steps: list, owner_words: str,
+                               spoken: bool = False) -> str:
+    """The one plain correction for invented PR/issue numbers (DEF-115), or "".
+
+    Measured on the live build: "list the open pull requests on Epic-Jarvis"
+    answered with the invented `#2546`. A number the answer gives as a pull
+    request or issue, while NO GitHub tool ran and the owner never typed that
+    number, is data it could not have. The correction is code's own words, one
+    line, after the answer - never the model's - and a missing or broken
+    jarvis_claims.py adds nothing, so a broken checker never fails an answer.
+    """
+    try:
+        import jarvis_claims
+        if jarvis_claims.fabricated_references(text, steps, owner_words):
+            return jarvis_claims.fabricated_reference_line(spoken)
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 # --------------------------------------------------------------------------
 #   Claims an answer cannot back: a search, the feature guide's contents, a
 #   calculation, or a setting that "is not available" (D1c, D2, D5, D7 - the
@@ -21301,6 +21432,15 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
     if line:
         kinds.append(("claim", line))
     words = str(owner_words or getattr(watch, "newest_own_words", "") or "")
+    # DEF-115 (2026-11-30): a pull request or issue number in the model's words
+    # that no GitHub tool could have read, and the owner never typed. Said once,
+    # after the answer, so the owner is told the number was not real.
+    try:
+        line = _fabricated_reference_line(text, list(steps or ()), words, spoken)
+    except Exception:                                        # noqa: BLE001
+        line = ""
+    if line:
+        kinds.append(("claim", line))
     # The approval-CARD claim needs the turn's own card count, which is not in
     # the model's words: taken from the caller when it passes one, else from the
     # turn's _TurnWatch. None means "this caller cannot tell", never zero - a
