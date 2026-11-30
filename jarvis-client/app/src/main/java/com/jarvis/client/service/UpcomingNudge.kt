@@ -11,6 +11,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.UpcomingCache
 import com.jarvis.client.net.Upcoming
 import java.util.concurrent.TimeUnit
@@ -117,6 +118,10 @@ class UpcomingNudgeWorker(
                 .setContentTitle(title)
                 .setContentText(body)
                 .setOnlyAlertOnce(true)
+                // Every notification stays on this phone unless the owner
+                // turned on watch sharing (the same one source of truth as
+                // every other builder in the app).
+                .setLocalOnly(!JarvisRuntime.watchNotificationsAllowed())
                 .build()
             manager.notify(UpcomingNudge.WORK_NAME.hashCode(), notification)
         } catch (e: Exception) {
