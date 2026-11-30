@@ -14274,12 +14274,20 @@ def _remember_sticky_tools(conversation_id, names) -> None:
 
 def reset_sticky_tools(conversation_id=None) -> None:
     """Forget one conversation's carried-forward tool list (`None`: every
-    one). Called when the message prefix is compacted, and by the tests."""
+    one). Called when the message prefix is compacted, and by the tests. The
+    router's own shown-order state is dropped with it, in the same call -
+    both keys exist so the legacy AND routed turns start over together
+    (owner ruling Q2's refactor note, 2026-11-30)."""
     with _STICKY_LOCK:
         if conversation_id is None:
             _STICKY.clear()
         else:
             _STICKY.pop(conversation_id, None)
+    try:
+        import jarvis_tool_router
+        jarvis_tool_router.reset_shown_tools(conversation_id)
+    except Exception:                              # noqa: BLE001 - never a failed reset
+        pass
 
 
 def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY_TOOLS) -> list:
@@ -18303,13 +18311,17 @@ def tool_routing_select(question: str, allowed, *, limit: int, off_tools,
     return jarvis_tool_router.select_tools_for_turn(
         str(question or ""), allowed_names,
         limit=max(1, int(limit)),
-        history_shown=sticky_tool_names(conversation_id),
-        history_cap=MAX_STICKY_TOOLS,
+        # Owner ruling Q2: the router keeps this conversation's shown-tools
+        # ORDER itself and returns it first, with this turn's new pick
+        # appended - so the serialized `tools` array is a stable prefix and
+        # Ollama's KV cache survives. Its cap defaults to the offered set's
+        # size, so a new pick is never hidden behind a smaller carry cap.
         off_tools=[str(n) for n in (off_tools or ())],
         escape_tools=(escape or None),
         extra_tools=_routing_extra_descriptions(extra),
         tokens_fn=tool_text_tokens,
-        mode=tool_routing_mode())
+        mode=tool_routing_mode(),
+        conversation_id=conversation_id)
 
 
 def _fill_offer(offer: dict, names: list, question: str = "",
@@ -18369,8 +18381,11 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     if mode == "on" and routed is not None:
         shown = [n for n in routed["tools"] if n != MORE_TOOLS]
         offer["shown"] = shown + ([MORE_TOOLS] if more else [])
-        # The router already applied the monotonic union (Decision 5); the
-        # carried names it returned are exactly what this chat now shows.
+        # The router already applied the monotonic union (Decision 5, owner
+        # ruling Q2) as a STABLE PREFIX: the names this chat already showed,
+        # in their shown order, then this turn's new pick appended. Those are
+        # exactly the bytes the model reads, so the turn's array grows without
+        # reordering (the KV-cache requirement).
         _remember_sticky_tools(conversation_id, shown)
         offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
                                         include_all_extra=False)

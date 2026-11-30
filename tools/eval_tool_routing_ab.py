@@ -209,12 +209,17 @@ def candidate_a(agent, offered, question, history=()) -> dict:
 
 
 def candidate_b(router, agent, offered, off_tools, question, history=()) -> dict:
-    """B - the in-place router as the agent calls it when the mode is "on"."""
+    """B - the in-place router as the agent calls it when the mode is "on".
+
+    The carry cap is the OFFERED set's size, not HISTORY_CAP (owner ruling Q2,
+    2026-11-30): the tools array is a stable prefix that only grows, so a
+    turn's new pick is never dropped to keep the old nine-tool cap.
+    """
     escape = ["change_setting"] if "change_setting" in set(offered) else None
     try:
         sel = router.select_tools_for_turn(
             question, offered, limit=LIMIT,
-            history_shown=history, history_cap=HISTORY_CAP,
+            history_shown=history, history_cap=max(HISTORY_CAP, len(offered)),
             off_tools=off_tools, escape_tools=escape,
             tokens_fn=agent.tool_text_tokens, mode="on")
     except Exception as exc:                       # noqa: BLE001 - report, never hide
