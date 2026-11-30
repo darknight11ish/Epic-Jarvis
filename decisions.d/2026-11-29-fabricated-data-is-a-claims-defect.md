@@ -1,0 +1,1 @@
+- **2026-11-29 — Fabricated repository data is a claims defect too:** a model answer that invents pull-request numbers, issue numbers, commit shas or file counts when no tool result in that turn carried them is treated like a false card claim; the field test measured PR #2546 invented on the live build, and DEF-115 records it for the claims guard.
