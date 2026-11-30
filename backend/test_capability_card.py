@@ -16,7 +16,8 @@ What this suite has to prove, and why each row exists:
 * the card is built from the REAL 90-tool registry and the chat's own display
   grouping: every tool is named exactly once, nothing is dropped, ON is
   `offered_tools` (every per-feature switch applied), OFF is the rest, and the
-  faithful render stays under the ruled 2,800-character ceiling;
+  faithful render stays under the 3,200-character ceiling (the owner's
+  2026-11-29 audit raised it from 2,800 so the vault/schedule tools fit);
 * every tool is accounted for even when the display mapper is missing (the
   agent's own group table is the fallback), and a mapper that loses a tool is
   refused rather than trusted;
@@ -38,6 +39,7 @@ import os
 import sys
 import tempfile
 import types
+import warnings
 from pathlib import Path
 from unittest import mock
 
@@ -169,8 +171,8 @@ def t_the_real_registry_fits_under_the_ceiling():
                      offered=list(AG.TOOLS))
     check("the real registry builds a card", got["ok"] and not got["unreadable"],
           repr(got.get("reason")))
-    check("the ceiling is the ruled 2,800 characters", CARD.MAX_CHARS == 2800,
-          repr(CARD.MAX_CHARS))
+    check("the ceiling is the 2026-11-29 audit's 3,200 characters",
+          CARD.MAX_CHARS == 3200, repr(CARD.MAX_CHARS))
     check("... and the faithful render stays under it", got["chars"] <= CARD.MAX_CHARS,
           f'{got["chars"]} chars')
     check("every built-in tool is counted", got["built"] == len(AG.TOOLS),
@@ -465,6 +467,93 @@ def t_the_warm_up_prefix_agrees_with_the_first_turn():
               head[1].get("content") == expected, repr(head[1])[:120])
 
 
+def t_the_cache_key_tracks_the_live_settings():
+    """The 2026-11-29 audit's first card bug: a `(None, None, "auto")` key
+    served one card for every live state. A tool toggled at runtime must be
+    reflected on the next `cached_build`, not hidden behind the old card."""
+    _fresh_card()
+
+    class _LiveAgent(_FakeAgent):
+        def __init__(self, names, live):
+            super().__init__(names)
+            self.live = set(live)
+
+        def enabled_tools_for_turn(self):
+            return set(self.live)
+
+        def offered_tools(self, enabled):
+            wanted = set(self.TOOLS) if enabled is None else set(enabled)
+            return [n for n in self.TOOLS if n in wanted]
+
+    names = ["calculator", "notes_search"]
+    fake = _LiveAgent(names, names)
+    rows = [("Everyday", names)]
+    quick = _FakeQuick(rows)
+    first = CARD.cached_build(agent=fake, quick=quick, markers=None)
+    check("the cache builds the first live state", first["ok"] and first["on"] == 2,
+          repr((first["ok"], first.get("on"))))
+    fake.live = {"notes_search"}
+    second = CARD.cached_build(agent=fake, quick=quick, markers=None)
+    check("... and a tool switched off at runtime is NOT served from the cache",
+          second["ok"] and second["on"] == 1 and second["text"] != first["text"],
+          repr((second.get("on"), first.get("on"))))
+
+
+def t_the_cache_never_serves_one_marker_map_for_another():
+    """Two distinct marker dicts must never collide on a shared "dict" key."""
+    _fresh_card()
+    names = ["calculator", "notes_search"]
+    fake = _FakeAgent(names)
+    quick = _FakeQuick([("Everyday", names)])
+    plain = CARD.cached_build(agent=fake, quick=quick, enabled=names,
+                              offered=names, markers={})
+    marked = CARD.cached_build(agent=fake, quick=quick, enabled=names,
+                               offered=names, markers={"calculator": True})
+    check("two distinct marker maps do not collide in the cache",
+          plain["may_ask"] == () and marked["may_ask"] == ("calculator",)
+          and "calculator*" not in plain["text"]
+          and "calculator*" in marked["text"],
+          repr((plain.get("may_ask"), marked.get("may_ask"))))
+
+
+def t_a_disabled_tool_is_off_not_held_back():
+    """The 2026-11-29 audit's second card bug: `build(offered=[...])` without
+    an explicit `enabled` used to read the enabled set as "every tool", so a
+    disabled tool was marked held back (`^`) instead of OFF."""
+    class _LiveAgent(_FakeAgent):
+        def enabled_tools_for_turn(self):
+            return {"notes_search"}
+
+    names = ["notes_search", "product_check"]
+    fake = _LiveAgent(names)
+    rows = [("Notes", ["notes_search"]), ("The web", ["product_check"])]
+    got = CARD.build(agent=fake, quick=_FakeQuick(rows), markers=None,
+                     offered=["notes_search"])
+    check("a disabled tool offered nowhere is OFF, not held back",
+          got["held_back"] == () and "product_check" in got["text"],
+          repr(got.get("held_back")))
+    check("... and it does not wear the settings-held marker",
+          "product_check^" not in got["text"], got["text"][:400])
+
+
+def t_the_compact_fallback_is_loud():
+    """Over the ceiling the compact render is used - and a warning is logged,
+    never a silent empty card."""
+    _fresh_card()
+    names = ["calculator", "notes_search", "send_email"]
+    fake = _FakeAgent(names)
+    rows = [("Everyday", ["calculator"]), ("Notes", ["notes_search"]),
+            ("Email", ["send_email"])]
+    with mock.patch.object(CARD, "MAX_CHARS", 560):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            got = CARD.build(agent=fake, quick=_FakeQuick(rows), markers=None,
+                             enabled=names, offered=names)
+    loud = any("compact render" in str(w.message) for w in caught)
+    check("a card over the ceiling uses the compact render and WARNS",
+          got["ok"] and loud, repr([str(w.message) for w in caught]))
+
+
 def main():
     for fn in (t_the_switch_defaults_to_off,
                t_the_switch_reads_the_owner_file,
@@ -478,6 +567,10 @@ def main():
                t_the_seam_sends_nothing_extra_with_the_switch_off,
                t_the_seam_places_the_card_after_the_rules_when_on,
                t_the_warm_up_prefix_agrees_with_the_first_turn,
+               t_the_cache_key_tracks_the_live_settings,
+               t_the_cache_never_serves_one_marker_map_for_another,
+               t_a_disabled_tool_is_off_not_held_back,
+               t_the_compact_fallback_is_loud,
                ):
         fn()
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
