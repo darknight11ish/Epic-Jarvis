@@ -1356,7 +1356,22 @@ def _prepare_github_pr_detail(args: dict):
 
 
 def _prepare_github_open_pr(args: dict):
+    """Plan one open-pull-request stage: prepare, read, write, edit, check, open.
+
+    `read` is the local read of the prepared new-branch copy: it sends nothing,
+    raises no card and needs no token. `write`, `edit` and `check` are the SAME
+    local carded stages `github_fix_and_push` offers, on a new-branch copy:
+    planned under their own actions and dispatched by `jarvis_github.run()`
+    before any token is read, exactly as the fix flow's are. `prepare` and
+    `open` keep the GitHub read and the token they always had.
+    """
     import jarvis_github as GH
+    stage = str((args or {}).get("stage") or "prepare").strip().lower()
+    if stage == "read":
+        return _GitHubAnswered(GH.read_copy_file(args)), ""
+    if stage in ("write", "edit", "check"):
+        r = GH.plan_fix_and_push(args)
+        return r, GH.describe(r)
     return _github_plan(GH.plan_open_pr, args)
 
 
@@ -7059,27 +7074,67 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a branch Jarvis prepares. \"prepare\" copies "
-        "the repository at a base branch into a scratch folder on this PC and "
-        "makes a NEW branch there (never main/master/release/*/hotfix*); make "
-        "the change and commit it there. \"open\" shows every commit, every "
-        "changed file, the exact git push command, the pull request title and its "
-        "whole body, then pushes that ONE new branch and creates the pull request "
-        "into the base branch. Never a force-push, never a delete.",
+        "Open ONE pull request for a new branch Jarvis prepares, with the same "
+        "local stages as github_fix_and_push. \"prepare\" copies the repository at "
+        "a base branch into a scratch folder on this PC and makes a NEW branch "
+        "there (never main/master/release/*/hotfix*). \"read\" shows one file "
+        "(no card). \"write\" or \"edit\" changes ONE file in that copy and "
+        "commits it, on its own card showing the exact change. \"check\" runs the "
+        "repository's own checks inside that copy on its own card. \"open\" shows "
+        "every commit, every changed file, the check result, whether it opens as "
+        "a draft, the exact git push command, the title and the whole body, then "
+        "pushes that ONE new branch and creates the pull request - and it refuses "
+        "until those checks passed for the exact commit it would push. Never a "
+        "force-push, never a delete.",
         {"type": "object", "properties": {
-            "stage": {"type": "string", "enum": ["prepare", "open"],
-                      "description": "prepare or open"},
+            "stage": {"type": "string",
+                      "enum": ["prepare", "read", "write", "edit", "check", "open"],
+                      "description": "prepare, read, write, edit, check or open"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "base": {"type": "string",
-                     "description": "the branch the pull request merges INTO, e.g. main"},
-            "branch": {"type": "string", "description": "the NEW branch's name"},
+                     "description": "prepare/open: the branch the pull request "
+                                    "merges INTO, e.g. main"},
+            "branch": {"type": "string",
+                       "description": "prepare/open: the NEW branch's name"},
             "worktree": {"type": "string",
-                         "description": "open: the scratch folder prepare printed"},
+                         "description": "read/write/edit/check/open: the scratch "
+                                        "folder prepare printed"},
+            "path": {"type": "string",
+                     "description": "read/write/edit: the file's path INSIDE that "
+                                    "scratch folder, e.g. \"backend/app.py\""},
+            "content": {"type": "string",
+                        "description": "write: the file's whole new text, exactly"},
+            "edits": {"type": "array",
+                      "items": {"type": "object",
+                                "properties": {
+                                    "old_text": {"type": "string",
+                                                 "description": "the exact text to replace; "
+                                                                "must occur exactly once"},
+                                    "new_text": {"type": "string",
+                                                 "description": "what to replace it with"}},
+                                "required": ["old_text", "new_text"]},
+                      "description": "edit: exact text replacements instead of the "
+                                     "whole file"},
+            "message": {"type": "string",
+                        "description": "write or edit: a one-line commit message"},
             "title": {"type": "string", "description": "open: the pull request's title"},
             "body": {"type": "string",
-                     "description": "open: the whole pull request body"}},
-         "required": ["repo", "base", "branch"]},
+                     "description": "open: the whole pull request body"},
+            "draft": {"type": "boolean",
+                      "description": "open: true to open it as a draft"}},
+         "required": ["stage", "repo"]},
         _prepare_github_open_pr, _run_github,
+        # The local stages use the SAME gate actions the fix flow already uses:
+        # a write or edit in the scratch copy is `github_fix_write`, and the
+        # check stage stays under the fix-and-push card. Prepare and open stay
+        # under this tool's own action.
+        gate_lookup_name=lambda args: (
+            "github_fix_write"
+            if str((args or {}).get("stage") or "").strip().lower()
+            in ("write", "edit")
+            else "github_fix_and_push"
+            if str((args or {}).get("stage") or "").strip().lower() == "check"
+            else "github_open_pr"),
         instead={"github_merge_pr": "To merge a pull request that already exists, "
                                     "use github_merge_pr."}),
     # Cancel ONE run, or re-run only its failed jobs (2026-11-10 22:30 ruling).

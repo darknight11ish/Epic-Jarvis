@@ -1031,13 +1031,13 @@ def t_the_capability_inventory_is_the_whole_wired_surface():
         check(f"{c['tool']}: two_stage_kind names a known flow or is None",
               c.get("two_stage_kind") is None or
               c.get("two_stage_kind") in ("prepare_write_check_then_push",
-                                          "prepare_then_open"),
+                                          "prepare_edit_check_then_open"),
               c.get("two_stage_kind"))
     two_stage = [c for c in caps if c.get("two_stage_kind")]
     check("TWO rows are multi-stage flows: fix-and-push and open-a-pull-request",
           [(c["tool"], c["two_stage_kind"]) for c in two_stage]
           == [("github_fix_and_push", "prepare_write_check_then_push"),
-              ("github_open_pr", "prepare_then_open")], two_stage)
+              ("github_open_pr", "prepare_edit_check_then_open")], two_stage)
     fix_row = next(c for c in caps if c["tool"] == "github_fix_and_push")
     open_row = next(c for c in caps if c["tool"] == "github_open_pr")
     check("the fix row's card fields name prepare, write, check and push",
