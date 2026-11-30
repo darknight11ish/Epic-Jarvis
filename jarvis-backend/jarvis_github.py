@@ -2859,8 +2859,8 @@ def _write_arguments(args: dict) -> dict:
                 "and nothing was changed.")
     edits = args.get("edits")
     if edits is not None and not isinstance(edits, (list, tuple)):
-        raise GitHubError("`edits` must be a list of objects with `old_text` and "
-                          "`new_text`, so nothing was written.")
+        raise GitHubError("Each change needs the exact words to find and the words "
+                          "to put there, so nothing was written.")
     if edits and "content" in args and args.get("content") is not None:
         raise GitHubError("Give EITHER the file's whole new text in `content` OR "
                           "a list of `edits`, not both, so nothing was written.")
@@ -2890,23 +2890,23 @@ def _write_arguments(args: dict) -> dict:
         after = _lf(before)
         for i, one in enumerate(list(edits), 1):
             if not isinstance(one, dict):
-                raise GitHubError(f"edit {i} is not an object with `old_text` and "
-                                  f"`new_text`, so nothing was written.")
+                raise GitHubError(f"change {i} does not say which words to find and "
+                                  f"what to put there, so nothing was written.")
             old = _lf(str(one.get("old_text") or ""))
             new = _lf(str(one.get("new_text") or ""))
             if not old:
-                raise GitHubError(f"edit {i} has no `old_text` to find, so "
+                raise GitHubError(f"change {i} does not say which words to find, so "
                                   f"nothing was written.")
             if "\x00" in old or "\x00" in new:
                 raise GitHubError(f"edit {i} has a NUL character in it, so it is "
                                   f"not plain text and nothing was written.")
             found = after.count(old)
             if found == 0:
-                raise GitHubError(f"edit {i}: that exact `old_text` is not in "
+                raise GitHubError(f"change {i}: those exact words are not in "
                                   f"{rel}, so nothing was written. Read the file "
                                   f"first and copy the text exactly as it is.")
             if found > 1:
-                raise GitHubError(f"edit {i}: that `old_text` appears {found} "
+                raise GitHubError(f"change {i}: those words appear {found} "
                                   f"times in {rel}, so Jarvis will not guess "
                                   f"which one; give more of the surrounding "
                                   f"text. Nothing was written.")
