@@ -531,7 +531,22 @@ def _diet_rows(agent, offered, corpus) -> list:
 
 def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
              limit_prompts=None, ids=None, turn2_ids=TURN2_IDS,
-             temperature=0.0, progress=True) -> dict:
+             temperature=0.0, progress=True, candidate="BOTH",
+             port_override=None) -> dict:
+    """One candidate's live run, or both in one process (the default).
+
+    `candidate` is "A" or "B" for the turn-2 TTFT arbitration: the selected
+    candidate alone is scored, in its own process, so its calls are not
+    interleaved with the other candidate's (the earlier run alternated A and B
+    per prompt inside one process, which is the suspected ordering/cache
+    artefact). `port_override` pins the Ollama port AND is still validated
+    against `/api/ps` - a port that does not serve `model` is BLOCKED, never a
+    silent substitution.
+    """
+    labels = ("A", "B") if str(candidate).upper() == "BOTH" else (str(candidate).upper(),)
+    if not set(labels) <= {"A", "B"}:
+        return {"blocked": True, "ps": [], "model": model,
+                "reason": "unknown candidate %r" % candidate}
     enabled, offered = _enabled_and_offered(agent)
     off_tools = [n for n in agent.TOOLS if str(n) not in set(offered)]
     card_msg = card_message(card, enabled, offered)
@@ -544,6 +559,17 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
         prompts = prompts[:int(limit_prompts)]
     rows = ps_table()
     chosen = find_model(model, rows)
+    if port_override is not None:
+        pinned = next((r for r in rows if int(r.get("port")) == int(port_override)), None)
+        pinned_models = (pinned or {}).get("models") or []
+        served = next((m for m in pinned_models
+                       if str(m.get("name") or "") == model), None)
+        chosen = ({"port": int(port_override), "model": model,
+                   "context_length": served.get("context_length")} if served else None)
+        if chosen is None:
+            return {"blocked": True, "model": model, "ps": rows,
+                    "reason": "pinned port %s does not serve %r in /api/ps"
+                              % (port_override, model)}
     if not chosen:
         return {"blocked": True, "model": model, "ps": rows,
                 "reason": "no local Ollama port serves %r" % model}
@@ -552,6 +578,7 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
         "model": model,
         "model_found": chosen,
         "ps": rows,
+        "candidate_mode": "".join(labels),
         "enabled_count": len(enabled),
         "offered_count": len(offered),
         "off_count": len(off_tools),
@@ -568,12 +595,14 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
         kind = str(prompt.get("kind") or "")
         row = {"id": pid, "kind": kind, "group": prompt.get("group"),
                "expected": expected, "candidates": {}}
-        for label, sel, msgs in (
-            ("A", candidate_a(agent, offered, question),
-             messages_for(agent, question)),
-            ("B", candidate_b(router, agent, offered, off_tools, question),
-             messages_for(agent, question, card_msg)),
-        ):
+        for label, sel, msgs in [
+            pair for pair in (
+                ("A", candidate_a(agent, offered, question),
+                 messages_for(agent, question)),
+                ("B", candidate_b(router, agent, offered, off_tools, question),
+                 messages_for(agent, question, card_msg)),
+            ) if pair[0] in labels
+        ]:
             tools = list(sel["tools"])
             schemas = schemas_for(agent, tools)
             tokens = prompt_tokens(agent, msgs, schemas)
@@ -620,12 +649,11 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
             [c for c in cases if c["prompt"]["id"] == pid])
         run["results"].append(row)
         if progress:
-            print("[%2d/%d] %s  A=%s(%s) B=%s(%s)" % (
-                index, len(uses), pid,
-                len(row["candidates"]["A"]["tools"]),
-                row["candidates"]["A"]["fallback"],
-                len(row["candidates"]["B"]["tools"]),
-                row["candidates"]["B"]["fallback"]), flush=True)
+            shown = " ".join(
+                "%s=%s(%s)" % (lab, len(row["candidates"][lab]["tools"]),
+                               row["candidates"][lab]["fallback"])
+                for lab in labels if lab in row["candidates"])
+            print("[%2d/%d] %s  %s" % (index, len(uses), pid, shown), flush=True)
 
     # Turn 2, same conversation: the KV-cached follow-up.
     turn2 = []
@@ -637,8 +665,8 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
         first = next((r for r in run["results"] if r["id"] == pid), None)
         if first is None:
             continue
-        for label in ("A", "B"):
-            entry1 = first["candidates"][label]
+        for label in labels:
+            entry1 = first["candidates"].get(label)
             history = list(entry1["tools"])
             follow = "go on"
             if label == "A":
@@ -672,6 +700,8 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
         if progress:
             print("[turn2] %s done" % pid, flush=True)
     run["turn2"] = turn2
+    run["ended"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    run["ps_end"] = ps_table()
     return run
 
 
@@ -681,8 +711,12 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
 
 def aggregate(run: dict) -> dict:
     rows = run.get("results") or []
-    out = {"n": len(rows), "candidates": {}}
-    for label in ("A", "B"):
+    labels = [lab for lab in ("A", "B")
+              if any(lab in (r.get("candidates") or {}) for r in rows)]
+    if not labels:
+        labels = ["A", "B"]
+    out = {"n": len(rows), "candidates": {}, "candidate_mode": "".join(labels)}
+    for label in labels:
         entries = [r["candidates"][label] for r in rows if label in r.get("candidates")]
         scored = [e for e in entries if e.get("ok")]
         applicable = [e for e in scored if e.get("applicable", True)]
@@ -724,36 +758,45 @@ def aggregate(run: dict) -> dict:
             "total_prompt_tokens": sum(tokens),
             "mean_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else None,
         }
-    a, b = out["candidates"]["A"], out["candidates"]["B"]
-    if a["n_applicable"] and b["n_applicable"]:
-        diff = newcombe_diff_ci(
-            int(a["accuracy_any_count"]), int(a["n_applicable"]),
-            int(b["accuracy_any_count"]), int(b["n_applicable"]))
-        out["accuracy_diff_pct"] = round(
-            b["accuracy_any_pct"] - a["accuracy_any_pct"], 2)
-        out["accuracy_diff_ci95"] = [round(100.0 * diff["low"], 2),
-                                     round(100.0 * diff["high"], 2)]
-    dumps_a = out["candidates"]["A"]["full_dumps"]
-    dumps_b = out["candidates"]["B"]["full_dumps"]
-    misfires = []
-    for row in rows:
-        for item in row.get("misfire") or ():
-            misfires.append(item)
-    out["bar"] = {
-        "fallback_dumps_a": dumps_a,
-        "fallback_dumps_b": dumps_b,
-        "fallback_bar_met": dumps_b == 0,
-        "misfires_a": sum(1 for m in misfires if m.get("a_selected")),
-        "misfires_b": sum(1 for m in misfires if m.get("b_selected")),
-        "misfire_bar_met": all(not m.get("b_selected") for m in misfires),
-        "accuracy_bar_met": out["candidates"]["B"]["accuracy_any_pct"] >= 88.0,
-        "noise_bar_met": (out["candidates"]["B"]["false_refusal_rate_pct"] < 5.0
-                          and out["candidates"]["B"]["card_claim_rate_pct"] < 5.0),
-    }
-    # Turn 2 aggregates.
+    both = "A" in out["candidates"] and "B" in out["candidates"]
+    if both:
+        a, b = out["candidates"]["A"], out["candidates"]["B"]
+        if a["n_applicable"] and b["n_applicable"]:
+            diff = newcombe_diff_ci(
+                int(a["accuracy_any_count"]), int(a["n_applicable"]),
+                int(b["accuracy_any_count"]), int(b["n_applicable"]))
+            out["accuracy_diff_pct"] = round(
+                b["accuracy_any_pct"] - a["accuracy_any_pct"], 2)
+            out["accuracy_diff_ci95"] = [round(100.0 * diff["low"], 2),
+                                         round(100.0 * diff["high"], 2)]
+    if both:
+        dumps_a = out["candidates"]["A"]["full_dumps"]
+        dumps_b = out["candidates"]["B"]["full_dumps"]
+        misfires = []
+        for row in rows:
+            for item in row.get("misfire") or ():
+                misfires.append(item)
+        out["bar"] = {
+            "fallback_dumps_a": dumps_a,
+            "fallback_dumps_b": dumps_b,
+            "fallback_bar_met": dumps_b == 0,
+            "misfires_a": sum(1 for m in misfires if m.get("a_selected")),
+            "misfires_b": sum(1 for m in misfires if m.get("b_selected")),
+            "misfire_bar_met": all(not m.get("b_selected") for m in misfires),
+            "accuracy_bar_met": out["candidates"]["B"]["accuracy_any_pct"] >= 88.0,
+            "noise_bar_met": (out["candidates"]["B"]["false_refusal_rate_pct"] < 5.0
+                              and out["candidates"]["B"]["card_claim_rate_pct"] < 5.0),
+        }
+    else:
+        out["bar"] = {"single_candidate_run": "".join(labels)}
+    # Turn 2 aggregates. These come from the run's own turn-2 calls: in a
+    # single-candidate run they are that candidate's cold-then-warm numbers,
+    # with no other candidate's calls in between them.
     t2 = run.get("turn2") or []
     out["turn2"] = {}
-    for label in ("A", "B"):
+    t2_labels = [lab for lab in ("A", "B")
+                 if any(r.get("candidate") == lab for r in t2)] or labels
+    for label in t2_labels:
         rows2 = [r for r in t2 if r.get("candidate") == label]
         tokens = [r.get("prompt_eval_count") or r.get("tokens_est") or 0 for r in rows2]
         ttfts = [r.get("ttft_ms") for r in rows2 if r.get("ttft_ms") is not None]
@@ -764,45 +807,101 @@ def aggregate(run: dict) -> dict:
             "dumped_full": sum(1 for r in rows2
                                if len(r.get("tools") or ()) >= run.get("offered_count", 999)),
         }
-    t2a, t2b = out["turn2"]["A"], out["turn2"]["B"]
-    bar = out["bar"]
-    ttft_a, ttft_b = t2a.get("mean_ttft_ms"), t2b.get("mean_ttft_ms")
-    bar["turn2_tokens_ratio"] = (
-        round(t2b["mean_prompt_tokens"] / t2a["mean_prompt_tokens"], 2)
-        if t2a["mean_prompt_tokens"] else None)
-    bar["turn2_ttft_ratio"] = (
-        round(ttft_b / ttft_a, 2) if ttft_a and ttft_b else None)
-    # Bar 4: tokens must not grow on the cached turn and TTFT must not regress
-    # by more than 50% (a documented threshold; "material" has to be a number).
-    bar["turn2_bar_met"] = bool(
-        t2a.get("n") and t2b.get("n") and ttft_a and ttft_b
-        and t2b["mean_prompt_tokens"] <= t2a["mean_prompt_tokens"]
-        and ttft_b <= ttft_a * 1.5)
-    bar["turn2_bar_definition"] = (
-        "turn-2 prompt tokens B <= A, and turn-2 mean TTFT B <= 1.5 x A")
-    reasons = []
-    if not bar["fallback_bar_met"]:
-        reasons.append("full-schema fallback dumps: B=%s (must be 0)" % dumps_b)
-    if not bar["misfire_bar_met"]:
-        reasons.append("hint mis-fires: B=%s (must be 0)" % bar["misfires_b"])
-    if not bar["accuracy_bar_met"]:
-        reasons.append("tool-choice accuracy: B=%s%% (bar 88%%)"
-                       % out["candidates"]["B"]["accuracy_any_pct"])
-    if not bar["noise_bar_met"]:
-        reasons.append("false-refusal/card-claim rate: B=%s%%/%s%% (each must be <5%%)"
-                       % (out["candidates"]["B"]["false_refusal_rate_pct"],
-                          out["candidates"]["B"]["card_claim_rate_pct"]))
-    if not bar["turn2_bar_met"]:
-        reasons.append("cached turn: tokens ratio %s, TTFT ratio %s (bar: <=1.0 / <=1.5)"
-                       % (bar["turn2_tokens_ratio"], bar["turn2_ttft_ratio"]))
-    out["verdict"] = {
-        "decision": "NO-GO" if reasons else "GO",
-        "reasons": reasons,
-    }
+    if both and "A" in out["turn2"] and "B" in out["turn2"]:
+        t2a, t2b = out["turn2"]["A"], out["turn2"]["B"]
+        bar = out["bar"]
+        ttft_a, ttft_b = t2a.get("mean_ttft_ms"), t2b.get("mean_ttft_ms")
+        bar["turn2_tokens_ratio"] = (
+            round(t2b["mean_prompt_tokens"] / t2a["mean_prompt_tokens"], 2)
+            if t2a["mean_prompt_tokens"] else None)
+        bar["turn2_ttft_ratio"] = (
+            round(ttft_b / ttft_a, 2) if ttft_a and ttft_b else None)
+        # Bar 4: tokens must not grow on the cached turn and TTFT must not
+        # regress by more than 50% (a documented threshold; "material" has to be
+        # a number).
+        bar["turn2_bar_met"] = bool(
+            t2a.get("n") and t2b.get("n") and ttft_a and ttft_b
+            and t2b["mean_prompt_tokens"] <= t2a["mean_prompt_tokens"]
+            and ttft_b <= ttft_a * 1.5)
+        bar["turn2_bar_definition"] = (
+            "turn-2 prompt tokens B <= A, and turn-2 mean TTFT B <= 1.5 x A")
+        reasons = []
+        if not bar["fallback_bar_met"]:
+            reasons.append("full-schema fallback dumps: B=%s (must be 0)" % dumps_b)
+        if not bar["misfire_bar_met"]:
+            reasons.append("hint mis-fires: B=%s (must be 0)" % bar["misfires_b"])
+        if not bar["accuracy_bar_met"]:
+            reasons.append("tool-choice accuracy: B=%s%% (bar 88%%)"
+                           % out["candidates"]["B"]["accuracy_any_pct"])
+        if not bar["noise_bar_met"]:
+            reasons.append("false-refusal/card-claim rate: B=%s%%/%s%% (each must be <5%%)"
+                           % (out["candidates"]["B"]["false_refusal_rate_pct"],
+                              out["candidates"]["B"]["card_claim_rate_pct"]))
+        if not bar["turn2_bar_met"]:
+            reasons.append("cached turn: tokens ratio %s, TTFT ratio %s (bar: <=1.0 / <=1.5)"
+                           % (bar["turn2_tokens_ratio"], bar["turn2_ttft_ratio"]))
+        out["verdict"] = {
+            "decision": "NO-GO" if reasons else "GO",
+            "reasons": reasons,
+        }
+    else:
+        out["verdict"] = {
+            "decision": "PARTIAL",
+            "reasons": ["single-candidate run (%s): no A/B comparison in this "
+                        "process; use --combine with the two single-candidate "
+                        "runs" % "".join(t2_labels)],
+        }
     return out
 
 
 def report_markdown(run: dict, agg: dict) -> str:
+    mode = str(run.get("candidate_mode") or "")
+    if mode and mode != "AB":
+        # The arbitration runs are single-candidate: report that candidate's
+        # own aggregates, turn-2 means and rows; the A-vs-B tables belong to
+        # the combined report (--combine).
+        label = mode[0]
+        lines = ["# Single-candidate run (%s) — arbitration, not the A/B report" % label,
+                 "",
+                 "Run: %s · model **%s** on port **%s** (context %s)"
+                 % (run.get("started"), run.get("model"),
+                    (run.get("model_found") or {}).get("port"),
+                    (run.get("model_found") or {}).get("context_length")),
+                 ""]
+        lines.append("`/api/ps` at start:")
+        for row in run.get("ps") or ():
+            models = ", ".join("%s (ctx %s)" % (m.get("name"), m.get("context_length"))
+                               for m in row.get("models") or ()) or row.get("error") or "nothing"
+            lines.append("- port %s: %s" % (row.get("port"), models))
+        lines.append("")
+        lines.append("`/api/ps` at end:")
+        for row in run.get("ps_end") or ():
+            models = ", ".join("%s (ctx %s)" % (m.get("name"), m.get("context_length"))
+                               for m in row.get("models") or ()) or row.get("error") or "nothing"
+            lines.append("- port %s: %s" % (row.get("port"), models))
+        lines.append("")
+        one = (agg.get("candidates") or {}).get(label) or {}
+        lines.append("| %s | value |" % label)
+        lines.append("|---|---|")
+        for key in ("n_scored", "n_applicable", "n_off_capability",
+                    "accuracy_any_pct", "accuracy_any_ci95", "full_dumps",
+                    "false_refusal_rate_pct", "card_claim_rate_pct",
+                    "mean_prompt_tokens", "total_prompt_tokens", "mean_ttft_ms"):
+            lines.append("| %s | %s |" % (key, one.get(key)))
+        t2 = (agg.get("turn2") or {}).get(label) or {}
+        lines.append("")
+        lines.append("Turn 2 (KV-cached follow-up): n=%s, mean prompt tokens %s, "
+                     "mean TTFT %s ms" % (t2.get("n"), t2.get("mean_prompt_tokens"),
+                                          t2.get("mean_ttft_ms")))
+        lines.append("")
+        lines.append("| id | kind | tools | picked | ok |")
+        lines.append("|---|---|---|---|---|")
+        for row in run.get("results") or ():
+            entry = (row.get("candidates") or {}).get(label) or {}
+            lines.append("| %s | %s | %s | %s | %s |" % (
+                row.get("id"), row.get("kind"), len(entry.get("tools") or ()),
+                ",".join(entry.get("picked") or ()) or "-", entry.get("correct_any")))
+        return "\n".join(lines) + "\n"
     lines = []
     lines.append("# A/B — legacy diet vs in-place router + Capability Truth Card")
     lines.append("")
@@ -949,6 +1048,143 @@ def report_markdown(run: dict, agg: dict) -> str:
 
 
 # --------------------------------------------------------------------------
+#   Turn-2 TTFT arbitration: two single-candidate runs, combined here
+# --------------------------------------------------------------------------
+
+def _run_summary(run: dict, label: str) -> dict:
+    """The comparable facts from one single-candidate run."""
+    turn2 = [r for r in (run.get("turn2") or ()) if r.get("candidate") == label]
+    tokens = [r.get("prompt_eval_count") or r.get("tokens_est") or 0 for r in turn2]
+    ttfts = [r.get("ttft_ms") for r in turn2 if r.get("ttft_ms") is not None]
+    first = [r for r in (run.get("results") or ())
+             if label in (r.get("candidates") or {})]
+    found = run.get("model_found") or {}
+    return {
+        "label": label,
+        "started": run.get("started"),
+        "ended": run.get("ended"),
+        "port": found.get("port"),
+        "model": found.get("model") or run.get("model"),
+        "context_length": found.get("context_length"),
+        "n_turn2": len(turn2),
+        "turn2_mean_prompt_tokens": round(sum(tokens) / len(tokens), 1) if tokens else 0.0,
+        "turn2_mean_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else None,
+        "n_turn1": len(first),
+        "ps_start": run.get("ps") or (),
+        "ps_end": run.get("ps_end") or (),
+    }
+
+
+def _ps_models(row: dict) -> str:
+    return ", ".join("%s (ctx %s)" % (m.get("name"), m.get("context_length"))
+                      for m in row.get("models") or ()) or row.get("error") or "nothing"
+
+
+def combine_runs(a_path: str, b_path: str, *, out_json=None, out_markdown=None) -> int:
+    """Read two single-candidate JSONs and write the turn-2 arbitration.
+
+    The two runs are comparable only if they used the same model, the same port
+    and the same context length, and ran the same number of prompts and follow-
+    ups. Any disagreement is reported, not smoothed over.
+    """
+    pa, pb = Path(a_path), Path(b_path)
+    if not pa.is_file() or not pb.is_file():
+        print("BLOCKED: both JSONs must exist: %s , %s" % (pa, pb))
+        return 2
+    ra = json.loads(pa.read_text(encoding="utf-8"))
+    rb = json.loads(pb.read_text(encoding="utf-8"))
+    ma = str(ra.get("candidate_mode") or "")
+    mb = str(rb.get("candidate_mode") or "")
+    if ma not in ("A",) or mb not in ("B",):
+        print("BLOCKED: expected one A-only run and one B-only run; got %r and %r"
+              % (ma, mb))
+        return 2
+    sa = _run_summary(ra, "A")
+    sb = _run_summary(rb, "B")
+    same = {
+        "model": sa["model"] == sb["model"],
+        "port": sa["port"] == sb["port"],
+        "context_length": sa["context_length"] == sb["context_length"],
+        "turn2_count": sa["n_turn2"] == sb["n_turn2"] and sa["n_turn2"] > 0,
+        "turn1_count": sa["n_turn1"] == sb["n_turn1"],
+    }
+    comparable = all(same.values())
+    ta, tb = sa["turn2_mean_ttft_ms"], sb["turn2_mean_ttft_ms"]
+    tok_a, tok_b = sa["turn2_mean_prompt_tokens"], sb["turn2_mean_prompt_tokens"]
+    tokens_ratio = round(tok_b / tok_a, 2) if tok_a else None
+    ttft_ratio = round(tb / ta, 2) if ta and tb else None
+    if not comparable:
+        decision = "NOT-COMPARABLE"
+        reason = "the two runs differ on: %s" % ", ".join(k for k, v in same.items() if not v)
+    elif ttft_ratio is not None and ttft_ratio > 1.5:
+        decision = "REGRESSION STANDS"
+        reason = ("separate-process runs reproduce a turn-2 TTFT ratio of %s > 1.5 "
+                  "(B %s ms vs A %s ms)" % (ttft_ratio, tb, ta))
+    else:
+        decision = "ARTEFACT"
+        reason = ("separate-process runs give a turn-2 TTFT ratio of %s <= 1.5 "
+                  "(B %s ms vs A %s ms), so the interleaved run's 2.44x did not "
+                  "survive the arbitration" % (ttft_ratio, tb, ta))
+    out = {
+        "arbitration": "turn-2 TTFT, one candidate per process",
+        "runs": {"A": sa, "B": sb},
+        "metrics": {
+            "turn2_mean_prompt_tokens": {"A": tok_a, "B": tok_b,
+                                         "ratio_b_over_a": tokens_ratio},
+            "turn2_mean_ttft_ms": {"A": ta, "B": tb, "ratio_b_over_a": ttft_ratio},
+            "bar": "turn-2 prompt tokens B <= A, and turn-2 mean TTFT B <= 1.5 x A",
+            "bar_met": bool(tokens_ratio is not None and tokens_ratio <= 1.0
+                            and ttft_ratio is not None and ttft_ratio <= 1.5),
+        },
+        "comparability": same,
+        "comparable": comparable,
+        "decision": decision,
+        "reason": reason,
+    }
+    if out_json:
+        Path(out_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_json).write_text(json.dumps(out, indent=1), encoding="utf-8")
+        print("json:", out_json)
+    lines = ["# Turn-2 TTFT arbitration — one candidate per process", "",
+             "The interleaved A/B run measured turn-2 TTFT **2.44x** (A 767.7 ms, "
+             "B 1,874.9 ms) and flagged it as a possible ordering/cache artefact. "
+             "This arbitration runs each candidate alone, in its own process.", ""]
+    lines.append("| run | port | model (context) | start | end | turn-2 n | mean prompt tokens | mean TTFT ms |")
+    lines.append("|---|---|---|---|---|---|---|---|")
+    for s in (sa, sb):
+        lines.append("| %s | %s | %s (ctx %s) | %s | %s | %s | %s | %s |" % (
+            s["label"], s["port"], s["model"], s["context_length"], s["started"],
+            s["ended"], s["n_turn2"], s["turn2_mean_prompt_tokens"],
+            s["turn2_mean_ttft_ms"]))
+    lines.append("")
+    lines.append("Ratios (B over A): prompt tokens **%s**, TTFT **%s**."
+                 % (tokens_ratio, ttft_ratio))
+    lines.append("")
+    lines.append("Comparability: %s." % (
+        "same model, same port, same context, same prompt/follow-up counts"
+        if comparable else "NOT comparable (%s)" % ", ".join(
+            k for k, v in same.items() if not v)))
+    lines.append("")
+    lines.append("**Verdict: %s** — %s." % (decision, reason))
+    lines.append("")
+    lines.append("`/api/ps` at the start/end of each run (exactly as the harness saw it):")
+    for s in (sa, sb):
+        start = "; ".join("port %s: %s" % (r.get("port"), _ps_models(r))
+                          for r in s["ps_start"]) or "not recorded"
+        end = "; ".join("port %s: %s" % (r.get("port"), _ps_models(r))
+                        for r in s["ps_end"]) or "not recorded"
+        lines.append("- %s start: %s" % (s["label"], start))
+        lines.append("- %s end: %s" % (s["label"], end))
+    markdown = "\n".join(lines) + "\n"
+    if out_markdown:
+        Path(out_markdown).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_markdown).write_text(markdown, encoding="utf-8")
+        print("report:", out_markdown)
+    print(markdown)
+    return 0
+
+
+# --------------------------------------------------------------------------
 #   CLI
 # --------------------------------------------------------------------------
 
@@ -967,7 +1203,19 @@ def main(argv=None) -> int:
     parser.add_argument("--turn2-ids", default=",".join(TURN2_IDS))
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--no-progress", action="store_true")
+    parser.add_argument("--candidate", choices=["a", "b", "both"], default="both",
+                        help="run ONE candidate alone in this process (the "
+                             "turn-2 TTFT arbitration), or both (the default run)")
+    parser.add_argument("--port", type=int, default=None,
+                        help="pin the Ollama port serving --model; the port must "
+                             "still serve that model in /api/ps, else BLOCKED")
+    parser.add_argument("--combine", nargs=2, default=None, metavar=("A_JSON", "B_JSON"),
+                        help="read two single-candidate JSONs and write the turn-2 "
+                             "TTFT arbitration (-json/-markdown accept the outputs)")
     args = parser.parse_args(argv)
+    if args.combine:
+        return combine_runs(args.combine[0], args.combine[1],
+                            out_json=args.json, out_markdown=args.markdown)
     if args.selftest:
         return selftest()
     agent, card, router, framework = _modules(args.config_dir)
@@ -1025,7 +1273,9 @@ def main(argv=None) -> int:
     run = run_live(agent, card, router, data, model=args.model,
                    config_dir=args.config_dir, out_json=args.json,
                    limit_prompts=args.limit, ids=ids, turn2_ids=turn2_ids,
-                   temperature=args.temperature, progress=not args.no_progress)
+                   temperature=args.temperature, progress=not args.no_progress,
+                   candidate={"a": "A", "b": "B", "both": "BOTH"}[args.candidate],
+                   port_override=args.port)
     if run.get("blocked"):
         print("BLOCKED: %s" % run.get("reason"))
         for row in run.get("ps") or ():
@@ -1103,6 +1353,37 @@ def selftest() -> int:
               not off_choice["applicable"], off_choice)
         check("an unoffered pick is not counted correct",
               not off_choice["correct_any"], off_choice)
+    # The arbitration path: single-candidate aggregates must stay one-sided and
+    # never claim a GO/NO-GO, and the combine arithmetic must be B/A.
+    fake = {"results": [{"id": "x", "kind": "read",
+                         "candidates": {"A": {"ok": True, "applicable": True,
+                                              "correct_any": True, "dumped_full": False,
+                                              "prompt_eval_count": 10, "ttft_ms": 100.0,
+                                              "false_refusal": False, "card_claim": False,
+                                              "no_tool": False}}}],
+            "turn2": [{"candidate": "A", "prompt_eval_count": 12,
+                       "ttft_ms": 120.0, "tools": ["x"]}],
+            "offered_count": len(offered)}
+    agg_fake = aggregate(fake)
+    check("single-candidate aggregate keeps just that candidate",
+          set(agg_fake["candidates"]) == {"A"}, agg_fake["candidates"])
+    check("single-candidate aggregate is PARTIAL, not GO/NO-GO",
+          agg_fake["verdict"]["decision"] == "PARTIAL", agg_fake["verdict"])
+    ra = {"candidate_mode": "A",
+          "model_found": {"port": 1, "model": "m", "context_length": 8},
+          "results": [], "turn2": [{"candidate": "A", "prompt_eval_count": 10,
+                                    "ttft_ms": 100.0}]}
+    rb = {"candidate_mode": "B",
+          "model_found": {"port": 1, "model": "m", "context_length": 8},
+          "results": [], "turn2": [{"candidate": "B", "prompt_eval_count": 5,
+                                    "ttft_ms": 140.0}]}
+    sa, sb = _run_summary(ra, "A"), _run_summary(rb, "B")
+    check("arbitration tokens ratio is B/A",
+          round(sb["turn2_mean_prompt_tokens"] / sa["turn2_mean_prompt_tokens"], 2) == 0.5,
+          (sa, sb))
+    check("arbitration TTFT ratio is B/A",
+          round(sb["turn2_mean_ttft_ms"] / sa["turn2_mean_ttft_ms"], 2) == 1.4,
+          (sa, sb))
     print("selftest: %d checks passed" % checks)
     return 0
 
