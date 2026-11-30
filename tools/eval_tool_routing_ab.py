@@ -1200,6 +1200,178 @@ def combine_runs(a_path: str, b_path: str, *, out_json=None, out_markdown=None) 
 
 
 # --------------------------------------------------------------------------
+#   Decision-8 accuracy re-scope (owner ruling 2026-11-29 21:45 PT, Q3)
+# --------------------------------------------------------------------------
+
+#: The five shared misses that are capability/status questions where a direct
+#: text answer is VALID, so expecting a tool call was a corpus-labelling bug.
+#: Their ids are excluded from the actionable denominator; every excluded id
+#: here must still be an applicable corpus prompt (the selftest checks that).
+RESCOPE_TEXT_ANSWERS = ("r08", "r09", "r10", "r13", "r31")
+RESCOPE_TEXT_ANSWER_WHY = {
+    "r08": "capability/status question: what tools there are around notes (a text answer is the answer)",
+    "r09": "capability/status question: can notes be read aloud (a text answer is the answer)",
+    "r10": "capability/status question: what note-organization tools exist (a text answer is the answer)",
+    "r13": "status question about an already-ON switch: turn on notes search (text answer valid)",
+    "r31": "capability/status question: what settings can be changed (a text answer is the answer)",
+}
+
+
+def rescope_runs(a_path: str, b_path: str, arbitration_path: str,
+                 *, out_json=None, out_markdown=None) -> int:
+    """The re-scoped Decision-8 accuracy table + the final PR4 verdict.
+
+    Reads the two single-candidate runs (per-prompt correctness for each) and
+    the turn-2 arbitration JSON; excludes the five documented text-answer
+    prompts from the actionable denominator; and states exactly which bar (if
+    any) fails. The exclusions are ids, listed with their why, and both
+    denominators are printed so the re-scope cannot hide a miss.
+    """
+    pa, pb, pc = Path(a_path), Path(b_path), Path(arbitration_path)
+    missing = [str(p) for p in (pa, pb, pc) if not p.is_file()]
+    if missing:
+        print("BLOCKED: missing input JSON(s): %s" % ", ".join(missing))
+        return 2
+    ra = json.loads(pa.read_text(encoding="utf-8"))
+    rb = json.loads(pb.read_text(encoding="utf-8"))
+    arb = json.loads(pc.read_text(encoding="utf-8"))
+
+    def entries(run, label):
+        return {str(row["id"]): ((row.get("candidates") or {}).get(label) or {})
+                for row in run.get("results") or ()}
+
+    ea, eb = entries(ra, "A"), entries(rb, "B")
+    ids = sorted(set(ea) & set(eb))
+    applicable = [pid for pid in ids
+                  if ea[pid].get("applicable") is not False
+                  and eb[pid].get("applicable") is not False]
+    excluded = [pid for pid in applicable if pid in RESCOPE_TEXT_ANSWERS]
+    included = [pid for pid in applicable if pid not in RESCOPE_TEXT_ANSWERS]
+    if not included:
+        print("BLOCKED: no actionable prompts left after the re-scope")
+        return 2
+    correct_a = {pid for pid in included if ea[pid].get("correct_any")}
+    correct_b = {pid for pid in included if eb[pid].get("correct_any")}
+    regressions = sorted(correct_a - correct_b)
+    acc_a = 100.0 * len(correct_a) / len(included)
+    acc_b = 100.0 * len(correct_b) / len(included)
+    # Router selection recall: the expected tool was IN the schema set B showed.
+    # `expected` is recorded on every result row of either single-candidate run.
+    # A prompt with NO expected tool (chitchat / a text answer) cannot be a
+    # recall miss: it is excluded from this denominator and named.
+    expected_by_id = {str(row["id"]): [str(n) for n in (row.get("expected") or ())]
+                      for row in (rb.get("results") or ())}
+    recall_pool = [pid for pid in applicable if expected_by_id.get(pid)]
+    no_expected = [pid for pid in applicable if not expected_by_id.get(pid)]
+
+    def recall(run_map):
+        hit = 0
+        for pid in recall_pool:
+            expected = expected_by_id.get(pid) or []
+            tools = {str(n) for n in run_map[pid].get("tools") or ()}
+            hit += 1 if any(n in tools for n in expected) else 0
+        return hit, len(recall_pool)
+
+    recall_hit, recall_n = recall(eb)
+    recall_pct = 100.0 * recall_hit / recall_n if recall_n else 0.0
+    # The other measured bars (same sources the PR's four-bar table uses).
+    dumped_b = sum(1 for pid in ids if eb[pid].get("dumped_full"))
+    dumped_a = sum(1 for pid in ids if ea[pid].get("dumped_full"))
+    misfires = [m for row in (rb.get("results") or ())
+                for m in (row.get("misfire") or ())]
+    misfires_b = sum(1 for m in misfires if m.get("b_selected"))
+    refusals_b = sum(1 for pid in ids if eb[pid].get("false_refusal"))
+    scored = [pid for pid in ids if eb[pid].get("ok")]
+    false_refusal_pct = 100.0 * refusals_b / len(scored) if scored else 0.0
+    metrics = arb.get("metrics") or {}
+    ttft_ratio = (metrics.get("turn2_mean_ttft_ms") or {}).get("ratio_b_over_a")
+    tokens_ratio = (metrics.get("turn2_mean_prompt_tokens") or {}).get("ratio_b_over_a")
+    bars = {
+        "fallback_dumps_zero": dumped_b == 0,
+        "misfires_zero": misfires_b == 0,
+        "router_selection_recall_ge_95": recall_pct >= 95.0,
+        "actionable_accuracy_ge_85_or_baseline_no_regression":
+            acc_b >= 85.0 or (acc_b >= acc_a and not regressions),
+        "false_refusal_lt_5": false_refusal_pct < 5.0,
+        "turn2_ttft_le_1_5x": bool(ttft_ratio is not None and ttft_ratio <= 1.5),
+    }
+    failing = [name for name, ok in bars.items() if not ok]
+    out = {
+        "rescope": "Decision-8 accuracy re-scope (owner ruling 2026-11-29 21:45 PT, Q3)",
+        "excluded_text_answer_ids": list(excluded),
+        "excluded_why": {pid: RESCOPE_TEXT_ANSWER_WHY[pid] for pid in excluded},
+        "denominators": {"old_applicable": len(applicable),
+                         "excluded": len(excluded),
+                         "included_actionable": len(included)},
+        "accuracy": {"A": round(acc_a, 2), "B": round(acc_b, 2),
+                     "correct_A": len(correct_a), "correct_B": len(correct_b),
+                     "n": len(included),
+                     "regressions_A_correct_B_wrong": regressions},
+        "router_selection_recall": {"hit": recall_hit, "n": recall_n,
+                                    "pct": round(recall_pct, 2),
+                                    "no_expected_excluded": no_expected},
+        "other_bars": {"fallback_dumps_A": dumped_a, "fallback_dumps_B": dumped_b,
+                       "misfires_B": misfires_b,
+                       "false_refusal_pct_B": round(false_refusal_pct, 2)},
+        "ttft": {"tokens_ratio": tokens_ratio, "ttft_ratio": ttft_ratio},
+        "bars": {k: bool(v) for k, v in bars.items()},
+        "decision": "GO" if not failing else "NO-GO",
+        "failing_bars": failing,
+    }
+    if out_json:
+        Path(out_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_json).write_text(json.dumps(out, indent=1), encoding="utf-8")
+        print("json:", out_json)
+    lines = ["# Decision-8 accuracy re-scope + final PR4 verdict", "",
+             "Owner ruling 2026-11-29 21:45 PT (Q3/Q4). Five of the seven shared misses "
+             "are capability/status questions where a direct text answer is valid; they "
+             "are excluded from the actionable denominator and listed by id below.", "",
+             "| re-scoped measure | value | bar | met? |",
+             "|---|---|---|---|"]
+    lines.append("| router selection recall | %d/%d = **%s%%** | >= 95%% | %s |" % (
+        recall_hit, recall_n, round(recall_pct, 2),
+        "YES" if bars["router_selection_recall_ge_95"] else "NO"))
+    lines.append("| actionable-prompt tool accuracy B | **%s%%** (%d/%d) | >= 85%% or >= A with no regressions | %s |" % (
+        round(acc_b, 2), len(correct_b), len(included),
+        "YES" if bars["actionable_accuracy_ge_85_or_baseline_no_regression"] else "NO"))
+    lines.append("| actionable-prompt tool accuracy A (baseline) | %s%% (%d/%d) | - | - |" % (
+        round(acc_a, 2), len(correct_a), len(included)))
+    lines.append("| regressions (A correct, B wrong) | %s | 0 | %s |" % (
+        ", ".join(regressions) or "none", "YES" if not regressions else "NO"))
+    lines.append("| false-refusal rate B | %s%% | < 5%% | %s |" % (
+        round(false_refusal_pct, 2), "YES" if bars["false_refusal_lt_5"] else "NO"))
+    lines.append("| full-schema fallback dumps B | %d | 0 | %s |" % (
+        dumped_b, "YES" if bars["fallback_dumps_zero"] else "NO"))
+    lines.append("| hint mis-fires B | %d | 0 | %s |" % (
+        misfires_b, "YES" if bars["misfires_zero"] else "NO"))
+    lines.append("| turn-2 TTFT ratio B/A | **%s** | <= 1.5 | %s |" % (
+        ttft_ratio, "YES" if bars["turn2_ttft_le_1_5x"] else "NO"))
+    lines.append("")
+    lines.append("Recall denominator: **%d** applicable prompts with a non-empty "
+                 "expected set; prompts with no expected tool are not recall misses "
+                 "and are excluded from it: %s." % (
+                     recall_n, ", ".join("`%s`" % p for p in no_expected) or "none"))
+    lines.append("")
+    lines.append("Denominators: old applicable **%d**, excluded text-answer **%d**, "
+                 "actionable **%d**." % (len(applicable), len(excluded), len(included)))
+    lines.append("")
+    lines.append("Excluded text-answer prompts (id — why):")
+    for pid in excluded:
+        lines.append("- `%s` — %s" % (pid, RESCOPE_TEXT_ANSWER_WHY[pid]))
+    lines.append("")
+    lines.append("**Verdict: PR4 %s**%s" % (
+        out["decision"],
+        "" if not failing else " — failing bar(s): " + ", ".join(failing)))
+    markdown = "\n".join(lines) + "\n"
+    if out_markdown:
+        Path(out_markdown).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_markdown).write_text(markdown, encoding="utf-8")
+        print("report:", out_markdown)
+    print(markdown)
+    return 0
+
+
+# --------------------------------------------------------------------------
 #   CLI
 # --------------------------------------------------------------------------
 
@@ -1227,7 +1399,18 @@ def main(argv=None) -> int:
     parser.add_argument("--combine", nargs=2, default=None, metavar=("A_JSON", "B_JSON"),
                         help="read two single-candidate JSONs and write the turn-2 "
                              "TTFT arbitration (-json/-markdown accept the outputs)")
+    parser.add_argument("--rescope", nargs=2, default=None, metavar=("A_JSON", "B_JSON"),
+                        help="read two single-candidate JSONs (+ --arbitration) and "
+                             "write the re-scoped Decision-8 accuracy table and verdict")
+    parser.add_argument("--arbitration", default=None,
+                        help="the --combine JSON the re-scoped verdict reads bar 4 from")
     args = parser.parse_args(argv)
+    if args.rescope:
+        if not args.arbitration:
+            print("BLOCKED: --rescope needs --arbitration <turn-2 JSON>")
+            return 2
+        return rescope_runs(args.rescope[0], args.rescope[1], args.arbitration,
+                            out_json=args.json, out_markdown=args.markdown)
     if args.combine:
         return combine_runs(args.combine[0], args.combine[1],
                             out_json=args.json, out_markdown=args.markdown)
@@ -1399,6 +1582,13 @@ def selftest() -> int:
     check("arbitration TTFT ratio is B/A",
           round(sb["turn2_mean_ttft_ms"] / sa["turn2_mean_ttft_ms"], 2) == 1.4,
           (sa, sb))
+    corpus_ids = {str(p.get("id")) for p in data["prompts"]}
+    check("re-scope excludes exactly five corpus prompts",
+          len(RESCOPE_TEXT_ANSWERS) == 5
+          and set(RESCOPE_TEXT_ANSWERS) <= corpus_ids,
+          RESCOPE_TEXT_ANSWERS)
+    check("every re-scope exclusion states why it is a text answer",
+          all(pid in RESCOPE_TEXT_ANSWER_WHY for pid in RESCOPE_TEXT_ANSWERS))
     print("selftest: %d checks passed" % checks)
     return 0
 
