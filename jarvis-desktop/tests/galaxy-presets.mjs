@@ -59,6 +59,8 @@ import {
   ARBOR_ROW_PITCH,
   BUILT_PRESETS,
   DEFAULT_PRESET,
+  FEATURED_LOOK_IDS,
+  MORE_LOOKS_LABEL,
   DOME_BASE,
   DOME_GROUND_DROP,
   DOME_PITCH,
@@ -73,6 +75,7 @@ import {
   PLANNED_PRESETS,
   PRESET_MENU,
   PRESET_STORAGE_KEY,
+  lookGroups,
   TREE_CORE,
   TREE_ROWS,
   TREE_ROW_Y,
@@ -198,6 +201,19 @@ await check("the menu names every built look and says nothing is 'not built yet'
   assert.match(presetStatus("nebula"), /^Layout: Nebula\./);
   assert.match(presetStatus(DEFAULT_PRESET), /constellation/);
   assert.equal(presetStatus("nope"), "");
+});
+
+await check("three looks are featured, the rest are 'More looks', and none is lost", async () => {
+  assert.deepEqual([...FEATURED_LOOK_IDS], ["planetary-orbit", "clean-tree", "zen-ring"]);
+  assert.equal(MORE_LOOKS_LABEL, "More looks");
+  const { featured, more } = lookGroups();
+  assert.deepEqual(featured.map((p) => p.id), [...FEATURED_LOOK_IDS],
+    "the featured group is not the three chosen looks, in their order");
+  assert.deepEqual(more.map((p) => p.id),
+    PRESET_MENU.map((p) => p.id).filter((id) => !FEATURED_LOOK_IDS.includes(id)));
+  assert.equal(more[0].id, DEFAULT_PRESET, "the constellation should lead 'More looks'");
+  assert.deepEqual([...featured, ...more].map((p) => p.id).sort(),
+    PRESET_MENU.map((p) => p.id).sort(), "a look dropped out of, or doubled in, the two groups");
 });
 
 /* ── 2. pure + deterministic ──────────────────────────────────────────── */
@@ -632,6 +648,11 @@ async function gotoGalaxy(page) {
 
 const guides = (page, selector) => page.locator(`#graph-svg [data-layer="guides"] ${selector}`);
 const chip = (page, id) => page.locator(`#graph-presets button[data-preset="${id}"]`);
+const moreToggle = (page) => page.locator("#graph-presets-more-toggle");
+/** The chips a person can see right now, in the order they are drawn. */
+const visibleChips = (page) => page.locator("#graph-presets button[data-preset]")
+  .evaluateAll((els) => els.filter((el) => el.getClientRects().length > 0)
+    .map((el) => el.dataset.preset));
 const status = (page) => page.locator("#graph-preset-status").innerText();
 
 /** Wait until the status line says this look is the one on screen - the one
@@ -659,10 +680,62 @@ async function saveShot(page, name) {
   await page.screenshot({ path: join(EVIDENCE, name) });
 }
 
-await check("the real window has the nine chips and every one of them works", async () => {
+await check("the window shows three looks, and 'More looks' opens and closes the rest", async () => {
   const page = await openBrain();
   await gotoGalaxy(page);
-  assert.equal(await page.locator("#graph-presets button").count(), 1 + BUILT_PRESETS.length);
+  assert.deepEqual(await visibleChips(page), [...FEATURED_LOOK_IDS]);
+  // A new window shows the constellation, which is tucked away: the button
+  // says so and wears the chosen rectangle.
+  assert.equal(await moreToggle(page).innerText(), "More looks: Constellation");
+  assert.equal(await moreToggle(page).getAttribute("aria-expanded"), "false");
+  assert.match(await moreToggle(page).getAttribute("class"), /\bis-chosen\b/);
+  await moreToggle(page).click();
+  assert.equal(await moreToggle(page).getAttribute("aria-expanded"), "true");
+  assert.equal(await moreToggle(page).innerText(), MORE_LOOKS_LABEL);
+  assert.doesNotMatch(await moreToggle(page).getAttribute("class"), /\bis-chosen\b/);
+  const { featured, more } = lookGroups();
+  assert.deepEqual(await visibleChips(page), [...featured, ...more].map((p) => p.id));
+  await chip(page, "nebula").click();
+  await waitForLook(page, "Nebula");
+  await moreToggle(page).click();
+  assert.deepEqual(await visibleChips(page), [...FEATURED_LOOK_IDS]);
+  assert.equal(await moreToggle(page).innerText(), "More looks: Nebula");
+  // A featured choice leaves the button plain; a key still reaches a tucked look.
+  await chip(page, "zen-ring").click();
+  await waitForLook(page, "Zen ring");
+  assert.equal(await moreToggle(page).innerText(), MORE_LOOKS_LABEL);
+  assert.doesNotMatch(await moreToggle(page).getAttribute("class"), /\bis-chosen\b/);
+  await pressKey(page, "5");
+  await waitForLook(page, "Radar dome");
+  assert.equal(await moreToggle(page).innerText(), "More looks: Radar dome");
+  assert.equal(await moreToggle(page).getAttribute("aria-expanded"), "false");
+  assert.deepEqual(page.__errors, [], `the page logged errors: ${page.__errors.join("; ")}`);
+  await saveShot(page, "g0-more-looks-32.png");
+  await page.close();
+});
+
+await check("'More looks' works from the keyboard", async () => {
+  const page = await openBrain();
+  await gotoGalaxy(page);
+  await moreToggle(page).focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await moreToggle(page).getAttribute("aria-expanded"), "true");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.preset), DEFAULT_PRESET,
+    "Tab from 'More looks' did not reach the first extra look");
+  await moreToggle(page).focus();
+  await page.keyboard.press("Space");
+  assert.equal(await moreToggle(page).getAttribute("aria-expanded"), "false");
+  assert.deepEqual(page.__errors, [], `the page logged errors: ${page.__errors.join("; ")}`);
+  await page.close();
+});
+
+await check("every one of the nine chips works once 'More looks' is open", async () => {
+  const page = await openBrain();
+  await gotoGalaxy(page);
+  await moreToggle(page).click();
+  assert.equal(await page.locator("#graph-presets button[data-preset]").count(),
+    1 + BUILT_PRESETS.length);
   assert.equal(await page.locator("#graph-presets button:disabled").count(), 0,
     "a chip is still disabled - nothing is 'not built yet' since 2026-10-27");
   for (const look of BUILT_PRESETS) {

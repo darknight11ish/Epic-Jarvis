@@ -718,7 +718,8 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
  * The owner asked for "an easy way to change the appearance of the jarvis
  * galaxy to the other models". ONE plain control, in the same family as the
  * lens buttons beside it: the constellation plus the eight flat layouts
- * galaxy-presets.js builds, each with its plain name. A select rather than nine
+ * galaxy-presets.js builds, each with its plain name - three first, the rest
+ * under "More looks" (2026-11-30). A select rather than nine
  * buttons because the search bar is one row and nine buttons IS the row.
  * Nothing here is a new font, colour or image - every value comes from the
  * page's own CSS variables, the same ones the lens buttons use. */
@@ -738,7 +739,8 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 }
 .look-pick select:hover{color:var(--ice);}
 .look-pick select:focus-visible{outline:2px solid var(--ice); outline-offset:1px;}
-.look-pick option{background:var(--plate-2); color:var(--text);}
+.look-pick option,
+.look-pick optgroup{background:var(--plate-2); color:var(--text);}
 /* ---- the look's two small controls (2026-10-27) ------------------------- *
  * Gemini's page gives every look a pair of its own buttons. These are that
  * pair, in this page's own button family and plain words, mounted beside the
@@ -6052,22 +6054,26 @@ const galaxy = (() => {
     return true;
   }
 
-  /** Fill the switcher from the module's OWN list - the constellation (the way
-   *  back) and then every built look in hotkey order - so the menu can never
-   *  list a look the module does not build, or miss one it does. */
+  /** Fill the switcher from the module's OWN list - its three featured looks,
+   *  then "More looks" with the constellation (the way back) and the rest - so
+   *  the menu can never list a look the module does not build, or miss one it
+   *  does. */
   function paintLookChoices(){
     const pick = document.getElementById("galaxy-look-pick");
     const select = document.getElementById("galaxy-look");
     if(!pick || !select || !lookEngine) return;
     if(!select.options.length){
-      const looks = [{ id: lookEngine.DEFAULT_PRESET, label: "Constellation" },
-        ...lookEngine.BUILT_PRESETS];
-      for(const look of looks){
+      const { featured, more } = lookEngine.lookGroups();
+      const optionFor = (look) => {
         const option = document.createElement("option");
         option.value = look.id;
         option.textContent = look.label;
-        select.appendChild(option);
-      }
+        return option;
+      };
+      const rest = document.createElement("optgroup");
+      rest.label = lookEngine.MORE_LOOKS_LABEL;
+      rest.append(...more.map(optionFor));
+      select.append(...featured.map(optionFor), rest);
       select.addEventListener("change", () => { setLook(select.value); });
     }
     select.value = lookOf();
