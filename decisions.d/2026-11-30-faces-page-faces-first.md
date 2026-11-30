@@ -1,0 +1,1 @@
+- **2026-11-30 — Faces first on the Faces window:** asked how the desktop Faces window should be tidied, the owner answered **5A**: the faces at the top, with every other setting folded under one "Fine-tune" line, and nothing removed.
