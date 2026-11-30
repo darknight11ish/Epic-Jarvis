@@ -4175,3 +4175,39 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "price_radar_enable": ("yes", "local", "turns the read-only price and flight radar on, so Jarvis may read Google Flights' public search page - and a product page you hand it - when you ask it to check prices; it never books, holds a seat, adds to a cart or starts a checkout, sends no cookie, saved login or tracking tag, and turning it off again is instant and reads nothing more"),
 })
+
+# --------------------------------------------------------------------------
+#   A file arriving from the owner's phone (jarvis_upload.py's one card,
+#   2026-11-29)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE, for the reason every block above gives: almost
+# every line inside `_RISK`, `_TOOL_ACTIONS` and `_NO_RULE_FROM_DENIAL` is some
+# earlier patch's hunk context, and the very end of this file is the one region
+# no patch's hunk claims. The updates run at import, before any `check()` or
+# `risk_for()` call, so the gate sees the row exactly as if it sat inside the
+# literal (the owner's ruling of 2026-11-14: base +
+# tools/repair_live_backend_gaps.py, never a new patch).
+#
+# WHY THIS ACTION EXISTS. A file sent from the phone lands in the "From my
+# phone" folder inside one of the folders the owner listed; nothing is written
+# before the ONE card this action names is approved (jarvis_upload.py raises it
+# at begin, and every chunk answers 409 while it waits), and the action is in
+# BOTH jarvis_asks_first.HARD_LIMITS and MUST_ASK, so no app and no settings
+# line can turn it into a standing yes.
+#
+# WHY "yes" AND "local". Reversible: the saved file is an ordinary file in an
+# ordinary folder and can be deleted or moved like any other; a denied or
+# timed-out card writes nothing and deletes anything staged, so nothing at all
+# is left behind. Local: the bytes come from the owner's own phone over the
+# private link and stay on this PC - nothing is sent out.
+#
+# AND WHY THE DENIAL RULE. Every upload raises its own ONE card, so a "no"
+# answers THAT file and must not become a standing rule that stops Jarvis ever
+# accepting a file from the phone again. The owner started this with a button
+# on his own phone; a "no" is "not this one, not now".
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "receive_uploaded_document",  # jarvis_upload.py acts only on tier "ask": ONE card per file, raised before a byte is written; a denial answers that one card (2026-11-29)
+}
+_RISK.update({
+    "receive_uploaded_document": ("yes", "local", "saves a file your phone sent into the \"From my phone\" folder inside a folder you listed - nothing is written before you say yes, a denial or timeout deletes anything staged, and the saved file can be deleted like any other"),
+})

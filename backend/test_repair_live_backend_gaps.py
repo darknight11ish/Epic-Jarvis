@@ -992,5 +992,47 @@ def t_the_connect_mail_row_repairs_a_live_gate_without_it():
           len(list(unrepaired.glob("jarvis_gate.py.before-repair-*"))) == 1)
 
 
+
+
+def t_the_upload_card_rows_repair_a_live_gate_without_them():
+    """The phone's send-a-file card (2026-11-29): the field test measured it
+    rendering as UNCLASSIFIED on the phone, because the live gate predates the
+    published base's row and denial entry. The repair must insert both in ONE
+    write, and be a no-op afterwards.
+    """
+    mod = load_tool()
+    repair = mod.REPAIRS["upload-card"]
+    base = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
+    base_row = risk_table(base).get("receive_uploaded_document")
+    reversible, reach, _why = base_row if base_row is not None else ("", "", "")
+    check("the published base carries the upload card's risk row",
+          isinstance(base_row, tuple) and reversible == "yes" and reach == "local",
+          repr(base_row))
+    check("... and its denial is not a standing rule",
+          "receive_uploaded_document" in _denial_actions(base),
+          sorted(_denial_actions(base))[-5:])
+    live = a_live_folder()
+    check("a live-shaped gate without the rows has no entry to classify",
+          "receive_uploaded_document" not in risk_table(
+              (live / "jarvis_gate.py").read_text(encoding="utf-8")))
+    check("the tool reports the upload-card rows missing",
+          mod.check_one(live, repair) == "missing")
+    check("... and one apply writes them",
+          mod.apply_one(live, repair, stamp="test") == "applied")
+    gate_after = (live / "jarvis_gate.py").read_text(encoding="utf-8")
+    check("the repaired _RISK table is the base's own row",
+          risk_table(gate_after).get("receive_uploaded_document") == base_row,
+          repr(risk_table(gate_after).get("receive_uploaded_document")))
+    check("... and the denial membership landed with it",
+          "receive_uploaded_document" in _denial_actions(gate_after),
+          sorted(_denial_actions(gate_after))[-5:])
+    check("... exactly once in each table",
+          risk_key_uses(gate_after, "receive_uploaded_document") == 2,
+          risk_key_uses(gate_after, "receive_uploaded_document"))
+    check("... a second apply is the idempotent no-op",
+          mod.apply_one(live, repair, stamp="test-2") == "already")
+    check("... with exactly one backup for the one write",
+          len(list(live.glob("jarvis_gate.py.before-repair-*"))) == 1)
+
 if __name__ == "__main__":
     sys.exit(main())
