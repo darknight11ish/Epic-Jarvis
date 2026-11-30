@@ -2217,6 +2217,57 @@ PROFILES: dict = {
         "sources": [AGENT, SCHEDULE, ASKS_FIRST],
     },
 
+    "snooze_scheduled": {
+        "id": "snooze_scheduled",
+        "title": "Snooze something that went off",
+        "what": "Snoozes ONE of the owner's timers, alarms or reminders that "
+                "already went off - including one missed hours ago - by ten "
+                "minutes unless a length is said. It makes a quiet copy and "
+                "changes no other time.",
+        "gives": [
+            "Re-ask for a reminder that was missed while away from the PC",
+            "Move one fired thing without rewriting the schedule around it",
+            "Keep the original entry's words and history",
+        ],
+        "touches": "settings",
+        "limits": [
+            "One fired job at a time: ambiguous words change nothing and ask",
+            "It never rewrites the original schedule; it adds a quiet copy",
+            "Not in the shipped `[tools].enabled` list",
+        ],
+        "combines": {
+            "coming_up": "Read the fired list, then snooze the one that was missed.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn reminders on in Settings; snoozing only changes a copy.",
+        "sources": [AGENT, SCHEDULE, ASKS_FIRST],
+    },
+
+    "edit_scheduled": {
+        "id": "edit_scheduled",
+        "title": "Change a timer, alarm, reminder or to-do",
+        "what": "Changes ONE existing timer, alarm, reminder or to-do on this "
+                "PC: reschedules it, renames it, or pauses and resumes it - the "
+                "job is edited instead of a second copy being created.",
+        "gives": [
+            "Move a reminder to a new time without setting up a second one",
+            "Rename or pause one entry the owner already has",
+            "Keep one list instead of growing duplicate entries",
+        ],
+        "touches": "settings",
+        "limits": [
+            "One job at most: ambiguous words change nothing and ask",
+            "Pause and resume keep the job and its history",
+            "Not in the shipped `[tools].enabled` list",
+        ],
+        "combines": {
+            "coming_up": "Find the job, then change it rather than recreate it.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn reminders on in Settings; editing changes one entry.",
+        "sources": [AGENT, SCHEDULE, ASKS_FIRST],
+    },
+
     "todo_add": {
         "id": "todo_add",
         "title": "Add one item to the to-do list",
@@ -3375,7 +3426,7 @@ FAMILIES: dict = {
                 "progress log, and whole projects with milestones, work items, "
                 "typed links and checkpoints.",
         "tools": ["set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
-                  "cancel_scheduled",
+                  "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
                   "goals_list", "goal_add", "goal_progress", "goal_done",
                   # The plan store's typed tools (2026-11-20, PM2): the same
                   # subject this family already owns - the structures that hold

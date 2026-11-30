@@ -35,7 +35,7 @@ WHAT IT PROVES
      `plain_repeat=True` - so the document and the card rule agree.
   4. The snooze windows in section 21.9 are the constants: the routes and the
      list reach back a day (`FIRED_KEEP`, `WENT_OFF_SHOWN`), the spoken phrase
-     keeps its own hour (`SNOOZE_SHOWN`).
+     reaches the same day (`SNOOZE_SHOWN` is `FIRED_KEEP`).
   5. section 123.1's count matches the rows in `jarvis_limits.LIMITS` written by hand,
      and names every one of them.
   6. No line says a module this repository holds is "not in this repository" -
@@ -340,7 +340,7 @@ def t_a_plain_repeat_really_needs_no_card():
 # ------------------------------------------------------- the snooze windows
 
 def t_the_two_snooze_windows_are_the_two_constants():
-    """section 21.9: the routes' and the list's day against the phrase's hour."""
+    """section 21.9: the routes', the list's and the phrase's window are the day."""
     block = section(text(), "### 21.9 Snooze", "**\"Cancel that\".**", "section 21.9")
 
     check("section 21.9 no longer says a snooze reaches back 'in the last day'",
@@ -349,20 +349,21 @@ def t_the_two_snooze_windows_are_the_two_constants():
           "FIRED_KEEP" in block and "24 hours" in block)
     check("section 21.9 names the list's window, WENT_OFF_SHOWN, as that same day",
           "WENT_OFF_SHOWN" in block and "same day" in block)
-    check("section 21.9 names the phrase's own window, SNOOZE_SHOWN, as one hour",
-          "SNOOZE_SHOWN" in block and "own hour" in block)
+    check("section 21.9 names the phrase's window, SNOOZE_SHOWN, as that same day",
+          "SNOOZE_SHOWN" in block and "same day" in block and "FIRED_KEEP" in block)
 
     check("FIRED_KEEP really is a day", SCHED.FIRED_KEEP == 24 * 3600.0,
           f"jarvis_schedule says {SCHED.FIRED_KEEP}")
     check("WENT_OFF_SHOWN really is the day a fired job is kept",
           SCHED.WENT_OFF_SHOWN == SCHED.FIRED_KEEP,
           f"jarvis_schedule says {SCHED.WENT_OFF_SHOWN}")
-    check("SNOOZE_SHOWN really is one hour", SCHED.SNOOZE_SHOWN == 3600.0,
-          f"jarvis_schedule says {SCHED.SNOOZE_SHOWN}")
+    check("SNOOZE_SHOWN really is the day too",
+          SCHED.SNOOZE_SHOWN == SCHED.FIRED_KEEP == 24 * 3600.0,
+          f"jarvis_schedule says {SCHED.SNOOZE_SHOWN} vs {SCHED.FIRED_KEEP}")
 
     src = (HERE / "jarvis_quick.py").read_text(encoding="utf-8")
-    check("... and the phrase path says 'the last hour' in its own words",
-          "went off in the last hour, so there is nothing to snooze." in src)
+    check("... and the phrase path says 'the last day' in its own words",
+          "went off in the last day, so there is nothing to snooze." in src)
 
 
 # ------------------------------------------------- the model's cancel tool

@@ -6674,10 +6674,11 @@ was out of reach can still act on it - and **the "Just went off" list shows
 that same day** (`WENT_OFF_SHOWN` is `FIRED_KEEP`; it was one hour until
 2026-11-24, and a reminder that fired while the phone's link was down then
 vanished from the phone an hour later, which is the "I set a reminder and the
-phone shows nothing" report). **The spoken phrase keeps its own hour**
-(`SNOOZE_SHOWN`, 3600, and `jarvis_quick.py`'s own words are "Nothing went off
-in the last hour, so there is nothing to snooze."): "snooze" means the one
-that just went off, not anything from today. **`delete` uses that same day-long reach-back** (the
+phone shows nothing" report). **The spoken phrase now reaches the same day**
+(`SNOOZE_SHOWN` is `FIRED_KEEP`, 24 hours; it was one hour until 2026-11-30,
+so a reminder that fired while the phone's link was down can still be snoozed
+after it comes back, and `jarvis_quick.py`'s own words are "Nothing went off
+in the last day, so there is nothing to snooze."). **`delete` uses that same day-long reach-back** (the
 owner's decision of 2026-10-14, DEF-008): a job that has gone off is one the
 "Just went off" list SHOWS, so it must be one the apps can clear, and `delete`
 is routed before the scheduler's own state gate exactly as `snooze` is. It is
