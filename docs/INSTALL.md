@@ -76,8 +76,8 @@ so keep it there where you see it.
    powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "<your backend folder>"
    ```
 
-4. **Get the models** (section 1.8). The everyday model - the one most of the
-   ten focus presets use - is about 6.5 GB, downloaded into Ollama's own
+4. **Get the models** (section 1.8). The everyday model, `qwen3.5:9b`, is
+   about 6.5 GB, downloaded into Ollama's own
    models folder (`C:\Users\<you>\.ollama\models`). Then quit Ollama from its
    tray icon and start it again from the Start menu:
 
@@ -507,8 +507,8 @@ stop it).
 ### 1.8 The models
 
 One time. The first two commands are settings Ollama reads at start-up (a
-Modelfile cannot hold them); the rest downloads the everyday model - the one
-most of the ten focus presets use - about 6.5 GB, into Ollama's own models
+Modelfile cannot hold them); the rest downloads the everyday model,
+`qwen3.5:9b` - about 6.5 GB - into Ollama's own models
 folder:
 
 ```powershell

@@ -677,8 +677,8 @@ def t_a_name_that_already_means_a_note_is_not_duplicated():
               two.reason_empty)
         check("... and the resolver's own question, not a pick",
               "Say the folder and the note's name" in two.reason_empty, two.reason_empty)
-        check("... under the resolver's own code, ambiguous_section",
-              getattr(two, "reason_code", "") == "ambiguous_section", repr(two.reason_empty))
+        check("... under the resolver's own code, ambiguous_note",
+              getattr(two, "reason_code", "") == "ambiguous_note", repr(two.reason_empty))
 
         fresh = NC.plan("joplin", "Brand New")
         check("a name no note has is still filed as before",

@@ -265,50 +265,6 @@
       }
     },
     {
-      "id": "reflect",
-      "title": "Reflective Coach",
-      "focus": "talking a difficult thought through",
-      "what": "For talking something through: a calm listener that reflects what you said first and asks one gentle question at a time. Since 2026-11-18 it thinks on all three cards at once, so a difficult thought gets the whole machine instead of one card.",
-      "cost": "HEAVY MODE: it needs all three cards at once as one pooled lane and pauses the everyday 9B model while it thinks. Measured on this PC: 15.5 GiB loaded with 0.68 GiB (4.4%) spilled into system memory, 96% in the cards' memory and a 52.0 s cold load (2026-11-09); the 2026-11-17 re-measurement read 25.4-36.5 tokens a second, and the LOW end (25.4) is the figure this row shows. No model on this PC has been measured for empathy or reflective quality, and nothing here claims it.",
-      "worse": "A model choice only - it changes no wording by itself. It is not a therapist: it gives no diagnosis, keeps no therapy record and the crisis help stays exactly where it already is. Applying it pauses the everyday model while it loads (about a minute), so it is for a session of thinking, not for a quick question.",
-      "model": "gemma4:26b-a4b-it-qat",
-      "lane": {
-        "key": "pooled",
-        "card": "all three cards",
-        "port": 11450,
-        "words": "one model across all three cards"
-      },
-      "context": 32768,
-      "helper": null,
-      "policy": {
-        "prompt": "balanced",
-        "diet": "balanced",
-        "tools": []
-      },
-      "measured": {
-        "tok_s": 25.4,
-        "tok_s_on": "2026-11-17",
-        "tok_s_note": "15.50 GiB, 0.68 GiB spill, all three cards, 32,768 context; two runs read 25.4-36.5 tok/s, the low end is shown",
-        "size_gib": 15.5,
-        "spill_gib": 0.68,
-        "spill_pct": 4.4,
-        "vram_pct": 96,
-        "cold_load_s": 52.0,
-        "context_measured": 32768,
-        "source": "model matrix 2026-11-09: gemma4:26b-a4b-it-qat at 32,768 tokens loaded 15.5 GiB with 0.68 GiB (4.4%) spilled into system memory (96% in the cards' memory), a 52.0 s cold load and 49.26 tok/s; the 2026-11-17 re-measurement of the same row read 25.4-36.5 tok/s, low end shown. Same row as GEMMA4_26B_MEASURED_WORDS above; no empathy or reflective quality was measured."
-      },
-      "pending": false,
-      "heavy_mode": true,
-      "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday 9B model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy. It loads about 15.5 GiB, spills 0.68 GiB into system memory, takes about 52 s cold and writes about 25 tokens a second (the low end of two 2026-11-17 runs).",
-      "apply": {
-        "action": "Use this preset",
-        "switch_route": "/api/models/switch",
-        "apply_route": "/api/work/apply",
-        "lane_start": true,
-        "auto": false
-      }
-    },
-    {
       "id": "pictures",
       "title": "Pictures & Screens",
       "focus": "reading a screenshot or a picture",
@@ -360,9 +316,9 @@
       "id": "documents",
       "title": "Documents & Notes",
       "focus": "long reading, notes and study",
-      "what": "For long documents, notes and study material: the same measured setup as General - qwen3.5:9b on the 2060 with the full 196,608-token window - named so long reading, note synthesis and study guides are one click instead of remembering which preset has the big window.",
-      "cost": "Same measured setup as General: 44.9 tokens a second, 9.17 of the 12 GB, no spill. The window is the point - it is what stops a long document being cut before the model sees it.",
-      "worse": "Not the quickest; fine for reading, not for waiting. Same model as General, so this row adds a named choice and the full window, not a different model.",
+      "what": "For long documents, long web pages, notes and study material: qwen3.5:9b on the 2060 with the full 196,608-token window - so long reading, note synthesis and study guides are one click.",
+      "cost": "Measured 2026-11-17 on the everyday lane: 38.1 tokens a second, 9.18 GiB on the one card (RTX 2060), nothing spilled. The window is the point - it is what stops a long document being cut before the model sees it.",
+      "worse": "Not the quickest; fine for reading, not for waiting. It is the same model on the same lane as Agentic + Vision, so this row adds a named choice and the long window, not a different model.",
       "model": "qwen3.5:9b",
       "lane": {
         "key": "main",
@@ -380,50 +336,7 @@
       "measured": {
         "tok_s": 38.1,
         "tok_s_on": "2026-11-17",
-        "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), 196,608 context; the same measured row as General",
-        "size_gib": 6.1,
-        "vram_gib": 9.17,
-        "spill_gib": 0.0
-      },
-      "pending": false,
-      "heavy_mode": false,
-      "heavy_words": "",
-      "apply": {
-        "action": "Use this preset",
-        "switch_route": "/api/models/switch",
-        "apply_route": "/api/work/apply",
-        "lane_start": false,
-        "auto": false
-      }
-    },
-    {
-      "id": "browser",
-      "title": "Browser & Forms",
-      "focus": "long pages and multi-step web work",
-      "what": "For long web pages and multi-step form work: the long-context model on the 12 GB card with the full 196,608-token window, so a whole page plus its steps fit. Agentic + Vision stays the short tool-loop setup.",
-      "cost": "Same measured setup as General: qwen3.5:9b on the 2060 at 196,608 tokens, 44.9 tokens a second, 9.17 of the 12 GB, no spill.",
-      "worse": "Browser and form work has not been measured through this row, and no tool-success rate is claimed; the model is the same one Agentic + Vision already uses.",
-      "model": "qwen3.5:9b",
-      "lane": {
-        "key": "main",
-        "card": "RTX 2060",
-        "port": 11436,
-        "words": "the everyday lane"
-      },
-      "context": 196608,
-      "helper": null,
-      "policy": {
-        "prompt": "agentic",
-        "diet": "agentic",
-        "tools": [
-          "browser",
-          "forms"
-        ]
-      },
-      "measured": {
-        "tok_s": 38.1,
-        "tok_s_on": "2026-11-17",
-        "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), 196,608 context; the same measured row as General",
+        "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), 196,608 context",
         "size_gib": 6.1,
         "vram_gib": 9.17,
         "spill_gib": 0.0
@@ -507,10 +420,8 @@
         "coding",
         "agentic_vision",
         "fast",
-        "reflect",
         "pictures",
         "documents",
-        "browser",
         "medical"
       ],
       "priority_choices": [
@@ -580,17 +491,6 @@
           "best_effort_not_tested": true,
           "note": "one card: reasoned, not measured on this PC"
         },
-        "reflect": {
-          "preset": "reflect",
-          "model": "gemma4:26b-a4b-it-qat",
-          "card_index": 0,
-          "card": "card 0",
-          "context": 32768,
-          "tok_s": null,
-          "measured": false,
-          "best_effort_not_tested": true,
-          "note": "one card: reasoned, not measured on this PC"
-        },
         "pictures": {
           "preset": "pictures",
           "model": "gemma4:12b-it-qat",
@@ -604,17 +504,6 @@
         },
         "documents": {
           "preset": "documents",
-          "model": "qwen3.5:9b",
-          "card_index": 0,
-          "card": "card 0",
-          "context": 196608,
-          "tok_s": null,
-          "measured": false,
-          "best_effort_not_tested": true,
-          "note": "one card: reasoned, not measured on this PC"
-        },
-        "browser": {
-          "preset": "browser",
           "model": "qwen3.5:9b",
           "card_index": 0,
           "card": "card 0",
@@ -692,17 +581,6 @@
           "best_effort_not_tested": false,
           "note": "the everyday lane: all the cards this PC has, one preset's model at a time"
         },
-        "reflect": {
-          "preset": "reflect",
-          "model": "gemma4:26b-a4b-it-qat",
-          "card_index": 0,
-          "card": "all three cards (pooled lane, port 11450)",
-          "context": 32768,
-          "tok_s": 25.4,
-          "measured": true,
-          "best_effort_not_tested": false,
-          "note": "HEAVY MODE: gemma4:26b-a4b-it-qat on the pooled lane (port 11450) across ALL THREE cards, started on demand; it pauses the everyday model while it runs"
-        },
         "pictures": {
           "preset": "pictures",
           "model": "gemma4:12b-it-qat",
@@ -716,17 +594,6 @@
         },
         "documents": {
           "preset": "documents",
-          "model": "qwen3.5:9b",
-          "card_index": 0,
-          "card": "card 0",
-          "context": 196608,
-          "tok_s": 38.1,
-          "measured": true,
-          "best_effort_not_tested": false,
-          "note": "the everyday lane: all the cards this PC has, one preset's model at a time"
-        },
-        "browser": {
-          "preset": "browser",
           "model": "qwen3.5:9b",
           "card_index": 0,
           "card": "card 0",
@@ -804,17 +671,6 @@
           "best_effort_not_tested": true,
           "note": "a card this PC has not detected: Fast, qwen3.5:4b, 16,384 window"
         },
-        "reflect": {
-          "preset": "reflect",
-          "model": "gemma4:26b-a4b-it-qat",
-          "card_index": 0,
-          "card": "all the cards (pooled lane, port 11450)",
-          "context": 32768,
-          "tok_s": null,
-          "measured": false,
-          "best_effort_not_tested": true,
-          "note": "gemma4:26b-a4b-it-qat on ONE pooled lane (port 11450) across ALL the cards at 32,768 tokens: HEAVY MODE, it pauses the everyday model while it runs"
-        },
         "pictures": {
           "preset": "pictures",
           "model": "gemma4:12b-it-qat",
@@ -837,17 +693,6 @@
           "best_effort_not_tested": true,
           "note": "a card this PC has not detected: Documents & Notes, qwen3.5:9b, 196,608 window"
         },
-        "browser": {
-          "preset": "browser",
-          "model": "qwen3.5:9b",
-          "card_index": 0,
-          "card": "a card this PC has not detected",
-          "context": 196608,
-          "tok_s": null,
-          "measured": false,
-          "best_effort_not_tested": true,
-          "note": "a card this PC has not detected: Browser & Forms, qwen3.5:9b, 196,608 window"
-        },
         "medical": {
           "preset": "medical",
           "model": "medgemma:27b",
@@ -864,20 +709,20 @@
     "basis": "one preset's model is loaded at a time; every heavy preset, General included, needs the pooled lane's three cards, so one- and two-card layouts are reasoned and labelled, never claimed as measured",
     "three_gpu_plan": {
       "confirmed": true,
-      "layout": "ONE preset's model is loaded at a time: applying another preset ends the previous one first, so no preset has to keep a card free for another. The everyday lane (port 11436) is ONE card on this PC and serves the 9B rows - Documents & Notes and Browser & Forms at 196,608 tokens, Fast and Agentic + Vision at 16,384. The pooled lane (port 11450) sees ALL THREE cards and carries every heavy preset - General's 26B at 32,768, General Uncensored's measured 30B MoE at 32,768, Coding, Reflective Coach, Pictures & Screens and Medical - and it pauses the everyday model while it runs, because no preset has to keep a card free for another. So any preset may use all three cards where its model warrants it. There is no one-lane-per-GPU split any more.",
+      "layout": "ONE preset's model is loaded at a time: applying another preset ends the previous one first, so no preset has to keep a card free for another. The everyday lane (port 11436) is ONE card on this PC and serves the 9B rows - Documents & Notes at 196,608 tokens, Fast and Agentic + Vision at 16,384. The pooled lane (port 11450) sees ALL THREE cards and carries every heavy preset - General's 26B at 32,768, General Uncensored's measured 30B MoE at 32,768, Coding, Pictures & Screens and Medical - and it pauses the everyday model while it runs, because no preset has to keep a card free for another. So any preset may use all three cards where its model warrants it. There is no one-lane-per-GPU split any more.",
       "cards": [
         {
-          "role": "everyday lane: ONE card (the RTX 2060), port 11436 - the 9B long-window rows at 196,608; Fast and Agentic + Vision at 16,384",
+          "role": "everyday lane: ONE card (the RTX 2060), port 11436 - the 9B long-window row at 196,608; Fast and Agentic + Vision at 16,384",
           "card": "a card this PC has not detected",
           "context": 196608
         },
         {
-          "role": "pooled lane, started on demand: all three cards, port 11450 - General's 26B at 32,768, General Uncensored's measured 30B MoE at 32,768, Coding, Reflective Coach, Pictures & Screens and Medical; it pauses the everyday model while it runs",
+          "role": "pooled lane, started on demand: all three cards, port 11450 - General's 26B at 32,768, General Uncensored's measured 30B MoE at 32,768, Coding, Pictures & Screens and Medical; it pauses the everyday model while it runs",
           "card": "all three cards (pooled lane, port 11450)",
           "context": 32768
         }
       ],
-      "heavy_pooled": "on demand, a heavy preset pauses the everyday model and loads ONE model on the pooled lane on port 11450 across all the cards: General (gemma4:26b-a4b-it-qat at 32,768), Coding (qwen3-coder-30b-a3b-ud-q3-k-xl at 49,152 tokens), Medical (medgemma:27b at 32,768), Reflective Coach (gemma4:26b-a4b-it-qat at 32,768), Pictures & Screens (gemma4:12b-it-qat at 32,768) and General Uncensored (huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M at 32,768). Each is too big for one card, which is why a heavy preset splits one model across the cards; every preset that is not heavy runs on the one everyday lane, one model at a time.",
+      "heavy_pooled": "on demand, a heavy preset pauses the everyday model and loads ONE model on the pooled lane on port 11450 across all the cards: General (gemma4:26b-a4b-it-qat at 32,768), Coding (qwen3-coder-30b-a3b-ud-q3-k-xl at 49,152 tokens), Medical (medgemma:27b at 32,768), Pictures & Screens (gemma4:12b-it-qat at 32,768) and General Uncensored (huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M at 32,768). Each is too big for one card, which is why a heavy preset splits one model across the cards; every preset that is not heavy runs on the one everyday lane, one model at a time.",
       "link_note": "the third card likely sits on the B550 chipset through an M.2 adapter: PCIe 3.0 x4, maybe x2. A slower link costs loading time, not a lane: the everyday model is loaded once across all three cards on the pooled lane, so the link is paid at load, not per token.",
       "future_not_a_preset": "The other downloaded uncensored MoE candidate - TrevorJS/gemma-4-26B-A4B-it-uncensored - is not a preset and no figure is claimed for it until it is measured on this PC. The huihui MoE that was a future candidate is General Uncensored's model since 2026-11-19, measured at 19.520 GiB with 0.000 GiB spilled. The uncensored 27B that row replaced is NOT deleted: it stays on this PC as the pooled lane's `creative` mode model."
     }

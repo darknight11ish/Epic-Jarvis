@@ -1771,7 +1771,7 @@ def handle_create(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
             return _error(403, _said, state="refused")
     # THE VOCABULARY AND THE TWO OPTIONS live in the ONE resolver
     # (`jarvis_notes.create_target`): `content_preexists`,
-    # `case_variant_exists`, `ambiguous_section`, and the booleans
+    # `case_variant_exists`, `ambiguous_note`, and the booleans
     # `create_target_if_missing` / `reject_if_content_preexists`. Their defaults
     # keep this route's behaviour exactly as it was; the checks below stay as
     # the final guard against a race.
@@ -1791,7 +1791,7 @@ def handle_create(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
                          "path": str(target.get("path") or rel2),
                          "candidates": list(target.get("candidates") or []),
                          "error": str(target.get("reason") or "")}
-        if code == "ambiguous_section":
+        if code in ("ambiguous_note", "ambiguous_section"):
             return 409, {"ok": False, "state": "ambiguous", "code": code,
                          "candidates": list(target.get("candidates") or []),
                          "error": str(target.get("reason") or "")}
@@ -1864,6 +1864,18 @@ def handle_append(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
         return _error(413, (f"{rel2} is {len(current)} bytes, over the "
                             f"{MAX_FILE_BYTES} byte limit this editor writes; open it "
                             "in Obsidian instead."), state="refused")
+    # STRICT UTF-8 BEFORE THE CARD (2026-11-30, the notes-hardening audit): the
+    # plain append below adds bytes without decoding the note, so a latin-1 or
+    # binary file would be turned into mixed bytes by the very append that was
+    # meant to add words. The dated path already refuses through `_dated_entry`;
+    # this check makes the plain path refuse at the SAME point, before a card is
+    # raised and before a byte is written.
+    try:
+        current.decode("utf-8")
+    except UnicodeDecodeError:
+        return _error(400, (f"{rel2} is not valid UTF-8, so this editor will not "
+                            "rewrite it; open it in Obsidian instead."),
+                      state="refused")
     dated = str(body.get("dated") or body.get("day") or "").strip()
     if dated:
         # A DATED entry (2026-11-16): the words go under a `## YYYY-MM-DD`
@@ -4814,7 +4826,7 @@ def chat_find_notes(title: str) -> tuple:
                                   "title": str(got.get("title") or "")}]}
     rows = [{"path": str(r.get("path") or ""), "title": str(r.get("title") or "")}
             for r in (got.get("candidates") or []) if isinstance(r, dict)]
-    if str(got.get("code") or "") == "ambiguous_section" and rows:
+    if str(got.get("code") or "") in ("ambiguous_note", "ambiguous_section") and rows:
         return 200, {"ok": True, "matches": rows, "exact": True}
     # A read question also accepts a merely CONTAINING title ("read my note
     # about the boiler" names no exact title). The resolver listed those as
@@ -5300,7 +5312,7 @@ def find_name(phrase: str) -> tuple:
     code = str(got.get("code") or "")
     if code == "not_found":
         return None, "not_found", rows
-    if code == "ambiguous_section":
+    if code in ("ambiguous_note", "ambiguous_section"):
         return None, "ambiguous", rows
     if code == "case_variant_exists":
         return None, "case_variant", rows

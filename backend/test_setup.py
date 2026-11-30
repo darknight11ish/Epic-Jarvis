@@ -686,6 +686,32 @@ def t_state_round_trips_and_prefills_a_rerun():
           st["answered_count"] == 2, st["answered_count"])
 
 
+def t_retired_use_answers_read_as_their_replacements():
+    """2026-11-30: two `main_use` answers went with their presets."""
+    p = Path(_TMP) / "setup.json"
+    before = p.read_text(encoding="utf-8") if p.exists() else None
+    try:
+        p.write_text(json.dumps({"answers": {
+            "main_use": ["reflect", "browser", "coding"],
+            "personality": "reflect"}}), encoding="utf-8")
+        answers = S.state(readers=lambda ch: None)["answers"]
+        offered = [o["id"] for q in S.QUESTIONS if q["id"] == "main_use"
+                   for o in q["options"]]
+        check("a saved answer for a removed preset reads as its replacement",
+              answers.get("main_use") == ["general", "agentic", "coding"],
+              answers)
+        check("...both replacements are still offered, and the removed two are not",
+              {"general", "agentic"} <= set(offered)
+              and not {"reflect", "browser"} & set(offered), offered)
+        check("...the Reflective Coach personality answer is untouched",
+              answers.get("personality") == "reflect", answers)
+    finally:
+        if before is None:
+            p.unlink()
+        else:
+            p.write_text(before, encoding="utf-8")
+
+
 def t_the_saved_answers_never_hold_private_data():
     raw = (Path(_TMP) / "setup.json").read_text(encoding="utf-8")
     saved = json.loads(raw)
@@ -1072,6 +1098,7 @@ if __name__ == "__main__":
                t_a_missing_module_is_reported_and_the_rest_continues,
                t_apply_is_safest_first_and_never_combined,
                t_state_round_trips_and_prefills_a_rerun,
+               t_retired_use_answers_read_as_their_replacements,
                t_the_saved_answers_never_hold_private_data,
                t_the_routes_are_wired_and_guarded,
                t_the_apply_route_tells_the_setters_who_asked,

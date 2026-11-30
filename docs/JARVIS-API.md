@@ -27240,7 +27240,21 @@ selector in both apps' chat bars and a Settings page. The contract is the file
 from `backend/jarvis_presets.py` (shipped whole, twin in the base); the app UIs
 render it verbatim. No new token and no new gate action.
 
-**Ten local presets since 2026-11-09.** The owner asked for the strong
+**Eight local presets since 2026-11-30.** The owner asked that every preset in
+the menu earn its place. Two did not: **Reflective Coach** loaded General's
+model on General's lane at General's window, and **Browser & Forms** loaded
+Documents & Notes' model on its lane at its window - and a preset changes only
+the model, the lane and the window, so each pair was one choice listed twice.
+Both rows are gone. The Reflective Coach *personality* (how Atlas talks) is
+unchanged, and the words that used to find Browser & Forms (web page, website,
+fill in) now find Agentic + Vision. An id saved by an older build still works:
+`reflect` reads as `general` and `browser` as `documents`
+(`jarvis_presets.RETIRED_IDS`), for the saved choice, the startup preset and an
+apply request; the setup questionnaire's old `main_use` answers map the same
+way. The paragraphs below that name those two rows describe the layout before
+this change.
+
+**Ten local presets, 2026-11-09 to 2026-11-30.** The owner asked for the strong
 integrated abilities to be preset choices that load the best local model for
 the job, so four capability rows joined the original five: **Reflective Coach**
 (talking a difficult thought through), **Pictures & Screens** (a screenshot or
@@ -27271,7 +27285,7 @@ and no automatic per-feature model switching exists.
 **`GET /api/work` (and its alias `GET /api/presets`) - READ ONLY.** The same
 origin and token checks as the old route; the answer is:
 
-    {"found", "presets": [ten], "old_ids_replaced": [...],
+    {"found", "presets": [eight], "old_ids_replaced": [...],
      "hardware": {"detected": {"count",
                                "cards": [{"index","name","vram_gib","uuid",
                                           "pci_id","monitor"}],
@@ -42087,7 +42101,7 @@ body read and `_send(code, out)` exactly as it does for its two neighbours.
 |---|---|
 | `{"preset": "general"}` | ONE `change_own_config` card, then `startup-preset.json`. **200** `{"ok": true, "changed": true, "card": true, "startup_preset": {"preset": "general", "why": ""}, "message"}`. A refused card answers **200** `{"ok": false, "changed": false, "card": true, "outcome", "message"}` and writes nothing. Already set is **200** `{"ok": true, "changed": false, "card": false, "message"}` and raises no second card. **503** when the file cannot be written (nothing changed). |
 | `{"preset": ""}` or `{"clear": true}` | Immediate, **no card** (clearing is a tightening); the file is removed. **200** `{"ok": true, "changed": <whether one was set>, "card": false, "startup_preset": {"preset": "", "why": ""}, "message"}`. **503** when the file cannot be removed. |
-| `{"preset": "<unknown>"}` | **400** naming the ten presets. No card, nothing written. |
+| `{"preset": "<unknown>"}` | **400** naming the presets. No card, nothing written. |
 | `{"preset": "cloud"}` | **400** - the Cloud row is not a local preset, so there is no model on this PC to load at start. |
 | `{"preset": "<a pending preset>"}` | **409** - its model is not on this PC yet, so it could not load at start. Before any card. |
 | `{}`, `{"preset": 3}`, `{"clear": "yes"}`, a non-object | **400** with a plain sentence. No card. |

@@ -107,18 +107,19 @@ class FocusPresetsTest {
 
     @Test
     fun `the contract is one list, parsed generically - no id or count hardcoded`() {
-        // At least the owner's ten named presets are present, in the PC's order.
+        // At least the owner's named presets are present, in the PC's order.
         val ids = view.presets.map { it.id }
         assertTrue("General", "general" in ids)
         assertTrue("General Uncensored", "general_uncensored" in ids)
         assertTrue("Coding", "coding" in ids)
         assertTrue("Agentic+Vision", "agentic_vision" in ids)
         assertTrue("Fast", "fast" in ids)
-        assertTrue("Reflective Coach", "reflect" in ids)
         assertTrue("Pictures & Screens", "pictures" in ids)
         assertTrue("Long Documents", "documents" in ids)
-        assertTrue("Browser & Forms", "browser" in ids)
         assertTrue("Medical Expert", "medical" in ids)
+        // Retired on 2026-11-30 as copies of General and Documents & Notes.
+        assertFalse("Reflective Coach", "reflect" in ids)
+        assertFalse("Browser & Forms", "browser" in ids)
         assertEquals("the fixture's own order is kept", ids, view.presets.map { it.id })
 
         // A client never invents the list: one extra unknown preset parses too.
@@ -137,10 +138,10 @@ class FocusPresetsTest {
     }
 
     @Test
-    fun `the merged answer carries ten rows and the hardware, questionnaire and recommendations blocks`() {
+    fun `the merged answer carries every row and the hardware, questionnaire and recommendations blocks`() {
         // The chip and the plate render one row per preset; the merged contract
-        // has exactly the owner's ten today.
-        assertEquals(10, view.presets.size)
+        // has exactly the owner's eight today.
+        assertEquals(8, view.presets.size)
 
         val hardware = requireNotNull(view.hardware) { "hardware block missing" }
         assertTrue("detected" in hardware)
@@ -149,7 +150,7 @@ class FocusPresetsTest {
         assertEquals(
             listOf(
                 "general", "general_uncensored", "coding", "agentic_vision", "fast",
-                "reflect", "pictures", "documents", "browser", "medical",
+                "pictures", "documents", "medical",
             ),
             (q["focus_choices"] as JsonArray).map { (it as JsonPrimitive).content },
         )
@@ -187,7 +188,7 @@ class FocusPresetsTest {
 
     @Test
     fun `the live GET answer - hardware, questionnaire, chosen, active lane and paths - parses`() {
-        assertEquals(10, live.presets.size)
+        assertEquals(8, live.presets.size)
         assertEquals("coding", live.chosen)
         // The live shape is the restart case, so the chip already says the
         // saved preset is not the one running (see the state test below).
@@ -330,7 +331,7 @@ class FocusPresetsTest {
         // one of them (the PC sends it separately as `cloud_preset`), so the
         // sentence may promise no card for every row here and name Cloud as the
         // one that still asks - the two halves the old sentence had backwards.
-        assertEquals(10, view.presets.size)
+        assertEquals(8, view.presets.size)
         assertNull("the Cloud row is not in the drawn list", view.preset("cloud"))
         assertTrue("the sentence names the one carded row", sentence.contains("Cloud"))
         assertTrue(
