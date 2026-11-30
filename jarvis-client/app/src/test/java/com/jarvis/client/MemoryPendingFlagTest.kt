@@ -28,6 +28,23 @@ class MemoryPendingFlagTest {
         client.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
 
     @Test
+    fun `Brain draws the first three waiting cards until asked for all`() {
+        val five = listOf(1, 2, 3, 4, 5)
+        assertEquals(listOf(1, 2, 3), MemoryCards.shown(five, all = false))
+        assertEquals(five, MemoryCards.shown(five, all = true))
+        assertEquals(listOf(1), MemoryCards.shown(listOf(1), all = false))
+        assertEquals(null, MemoryCards.moreLabel(0, all = false))
+        assertEquals(null, MemoryCards.moreLabel(3, all = false))
+        assertEquals("Show all 5 waiting", MemoryCards.moreLabel(5, all = false))
+        assertEquals("Show fewer", MemoryCards.moreLabel(5, all = true))
+        val screen = SourceFile.read(
+            "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/BrainScreen.kt",
+        )
+        assertTrue(screen.contains("MemoryCards.shown(items, showAll)"))
+        assertTrue(screen.contains("MemoryCards.moreLabel(items.size, showAll)"))
+    }
+
+    @Test
     fun `the one queue URL asks for retire cards and the overnight-tidy card`() {
         assertEquals(
             "/api/memory/pending?retire_cards=1&sleep_offer=1",

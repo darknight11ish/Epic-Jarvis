@@ -198,7 +198,7 @@ object FindAnything {
         ),
         Row(
             id = "place.live", title = "Jarvis Live",
-            about = "Talk back and forth, with no \"Hey Jarvis\" needed.",
+            about = "Talk back and forth, with no \"Hey Atlas\" needed.",
             screen = Screen.LIVE, section = null, words = "", menu = false,
             kind = "screen",
         ),
