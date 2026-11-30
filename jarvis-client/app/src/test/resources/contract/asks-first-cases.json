@@ -2182,7 +2182,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -2190,7 +2190,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -2198,7 +2198,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -5188,7 +5188,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -5196,7 +5196,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -5204,7 +5204,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -8190,7 +8190,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -8198,7 +8198,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -8206,7 +8206,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -11205,7 +11205,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -11213,7 +11213,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -11221,7 +11221,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -14220,7 +14220,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -14228,7 +14228,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -14236,7 +14236,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -17230,7 +17230,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -17238,7 +17238,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -17246,7 +17246,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -20235,7 +20235,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -20243,7 +20243,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -20251,7 +20251,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -23260,7 +23260,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -23268,7 +23268,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -23276,7 +23276,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -26276,7 +26276,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -26284,7 +26284,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -26292,7 +26292,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -29277,7 +29277,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -29285,7 +29285,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -29293,7 +29293,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -32296,7 +32296,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -32304,7 +32304,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -32312,7 +32312,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
@@ -35306,7 +35306,7 @@
       "id": "vault_read",
       "last": null,
       "on": false,
-      "title": "vault read",
+      "title": "Reading your Obsidian vault",
       "waiting": false
      },
      {
@@ -35314,7 +35314,7 @@
       "id": "vault_write",
       "last": null,
       "on": false,
-      "title": "vault write",
+      "title": "Changing one note in your vault",
       "waiting": false
      },
      {
@@ -35322,7 +35322,7 @@
       "id": "vault_delete",
       "last": null,
       "on": false,
-      "title": "vault delete",
+      "title": "Moving notes out of your vault",
       "waiting": false
      },
      {
