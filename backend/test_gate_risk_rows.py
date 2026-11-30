@@ -404,7 +404,13 @@ def t_the_patch_is_registered_last():
              # it rewrites nothing this patch wrote; it sits immediately before
              # plugin-loader.patch, the last entry.
              "crisis-route.patch",
-             "skill-scan-wiring.patch"}
+             "skill-scan-wiring.patch",
+             # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk in
+             # jarvis_hud.py (GET /api/schedule/upcoming) and no hunk in
+             # jarvis_gate.py at all, so it rewrites no stale row this patch
+             # removes.
+             "schedule-upcoming.patch",
+            }
     check("it is LAST, like every new patch here, bar the ones written after it",
           [n for n in names if n not in later][-1] == "gate-risk-rows.patch",
           names[-3:] if names else names)
