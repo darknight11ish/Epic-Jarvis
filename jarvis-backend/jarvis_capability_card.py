@@ -12,13 +12,25 @@ match and falls back to sending all 46 enabled schemas (14,500 tokens on this
 PC). The card is the cheap, honest answer to "what can this Atlas actually do,
 and what is merely off".
 
-WHAT IT IS. A compact, deterministic, registry-generated DATA system message:
-every one of the built-in tools, grouped by the same areas the chat's own
-"what tools do you have" answer uses, split into ON (offered on this turn) and
-OFF (built in, not offered), with one marker for "may ask for an approval
-card". It is injected immediately after the rules block (the same post-rules
-slot jarvis_manner.py and jarvis_answer_style.py use), so Ollama's stable prefix
-stays a prefix and nothing volatile is added to it.
+WHAT IT IS. A compact, deterministic, registry-generated DATA system
+message: every one of the built-in tools, grouped by the same areas the
+chat's own "what tools do you have" answer uses, split into ON (listed in
+`[tools].enabled`) and OFF (built in, switched off), with one marker for
+"may ask for an approval card". It is injected immediately after the rules
+block (the same post-rules slot jarvis_manner.py and jarvis_answer_style.py
+use), so Ollama's stable prefix stays a prefix and nothing volatile is added
+to it.
+
+SESSION-INVARIANT (the owner's 2026-11-30 11:00 ruling Q2). The text is a
+PURE function of the owner's settings file, the tool registry and the gate's
+validated tier table. The per-turn `offered` set is accepted on this module's
+API for the callers that have it, but it NEVER changes a byte of the text or
+the cache key: a card that varies with each turn's offered set mutates inside
+the cached prompt prefix, which invalidates Ollama's KV cache between turn 1
+and turn 2 and was measured as PR4's turn-2 TTFT regression. Per-turn routing
+detail lives in the router's own selection/telemetry, never in this prefix.
+The render is deterministic: the same registries and settings always produce
+the same bytes, so one conversation's prefix stays hot to the end.
 
 THE SWITCH. `[tools] dynamic_tool_routing` in the owner's jarvis-framework.toml:
 `"off"`, `"shadow"` and `"on"`. This module's own reader (`routing_mode` below)
@@ -73,17 +85,16 @@ UNREADABLE_TEXT = (
 )
 
 _LEGEND_MAY_ASK = "* = may ask for your approval before it acts."
-_LEGEND_HELD = ("^ = switched on in your settings file but held back by a switch "
-                "here right now.")
 _LEGEND_NO_MARKERS = ("(Approval markers unavailable on this build: every tool "
                       "is listed; do not guess whether one asks.)")
 _RULES = (
     "RULES: 1. Every tool named below is built in - never say Atlas lacks one.",
-    "2. A tool in an OFF list is built in but not offered now: say that plainly, "
-    "and offer to switch it on.",
+    "2. A tool in an OFF list is built in but switched off in your settings: "
+    "say that plainly, and offer to switch it on.",
     "3. Never say a card was raised or is waiting unless a tool call in this "
     "turn returned one.",
-    "4. Only tools in an ON list may be called on this turn.",
+    "4. Only a tool that was actually offered to you may be called on this "
+    "turn; this card says what this Atlas can do, not every schema it sent.",
 )
 
 _LOCK = threading.Lock()
@@ -198,33 +209,40 @@ def _markers_for(agent, gate) -> Optional[dict]:
         return None
 
 
-def _render(rows, offered, enabled, markers, *, compact: bool = False) -> str:
-    on = [n for _a, members in rows for n in members if n in offered]
-    off = [n for _a, members in rows for n in members if n not in offered]
-    held = [n for n in off if n in enabled]
+def _render(rows, enabled, markers, *, compact: bool = False) -> str:
+    """Render the SESSION-INVARIANT card: ON = in `[tools].enabled`, OFF = the rest.
+
+    No per-turn `offered` set and no held-back marker reaches this text, on
+    purpose: the card is the cached prompt prefix, so it must not change between
+    the turns of one conversation (owner's 2026-11-30 11:00 ruling Q2 - a card
+    that did was the measured PR4 turn-2 TTFT regression). Per-turn routing
+    detail belongs to the router's own telemetry, never to this prefix.
+    """
+    on = [n for _a, members in rows for n in members if n in enabled]
+    off = [n for _a, members in rows for n in members if n not in enabled]
     lines = [HEADER]
     if compact:
-        lines.append("Built in: %d. ON now: %d. OFF (built in, not offered): %d."
+        lines.append("Built in: %d. ON (in your settings): %d. OFF (built in, "
+                     "switched off): %d."
                      % (len(on) + len(off), len(on), len(off)))
     else:
-        lines.append("Built in: %d tools. ON (offered now): %d. OFF (built in, "
-                     "not offered now): %d." % (len(on) + len(off), len(on), len(off)))
+        lines.append("Built in: %d tools. ON (in your settings): %d. OFF (built "
+                     "in, switched off): %d."
+                     % (len(on) + len(off), len(on), len(off)))
     if markers is None:
         lines.append(_LEGEND_NO_MARKERS)
     elif any(markers.get(n) for n in on):
         lines.append(_LEGEND_MAY_ASK)
-    if held:
-        lines.append(_LEGEND_HELD)
     for area, members in rows:
-        on_here = [n for n in members if n in offered]
-        off_here = [n for n in members if n not in offered]
+        on_here = [n for n in members if n in enabled]
+        off_here = [n for n in members if n not in enabled]
         if not on_here and not off_here:
             continue
         parts = []
         if on_here:
             parts.append("ON " + " ".join(_marked(n, markers) for n in on_here))
         if off_here:
-            parts.append("OFF " + " ".join(_held(n, enabled) for n in off_here))
+            parts.append("OFF " + " ".join(off_here))
         lines.append("- %s: %s" % (area, " | ".join(parts)))
     lines.extend(_RULES if not compact else _RULES[:2] + (_RULES[3],))
     return "\n".join(lines)
@@ -236,21 +254,18 @@ def _marked(name: str, markers: Optional[dict]) -> str:
     return name
 
 
-def _held(name: str, enabled) -> str:
-    return name + "^" if name in enabled else name
-
-
 def build(*, agent: Any = None, quick: Any = None, gate: Any = None,
           enabled: Optional[set] = None, offered: Optional[list] = None,
           markers: Any = "auto") -> dict:
-    """The card for these enabled tools, or the one honest UNREADABLE line.
+    """The session-invariant card for these settings, or the one honest UNREADABLE line.
 
     `agent`/`quick`/`gate` are injectable for tests; otherwise they are
     imported lazily so importing this module stays cheap and safe. `enabled` is
-    the set of tool names the owner's settings file lists (None means "every
-    tool", the same reading `jarvis_agent.offered_tools` uses). `offered` is
-    the names actually offered on this turn (None means "ask the agent's own
-    `offered_tools`, which applies every per-feature switch"). `markers` is
+    the set of tool names the owner's settings file lists (None means "ask the
+    agent's live `enabled_tools_for_turn`"). SENDS THE CARD INVARIANT: `offered`
+    is accepted because callers have it, but it is deliberately unused - the
+    text is built from `enabled` alone, so two turns of one conversation send
+    identical card bytes (owner's 2026-11-30 11:00 ruling Q2). `markers` is
     "auto" to read the gate, a dict to use, or None to state the markers are
     unavailable.
     """
@@ -262,31 +277,15 @@ def build(*, agent: Any = None, quick: Any = None, gate: Any = None,
     except Exception as exc:                       # noqa: BLE001 - fail closed
         return _nothing("the tool registry could not be read (%s)" % type(exc).__name__)
     try:
-        if offered is not None:
-            offered_set = {str(n) for n in offered}
-            # `offered` is the routed/offered subset; the enabled set it must
-            # be compared against is the owner's OWN settings read, never
-            # "every tool in the registry" - otherwise a disabled tool would be
-            # shown as held back (`^`) instead of OFF. A settings file that
-            # cannot be read is the honest UNREADABLE card, not a guess.
-            if enabled is None:
-                try:
-                    enabled = agent.enabled_tools_for_turn()
-                except Exception:              # noqa: BLE001 - fail closed
-                    return _nothing("the settings file could not be read")
-            enabled_set = {str(n) for n in enabled}
-        else:
-            if enabled is None:
-                try:
-                    enabled = agent.enabled_tools_for_turn()
-                except Exception:                  # noqa: BLE001
-                    return _nothing("the settings file could not be read")
-            offered_set = {str(n) for n in agent.offered_tools(enabled)}
-            enabled_set = {str(n) for n in enabled}
+        if enabled is None:
+            try:
+                enabled = agent.enabled_tools_for_turn()
+            except Exception:                  # noqa: BLE001 - fail closed
+                return _nothing("the settings file could not be read")
+        enabled_set = {str(n) for n in enabled}
     except Exception as exc:                       # noqa: BLE001 - fail closed
-        return _nothing("the offered tools could not be worked out (%s)"
+        return _nothing("the settings file could not be read (%s)"
                         % type(exc).__name__)
-    offered_set &= set(names)
     enabled_set &= set(names)
     try:
         if quick is None:
@@ -311,12 +310,12 @@ def build(*, agent: Any = None, quick: Any = None, gate: Any = None,
         marker_map = None
     else:
         marker_map = dict(markers)
-    text = _render(rows, offered_set, enabled_set, marker_map)
+    text = _render(rows, enabled_set, marker_map)
     if len(text) > MAX_CHARS:
         # Kept as a safety net, but it must never be silent: the faithful render
         # is the designed card, so a compact fallback means the registry outgrew
         # the ceiling and somebody has to decide what to compress.
-        shorter = _render(rows, offered_set, enabled_set, marker_map, compact=True)
+        shorter = _render(rows, enabled_set, marker_map, compact=True)
         if len(shorter) < len(text):
             warnings.warn(
                 "capability card fell back to the compact render: the faithful "
@@ -331,11 +330,13 @@ def build(*, agent: Any = None, quick: Any = None, gate: Any = None,
         return _nothing("the faithful render is %d chars, over the %d ceiling"
                         % (len(text), MAX_CHARS))
     may_ask = [n for n in names if marker_map and marker_map.get(n)]
-    held_back = [n for n in names if n in enabled_set and n not in offered_set]
     return {"ok": True, "unreadable": False, "text": text, "chars": len(text),
-            "reason": "", "built": len(names), "on": len(offered_set),
-            "off": len(names) - len(offered_set), "groups": len(rows),
-            "may_ask": tuple(may_ask), "held_back": tuple(held_back),
+            "reason": "", "built": len(names), "on": len(enabled_set),
+            "off": len(names) - len(enabled_set), "groups": len(rows),
+            "may_ask": tuple(may_ask),
+            # Per-turn detail moved to the router's telemetry (Q2); the card
+            # itself can no longer hold it without breaking the prefix cache.
+            "held_back": (),
             "markers": marker_map is not None, "mapping": mapping}
 
 
@@ -353,48 +354,37 @@ def _markers_key(markers) -> tuple:
 
 def cached_build(*, agent=None, quick=None, gate=None, enabled=None,
                  offered=None, markers="auto") -> dict:
-    """`build`, cached on the RESOLVED inputs the card depends on.
+    """`build`, cached on the SESSION-INVARIANT inputs only.
 
-    The card sits in the model prefix, so it is built once per distinct state
-    and reused: repeated rounds of one turn, and a warm-up followed by the real
-    first turn, must send identical bytes.
-
-    The key is taken AFTER resolving `enabled`/`offered` the same way `build`
-    does (from the agent's live reads), because `(None, None, "auto")` used to
-    be one key for every state - a tool toggled at runtime was then served the
-    card built before the toggle. If the live reads fail, `build` produces the
-    honest UNREADABLE card and the "unresolved" key caches that answer, never a
-    stale readable one.
+    The card sits in the model prefix, so it is built once per distinct
+    (settings, markers) state and reused: repeated rounds of one turn, a
+    warm-up followed by the real first turn, and turn 2 of the same conversation
+    must send identical bytes. `offered` is accepted for caller compatibility
+    and DELIBERATELY not keyed or read - a per-turn offered set must never split
+    this cache or change the text (owner's 2026-11-30 11:00 ruling Q2).
+    If the live settings read fails, `build` produces the honest UNREADABLE card
+    and the "unresolved" key caches that answer, never a stale readable one.
     """
     unresolved = "<unresolved>"
     resolved_enabled = enabled
-    resolved_offered = offered
     agent_module = agent
     try:
         agent_module = agent if agent is not None else _module("jarvis_agent")
         if resolved_enabled is None:
             resolved_enabled = set(agent_module.enabled_tools_for_turn())
-        if resolved_offered is None:
-            resolved_offered = set(agent_module.offered_tools(resolved_enabled))
     except Exception:                              # noqa: BLE001 - build fails closed
         resolved_enabled = None if resolved_enabled is None else resolved_enabled
-        resolved_offered = None if resolved_offered is None else resolved_offered
     if resolved_enabled is None:
         key_enabled = (unresolved,)
     else:
         key_enabled = frozenset(str(n) for n in resolved_enabled)
-    if resolved_offered is None:
-        key_offered = (unresolved,)
-    else:
-        key_offered = frozenset(str(n) for n in resolved_offered)
-    key = (key_enabled, key_offered, _markers_key(markers))
+    key = (key_enabled, _markers_key(markers))
     with _LOCK:
         got = _CACHE.get(key)
     if got is not None:
         return got
     made = build(agent=agent_module, quick=quick, gate=gate,
-                 enabled=resolved_enabled, offered=resolved_offered,
-                 markers=markers)
+                 enabled=resolved_enabled, offered=None, markers=markers)
     with _LOCK:
         if len(_CACHE) > 8:
             _CACHE.clear()
@@ -405,7 +395,11 @@ def cached_build(*, agent=None, quick=None, gate=None, enabled=None,
 def message(*, enabled: Optional[set] = None, agent: Any = None,
             quick: Any = None, gate: Any = None,
             offered: Optional[list] = None) -> dict:
-    """The card as a system message: {"role": "system", "content": text}."""
+    """The card as a system message: {"role": "system", "content": text}.
+
+    Session-invariant: `offered` is accepted for compatibility and never
+    reaches the text, so every turn of one conversation sends the same bytes.
+    """
     got = cached_build(agent=agent, quick=quick, gate=gate, enabled=enabled,
                        offered=offered)
     return {"role": "system", "content": got["text"]}
