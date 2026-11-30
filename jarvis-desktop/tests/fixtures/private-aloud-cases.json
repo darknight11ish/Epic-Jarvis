@@ -1611,6 +1611,90 @@
       "read": false
     },
     {
+      "name": "the tool vault_read ran",
+      "heard": {
+        "private_aloud": false,
+        "question_private": false,
+        "memory_aloud": true,
+        "sensitive_aloud": false,
+        "screen_aloud": true
+      },
+      "route": {
+        "gate": "offer",
+        "injected_facts": 0,
+        "injected_sensitive": 0
+      },
+      "steps": [
+        {
+          "phase": "tool_started",
+          "tool": "vault_read"
+        },
+        {
+          "phase": "tool_finished",
+          "ok": true,
+          "tool": "vault_read"
+        }
+      ],
+      "stream": "live",
+      "read": false
+    },
+    {
+      "name": "the tool vault_write ran",
+      "heard": {
+        "private_aloud": false,
+        "question_private": false,
+        "memory_aloud": true,
+        "sensitive_aloud": false,
+        "screen_aloud": true
+      },
+      "route": {
+        "gate": "offer",
+        "injected_facts": 0,
+        "injected_sensitive": 0
+      },
+      "steps": [
+        {
+          "phase": "tool_started",
+          "tool": "vault_write"
+        },
+        {
+          "phase": "tool_finished",
+          "ok": true,
+          "tool": "vault_write"
+        }
+      ],
+      "stream": "live",
+      "read": false
+    },
+    {
+      "name": "the tool vault_delete ran",
+      "heard": {
+        "private_aloud": false,
+        "question_private": false,
+        "memory_aloud": true,
+        "sensitive_aloud": false,
+        "screen_aloud": true
+      },
+      "route": {
+        "gate": "offer",
+        "injected_facts": 0,
+        "injected_sensitive": 0
+      },
+      "steps": [
+        {
+          "phase": "tool_started",
+          "tool": "vault_delete"
+        },
+        {
+          "phase": "tool_finished",
+          "ok": true,
+          "tool": "vault_delete"
+        }
+      ],
+      "stream": "live",
+      "read": false
+    },
+    {
       "name": "the tool propose_plan ran",
       "heard": {
         "private_aloud": false,

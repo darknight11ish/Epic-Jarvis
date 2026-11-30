@@ -965,7 +965,14 @@ def t_merge_and_push_exist_only_behind_their_own_cards():
     # card - see its note in `jarvis_agent.TOOLS`. It holds no repository,
     # branch or remote. Exempted here rather than renamed; the GitHub checks
     # below still hold every GitHub tool to the rule.
-    NOT_GITHUB_BY_NAME = {"pack_remove"}
+    # `vault_delete` (2026-11-30, PR-N1) is the second non-GitHub tool whose
+    # name matches: it moves ONE to twenty named notes of the owner's own
+    # Obsidian vault into that vault's .trash under ONE approval card, with the
+    # bytes kept and `vault_read`/`vault_write` to put them back. It holds no
+    # repository, branch, remote, issue or pull request - so it is exempt here
+    # for the same reason `pack_remove` is, and every GitHub tool is still held
+    # to the rule by the checks below.
+    NOT_GITHUB_BY_NAME = {"pack_remove", "vault_delete"}
     offenders = sorted(n for n in AG.TOOLS
                        if forbidden.search(n) and n not in NOT_GITHUB_BY_NAME)
     check("no registered tool can squash, rebase, admin, force, delete or close",

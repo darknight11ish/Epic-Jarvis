@@ -493,6 +493,10 @@ TIER_A = (
     "append_logseq_journal", "set_timer", "set_reminder", "todo_add", "todo_done",
     "coming_up", "cancel_scheduled", "protect_from_jarvis", "github_search",
     "send_file_to_phone",
+    # The vault tools (2026-11-30, PR-N1): reading the owner's own Obsidian
+    # vault, changing one note, and moving notes out of it. Each has its own
+    # Tools-page switch here; the two changing ones still raise their ONE card.
+    "vault_read", "vault_write", "vault_delete",
 )
 
 #: The conversation web-search approval and its instant stop are NOT rows here
@@ -688,7 +692,10 @@ def tool_label(tool: str) -> str:
 TOOL_GROUPS = (
     ("Notes and reading",
      ("calendar_read", "notes_search", "append_obsidian_daily",
-      "create_joplin_note", "append_logseq_journal")),
+      "create_joplin_note", "append_logseq_journal",
+      # The three vault tools (2026-11-30, PR-N1): each has its own switch
+      # here; the two changing ones still raise their ONE card.
+      "vault_read", "vault_write", "vault_delete")),
     ("Timers, lists and plans",
      ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
       "cancel_scheduled")),

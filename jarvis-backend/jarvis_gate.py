@@ -4211,3 +4211,25 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "receive_uploaded_document": ("yes", "local", "saves a file your phone sent into the \"From my phone\" folder inside a folder you listed - nothing is written before you say yes, a denial or timeout deletes anything staged, and the saved file can be deleted like any other"),
 })
+
+# --------------------------------------------------------------------------
+#   The whole-vault composites the model reads the notes with
+#   (jarvis_vault_tools.py, 2026-11-29; the owner's ruling of 2026-11-29 21:45)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE, for the reason every block above gives: the end
+# of this file is the one region no earlier patch's hunk claims, so the rows
+# reach both this repository's base and (through
+# tools/repair_live_backend_gaps.py) the owner's own install without a patch.
+#
+# WHAT THESE ARE. `_TOOL_ACTIONS` maps a MODEL-FACING tool name to the action
+# the gate already has tiers, words and a risk row for:
+#   vault_read   -> notes_search       (tier auto: the owner's own notes read)
+#   vault_write  -> edit_vault_note    (tier ask, yes/local: the File Guardian
+#                                       copies the old text, so reversible)
+#   vault_delete -> delete_vault_notes (tier ask, no/local: into the .trash)
+# No new _RISK row is invented - the three actions already carry their own.
+_TOOL_ACTIONS.update({
+    "vault_read": "notes_search",
+    "vault_write": "edit_vault_note",
+    "vault_delete": "delete_vault_notes",
+})
