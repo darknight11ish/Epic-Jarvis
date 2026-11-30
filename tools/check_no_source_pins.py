@@ -294,6 +294,11 @@ SOURCE_PIN_CEILING: dict[str, int] = {
     "backend/test_retrieve_count.py": 1,
     "backend/test_sayable.py": 2,
     "backend/test_schedule.py": 2,
+  # PR-S2 (2026-11-30): the new read's route is proved the way every HUD route
+  # is - the patch is applied to the stack's own state and the block's three
+  # checks are read from the result. Recorded as debt, not approval; it may
+  # only go down.
+  "backend/test_schedule_upcoming.py": 2,
     "backend/test_second_card.py": 11,
     "backend/test_second_card_suggest.py": 15,
     "backend/test_security_pc.py": 2,

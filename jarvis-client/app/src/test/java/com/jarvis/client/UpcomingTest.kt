@@ -1,0 +1,128 @@
+package com.jarvis.client
+
+import com.jarvis.client.net.Upcoming
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The phone's "Coming up" read and cache (2026-11-30, PR-S2).
+ *
+ * The PC decides the four groups; these tests prove this app only DRAWS what
+ * it was sent, keeps the same document in its own cache for an offline read,
+ * and refuses a shape it does not know rather than drawing it as empty.
+ */
+class UpcomingTest {
+
+    private fun doc(body: String): JsonObject =
+        Json.parseToJsonElement(body).jsonObject
+
+    private val sample = """
+        {"available":true,"now":1796000000.0,"tz":"America/Los_Angeles",
+         "generated_at":"2026-11-30T09:00:00","limit":40,"count":4,"truncated":false,
+         "today":[
+           {"id":"a","kind":"reminder","text":"ring Alex","state":"active",
+            "due_iso":"2026-11-30T11:00:00","due_ts":1796000000.0,"repeats":false,
+            "source":"typed","when":"in 2 hours","overdue":false,"next":[]}],
+         "tomorrow":[
+           {"id":"b","kind":"alarm","text":"wake up","state":"active",
+            "due_iso":"2026-12-01T10:00:00","repeats":false,"source":"voice",
+            "when":"tomorrow at 10:00","overdue":false,"next":[]}],
+         "this_week":[
+           {"id":"c","kind":"reminder","text":"water plants","state":"active",
+            "due_iso":"2026-12-04T11:00:00","repeats":true,"source":"typed",
+            "when":"in 4 days","overdue":false,"next":["Monday 09:00"]}],
+         "overdue":[
+           {"id":"f","kind":"timer","text":"pasta","state":"active",
+            "due_iso":"2026-11-30T08:55:00","repeats":false,"source":"typed",
+            "when":"5 minutes ago","overdue":true,"next":[]}]}
+    """.trimIndent()
+
+    @Test
+    fun `the PC's four groups are drawn as the PC sent them`() {
+        val d = Upcoming.parse(doc(sample))
+        assertNotNull(d)
+        d!!
+        assertEquals(Upcoming.TITLE, "Coming up")
+        assertEquals("a", d.today.single().id)
+        assertEquals("b", d.tomorrow.single().id)
+        assertEquals("c", d.thisWeek.single().id)
+        assertEquals("f", d.overdue.single().id)
+        assertTrue(d.overdue.single().overdue)
+        assertEquals(listOf("Monday 09:00"), d.thisWeek.single().next)
+        assertFalse(d.truncated)
+        // Overdue first, the way the PC ordered the groups.
+        assertEquals(listOf("f", "a", "b", "c"), d.all.map { it.id })
+        assertEquals(4, Upcoming.groups(d).size)
+    }
+
+    @Test
+    fun `a document that is not available is refused, never drawn as empty`() {
+        assertNull(Upcoming.parse(doc("""{"available":false}""")))
+        assertNull(Upcoming.parse(doc("""{"error":"RuntimeError"}""")))
+    }
+
+    @Test
+    fun `the cache round-trips the same groups and rows`() {
+        val d = Upcoming.parse(doc(sample))!!
+        val savedAt = 1_796_000_123_000L
+        val cached = Upcoming.fromCache(Upcoming.toCache(d, savedAt))
+        assertNotNull(cached)
+        val (at, back) = cached!!
+        assertEquals(savedAt, at)
+        assertEquals(d.all.map { it.id }, back.all.map { it.id })
+        assertEquals(d.today.single().text, back.today.single().text)
+        assertEquals(d.tomorrow.single().whenWords, back.tomorrow.single().whenWords)
+        assertEquals(d.thisWeek.single().next, back.thisWeek.single().next)
+        assertTrue(back.overdue.single().overdue)
+    }
+
+    @Test
+    fun `an unreadable cache is null, not a crash`() {
+        assertNull(Upcoming.fromCache("not json"))
+        assertNull(Upcoming.fromCache("""{"doc":{"available":true}}"""))
+    }
+
+    @Test
+    fun `the offline sentence says WHEN the list was last read`() {
+        val savedAt = 1_796_000_123_000L
+        val said = Upcoming.cachedSentence(savedAt)
+        assertTrue(said, said.startsWith("Showing what I last saw at "))
+        assertTrue(said, said.endsWith("."))
+        val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
+            .format(java.util.Date(savedAt))
+        assertTrue(said, said.contains(time))
+    }
+
+    @Test
+    fun `the leeway sentence is about a quiet nudge, not an exact alarm`() {
+        val said = Upcoming.NUDGE_LEEWAY
+        assertTrue(said, said.contains("minute or two late"))
+        assertTrue(said, said.contains("never an exact alarm"))
+    }
+
+    @Test
+    fun `the phone never asks for an exact alarm`() {
+        // The source pin: no exact-alarm API anywhere in the app's own code.
+        val root = java.io.File("src/main/java/com/jarvis/client")
+        val banned = listOf("setExactAndAllowWhileIdle", "setExact(", "setAlarmClock(",
+                            "AlarmManagerCompat.setExact", "canScheduleExactAlarms")
+        root.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
+            val text = f.readText()
+            for (b in banned) {
+                assertFalse("${f.path} contains $b", text.contains(b))
+            }
+        }
+        // ... and the nudge really is WorkManager's periodic work.
+        val nudge = java.io.File("src/main/java/com/jarvis/client/service/UpcomingNudge.kt")
+            .readText()
+        assertTrue(nudge, nudge.contains("PeriodicWorkRequestBuilder"))
+        assertTrue(nudge, nudge.contains("ExistingPeriodicWorkPolicy.KEEP"))
+    }
+}

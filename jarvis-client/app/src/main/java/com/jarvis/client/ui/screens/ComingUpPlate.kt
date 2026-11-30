@@ -172,6 +172,9 @@ internal fun ComingUpSection(
         }
     }
 
+    UpcomingPlate(privateHidden = privateHidden, showPrivateBusy = showPrivateBusy,
+        onShowPrivate = onShowPrivate)
+
     Section(Schedule.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(Schedule.UNDER, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)

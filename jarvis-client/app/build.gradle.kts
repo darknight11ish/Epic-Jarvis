@@ -389,6 +389,12 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.06.00"))
 
     implementation("androidx.core:core-ktx:1.15.0")
+    // The phone's own quiet "Coming up" nudge (PR-S2): periodic, inexact work -
+    // NOT an exact alarm. work-runtime-ktx 2.7.1 is the version in the local cache.
+    implementation("androidx.work:work-runtime-ktx:2.7.1")
+    // 1.1.1 is what this PC's cache carries (WorkManager 2.7.1 asks for 1.0.0,
+    // which the offline build does not have; 1.1.1 is backward-compatible).
+    implementation("androidx.startup:startup-runtime:1.1.1")
     // 1.12.4, not 1.9.3. androidx.activity is not managed by the Compose BOM, so
     // that pin was real rather than decorative: resolving the graph in CI shows
     // core-ktx and lifecycle floating up to 1.16.0 and 2.9.4 on their own, while

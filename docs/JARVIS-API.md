@@ -6200,6 +6200,7 @@ repeating job then moves to its next time - never once per missed time.
 | Route | Body | Answers | Notes |
 |---|---|---|---|
 | `GET /api/schedule` | - | 200 `{"available": true, "now", "tz", "jobs": [job], "todo": [job], "went_off": [job], "lists": [{"name", "title", "open"}], "running", "limits"}`; 503 `{"available": false, "error": <exception name>}` without `jarvis_schedule.py` | Token + origin. `jobs`: timers, alarms, reminders and repeating jobs that are active, paused or waiting for a card, soonest first. `todo`: the open to-do items of every list, oldest first (each with its `list`). Since 2026-09-25 (21.9): `went_off` - timers, alarms and reminders that went off in the last hour and are not snoozed, newest first, at most five; `lists` - the named lists with open items. An older PC sends neither. |
+| `GET /api/schedule/upcoming` | - | 200 `{"available": true, "now", "tz", "generated_at", "days", "limit", "count", "truncated", "overdue", "today", "tomorrow", "this_week"}`; 503 `{"available": false, "error"}` | The ONE "Coming up" read both apps draw (PR-S2, 2026-11-30, 21.14): the PC decides the four groups, bounded to 40 rows; read-only behind the token, no card. |
 | `GET /api/schedule?id=<id>` | - | 200 `{"available": true, "job": job}`; 404 `{"reason": "no_such_job"}` | ONE job - also one that went off in the last day (kept 24 hours). How an app reads a notification's words. |
 | `POST /api/schedule/add` | `{"kind": "todo", "text", "list"?}` (`list`: a named list, 21.9) · `{"kind": "timer", "seconds", "text"?}` · `{"kind": "alarm" \| "reminder", "at": <epoch seconds>, "text"?}` · `{"kind": "alarm" \| "reminder", "date": "YYYY-MM-DD", "time": "HH:MM", "text"?}` (since 2026-09-28, section 83: read on THIS PC's clock; 200 adds `"said"`, "Reminder set for 14:00 on Monday 12 October."; 400 for a time that has passed or a date not on the calendar) · `{"kind": "alarm" \| "reminder", "repeat": rule, "text"?}` · `{"kind": "reminder", ..., "action": {...}}` (a reminder that opens something or asks to run one task: 21.11) · `{"kind": "reminder", ..., "steps": [...]}` (a reminder with PARTS - a routine, 21.15) | 200 `{"ok": true, "job"}` - since 2026-09-26 also for a plain repeating alarm or reminder and the standby schedule, with `"waiting": false` and `"said"` naming the next times; **202** `{"ok": true, "waiting": true, "job", "said"}` for a repeat that waits for its card (a briefing); 400 `{"ok": false, "error": <sentence>}`; 409 a list is full | No card for anything that goes off once, and (2026-09-26) none for a plain repeating alarm, reminder or standby schedule. A repeating briefing or "tell me when" raises ONE card and is set up only on its yes. Both apps add a to-do item here, a one-off reminder from "Photo to reminder" (section 83, the owner's tap),, and (since 2026-09-25) a morning briefing that repeats - `{"kind": "briefing", "repeat": rule}`, section 22; timers and reminders are said or typed to Jarvis. Since 2026-11-03 a REMINDER may carry `"steps"` - up to twelve parts, each with its own time and its own buttons (21.15); a routine is still ONE job and still needs no card. |
 | `POST /api/schedule/act` | `{"id", "do": "pause" \| "resume" \| "delete" \| "done" \| "add_time" \| "snooze", "seconds"?}` · `{"do": "clear_list", "list", "count"}` · `{"do": "answer", "id", "button": <index>, "step"?: <index>}` (21.14, and 21.15 for `step`) · `{"do": "edit", "id", "steps"?: [...]\|null, "action"?: {...}\|null, ...}` (21.14) | 200 `{"ok": true, "id", "said"}` (`snooze` adds `"job"`: the copy, and `"already": true` when it was snoozed already; `answer` adds `"step"` for a routine); 404 `{"reason": "no_such_job"}`; 409 not possible for that job (`done` on a timer, pause on a to-do, time below nothing, snooze on something that has not gone off, a part that has not come up yet, and since 2026-10-14 every verb but `snooze` and `delete` on a job that has already gone off - "It has already gone off."); 400 anything else | ONE job, at once, no card - it only makes things quieter, or (snooze) sets the same thing to go off once more. **No "delete all"**: `id` must be one job id (`s` and ten hex digits). The one other form is `clear_list` (21.9): every item on ONE named list, only with the `count` the app showed, never the to-do list. Both apps hold every one on a stale link. Deleting a repeat whose card is still up withdraws it: approving that card then sets nothing up. Since 2026-10-14 (DEF-008, the owner's decision) **`delete` also acts on a job that has gone off**: it is one the apps SHOW under "Just went off", and it is kept for `FIRED_KEEP` (a day), so the route reaches back the same day `snooze` does. `snooze` and `delete` are the two verbs routed before the scheduler's state gate; nothing else changed. |
@@ -7924,6 +7925,32 @@ dropped through a scripted model, and the `notify` field on the row and the
 event), plus the existing `backend/test_schedule.py`,
 `backend/test_schedule_steps.py`, `backend/test_standby_schedule.py`,
 `backend/test_smarter_answers.py` and `backend/test_reminders_honesty.py`.
+
+### 21.14 The one "Coming up" read (added 2026-11-30, PR-S2)
+
+`GET /api/schedule/upcoming` answers ONE small document, and it is the only
+place the "today / tomorrow / this week / overdue" grouping is worked out. The
+owner's ruling of 2026-11-29 21:45 PT: the Android app must not re-implement
+the scheduler, so the phone reads this read and draws it, and the desktop reads
+the same one. It is read-only: no card, no write, and nothing leaves the PC.
+
+| Key | Meaning |
+|---|---|
+| `available`, `now`, `tz`, `generated_at` | the PC answered, with its own clock and time zone |
+| `days`, `limit`, `count`, `truncated` | the window (7 days), the cap (40 rows), how many were sent, and whether the cap cut any |
+| `today`, `tomorrow`, `this_week` | jobs due between now and the end of the PC's day, on the next day, and in the six days after - each entry in `due` order |
+| `overdue` | everything that went off in the last day and could still be snoozed, plus an active job whose time already passed; every entry says `"overdue": true` |
+
+Each entry carries the fields both apps already draw: `id`, `kind`, `text`,
+`state`, `due_iso` (the PC's local time), `due_ts`, `repeats`, `source`,
+`when` (the PC's own words), `next` (a repeating job's next runs, its own
+words) - and, for an overdue one, `fired_at`, `went_off_at`, `age_s`, `late`
+and `missed`.
+
+The phone keeps its last successful answer as a small cached copy of this SAME
+document, so the list still opens offline and says when it last saw the PC; its
+own quiet nudge is a periodic WorkManager job, so it is never an exact alarm
+and may run a minute or two late (the screen says so in plain words).
 
 ## 22. The morning briefing, and the back-off for offers (added 2026-09-25)
 The owner's decisions of 2026-09-25 (`CLAUDE.md`): ONE scheduler, reused for
@@ -38748,7 +38775,9 @@ POST /api/upload/finish   {"id": "<the id>", "sha256": "<optional hex>"}
 **Several files at once (2026-11-23).** The phone's folder door takes a whole pick - any number of files, of any kinds - and sends them **one after another**: each file is its own `begin`/`chunk`/`finish` and its own card, so "one file, one card" is unchanged and nothing here packs two files into one consent. The phone never has two uploads in flight (the PC's own limit is three), so the routes below see exactly the traffic a single-file send made, repeated. A file the PC refuses does not stop the rest - the phone says "Sent 2 of 5 files to your PC" and repeats the PC's own sentence for the first file that did not go - while a card nobody answers stops the batch, so a queue of unanswered cards cannot pile up. The caps in the table below are **per file**, not per pick.
 
 **A picture attached in CHAT can be saved the same way (2026-11-23).** The owner attached a screenshot and typed *	ransfer these to my PC*; there was no path, and the model improvised a refusal. Now a turn that carries exactly one picture and the words *transfer / save / send / put this picture on my PC* is answered deterministically: jarvis_chat_picture.raw_pictures() takes the picture's own bytes from the request, jarvis_upload.save_chat_picture() stages ONE file and raises the **same** 
-eceive_uploaded_document card this section describes - before a byte is written - and the same inish lands it in From my phone once a person says yes. A denied or timed-out card removes the staging; the chat answers *before* the card is answered (a conversation must not hang for 15 minutes) and says the card is up. The name comes from the picture's own header (.png, .jpg, .webp, .gif, .bmp), never from the phone, so the header check at inish cannot refuse what it just wrote. No new route is added, and the caps are the document caps above.
+eceive_uploaded_document card this section describes - before a byte is written - and the same 
+inish lands it in From my phone once a person says yes. A denied or timed-out card removes the staging; the chat answers *before* the card is answered (a conversation must not hang for 15 minutes) and says the card is up. The name comes from the picture's own header (.png, .jpg, .webp, .gif, .bmp), never from the phone, so the header check at 
+inish cannot refuse what it just wrote. No new route is added, and the caps are the document caps above.
 
 **Where it lands.** `<the chosen listed folder>\From my phone\<name>`, created on the first successful upload. A name already taken there is never overwritten: the new file gets a number (`taxes (2).pdf`, `taxes (3).pdf`), the same rule the Notion importer uses. It is inside a folder the owner already granted, so no new grant and no second card for a folder, and the index walks it on the next search with no new code. A photo lands the same way and **unchanged, byte for byte**: it is a file copy, not a converted or re-encoded image.
 
