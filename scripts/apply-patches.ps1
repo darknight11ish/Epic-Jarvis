@@ -3375,6 +3375,16 @@ $SHIPPED = @(
     # entry, in the same position, is in backend/_where.py's SHIPPED, above
     # jarvis_bench.py, which stays LAST.
     'jarvis_capability_card.py'
+    # The in-place tool router (jarvis_tool_router.py, 2026-11-29; PR2 of the
+    # owner-approved Capability Truth Card plan): deterministic selection
+    # behind `[tools] dynamic_tool_routing`, replacing the legacy diet in
+    # place when "on", carrying the monotonic tool union, and eliminating the
+    # full-list fallback in favour of the minimal escape set. Default
+    # "shadow" computes and records but still sends the legacy schemas; "off"
+    # is today's exact bytes. Its suite is backend/test_tool_router.py. The
+    # same entry, in the same position, is in backend/_where.py's SHIPPED,
+    # above jarvis_bench.py, which stays LAST.
+    'jarvis_tool_router.py'
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_bench.py'
 )

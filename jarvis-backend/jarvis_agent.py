@@ -18003,7 +18003,67 @@ def _new_offer(names: list, opened=(), limit: Optional[int] = None) -> dict:
     return {"short": bool(names) and short_list_on(),
             "plugins": bool(names) and _plugins_configured(),
             "limit": limit,
-            "opened": set(opened), "extra": {}, "shown": [], "groups": [], "schemas": []}
+            "opened": set(opened), "extra": {}, "shown": [], "groups": [],
+            "schemas": [], "tool_routing": {}}
+
+
+def tool_routing_mode() -> str:
+    """`[tools] dynamic_tool_routing` - "off", "shadow" or "on" (PR2).
+
+    "off" is today's exact behaviour. "shadow" (the default while the router
+    is being proven) computes and records the new selection but still sends
+    the legacy schemas. "on" sends the new selection and its new fallback.
+    A missing/broken router module means "off": today's bytes, never a
+    half-routed turn.
+    """
+    try:
+        import jarvis_tool_router
+        return jarvis_tool_router.routing_mode()
+    except Exception:
+        return "off"
+
+
+def _routing_extra_descriptions(extra: dict) -> dict:
+    """{name: description} for tools that are not built-in (plug-in programs),
+    so the router scores them by their own words like a built-in."""
+    out = {}
+    for name, tool in (extra or {}).items():
+        try:
+            if isinstance(tool, dict):
+                desc = ((tool.get("function") or {}).get("description")
+                        or tool.get("description") or "")
+            else:
+                desc = getattr(tool, "description", "") or ""
+        except Exception:
+            desc = ""
+        out[str(name)] = str(desc)
+    return out
+
+
+def tool_routing_select(question: str, allowed, *, limit: int, off_tools,
+                        extra: dict, more: bool, conversation_id=None) -> dict:
+    """This turn's tools from the in-place router (jarvis_tool_router.py).
+
+    The union with the chat's already-shown tools is the router's own job
+    (Decision 5), so the result is already the exact names to show. The
+    escape set is the settings door plus `more_tools` when the existing
+    reachability rules give it a schema - never a full list (Decision 4).
+    """
+    import jarvis_tool_router
+    allowed_names = [str(n) for n in (allowed or ())]
+    escape = [MORE_TOOLS] if more else []
+    if "change_setting" in set(allowed_names):
+        escape.append("change_setting")
+    return jarvis_tool_router.select_tools_for_turn(
+        str(question or ""), allowed_names,
+        limit=max(1, int(limit)),
+        history_shown=sticky_tool_names(conversation_id),
+        history_cap=MAX_STICKY_TOOLS,
+        off_tools=[str(n) for n in (off_tools or ())],
+        escape_tools=(escape or None),
+        extra_tools=_routing_extra_descriptions(extra),
+        tokens_fn=tool_text_tokens,
+        mode=tool_routing_mode())
 
 
 def _fill_offer(offer: dict, names: list, question: str = "",
@@ -18043,6 +18103,33 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     extra_names = [n for n in extra if n not in base]
     extra_hints = {n: _outside_tool_hints(extra[n]) for n in extra_names}
     limit = offer.get("limit") or TOOL_DIET_LIMIT
+    if looks_multi_step(question):
+        limit = max(int(limit), TOOL_DIET_MULTI_LIMIT)
+    # THE IN-PLACE ROUTER (jarvis_tool_router.py; PR2 of the approved plan).
+    # "off" is today's exact bytes; "shadow" (the default while it is being
+    # proven) records what it WOULD pick and still sends the legacy schemas;
+    # "on" sends the router's selection and its minimal escape fallback.
+    mode = tool_routing_mode()
+    routed = None
+    if mode in ("shadow", "on"):
+        try:
+            routed = tool_routing_select(
+                question, base + extra_names,
+                limit=max(1, int(limit) - (1 if more else 0)),
+                off_tools=[n for n in TOOLS if n not in set(names)],
+                extra=extra, more=more, conversation_id=conversation_id)
+        except Exception:                          # noqa: BLE001 - never a failed turn
+            routed = None
+    if mode == "on" and routed is not None:
+        shown = [n for n in routed["tools"] if n != MORE_TOOLS]
+        offer["shown"] = shown + ([MORE_TOOLS] if more else [])
+        # The router already applied the monotonic union (Decision 5); the
+        # carried names it returned are exactly what this chat now shows.
+        _remember_sticky_tools(conversation_id, shown)
+        offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
+                                        include_all_extra=False)
+        offer["tool_routing"] = dict(routed.get("telemetry") or {})
+        return
     selection = tool_diet_selection(question, base + extra_names,
                                     limit=int(limit) - (1 if more else 0),
                                     extra_hints=extra_hints)
@@ -18080,6 +18167,13 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # so include_all_extra keeps the full-list fallback as before.
     offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
                                     include_all_extra=selection["fallback"])
+    if mode == "shadow" and routed is not None:
+        # Shadow records what the router WOULD have done and still sends the
+        # legacy schemas above, so the owner's turns are byte-identical while
+        # PR3's A/B has real per-turn numbers to compare.
+        record = dict(routed.get("telemetry") or {})
+        record["sent"] = "legacy"
+        offer["tool_routing"] = record
 
 
 def chat_prefix(enabled_tools, *, ollama_url: str, model: str, manner="auto") -> tuple:
@@ -19946,6 +20040,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         pass
     return {"finish_reason": finish, "client_gone": out.gone, "rounds": rounds,
             "answer": final_answer,
+            # PR2 (Decision 8): the zero-PII tool-routing record for this turn
+            # (empty when the router is off). It rides the turn's own result so
+            # /api/chat's answer and the history carry it; the HUD's
+            # X-Jarvis-Route header is sent before the turn begins, so wiring
+            # this into that header is a later, HUD-side change (PR4's docs
+            # step), not a reroute of the wire here.
+            "tool_routing": dict(offer.get("tool_routing") or {}),
             "tools_ran": ran,
             # my_spending was called in this turn: the chat log marks the whole
             # conversation money-sensitive (jarvis_chat_log.conversation_money)
