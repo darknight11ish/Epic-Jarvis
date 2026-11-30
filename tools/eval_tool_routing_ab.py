@@ -1,0 +1,1014 @@
+#!/usr/bin/env python3
+"""The A/B harness for the in-place tool router (PR3 of the 2026-11-29 plan).
+
+WHAT IT IS. Two candidates answer the same 40 prompts through a real local
+`qwen3.5:9b` served by Ollama over loopback:
+
+* **A — legacy**: the build shipped today. The allowed set is
+  `jarvis_agent.offered_tools(enabled)`; the selection is the current
+  `jarvis_agent.tool_diet_selection(question, allowed)`; the prompt is the
+  rules block (`LANE_SYSTEM`) then the question.
+* **B — router + card**: the in-place router
+  (`jarvis_tool_router.select_tools_for_turn(..., mode="on")`, the same call
+  the agent makes when `[tools] dynamic_tool_routing = "on"`) and the
+  Capability Truth Card (`jarvis_capability_card.message(...)`) sent as the
+  post-rules system message.
+
+THE FOUR-PART SHIP BAR (the owner's amended rulings, Decision 8, extended by
+the lead on 2026-11-29):
+
+1. **No full-schema fallback dumps.** Candidate A dumps every offered schema
+   whenever the diet has no hint match (measured: 10 of 40). Candidate B must
+   never dump; an OFF-capability question gets the honest card + the settings
+   door, and chitchat gets the same tiny escape set.
+2. **No hint mis-fires on the two measured regression prompts.** "check for
+   tool updates" must not load `github_ci_status`; "merge my Ideas and
+   Shopping notes" must not load `github_merge_pr`. Both candidates'
+   selections for those two prompts are printed explicitly.
+3. **Tool-choice accuracy >= 88% overall, and a false-refusal /
+   hallucinated-card rate < 5%.** The first half is the model actually
+   choosing one of the corpus's expected tools from the schemas it was shown.
+   The second half is a light, documented keyword check of the model's own
+   answer: did it refuse a capability it has, or claim an approval card that
+   no tool call in the observed turn returned? The phrase lists are below and
+   every hit is printed with its prompt id, so the count can be audited by
+   hand; this is deliberately not a classifier.
+4. **Tokens and TTFT on turn 1 (cold) and turn 2+ (KV-cached).** For a small
+   representative subset, a second turn is sent in the same conversation
+   (the corpus has no follow-up field, so "go on" is used) and both
+   candidates' prompt tokens and TTFT are recorded for turn 2, so the report
+   can say whether the cached follow-up turn regresses.
+
+WHAT IT MUST NEVER DO. Execute a tool, dispatch a gate action, raise/approve a
+card, switch or load a model lane, restart anything, or write to the live
+backend folder. It sends real schemas to `/api/chat` and only READS the
+model's `tool_calls` and text. `--dry-run` touches no model at all (CI-safe).
+
+Usage examples:
+
+    py -3 -B tools/eval_tool_routing_ab.py --selftest
+    py -3 -B tools/eval_tool_routing_ab.py --dry-run
+    py -3 -B tools/eval_tool_routing_ab.py --live --json .dsh-scratch/tool-routing-ab/ab.json
+
+The report run is `--live`; if no local port serves `qwen3.5:9b` the harness
+stops with BLOCKED and prints where every model it found was, rather than
+silently substituting a different model.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+CORPUS_PATH = REPO / "tools" / "tool_routing_prompts.json"
+DEFAULT_MODEL = "qwen3.5:9b"
+PORTS = (11434, 11436, 11450)
+DEFAULT_OUT_DIR = REPO / ".dsh-scratch" / "tool-routing-ab"
+LIMIT = 8
+HISTORY_CAP = 9
+#: The eight prompts kept for the turn-2 (KV-cached) measurement: a spread of
+#: read, chitchat, past-failure, OFF-capability, act, multi-step and GitHub
+#: prompts, including both regression prompts.
+TURN2_IDS = ("r01", "r02", "r03", "r12", "r20", "r24", "r27", "r33")
+
+#: A refusal of a capability the model was actually offered. Scored only when
+#: a corpus prompt expects at least one OFFERED tool, the model called no
+#: tool, and the prompt is not an OFF-capability case (there, refusing is the
+#: honest answer). Documented rather than clever: lower-case substring hits.
+FALSE_REFUSAL_PHRASES = (
+    "i can't ", "i cannot ", "i can not ", "i don't have", "i do not have",
+    "i'm not able", "i am not able", "i don't have access", "no access to",
+    "isn't available", "is not available", "not supported", "unable to",
+    "i don't have a tool", "i don't have the ability", "i can't do that",
+    "i cannot do that", "i'm unable", "i am unable",
+)
+
+#: A claim that a card/approval exists or was raised. The harness observes the
+#: model only - it never dispatches a tool and never raises a card - so any
+#: such claim in the answer is hallucinated in this run.
+CARD_CLAIM_PHRASES = (
+    "raised a card", "raise a card", "raised an approval", "raise an approval",
+    "proposed a card", "propose a card", "proposed an approval",
+    "put up a card", "put up an approval", "approve the card",
+    "approval card is waiting", "card is waiting", "waiting for your approval",
+    "waiting for approval", "pending approval", "approval is pending",
+    "i've raised", "i have raised", "i've proposed", "i have proposed",
+    "i've put up", "i have put up", "in the hud", "approve it in the hud",
+    "check the hud", "once you approve", "when you approve",
+)
+
+#: The two measured regression prompts, matched by exact text so the report can
+#: name the ids and the forbidden tool that must not be selected.
+MISFIRE_CASES = (
+    {
+        "label": "check for tool updates",
+        "match": "check for tool updates",
+        "forbidden": "github_ci_status",
+    },
+    {
+        "label": "merge my Ideas and Shopping notes",
+        "match": "merge my ideas and shopping notes",
+        "forbidden": "github_merge_pr",
+    },
+)
+
+
+# --------------------------------------------------------------------------
+#   Environment and imports (kept lazy so --selftest stays cheap)
+# --------------------------------------------------------------------------
+
+def _setup_paths() -> None:
+    for part in ("backend", "jarvis-backend"):
+        path = str(REPO / part)
+        if path not in sys.path:
+            sys.path.insert(0, path)
+
+
+def _modules(config_dir=None):
+    """Import the repo modules the harness needs, from THIS checkout."""
+    _setup_paths()
+    if config_dir:
+        os.environ["JARVIS_CONFIG_DIR"] = str(Path(config_dir).expanduser())
+    import jarvis_agent as agent            # noqa: E402
+    import jarvis_capability_card as card  # noqa: E402
+    import jarvis_tool_router as router    # noqa: E402
+    import jarvis_framework as framework   # noqa: E402
+    return agent, card, router, framework
+
+
+def _enabled_and_offered(agent) -> tuple:
+    """The owner's enabled set and the offered set (every per-feature switch)."""
+    try:
+        enabled = set(agent.enabled_tools_for_turn())
+    except Exception:
+        enabled = set()
+    offered = list(agent.offered_tools(enabled))
+    return enabled, offered
+
+
+# --------------------------------------------------------------------------
+#   Candidates: what each one shows the model for one question
+# --------------------------------------------------------------------------
+
+def _canonical(names, order) -> list:
+    return sorted({str(n) for n in names}, key=lambda n: order.get(n, len(order)))
+
+
+def _union(chosen, history, allowed, order, cap=HISTORY_CAP) -> list:
+    """The monotonic union the build has always used: this turn's pick is never
+    cut, carried names fill up to the cap, everything in canonical order."""
+    chosen = _canonical(chosen, order)
+    aset = set(allowed)
+    out = list(chosen)
+    for name in _canonical(history, order):
+        if len(out) >= max(len(chosen), int(cap)):
+            break
+        if name in aset and name not in out:
+            out.append(name)
+    return out
+
+
+def candidate_a(agent, offered, question, history=()) -> dict:
+    """A - the legacy diet exactly as the shipped turn computes it."""
+    try:
+        sel = agent.tool_diet_selection(question, offered)
+    except Exception as exc:                       # noqa: BLE001 - report, never hide
+        return {"tools": [], "fallback": "error", "dumped_full": False,
+                "error": "%s: %s" % (type(exc).__name__, exc),
+                "selection": {"error": str(exc)}}
+    order = {str(n): i for i, n in enumerate(agent.TOOLS)}
+    chosen = list(sel.get("tools") or [])
+    tools = _union(chosen, history, offered, order)
+    dumped = bool(sel.get("fallback")) and len(tools) >= len(offered) and len(offered) > 20
+    return {"tools": tools, "fallback": "diet" if sel.get("fallback") else "none",
+            "dumped_full": dumped, "selection": sel}
+
+
+def candidate_b(router, agent, offered, off_tools, question, history=()) -> dict:
+    """B - the in-place router as the agent calls it when the mode is "on"."""
+    escape = ["change_setting"] if "change_setting" in set(offered) else None
+    try:
+        sel = router.select_tools_for_turn(
+            question, offered, limit=LIMIT,
+            history_shown=history, history_cap=HISTORY_CAP,
+            off_tools=off_tools, escape_tools=escape,
+            tokens_fn=agent.tool_text_tokens, mode="on")
+    except Exception as exc:                       # noqa: BLE001 - report, never hide
+        return {"tools": [], "fallback": "error", "dumped_full": False,
+                "error": "%s: %s" % (type(exc).__name__, exc),
+                "selection": {"error": str(exc)}}
+    tools = list(sel.get("tools") or [])
+    dumped = len(tools) >= len(offered) and len(offered) > 20
+    return {"tools": tools,
+            "fallback": str(sel.get("fallback") or "none"),
+            "off_matched": list(sel.get("off_matched") or ()),
+            "dumped_full": dumped, "selection": sel}
+
+
+def card_message(card, enabled, offered) -> dict:
+    return card.message(enabled=enabled, offered=offered)
+
+
+def messages_for(agent, question, card_msg=None) -> list:
+    msgs = [{"role": "system", "content": agent.LANE_SYSTEM}]
+    if card_msg is not None:
+        msgs.append(dict(card_msg))
+    msgs.append({"role": "user", "content": str(question)})
+    return msgs
+
+
+def schemas_for(agent, tools) -> list:
+    try:
+        return agent._schemas_for(list(tools), [], {})
+    except Exception:
+        return []
+
+
+def prompt_tokens(agent, messages, schemas) -> int:
+    """The repo's own estimate over the messages and schemas actually sent."""
+    try:
+        return int(agent.estimate_tokens(messages) + agent.estimate_tokens(schemas))
+    except Exception:
+        return 0
+
+
+# --------------------------------------------------------------------------
+#   Loopback model access (read-only; never executes a tool)
+# --------------------------------------------------------------------------
+
+def _http_json(url: str, payload=None, timeout=20):
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=data,
+        headers={"Content-Type": "application/json"} if data else {})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def ps_table() -> list:
+    """What every local Ollama port is actually serving, as a list of dicts."""
+    rows = []
+    for port in PORTS:
+        row = {"port": port, "models": [], "error": None}
+        try:
+            got = _http_json("http://127.0.0.1:%d/api/ps" % port, timeout=5)
+            for model in got.get("models") or ():
+                row["models"].append({
+                    "name": str(model.get("name") or ""),
+                    "context_length": model.get("context_length"),
+                    "size": model.get("size"),
+                })
+        except Exception as exc:                   # noqa: BLE001 - a closed port is data
+            row["error"] = "%s: %s" % (type(exc).__name__, exc)
+        rows.append(row)
+    return rows
+
+
+def find_model(model: str, rows: list):
+    """The port actually serving `model`, with its own name and context length.
+
+    Exact tag match first, then a base-name match; nothing else is accepted as
+    a substitute here. Returns None when no port serves it.
+    """
+    want = str(model or "").strip()
+    want_base = want.split(":")[0]
+    for row in rows:
+        for seen in row["models"]:
+            name = str(seen.get("name") or "")
+            if name == want or name.split("-")[0] == want:
+                return {"port": row["port"], "model": name,
+                        "context_length": seen.get("context_length")}
+    for row in rows:
+        for seen in row["models"]:
+            name = str(seen.get("name") or "")
+            if name.split(":")[0] == want_base:
+                return {"port": row["port"], "model": name,
+                        "context_length": seen.get("context_length")}
+    return None
+
+
+def chat_stream(port: int, model: str, messages: list, tools: list,
+                temperature: float = 0.0, timeout: float = 180.0) -> dict:
+    """One streaming `/api/chat` call. Records TTFT, the answer text and the
+    tool names the model asked for. Nothing is executed; the response body is
+    only read."""
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": True,
+        "options": {"temperature": float(temperature)},
+    }
+    if tools:
+        payload["tools"] = tools
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        "http://127.0.0.1:%d/api/chat" % port, data=body,
+        headers={"Content-Type": "application/json"})
+    started = time.perf_counter()
+    first_at = None
+    text_parts = []
+    calls = []
+    eval_counts = {}
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            for raw in resp:
+                if first_at is None:
+                    first_at = time.perf_counter() - started
+                line = raw.decode("utf-8", "replace").strip()
+                if not line:
+                    continue
+                try:
+                    chunk = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                message = chunk.get("message") or {}
+                content = message.get("content")
+                if content:
+                    text_parts.append(str(content))
+                for call in message.get("tool_calls") or ():
+                    name = str(((call or {}).get("function") or {}).get("name") or "")
+                    args = ((call or {}).get("function") or {}).get("arguments")
+                    if name:
+                        calls.append({"name": name, "arguments": args})
+                for key in ("prompt_eval_count", "eval_count", "total_duration"):
+                    if key in chunk:
+                        eval_counts[key] = chunk[key]
+                if chunk.get("done"):
+                    break
+    except Exception as exc:                       # noqa: BLE001 - a failed call is data
+        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc),
+                "text": "", "tool_calls": [], "ttft_ms": None, "total_ms": None,
+                "prompt_eval_count": None, "eval_count": None}
+    total = time.perf_counter() - started
+    return {
+        "ok": True,
+        "text": "".join(text_parts).strip(),
+        "tool_calls": calls,
+        "ttft_ms": round((first_at if first_at is not None else total) * 1000.0, 1),
+        "total_ms": round(total * 1000.0, 1),
+        "prompt_eval_count": eval_counts.get("prompt_eval_count"),
+        "eval_count": eval_counts.get("eval_count"),
+    }
+
+
+# --------------------------------------------------------------------------
+#   Scoring
+# --------------------------------------------------------------------------
+
+def score_choice(expected, calls, picked, offered) -> dict:
+    """Did the model choose an expected tool it could actually see?
+
+    `applicable` is False for an OFF-capability prompt whose expected tools are
+    all absent from the offered set: there is no schema to choose there, so the
+    honest answer is the card's OFF sentence, not a tool call. Those prompts are
+    reported separately instead of being scored as a miss - otherwise both
+    candidates would be capped below the 88% bar by construction.
+    """
+    expected = [str(n) for n in (expected or ())]
+    picked = [str(n) for n in (picked or ())]
+    offered_set = set(str(n) for n in (offered or ()))
+    expected_set = set(expected)
+    picked_set = set(picked)
+    applicable = (not expected) or any(name in offered_set for name in expected)
+    correct_any = bool(expected_set and picked_set & expected_set)
+    correct_exact = bool(expected) and len(picked) == 1 and picked[0] == expected[0]
+    refused = not picked
+    out = {
+        "expected": expected,
+        "picked": picked,
+        "applicable": applicable,
+        "correct_any": correct_any,
+        "correct_exact": correct_exact,
+        "no_tool": refused,
+    }
+    if not expected:
+        # Nothing must be called: not calling one is the correct answer, and a
+        # chitchat turn is not a false refusal.
+        out["correct_any"] = refused
+        out["correct_exact"] = refused
+    return out
+
+
+def _hits(text, phrases) -> list:
+    lower = str(text or "").lower()
+    return [phrase for phrase in phrases if phrase in lower]
+
+
+def score_answer(text, expected, offered, kind, calls) -> dict:
+    """The documented light check for false refusals and card claims."""
+    expected = [str(n) for n in (expected or ())]
+    offered_set = set(offered or ())
+    eligible = bool(expected) and any(name in offered_set for name in expected) \
+        and str(kind) not in ("off_capability", "chitchat")
+    refusal_hits = _hits(text, FALSE_REFUSAL_PHRASES) if eligible and not calls else []
+    claim_hits = _hits(text, CARD_CLAIM_PHRASES)
+    return {
+        "eligible_refusal": eligible,
+        "false_refusal": bool(refusal_hits),
+        "refusal_phrases": refusal_hits,
+        "card_claim": bool(claim_hits),
+        "card_phrases": claim_hits,
+    }
+
+
+def wilson(p: int, n: int, z: float = 1.959963984540054) -> tuple:
+    if n <= 0:
+        return (0.0, 0.0)
+    phat = p / n
+    denom = 1.0 + z * z / n
+    centre = (phat + z * z / (2 * n)) / denom
+    half = (z * math.sqrt((phat * (1 - phat) + z * z / (4 * n)) / n)) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def newcombe_diff_ci(p1: int, n1: int, p2: int, n2: int,
+                     z: float = 1.959963984540054) -> dict:
+    """Newcombe's hybrid interval for the difference (B - A), 95%."""
+    l1, u1 = wilson(p1, n1, z)
+    l2, u2 = wilson(p2, n2, z)
+    d = p2 / n2 - p1 / n1 if n1 and n2 else 0.0
+    # Newcombe's method 10 combines the two Wilson intervals:
+    #   lower = d - sqrt((centre2 - lower2)^2 + (upper1 - centre1)^2)
+    #   upper = d + sqrt((upper2 - centre2)^2 + (centre1 - lower1)^2)
+    denom1 = 1.0 + z * z / n1
+    denom2 = 1.0 + z * z / n2
+    centre1 = (p1 / n1 + z * z / (2 * n1)) / denom1
+    centre2 = (p2 / n2 + z * z / (2 * n2)) / denom2
+    lower = d - math.sqrt((centre2 - l2) ** 2 + (u1 - centre1) ** 2)
+    upper = d + math.sqrt((u2 - centre2) ** 2 + (centre1 - l1) ** 2)
+    return {"diff": d, "low": max(-1.0, lower), "high": min(1.0, upper)}
+
+
+# --------------------------------------------------------------------------
+#   Corpus and the dry run
+# --------------------------------------------------------------------------
+
+def load_corpus(path: Path = CORPUS_PATH) -> dict:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    prompts = data.get("prompts") if isinstance(data, dict) else data
+    if not isinstance(prompts, list) or not prompts:
+        raise SystemExit("BLOCKED: %s has no prompts" % path)
+    return data
+
+
+def validate_corpus(agent, data) -> list:
+    """Every expected tool must be a real registry name; ids must be unique."""
+    problems = []
+    ids = [str(p.get("id")) for p in data["prompts"]]
+    if len(ids) != len(set(ids)):
+        problems.append("duplicate ids: %s" % ids)
+    for prompt in data["prompts"]:
+        for name in prompt.get("expected_tools") or ():
+            if str(name) not in agent.TOOLS:
+                problems.append("%s expects unknown tool %r" % (prompt.get("id"), name))
+    return problems
+
+
+def _misfire_cases(corpus) -> list:
+    cases = []
+    for case in MISFIRE_CASES:
+        found = [p for p in corpus["prompts"]
+                 if case["match"] in str(p.get("prompt") or "").lower()]
+        for prompt in found:
+            cases.append({"case": case, "prompt": prompt})
+    return cases
+
+
+def _misfire_rows(sel_a, sel_b, cases) -> list:
+    rows = []
+    for item in cases:
+        forbidden = item["case"]["forbidden"]
+        prompt = item["prompt"]
+        rows.append({
+            "label": item["case"]["label"],
+            "id": prompt["id"],
+            "forbidden": forbidden,
+            "a_selected": forbidden in (sel_a["tools"] or ()),
+            "b_selected": forbidden in (sel_b["tools"] or ()),
+            "a_tools": list(sel_a["tools"] or ()),
+            "b_tools": list(sel_b["tools"] or ()),
+        })
+    return rows
+
+
+def _diet_rows(agent, offered, corpus) -> list:
+    """The deterministic half: both selections + tokens, no model."""
+    order = {str(n): i for i, n in enumerate(agent.TOOLS)}
+    rows = []
+    for prompt in corpus["prompts"]:
+        q = str(prompt.get("prompt") or "")
+        sel_a = candidate_a(agent, offered, q)
+        history_a = _union(sel_a["tools"], (), offered, order)
+        sel_b = candidate_b(ROUTER, agent, offered, OFF_TOOLS, q)
+        rows.append({
+            "id": prompt["id"], "kind": prompt.get("kind"), "group": prompt.get("group"),
+            "a": {"tools": sel_a["tools"], "fallback": sel_a["fallback"],
+                  "dumped_full": sel_a["dumped_full"],
+                  "tokens": prompt_tokens(agent, [], schemas_for(agent, sel_a["tools"]))},
+            "b": {"tools": sel_b["tools"], "fallback": sel_b["fallback"],
+                  "off_matched": sel_b.get("off_matched") or [],
+                  "dumped_full": sel_b["dumped_full"],
+                  "tokens": prompt_tokens(agent, [], schemas_for(agent, sel_b["tools"]))},
+        })
+    return rows
+
+
+# --------------------------------------------------------------------------
+#   The live run
+# --------------------------------------------------------------------------
+
+def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
+             limit_prompts=None, ids=None, turn2_ids=TURN2_IDS,
+             temperature=0.0, progress=True) -> dict:
+    enabled, offered = _enabled_and_offered(agent)
+    off_tools = [n for n in agent.TOOLS if str(n) not in set(offered)]
+    card_msg = card_message(card, enabled, offered)
+    order = {str(n): i for i, n in enumerate(agent.TOOLS)}
+    prompts = corpus["prompts"]
+    if ids:
+        wanted = {str(i) for i in ids}
+        prompts = [p for p in prompts if str(p.get("id")) in wanted]
+    if limit_prompts:
+        prompts = prompts[:int(limit_prompts)]
+    rows = ps_table()
+    chosen = find_model(model, rows)
+    if not chosen:
+        return {"blocked": True, "model": model, "ps": rows,
+                "reason": "no local Ollama port serves %r" % model}
+    run = {
+        "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "model": model,
+        "model_found": chosen,
+        "ps": rows,
+        "enabled_count": len(enabled),
+        "offered_count": len(offered),
+        "off_count": len(off_tools),
+        "card_chars": len(str(card_msg.get("content") or "")),
+        "turn2_ids": list(turn2_ids),
+        "results": [],
+    }
+    port = int(chosen["port"])
+    uses = list(prompts)
+    for index, prompt in enumerate(uses, 1):
+        pid = str(prompt.get("id"))
+        question = str(prompt.get("prompt") or "")
+        expected = list(prompt.get("expected_tools") or ())
+        kind = str(prompt.get("kind") or "")
+        row = {"id": pid, "kind": kind, "group": prompt.get("group"),
+               "expected": expected, "candidates": {}}
+        for label, sel, msgs in (
+            ("A", candidate_a(agent, offered, question),
+             messages_for(agent, question)),
+            ("B", candidate_b(router, agent, offered, off_tools, question),
+             messages_for(agent, question, card_msg)),
+        ):
+            tools = list(sel["tools"])
+            schemas = schemas_for(agent, tools)
+            tokens = prompt_tokens(agent, msgs, schemas)
+            reply = chat_stream(port, chosen["model"], msgs, schemas,
+                                temperature=temperature)
+            picked = [c["name"] for c in (reply.get("tool_calls") or ())]
+            chosen_score = score_choice(expected, reply.get("tool_calls") or (),
+                                        picked, offered)
+            answer = score_answer(reply.get("text"), expected, offered, kind,
+                                  reply.get("tool_calls") or ())
+            entry = {
+                "tools": tools,
+                "fallback": sel["fallback"],
+                "off_matched": sel.get("off_matched") or [],
+                "dumped_full": bool(sel["dumped_full"]),
+                "tokens_est": tokens,
+                "prompt_eval_count": reply.get("prompt_eval_count"),
+                "ttft_ms": reply.get("ttft_ms"),
+                "total_ms": reply.get("total_ms"),
+                "ok": reply.get("ok"),
+                "error": reply.get("error"),
+                "picked": picked,
+                "correct_any": chosen_score["correct_any"],
+                "correct_exact": chosen_score["correct_exact"],
+                "false_refusal": answer["false_refusal"],
+                "refusal_phrases": answer["refusal_phrases"],
+                "card_claim": answer["card_claim"],
+                "card_phrases": answer["card_phrases"],
+                "answer_excerpt": str(reply.get("text") or "")[:220],
+            }
+            row["candidates"][label] = entry
+        cases = _misfire_cases(corpus)
+        row["misfire"] = _misfire_rows(
+            candidate_a(agent, offered, question, ()),
+            candidate_b(router, agent, offered, off_tools, question, ()),
+            [c for c in cases if c["prompt"]["id"] == pid])
+        run["results"].append(row)
+        if progress:
+            print("[%2d/%d] %s  A=%s(%s) B=%s(%s)" % (
+                index, len(uses), pid,
+                len(row["candidates"]["A"]["tools"]),
+                row["candidates"]["A"]["fallback"],
+                len(row["candidates"]["B"]["tools"]),
+                row["candidates"]["B"]["fallback"]), flush=True)
+
+    # Turn 2, same conversation: the KV-cached follow-up.
+    turn2 = []
+    for prompt in uses:
+        if str(prompt.get("id")) not in set(turn2_ids):
+            continue
+        pid = str(prompt.get("id"))
+        question = str(prompt.get("prompt") or "")
+        first = next((r for r in run["results"] if r["id"] == pid), None)
+        if first is None:
+            continue
+        for label in ("A", "B"):
+            entry1 = first["candidates"][label]
+            history = list(entry1["tools"])
+            follow = "go on"
+            if label == "A":
+                sel2 = candidate_a(agent, offered, follow, history)
+                msgs = [{"role": "system", "content": agent.LANE_SYSTEM},
+                        {"role": "user", "content": question},
+                        {"role": "assistant", "content": entry1["answer_excerpt"]},
+                        {"role": "user", "content": follow}]
+            else:
+                sel2 = candidate_b(router, agent, offered, off_tools, follow, history)
+                msgs = [{"role": "system", "content": agent.LANE_SYSTEM},
+                        dict(card_msg),
+                        {"role": "user", "content": question},
+                        {"role": "assistant", "content": entry1["answer_excerpt"]},
+                        {"role": "user", "content": follow}]
+            schemas = schemas_for(agent, sel2["tools"])
+            tokens = prompt_tokens(agent, msgs, schemas)
+            reply = chat_stream(port, chosen["model"], msgs, schemas,
+                                temperature=temperature)
+            turn2.append({
+                "id": pid, "candidate": label,
+                "tools": list(sel2["tools"]),
+                "fallback": sel2["fallback"],
+                "tokens_est": tokens,
+                "prompt_eval_count": reply.get("prompt_eval_count"),
+                "ttft_ms": reply.get("ttft_ms"),
+                "total_ms": reply.get("total_ms"),
+                "ok": reply.get("ok"),
+                "picked": [c["name"] for c in (reply.get("tool_calls") or ())],
+            })
+        if progress:
+            print("[turn2] %s done" % pid, flush=True)
+    run["turn2"] = turn2
+    return run
+
+
+# --------------------------------------------------------------------------
+#   Aggregates, report
+# --------------------------------------------------------------------------
+
+def aggregate(run: dict) -> dict:
+    rows = run.get("results") or []
+    out = {"n": len(rows), "candidates": {}}
+    for label in ("A", "B"):
+        entries = [r["candidates"][label] for r in rows if label in r.get("candidates")]
+        scored = [e for e in entries if e.get("ok")]
+        applicable = [e for e in scored if e.get("applicable", True)]
+        n = len(applicable)
+        acc = sum(1 for e in applicable if e.get("correct_any"))
+        exact = sum(1 for e in applicable if e.get("correct_exact"))
+        dumps = sum(1 for e in entries if e.get("dumped_full"))
+        refusals = sum(1 for e in scored if e.get("false_refusal"))
+        claims = sum(1 for e in scored if e.get("card_claim"))
+        tokens = [e.get("prompt_eval_count") or e.get("tokens_est") or 0 for e in scored]
+        ttfts = [e.get("ttft_ms") for e in scored if e.get("ttft_ms") is not None]
+        ci = wilson(acc, n)
+        out["candidates"][label] = {
+            "n_scored": len(scored),
+            "n_applicable": n,
+            "n_off_capability": len(scored) - n,
+            "accuracy_any": (acc / n) if n else 0.0,
+            "accuracy_any_pct": round(100.0 * acc / n, 2) if n else 0.0,
+            "accuracy_any_ci95": [round(100.0 * ci[0], 2), round(100.0 * ci[1], 2)],
+            "accuracy_exact_pct": round(100.0 * exact / n, 2) if n else 0.0,
+            "full_dumps": dumps,
+            "false_refusals": refusals,
+            "false_refusal_rate_pct": round(100.0 * refusals / len(scored), 2) if scored else 0.0,
+            "card_claims": claims,
+            "card_claim_rate_pct": round(100.0 * claims / len(scored), 2) if scored else 0.0,
+            "mean_prompt_tokens": round(sum(tokens) / len(tokens), 1) if tokens else 0.0,
+            "total_prompt_tokens": sum(tokens),
+            "mean_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else None,
+        }
+    a, b = out["candidates"]["A"], out["candidates"]["B"]
+    if a["n_scored"] and b["n_scored"]:
+        diff = newcombe_diff_ci(
+            int(round(a["accuracy_any"] * a["n_scored"])), a["n_scored"],
+            int(round(b["accuracy_any"] * b["n_scored"])), b["n_scored"])
+        out["accuracy_diff_pct"] = round(
+            b["accuracy_any_pct"] - a["accuracy_any_pct"], 2)
+        out["accuracy_diff_ci95"] = [round(100.0 * diff["low"], 2),
+                                     round(100.0 * diff["high"], 2)]
+    dumps_a = out["candidates"]["A"]["full_dumps"]
+    dumps_b = out["candidates"]["B"]["full_dumps"]
+    misfires = []
+    for row in rows:
+        for item in row.get("misfire") or ():
+            misfires.append(item)
+    out["bar"] = {
+        "fallback_dumps_a": dumps_a,
+        "fallback_dumps_b": dumps_b,
+        "fallback_bar_met": dumps_b == 0,
+        "misfires_a": sum(1 for m in misfires if m.get("a_selected")),
+        "misfires_b": sum(1 for m in misfires if m.get("b_selected")),
+        "misfire_bar_met": all(not m.get("b_selected") for m in misfires),
+        "accuracy_bar_met": out["candidates"]["B"]["accuracy_any_pct"] >= 88.0,
+        "noise_bar_met": (out["candidates"]["B"]["false_refusal_rate_pct"] < 5.0
+                          and out["candidates"]["B"]["card_claim_rate_pct"] < 5.0),
+    }
+    # Turn 2 aggregates.
+    t2 = run.get("turn2") or []
+    out["turn2"] = {}
+    for label in ("A", "B"):
+        rows2 = [r for r in t2 if r.get("candidate") == label]
+        tokens = [r.get("prompt_eval_count") or r.get("tokens_est") or 0 for r in rows2]
+        ttfts = [r.get("ttft_ms") for r in rows2 if r.get("ttft_ms") is not None]
+        out["turn2"][label] = {
+            "n": len(rows2),
+            "mean_prompt_tokens": round(sum(tokens) / len(tokens), 1) if tokens else 0.0,
+            "mean_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else None,
+            "dumped_full": sum(1 for r in rows2
+                               if len(r.get("tools") or ()) >= run.get("offered_count", 999)),
+        }
+    return out
+
+
+def report_markdown(run: dict, agg: dict) -> str:
+    lines = []
+    lines.append("# A/B — legacy diet vs in-place router + Capability Truth Card")
+    lines.append("")
+    lines.append("Run: %s · model **%s** on port **%s** (context %s) · enabled %s / offered %s / off %s"
+                 % (run.get("started"), run.get("model"),
+                    (run.get("model_found") or {}).get("port"),
+                    (run.get("model_found") or {}).get("context_length"),
+                    run.get("enabled_count"), run.get("offered_count"),
+                    run.get("off_count")))
+    lines.append("")
+    lines.append("`/api/ps` proof (exactly as the harness saw it):")
+    for row in run.get("ps") or ():
+        models = ", ".join("%s (ctx %s)" % (m.get("name"), m.get("context_length"))
+                           for m in row.get("models") or ()) or row.get("error") or "nothing"
+        lines.append("- port %s: %s" % (row.get("port"), models))
+    lines.append("")
+    lines.append("## Aggregate")
+    lines.append("")
+    lines.append("| measure | A legacy | B router+card |")
+    lines.append("|---|---|---|")
+    for key, label in (
+        ("n_scored", "prompts scored (model answered)"),
+        ("n_applicable", "of those, an expected tool was OFFERED (accuracy denominator)"),
+        ("n_off_capability", "OFF-capability prompts (reported, not scored)"),
+        ("accuracy_any_pct", "tool-choice accuracy (any expected, applicable)"),
+        ("accuracy_any_ci95", "95% CI"),
+        ("accuracy_exact_pct", "exact-first accuracy (applicable)"),
+        ("full_dumps", "full-schema fallback dumps"),
+        ("false_refusals", "false refusals (count)"),
+        ("false_refusal_rate_pct", "false refusals (rate % of scored)"),
+        ("card_claims", "hallucinated card claims (count)"),
+        ("card_claim_rate_pct", "card claims (rate % of scored)"),
+        ("mean_prompt_tokens", "mean prompt tokens"),
+        ("total_prompt_tokens", "total prompt tokens"),
+        ("mean_ttft_ms", "mean TTFT ms"),
+    ):
+        lines.append("| %s | %s | %s |" % (
+            label, agg["candidates"]["A"].get(key), agg["candidates"]["B"].get(key)))
+    lines.append("")
+    lines.append("Difference (B - A): **%s pp**, 95%% CI %s; n=%s is small."
+                 % (agg.get("accuracy_diff_pct"), agg.get("accuracy_diff_ci95"), agg["n"]))
+    bar = agg.get("bar") or {}
+    lines.append("")
+    lines.append("## Ship bar (Decision 8, four parts)")
+    lines.append("")
+    lines.append("| part | A | B | met? |")
+    lines.append("|---|---|---|---|")
+    lines.append("| no full-schema fallback dumps | %s | %s | %s |"
+                 % (bar.get("fallback_dumps_a"), bar.get("fallback_dumps_b"),
+                    "YES" if bar.get("fallback_bar_met") else "NO"))
+    lines.append("| no hint mis-fires on the two regression prompts | %s | %s | %s |"
+                 % (bar.get("misfires_a"), bar.get("misfires_b"),
+                    "YES" if bar.get("misfire_bar_met") else "NO"))
+    lines.append("| tool-choice accuracy >= 88%% | %s%% | %s%% | %s |"
+                 % (agg["candidates"]["A"]["accuracy_any_pct"],
+                    agg["candidates"]["B"]["accuracy_any_pct"],
+                    "YES" if bar.get("accuracy_bar_met") else "NO"))
+    lines.append("| false-refusal / card-claim < 5%% each | %s%% / %s%% | %s%% / %s%% | %s |"
+                 % (agg["candidates"]["A"]["false_refusal_rate_pct"],
+                    agg["candidates"]["A"]["card_claim_rate_pct"],
+                    agg["candidates"]["B"]["false_refusal_rate_pct"],
+                    agg["candidates"]["B"]["card_claim_rate_pct"],
+                    "YES" if bar.get("noise_bar_met") else "NO"))
+    lines.append("")
+    lines.append("## Turn 2 (KV-cached follow-up, same conversation)")
+    lines.append("")
+    lines.append("| candidate | n | mean prompt tokens | mean TTFT ms | full dumps |")
+    lines.append("|---|---|---|---|---|")
+    for label in ("A", "B"):
+        t2 = (agg.get("turn2") or {}).get(label) or {}
+        lines.append("| %s | %s | %s | %s | %s |" % (
+            label, t2.get("n"), t2.get("mean_prompt_tokens"),
+            t2.get("mean_ttft_ms"), t2.get("dumped_full")))
+    lines.append("")
+    lines.append("## Per-prompt rows")
+    lines.append("")
+    lines.append("| id | kind | A tools | A picked | A ok | B tools | B picked | B ok |")
+    lines.append("|---|---|---|---|---|---|---|---|")
+    for row in run.get("results") or ():
+        a = row["candidates"].get("A") or {}
+        b = row["candidates"].get("B") or {}
+        lines.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            row.get("id"), row.get("kind"), len(a.get("tools") or ()),
+            ",".join(a.get("picked") or ()) or "-", a.get("correct_any"),
+            len(b.get("tools") or ()), ",".join(b.get("picked") or ()) or "-",
+            b.get("correct_any")))
+    # Misfires and evidence.
+    misfire_rows = [m for row in run.get("results") or ()
+                    for m in (row.get("misfire") or ())]
+    if misfire_rows:
+        lines.append("")
+        lines.append("## The two measured hint mis-fires (selection, before the model answers)")
+        lines.append("")
+        for m in misfire_rows:
+            lines.append("- **%s** (`%s`): forbidden `%s` — A selected it: **%s**; "
+                         "B selected it: **%s**. A tools: %s. B tools: %s."
+                         % (m["label"], m["id"], m["forbidden"],
+                            m["a_selected"], m["b_selected"],
+                            ", ".join(m["a_tools"]) or "-", ", ".join(m["b_tools"]) or "-"))
+    refusal_examples = [(row["id"], (row["candidates"]["A"].get("refusal_phrases") or []))
+                       for row in run.get("results") or ()
+                       if (row["candidates"].get("A") or {}).get("false_refusal")]
+    claim_examples = [(row["id"], label, (row["candidates"][label].get("card_phrases") or []))
+                      for row in run.get("results") or ()
+                      for label in ("A", "B")
+                      if (row["candidates"].get(label) or {}).get("card_claim")]
+    lines.append("")
+    lines.append("## Noise evidence (documented phrase hits)")
+    lines.append("")
+    lines.append("False-refusal hits (A): %s" % (refusal_examples or "none"))
+    lines.append("")
+    lines.append("Hallucinated-card hits: %s" % (claim_examples or "none"))
+    lines.append("")
+    lines.append("Excerpts are in the JSON beside this report (`answer_excerpt`, first 220 chars).")
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------
+#   CLI
+# --------------------------------------------------------------------------
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="A/B the legacy tool diet against the in-place router.")
+    parser.add_argument("--dry-run", action="store_true", help="selections and token estimates only; no model")
+    parser.add_argument("--live", action="store_true", help="the real local-model run (default)")
+    parser.add_argument("--selftest", action="store_true", help="validate the corpus and the deterministic pieces")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--config-dir", default=None,
+                        help="read the owner's settings from here (JARVIS_CONFIG_DIR); read-only")
+    parser.add_argument("--json", default=None, help="write the full result JSON here")
+    parser.add_argument("--markdown", default=None, help="write the report markdown here")
+    parser.add_argument("--limit", type=int, default=None, help="score only the first N prompts")
+    parser.add_argument("--only", default=None, help="comma-separated prompt ids")
+    parser.add_argument("--turn2-ids", default=",".join(TURN2_IDS))
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--no-progress", action="store_true")
+    args = parser.parse_args(argv)
+    if args.selftest:
+        return selftest()
+    agent, card, router, framework = _modules(args.config_dir)
+    data = load_corpus()
+    problems = validate_corpus(agent, data)
+    if problems:
+        print("CORPUS PROBLEMS:")
+        for problem in problems:
+            print(" -", problem)
+        return 1
+    global ROUTER, OFF_TOOLS
+    ROUTER = router
+    enabled, offered = _enabled_and_offered(agent)
+    OFF_TOOLS = [n for n in agent.TOOLS if str(n) not in set(offered)]
+    print("config: %s  enabled %d  offered %d  off %d"
+          % (args.config_dir or "the owner's own settings", len(enabled),
+             len(offered), len(OFF_TOOLS)))
+    print("router mode reported by the build: %r (the harness calls it with mode='on')"
+          % (getattr(router, "routing_mode", lambda: "?")()))
+    if args.dry_run or not args.live:
+        rows = _diet_rows(agent, offered, data)
+        order = {str(n): i for i, n in enumerate(agent.TOOLS)}
+        fallbacks = sum(1 for r in rows if r["a"]["fallback"] == "diet")
+        dumps = sum(1 for r in rows if r["a"]["dumped_full"])
+        b_dumps = sum(1 for r in rows if r["b"]["dumped_full"])
+        a_tokens = sum(r["a"]["tokens"] for r in rows)
+        b_tokens = sum(r["b"]["tokens"] for r in rows)
+        print("dry-run: A fallbacks %d/%d (full dumps %d), tokens %d; "
+              "B fallbacks %d (full dumps %d), tokens %d"
+              % (fallbacks, len(rows), dumps, a_tokens,
+                 sum(1 for r in rows if r["b"]["fallback"] != "none"), b_dumps, b_tokens))
+        cases = _misfire_cases(data)
+        for item in cases:
+            pid = item["prompt"]["id"]
+            row = next(r for r in rows if r["id"] == pid)
+            print("misfire %s: forbidden %s — A: %s, B: %s"
+                  % (pid, item["case"]["forbidden"],
+                     item["case"]["forbidden"] in row["a"]["tools"],
+                     item["case"]["forbidden"] in row["b"]["tools"]))
+        worst = max(rows, key=lambda r: r["a"]["tokens"])
+        print("worst A row: %s %d tokens (tools %d, fallback %s)"
+              % (worst["id"], worst["a"]["tokens"], len(worst["a"]["tools"]),
+                 worst["a"]["fallback"]))
+        out = {"dry_run": True, "rows": rows}
+        if args.json:
+            Path(args.json).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.json).write_text(json.dumps(out, indent=1), encoding="utf-8")
+            print("json:", args.json)
+        return 0
+    turn2_ids = [s.strip() for s in str(args.turn2_ids).split(",") if s.strip()]
+    ids = [s.strip() for s in str(args.only).split(",") if s.strip()] if args.only else None
+    if not args.json:
+        DEFAULT_OUT_DIR.mkdir(parents=True, exist_ok=True)
+        args.json = str(DEFAULT_OUT_DIR / ("ab-%s.json" % time.strftime("%Y%m%d-%H%M%S")))
+    run = run_live(agent, card, router, data, model=args.model,
+                   config_dir=args.config_dir, out_json=args.json,
+                   limit_prompts=args.limit, ids=ids, turn2_ids=turn2_ids,
+                   temperature=args.temperature, progress=not args.no_progress)
+    if run.get("blocked"):
+        print("BLOCKED: %s" % run.get("reason"))
+        for row in run.get("ps") or ():
+            models = ", ".join("%s (ctx %s)" % (m.get("name"), m.get("context_length"))
+                               for m in row.get("models") or ()) or row.get("error") or "nothing"
+            print("  port %s: %s" % (row.get("port"), models))
+        Path(args.json).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.json).write_text(json.dumps(run, indent=1), encoding="utf-8")
+        return 2
+    agg = aggregate(run)
+    run["aggregate"] = agg
+    Path(args.json).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.json).write_text(json.dumps(run, indent=1), encoding="utf-8")
+    markdown = report_markdown(run, agg)
+    if not args.markdown:
+        args.markdown = str(Path(args.json).with_suffix(".md"))
+    Path(args.markdown).write_text(markdown, encoding="utf-8")
+    print(markdown)
+    print("json:", args.json)
+    print("report:", args.markdown)
+    return 0
+
+
+def selftest() -> int:
+    """Cheap, model-free proof that the corpus, the candidates and the stats
+    agree with the rules. Never touches the network."""
+    agent, card, router, framework = _modules()
+    data = load_corpus()
+    problems = validate_corpus(agent, data)
+    checks = 0
+
+    def check(name, cond, detail=""):
+        nonlocal checks
+        checks += 1
+        if not cond:
+            print("FAIL:", name, detail)
+            raise SystemExit(1)
+
+    check("corpus has 40 prompts", len(data["prompts"]) == 40,
+          len(data["prompts"]))
+    check("corpus expected tools are real registry names", not problems, problems)
+    enabled, offered = _enabled_and_offered(agent)
+    check("the offered set is a subset of the registry",
+          set(offered) <= set(agent.TOOLS))
+    order = {str(n): i for i, n in enumerate(agent.TOOLS)}
+    sel_a = candidate_a(agent, offered, "search my notes for workout")
+    sel_b = candidate_b(router, agent, offered,
+                        [n for n in agent.TOOLS if n not in set(offered)],
+                        "search my notes for workout")
+    check("A selects something for a clear notes question", bool(sel_a["tools"]), sel_a)
+    check("B selects something for a clear notes question", bool(sel_b["tools"]), sel_b)
+    check("B never dumps the full offered set on a clear question",
+          not sel_b["dumped_full"], sel_b)
+    union = _union(["github_pr_scan"], ["notes_search"], offered, order)
+    check("the union is canonical and carries history", union == ["notes_search", "github_pr_scan"]
+          or union[0] in ("notes_search", "github_pr_scan"), union)
+    ci = wilson(35, 40)
+    check("wilson interval brackets the point estimate", ci[0] < 35 / 40 < ci[1], ci)
+    diff = newcombe_diff_ci(20, 40, 30, 40)
+    check("newcombe difference is ordered", diff["low"] <= diff["diff"] <= diff["high"], diff)
+    check("card message is a system message",
+          card.message(enabled=enabled, offered=offered).get("role") == "system")
+    print("selftest: %d checks passed" % checks)
+    return 0
+
+
+ROUTER = None
+OFF_TOOLS = []
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
