@@ -4211,3 +4211,15 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "receive_uploaded_document": ("yes", "local", "saves a file your phone sent into the \"From my phone\" folder inside a folder you listed - nothing is written before you say yes, a denial or timeout deletes anything staged, and the saved file can be deleted like any other"),
 })
+
+
+# The two scheduler verbs (2026-11-30, PR-S1): both change only WHEN or WHAT an
+# entry already on the owner's own list says - they grant nothing and raise no
+# card of their own, exactly like `cancel_scheduled` beside them - so they are
+# decided under that same card-free action. Delivered by the published base and
+# `tools/repair_live_backend_gaps.py`, never a new patch (owner's ruling of
+# 2026-11-14).
+_TOOL_ACTIONS.update({
+    "snooze_scheduled": "cancel_scheduled",
+    "edit_scheduled": "cancel_scheduled",
+})

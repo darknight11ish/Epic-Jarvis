@@ -991,7 +991,9 @@ GATE_TOOL_ACTIONS = Repair(
     name="tool-actions",
     filename="jarvis_gate.py",
     probes=('"app_build_android": "app_build_android"',
-            '"app_install_android": "app_install_android"'),
+            '"app_install_android": "app_install_android"',
+            '"snooze_scheduled": "cancel_scheduled"',
+            '"edit_scheduled": "cancel_scheduled"'),
     anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
     replace_with=(
         "_TOOL_ACTIONS: dict[str, str] = {\n"
@@ -1006,6 +1008,10 @@ GATE_TOOL_ACTIONS = Repair(
         "    # base carries the same two rows in an `.update` block at its end.\n"
         '    "app_build_android": "app_build_android",\n'
         '    "app_install_android": "app_install_android",\n'
+        '    # The two scheduler verbs (2026-11-30, PR-S1): decided under the\n'
+        '    # same card-free action as cancel_scheduled beside them.\n'
+        '    "snooze_scheduled": "cancel_scheduled",\n'
+        '    "edit_scheduled": "cancel_scheduled",\n'
     ),
     why="without these entries the gate's action_for_tool() calls both builder "
         "actions unclassified, so the card shown is not the one the tool raised",
