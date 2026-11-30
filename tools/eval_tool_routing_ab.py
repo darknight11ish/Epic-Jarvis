@@ -39,6 +39,18 @@ the lead on 2026-11-29):
    candidates' prompt tokens and TTFT are recorded for turn 2, so the report
    can say whether the cached follow-up turn regresses.
 
+TURN-2 TTFT ARBITRATION. A/B calls interleaved in one process can colour a
+latency comparison (different tools arrays and cache state alternate per
+prompt). `--candidate a|b` runs ONE candidate alone, in its own process and its
+own `/api/chat` loop, including both the 40 first turns and the 8 follow-up
+turns; `--port` pins the Ollama port (validated against `/api/ps`, never a
+silent substitute) and each run records `/api/ps` at start and end.
+`--combine A.json B.json` then compares the two runs' turn-2 mean prompt tokens
+and TTFT, refuses to compare runs that differ in model/port/context/counts, and
+states whether the regression stands or was an artefact. Measured 2026-11-29:
+A 600.6 ms vs B 1,798.0 ms = **2.99x** on the same port/model/context, so the
+2.44x seen in the interleaved run STANDS (bar 4 failed; tokens stay 0.24x).
+
 WHAT IT MUST NEVER DO. Execute a tool, dispatch a gate action, raise/approve a
 card, switch or load a model lane, restart anything, or write to the live
 backend folder. It sends real schemas to `/api/chat` and only READS the
@@ -49,6 +61,9 @@ Usage examples:
     py -3 -B tools/eval_tool_routing_ab.py --selftest
     py -3 -B tools/eval_tool_routing_ab.py --dry-run
     py -3 -B tools/eval_tool_routing_ab.py --live --json .dsh-scratch/tool-routing-ab/ab.json
+    py -3 -B tools/eval_tool_routing_ab.py --live --candidate a --port 11434 --json ARB-A.json
+    py -3 -B tools/eval_tool_routing_ab.py --live --candidate b --port 11434 --json ARB-B.json
+    py -3 -B tools/eval_tool_routing_ab.py --combine ARB-A.json ARB-B.json --json ARB-TURN2.json
 
 The report run is `--live`; if no local port serves `qwen3.5:9b` the harness
 stops with BLOCKED and prints where every model it found was, rather than
