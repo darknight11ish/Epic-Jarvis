@@ -1,0 +1,1 @@
+- **Phone: buttons no longer get squeezed off the screen.** On the quiz, saved memories, reminders and timers, deleting a chat from History, and the "set the chat aside and draw" question, long rows of buttons now wrap onto a second line, so every button keeps its full words and can be tapped.
