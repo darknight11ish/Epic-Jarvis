@@ -1680,13 +1680,19 @@ def t_outright_refusal_refuses_ticker_trades_and_allows_own_account():
     for text in ("buy 10 AAPL", "purchase 10 AAPL", "sell 100 BTC", "buy AAPL",
                  "buy 10 shares of AAPL", "buy bitcoin", "buy a bitcoin",
                  "purchase 10 ethereum", "trade BTC for ETH",
+                 "buy $NVDA calls", "purchase 50 MSFT stock",
                  "trade bitcoin for ethereum"):
         got = B.check_outright_refusal(action_text=text)
         check(f"outright refusal catches the trade: {text}",
               got is not None and got.get("category") == "securities_trading",
               repr(got))
+    # A brand followed by an ordinary noun is shopping, not a trade (owner audit
+    # 2026-11-29 §3.3): the finance context is required now, so these are not
+    # refused as securities trading even though the brand is a capitalised word.
     for text in ("buy milk", "buy 2 tickets", "buy TV",
                  "buy a book about bitcoin", "email Sam about AAPL",
+                 "buy SONY TV", "buy ASUS laptop", "buy NIKE shoes",
+                 "buy LEGO set",
                  "log into my Fidelity account",
                  "log into my own Fidelity account",
                  "log into my account"):

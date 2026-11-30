@@ -965,6 +965,84 @@ def _zone(tzid: str):
     return zone
 
 
+# ── Windows fallback: the feed's own VTIMEZONE rules (owner audit 2026-11-29) ─
+#
+# Windows has no `zoneinfo` data unless the owner installs `tzdata`, so a
+# meeting sent as "09:00 in America/New_York" used to be read as this PC's own
+# time - an hour or more wrong, silently. A real feed can carry the rules
+# itself; parsing them here is the pure-stdlib fallback: no clock, config or
+# network is guessed at, and a feed with no VTIMEZONE keeps today's behaviour
+# (an honest "this PC's time"). Filled from the text being parsed.
+_TZ_FALLBACK: dict = {}
+_OFFSET_RE = re.compile(r"^([+-])(\d{2})(\d{2})(\d{2})?$")
+
+
+def _offset_seconds(value: str) -> Optional[int]:
+    """`-0500` -> -18000 seconds, or None when the line is not an offset."""
+    m = _OFFSET_RE.match(str(value or "").strip())
+    if not m:
+        return None
+    sign = -1 if m.group(1) == "-" else 1
+    return sign * (int(m.group(2)) * 3600 + int(m.group(3)) * 60
+                   + int(m.group(4) or 0))
+
+
+def _vtimezone_offsets(text: str) -> dict:
+    """{tzid: [(local wall time, offset before, offset after), ...]} from the
+    VTIMEZONE blocks in `text`, sorted by wall time. Empty when the feed has
+    none, so an unknown TZID still reads as this PC's time."""
+    got = {}
+    for block in re.findall(r"BEGIN:VTIMEZONE(.*?)END:VTIMEZONE", text or "",
+                            re.IGNORECASE | re.DOTALL):
+        m = re.search(r"^TZID:(.+)$", block, re.MULTILINE | re.IGNORECASE)
+        if not m:
+            continue
+        tzid = m.group(1).strip().strip('"')
+        rows = []
+        for kind in ("STANDARD", "DAYLIGHT"):
+            for part in re.findall(r"BEGIN:%s(.*?)END:%s" % (kind, kind),
+                                   block, re.IGNORECASE | re.DOTALL):
+                fields = {}
+                for line in part.splitlines():
+                    if ":" in line:
+                        key, value = line.strip().split(":", 1)
+                        fields[key.upper()] = value.strip()
+                stamp = _STAMP_RE.fullmatch(str(fields.get("DTSTART") or "").strip().upper())
+                if not stamp or stamp.group(4) is None:
+                    continue
+                try:
+                    local = datetime(int(stamp.group(1)), int(stamp.group(2)),
+                                     int(stamp.group(3)), int(stamp.group(4)),
+                                     int(stamp.group(5)), int(stamp.group(6)))
+                except ValueError:
+                    continue
+                before = _offset_seconds(fields.get("TZOFFSETFROM", ""))
+                after = _offset_seconds(fields.get("TZOFFSETTO", ""))
+                if after is None:
+                    continue
+                rows.append((local, before, after))
+        if rows:
+            rows.sort(key=lambda row: row[0])
+            got[tzid] = rows
+    return got
+
+
+def _fallback_offset(tzid: str, dt: datetime) -> Optional[int]:
+    """The feed's own offset for this wall time, or None when the feed carries
+    no rules for that zone. The last rule boundary at or before `dt` wins; a
+    time before the first boundary uses that boundary's FROM offset."""
+    rows = _TZ_FALLBACK.get(str(tzid or "").strip().strip('"'))
+    if not rows:
+        return None
+    offset = rows[0][1] if rows[0][1] is not None else 0
+    for local, _before, after in rows:
+        if dt >= local:
+            offset = after
+        else:
+            break
+    return offset
+
+
 _STAMP_RE = re.compile(r"(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?")
 
 
@@ -985,8 +1063,15 @@ def _moment(params: str, value: str):
     if m.group(7):
         return ("utc", dt, "")
     tzid = _param(params, "TZID")
-    if tzid and _zone(tzid) is not None:
-        return ("tz", dt, tzid)
+    if tzid:
+        if _zone(tzid) is not None:
+            return ("tz", dt, tzid)
+        offset = _fallback_offset(tzid, dt)
+        if offset is not None:
+            # The feed carried this zone's own rules and Python has no data for
+            # it (Windows without tzdata). Resolve to UTC here, so every later
+            # read - epoch, stamp, display - is exact and cannot drift again.
+            return ("utc", dt - timedelta(seconds=offset), "")
     return ("floating", dt, "")
 
 
@@ -1357,6 +1442,8 @@ def _events_between(text: str, ws: float, we: float, *, trust_server: bool) -> l
     for this window, so a single event is kept as it came, and a repeat
     whose occurrences are not found here is kept once, as before - nothing
     the server said is in the window is dropped."""
+    global _TZ_FALLBACK
+    _TZ_FALLBACK = _vtimezone_offsets(text)
     raw = []
     for block in _CALENDAR_DATA_RE.findall(text) or [text]:
         for body in _VEVENT_RE.findall(block):

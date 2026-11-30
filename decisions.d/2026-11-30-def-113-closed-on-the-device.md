@@ -1,0 +1,1 @@
+- **2026-11-30 — DEF-113 closed on the device:** the footer-tap safety and the explicit-deny behaviour were measured on the owner's phone (not from a unit test or a JVM dispatch); the card only opened on the footer tap, stayed pending on the PC, and a phone Deny cleared it with no file written, so the defect is closed on that evidence.
