@@ -280,7 +280,13 @@ def t_what_it_saves():
     print(f"      (info) every tool but browser_control: {full} tokens; short list: {short} "
           f"(saves {full - short}, {round(100 * (full - short) / full)}%)")
     check("the short list is well under half of the full one", short * 2 < full)
-    check("the short list stays small (pinned: at most 1,760 tokens)", short <= 1760,
+    # Pinned 1,760 -> 1,810 on 2026-11-29, and this is the whole of the
+    # growth: `set_reminder` is a CORE tool (offered on every short-list turn)
+    # and its schema grew to carry the owner's rulings - `when_iso` with strict
+    # precedence, `repeat.every = "month"` and `repeat.day_of_month`. Measured on
+    # this tree with this module's own rule: the short list reads 1,768, so
+    # 1,810 leaves 42 tokens spare rather than 3.
+    check("the short list stays small (pinned: at most 1,810 tokens)", short <= 1810,
           str(short))
         # Pinned 1,735 -> 1,760 on 2026-11-20, and this is the whole of the
     # growth: the plan store's eight typed tools (PM2) have their own `projects`
