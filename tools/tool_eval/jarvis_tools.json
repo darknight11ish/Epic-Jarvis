@@ -882,7 +882,7 @@
   "type": "function",
   "function": {
    "name": "github_open_pr",
-   "description": "Open ONE pull request for a branch Jarvis prepares. \"prepare\" copies the repository at a base branch into a scratch folder on this PC and makes a NEW branch there (never main/master/release/*/hotfix*); make the change and commit it there. \"open\" shows every commit, every changed file, the exact git push command, the pull request title and its whole body, then pushes that ONE new branch and creates the pull request into the base branch. Never a force-push, never a delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
+   "description": "Open ONE pull request for a new branch Jarvis prepares, with the same local stages as github_fix_and_push. \"prepare\" copies the repository at a base branch into a scratch folder on this PC and makes a NEW branch there (never main/master/release/*/hotfix*). \"read\" shows one file (no card). \"write\" or \"edit\" changes ONE file in that copy and commits it, on its own card showing the exact change. \"check\" runs the repository's own checks inside that copy on its own card. \"open\" shows every commit, every changed file, the check result, whether it opens as a draft, the exact git push command, the title and the whole body, then pushes that ONE new branch and creates the pull request - and it refuses until those checks passed for the exact commit it would push. Never a force-push, never a delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -890,9 +890,13 @@
       "type": "string",
       "enum": [
        "prepare",
+       "read",
+       "write",
+       "edit",
+       "check",
        "open"
       ],
-      "description": "prepare or open"
+      "description": "prepare, read, write, edit, check or open"
      },
      "repo": {
       "type": "string",
@@ -900,15 +904,48 @@
      },
      "base": {
       "type": "string",
-      "description": "the branch the pull request merges INTO, e.g. main"
+      "description": "prepare/open: the branch the pull request merges INTO, e.g. main"
      },
      "branch": {
       "type": "string",
-      "description": "the NEW branch's name"
+      "description": "prepare/open: the NEW branch's name"
      },
      "worktree": {
       "type": "string",
-      "description": "open: the scratch folder prepare printed"
+      "description": "read/write/edit/check/open: the scratch folder prepare printed"
+     },
+     "path": {
+      "type": "string",
+      "description": "read/write/edit: the file's path INSIDE that scratch folder, e.g. \"backend/app.py\""
+     },
+     "content": {
+      "type": "string",
+      "description": "write: the file's whole new text, exactly"
+     },
+     "edits": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "old_text": {
+         "type": "string",
+         "description": "the exact text to replace; must occur exactly once"
+        },
+        "new_text": {
+         "type": "string",
+         "description": "what to replace it with"
+        }
+       },
+       "required": [
+        "old_text",
+        "new_text"
+       ]
+      },
+      "description": "edit: exact text replacements instead of the whole file"
+     },
+     "message": {
+      "type": "string",
+      "description": "write or edit: a one-line commit message"
      },
      "title": {
       "type": "string",
@@ -917,12 +954,15 @@
      "body": {
       "type": "string",
       "description": "open: the whole pull request body"
+     },
+     "draft": {
+      "type": "boolean",
+      "description": "open: true to open it as a draft"
      }
     },
     "required": [
-     "repo",
-     "base",
-     "branch"
+     "stage",
+     "repo"
     ]
    }
   }
@@ -1753,6 +1793,142 @@
     "required": [
      "title",
      "body"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "vault_read",
+   "description": "Read the owner's Obsidian vault, read-only and bounded: `op` list (each note's path, title and size), read (ONE note's text plus the sha256 a later write must carry), or duplicates (identical copies and the same name in two folders; `untitled*` left out). The paths it returns are what vault_write and vault_delete name. For a plain word search across the notes, use notes_search; this is for reading or listing.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "list",
+       "read",
+       "duplicates"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "description": "a path from a list"
+     },
+     "query": {
+      "type": "string",
+      "description": "word to filter list"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "max 50, count kept"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "vault_write",
+   "description": "Change ONE place in the owner's Obsidian vault: `op` create, append, edit (replace), tag, rename, move or copy. ONE approval card first; append/edit/tag need the sha256 a read returned. For today's daily note, append_obsidian_daily is shorter.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "create",
+       "append",
+       "edit",
+       "tag",
+       "rename",
+       "move",
+       "copy"
+      ]
+     },
+     "path": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "expected_sha256": {
+      "type": "string",
+      "description": "read's sha256"
+     },
+     "title": {
+      "type": "string"
+     },
+     "folder": {
+      "type": "string"
+     },
+     "create_folder": {
+      "type": "boolean"
+     },
+     "tag": {
+      "type": "string"
+     },
+     "tag_action": {
+      "type": "string",
+      "enum": [
+       "add",
+       "remove"
+      ]
+     },
+     "where": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "frontmatter",
+       "line"
+      ]
+     },
+     "as": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "vault_delete",
+   "description": "Move notes out of the owner's Obsidian vault, under ONE approval card that names every note: delete (paths: one to twenty, from a read - they go to the vault's .trash folder, bytes kept), merge (into one surviving note + paths) or empty (empty the .trash for good; the card names the file count and bytes). It never deletes a note without that card.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "delete",
+       "merge",
+       "empty"
+      ]
+     },
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "one to twenty vault-relative paths, from a read"
+     },
+     "into": {
+      "type": "string",
+      "description": "the note that survives a merge"
+     }
+    },
+    "required": [
+     "op"
     ]
    }
   }

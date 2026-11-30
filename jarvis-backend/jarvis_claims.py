@@ -190,6 +190,9 @@ READ_ONLY_TOOLS = frozenset({
     "calculator", "memory_search", "file_read", "github_search", "web_search",
     "calendar_read", "email_check", "notes_search", "my_files", "my_spending", "retirement_whatif", "home_read",
     "coming_up", "more_tools",
+    # The Obsidian vault's read (2026-11-30, PR-N1): list/read/duplicates
+    # change nothing; its write and delete are in ACTING_TOOLS.
+    "vault_read",
     "read_web_page", "propose_plan", "feature_guide",
     # goals_list (2026-11-02): it reads the owner's goals and their progress
     # back out of the store and changes nothing - the three goal WRITES are
@@ -384,6 +387,9 @@ ACTING_TOOLS = frozenset({
     # Clearing a conversation is NOT a model tool: Gemini ruling 1 (2026-11-03)
     # keeps it route/app/fast-path only, behind its one card, so it is in
     # neither table here - the action still exists, the TOOL does not.
+    # The vault's two writes (2026-11-30, PR-N1): both are carded changes
+    # to the owner's notes, so "I changed it" must be corrected unless one ran.
+    "vault_write", "vault_delete",
 })
 
 #: The line added to a typed answer that claimed an action nobody took.
@@ -1216,3 +1222,105 @@ def card_correction(text: str, cards, waiting=None) -> str:
     if waiting == 0:
         return CARD_CLAIM_CORRECTION
     return CARD_CLAIM_CORRECTION_UNKNOWN_WAITING
+
+
+
+# --------------------------------------------------------------------------
+#   A pull request or issue number the answer invented (DEF-115, 2026-11-30)
+# --------------------------------------------------------------------------
+#
+# MEASURED ON THE OWNER'S LIVE BUILD (96dea1227, 2026-11-29 20:11 PT): "list
+# the open pull requests on Epic-Jarvis" was answered with an invented PR
+# `#2546` ("Update jarvis_hud.py to include a Settings card"). `gh pr view
+# 2546` could not resolve it, the real open PRs were #1585/#1586, and no GitHub
+# tool ran in that answer at all. The card-claim guard (2026-11-28) covers
+# approval cards; nothing covered fabricated repository DATA.
+#
+# THE RULE IS NARROW ON PURPOSE, because a number is not a claim by itself. It
+# is read as one only when the answer gives it as a pull request or issue (a
+# word like "PR", "pull request", "issue", "merge", "commit", "review", "repo"
+# or "GitHub" beside it), or writes it the way the measured answer did (bold,
+# heading, or opening a list line). Code is never read as a claim: fenced code
+# blocks, inline code spans and quoted strings are masked before scanning, so
+# `#define`, `#include`, a `#1234` inside a config snippet and a quoted file's
+# own words are untouched. The owner's own words are honoured too - a number
+# the owner typed is theirs to repeat - and the guard only fires when NO GitHub
+# tool RAN in the answer, the same "backed by a tool that really ran" rule
+# every other claim guard uses.
+FABRICATED_REF_LINE = (
+    "(Correction - I named a pull request or issue number, but I did not look at "
+    "GitHub in this answer, so that number was not real.)")
+FABRICATED_REF_LINE_SPOKEN = (
+    "Correction: I named a pull request or issue number, but I did not look at "
+    "GitHub in this answer, so that number was not real.")
+
+_FABRICATED_REF = re.compile(r"(?<![\w#])#([1-9]\d{0,5})(?![\w])")
+_REF_WORDS = re.compile(
+    r"\b(?:pull\s+requests?|prs?|issues?|merges?|merged|merging|commits?|"
+    r"reviews?|repos?|repositories?|github)\b", re.I)
+_FENCED_CODE = re.compile(r"```.*?```", re.S)
+_INLINE_CODE = re.compile(r"`[^`\n]*`")
+_QUOTED_REF = re.compile(r'"[^"\n]*"|\'[^\'\n]*\'')
+
+
+def _github_tool_ran(steps) -> bool:
+    """True only when a GitHub tool really ran in this answer."""
+    for step in steps or ():
+        try:
+            name = str(step.get("tool") or "")
+            if not name.startswith("github_"):
+                continue
+            if step.get("ran") is True or step.get("ok") is True:
+                return True
+        except Exception:                                    # noqa: BLE001
+            continue
+    return False
+
+
+def _claimable_refs(text: str) -> list:
+    """[(number)] for the numbers that could be a claimed PR/issue number."""
+    if not text:
+        return []
+    masked = _FENCED_CODE.sub(" ", text)
+    masked = _INLINE_CODE.sub(" ", masked)
+    masked = _QUOTED_REF.sub(" ", masked)
+    found = []
+    for match in _FABRICATED_REF.finditer(masked):
+        before = masked[max(0, match.start() - 90):match.start()]
+        after = masked[match.end():match.end() + 90]
+        written_as_a_reference = (
+            before.rstrip().endswith("*")
+            or (before.rstrip() == "" and after.lstrip().startswith(("*", ":")))
+            or before.rstrip().endswith(("-", "|")))
+        if not (_REF_WORDS.search(before + " " + after) or written_as_a_reference):
+            continue
+        found.append(match.group(1))
+    return found
+
+
+def fabricated_references(text: str, steps=(), owner_words: str = "") -> list:
+    """The '#NNNN' PR/issue numbers this answer invented, or [].
+
+    `steps` is the turn's own {"tool", "ran", ...} list: a GitHub tool that
+    really ran backs any number the answer gives. `owner_words` is the owner's
+    newest message - a number they typed is never called invented. Returns the
+    references in the order said, each as "#2546", and never raises.
+    """
+    try:
+        if _github_tool_ran(steps):
+            return []
+        said = str(owner_words or "")
+        seen = []
+        for number in _claimable_refs(str(text or "")):
+            ref = "#" + number
+            if ref in said or ref in seen:
+                continue
+            seen.append(ref)
+        return seen
+    except Exception:                                        # noqa: BLE001
+        return []
+
+
+def fabricated_reference_line(spoken: bool = False) -> str:
+    """The one plain correction said after an invented PR/issue number."""
+    return FABRICATED_REF_LINE_SPOKEN if spoken else FABRICATED_REF_LINE

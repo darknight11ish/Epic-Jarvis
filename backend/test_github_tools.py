@@ -965,7 +965,14 @@ def t_merge_and_push_exist_only_behind_their_own_cards():
     # card - see its note in `jarvis_agent.TOOLS`. It holds no repository,
     # branch or remote. Exempted here rather than renamed; the GitHub checks
     # below still hold every GitHub tool to the rule.
-    NOT_GITHUB_BY_NAME = {"pack_remove"}
+    # `vault_delete` (2026-11-30, PR-N1) is the second non-GitHub tool whose
+    # name matches: it moves ONE to twenty named notes of the owner's own
+    # Obsidian vault into that vault's .trash under ONE approval card, with the
+    # bytes kept and `vault_read`/`vault_write` to put them back. It holds no
+    # repository, branch, remote, issue or pull request - so it is exempt here
+    # for the same reason `pack_remove` is, and every GitHub tool is still held
+    # to the rule by the checks below.
+    NOT_GITHUB_BY_NAME = {"pack_remove", "vault_delete"}
     offenders = sorted(n for n in AG.TOOLS
                        if forbidden.search(n) and n not in NOT_GITHUB_BY_NAME)
     check("no registered tool can squash, rebase, admin, force, delete or close",
@@ -1986,6 +1993,22 @@ def t_merge_refuses_everything_but_a_clean_unmoved_green_pull_request():
         check(f"{status}: ... with no HTTP code in the words",
               not re.search(r"\b(?:HTTP|40[0-9]|500)\b", out.get("error", "")),
               out.get("error"))
+
+    # PR-G2 (2026-11-30): the CHECK read is its own refusal. The pull request
+    # reads fine, but the checks cannot be read - the merge is refused in plain
+    # words with no PUT, because "I could not see the checks" is not "green".
+    for status in (401, 403, 404, 500):
+        fake = Routed([("/pulls/1116", (200, _pr_doc())),
+                       ("/check-runs", (status, "{}"))])
+        out = _run_request(r, fake)
+        check(f"checks read {status}: the merge is refused",
+              out.get("ok") is False, (status, out))
+        check(f"checks read {status}: ... in plain words, no HTTP code",
+              bool(out.get("error"))
+              and not re.search(r"\b(?:HTTP|40[0-9]|500)\b", out.get("error", "")),
+              out.get("error"))
+        check(f"checks read {status}: ... and NOTHING was sent",
+              fake.writes() == [], fake.writes())
 
 
 def t_merge_sends_exactly_the_pinned_body_once():
@@ -3624,8 +3647,62 @@ def t_open_pr_prepares_then_pushes_and_opens_one_pull_request():
         check("... and says nothing was pushed and no pull request exists",
               "Nothing has been pushed" in out.get("text", ""), out)
 
+        # PR-G2 (2026-11-30): the open stage refuses BEFORE its card until the
+        # local checks passed for the exact commit it would push.
+        try:
+            GH.plan_open_pr({
+                "repo": "darknight11ish/Epic-Jarvis", "base": "main",
+                "branch": "jarvis/new-feature", "stage": "open",
+                "worktree": target, "title": "Add the new feature",
+                "body": "This adds the new feature."}, git=_open_git())
+            said = ""
+        except GH.GitHubError as exc:
+            said = str(exc)
+        check("the open stage is refused before any checks have run",
+              'stage="check"' in said and "verified" in said, said)
+        check("... and the refusal names the step to take, then open",
+              "then open the pull request" in said, said)
+        marker_doc = json.loads(Path(GH._open_marker_path(target)).read_text(
+            encoding="utf-8"))
+
+        def seed_open_checks(verdict="pass", head=HEAD_SHA, status="pass"):
+            doc = dict(marker_doc)
+            doc["checks"] = {"head": head, "base": HEAD_SHA, "ran_at": 0.0,
+                             "verdict": verdict,
+                             "checks": [{"name": "backend/test_quick.py",
+                                         "status": status, "seconds": 0.1,
+                                         "why": ""}]}
+            Path(GH._open_marker_path(target)).write_text(
+                json.dumps(doc), encoding="utf-8")
+
+        seed_open_checks(verdict="fail", status="fail")
+        try:
+            GH.plan_open_pr({
+                "repo": "darknight11ish/Epic-Jarvis", "base": "main",
+                "branch": "jarvis/new-feature", "stage": "open",
+                "worktree": target, "title": "Add the new feature",
+                "body": "This adds the new feature."}, git=_open_git())
+            said = ""
+        except GH.GitHubError as exc:
+            said = str(exc)
+        check("a copy whose own check FAILED is refused before the open card",
+              "FAILED" in said and "will not open" in said.lower(), said)
+        seed_open_checks(verdict="pass", head="b" * 40)
+        try:
+            GH.plan_open_pr({
+                "repo": "darknight11ish/Epic-Jarvis", "base": "main",
+                "branch": "jarvis/new-feature", "stage": "open",
+                "worktree": target, "title": "Add the new feature",
+                "body": "This adds the new feature."}, git=_open_git())
+            said = ""
+        except GH.GitHubError as exc:
+            said = str(exc)
+        check("checks run for a different commit are refused as stale",
+              "do not describe the code that would go" in said, said)
+        seed_open_checks(verdict="pass")
+
         # Stage "open": the card shows every commit/file, the exact command,
-        # the title and the WHOLE body.
+        # the check table, the draft flag, the title and the WHOLE body.
         open_r = GH.plan_open_pr({
             "repo": "darknight11ish/Epic-Jarvis", "base": "main",
             "branch": "jarvis/new-feature", "stage": "open", "worktree": target,
@@ -3642,12 +3719,18 @@ def t_open_pr_prepares_then_pushes_and_opens_one_pull_request():
               "Add the new feature" in otext
               and "This adds the new feature.\n\nNothing else changes." in otext,
               otext)
+        check("... the checks Jarvis ran on that exact commit",
+              "the checks jarvis ran on this copy" in otext.lower()
+              and "PASS" in otext, otext[-800:])
+        check("... and whether it opens as a draft", "draft" in otext.lower(),
+              otext[-500:])
         check("... and that it then creates the pull request",
               "create ONE pull request from" in otext, otext[-400:])
-        check("the POST body is exactly title, body, head and base",
+        check("the POST body is exactly title, body, head, base and draft",
               open_r.body == {"title": "Add the new feature",
                               "body": "This adds the new feature.\n\nNothing else changes.",
-                              "head": "jarvis/new-feature", "base": "main"},
+                              "head": "jarvis/new-feature", "base": "main",
+                              "draft": False},
               open_r.body)
         fake = Routed([("/pulls", (201, json.dumps(
             {"number": 12, "html_url":
@@ -3667,6 +3750,32 @@ def t_open_pr_prepares_then_pushes_and_opens_one_pull_request():
         posts = [c for c in fake.calls if c["method"] == "POST"]
         check("... then exactly ONE POST to /pulls",
               len(posts) == 1 and posts[0]["url"].endswith("/pulls"), fake.urls())
+        # PR-G2: the opened pull request's own facts come back, not just prose.
+        check("the run answers with the opened pull request's number, url and state",
+              out.get("number") == "12"
+              and str(out.get("url", "")).endswith("/pull/12")
+              and out.get("state") in ("open", ""), out)
+        # A draft is a value the card shows and the run sends.
+        draft_r = GH.plan_open_pr({
+            "repo": "darknight11ish/Epic-Jarvis", "base": "main",
+            "branch": "jarvis/new-feature", "stage": "open", "worktree": target,
+            "title": "Add the new feature", "draft": True,
+            "body": "This adds the new feature."}, git=_open_git())
+        dtext = GH.describe(draft_r)
+        check("a draft open card says it opens as a draft",
+              "Open as a draft pull request: yes" in dtext, dtext[-500:])
+        check("... and the POST body carries draft: true",
+              draft_r.body.get("draft") is True, draft_r.body)
+        try:
+            GH.plan_open_pr({
+                "repo": "darknight11ish/Epic-Jarvis", "base": "main",
+                "branch": "jarvis/new-feature", "stage": "open", "worktree": target,
+                "title": "x", "body": "y", "draft": "maybe"}, git=_open_git())
+            said = ""
+        except GH.GitHubError as exc:
+            said = str(exc)
+        check("a draft value that is neither yes nor no is refused in words",
+              "either opened as a draft or not" in said, said)
 
         # TOCTOU: the local commit moved since the card was shown.
         git = _open_git(sha="b" * 40)

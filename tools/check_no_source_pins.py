@@ -88,6 +88,14 @@ SOURCE_PIN_CEILING: dict[str, int] = {
     # The surface-aware lane (2026-10-31): one card-words pin in its own new
     # suite; recorded as debt, not approval, and may only go down.
     "backend/test_surface.py": 1,
+    # The vault composite tools (2026-11-30, PR-N1): four source-text pins,
+    # measured with `--measure` on this tree. Three read files the suite does
+    # not import - the published base gate's three action rows and the repair
+    # tool's VAULT_TOOL_ACTIONS registration - and one proves the three names
+    # really sit in the agent's notes group. Recorded as debt, not approval;
+    # the ratchet only turns DOWN, so a later wave should convert them to
+    # behaviour/AST checks and lower this to 0.
+    "backend/test_vault_tools.py": 4,
     # The GitHub tools (2026-11-03): three pins, measured with `--measure` on
     # this tree, recorded as debt rather than approval. They read
     # `backend/jarvis_github.py` and `backend/jarvis_agent.py` as text. On

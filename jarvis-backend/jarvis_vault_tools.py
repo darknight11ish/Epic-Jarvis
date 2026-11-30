@@ -1,0 +1,398 @@
+"""jarvis_vault_tools.py - the three composite tools the AI model drives the
+Obsidian vault with (the owner's ruling of 2026-11-29 21:45 PT, section 2.1).
+
+WHY THREE AND NOT SEVEN. The audit plan first proposed seven small tools
+(vault_list_notes, vault_read_note, vault_create_note, ...). The owner's ruling
+chose THREE composites instead: `vault_read` (list / read / duplicates),
+`vault_write` (create / append / edit / tag / rename / move / copy) and
+`vault_delete` (delete / merge / empty-trash). Three schemas cost roughly 500
+tokens less on the 9B model than seven and keep the Live Capability Truth Card
+under its ceiling; the operations themselves are unchanged.
+
+THE ONE CARD IS THE AGENT'S CARD. Each Tool entry is declared with a
+`gate_lookup_name` that resolves through `jarvis_gate.action_for_tool` to the
+action the owner already knows: `edit_vault_note` for every write,
+`delete_vault_notes` for every delete, and `notes_search` for reads. The agent
+raises exactly ONE card from `prepare()`'s description before `execute()` runs,
+so this module's `write()`/`delete()` functions take the already-approved scope
+and pass the existing handlers a gate shim that only records the outer card -
+they never raise a second one.
+
+NEVER CARD-FREE. Every write body carries `provenance="model"` and `by="model"`.
+`jarvis_notes_edit.handle_create` (and the HUD route behind it) is card-free
+ONLY for a direct owner write - provenance "typed"/"voice" from the HUD client.
+Forcing "model" means even a bug that dropped the outer card could not reach the
+card-free branch. `write()`/`delete()` also refuse unless `approved=True` is
+passed, which only the Tool's `execute()` does after the gate said yes.
+
+READS ARE BOUNDED AND TAINT-AWARE. `read()` returns at most MAX_READ_CHARS of a
+note, at most MAX_LIST notes, and a bounded duplicates scan. A note saved from
+outside text is marked `source_taint: "outside_web"`, wrapped in
+`<untrusted_web_derived_note>`, and latches the turn's outside-text flag - the
+same shape `jarvis_notes.annotate_derived_results` gives a search result.
+
+NOT WIRED TO THE LIVE PC YET. The module is SHIPPED, but the owner's
+`[tools].enabled` does not name the three tools yet; they reach the PC on the
+next deploy and stay unoffered until the settings name them (the same rule
+every tool here follows).
+"""
+
+from __future__ import annotations
+
+import urllib.parse
+from typing import Any, Optional
+
+#: Most note text one `vault_read` read returns to the model. One note is at
+#: most jarvis_notes_edit.MAX_FILE_BYTES (2 MiB) on disk; the 9B model's whole
+#: working memory is about 8,000 tokens, so a read is bounded well below that.
+MAX_READ_CHARS = 12_000
+
+#: Most notes one `vault_read` list shows (the real count is still carried).
+MAX_LIST = 50
+
+#: Most duplicate groups one `vault_read` scan reports.
+MAX_DUPES = 25
+
+#: The per-card limit the delete handler itself enforces (20); repeated here so
+#: the tool refuses with a sentence before the card.
+MAX_DELETE = 20
+
+READ_OPS = ("list", "read", "duplicates")
+WRITE_OPS = ("create", "append", "edit", "tag", "rename", "move", "copy")
+DELETE_OPS = ("delete", "merge", "empty")
+
+#: The handler for each write operation (jarvis_notes_edit's own functions).
+_WRITE_HANDLERS = {
+    "create": "handle_create",
+    "append": "handle_append",
+    "edit": "handle_save",
+    "tag": "handle_tag",
+    "rename": "handle_rename",
+    "move": "handle_move",
+    "copy": "handle_copy",
+}
+
+#: The handler for each delete operation.
+_DELETE_HANDLERS = {
+    "delete": "handle_delete",
+    "merge": "handle_merge",
+    "empty": "handle_empty_trash",
+}
+
+
+class _Approved:
+    """The verdict the handler sees: the outer Tool card already said yes."""
+
+    allowed = True
+    outcome = "approved"
+    reason = ""
+
+
+def _approved_after_outer_card(action: str, detail: dict, prompt: str):
+    """Gate shim passed to the handlers ONLY after the agent's own card passed.
+
+    It never calls jarvis_gate.check: the card was raised by the agent's Tool
+    gate from `prepare()`'s description (the owner's one card), and a second
+    one here would ask the same question twice. It is not reachable from the
+    module's public `read()`/`write()`/`delete()` without `approved=True`.
+    """
+    return _Approved()
+
+
+def _editor():
+    """jarvis_notes_edit, the vault engine (a SHIPPED module)."""
+    import jarvis_notes_edit
+    return jarvis_notes_edit
+
+
+def _query(**kwargs) -> str:
+    return urllib.parse.urlencode({k: v for k, v in kwargs.items() if v is not None})
+
+
+def _refused(error: str, code: int = 400) -> dict:
+    return {"ok": False, "state": "refused", "error": error, "code": code}
+
+
+def _taint():
+    """jarvis_notes, or None when a half-deployed install lacks it."""
+    try:
+        import jarvis_notes
+        return jarvis_notes
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _latch_taint() -> None:
+    """Latch the turn as outside-text-shaped, the way a search result does."""
+    try:
+        import jarvis_gate
+        jarvis_gate.latch_taint(why="notes_read")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _read_one(path: str) -> tuple:
+    """(code, payload) from the editor's own read handler."""
+    return _editor().handle_read(_query(path=path))
+
+
+# ---------------------------------------------------------------------------
+#   reads: list / read / duplicates
+# ---------------------------------------------------------------------------
+
+
+def read(args: dict) -> dict:
+    """A bounded read of the vault: `list`, one note, or a duplicates scan.
+
+    Read-only: the handlers behind this ask no card and write nothing. Every
+    answer is bounded (MAX_LIST / MAX_READ_CHARS / MAX_DUPES) and the real
+    counts are carried so the model can say what it did not see.
+    """
+    if not isinstance(args, dict):
+        return _refused("The vault tool needs the action to take.")
+    op = str(args.get("op") or "list").strip().lower()
+    if op not in READ_OPS:
+        return _refused("The vault action must be list, read or duplicates.")
+    try:
+        E = _editor()
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the notes editor is not available here ({type(exc).__name__}).", 503)
+    if op == "list":
+        query = str(args.get("query") or "").strip()
+        code, out = E.handle_list(_query(q=query) if query else "")
+        if code != 200:
+            return _refused(str(out.get("error") or "the vault could not be listed."), code)
+        notes = list(out.get("notes") or [])[:MAX_LIST]
+        return {"ok": True, "kind": "list", "count": int(out.get("count") or 0),
+                "shown": len(notes), "truncated": bool(out.get("truncated") or
+                                                       int(out.get("count") or 0) > len(notes)),
+                "notes": notes, "more": "-" if int(out.get("count") or 0) <= len(notes) else "more"}
+    if op == "read":
+        path = str(args.get("path") or "").strip()
+        if not path:
+            return _refused("Reading one note needs a path from a list.")
+        code, out = _read_one(path)
+        if code != 200:
+            return _refused(str(out.get("error") or "no note was read."), code)
+        text = str(out.get("text") or "")
+        tainted = False
+        notes = _taint()
+        if notes is not None:
+            try:
+                tainted = bool(notes.is_derived_from_outside(out.get("path") or path))
+                if tainted:
+                    text = notes.wrap_derived_note(text)
+                    _latch_taint()
+            except Exception:  # noqa: BLE001
+                tainted = False
+        bounded = len(text) > MAX_READ_CHARS
+        return {"ok": True, "kind": "read", "path": out.get("path"),
+                "sha256": out.get("sha256"), "size": out.get("size"),
+                "text": text[:MAX_READ_CHARS], "truncated": bounded,
+                "source_taint": "outside_web" if tainted else None,
+                "more": "…" if bounded else "-"}
+    # duplicates: a bounded, read-only scan. Exact copies (same sha256) and the
+    # same title in two different folders are both reported; `untitled*` notes
+    # are left out on purpose (Obsidian makes them on paste, they are not the
+    # owner's writing).
+    code, out = E.handle_list("")
+    if code != 200:
+        return _refused(str(out.get("error") or "the vault could not be listed."), code)
+    notes = [n for n in (out.get("notes") or [])
+             if not str(n.get("title") or "").strip().lower().startswith("untitled")]
+    scanned = len(notes)
+    by_name: dict = {}
+    for n in notes:
+        title = str(n.get("title") or "").strip().lower()
+        if title:
+            by_name.setdefault(title, []).append(n)
+    by_size: dict = {}
+    for n in notes:
+        by_size.setdefault(int(n.get("size") or 0), []).append(n)
+    groups = []
+    seen_pairs = set()
+    for title, rows in sorted(by_name.items()):
+        if len(rows) > 1:
+            key = tuple(sorted(r.get("path") for r in rows))
+            if key not in seen_pairs:
+                seen_pairs.add(key)
+                groups.append({"reason": "same name in two different folders",
+                               "title": title,
+                               "paths": [r.get("path") for r in rows]})
+    for size, rows in sorted(by_size.items()):
+        if len(rows) < 2 or size == 0:
+            continue
+        same = []
+        for n in rows:
+            code2, got = _read_one(str(n.get("path") or ""))
+            if code2 == 200 and got.get("sha256"):
+                same.append((str(got.get("sha256")), str(n.get("path") or "")))
+        same.sort()
+        i = 0
+        while i < len(same):
+            j = i + 1
+            while j < len(same) and same[j][0] == same[i][0]:
+                j += 1
+            if j - i > 1:
+                paths = [p for _sha, p in same[i:j]]
+                key = tuple(sorted(paths))
+                if key not in seen_pairs:
+                    seen_pairs.add(key)
+                    groups.append({"reason": "identical copies (same bytes)",
+                                   "title": str(styles_title(paths[0])),
+                                   "paths": paths})
+            i = j
+    return {"ok": True, "kind": "duplicates", "scanned": scanned,
+            "groups": groups[:MAX_DUPES], "count": len(groups),
+            "more": "…" if len(groups) > MAX_DUPES else "-"}
+
+
+def styles_title(path: str) -> str:
+    """A path's file name without its extension (the note's title)."""
+    name = str(path or "").replace("\\", "/").rsplit("/", 1)[-1]
+    return name.rsplit(".", 1)[0] if "." in name else name
+
+
+# ---------------------------------------------------------------------------
+#   writes: create / append / edit / tag / rename / move / copy
+# ---------------------------------------------------------------------------
+
+
+def _write_body(op: str, args: dict) -> dict:
+    """The handler body for one write op, with provenance forced to "model"."""
+    path = str(args.get("path") or "").strip()
+    text = args.get("text")
+    expected = str(args.get("expected_sha256") or "").strip().lower()
+    if op == "create":
+        if not path:
+            raise ValueError("vault_write op=create needs a path.")
+        if not isinstance(text, str):
+            raise ValueError("vault_write op=create needs the note's text.")
+        return {"path": path, "text": text}
+    if op in ("append", "edit"):
+        if not path:
+            raise ValueError(f"vault_write op={op} needs a path (from a read).")
+        if not isinstance(text, str):
+            raise ValueError(f"vault_write op={op} needs the new text.")
+        if len(expected) != 64:
+            raise ValueError(f"vault_write op={op} needs expected_sha256 from vault_read.")
+        return {"path": path, "text": text, "expected_sha256": expected}
+    if op == "tag":
+        if not path:
+            raise ValueError("vault_write op=tag needs a path (from a read).")
+        if len(expected) != 64:
+            raise ValueError("vault_write op=tag needs expected_sha256 from vault_read.")
+        return {"path": path, "tag": str(args.get("tag") or ""),
+                "action": str(args.get("tag_action") or "add"),
+                "where": str(args.get("where") or "auto"),
+                "expected_sha256": expected}
+    if op == "rename":
+        if not path or not str(args.get("title") or "").strip():
+            raise ValueError("vault_write op=rename needs path and title.")
+        return {"path": path, "title": str(args.get("title") or "").strip()}
+    if op == "move":
+        if not path or not str(args.get("folder") or "").strip():
+            raise ValueError("vault_write op=move needs path and folder.")
+        return {"path": path, "folder": str(args.get("folder") or "").strip(),
+                "create_folder": bool(args.get("create_folder"))}
+    if op == "copy":
+        if not path:
+            raise ValueError("vault_write op=copy needs a path.")
+        body = {"path": path}
+        as_title = str(args.get("as") or "").strip()
+        if as_title:
+            body["as"] = as_title
+        return body
+    raise ValueError("The vault change must be one of: " + ", ".join(WRITE_OPS) + ".")
+
+
+def write(args: dict, *, approved: bool = False) -> dict:
+    """One write, under the ONE `edit_vault_note` card the agent already took.
+
+    `approved=True` is passed only by the Tool's execute(), after the gate said
+    yes; a direct call refuses instead of writing. Provenance is forced to
+    "model", so the editor's card-free owner-write branch can never apply.
+    """
+    if not approved:
+        return _refused("This change needs the approval card first; nothing was written.")
+    if not isinstance(args, dict):
+        return _refused("The vault tool needs the change to make.")
+    op = str(args.get("op") or "").strip().lower()
+    if op not in WRITE_OPS:
+        return _refused("The vault change must be one of: " + ", ".join(WRITE_OPS) + ".")
+    try:
+        body = _write_body(op, args)
+    except ValueError as exc:
+        return _refused(str(exc))
+    body["provenance"] = "model"
+    body["by"] = "model"
+    try:
+        E = _editor()
+        handler = getattr(E, _WRITE_HANDLERS[op])
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the notes editor is not available here ({type(exc).__name__}).", 503)
+    try:
+        code, out = handler(body, gate_check=_approved_after_outer_card)
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the write raised {type(exc).__name__}.", 500)
+    out = dict(out or {})
+    out.setdefault("ok", code in (200, 201, 202))
+    out["code"] = code
+    return out
+
+
+# ---------------------------------------------------------------------------
+#   deletes: delete / merge / empty-trash
+# ---------------------------------------------------------------------------
+
+
+def _delete_body(op: str, args: dict) -> tuple:
+    """(body, why) for one delete op; `why` non-empty means refuse."""
+    if op == "empty":
+        return None, ""
+    paths = args.get("paths")
+    if not isinstance(paths, list) or not paths:
+        return None, "vault_delete op=" + op + " needs paths: one to twenty notes from a read."
+    paths = [str(p or "").strip() for p in paths]
+    if any(not p for p in paths):
+        return None, "vault_delete paths must all be non-empty."
+    if len(paths) > MAX_DELETE:
+        return None, f"vault_delete moves at most {MAX_DELETE} notes per card; this names {len(paths)}."
+    if op == "delete":
+        return {"paths": paths}, ""
+    into = str(args.get("into") or "").strip()
+    if not into:
+        return None, "vault_delete op=merge needs into: the note that survives."
+    return {"into": into, "paths": paths}, ""
+
+
+def delete(args: dict, *, approved: bool = False) -> dict:
+    """One delete/merge/empty-trash, under the ONE `delete_vault_notes` card."""
+    if not approved:
+        return _refused("This deletion needs the approval card first; nothing was moved.")
+    if not isinstance(args, dict):
+        return _refused("The vault tool needs the action to take.")
+    op = str(args.get("op") or "").strip().lower()
+    if op not in DELETE_OPS:
+        return _refused("The vault action must be one of: " + ", ".join(DELETE_OPS) + ".")
+    body, why = _delete_body(op, args)
+    if why:
+        return _refused(why)
+    try:
+        E = _editor()
+        handler = getattr(E, _DELETE_HANDLERS[op])
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the notes editor is not available here ({type(exc).__name__}).", 503)
+    try:
+        if op == "empty":
+            code, out = handler(None, gate_check=_approved_after_outer_card)
+        else:
+            body["provenance"] = "model"
+            body["by"] = "model"
+            code, out = handler(body, gate_check=_approved_after_outer_card)
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the delete raised {type(exc).__name__}.", 500)
+    out = dict(out or {})
+    out.setdefault("ok", code in (200, 201, 202))
+    out["code"] = code
+    return out

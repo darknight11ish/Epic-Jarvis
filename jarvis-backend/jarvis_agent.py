@@ -1356,7 +1356,22 @@ def _prepare_github_pr_detail(args: dict):
 
 
 def _prepare_github_open_pr(args: dict):
+    """Plan one open-pull-request stage: prepare, read, write, edit, check, open.
+
+    `read` is the local read of the prepared new-branch copy: it sends nothing,
+    raises no card and needs no token. `write`, `edit` and `check` are the SAME
+    local carded stages `github_fix_and_push` offers, on a new-branch copy:
+    planned under their own actions and dispatched by `jarvis_github.run()`
+    before any token is read, exactly as the fix flow's are. `prepare` and
+    `open` keep the GitHub read and the token they always had.
+    """
     import jarvis_github as GH
+    stage = str((args or {}).get("stage") or "prepare").strip().lower()
+    if stage == "read":
+        return _GitHubAnswered(GH.read_copy_file(args)), ""
+    if stage in ("write", "edit", "check"):
+        r = GH.plan_fix_and_push(args)
+        return r, GH.describe(r)
     return _github_plan(GH.plan_open_pr, args)
 
 
@@ -2477,6 +2492,142 @@ def _run_note(args: dict, plan_obj, **_) -> dict:
         return {"ok": False, "error": "note filing is not available here"}
     import jarvis_note_capture as NC
     return NC.run(plan_obj, approved=True)
+
+
+# --------------------------------------------------------------------------
+#   The whole Obsidian vault, in three composites (jarvis_vault_tools.py; the
+#   owner's ruling of 2026-11-29 21:45 PT, section 2.1: THREE tools, not seven)
+# --------------------------------------------------------------------------
+#
+# The ONE card each operation is decided under comes from the published gate's
+# own `_TOOL_ACTIONS` (an end-of-file block in jarvis-backend/jarvis_gate.py):
+#   vault_read   -> notes_search       (tier auto: a read of the owner's notes)
+#   vault_write  -> edit_vault_note    (tier ask, yes/local: recovered by the
+#                                       File Guardian, so reversible)
+#   vault_delete -> delete_vault_notes (tier ask, no/local: into the .trash)
+# prepare() validates the operation and writes the card's own words; execute()
+# runs only after that card said yes and passes the approved scope to the
+# module, which forces provenance="model" (never the HUD's card-free branch).
+def _vault_tools():
+    """jarvis_vault_tools, or None on a backend older than it."""
+    try:
+        import jarvis_vault_tools
+        return jarvis_vault_tools
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+_VAULT_WRITE_OPS = ("create", "append", "edit", "tag", "rename", "move", "copy")
+_VAULT_DELETE_OPS = ("delete", "merge", "empty")
+_VAULT_NEEDS = {
+    "create": ("path", "text"),
+    "append": ("path", "text", "expected_sha256"),
+    "edit": ("path", "text", "expected_sha256"),
+    "tag": ("path", "tag", "expected_sha256"),
+    "rename": ("path", "title"),
+    "move": ("path", "folder"),
+    "copy": ("path",),
+}
+_SHA_RX = re.compile(r"[0-9a-f]{64}")
+
+
+def _prepare_vault_read(args: dict):
+    """prepare() for `vault_read`: a bounded, read-only vault read."""
+    arg = dict(args or {})
+    op = str(arg.get("op") or "list").strip().lower()
+    if op not in ("list", "read", "duplicates"):
+        return None, (f"Read the notes vault: op must be list, read or "
+                      f"duplicates (got {op!r}).")
+    if op == "read" and not str(arg.get("path") or "").strip():
+        return None, "Read a note: path is needed; get one from op=list first."
+    words = {"list": "list the notes in the owner's Obsidian vault",
+             "read": "read the note " + str(arg.get("path")).strip(),
+             "duplicates": "scan the vault for duplicate notes"}[op]
+    return {"op": op, "args": arg}, "Read-only, no card: " + words
+
+
+def _prepare_vault_write(args: dict):
+    """prepare() for `vault_write`: the exact change, and the card's words."""
+    arg = dict(args or {})
+    op = str(arg.get("op") or "").strip().lower()
+    if op not in _VAULT_WRITE_OPS:
+        return None, "Change a note: op must be one of " + ", ".join(_VAULT_WRITE_OPS) + "."
+    missing = [k for k in _VAULT_NEEDS[op] if not str(arg.get(k) or "").strip()]
+    if missing:
+        return None, f"Change a note: op={op} needs {', '.join(missing)}."
+    if op in ("append", "edit", "tag") and not _SHA_RX.fullmatch(
+            str(arg.get("expected_sha256") or "").strip().lower()):
+        return None, ("Change a note: expected_sha256 must be the 64-character "
+                      "sha256 a vault_read returned for that note.")
+    path = str(arg.get("path") or "").strip()
+    if op == "create":
+        words = f"Create the note {path} ({len(str(arg.get('text') or ''))} characters)."
+    elif op == "append":
+        words = (f"Add {len(str(arg.get('text') or ''))} characters to {path}."
+                 " The note's sha256 was read first.")
+    elif op == "edit":
+        words = (f"Replace the whole note {path} ({len(str(arg.get('text') or ''))}"
+                 " characters); its old text is copied by the File Guardian first.")
+    elif op == "tag":
+        action = str(arg.get("tag_action") or "add").strip().lower()
+        words = f"{action.capitalize()} the tag #{str(arg.get('tag')).strip()} on {path}."
+    elif op == "rename":
+        words = f"Rename {path} to {str(arg.get('title')).strip()}."
+    elif op == "move":
+        words = f"Move {path} into the folder {str(arg.get('folder')).strip()}."
+    else:
+        as_title = str(arg.get("as") or "").strip()
+        words = (f"Copy {path} as {as_title}." if as_title else f"Copy {path}.")
+    return {"op": op, "args": arg}, "Change the owner's notes vault: " + words
+
+
+def _prepare_vault_delete(args: dict):
+    """prepare() for `vault_delete`: every note the card will name."""
+    arg = dict(args or {})
+    op = str(arg.get("op") or "").strip().lower()
+    if op not in _VAULT_DELETE_OPS:
+        return None, "Delete a note: op must be one of " + ", ".join(_VAULT_DELETE_OPS) + "."
+    if op == "empty":
+        return {"op": op, "args": arg}, ("Empty the vault's .trash folder for good; "
+                                         "the card names the file count and bytes.")
+    paths = arg.get("paths")
+    if not isinstance(paths, list) or not paths:
+        return None, "Delete a note: paths must name one to twenty notes from a read."
+    if len(paths) > 20:
+        return None, f"Delete a note: at most 20 notes per card; this names {len(paths)}."
+    if op == "merge" and not str(arg.get("into") or "").strip():
+        return None, "Merge notes: into must name the note that survives."
+    if op == "merge":
+        words = (f"Merge {len(paths)} note(s) into {str(arg.get('into')).strip()}; "
+                 "each absorbed note goes to the .trash folder.")
+    else:
+        words = (f"Move {len(paths)} note(s) into the vault's .trash folder: "
+                 + ", ".join(str(p) for p in paths[:5])
+                 + (" …" if len(paths) > 5 else "") + ".")
+    return {"op": op, "args": arg}, "Change the owner's notes vault: " + words
+
+
+def _run_vault_read(args: dict, plan_obj, **_) -> dict:
+    module = _vault_tools()
+    if module is None:
+        return {"ok": False, "error": "the vault tools are not available here"}
+    return module.read(dict(args or {}))
+
+
+def _run_vault_write(args: dict, plan_obj, **_) -> dict:
+    module = _vault_tools()
+    if module is None:
+        return {"ok": False, "error": "the vault tools are not available here"}
+    plan = plan_obj if isinstance(plan_obj, dict) else {"op": "", "args": dict(args or {})}
+    return module.write(dict(plan.get("args") or {}), approved=True)
+
+
+def _run_vault_delete(args: dict, plan_obj, **_) -> dict:
+    module = _vault_tools()
+    if module is None:
+        return {"ok": False, "error": "the vault tools are not available here"}
+    plan = plan_obj if isinstance(plan_obj, dict) else {"op": "", "args": dict(args or {})}
+    return module.delete(dict(plan.get("args") or {}), approved=True)
 
 
 def _prepare_send_file(args: dict):
@@ -7059,27 +7210,67 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a branch Jarvis prepares. \"prepare\" copies "
-        "the repository at a base branch into a scratch folder on this PC and "
-        "makes a NEW branch there (never main/master/release/*/hotfix*); make "
-        "the change and commit it there. \"open\" shows every commit, every "
-        "changed file, the exact git push command, the pull request title and its "
-        "whole body, then pushes that ONE new branch and creates the pull request "
-        "into the base branch. Never a force-push, never a delete.",
+        "Open ONE pull request for a new branch Jarvis prepares, with the same "
+        "local stages as github_fix_and_push. \"prepare\" copies the repository at "
+        "a base branch into a scratch folder on this PC and makes a NEW branch "
+        "there (never main/master/release/*/hotfix*). \"read\" shows one file "
+        "(no card). \"write\" or \"edit\" changes ONE file in that copy and "
+        "commits it, on its own card showing the exact change. \"check\" runs the "
+        "repository's own checks inside that copy on its own card. \"open\" shows "
+        "every commit, every changed file, the check result, whether it opens as "
+        "a draft, the exact git push command, the title and the whole body, then "
+        "pushes that ONE new branch and creates the pull request - and it refuses "
+        "until those checks passed for the exact commit it would push. Never a "
+        "force-push, never a delete.",
         {"type": "object", "properties": {
-            "stage": {"type": "string", "enum": ["prepare", "open"],
-                      "description": "prepare or open"},
+            "stage": {"type": "string",
+                      "enum": ["prepare", "read", "write", "edit", "check", "open"],
+                      "description": "prepare, read, write, edit, check or open"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "base": {"type": "string",
-                     "description": "the branch the pull request merges INTO, e.g. main"},
-            "branch": {"type": "string", "description": "the NEW branch's name"},
+                     "description": "prepare/open: the branch the pull request "
+                                    "merges INTO, e.g. main"},
+            "branch": {"type": "string",
+                       "description": "prepare/open: the NEW branch's name"},
             "worktree": {"type": "string",
-                         "description": "open: the scratch folder prepare printed"},
+                         "description": "read/write/edit/check/open: the scratch "
+                                        "folder prepare printed"},
+            "path": {"type": "string",
+                     "description": "read/write/edit: the file's path INSIDE that "
+                                    "scratch folder, e.g. \"backend/app.py\""},
+            "content": {"type": "string",
+                        "description": "write: the file's whole new text, exactly"},
+            "edits": {"type": "array",
+                      "items": {"type": "object",
+                                "properties": {
+                                    "old_text": {"type": "string",
+                                                 "description": "the exact text to replace; "
+                                                                "must occur exactly once"},
+                                    "new_text": {"type": "string",
+                                                 "description": "what to replace it with"}},
+                                "required": ["old_text", "new_text"]},
+                      "description": "edit: exact text replacements instead of the "
+                                     "whole file"},
+            "message": {"type": "string",
+                        "description": "write or edit: a one-line commit message"},
             "title": {"type": "string", "description": "open: the pull request's title"},
             "body": {"type": "string",
-                     "description": "open: the whole pull request body"}},
-         "required": ["repo", "base", "branch"]},
+                     "description": "open: the whole pull request body"},
+            "draft": {"type": "boolean",
+                      "description": "open: true to open it as a draft"}},
+         "required": ["stage", "repo"]},
         _prepare_github_open_pr, _run_github,
+        # The local stages use the SAME gate actions the fix flow already uses:
+        # a write or edit in the scratch copy is `github_fix_write`, and the
+        # check stage stays under the fix-and-push card. Prepare and open stay
+        # under this tool's own action.
+        gate_lookup_name=lambda args: (
+            "github_fix_write"
+            if str((args or {}).get("stage") or "").strip().lower()
+            in ("write", "edit")
+            else "github_fix_and_push"
+            if str((args or {}).get("stage") or "").strip().lower() == "check"
+            else "github_open_pr"),
         instead={"github_merge_pr": "To merge a pull request that already exists, "
                                     "use github_merge_pr."}),
     # Cancel ONE run, or re-run only its failed jobs (2026-11-10 22:30 ruling).
@@ -7560,6 +7751,69 @@ TOOLS: dict = {
         gate_lookup_name=lambda args: "create_joplin_note",
         instead={"append_obsidian_daily": "To add to today's daily note, use "
                                           "append_obsidian_daily."}),
+    # The whole Obsidian vault, in three composites (the owner's ruling of
+    # 2026-11-29 21:45 PT, section 2.1). `jarvis_vault_tools.py` wraps the
+    # notes editor's own handlers; these entries add the prepare/execute and
+    # the ONE gate action each operation is decided under:
+    #   * reads -> `notes_search` (tier auto: the owner's own notes, no card);
+    #   * every write -> `edit_vault_note` (ask, yes/local/reversible);
+    #   * every delete -> `delete_vault_notes` (ask, no/local: into .trash).
+    "vault_read": Tool(
+        "vault_read",
+        "Read the owner's Obsidian vault, read-only and bounded: `op` list (each "
+        "note's path, title and size), read (ONE note's text plus the sha256 a "
+        "later write must carry), or duplicates (identical copies and the same "
+        "name in two folders; `untitled*` left out). The paths it returns are "
+        "what vault_write and vault_delete name.",
+        {"type": "object", "properties": {
+            "op": {"type": "string", "enum": ["list", "read", "duplicates"]},
+            "path": {"type": "string", "description": "a path from a list"},
+            "query": {"type": "string", "description": "word to filter list"},
+            "limit": {"type": "integer", "description": "max 50, count kept"}},
+         "required": ["op"]},
+        _prepare_vault_read, _run_vault_read,
+        gate_lookup_name=lambda args: "vault_read",
+        instead={"notes_search": "For a plain word search across the notes, use "
+                                 "notes_search; this is for reading or listing."}),
+    "vault_write": Tool(
+        "vault_write",
+        "Change ONE place in the owner's Obsidian vault: `op` create, append, "
+        "edit (replace), tag, rename, move or copy. ONE approval card first; "
+        "append/edit/tag need the sha256 a read returned.",
+        {"type": "object", "properties": {
+            "op": {"type": "string",
+                   "enum": ["create", "append", "edit", "tag", "rename", "move", "copy"]},
+            "path": {"type": "string"},
+            "text": {"type": "string"},
+            "expected_sha256": {"type": "string", "description": "read's sha256"},
+            "title": {"type": "string"},
+            "folder": {"type": "string"},
+            "create_folder": {"type": "boolean"},
+            "tag": {"type": "string"},
+            "tag_action": {"type": "string", "enum": ["add", "remove"]},
+            "where": {"type": "string", "enum": ["auto", "frontmatter", "line"]},
+            "as": {"type": "string"}},
+         "required": ["op"]},
+        _prepare_vault_write, _run_vault_write,
+        gate_lookup_name=lambda args: "vault_write",
+        instead={"append_obsidian_daily": "For today's daily note, "
+                                          "append_obsidian_daily is shorter."}),
+    "vault_delete": Tool(
+        "vault_delete",
+        "Move notes out of the owner's Obsidian vault, under ONE approval card "
+        "that names every note: delete (paths: one to twenty, from a read - they "
+        "go to the vault's .trash folder, bytes kept), merge (into one surviving "
+        "note + paths) or empty (empty the .trash for good; the card names the "
+        "file count and bytes). It never deletes a note without that card.",
+        {"type": "object", "properties": {
+            "op": {"type": "string", "enum": ["delete", "merge", "empty"]},
+            "paths": {"type": "array", "items": {"type": "string"},
+                      "description": "one to twenty vault-relative paths, from a read"},
+            "into": {"type": "string",
+                     "description": "the note that survives a merge"}},
+         "required": ["op"]},
+        _prepare_vault_delete, _run_vault_delete,
+        gate_lookup_name=lambda args: "vault_delete"),
     # "One card, several steps" - the plan card (jarvis_plan.py; the
     # owner's own words, 2026-09-28). SWITCHED OFF until jarvis_plan.
     # enabled() says a real run of tools/tool_eval/ollama_tool_eval.py on
@@ -10095,6 +10349,107 @@ def expired_card_line() -> str:
         return ""
 
 
+
+#: DEF-114 (2026-11-30). A card that expires with nobody answering used to leave
+#: its one owner-readable sentence only in the answer whose OWN turn was waiting
+#: when it lapsed (`_Out.card_answered`). When that answer could not carry it -
+#: the app's stream had already ended, or the turn was gone before the gate's
+#: timeout - the sentence went nowhere, and the measured live sequence showed
+#: exactly that: card `139bb54d5c67` expired at 21:01, the next questions named
+#: it, and no `jarvis_card_words.TIMED_OUT` line ever appeared. So the notice is
+#: now OWED to the next answer that CAN carry it: a bounded, in-memory record of
+#: expiries that happened while this backend was running (`_AGENT_STARTED_AT`),
+#: claimed once, said once. Cards that expired before this process started are
+#: not announced - they may be days old and the owner has long moved on - and a
+#: restart deliberately starts with a clean slate, the same shape as `_OWED`
+#: above. Nothing here decides or changes an expiry: it only delivers the
+#: sentence the ruling promised.
+_EXPIRED_SEEN: "dict[str, float]" = {}
+_EXPIRED_SEEN_MAX = 64
+_EXPIRED_SEEN_LOCK = threading.Lock()
+_AGENT_STARTED_AT = time.time()
+
+
+def _expired_since_start() -> list:
+    """[(card id, decided-at)] for cards that expired while this process ran."""
+    try:
+        import jarvis_gate
+        rows = jarvis_gate.history(limit=50) or []
+    except Exception:                                        # noqa: BLE001
+        return []
+    fresh = []
+    for row in rows:
+        try:
+            if str(row.get("state") or "") != "expired":
+                continue
+            decided = float(row.get("decided") or 0.0)
+            card_id = str(row.get("id") or "")
+            checked_at = float(row.get("checked_at") or 0.0)
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if card_id and (decided >= _AGENT_STARTED_AT or checked_at >= _AGENT_STARTED_AT):
+            fresh.append((card_id, max(decided, checked_at)))
+    return fresh
+
+
+def _remember_expired_told(rows) -> None:
+    """Record that the owner has been told about these expiries, bounded."""
+    if not rows:
+        return
+    with _EXPIRED_SEEN_LOCK:
+        for card_id, when in rows:
+            _EXPIRED_SEEN[card_id] = when
+        while len(_EXPIRED_SEEN) > _EXPIRED_SEEN_MAX:
+            _EXPIRED_SEEN.pop(next(iter(_EXPIRED_SEEN)), None)
+
+
+def mark_expired_notices_told() -> None:
+    """This answer carried the expiry sentence itself; the next one owes nothing.
+
+    Called from `_Out.card_answered` only after the sentence really went into
+    the answer (`owner_line` ran and the stream was not gone).
+    """
+    _remember_expired_told(_expired_since_start())
+
+
+def take_expired_notice() -> str:
+    """The one sentence the next answer owes for heart-answered expiries, or "".
+
+    Exactly ONE `jarvis_card_words.TIMED_OUT`-based sentence per expiry: the
+    rows are recorded told as they are taken, and a second call returns "".
+    Never raises; a missing or broken gate/words module says nothing.
+    """
+    try:
+        rows = _expired_since_start()
+        if not rows:
+            return ""
+        with _EXPIRED_SEEN_LOCK:
+            owed = [(cid, when) for cid, when in rows if cid not in _EXPIRED_SEEN]
+        if not owed:
+            return ""
+        line = expired_card_line()
+        if line:
+            _remember_expired_told(owed)
+        return line
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+def say_owed_expired_notice(tell_owner: Callable[[str], None]) -> bool:
+    """Put the owed line in THIS answer once; True when something was said."""
+    try:
+        line = take_expired_notice()
+    except Exception:                                        # noqa: BLE001
+        return False
+    if not line:
+        return False
+    try:
+        tell_owner(line)
+    except Exception:                                        # noqa: BLE001
+        return False
+    return True
+
+
 def _status_line(word: str) -> bytes:
     return f"{STATUS_PREFIX}{word}\n\n".encode("utf-8")
 
@@ -10192,10 +10547,14 @@ class _Out:
             self.send(_status_line(outcome))
         if outcome == "timed_out" and not self.card_lapsed:
             self.card_lapsed = True
+            spoke_it = False
             if self.owner_line is not None and not self.gone:
                 line = expired_card_line()
                 if line:
                     self.owner_line(line)
+                    spoke_it = True
+            if spoke_it:
+                mark_expired_notices_told()
 
 
 def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> None:
@@ -12762,8 +13121,14 @@ TOOL_GROUPS = (
     # below for the same reasoning): both change the owner's mailbox, and
     # both are opt-in via [tools].enabled.
     ("draft_email", "draft or tidy email", ("draft_email", "tidy_inbox")),
+    # The owner's whole-vault composites (the ruling of 2026-11-29 21:45 PT,
+    # section 2.1): THREE tools, not seven, so the 9B model pays for three
+    # schemas and the Truth Card stays under its ceiling. Every read is
+    # card-free; every write is the ONE edit_vault_note card; every delete is
+    # the ONE delete_vault_notes card (see jarvis_vault_tools.py).
     ("notes", "add to Logseq, Obsidian or Joplin notes",
-     ("append_logseq_journal", "append_obsidian_daily", "create_joplin_note")),
+     ("append_logseq_journal", "append_obsidian_daily", "create_joplin_note",
+      "vault_read", "vault_write", "vault_delete")),
     ("home_control", "switch a light or device", ("home_control",)),
     # Its own group, not "files": asking about the owner's documents must not
     # also put the command tool in front of the model. Offered only while a
@@ -13198,6 +13563,16 @@ TOOL_HINTS = {
     "append_logseq_journal": (r"\blogseq\b", r"\bjournal\b"),
     "append_obsidian_daily": (r"\bobsidian\b", r"\bdaily note\b"),
     "create_joplin_note": (r"\bjoplin\b",),
+    # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29; the
+    # owner's ruling of 21:45 chose THREE). Plain words, so the notes tools
+    # above still win "add to my daily note", while listing, reading,
+    # duplicates and in-place vault edits land on the composites.
+    "vault_read": (r"\bvault\b", r"\bobsidian\b", r"\blist\b", r"\bduplicate",
+                   r"\b(identical )?cop(y|ies)\b", r"\bnotes? in\b"),
+    "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
+                    r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
+    "vault_delete": (r"\bvault\b", r"\bobsidian\b", r"\bdelete\b", r"\btrash\b",
+                     r"\bmerge\b"),
     "propose_plan": (r"\bplan\b", r"\bsteps?\b", r"\borgani[sz]e\b", r"\bworkflow\b"),
     "set_timer": (r"\btimer\b", r"\bcountdown\b", r"\bminutes? timer\b"),
     "set_reminder": (r"\breminder\b", r"\bremind\b", r"\balarm\b", r"\bwake me\b"),
@@ -19472,6 +19847,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # web search's card and the form-review card are all covered by one line.
     out.owner_line = tell_owner
 
+    # A card that expired while no answer could carry its sentence (DEF-114):
+    # the NEXT answer says the one owed line, once. Nothing is said when no
+    # card expired while this backend ran, and a broken gate module costs the
+    # line only.
+    say_owed_expired_notice(tell_owner)
+
     # "Stop everything" (jarvis_stop_all.py): this answer's mark. A press
     # after it refuses every tool call the answer makes from then on.
     sa = _stop_all()
@@ -20355,6 +20736,26 @@ def _surface_claim_line(text: str, steps: list) -> str:
         return ""
 
 
+def _fabricated_reference_line(text: str, steps: list, owner_words: str,
+                               spoken: bool = False) -> str:
+    """The one plain correction for invented PR/issue numbers (DEF-115), or "".
+
+    Measured on the live build: "list the open pull requests on Epic-Jarvis"
+    answered with the invented `#2546`. A number the answer gives as a pull
+    request or issue, while NO GitHub tool ran and the owner never typed that
+    number, is data it could not have. The correction is code's own words, one
+    line, after the answer - never the model's - and a missing or broken
+    jarvis_claims.py adds nothing, so a broken checker never fails an answer.
+    """
+    try:
+        import jarvis_claims
+        if jarvis_claims.fabricated_references(text, steps, owner_words):
+            return jarvis_claims.fabricated_reference_line(spoken)
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 # --------------------------------------------------------------------------
 #   Claims an answer cannot back: a search, the feature guide's contents, a
 #   calculation, or a setting that "is not available" (D1c, D2, D5, D7 - the
@@ -21086,6 +21487,15 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
     if line:
         kinds.append(("claim", line))
     words = str(owner_words or getattr(watch, "newest_own_words", "") or "")
+    # DEF-115 (2026-11-30): a pull request or issue number in the model's words
+    # that no GitHub tool could have read, and the owner never typed. Said once,
+    # after the answer, so the owner is told the number was not real.
+    try:
+        line = _fabricated_reference_line(text, list(steps or ()), words, spoken)
+    except Exception:                                        # noqa: BLE001
+        line = ""
+    if line:
+        kinds.append(("claim", line))
     # The approval-CARD claim needs the turn's own card count, which is not in
     # the model's words: taken from the caller when it passes one, else from the
     # turn's _TurnWatch. None means "this caller cannot tell", never zero - a

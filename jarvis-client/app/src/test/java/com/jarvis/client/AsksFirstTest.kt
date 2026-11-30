@@ -168,8 +168,11 @@ class AsksFirstTest {
         // cockpit, carded merge and carded fix-and-push are the 63rd, 64th and
         // 65th, and wave 16E's local review packet and record check are the
         // 66th and 67th; the plan store's eight typed tools (2026-11-20, PM2)
-        // are the 76th to the 83rd. The phone still shows them read-only.
-        assertEquals("84 one-tool switches", 84, rawIds.size)
+        // are the 76th to the 83rd; cancel_scheduled was the 84th (2026-11-24,
+        // the scheduling batch), and the three vault tools (2026-11-30, PR-N1:
+        // vault_read, vault_write, vault_delete) are the 85th to the 87th.
+        // The phone still shows them read-only.
+        assertEquals("87 one-tool switches", 87, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",

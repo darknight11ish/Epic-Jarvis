@@ -1178,6 +1178,23 @@ always finds the rules already first.
   80 measured runs before, 1 of 80 after, which is not a difference this many
   runs can separate from chance.
 
+**The capability card rides in the same slot, and is session-invariant (the
+owner's 2026-11-30 11:00 ruling Q2).** With `[tools] dynamic_tool_routing = "on"`
+only, one extra system message is put directly after the rules block: the Live
+Capability Truth Card (`jarvis_capability_card.py`) - every built-in tool split
+into ON (listed in the owner's `[tools].enabled`) and OFF (built in, switched
+off), with `*` for the tools that may ask for an approval card. Its bytes are a
+**pure function of the settings file, the tool registry and the gate's stable
+tier table**: the per-turn offered/routed subset never reaches it, and the cache
+key does not include it, because a card that changed between turn 1 and turn 2
+mutated inside Ollama's cached prompt prefix - the measured cause of PR4's
+turn-2 TTFT regression (2.85-2.94x on independent runs). Per-turn routing detail
+lives in the router's own telemetry (`tool_routing`), never in this prefix. With
+the key absent or `"shadow"`, no card message is sent and a request is
+byte-identical to before the module existed. The card is extra prompt text and
+a data message: it raises no card, calls no tool, and a failure to build it
+adds nothing to the turn.
+
 **"Used in this answer"** (the owner's decision, 2026-09-25). Both apps
 read `injected_ids` - its `"mem:<id>"` entries, as numbers; `"fact:<n>"`
 (the older word list) has no id and is not listed - and under an answer

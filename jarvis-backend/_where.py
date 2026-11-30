@@ -2005,6 +2005,10 @@ SHIPPED = (
     # The same entry, in the same position, is in scripts/apply-patches.ps1
     # $SHIPPED, above jarvis_bench.py, which stays LAST.
     "jarvis_tool_router.py",
+    # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29;
+    # PR-N1 of the 17:25 audit plan, three composites per the
+    # owner's ruling of 2026-11-29 21:45).
+    "jarvis_vault_tools.py",
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 

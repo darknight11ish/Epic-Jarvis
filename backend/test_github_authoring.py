@@ -598,6 +598,37 @@ def _push_args(copy, **over):
     return args
 
 
+def _open_copy(**over):
+    """A prepared NEW-BRANCH copy with one real commit on it.
+
+    As `github_open_pr`'s prepare stage would leave it: the branch note is the
+    open marker (no pull request number, the base commit it was copied from),
+    and the branch has one commit changing one file.
+    """
+    copy = Copy(files=dict(CHECK_SCRIPTS), **over)
+    if os.path.exists(GH._marker_path(copy.path)):
+        os.remove(GH._marker_path(copy.path))
+    GH._write_open_marker(copy.path, {"repo": copy.repo, "base": "main",
+                                      "branch": copy.branch,
+                                      "base_sha": copy.sha})
+    copy.write("backend/jarvis_quick.py", "def quick():\n    return 0\n")
+    code, _out, err = _git(["add", "--", "."], cwd=copy.path)
+    assert code == 0, err
+    code, _out, err = _git(
+        ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+         "commit", "-qm", "the change"], cwd=copy.path)
+    assert code == 0, err
+    return copy
+
+
+def _open_args(copy, **over):
+    args = {"repo": copy.repo, "branch": copy.branch, "stage": "check",
+            "worktree": copy.path}
+    args.update(over)
+    return args
+
+
+
 def t_the_check_stage_plans_a_card_and_runs_nothing():
     copy = _fix_copy()
     head = _git(["rev-parse", "HEAD"], cwd=copy.path)[1].strip()
@@ -737,18 +768,16 @@ def t_the_check_stage_refuses_a_copy_with_nothing_to_check():
         said = str(exc)
     check("a copy with no fix commit says there is nothing to check",
           "nothing to check" in said, said)
-    open_copy = os.path.join(ROOT, copy.number + "__new__x")
-    os.makedirs(open_copy)
-    GH._write_open_marker(open_copy, {"repo": REPO_NAME, "branch": "feat/x",
-                                      "base": "main", "base_sha": copy.sha})
-    try:
-        GH.plan_fix_and_push({"repo": REPO_NAME, "number": "",
-                              "stage": "check", "worktree": open_copy}, git=_git)
-        said = ""
-    except GH.GitHubError as exc:
-        said = str(exc)
-    check("a new-branch copy (github_open_pr) has no pull request to check",
-          "PULL REQUEST" in said, said)
+    # PR-G2 (2026-11-30): a new-branch copy CAN be checked now - the check
+    # stage is the same one, deciding the open stage instead of a push.
+    made = GH.plan_fix_and_push(_open_args(_open_copy()), git=_git)
+    check("a new-branch copy (github_open_pr) is checked on its own card now",
+          made.action == GH.ACTION_FIX_PUSH and made.fix_stage == "check",
+          (made.action, made.fix_stage))
+    check("... naming the NEW BRANCH, not a pull request",
+          "New branch in" in GH.describe(made)
+          and "Pull request:" not in GH.describe(made),
+          GH.describe(made)[:400])
     live = os.path.join(_TMP, "live-checkout-check")
     os.makedirs(live, exist_ok=True)
     try:
@@ -992,6 +1021,117 @@ def t_the_ci_answer_can_target_one_failing_job():
           "check_name" in props and "job_id" in props, sorted(props))
 
 
+# --------------------------------------------------------------------------
+#   7. The same stages, inside a NEW-BRANCH copy (PR-G2, 2026-11-30)
+# --------------------------------------------------------------------------
+# `github_open_pr` used to be a two-stage write ("prepare" and "open") that told
+# the model to make the edit somewhere else. It now shares the fix tool's local
+# stages, so a new-branch copy can be read, changed and checked here, and the
+# open stage is gated on that check result.
+
+
+def t_the_open_flow_reads_edits_and_checks_its_own_copy():
+    copy = _open_copy()
+    before = copy.read("backend/jarvis_quick.py")
+    text = GH.read_copy_file({"repo": copy.repo, "branch": copy.branch,
+                              "worktree": copy.path,
+                              "path": "backend/jarvis_quick.py"})
+    check("a new-branch copy can be READ without a card", "return 0" in text,
+          text[:300])
+    # The surgical edit is the same local, carded change.
+    r = GH.plan_fix_and_push(_open_args(copy, stage="edit",
+                                        path="backend/jarvis_quick.py",
+                                        edits=[{"old_text": "return 0",
+                                                "new_text": "return 5"}],
+                                        message="Change the value"), git=_git)
+    card = GH.describe(r)
+    check("a new-branch copy is EDITED on the same local card", 
+          r.action == GH.ACTION_FIX_WRITE and r.fix_stage == "edit",
+          (r.action, r.fix_stage))
+    check("... and the card names the NEW BRANCH, never a pull request",
+          "New branch in" in card and f"#{NUMBER}" not in card,
+          card[:400])
+    out = GH.run(r, approved=True, git=_git)
+    check("the edit applies and commits inside that copy", out.get("ok") is True
+          and "return 5" in copy.read("backend/jarvis_quick.py"), out)
+    # The check stage runs inside the same copy and records in its own note.
+    r = GH.plan_fix_and_push(_open_args(copy), git=_git)
+    check("the check card names the new branch and its base commit",
+          "New branch in" in GH.describe(r), GH.describe(r)[:400])
+    runner = FakeRunner()
+    with NoSocket():
+        out = GH.run(r, approved=True, git=_git, runner=runner)
+    check("the checks run inside the new-branch copy and pass",
+          out.get("ok") is True and out.get("verdict") == "pass", out)
+    check("... and say the OPEN stage is what they allow",
+          "open stage is allowed" in str(out.get("text") or ""), out)
+    marker = GH._read_open_marker(copy.path)
+    head = _git(["rev-parse", "HEAD"], cwd=copy.path)[1].strip()
+    check("the result is recorded in the NEW-BRANCH note, against that commit",
+          (marker.get("checks") or {}).get("head") == head
+          and (marker.get("checks") or {}).get("verdict") == "pass", marker)
+    check("... and the fix copy's note was never written",
+          GH._read_marker(copy.path) == {}, GH._read_marker(copy.path))
+    # The open stage now accepts it, shows the check result and the draft flag,
+    # and its own gate refuses the moment that record no longer matches.
+    open_args = {"repo": copy.repo, "base": "main", "branch": copy.branch,
+                 "stage": "open", "worktree": copy.path,
+                 "title": "Add the new feature",
+                 "body": "This adds the new feature.", "draft": True}
+    open_r = GH.plan_open_pr(open_args, git=_git)
+    otext = GH.describe(open_r)
+    print("DEBUG-SUITE len", len(otext), "checks", "the checks jarvis ran on this copy" in otext.lower(), "pass", "PASS" in otext, "marker", bool(GH._read_open_marker(copy.path).get("checks")))
+    check("the open card shows the checks that allow it",
+          "the checks jarvis ran on this copy" in otext.lower()
+          and "PASS" in otext, otext[-800:])
+    check("... and that it opens as a draft",
+          "Open as a draft pull request: yes" in otext, otext[-400:])
+    check("... and the body carries that draft flag",
+          open_r.body.get("draft") is True, open_r.body)
+    broken = dict(marker)
+    broken["checks"] = dict(marker["checks"], head="c" * 40)
+    GH._write_open_marker(copy.path, broken)
+    try:
+        GH.plan_open_pr(open_args, git=_git)
+        said = ""
+    except GH.GitHubError as exc:
+        said = str(exc)
+    check("a check record for another commit refuses the open stage",
+          "do not describe the code that would go" in said, said)
+    check("... and the refusal says nothing was pushed or opened",
+          "Nothing was pushed and no pull request was opened" in said, said)
+
+
+def t_the_open_tool_wires_the_new_stages():
+    tool = AG.TOOLS["github_open_pr"]
+    check("the open tool advertises all six stages",
+          set(tool.parameters["properties"]["stage"]["enum"])
+          == {"prepare", "read", "write", "edit", "check", "open"},
+          tool.parameters["properties"]["stage"]["enum"])
+    check("... and `stage` is required, so a missing one is refused by the schema",
+          "stage" in (tool.parameters.get("required") or ()),
+          tool.parameters.get("required"))
+    check("a change in the new-branch copy uses the local write card",
+          tool.gate_lookup_name({"stage": "write"}) == GH.ACTION_FIX_WRITE
+          and tool.gate_lookup_name({"stage": "edit"}) == GH.ACTION_FIX_WRITE)
+    check("its check stage stays under the fix-and-push card",
+          tool.gate_lookup_name({"stage": "check"}) == GH.ACTION_FIX_PUSH)
+    check("prepare and open stay under the open action",
+          tool.gate_lookup_name({"stage": "prepare"}) == GH.ACTION_OPEN_PR
+          and tool.gate_lookup_name({"stage": "open"}) == GH.ACTION_OPEN_PR)
+    check("the tool sends a draft flag, and nothing off its own schema",
+          "draft" in tool.parameters["properties"]
+          and set(tool.parameters["properties"]) >=
+          {"path", "content", "edits", "message"}, sorted(
+              tool.parameters["properties"]))
+    row = GH.capabilities_for("github_open_pr")
+    check("the capability inventory names the local stages and the check gate",
+          row["two_stage_kind"] == "prepare_edit_check_then_open", row)
+    check("... and its limit names the unverified copy refusal",
+          "checks were never run" in row["limit"], row["limit"])
+
+
+
 if __name__ == "__main__":
     print(f"  file  {HERE / 'jarvis_github.py'}")
     print(f"  tmp   {_TMP}")
@@ -1015,7 +1155,9 @@ if __name__ == "__main__":
                    t_a_surgical_edit_refuses_a_missing_or_ambiguous_anchor,
                    t_a_file_can_be_read_as_one_bounded_range,
                    t_the_ci_answer_can_target_one_failing_job,
-                   t_no_parameter_can_point_outside_the_prepared_copy):
+                   t_no_parameter_can_point_outside_the_prepared_copy,
+                   t_the_open_flow_reads_edits_and_checks_its_own_copy,
+                   t_the_open_tool_wires_the_new_stages):
             print(f"\n--- {fn.__name__} ---")
             try:
                 fn()

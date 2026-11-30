@@ -3396,6 +3396,9 @@ $SHIPPED = @(
     # same entry, in the same position, is in backend/_where.py's SHIPPED,
     # above jarvis_bench.py, which stays LAST.
     'jarvis_tool_router.py'
+    # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29;
+    # three composites per the owner's ruling of 2026-11-29 21:45).
+    'jarvis_vault_tools.py'
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_bench.py'
 )
