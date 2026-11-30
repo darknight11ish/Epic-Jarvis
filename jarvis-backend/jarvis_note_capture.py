@@ -268,7 +268,7 @@ _CREATE_PHRASE = re.compile(
 #: The refusal reasons that are the REQUEST being wrong (400), not this PC's
 #: setup (503). `plan()` sets one on the Plan it refuses with.
 _BAD_REQUEST_CODES = frozenset({"empty", "bad_target", "not_a_name",
-                               "content_preexists", "ambiguous_section"})
+                               "content_preexists", "ambiguous_note", "ambiguous_section"})
 #: A journal file bigger than this is refused rather than appended to: a day's
 #: journal that size means something is wrong, and this is not the thing to
 #: make it bigger.
@@ -482,7 +482,7 @@ def _existing_note_refusal(name: str) -> tuple:
     Refusing here is the point: a second note with a name that already exists
     is what made "read my workout log note" a question with two answers. The
     code is the resolver's own (`content_preexists` for one note,
-    `ambiguous_section` for several), so the route can answer 400 rather than
+    `ambiguous_note` for several), so the route can answer 400 rather than
     "this PC is not set up" - and `not_found` (no such note) is NOT a refusal:
     a genuinely new name is filed as before. Read-only: opens no socket, writes
     nothing; a vault that cannot be read simply means "not checked".
@@ -499,9 +499,9 @@ def _existing_note_refusal(name: str) -> tuple:
         return (f"there is already a note at {path}, so nothing was created - give "
                 f"this note a different name, or add to that one instead"), \
                "content_preexists"
-    if str(got.get("code") or "") == "ambiguous_section":
+    if str(got.get("code") or "") in ("ambiguous_note", "ambiguous_section"):
         said = str(got.get("reason") or "").strip().rstrip(".")
-        return (said or f'"{name}" matches more than one note', "ambiguous_section")
+        return (said or f'"{name}" matches more than one note', "ambiguous_note")
     return "", ""
 
 
@@ -525,7 +525,7 @@ class Plan:
     reason_empty: str = ""      # set when nothing can be written, and why
     #: One word for WHY nothing can be written, when the REQUEST is what is
     #: wrong ("empty", "bad_target", "not_a_name", "content_preexists",
-    #: "ambiguous_section"). "" means a setup problem, which the route answers
+    #: "ambiguous_note"). "" means a setup problem, which the route answers
     #: 503; the codes above answer 400. Added 2026-11-16 with the name gate.
     reason_code: str = ""
     if_refused: str = "nothing is written"

@@ -13,7 +13,7 @@ every note tool routes through:
     -> the note's own favourite flag -> refuse, listing the candidates
 
 with no daily-note fallback at any point, and with the refusal vocabulary
-(`case_variant_exists`, `ambiguous_section` + `candidates`, `content_preexists`)
+(`case_variant_exists`, `ambiguous_note` + `candidates`, `content_preexists`)
 and the two boolean create options (`create_target_if_missing`,
 `reject_if_content_preexists`) rather than a second HTTP surface.
 
@@ -238,8 +238,8 @@ def t_two_matches_ask_and_name_both():
     v = make_vault()
     write(v, "Other/Welcome.md", "# Other welcome\n")
     got = N.resolve_note("Welcome")
-    check("ambiguous: two files with that name are an ambiguous_section",
-          got.get("ok") is False and got.get("code") == "ambiguous_section", got)
+    check("ambiguous: two files with that name are an ambiguous_note",
+          got.get("ok") is False and got.get("code") == "ambiguous_note", got)
     check("ambiguous: ... and BOTH candidates are named",
           sorted(paths(got)) == ["Other/Welcome.md", "Welcome.md"], paths(got))
     check("ambiguous: ... and nothing is chosen", not got.get("path"), got)
@@ -247,7 +247,7 @@ def t_two_matches_ask_and_name_both():
           "---\naliases:\n  - my workout log\n---\n\n# Other\n")
     got = N.resolve_note("my workout log")
     check("ambiguous: two notes claiming one alias also ask",
-          got.get("ok") is False and got.get("code") == "ambiguous_section"
+          got.get("ok") is False and got.get("code") == "ambiguous_note"
           and sorted(paths(got)) == ["Other/Other log.md", WORKOUT], got)
     check("ambiguous: ... and the sentence names them",
           "Other/Other log.md" in str(got.get("reason"))
@@ -349,7 +349,7 @@ def t_favourite_three_notes_list_and_ask():
               for rel in (WORKOUT, "Notes/Gym.md", "Welcome.md")}
     got = N.resolve_note("my favourite note")
     check("favourite: three flagged notes ASK, never guess",
-          got.get("ok") is False and got.get("code") == "ambiguous_section", got)
+          got.get("ok") is False and got.get("code") == "ambiguous_note", got)
     check("favourite: ... every candidate is listed",
           sorted(paths(got)) == sorted([WORKOUT, "Notes/Gym.md", "Welcome.md"]),
           paths(got))
