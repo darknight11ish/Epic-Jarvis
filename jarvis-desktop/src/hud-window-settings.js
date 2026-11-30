@@ -146,7 +146,7 @@ function buildLayoutRows() {
 
 /**
  * One row per owner-saved layout (H3). Built from the SAME saved document the
- * window's Presets menu shows; choosing one writes through the one existing
+ * window's Edit HUD shows; choosing one writes through the one existing
  * command, exactly like a built-in preset.
  */
 function buildUserRows(list) {
@@ -172,7 +172,7 @@ function buildUserRows(list) {
     name.textContent = entry.name;
     const blurb = document.createElement("span");
     blurb.className = "theme-blurb";
-    blurb.textContent = "Your saved layout. Edit it in the window's Presets menu.";
+    blurb.textContent = "Your saved layout. To change it, press Edit HUD in the main window.";
     text.append(name, blurb);
     label.append(radio, glyph, text);
     list.append(label);
@@ -182,8 +182,8 @@ function buildUserRows(list) {
     const empty = document.createElement("p");
     empty.className = "note";
     empty.dataset.userLayout = "1";
-    empty.textContent = "No saved layouts yet: open the big window's Layouts "
-      + "menu and press Duplicate to keep one.";
+    empty.textContent = "No saved layouts yet: in the main window, press Edit HUD, "
+      + "then Layouts, then Save a copy of this layout.";
     list.append(empty);
   }
 }
@@ -195,7 +195,7 @@ function buildUserRows(list) {
  * load through the injected bootstrap. Nothing is previewed in THIS window.
  * H3-PM-1 (post-merge audit): the current document is passed through, so
  * picking a built-in preset replaces only the active arrangement and keeps
- * every layout in "My layouts" - the same rule Reset and the Layouts menu use.
+ * every layout in "My layouts" - the same rule Reset and Edit HUD use.
  */
 async function pickLayout(presetId) {
   const chosen = await choosePreset(presetId, answer && answer.layout);
@@ -279,7 +279,7 @@ export function initHudWindowSettings() {
   const reset = $("hud-reset-layout");
   if (reset) reset.addEventListener("click", resetToCockpit);
   // `painted` guards the one-time row build. The layout is a store the HUD's
-  // own Layouts menu writes too, so it is read through the ONE refresh rule
+  // own Edit HUD writes too, so it is read through the ONE refresh rule
   // (DESKTOP-STATE-DRIFT row 34): the Rust store's own `jarvis:hud-layout-changed`
   // event, when this window comes back into view, and a bounded steady poll.
   const refreshLayout = async () => {

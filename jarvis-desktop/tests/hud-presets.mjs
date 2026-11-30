@@ -1021,7 +1021,6 @@ async function menuReport(page) {
       why: (document.getElementById("hud-escalate-cloud-why") || {}).textContent || "",
       people: rows("Personality"),
       mine: rows("My personalities"),
-      layouts: rows("Built-in layouts").length,
       line: line ? line.textContent : "",
     };
   });
@@ -1040,15 +1039,25 @@ await check("the menu is called Presets and lists the PC's focus presets and ten
       const s = getComputedStyle(node);
       return { colour: s.borderTopColor, width: s.borderTopWidth, bg: s.backgroundColor };
     };
-    return { chosen: chosen ? look(chosen) : null, other: other ? look(other) : null };
+    const rect = document.getElementById("hud-presets-menu").getBoundingClientRect();
+    return { chosen: chosen ? look(chosen) : null, other: other ? look(other) : null,
+      top: rect.top, bottom: rect.bottom, inner: window.innerHeight };
   });
   await page.close();
+  // Once the PC's lists have landed and the menu has grown, it is still
+  // wholly inside the window.
+  assert.ok(box.top >= 0 && box.bottom <= box.inner + 1,
+    `the menu hangs outside the window: ${box.top}..${box.bottom} of ${box.inner}`);
   assert.equal(menu.title, "Presets", "the menu did not take the owner's name for it");
   assert.equal(menu.aria, "Presets", "the menu's name for a screen reader is not Presets");
   // One name everywhere: the phone's title, Settings, the bar and JARVIS-API
   // all say "Focus presets" (contract audit F5).
-  assert.deepEqual(menu.headings.slice(0, 3), ["Focus presets", "Personality", "Built-in layouts"],
-    `the PC's own lists do not come before the layouts: ${JSON.stringify(menu.headings)}`);
+  // AI choices only (2026-11-30, the owner's answer 1A): no layout sections,
+  // and one line saying where the layouts went.
+  assert.deepEqual(menu.headings, ["Focus presets", "Personality"],
+    `the menu draws more than the AI choices: ${JSON.stringify(menu.headings)}`);
+  assert.match(menu.text, /Looking for screen layouts\? Press Edit HUD\./,
+    "the menu does not say where the screen layouts went");
   // Every preset is a row, including the heavy ones (2026-11-02).
   const live = FIXTURE.presets;
   assert.deepEqual(menu.model.map((r) => r.preset), live.map((p) => p.id),
@@ -1351,8 +1360,8 @@ await check("My personalities appears only when the PC lists one", async () => {
   await openPresetMenu(page);
   const menu = await menuReport(page);
   await page.close();
-  assert.deepEqual(menu.headings.slice(0, 4),
-    ["Focus presets", "Personality", "My personalities", "Built-in layouts"],
+  assert.deepEqual(menu.headings,
+    ["Focus presets", "Personality", "My personalities"],
     `My personalities is missing or out of order: ${JSON.stringify(menu.headings)}`);
   assert.deepEqual(menu.mine.map((r) => r.text), ["Calm Helper"]);
   // The PC's own list already carries the saved one (builtin: false); it must
