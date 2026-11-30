@@ -530,33 +530,37 @@ fun EditHudScreen(
         val title = HudLayout.card(id)?.title ?: id
         Dialog(onDismissRequest = { moveTo = null }) {
             Plate {
-                Kicker("Move $title")
-                Gap(4)
-                Text(
-                    "Pick a section and a place in it.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = chrome.textLo,
-                )
-                for (section in HudLayout.SECTIONS) {
-                    Gap(8)
+                // Scrolls: with the phone on its side the four sections and Cancel
+                // are taller than the screen.
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Kicker("Move $title")
+                    Gap(4)
                     Text(
-                        HUD_SECTION_WORDS.getValue(section),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = chrome.textHi,
+                        "Pick a section and a place in it.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Quiet("First", onClick = {
-                            edit(HudLayout.Action.First(id, section))
-                            moveTo = null
-                        })
-                        Quiet("Last", onClick = {
-                            edit(HudLayout.Action.Last(id, section))
-                            moveTo = null
-                        })
+                    for (section in HudLayout.SECTIONS) {
+                        Gap(8)
+                        Text(
+                            HUD_SECTION_WORDS.getValue(section),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = chrome.textHi,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Quiet("First", onClick = {
+                                edit(HudLayout.Action.First(id, section))
+                                moveTo = null
+                            })
+                            Quiet("Last", onClick = {
+                                edit(HudLayout.Action.Last(id, section))
+                                moveTo = null
+                            })
+                        }
                     }
+                    Gap(10)
+                    Quiet("Cancel", onClick = { moveTo = null })
                 }
-                Gap(10)
-                Quiet("Cancel", onClick = { moveTo = null })
             }
         }
     }
