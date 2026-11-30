@@ -209,7 +209,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "now",
     label: "Right now",
-    about: "What Jarvis is doing at this moment.",
+    about: "What Atlas is doing at this moment.",
     apps: ["desktop", "phone"],
     default_on: true,
     size: "S",

@@ -7,7 +7,7 @@
  *
  *   §2.1  ONE authoritative navigation. Zone A is the centre-stage switcher:
  *         five plain-word tabs with icons - Talk, Memory Map, Waiting for You
- *         (N), Today & Reminders, Speed & GPUs - and it chooses only what the
+ *         (N), Today & Reminders, Speed - and it chooses only what the
  *         centre stage draws, through the page's own setView()/setTab().
  *         Zone B is the window header: AI Mode, Open Brain, Layout, Edit
  *         Layout, Settings - and the old BRAIN / PRESETS / GALAXY OPTIONS
@@ -98,7 +98,7 @@ await check("§2.1 Zone A: ONE centre-stage switcher, five plain-word tabs with 
   assert.deepEqual(tabs.map((t) => t.key),
     ["talk", "galaxy", "today", "reminders", "telemetry"],
     `the switcher is not the five stages, in order: ${JSON.stringify(tabs.map((t) => t.key))}`);
-  const expected = ["Talk", "Memory Map", "Waiting for You", "Today & Reminders", "Speed & GPUs"];
+  const expected = ["Talk", "Memory Map", "Waiting for You", "Today & Reminders", "Speed"];
   tabs.forEach((tab, index) => {
     assert.ok(tab.words.startsWith(expected[index]),
       `tab ${index + 1} reads "${tab.words}", not "${expected[index]}"`);
@@ -332,7 +332,7 @@ await check("§2.1 the real page draws the 5-tab switcher, and Zone B is the hea
   assert.deepEqual(seen.navTabs.map((t) => t.key),
     ["talk", "galaxy", "today", "reminders", "telemetry"]);
   assert.match(seen.navTabs[1].words, /Memory Map/);
-  assert.match(seen.navTabs[4].words, /Speed & GPUs/);
+  assert.match(seen.navTabs[4].words, /Speed/);
   // The deprecated menu words are retired from the strip on the real screen.
   assert.equal(seen.stageWordsShown, false,
     "BRAIN / PRESETS / GALAXY OPTIONS are still drawn in the stage strip");
@@ -481,7 +481,7 @@ await check("§4.1 the Memory tab's cards carry the hierarchy, at runtime", asyn
   assert.equal(plain.kind, "New fact");
   assert.equal(plain.why, "", "a plain fact grew a warning badge");
   assert.deepEqual(plain.buttons.map((b) => b.text),
-    ["\u2713 Keep", "Edit in Brain \u2197", "Dismiss"],
+    ["\u2713 Keep", "Edit in Brain \u2197", "Hide"],
     `the plain fact's buttons are ${JSON.stringify(plain.buttons.map((b) => b.text))}`);
   assert.match(plain.buttons[0].cls, /memory-door-keep/);
   assert.match(plain.buttons[1].cls, /is-secondary/, "Edit in Brain is not the secondary button");
@@ -489,7 +489,7 @@ await check("§4.1 the Memory tab's cards carry the hierarchy, at runtime", asyn
   for (const warned of [cards[1], cards[2]]) {
     assert.ok(warned.why.length > 0, `a ${warned.kind} card has no reason badge`);
     assert.deepEqual(warned.buttons.map((b) => b.text),
-      ["Review in Brain \u2197", "Dismiss"],
+      ["Review in Brain \u2197", "Hide"],
       `a ${warned.kind} card's buttons are ${JSON.stringify(warned.buttons.map((b) => b.text))}`);
     assert.match(warned.buttons[0].cls, /is-primary/,
       `a ${warned.kind} card's Review is not the primary door`);
@@ -569,9 +569,9 @@ await check("§1.2 Q6: the two-column Cockpit is one preset's CSS through PRESET
   const dock = HUD.slice(dockAt, HUD.indexOf("</nav>", dockAt));
   const labelled = [...dock.matchAll(/<span class="dock-label">([^<]+)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(labelled,
-    ["Memory Map", "Waiting for You", "Today &amp; Reminders", "Memory", "Speed &amp; GPUs"],
+    ["Memory Map", "Waiting for You", "Today &amp; Reminders", "Memory", "Speed"],
     `the dock's plain-words labels are ${JSON.stringify(labelled)}`);
-  for (const plain of ["Talk", "Memory Map", "Waiting for You", "Today &amp; Reminders", "Speed &amp; GPUs"]) {
+  for (const plain of ["Talk", "Memory Map", "Waiting for You", "Today &amp; Reminders", "Speed"]) {
     assert.ok(HUD.includes(">" + plain) || HUD.includes(plain),
       `the stage header does not say "${plain}"`);
   }

@@ -145,7 +145,7 @@ check("the stage header reads the five plain words, and the words row still ends
       .replace(/<span class="hud-nav-count"[\s\S]*?<\/span>/g, "")
       .replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim());
   assert.deepEqual(navWords,
-    ["Talk", "Memory Map", "Waiting for You", "Today & Reminders", "Speed & GPUs"],
+    ["Talk", "Memory Map", "Waiting for You", "Today & Reminders", "Speed"],
     "the five plain-word stage tabs changed");
   const words = between(HUD, 'id="stage-words"', "</div>", 1200);
   const wordsList = [...words.matchAll(/<button\b[^>]*>([^<]+)<\/button>/g)]

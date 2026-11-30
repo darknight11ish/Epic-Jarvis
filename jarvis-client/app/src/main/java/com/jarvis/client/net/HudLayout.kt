@@ -146,7 +146,7 @@ object HudLayout {
         Card("entry.voice-check", "Voice check", "Say one line and hear how it sounds.", HERO, menu = "entry.voice-check"),
         // The three "Now" cards: the top strip's informational half. They open
         // from the More menu beside the chat's own controls (2026-11-10).
-        Card("brain.now.right-now", "Right now", "What Jarvis is doing at this moment.", TOP_STRIP, menu = "brain.now.right-now"),
+        Card("brain.now.right-now", "Right now", "What Atlas is doing at this moment.", TOP_STRIP, menu = "brain.now.right-now"),
         Card("brain.now.budget", "Attention budget", "How much Jarvis may interrupt you today.", TOP_STRIP, menu = "brain.now.budget"),
         Card("brain.now.trace", "What Jarvis is doing", "The steps behind the last answer.", TOP_STRIP, menu = "brain.now.trace"),
         Card("brain.work.today", "Today", "Today's plan and what is left of it.", BODY, menu = "brain.work.today"),

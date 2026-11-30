@@ -3753,11 +3753,111 @@ mark.find-current {
 
 
 /* ── Tutorials and the FAQ (tutorials.js, JARVIS-API section 114) ──────────
-   The panel itself has always gone without styling here; the one rule that
-   matters is the last one. "Show me" marks the REAL control a step names
-   (tutorials.js's CONTROL_POINTS), so the owner is sent to the thing rather
-   than to a picture of it - and an unmarked highlight would be a button that
-   silently does nothing. */
+   Two columns of lesson rows (This computer / Your phone), then the FAQ.
+   Every row is one button: the lesson's name, then where you are with it.
+   The rule that matters most is .tutorial-pointed below. "Show me" marks the
+   REAL control a step names (tutorials.js's CONTROL_POINTS), so the owner is
+   sent to the thing rather than to a picture of it - and an unmarked
+   highlight would be a button that silently does nothing. */
+
+.tutorial-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.tutorial-section h3,
+.tutorial-faq h3 {
+  margin: 0 0 8px;
+}
+
+.tutorial-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.tutorial-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.tutorial-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tutorial-open strong {
+  flex: 1 1 180px;
+  font-weight: 600;
+}
+
+.tutorial-open:hover,
+.tutorial-again:hover {
+  border-color: var(--border-accent);
+}
+
+.tutorial-state {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.tutorial-due {
+  font-size: 0.8em;
+  padding: 0 8px;
+  border: 1px solid var(--border-accent);
+  border-radius: 999px;
+}
+
+.tutorial-again {
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.tutorial-faq {
+  margin-top: 20px;
+}
+
+.tutorial-search {
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 8px;
+}
+
+.tutorial-question {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+}
+
+.tutorial-question summary {
+  cursor: pointer;
+}
+
+.tutorial-faq-local h4 {
+  margin: 16px 0 4px;
+}
 
 .tutorial-card {
   border: 1px solid var(--border);
@@ -3861,6 +3961,8 @@ mark.find-current {
   .rail-item,
   .legend-item,
   .inspector-links button,
+  .tutorial-open,
+  .tutorial-again,
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
