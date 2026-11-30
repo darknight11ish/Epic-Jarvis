@@ -1167,10 +1167,18 @@ def t_the_awareness_text_answers_what_can_you_do_with_github():
     # measured per-tool budget (backend/test_tool_text.py) on every turn the
     # group is opened. The model still reads it from the other two tools in the
     # same group, and the fix tool's own description states its boundary.
+    # PR-G1 (2026-11-30): the whole-surface boilerplate was STRIPPED from the
+    # tool descriptions, because the Live Capability Truth Card now carries the
+    # domain summary and the same words already ride on that card on every turn
+    # it is shown. `capabilities_text()`/`capabilities_line()` still answer the
+    # spoken question, so the words stay checkable - and this pin stops them
+    # creeping back into the per-turn schema text.
     for tool in ("github_pr_scan", "github_merge_pr"):
-        check(f"the model reads the capability line on {tool}",
-              line and line in AG.TOOLS[tool].description,
+        check(f"the schema no longer carries the capability line on {tool}",
+              not line or line not in AG.TOOLS[tool].description,
               AG.TOOLS[tool].description[:120])
+    check("the module still renders the one-line inventory",
+          bool(line) and "Credential Manager" in line, line[:120])
     check("the fix tool names its own boundary instead",
           "never force-pushes" in AG.TOOLS["github_fix_and_push"].description
           and "writes only inside that one copy"

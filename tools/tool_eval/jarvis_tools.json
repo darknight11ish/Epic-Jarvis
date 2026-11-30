@@ -479,7 +479,7 @@
   "type": "function",
   "function": {
    "name": "github_read_file",
-   "description": "Read ONE file's text from a repository the saved GitHub token can see, at an optional branch or commit. Or set `scan` to true and SCAN one repository in a bounded way instead: it lists the folders, reads the start of a few text files, and says exactly how many files and folders were NOT read - a scan, never a copy. The scan also works on a public repository with no token saved; a private one needs GitHub connected. Read-only: nothing changes. It does not ask by default; the switchable \"Read your GitHub\" row on the What asks first page can put that card back. It cannot write, edit or commit a file. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
+   "description": "Read ONE file's text from a repository the saved GitHub token can see, at an optional branch or commit. Or set `scan` to true and SCAN one repository in a bounded way instead: it lists the folders, reads the start of a few text files, and says exactly how many files and folders were NOT read - a scan, never a copy. The scan also works on a public repository with no token saved; a private one needs GitHub connected. Read-only: nothing changes. It does not ask by default; the switchable \"Read your GitHub\" row on the What asks first page can put that card back. Give `start_line` and/or `end_line` to read one bounded range instead of the whole file; the answer names the next range. It cannot write, edit or commit a file. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
    "parameters": {
     "type": "object",
     "properties": {
@@ -494,6 +494,14 @@
      "ref": {
       "type": "string",
       "description": "a branch or commit; leave it out for the default"
+     },
+     "start_line": {
+      "type": "integer",
+      "description": "first line of a bounded range (1-based); leave out with end_line for the whole file"
+     },
+     "end_line": {
+      "type": "integer",
+      "description": "last line of the range, at most start_line + 399"
      },
      "scan": {
       "type": "boolean",
@@ -510,7 +518,7 @@
   "type": "function",
   "function": {
    "name": "github_ci_status",
-   "description": "Call this when the owner asks what CI says, or what checks are failing or still running, on a branch or a pull request. How CI went: the newest workflow run for a repository and branch, or for a pull request. When that run failed, it names the checks that failed and shows ONE bounded excerpt of the first failing check's log - the end of the log is what says why. Read-only: nothing changes. It does not ask by default; the switchable \"Read your GitHub\" row on the What asks first page can put that card back. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
+   "description": "Call this when the owner asks what CI says, or what checks are failing or still running, on a branch or a pull request. How CI went: the newest workflow run for a repository and branch, or for a pull request. When that run failed, it names the checks that failed and shows ONE bounded excerpt of the first failing check's log - the end of the log is what says why. Pass `check_name` (a failing check's name) or `job_id` to show that one failing job's log instead of the first one. Read-only: nothing changes. It does not ask by default; the switchable \"Read your GitHub\" row on the What asks first page can put that card back. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
    "parameters": {
     "type": "object",
     "properties": {
@@ -525,6 +533,14 @@
      "pr": {
       "type": "string",
       "description": "a pull request number"
+     },
+     "check_name": {
+      "type": "string",
+      "description": "show the log of this failing check only"
+     },
+     "job_id": {
+      "type": "string",
+      "description": "show the log of this failing job id only"
      }
     },
     "required": [
@@ -566,7 +582,7 @@
   "type": "function",
   "function": {
    "name": "github_open_issue",
-   "description": "Open ONE new issue on a repository, with a title and an optional body. You see all of it on an approval card first and nothing is opened without your yes. It never merges, pushes, commits, closes or deletes anything, and it cannot close, edit or delete the issue afterwards. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
+   "description": "Open ONE new issue on a repository, with a title and an optional body. You see all of it on an approval card first and nothing is opened without your yes. It never merges, pushes, commits, closes or deletes anything; to close or reopen an issue afterwards, use github_issue_state. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
    "parameters": {
     "type": "object",
     "properties": {
@@ -594,7 +610,7 @@
   "type": "function",
   "function": {
    "name": "github_rerun_workflow",
-   "description": "Ask GitHub to run an existing workflow run AGAIN. Name it by its run id, or by a pull request number plus the check's name (\"face-shots\"). You approve it on a card first; it changes no code or setting and never merges, pushes, commits, closes or deletes anything. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
+   "description": "Ask GitHub to run an existing workflow run AGAIN. Name it by its run id, or by a pull request number plus the check's name (\"face-shots\"). You approve it on a card first; it changes no code or setting and never merges, pushes, commits, closes or deletes anything. It is the same action as `github_workflow` with `action=\"rerun_failed\"`; prefer that one - this name is kept for older chats. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it. ",
    "parameters": {
     "type": "object",
     "properties": {
@@ -652,7 +668,7 @@
   "type": "function",
   "function": {
    "name": "github_pr_scan",
-   "description": "Call this when the owner asks which pull requests are ready to merge, or what is blocking one. The pull request cockpit: list the open pull requests on one repository and say, for each one, whether it can be merged - merge-ready, blocked, conflicted, running or draft - and which required check is holding it. It prints each pull request's full 40-character head commit, its title and its base branch, so that commit, title and base branch can be passed straight to github_merge_pr. Read-only: nothing on GitHub changes. It does not ask by default; the switchable \"Read your GitHub\" row on the What asks first page can put that card back, and it never merges anything itself; merging is a separate carded tool. GitHub, in full: Jarvis can read your repositories, or one repository's pull requests or issues in a state you pick (open by default), or its recent workflow runs; read ONE file's text from a repository, at a branch or commit if you name one - or scan ONE repository in a bounded way (list its folders, read the start of a few text files, and say exactly how many files and folders were NOT read); read how the newest CI run ended for a repository, a branch or a pull request and, when it failed, name the failing checks with one bounded excerpt of the first failing check's log; read every open pull request and say which are merge-ready, blocked, conflicted, running or draft, which required check is holding each one, and each one's full 40-character head commit, title and base branch so a merge can be asked for from that answer; and read ONE pull request in full: its title, body, state, draft and mergeable flags, its head commit and base branch, then its changed files with their unified diff, its commits, its comments and its reviews. It can also take twelve carded writes: post ONE comment on an issue or pull request, as you (github_comment); open ONE new issue on a repository, as you (github_open_issue); run ONE existing workflow run again, with the same code and settings it ran with before (github_rerun_workflow); create ONE new, empty repository on your own account (github_create_repo); merge ONE pull request with a MERGE COMMIT, pinned to the exact 40-character head commit the card showed (github_merge_pr); copy a failing pull request into an isolated scratch folder on this PC, write ONE file of the fix there on its own card, RUN that copy's own checks there on their own card, then push those commits to that pull request's OWN branch on a further card (github_fix_and_push); copy a repository at a base branch into an isolated scratch folder on this PC, make a NEW branch there, then push that branch and open ONE pull request from it into the base branch, on a second card showing every commit, every changed file, the exact push command, the title and the whole body (github_open_pr); cancel ONE in-progress workflow run, or re-run only the FAILED jobs of ONE finished run (github_workflow); add and/or remove labels on ONE issue or pull request, showing the exact add and remove sets (github_issue_labels); edit ONE pull request's title and/or body, showing the exact before and after (github_edit_pr); post ONE pull request review with the COMMENT or REQUEST_CHANGES verdict and the whole review text, never an approval (github_pr_review); close ONE issue, or reopen ONE closed issue, on its own card showing the issue's title and the direction, with an optional reason (github_issue_state). The token stays in Windows Credential Manager and is sent only to api.github.com, never printed; every write ships off under Settings, What asks first, \"Jarvis's own tools\", and raises its own one-shot card, and a stale event stream holds Approve. Jarvis can never force-push, squash-merge or rebase, use an admin bypass, turn on auto-merge, bypass required checks, push directly to main, approve a pull request in your name, edit a comment, dispatch a workflow, use a gist, close or reopen more than one issue at a time, or delete/close repositories or branches; every merge, push, edit, review, label change or issue close requires its own approval card. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  For the plain list of open pull requests, use github_list with scope \"pulls\". For one branch's or pull request's newest run, use github_ci_status.",
+   "description": "Call this when the owner asks which pull requests are ready to merge, or what is blocking one. The pull request cockpit: list the open pull requests on one repository and say, for each one, whether it can be merged - merge-ready, blocked, conflicted, running or draft - and which required check is holding it. It prints each pull request's full 40-character head commit, its title and its base branch, so that commit, title and base branch can be passed straight to github_merge_pr. Read-only: nothing on GitHub changes. It does not ask by default; the switchable \"Read your GitHub\" row on the What asks first page can put that card back, and it never merges anything itself; merging is a separate carded tool. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  For the plain list of open pull requests, use github_list with scope \"pulls\". For one branch's or pull request's newest run, use github_ci_status.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -671,7 +687,7 @@
   "type": "function",
   "function": {
    "name": "github_merge_pr",
-   "description": "Merge ONE pull request with a MERGE COMMIT, pinned to the exact 40-character head commit you pass. Pass the commit, title and base branch exactly as github_pr_scan printed them: a different or short commit is refused. If you do not have all three, call it with just the repository and the number: Jarvis reads the pull request itself, pins the head commit it finds, and the card shows that exact commit. It refuses, sending nothing, if the pull request is a draft, cannot merge cleanly, has a check running, a required check failed, moved, or was retargeted to another base branch. It can never squash, rebase, use an admin bypass, turn on auto-merge or bypass a required check. GitHub, in full: Jarvis can read your repositories, or one repository's pull requests or issues in a state you pick (open by default), or its recent workflow runs; read ONE file's text from a repository, at a branch or commit if you name one - or scan ONE repository in a bounded way (list its folders, read the start of a few text files, and say exactly how many files and folders were NOT read); read how the newest CI run ended for a repository, a branch or a pull request and, when it failed, name the failing checks with one bounded excerpt of the first failing check's log; read every open pull request and say which are merge-ready, blocked, conflicted, running or draft, which required check is holding each one, and each one's full 40-character head commit, title and base branch so a merge can be asked for from that answer; and read ONE pull request in full: its title, body, state, draft and mergeable flags, its head commit and base branch, then its changed files with their unified diff, its commits, its comments and its reviews. It can also take twelve carded writes: post ONE comment on an issue or pull request, as you (github_comment); open ONE new issue on a repository, as you (github_open_issue); run ONE existing workflow run again, with the same code and settings it ran with before (github_rerun_workflow); create ONE new, empty repository on your own account (github_create_repo); merge ONE pull request with a MERGE COMMIT, pinned to the exact 40-character head commit the card showed (github_merge_pr); copy a failing pull request into an isolated scratch folder on this PC, write ONE file of the fix there on its own card, RUN that copy's own checks there on their own card, then push those commits to that pull request's OWN branch on a further card (github_fix_and_push); copy a repository at a base branch into an isolated scratch folder on this PC, make a NEW branch there, then push that branch and open ONE pull request from it into the base branch, on a second card showing every commit, every changed file, the exact push command, the title and the whole body (github_open_pr); cancel ONE in-progress workflow run, or re-run only the FAILED jobs of ONE finished run (github_workflow); add and/or remove labels on ONE issue or pull request, showing the exact add and remove sets (github_issue_labels); edit ONE pull request's title and/or body, showing the exact before and after (github_edit_pr); post ONE pull request review with the COMMENT or REQUEST_CHANGES verdict and the whole review text, never an approval (github_pr_review); close ONE issue, or reopen ONE closed issue, on its own card showing the issue's title and the direction, with an optional reason (github_issue_state). The token stays in Windows Credential Manager and is sent only to api.github.com, never printed; every write ships off under Settings, What asks first, \"Jarvis's own tools\", and raises its own one-shot card, and a stale event stream holds Approve. Jarvis can never force-push, squash-merge or rebase, use an admin bypass, turn on auto-merge, bypass required checks, push directly to main, approve a pull request in your name, edit a comment, dispatch a workflow, use a gist, close or reopen more than one issue at a time, or delete/close repositories or branches; every merge, push, edit, review, label change or issue close requires its own approval card. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  To see which pull requests are ready first, use github_pr_scan. To read CI without merging, use github_ci_status.",
+   "description": "Merge ONE pull request with a MERGE COMMIT, pinned to the exact 40-character head commit you pass. Pass the commit, title and base branch exactly as github_pr_scan printed them: a different or short commit is refused. If you do not have all three, call it with just the repository and the number: Jarvis reads the pull request itself, pins the head commit it finds, and the card shows that exact commit. It refuses, sending nothing, if the pull request is a draft, cannot merge cleanly, has a check running, a required check failed, moved, or was retargeted to another base branch. It can never squash, rebase, use an admin bypass, turn on auto-merge or bypass a required check. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  To see which pull requests are ready first, use github_pr_scan. To read CI without merging, use github_ci_status.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -707,7 +723,7 @@
   "type": "function",
   "function": {
    "name": "github_fix_and_push",
-   "description": "Fix a failing pull request in an isolated scratch folder on this PC, then push the fix to its own branch. \"prepare\" copies the pull request there and reads the failing checks; \"read\" shows one file (no card - nothing is sent); \"write\" changes ONE file there and makes ONE commit on its own card, showing the exact change; \"check\" RUNS the repository's own checks inside that copy on their own card and reports PASS, FAIL or NOT-RUN for each; \"push\" shows the exact commits, files, the check table and command, and refuses until those checks passed for that exact commit. It never force-pushes, never pushes to a protected branch, writes only inside that one copy, runs code only inside that copy, and refuses a credential file. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  To see what is failing, use github_pr_scan. To merge a ready one, use github_merge_pr.",
+   "description": "Fix a failing pull request in an isolated scratch folder on this PC, then push the fix to its own branch. \"prepare\" copies the pull request there and reads the failing checks; \"read\" shows one file (no card - nothing is sent); \"write\" changes ONE file there and makes ONE commit on its own card, showing the exact change; \"edit\" does the same without the whole file - it replaces each `edits` anchor's exact `old_text` with `new_text`, and refuses when that text is missing or appears more than once; \"check\" RUNS the repository's own checks inside that copy on their own card and reports PASS, FAIL or NOT-RUN for each; \"push\" shows the exact commits, files, the check table and command, and refuses until those checks passed for that exact commit. It never force-pushes, never pushes to a protected branch, writes only inside that one copy, runs code only inside that copy, and refuses a credential file. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Jarvis fills in the owner, so call the tool - do not ask who owns it.  To see what is failing, use github_pr_scan. To merge a ready one, use github_merge_pr.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -717,10 +733,11 @@
        "prepare",
        "read",
        "write",
+       "edit",
        "check",
        "push"
       ],
-      "description": "prepare, read, write, check or push"
+      "description": "prepare, read, write, edit, check or push"
      },
      "repo": {
       "type": "string",
@@ -742,12 +759,34 @@
       "type": "string",
       "description": "write: the file's whole new text, exactly"
      },
+     "edits": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "old_text": {
+         "type": "string",
+         "description": "the exact text to replace; must occur exactly once"
+        },
+        "new_text": {
+         "type": "string",
+         "description": "what to replace it with"
+        }
+       },
+       "required": [
+        "old_text",
+        "new_text"
+       ]
+      },
+      "description": "edit: exact text replacements instead of the whole file"
+     },
      "message": {
       "type": "string",
-      "description": "write: a one-line commit message for the fix"
+      "description": "write or edit: a one-line commit message for the fix"
      }
     },
     "required": [
+     "stage",
      "repo"
     ]
    }

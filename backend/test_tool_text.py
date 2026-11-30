@@ -179,7 +179,23 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # tree, so 640 keeps the same small headroom the other pins use.
                    # Paid only when the `github` group is opened, never every turn.
                    "github_pr_scan": 1560, "github_merge_pr": 1720,
-                   "github_fix_and_push": 640,
+                   # LOWERED 2026-11-30 (PR-G1): `GITHUB_CAPABILITIES_WORDS`
+                   # was stripped from the tool descriptions - the Live Capability
+                   # Truth Card carries the domain summary - so the whole-surface
+                   # sentence no longer rides here (measured 424 and 585 now).
+                   # RAISED 640 on 2026-11-29, by the same rule, for ONE reason:
+                   # github_fix_and_push gained its fifth stage, `check` - the
+                   # owner's 2026-11-29 choice ("Build the missing check-run step
+                   # first"), which runs the repository's own checks inside the
+                   # scratch copy before a push. The description now names that
+                   # stage and says the push refuses until those checks passed for
+                   # that exact commit; this module's own rule measures 619 on this
+                   # tree, so 640 keeps the same small headroom the other pins use.
+                   # RAISED 840 on 2026-11-30 (PR-G1): the sixth stage, `edit`,
+                   # names the surgical replacement and its `edits` array, and
+                   # `stage` became required. Measured 809 on this tree.
+                   # Paid only when the `github` group is opened, never every turn.
+                   "github_fix_and_push": 840,
                    # The 2026-11-10 22:30 ruling's actions carry no whole-surface
                    # sentence, but three are a little over the 300 default legitimately:
                    # open_pr names stage/base/branch/body semantics (433), edit_pr
@@ -197,6 +213,10 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # `github` group is opened, never on every turn.
                    "github_pr_review": 360, "github_list": 400,
                    "github_workflow": 330,
+                   # 2026-11-30 (PR-G1): the deprecated alias now says it is the
+                   # same action as github_workflow(action="rerun_failed") and to
+                   # prefer that one (measured 339; 360 keeps the headroom).
+                   "github_rerun_workflow": 360,
                    "github_pr_detail": 360,
                    # 2026-11-18, the SAME sentence plus a measured call trigger:
                    # the live 17:57 battery got no GitHub tool call for "what is
@@ -208,7 +228,10 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # SETTINGS_TOOL above). Measured on this tree: github_list 384,
                    # github_ci_status 339, github_pr_scan 1471, github_pr_detail
                    # 346. Paid only when the `github` group is opened.
-                   "github_ci_status": 360,
+                   # RAISED 2026-11-30 (PR-G1) by the same rule: `check_name` and
+                   # `job_id` target ONE failing job's log instead of the first.
+                   # Measured 450 on this tree; 480 keeps the usual headroom.
+                   "github_ci_status": 480,
                    # The 2026-11-18 ruling added the owner's FULL repository
                    # name to the sentence ("Epic-Jarvis" is
                    # darknight11ish/Epic-Jarvis), which grew every repo-taking
@@ -225,7 +248,11 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # with this module's own rule: github_read_file 456. Its two
                    # siblings below grew because `capabilities_line()` includes
                    # this read row's words, which now name the scan.
-                   "github_read_file": 480, "github_issue_labels": 330,
+                   # RAISED 2026-11-30 (PR-G1) by the same rule: the optional
+                   # `start_line`/`end_line` fields read ONE bounded range instead
+                   # of the whole file (measured 576 on this tree; 610 leaves the
+                   # same small headroom). Paid only when the group is opened.
+                   "github_read_file": 610, "github_issue_labels": 330,
                    # my_files (2026-11-05, the read-only repository map): a
                    # sixth action, `map`, joined a tool that already carried six
                    # format names and two "use that" lines. Measured 329 with
