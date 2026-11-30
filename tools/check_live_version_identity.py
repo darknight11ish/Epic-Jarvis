@@ -50,10 +50,21 @@ THE RUNTIME-TREE MODE (the owner's Q6 ruling, 2026-11-06)
         py -3 -B tools/check_live_version_identity.py --main-ref origin/main
 
     * `--deployed-ref` defaults to the live `_jarvis-state.json`'s
-      `resealed.ref` (or `resealed.commit`) under `--backend-path` - the ref
-      `tools/reseal_live_install.py` records. `--main-ref` defaults to
-      `origin/main`. `--repo` names the checkout to compare in (default: this
-      tool's own repository).
+      **pinned** `resealed.commit` (or a `resealed.ref` that is itself a full
+      40-hex sha) under `--backend-path` - the ref `tools/reseal_live_install.py`
+      records. `--main-ref` defaults to `origin/main`. `--repo` names the
+      checkout to compare in (default: this tool's own repository).
+    * **A MOVING REF IS NEVER A PROOF (DEF-116, 2026-11-30).** The live record
+      can name a branch (`resealed.ref = "origin/main"`); resolving that to
+      today's branch tip and then comparing it with `origin/main` is a comparison
+      of the tree with itself - measured: the old checker printed
+      `PASS (runtime tree identical to deployed ref <today>)` while the live
+      tree was `96dea1227` and 45 runtime files differed from it. So a record
+      whose only deploy ref is a branch name (or a non-40-hex short sha) exits
+      **2 (BLOCKED)** with a plain sentence asking for the commit, instead of
+      passing. An explicit `--deployed-ref` may name a branch, but it is resolved
+      with a printed `NOTE:` saying a moving ref was resolved - the durable form
+      is the full sha.
     * It runs `git diff <deployed>..<main> -- jarvis-backend/
       jarvis-desktop/src/ jarvis-desktop/src-tauri/src/
       jarvis-client/app/src/main/`. If that is EMPTY it prints exactly
@@ -77,13 +88,17 @@ TESTS
     no test reads this PC's installed app; and proves Q6 on temporary git
     repositories: an identical runtime tree -> 0 with the exact PASS sentence, a
     changed runtime file -> 1 naming it, an unknown ref -> 2, and the default
-    (no deployed ref) -> the identity check, unchanged.
+    (no deployed ref) -> the identity check, unchanged. It also proves the
+    DEF-116 rule: a record naming a moving ref is exit 2 with no PASS line, a
+    record naming a pinned commit is compared with that commit, and a branch
+    `--deployed-ref` is resolved only with a printed NOTE.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -119,6 +134,14 @@ RUNTIME_PATHS = ("jarvis-backend/", "jarvis-desktop/src/",
 
 #: The ref the runtime tree is compared with unless `--main-ref` says otherwise.
 DEFAULT_MAIN_REF = "origin/main"
+
+#: A PINNED ref: a full 40-hex commit sha, the only kind of deployed ref this
+#: proof may compare with. A branch name is a moving target - resolving
+#: `origin/main` today and comparing it with `origin/main` today is a proof that
+#: the tree equals itself, which is what DEF-116 measured (2026-11-30: the live
+#: record said `resealed.ref = "origin/main"`, so the checker printed PASS while
+#: the live runtime tree was `96dea1227` and 45 runtime files differed from it).
+PINNED_REF = re.compile(r"^[0-9a-fA-F]{40}$")
 
 #: Exit codes, named so the tests and the runbook read the same numbers.
 MATCH = 0
@@ -216,11 +239,58 @@ def check(backend_path, desktop_exe=None, *, version_reader: Optional[Callable] 
     return MATCH
 
 
+def read_deployed_record(backend_path) -> dict:
+    """The live record's two deploy fields, verbatim: {"commit": "", "ref": ""}.
+
+    Neither is resolved or interpreted here - the caller decides whether the
+    value is a PINNED commit (40-hex sha, the only durable proof) or a moving
+    name. A missing/broken record is both empty, which means "there is nothing
+    to prove" and the caller falls back to the identity check.
+    """
+    try:
+        path = Path(backend_path) / STATE_FILE
+        if not path.is_file():
+            return {"commit": "", "ref": ""}
+        doc = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError):
+        return {"commit": "", "ref": ""}
+    sealed = doc.get("resealed") if isinstance(doc, dict) else None
+    if not isinstance(sealed, dict):
+        return {"commit": "", "ref": ""}
+    return {
+        "commit": str(sealed.get("commit") or "").strip(),
+        "ref": str(sealed.get("ref") or "").strip(),
+    }
+
+
+def is_pinned(ref: str) -> bool:
+    """True for a full 40-hex commit sha - the only ref a deploy proof may use."""
+    return bool(PINNED_REF.match(str(ref or "").strip()))
+
+
+def read_deployed_ref(backend_path) -> str:
+    """The PINNED deployed commit from the live record - or "".
+
+    `resealed.commit` is preferred; `resealed.ref` is accepted only when it is
+    itself a 40-hex sha. A record that names a moving ref (`"origin/main"`) is
+    deliberately NOT resolved to today's branch tip here: two different days
+    would name two different trees under one unchanged record, which is exactly
+    DEF-116's vacuous PASS. `main()` turns that shape into exit 2 with a plain
+    sentence instead of a proof.
+    """
+    record = read_deployed_record(backend_path)
+    for candidate in (record["commit"], record["ref"]):
+        if is_pinned(candidate):
+            return candidate
+    return ""
+
+
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Compare the live backend's VERSION file with the installed "
-                    "desktop's FileVersion (read-only), or - with a deployed ref - "
-                    "the runtime trees of the deployed commit and current main.")
+                    "desktop's FileVersion (read-only), or - with a PINNED "
+                    "deployed commit - the runtime trees of the deployed commit "
+                    "and current main. A moving branch name is never proof.")
     parser.add_argument("--backend-path", default=str(DEFAULT_BACKEND_PATH),
                         help="the folder holding the live VERSION file and "
                              f"jarvis_hud.py (default: {DEFAULT_BACKEND_PATH})")
@@ -230,10 +300,12 @@ def main(argv: Optional[list] = None) -> int:
                              "%%LOCALAPPDATA%%\\Jarvis Desktop\\jarvis-desktop.exe, "
                              f"or ${DESKTOP_EXE_ENV})")
     parser.add_argument("--deployed-ref", default="",
-                        help="the commit the live backend was sealed from; a "
-                             "runtime tree identical to it needs no reinstall. "
-                             "Default: read from "
-                             f"{STATE_FILE}'s resealed.ref under --backend-path")
+                        help="the 40-hex commit the live backend was sealed from; "
+                             "a runtime tree identical to it needs no reinstall. "
+                             "A branch name is resolved with a printed NOTE and "
+                             "is not a durable proof. Default: the live "
+                             f"{STATE_FILE}'s pinned resealed.commit (or a "
+                             "resealed.ref that is itself a 40-hex sha)")
     parser.add_argument("--main-ref", default=DEFAULT_MAIN_REF,
                         help="the ref the runtime tree is compared with "
                              f"(default: {DEFAULT_MAIN_REF})")
@@ -241,10 +313,30 @@ def main(argv: Optional[list] = None) -> int:
                         help="the git checkout to compare in (default: this "
                              "tool's own repository)")
     ns = parser.parse_args(argv)
-    deployed = str(ns.deployed_ref or "").strip() or read_deployed_ref(ns.backend_path)
-    if deployed:
-        repo = Path(ns.repo) if ns.repo else repo_root()
+    repo = Path(ns.repo) if ns.repo else repo_root()
+    override = str(ns.deployed_ref or "").strip()
+    if override:
+        deployed = override
+        if not is_pinned(deployed):
+            resolved = resolve_ref(repo, deployed)
+            if resolved:
+                print(f"NOTE: --deployed-ref {deployed!r} is a moving ref; "
+                      f"resolved to {resolved[:7]}. Pass the full 40-hex commit "
+                      f"for a durable proof.")
+                deployed = resolved
         return check_runtime_tree(repo, deployed, ns.main_ref)
+    record = read_deployed_record(ns.backend_path)
+    pinned = read_deployed_ref(ns.backend_path)
+    if pinned:
+        return check_runtime_tree(repo, pinned, ns.main_ref)
+    moving = record["commit"] or record["ref"]
+    if moving:
+        print(f"UNREADABLE: the live deploy record names {moving!r} instead of "
+              f"a pinned 40-hex commit, so comparing it with {ns.main_ref} could "
+              f"compare the same moving branch with itself - that is not a pass. "
+              f"Record resealed.commit (the full sha the install was sealed from) "
+              f"or pass --deployed-ref <sha>, then run this again.")
+        return UNREADABLE
     return check(ns.backend_path, ns.desktop_exe)
 
 
@@ -255,31 +347,6 @@ def main(argv: Optional[list] = None) -> int:
 def repo_root() -> Path:
     """This repository: the tool lives in `tools/`, so its parent is the root."""
     return Path(__file__).resolve().parent.parent
-
-
-def read_deployed_ref(backend_path) -> str:
-    """`resealed.ref` (else `resealed.commit`) from the live record - or "".
-
-    "" is an honest "there is no deployed ref to compare", never an error: a
-    freshly deployed tree has no `resealed` key, and the caller then falls back
-    to the identity check exactly as before. A file that is not JSON, or a
-    record without the key, reads as "" too - there is nothing to prove.
-    """
-    try:
-        path = Path(backend_path) / STATE_FILE
-        if not path.is_file():
-            return ""
-        doc = json.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, ValueError):
-        return ""
-    sealed = doc.get("resealed") if isinstance(doc, dict) else None
-    if not isinstance(sealed, dict):
-        return ""
-    for key in ("ref", "commit"):
-        got = str(sealed.get(key) or "").strip()
-        if got:
-            return got
-    return ""
 
 
 def _git(repo, *args):

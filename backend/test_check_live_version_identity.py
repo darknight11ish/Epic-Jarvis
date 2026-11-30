@@ -358,12 +358,12 @@ def t_q6_the_live_record_is_the_deployed_ref():
     root, runtime, close = make_repo()
     live = tmpdir("version-identity-live-")
     try:
-        check("Q6: resealed.ref is read from the live record",
+        check("Q6: a resealed.ref that IS a 40-hex commit is read",
               (write(live / C.STATE_FILE,
                      json.dumps({"resealed": {"ref": close}}))
                or C.read_deployed_ref(live) == close), C.read_deployed_ref(live))
         write(live / C.STATE_FILE, json.dumps({"resealed": {"commit": runtime}}))
-        check("Q6: ... and resealed.commit is the fallback",
+        check("Q6: ... and resealed.commit is preferred over a moving ref",
               C.read_deployed_ref(live) == runtime, C.read_deployed_ref(live))
 
         # The CLI, with the live record as its default and a temp repo:
@@ -383,6 +383,92 @@ def t_q6_the_live_record_is_the_deployed_ref():
         check("Q6: ... and a runtime change through main() is exit 1",
               code2 == 1 and "deploy is required" in buf2.getvalue(),
               (code2, buf2.getvalue()))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        shutil.rmtree(live, ignore_errors=True)
+
+
+def t_q6_a_moving_ref_is_never_a_pass():
+    """DEF-116, measured 2026-11-30: `resealed.ref = "origin/main"` made the old
+    checker compare main with itself and print PASS while the live runtime tree
+    was 45 files behind. A moving record must be exit 2, never a pass."""
+    root, runtime, close = make_repo()
+    live = tmpdir("version-identity-live-")
+    try:
+        write(live / C.STATE_FILE,
+              json.dumps({"resealed": {"ref": "origin/main"}}))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = C.main(["--backend-path", str(live), "--repo", str(root),
+                           "--main-ref", close])
+        out = buf.getvalue()
+        check("DEF-116: a record naming only a moving ref is exit 2",
+              code == C.UNREADABLE == 2, (code, out))
+        check("DEF-116: ... it names the moving ref and says it is not a pass",
+              "origin/main" in out and "not a pass" in out, out)
+        check("DEF-116: ... and it prints NO PASS line at all",
+              "PASS (" not in out, out)
+
+        # A short commit in the record is not pinned either: same BLOCKED answer.
+        write(live / C.STATE_FILE,
+              json.dumps({"resealed": {"ref": "origin/main",
+                                       "commit": "faf028cd"}}))
+        buf2 = io.StringIO()
+        with contextlib.redirect_stdout(buf2):
+            code2 = C.main(["--backend-path", str(live), "--repo", str(root),
+                            "--main-ref", close])
+        out2 = buf2.getvalue()
+        check("DEF-116: a short sha in the record is exit 2 too", code2 == 2, (code2, out2))
+        check("DEF-116: ... and the sentence names the value it refused",
+              "faf028cd" in out2 and "not a pass" in out2, out2)
+
+        # A pinned commit beside the moving ref wins: the proof is real again.
+        write(live / C.STATE_FILE,
+              json.dumps({"resealed": {"ref": "origin/main",
+                                       "commit": runtime}}))
+        check("DEF-116: the pinned resealed.commit wins over the moving ref",
+              C.read_deployed_ref(live) == runtime, C.read_deployed_ref(live))
+        buf3 = io.StringIO()
+        with contextlib.redirect_stdout(buf3):
+            code3 = C.main(["--backend-path", str(live), "--repo", str(root),
+                            "--main-ref", close])
+        expected = f"PASS (runtime tree identical to deployed ref {runtime[:7]})"
+        check("DEF-116: ... and the pinned comparison prints the real PASS line",
+              code3 == 0 and buf3.getvalue().strip() == expected,
+              (code3, buf3.getvalue(), expected))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        shutil.rmtree(live, ignore_errors=True)
+
+
+def t_q6_a_branch_override_is_resolved_only_with_a_note():
+    """An explicit --deployed-ref may name a branch; it is resolved but said
+    out loud, because only the 40-hex form is a durable deploy proof."""
+    root, runtime, close = make_repo()
+    live = tmpdir("version-identity-live-")
+    try:
+        _git(root, "branch", "sealed", runtime)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = C.main(["--backend-path", str(live), "--repo", str(root),
+                           "--deployed-ref", "sealed", "--main-ref", close])
+        lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+        check("override: a resolvable branch is accepted", code == 0, (code, lines))
+        check("override: ... but a NOTE says a moving ref was resolved",
+              len(lines) == 2 and lines[0].startswith("NOTE:")
+              and "moving ref" in lines[0] and "resolved to" in lines[0], lines)
+        check("override: ... and the real PASS line still follows",
+              len(lines) == 2 and lines[1] ==
+              f"PASS (runtime tree identical to deployed ref {runtime[:7]})", lines)
+
+        buf2 = io.StringIO()
+        with contextlib.redirect_stdout(buf2):
+            code2 = C.main(["--backend-path", str(live), "--repo", str(root),
+                            "--deployed-ref", "no-such-branch",
+                            "--main-ref", close])
+        check("override: an unresolvable branch is exit 2, never a pass",
+              code2 == 2 and "UNREADABLE" in buf2.getvalue()
+              and "not a pass" in buf2.getvalue(), (code2, buf2.getvalue()))
     finally:
         shutil.rmtree(root, ignore_errors=True)
         shutil.rmtree(live, ignore_errors=True)
@@ -423,6 +509,8 @@ def main():
                t_q6_an_unreadable_ref_is_exit_2_never_a_pass,
                t_q6_the_default_path_is_still_the_identity_check,
                t_q6_the_live_record_is_the_deployed_ref,
+               t_q6_a_moving_ref_is_never_a_pass,
+               t_q6_a_branch_override_is_resolved_only_with_a_note,
                t_the_help_text_runs):
         fn()
     print()
