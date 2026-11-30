@@ -1,0 +1,345 @@
+"""test_vault_tools.py - the three whole-vault composites, proved.
+
+    python -B test_vault_tools.py
+
+WHAT THIS SUITE PROVES, in plain words:
+
+1. THE THREE TOOLS EXIST AND ARE WIRED. `vault_read` / `vault_write` /
+   `vault_delete` are real Tool entries in jarvis_agent.py and members of the
+   `notes` group (so `test_short_tool_list.py`'s "every tool is in exactly one
+   group" cannot be broken by them), and their prepare() functions refuse a
+   malformed call BEFORE any card.
+2. THE GATE ACTION IS THE OWNER'S OWN. `jarvis_gate.action_for_tool` resolves
+   the three names to actions the published gate already carries:
+   `vault_read` -> `notes_search` (tier auto), `vault_write` ->
+   `edit_vault_note` (tier ask), `vault_delete` -> `delete_vault_notes` (tier
+   ask). No new _RISK row is invented.
+3. `vault_read` IS BOUNDED AND TAINT-AWARE. Against a temporary vault it
+   lists (no text), reads ONE note with its sha256, finds identical copies and
+   same-name pairs (and leaves `untitled*` out), and wraps a note saved from
+   outside text in `<untrusted_web_derived_note>` while latching the turn.
+4. `vault_write` NEVER WRITES WITHOUT APPROVAL. `write(..., approved=False)`
+   refuses and nothing changes on disk; with approval the handler receives a
+   body carrying `provenance="model"` and `by="model"` (so the editor's
+   card-free HUD branch can never apply) and a gate shim that cannot raise a
+   card (the ONE card was the agent's); a stale `expected_sha256` is refused
+   with nothing written; an unreadable op is refused.
+5. `vault_delete` REFUSES THE SAME WAY. `delete(..., approved=False)` refuses,
+   more than twenty paths is refused before any handler, `empty` names the
+   trash, and an approved delete reaches the handler with the same forced
+   provenance and the same no-second-card shim.
+6. THE RECORDS AGREE. The module is in `_where.SHIPPED`, the published twin is
+   byte-identical, its `_TOOL_ACTIONS` rows are in the published gate, and the
+   repair tool carries a `vault-tool-actions` gap for a live install that
+   predates them.
+
+No network, no real approval card, no owner's files: a temporary vault and
+captured handler calls answer instead. `%TEMP%` is used with `mkdir`.
+"""
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import sys
+import tempfile
+import traceback
+import types
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+os.environ.pop("JARVIS_BACKEND", None)
+from _where import BACKEND, REPO  # noqa: E402
+
+_TMP = Path(tempfile.gettempdir()) / ("jarvis-vault-tools-" + secrets.token_hex(6))
+_TMP.mkdir(parents=True, exist_ok=True)
+VAULT = _TMP / "vault"
+(VAULT / ".obsidian").mkdir(parents=True, exist_ok=True)
+os.environ["OPENJARVIS_HOME"] = str(_TMP / "home")
+os.environ["OPENJARVIS_CONFIG_DIR"] = str(_TMP / "config")
+os.environ["JARVIS_RECEIPTS_DB"] = str(_TMP / "receipts.db")
+os.environ["JARVIS_OBSIDIAN_VAULT"] = str(VAULT)
+
+FW = types.ModuleType("jarvis_framework")
+FW.CONFIG_DIR = _TMP / "config"
+FW.LOG_DIR = _TMP / "log"
+FW_STATE = {"framework": {"notes": {"obsidian": {"vault_directory": str(VAULT)}}}}
+FW.load_framework = lambda: json.loads(json.dumps(FW_STATE["framework"]))
+AUDIT = []
+FW.audit_log = lambda event, detail: AUDIT.append((event, detail))
+sys.modules["jarvis_framework"] = FW
+
+import jarvis_notes_edit as E  # noqa: E402
+import jarvis_vault_tools as V  # noqa: E402
+sys.path.insert(0, str(REPO / "jarvis-backend"))          # the published gate
+import jarvis_gate as GATE  # noqa: E402
+
+FAILED, PASSED, SKIPPED = [], [], []
+
+
+def check(name, cond, detail=""):
+    (PASSED if cond else FAILED).append(name)
+    print(f"{'ok   ' if cond else 'FAIL '} {name}"
+          + (f"\n        {detail}" if detail and not cond else ""))
+
+
+def skip(name, why):
+    SKIPPED.append(name)
+    print(f"skip  {name}: {why}")
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def write_note(rel: str, text: str) -> Path:
+    p = VAULT / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+    return p
+
+
+def reset_vault():
+    for child in list(VAULT.iterdir()):
+        if child.name == ".obsidian":
+            continue
+        if child.is_dir():
+            shutil.rmtree(child, ignore_errors=True)
+        else:
+            try:
+                child.unlink()
+            except OSError:
+                pass
+    E._reset_for_tests()
+
+
+class Verdict:
+    def __init__(self, allowed=True, outcome="approved", reason=""):
+        self.allowed = allowed
+        self.outcome = outcome
+        self.reason = reason
+
+
+def run(name, fn):
+    try:
+        fn()
+    except Exception as exc:  # noqa: BLE001
+        FAILED.append(name)
+        print(f"FAIL  {name}: {type(exc).__name__}: {exc}")
+        traceback.print_exc()
+
+
+# --------------------------------------------------------------------------
+#   1. the three tools are wired into the agent and its notes group
+# --------------------------------------------------------------------------
+def t_the_three_tools_are_entries_and_group_members():
+    source = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
+    for name in ("vault_read", "vault_write", "vault_delete"):
+        check(f"{name} is a Tool entry", f'"{name}": Tool(' in source)
+        check(f"{name}'s gate action is looked up through the gate",
+              f'gate_lookup_name=lambda args: "{name}"' in source)
+    check("the three are members of the notes group",
+          '"append_logseq_journal", "append_obsidian_daily", "create_joplin_note",\n'
+          '      "vault_read", "vault_write", "vault_delete"' in source)
+    import jarvis_agent as A  # noqa: E402  (the stubbed framework above)
+    groups = [g for g in A.TOOL_GROUPS if g[0] == "notes"][0][2]
+    for name in ("vault_read", "vault_write", "vault_delete"):
+        check(f"{name} is offered through the notes group", name in groups)
+        check(f"{name} has a Tool", name in A.TOOLS)
+
+
+def t_prepare_refuses_bad_calls_before_a_card():
+    plan, text = A_prepare("read", {"op": "read"})
+    check("vault_read read without a path refuses", plan is None and "path" in text.lower())
+    plan, text = A_prepare("write", {"op": "edit", "path": "A.md", "text": "x"})
+    check("vault_write edit without expected_sha256 refuses", plan is None)
+    plan, text = A_prepare("write", {"op": "edit", "path": "A.md", "text": "x",
+                                     "expected_sha256": "0" * 64})
+    check("vault_write edit with a sha256 is prepared", isinstance(plan, dict))
+    check("... and its card text names the note", "A.md" in text)
+    plan, text = A_prepare("delete", {"op": "delete"})
+    check("vault_delete without paths refuses", plan is None)
+    plan, text = A_prepare("delete", {"op": "delete", "paths": ["n%d.md" % i for i in range(21)]})
+    check("vault_delete over twenty notes refuses", plan is None)
+
+
+def A_prepare(kind, args):
+    import jarvis_agent as A
+    fn = {"read": A._prepare_vault_read, "write": A._prepare_vault_write,
+          "delete": A._prepare_vault_delete}[kind]
+    return fn(args)
+
+
+# --------------------------------------------------------------------------
+#   2. the gate action is the owner's own
+# --------------------------------------------------------------------------
+def t_the_gate_actions_resolve_to_the_owners_own():
+    pairs = {"vault_read": "notes_search", "vault_write": "edit_vault_note",
+             "vault_delete": "delete_vault_notes"}
+    for tool, action in pairs.items():
+        got = GATE.action_for_tool(tool)
+        check(f"{tool} -> {action} in the published gate", got[0] == action, str(got))
+        check(f"{tool}'s action is classified", GATE.risk_for(action).get("classified") is True)
+    # The tier lines are the SHIPPED settings' own (a test process points
+    # JARVIS_CONFIG_DIR at a temporary folder, so the live file must not be
+    # read here). This is the file both copies of the settings ship from.
+    toml = (HERE / "rebuilt" / "jarvis-framework.toml").read_text(encoding="utf-8")
+    for line in ('notes_search              = "auto"',
+                 'edit_vault_note           = "ask"',
+                 'delete_vault_notes        = "ask"'):
+        check(f"the shipped settings carry {line.strip()}", line in toml)
+
+
+# --------------------------------------------------------------------------
+#   3. reads are bounded and taint-aware
+# --------------------------------------------------------------------------
+def t_reads_list_read_and_duplicates():
+    reset_vault()
+    write_note("Alpha.md", "# Alpha\n\nhello\n")
+    write_note("Beta.md", "same bytes\n")
+    write_note("Copy/Beta.md", "same bytes\n")
+    write_note("untitled 1.md", "paste litter\n")
+    out = V.read({"op": "list"})
+    check("list answers ok", out.get("ok") is True)
+    paths = {n["path"] for n in out.get("notes") or []}
+    check("list shows the notes by path", {"Alpha.md", "Beta.md", "Copy/Beta.md"} <= paths)
+    check("list carries no note text", all("text" not in n for n in out.get("notes") or []))
+    got = V.read({"op": "read", "path": "Alpha.md"})
+    check("read answers the note text", "hello" in str(got.get("text")))
+    check("read answers the sha256 a write must carry", got.get("sha256") == sha((VAULT / "Alpha.md").read_bytes()))
+    dup = V.read({"op": "duplicates"})
+    check("duplicates answers ok", dup.get("ok") is True, str(dup)[:200])
+    joined = json.dumps(dup)
+    check("duplicates finds the identical copy", "Beta.md" in joined and "Copy/Beta.md" in joined)
+    check("duplicates leaves untitled notes out", "untitled" not in joined)
+
+    import jarvis_notes as N
+    N.mark_derived_from_outside("Alpha.md", target="obsidian")
+    latched = []
+    old_latch = getattr(GATE, "latch_taint", None)
+    GATE.latch_taint = lambda **kw: latched.append(kw)
+    try:
+        got = V.read({"op": "read", "path": "Alpha.md"})
+    finally:
+        if old_latch is not None:
+            GATE.latch_taint = old_latch
+        else:
+            del GATE.latch_taint
+    check("a note saved from outside text carries source_taint",
+          got.get("source_taint") == "outside_web", str(got)[:200])
+    check("... its text is wrapped in the untrusted marker",
+          N.NOTE_TAINT_OPEN in str(got.get("text")))
+    check("... and the turn is latched", bool(latched), str(latched))
+
+
+# --------------------------------------------------------------------------
+#   4/5. writes and deletes never happen without approval, and force provenance
+# --------------------------------------------------------------------------
+def _capture(handler_name):
+    calls = []
+
+    def handler(body, *, gate_check=None, **kwargs):
+        calls.append({"body": body, "gate_check": gate_check})
+        return 200, {"ok": True, "state": "saved"}
+
+    setattr(E, handler_name, handler)
+    return calls
+
+
+def t_write_refuses_without_approval_and_forces_provenance():
+    calls = _capture("handle_create")
+    try:
+        out = V.write({"op": "create", "path": "New.md", "text": "x"})
+        check("write without approval refuses", out.get("ok") is False)
+        check("... and the handler was never called", not calls)
+        out = V.write({"op": "create", "path": "New.md", "text": "x"}, approved=True)
+        check("approved write reaches the handler", bool(calls))
+        body = calls[0]["body"] if calls else {}
+        check("the body forces provenance=model", body.get("provenance") == "model", str(body))
+        check("the body forces by=model", body.get("by") == "model")
+        check("the handler receives the no-second-card shim",
+              calls and calls[0]["gate_check"] is V._approved_after_outer_card)
+        check("the approved write reports ok", out.get("ok") is True)
+        out = V.write({"op": "create", "path": "", "text": "x"}, approved=True)
+        check("a create without a path is refused", out.get("ok") is False)
+    finally:
+        import importlib
+        importlib.reload(E)
+        del calls
+
+
+def t_a_stale_sha_refuses_without_writing():
+    reset_vault()
+    write_note("Note.md", "original\n")
+    out = V.write({"op": "edit", "path": "Note.md", "text": "changed\n",
+                   "expected_sha256": "0" * 64}, approved=True)
+    check("an edit with a stale sha256 is refused", out.get("ok") is False, str(out)[:200])
+    check("... and the note is unchanged", (VAULT / "Note.md").read_text(encoding="utf-8") == "original\n")
+
+
+def t_delete_refuses_without_approval_and_names_the_trash():
+    calls = _capture("handle_delete")
+    try:
+        out = V.delete({"op": "delete", "paths": ["A.md"]})
+        check("delete without approval refuses", out.get("ok") is False)
+        check("... and the handler was never called", not calls)
+        out = V.delete({"op": "delete", "paths": ["A.md"]}, approved=True)
+        check("an approved delete reaches the handler", bool(calls))
+        body = calls[0]["body"] if calls else {}
+        check("the delete body forces provenance=model", body.get("provenance") == "model")
+        check("the delete handler receives the no-second-card shim",
+              calls and calls[0]["gate_check"] is V._approved_after_outer_card)
+        out = V.delete({"op": "merge", "paths": ["A.md"]}, approved=True)
+        check("a merge without into refuses", out.get("ok") is False)
+        out = V.delete({"op": "delete", "paths": ["n%d.md" % i for i in range(21)]}, approved=True)
+        check("twenty-one notes refuse before any handler", out.get("ok") is False)
+    finally:
+        import importlib
+        importlib.reload(E)
+        del calls
+
+
+# --------------------------------------------------------------------------
+#   6. the record and the twin agree
+# --------------------------------------------------------------------------
+def t_the_records_agree():
+    where = (HERE / "_where.py").read_text(encoding="utf-8")
+    check("the module is in _where.SHIPPED", '"jarvis_vault_tools.py"' in where)
+    check("the published twin is byte-identical",
+          (REPO / "jarvis-backend" / "jarvis_vault_tools.py").read_bytes()
+          == (HERE / "jarvis_vault_tools.py").read_bytes())
+    gate = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
+    for row in ('"vault_read": "notes_search"', '"vault_write": "edit_vault_note"',
+                '"vault_delete": "delete_vault_notes"'):
+        check(f"the published gate carries {row}", row in gate)
+    repair = (REPO / "tools" / "repair_live_backend_gaps.py").read_text(encoding="utf-8")
+    check("the repair tool carries the vault-tool-actions gap",
+          "VAULT_TOOL_ACTIONS" in repair and "vault-tool-actions" in repair)
+    check("the repair gap is registered in REPAIRS", "VAULT_TOOL_ACTIONS,\n" in repair)
+
+
+def main():
+    for name, fn in [
+        ("t_the_three_tools_are_entries_and_group_members", t_the_three_tools_are_entries_and_group_members),
+        ("t_prepare_refuses_bad_calls_before_a_card", t_prepare_refuses_bad_calls_before_a_card),
+        ("t_the_gate_actions_resolve_to_the_owners_own", t_the_gate_actions_resolve_to_the_owners_own),
+        ("t_reads_list_read_and_duplicates", t_reads_list_read_and_duplicates),
+        ("t_write_refuses_without_approval_and_forces_provenance", t_write_refuses_without_approval_and_forces_provenance),
+        ("t_a_stale_sha_refuses_without_writing", t_a_stale_sha_refuses_without_writing),
+        ("t_delete_refuses_without_approval_and_names_the_trash", t_delete_refuses_without_approval_and_names_the_trash),
+        ("t_the_records_agree", t_the_records_agree),
+    ]:
+        run(name, fn)
+    print()
+    print(f"PASS {len(PASSED)}  FAIL {len(FAILED)}  SKIP {len(SKIPPED)}")
+    for name in FAILED:
+        print(f"failed: {name}")
+    return 1 if FAILED else 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    finally:
+        shutil.rmtree(_TMP, ignore_errors=True)

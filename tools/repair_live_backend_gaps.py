@@ -1712,6 +1712,37 @@ UPLOAD_CARD_ROWS = Repair(
         "local, reversible save",
 )
 
+
+#: The three vault composites' `_TOOL_ACTIONS` rows (2026-11-29). The live
+#: gate predates them; without the mapping each tool falls through to
+#: `unclassified_tool` and loses the specific tier/risk words (a write would
+#: still ask as unclassified, but the owner would read the wrong card words).
+VAULT_TOOL_ACTIONS = Repair(
+    name="vault-tool-actions",
+    filename="jarvis_gate.py",
+    probes=('"vault_read": "notes_search"',
+            '"vault_write": "edit_vault_note"',
+            '"vault_delete": "delete_vault_notes"'),
+    pieces=(
+        Piece(
+            anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+            replace_with=(
+                "_TOOL_ACTIONS: dict[str, str] = {\n"
+                "    # tools/repair_live_backend_gaps.py (2026-11-29): the three\n"
+                "    # vault composites (jarvis_vault_tools.py). The published\n"
+                "    # base has them in an end-of-file `_TOOL_ACTIONS.update`\n"
+                "    # block; this install predates it. Copied byte for byte.\n"
+                "    \"vault_read\": \"notes_search\",\n"
+                "    \"vault_write\": \"edit_vault_note\",\n"
+                "    \"vault_delete\": \"delete_vault_notes\",\n"
+            ),
+        ),
+    ),
+    why="without the mapping the three vault composites resolve to "
+        "unclassified_tool and lose the tier and card words their actions "
+        "already carry",
+)
+
 REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
@@ -1722,7 +1753,8 @@ REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               CONNECT_MAIL_RISK,
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
                               UPLOAD_CARD_ROWS,
-                              GATE_TOOL_ACTIONS, HISTORY_ROUTES, CARD_TIMER,
+                              GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
+                              HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 
 
