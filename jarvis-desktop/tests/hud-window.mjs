@@ -617,7 +617,7 @@ await check("the card's status line names the chosen layout in words", () => {
   assert.match(S.describeHudLayout("bogus"), /Command Cockpit/);
 });
 
-await check("the Settings card offers the eight presets through the layout store", () => {
+await check("the Settings card offers the five presets through the layout store", () => {
   const at = SETTINGS_HTML.indexOf('id="hud-window"');
   assert.ok(at > 0, "settings.html has no #hud-window card");
   const card = SETTINGS_HTML.slice(at, SETTINGS_HTML.indexOf("</section>", at));
@@ -670,7 +670,12 @@ await check("H3: the page renders the store's shell; no legacy look control rema
     "the page never reads the first-paint preview mirror");
   assert.match(EDIT, /hud-layout-badge/, "no Layout badge beside Edit HUD");
   assert.match(EDIT, /Layout: \$\{name\}/, "the badge does not name the saved layout");
-  assert.match(EDIT, /isUserLayout\(layout\)/, "the badge ignores the owner's own layout name");
+  // The badge and the Presets menu share one naming function, which gives
+  // the owner's own layout its own name.
+  assert.match(EDIT, /layoutDisplayName\(layout \|\| DEFAULT_PRESET_ID\)/,
+    "the badge does not use the one layout-name function");
+  assert.match(read("src/hud-presets.js"), /if \(isUserLayout\(layout\)\) return layout\.name/,
+    "the badge ignores the owner's own layout name");
   // The one-write rule survives H3: the layout library is saved through the
   // SAME command, so the capability files do not change.
   const CAP = read("src-tauri/capabilities/hud.json");
@@ -682,9 +687,9 @@ await check("H3: the page renders the store's shell; no legacy look control rema
 await check("H3: the bootstrap renders the saved preset's shell, density and opening tab", async () => {
   const layout = {
     version: 1,
-    id: "quiet",
-    name: "Quiet",
-    base_preset: "quiet",
+    id: "user-two",
+    name: "My two",
+    base_preset: "cockpit",
     shell_template: "two-column-left",
     density: "comfortable",
     default_stage_tab: "talk",
@@ -699,7 +704,7 @@ await check("H3: the bootstrap renders the saved preset's shell, density and ope
     "comfortable", "the preset's own density was not rendered");
   assert.equal(run.document.body.dataset.hudShell, "two-column-left",
     "the body contract was not put in step");
-  assert.deepEqual(run.window.__jarvisHudLayout.base_preset, "quiet",
+  assert.deepEqual(run.window.__jarvisHudLayout.base_preset, "cockpit",
     "the document was not left for the editor");
   // First-paint mirror: the same facts, clamped, for the next window.
   const preview = JSON.parse(run.window.localStorage.getItem("jarvis.hud.preview"));
@@ -761,7 +766,7 @@ await check("a layout saved while the HUD is open paints it, with no reload", as
   // view mid-arrangement: the preset's opening tab belongs to opening the
   // window, not to every save while editing.
   run.window.__jarvisHudEdit = { editing: true };
-  const quiet = { ...studio, id: "quiet", name: "Quiet", base_preset: "quiet",
+  const quiet = { ...studio, id: "user-two", name: "My two", base_preset: "cockpit",
     shell_template: "two-column-left", density: "compact", default_stage_tab: "galaxy" };
   heard.length = 0;
   listeners["jarvis:hud-layout-changed"]({ payload: quiet });
@@ -780,7 +785,7 @@ await check("a layout saved while the HUD is open paints it, with no reload", as
 
 await check("an older shell with no event channel still paints at start-up", async () => {
   const layout = {
-    version: 1, id: "quiet", name: "Quiet", base_preset: "quiet",
+    version: 1, id: "user-two", name: "My two", base_preset: "cockpit",
     shell_template: "two-column-left", density: "comfortable",
     default_stage_tab: "talk", cards: [],
   };

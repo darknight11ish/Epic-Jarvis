@@ -219,7 +219,7 @@ function allCards() {
     { type: "toggleCollapsed", id: "voice_stats" },
     { type: "setVisible", id: "tools", visible: false },
     { type: "resetToPreset", id: "focus" },
-    { type: "replaceLayout", layout: presetLayout("minimal") },
+    { type: "replaceLayout", layout: presetLayout("simple") },
   ];
   for (const action of actions) {
     const result = applyAction(start, action);

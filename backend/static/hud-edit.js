@@ -58,6 +58,7 @@
 
 import {
   CARD_REGISTRY,
+  DEFAULT_PRESET_ID,
   REGIONS,
   PRESETS,
   cardRow,
@@ -65,12 +66,11 @@ import {
   effectiveCollapsed,
   isUserLayout,
   normalizeLayout,
-  presetInfo,
   presetLayout,
   userLayouts,
 } from "./hud-layout.js";
 import { loadLayout, saveLayout } from "./hud-layout-store.js";
-import { ensureCustomCopy } from "./hud-presets.js";
+import { ensureCustomCopy, layoutDisplayName } from "./hud-presets.js";
 
 /* =========================================================================
  * 0. The main-screen feature catalogue (the owner's requirement, 2026-10-29)
@@ -1006,7 +1006,7 @@ export function applyAction(layout, action, { pendingCount = 0 } = {}) {
     case "resetToPreset": {
       const preset = PRESETS.find((entry) => entry.id === act.id);
       if (!preset) return refuse("That preset does not exist.");
-      return { layout: presetLayout(preset.id), changed: true, refused: false, note: `Reset to ${presetInfo(preset.id).label}.` };
+      return { layout: presetLayout(preset.id), changed: true, refused: false, note: `Reset to ${layoutDisplayName(preset.id)}.` };
     }
     case "replaceLayout": {
       const doc = normalizeLayout(act.layout);
@@ -1913,7 +1913,6 @@ export function mountHudEditor(options = {}) {
     list.className = "hud-edit-card-list";
     for (const preset of PRESETS) {
       const chosen = layout.base_preset === preset.id;
-      const info = presetInfo(preset.id) || { label: preset.id };
       const row = doc.createElement("div");
       row.className = "hud-edit-card-row";
       const name = doc.createElement("span");
@@ -1923,7 +1922,7 @@ export function mountHudEditor(options = {}) {
       // twice, so its button now says Current and is not a button at all (the
       // wave-13 personality fix made the same change).
       name.className = "hud-edit-preset-name" + (chosen ? " is-chosen" : "");
-      name.textContent = info.label;
+      name.textContent = layoutDisplayName(preset.id);
       row.appendChild(name);
       if (chosen) {
         row.appendChild(paneWords("Current", "hud-edit-pane-tag"));
@@ -2168,11 +2167,10 @@ export function mountHudEditor(options = {}) {
     return button;
   }
 
+  /* The one on-screen name for a layout, the same words the Presets menu uses
+   * ("Just Talk", not the internal "Cockpit"). */
   function currentLayoutName() {
-    if (!layout) return "Cockpit";
-    if (isUserLayout(layout)) return layout.name;
-    const info = presetInfo(layout.base_preset);
-    return info ? info.label : (layout.name || "Cockpit");
+    return layoutDisplayName(layout || DEFAULT_PRESET_ID);
   }
 
   function updateBadge() {

@@ -2,7 +2,7 @@
 //! rulings 23-28, 2026-10-21; docs/ARCHITECTURE.md section 8).
 //!
 //! WHAT THIS IS. `jarvis-desktop/src/hud-layout.js` owns the card registry, the
-//! eight presets and the closed-world normalizer. This module is the one place
+//! five presets and the closed-world normalizer. This module is the one place
 //! that document is PERSISTED: the appearance-class settings store the theme
 //! already uses (`jarvis-desktop.json`), no backend call, no approval card -
 //! a layout holds card coordinates and visibility, nothing private, and it
@@ -79,21 +79,12 @@ pub const MAX_USER_NAME: usize = 60;
 /// few dozen tiny records, never a payload.
 pub const MAX_DOCUMENT_BYTES: usize = 64 * 1024;
 /// The built-in HUD layouts a saved layout may name as its base (H3). Keep in
-/// step with `PRESETS` in `jarvis-desktop/src/hud-layout.js`; the coherence
-/// slice renamed "focus" to "quiet", and the old id stays accepted as a silent
-/// migration alias, exactly as the JS normalizer does.
-pub const BUILT_IN_PRESETS: &[&str] = &[
-    "simple",
-    "cockpit",
-    "studio",
-    "ambient",
-    "quiet",
-    "telemetry",
-    "second_brain",
-    "minimal",
-];
-/// Old preset ids still accepted on the save road (JS maps them on load).
-pub const PRESET_ALIASES: &[&str] = &["focus"];
+/// step with `PRESETS` in `jarvis-desktop/src/hud-layout.js`.
+pub const BUILT_IN_PRESETS: &[&str] = &["simple", "onebox", "cockpit", "studio", "ambient"];
+/// Old preset ids still accepted on the save road (JS maps them on load):
+/// "focus" (renamed 2026-10-22) and the four near-copies retired on 2026-11-30.
+/// Refusing one would throw away an owner's saved layout.
+pub const PRESET_ALIASES: &[&str] = &["focus", "quiet", "minimal", "telemetry", "second_brain"];
 
 fn known_preset(id: &str) -> bool {
     BUILT_IN_PRESETS.contains(&id) || PRESET_ALIASES.contains(&id)
@@ -258,7 +249,7 @@ fn sanitise_user_preset(entry: &serde_json::Value) -> Result<serde_json::Value, 
     let base_preset = text_of(object.get("base_preset"), MAX_TEXT)
         .ok_or_else(|| "a saved layout names no base preset".to_string())?;
     // H3-3: the JS normalizer drops a saved layout whose base preset is not one
-    // of the eight, so Rust must not store one either (otherwise the two
+    // of the five (or a retired alias), so Rust must not store one either (otherwise the two
     // normalizers disagree and an entry can be saved-but-never-shown).
     if !known_preset(&base_preset) {
         return Err(format!(
@@ -633,7 +624,7 @@ mod tests {
 
     #[test]
     fn a_saved_focus_layout_is_still_accepted_after_the_quiet_rename() {
-        // F7 (2026-10-22): the JS normalizer maps "focus" to "quiet" silently.
+        // F7 (2026-10-22): the JS normalizer maps "focus" on silently.
         // This side only has to keep STORING such a document (the store's
         // closed-world validator must not reject an owner's saved layout just
         // because the label changed); the page bootstrap already accepts the
@@ -649,34 +640,20 @@ mod tests {
     }
 
     #[test]
-    fn the_contract_mirror_has_the_eight_presets_and_they_all_validate() {
+    fn the_contract_mirror_has_the_five_presets_and_they_all_validate() {
         let text = include_str!("../../../contract/hud-presets.json");
         let doc: serde_json::Value = serde_json::from_str(text).unwrap();
         let presets = doc["presets"].as_array().unwrap();
-        assert_eq!(presets.len(), 8);
+        assert_eq!(presets.len(), 5);
         let ids: Vec<&str> = presets
             .iter()
             .map(|preset| preset["id"].as_str().unwrap())
             .collect();
-        // Simple was added at the top on 2026-11-10 (the owner's ask); it is
-        // the first row, not the default - `DEFAULT_PRESET_ID` stays Cockpit
-        // in the JS so an old or unreadable document is not re-pointed.
-        // Focus was renamed Quiet on 2026-10-22 (coherence slice F7). The
-        // contract carries the new id; the JS normalizer keeps "focus" as a
-        // silent migration alias for a saved document.
-        assert_eq!(
-            ids,
-            [
-                "simple",
-                "cockpit",
-                "studio",
-                "ambient",
-                "quiet",
-                "telemetry",
-                "second_brain",
-                "minimal"
-            ]
-        );
+        // Simple is the first row (the owner's ask of 2026-11-10), not the
+        // default - `DEFAULT_PRESET_ID` stays Cockpit in the JS so an old or
+        // unreadable document is not re-pointed.
+        assert_eq!(ids, ["simple", "onebox", "cockpit", "studio", "ambient"]);
+        assert_eq!(ids, BUILT_IN_PRESETS);
         for preset in presets {
             sanitise(preset).unwrap_or_else(|e| panic!("{}: {e}", preset["id"]));
             assert!(
@@ -807,14 +784,26 @@ mod tests {
 
     #[test]
     fn the_old_focus_name_is_still_an_accepted_base_preset() {
-        // F7: the JS normalizer migrates "focus" to "quiet"; the save road must
-        // not refuse an owner's H2-era saved layout because the label changed.
+        // F7: the JS normalizer migrates "focus" on; the save road must not
+        // refuse an owner's H2-era saved layout because the label changed.
         let mut doc = base();
         let mut old = user_layout("custom-focus-1", "Evening");
         old["base_preset"] = serde_json::json!("focus");
         doc["user_presets"] = serde_json::json!([old]);
         let clean = sanitise(&doc).expect("an old focus-saved layout must stay storable");
         assert_eq!(clean["user_presets"][0]["base_preset"], "focus");
+    }
+
+    #[test]
+    fn a_layout_saved_on_a_retired_preset_is_still_storable() {
+        for retired in ["quiet", "minimal", "telemetry", "second_brain"] {
+            let mut doc = base();
+            let mut old = user_layout("custom-old-1", "Mine");
+            old["base_preset"] = serde_json::json!(retired);
+            doc["user_presets"] = serde_json::json!([old]);
+            let clean = sanitise(&doc).unwrap_or_else(|e| panic!("{retired}: {e}"));
+            assert_eq!(clean["user_presets"][0]["base_preset"], retired);
+        }
     }
 
     #[test]
