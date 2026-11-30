@@ -565,11 +565,17 @@ def describe(p: Plan) -> str:
         return (f"Jarvis would like to search notes for \"{p.query}\", but "
                 f"{p.reason_empty}. Nothing would be sent.")
     if p.backend == "vault":
+        # A plain folder reads `.txt` too; an Obsidian vault's content search
+        # stays on `.md` (see `_search_vault`'s `plain_folder`).
+        plain = not os.path.isdir(os.path.join(p.folder, ".obsidian"))
+        files_line = (f"It reads the notes and text files (*.md, *.txt) in "
+                      f"{p.folder} on this PC" if plain else
+                      f"It reads the .md files in {p.folder} on this PC")
         return "\n".join([
             f"Jarvis would like to search your Obsidian vault for \"{p.query}\" "
             f"(up to {p.limit} result(s)).",
             "",
-            f"It reads the notes and text files (*.md, *.txt) in {p.folder} on this PC - at most "
+            f"{files_line} - at most "
             f"{VAULT_MAX_FILES} files, and the first {VAULT_MAX_FILE_BYTES // 1024} KB "
             f"of each. Hidden folders (.obsidian, .trash) and links that lead out of "
             f"the vault are skipped.",
@@ -1356,6 +1362,12 @@ def _vault_snippet(text: str, terms: list) -> str:
 def _search_vault(p: Plan, *, clock: Callable[[], float] = time.monotonic) -> dict:
     """The folder search itself. Reads files; opens no socket; writes nothing."""
     root = os.path.realpath(p.folder)
+    # An Obsidian vault reads its own notes (`.md`); a PLAIN folder is read as
+    # notes too, and there `.txt` counts as a text note (2026-11-30). The
+    # vault's own editor list also admits `.txt` (so a file in the vault can be
+    # found, read and renamed by name), but its content search stays on
+    # Obsidian's notes - that is the result list the owner reads as "my notes".
+    plain_folder = not os.path.isdir(os.path.join(root, ".obsidian"))
     terms = [t.casefold() for t in p.query.split() if t.strip()]
     started = clock()
     hits, scanned, entries, stopped = [], 0, 0, ""
@@ -1378,7 +1390,11 @@ def _search_vault(p: Plan, *, clock: Callable[[], float] = time.monotonic) -> di
             if clock() - started > VAULT_MAX_SECONDS:
                 stopped = f"ran for {VAULT_MAX_SECONDS:g} seconds"
                 break
-            if name.startswith(".") or not name.lower().endswith(NOTE_SUFFIXES):
+            # Obsidian notes are `.md`; a plain folder's text notes include
+            # `.txt` (see the comment on `plain_folder` above).
+            if name.startswith(".") or not (name.lower().endswith(".md")
+                                            or (plain_folder
+                                                and name.lower().endswith(".txt"))):
                 continue
             full = os.path.join(dirpath, name)
             real = os.path.realpath(full)
