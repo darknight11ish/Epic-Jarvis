@@ -232,6 +232,26 @@ export const PRESET_MENU = Object.freeze([
   ...BUILT_PRESETS.map((p) => Object.freeze({ ...p, built: true })),
 ]);
 
+/** The three looks every menu shows first, in this order (the owner's choice,
+ *  2026-11-30): the look a fresh HUD opens on, the clearest flat diagram, and
+ *  the layout the phone has always drawn. Every other look is one step away
+ *  under "More looks" - nothing is removed, and keys 1-8 still pick them all.
+ *  The phone's `GalaxyLook.FEATURED` is checked against this list. */
+export const FEATURED_LOOK_IDS = Object.freeze(["planetary-orbit", "clean-tree", "zen-ring"]);
+
+/** The words over everything that is not in the first three. */
+export const MORE_LOOKS_LABEL = "More looks";
+
+/** `PRESET_MENU` split for a menu: `featured` in the order above, `more` in the
+ *  menu's own order (the constellation, then the rest by hotkey). Together they
+ *  are exactly the menu - a look can never drop out of both. */
+export function lookGroups() {
+  const featured = FEATURED_LOOK_IDS.map((id) => PRESET_MENU.find((p) => p.id === id))
+    .filter(Boolean);
+  const more = PRESET_MENU.filter((p) => !FEATURED_LOOK_IDS.includes(p.id));
+  return { featured, more };
+}
+
 /** The preset a hotkey selects, or null. Every one of the eight looks answers
  *  its own key, 1 to 8. */
 export function presetForKey(key) {

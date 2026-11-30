@@ -384,6 +384,37 @@ class HudLayoutTest {
     }
 
     @Test
+    fun `a new install shows the Default 14 cards and offers the rest`() {
+        // The owner's choice 4A, 2026-11-30.
+        val fresh = HudLayout.firstLayout(isNewInstall = true, hidden = MenuState())
+        assertEquals(HudLayout.preset("default")!!.layout, fresh)
+        val shown = fresh.visibleCards()
+        assertEquals(14, shown.size)
+        for (id in listOf(HudLayout.APPROVALS, HudLayout.LIVE, HudLayout.EMERGENCY_STOP)) {
+            assertTrue("$id is on a new install", id in shown)
+        }
+        // Nothing is gone: every other card is one the editor's Add offers.
+        val every = HudLayout.defaults().visibleCards().toSet()
+        assertEquals(every - shown.toSet(), HudLayout.missingFrom(fresh).toSet())
+    }
+
+    @Test
+    fun `a phone that already had the app keeps every card`() {
+        assertEquals(HudLayout.defaults(), HudLayout.firstLayout(isNewInstall = false, hidden = MenuState()))
+    }
+
+    @Test
+    fun `menus hidden before anything was saved stay off Home, safety cards never`() {
+        val hidden = MenuState(hidden = setOf("brain.work.today"))
+        for (fresh in listOf(true, false)) {
+            val first = HudLayout.firstLayout(isNewInstall = fresh, hidden = hidden)
+            assertFalse("hidden card shown (new=$fresh)", first.contains("brain.work.today"))
+            assertTrue(first.contains("brain.work.coming-up"))
+            assertTrue(first.contains(HudLayout.EMERGENCY_STOP))
+        }
+    }
+
+    @Test
     fun `every action leaves the three safety cards present exactly once`() {
         // The invariant an editor, a drag and a paste all lean on: whatever the
         // action, [HudLayout.normalize] has already run, so a safety surface is

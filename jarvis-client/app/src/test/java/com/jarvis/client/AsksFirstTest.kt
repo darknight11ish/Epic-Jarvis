@@ -172,7 +172,7 @@ class AsksFirstTest {
         // the scheduling batch), and the three vault tools (2026-11-30, PR-N1:
         // vault_read, vault_write, vault_delete) are the 85th to the 87th.
         // The phone still shows them read-only.
-        assertEquals("87 one-tool switches", 87, rawIds.size)
+        assertEquals("89 one-tool switches", 89, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",

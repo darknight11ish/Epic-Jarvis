@@ -39,6 +39,10 @@ const check = async (name, fn) => {
 };
 
 const open = () => K.open(browser, base, "faces.html", {}, { width: 1300, height: 950 });
+/** The state, pattern, colour, quality and speed controls sit under one
+ *  "Fine-tune" line, closed until asked for (2026-11-30). Open it the way a
+ *  person does, with its own line. */
+const openFineTune = (page) => page.locator("#fine-tune > summary").click();
 
 /* ── One spec, not two ───────────────────────────────────────────────────── */
 
@@ -179,7 +183,8 @@ await check("a card that is off screen is not being animated", async () => {
   // canvases animating unseen is a laptop fan.
   const page = await open();
   await page.waitForTimeout(2500);
-  const live = await page.evaluate(() => document.body.innerText.match(/(\d+) live/)?.[1]);
+  const live = await page.evaluate(() =>
+    document.getElementById("perf").textContent.match(/(\d+) live/)?.[1]);
   await page.close();
   assert.ok(live, "the page no longer reports how many faces are live");
   assert.ok(Number(live) < 20, `all ${live} faces animate with most of them off screen`);
@@ -212,6 +217,7 @@ await check("what the editor saves is what the spec can read back", async () => 
   const page = await open();
   await page.waitForTimeout(2500);
   // Bind `banked` to something deliberate, then save and inspect the document.
+  await openFineTune(page);
   await page.locator('#states .chip[data-s="banked"]').click();
   await page.locator('#patterns .chip[data-p="solid"]').click();
   await page.locator("#save").click();
@@ -235,6 +241,7 @@ await check("a hue-generating pattern is saved without a colour", async () => {
   // `rainbow` ignores the colour. Writing one would tell the phone it matters.
   const page = await open();
   await page.waitForTimeout(2500);
+  await openFineTune(page);
   await page.locator('#states .chip[data-s="idle"]').click();
   await page.locator('#patterns .chip[data-p="rainbow"]').click();
   await page.locator("#save").click();
@@ -252,6 +259,7 @@ await check("it says whether the phone will see the change", async () => {
   // did not is worse than admitting the route is missing.
   const page = await open();
   await page.waitForTimeout(2500);
+  await openFineTune(page);
   await page.locator("#save").click();
   await page.waitForTimeout(300);
   const shared = await page.locator("#save-state").innerText();
@@ -263,6 +271,7 @@ await check("with no backend route it says so instead of claiming success", asyn
   const page = await K.open(browser, base, "faces.html", { noRoute: true },
     { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
+  await openFineTune(page);
   await page.locator("#save").click();
   await page.waitForTimeout(300);
   const said = await page.locator("#save-state").innerText();
@@ -337,6 +346,7 @@ await check("\"Use this face\" saves the face only - colours still being tried a
   }, { width: 1300, height: 950 });
   await page.waitForTimeout(2500);
   // An unsaved experiment in the editor.
+  await openFineTune(page);
   await page.locator('#states .chip[data-s="idle"]').click();
   await page.locator('#patterns .chip[data-p="solid"]').click();
   await page.locator('#grid canvas[data-face="redpanda"]').click();
@@ -388,6 +398,48 @@ await check("a save that fails leaves the face NOT marked in use", async () => {
   assert.equal(saved.length, 0, "never publish over a face that did not load");
   assert.equal(use, "Use this face");
   assert.match(said, /cannot save/);
+});
+
+await check("the faces come first: one closed \"Fine-tune\" line holds every other control", async () => {
+  const page = await open();
+  await page.waitForTimeout(2500);
+  const closed = await page.evaluate(() => {
+    const fine = document.getElementById("fine-tune");
+    const ids = ["states", "patterns", "palette", "quality", "fps", "allspeed",
+      "randomise", "reset", "save", "save-state"];
+    const grid = document.getElementById("grid");
+    return {
+      open: fine.open,
+      outside: ids.filter((id) => !fine.contains(document.getElementById(id))),
+      above: Boolean(fine.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING),
+      lineHeight: fine.getBoundingClientRect().height,
+      firstFaceTop: grid.querySelector(".card").getBoundingClientRect().top,
+    };
+  });
+  const hidden = await Promise.all(["#states .chip", "#palette .sw-btn", "#quality .chip", "#save"]
+    .map((sel) => page.locator(sel).first().isVisible()));
+  await openFineTune(page);
+  const shown = await Promise.all(["#states .chip", "#palette .sw-btn", "#quality .chip", "#save"]
+    .map((sel) => page.locator(sel).first().isVisible()));
+  await page.close();
+  assert.equal(closed.open, false, "Fine-tune starts closed");
+  assert.deepEqual(closed.outside, [], "controls left outside Fine-tune");
+  assert.ok(closed.above, "the line sits above the faces, so a change shows on them");
+  assert.ok(closed.lineHeight < 60, `closed, Fine-tune is one line (${closed.lineHeight}px)`);
+  assert.ok(closed.firstFaceTop < 400, `the first face starts at ${closed.firstFaceTop}px`);
+  assert.deepEqual(hidden, [false, false, false, false]);
+  assert.deepEqual(shown, [true, true, true, true]);
+});
+
+await check("a saved face that cannot be loaded is not hidden: Fine-tune opens to say why", async () => {
+  const page = await K.open(browser, base, "faces.html", { appearanceFails: "Jarvis could not be asked." },
+    { width: 1300, height: 950 });
+  await page.waitForTimeout(2500);
+  const open = await page.evaluate(() => document.getElementById("fine-tune").open);
+  const said = await page.locator("#save-state").innerText();
+  await page.close();
+  assert.equal(open, true);
+  assert.match(said, /showing defaults, not your saved face/);
 });
 
 await check("the keyboard reaches the faces in two presses: Tab, then Enter on \"Skip to the faces\"", async () => {
@@ -490,6 +542,7 @@ await check("choosing the same face again clears the choice", async () => {
   // The solo view is a full overlay and Save is behind it.
   await page.locator("#solo-close").click();
   await page.waitForTimeout(200);
+  await openFineTune(page);
   await page.locator("#save").click();
   await page.waitForTimeout(300);
   const all = await savedDocs(page);
@@ -533,6 +586,7 @@ await check("the spec's own defaults survive a save unchanged", async () => {
   // their pattern's generic default on every surface.
   const page = await open();
   await page.waitForTimeout(2500);
+  await openFineTune(page);
   await page.locator("#save").click();
   await page.waitForTimeout(300);
   const saved = await page.evaluate(() =>
@@ -555,6 +609,7 @@ await check("the kit's private bookkeeping is never sent", async () => {
   // it drew from. It means nothing to the phone and must not travel.
   const page = await open();
   await page.waitForTimeout(2500);
+  await openFineTune(page);
   await page.locator("#randomise").click();
   await page.waitForTimeout(300);
   await page.locator("#save").click();
