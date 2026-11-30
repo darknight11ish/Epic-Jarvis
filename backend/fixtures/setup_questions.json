@@ -432,11 +432,6 @@
           "detail": ""
         },
         {
-          "id": "reflect",
-          "label": "Talking things through and coaching",
-          "detail": ""
-        },
-        {
           "id": "pictures",
           "label": "Making and reading pictures",
           "detail": ""
@@ -444,11 +439,6 @@
         {
           "id": "documents",
           "label": "Documents, notes and long writing",
-          "detail": ""
-        },
-        {
-          "id": "browser",
-          "label": "Using websites and filling in forms, step by step",
           "detail": ""
         }
       ],

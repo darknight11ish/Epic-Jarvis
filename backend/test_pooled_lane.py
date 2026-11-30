@@ -286,12 +286,12 @@ def t_the_lane_is_the_one_big_coder_owns():
           P.LANES["pooled"]["port"] == L.POOLED_PORT
           and P.LANES["pooled"]["card"] == L.POOLED["card"]
           and P.LANES["pooled"]["words"] == L.POOLED["words"], P.LANES["pooled"])
-    check("the Coding preset is on the pooled lane and is one of the SIX heavy "
+    check("the Coding preset is on the pooled lane and is one of the FIVE heavy "
           "rows - General joined them on 2026-11-18, and General Uncensored on "
           "the review's ruling the same day",
           P.by_id("coding").lane == "pooled"
           and [p.id for p in P.PRESETS if p.heavy_mode]
-          == ["general", "general_uncensored", "coding", "reflect", "pictures",
+          == ["general", "general_uncensored", "coding", "pictures",
               "medical"],
           [p.id for p in P.PRESETS if p.heavy_mode])
 

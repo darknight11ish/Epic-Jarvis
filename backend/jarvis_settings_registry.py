@@ -358,7 +358,7 @@ SECTIONS: tuple = (
                               "the preset selector", "choose a focus preset",
                               "what are you about to work on"), app="desktop"),
     # "Startup preset" (2026-11-22, the startup-preset settings PR): the preset
-    # Atlas loads by itself when it starts - the ten focus presets plus "No
+    # Atlas loads by itself when it starts - the focus presets plus "No
     # preset". DESKTOP ONLY: the card is settings.html's id="startup-preset"
     # and its ONE write is the narrow `set_startup_preset` command in
     # focus_presets.rs, which posts that ONE route (/api/work/startup-preset)

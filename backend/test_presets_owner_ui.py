@@ -434,7 +434,7 @@ def restore_with_lane_stubs(receipt_id):
     """Undo one receipt while EVERY lane step is stubbed, as an apply is.
 
     THE DECISION THIS HARNESS ENCODES (2026-11-18): undo, with no card, DOES
-    restore a heavy preset - General, Coding, Reflective Coach and the rest -
+    restore a heavy preset - General, Coding, Medical and the rest -
     because it rides the SAME road a preset click in the app rides. A HEAVY
     preset on that road has been cardless since the owner's own ruling of
     2026-11-16 ("when i change the model on the jarvis app it still sends me an
@@ -819,14 +819,14 @@ def t_a_pooled_lane_that_will_not_start_changes_nothing():
 
 
 def t_every_named_lane_preset_click_is_still_uncarded():
-    """The five presets on a named lane: unchanged - no card, a receipt, its lane."""
+    """The presets on a named lane: unchanged - no card, a receipt, its lane."""
     named = [p for p in P.PRESETS if not p.heavy_mode]
-    check("there are FOUR presets on a named lane today (Reflective Coach and "
-          "Pictures & Screens moved to the pooled lane on 2026-11-18, General "
-          "followed them on the review's ruling, and General Uncensored moved there "
-          "with its measured 27B the same day)",
+    check("there are THREE presets on a named lane today (Pictures & Screens "
+          "moved to the pooled lane on 2026-11-18, General followed it on the "
+          "review's ruling, General Uncensored moved there with its measured 27B "
+          "the same day, and Browser & Forms was retired on 2026-11-30)",
           [p.id for p in named] == ["agentic_vision",
-                                    "fast", "documents", "browser"],
+                                    "fast", "documents"],
           [p.id for p in named])
     for p in named:
         gate = Gate()
@@ -920,13 +920,13 @@ def t_every_preset_on_the_contract_is_covered():
              for kw in call.keywords if kw.arg == "gate"]
     check("the owner lane start is the ONLY place a gate is passed to the pooled "
           "lane", bool(gated))
-    check("General, General Uncensored, Coding, Reflective Coach, Pictures & "
-          "Screens and Medical are the SIX heavy presets today, so they are the six "
-          "the click rule covers",
+    check("General, General Uncensored, Coding, Pictures & Screens and Medical "
+          "are the FIVE heavy presets today, so they are the five the click rule "
+          "covers",
           [p.id for p in P.PRESETS if p.heavy_mode]
-          == ["general", "general_uncensored", "coding", "reflect", "pictures",
+          == ["general", "general_uncensored", "coding", "pictures",
               "medical"]
-          and len(P.PRESETS) == 10,
+          and len(P.PRESETS) == 8,
           [p.id for p in P.PRESETS if p.heavy_mode])
 
 

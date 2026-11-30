@@ -623,7 +623,7 @@ await check("modelPresetRows reads the PC's chosen_preset - and nothing else mar
   // and a measured row shows the number with the PC's note as its tooltip.
   const speedRows = P.modelPresetRows({ presets: [
     { id: "general", title: "General" },
-    { id: "reflect", title: "Reflective Coach", measured: {
+    { id: "medical", title: "Medical Expert", measured: {
       tok_s: 25.4, tok_s_on: "2026-11-17",
       tok_s_note: "15.50 GiB, 0.68 GiB spill, all three cards, 32,768 context" } },
   ] });
