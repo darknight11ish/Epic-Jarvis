@@ -436,6 +436,11 @@ SHIPPED = (
     # process" failure, fixed by hand three times before it was shared).
     "jarvis_sqlite.py",
     "jarvis_schedule.py", "jarvis_quick.py",
+    # The ONE "Coming up" read both apps use (jarvis_schedule_upcoming.py,
+    # 2026-11-30, PR-S2): today / tomorrow / this week / overdue, behind
+    # GET /api/schedule/upcoming (schedule-upcoming.patch). Read-only; no
+    # card, no write, and it imports the scheduler lazily.
+    "jarvis_schedule_upcoming.py",
     # "what changed in your last update?" answered from the record (2026-11-07):
     # generated from CHANGELOG.md + changelog.d/ by tools/gen_recent_changes.py,
     # because the live backend folder carries neither file. jarvis_quick.py's
