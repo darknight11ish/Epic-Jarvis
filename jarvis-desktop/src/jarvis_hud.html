@@ -865,7 +865,19 @@ html[data-galaxy-hidden] #brain > .legend,
 html[data-galaxy-hidden] #brain > .trace-bar,
 html[data-galaxy-hidden] #brain > .trace-list,
 html[data-galaxy-hidden] #brain > .trail,
-html[data-galaxy-hidden] #brain > .inspector{display:none !important;}
+html[data-galaxy-hidden] #brain > .inspector,
+html[data-galaxy-hidden] #brain > .galaxy-empty{display:none !important;}
+.galaxy-empty{
+  position:absolute; left:50%; bottom:12%; transform:translateX(-50%); z-index:3;
+  width:min(340px, calc(100% - 32px)); text-align:center; padding:16px 18px;
+  background:var(--surface-sunken); border:1px solid var(--line); border-radius:8px;
+  backdrop-filter:blur(8px);
+}
+.galaxy-empty[hidden], .galaxy-empty button[hidden]{display:none;}
+.galaxy-empty-title{margin:0 0 6px; font-family:var(--f-hud); font-size:15px; color:var(--text);}
+.galaxy-empty-words{margin:0; font-family:var(--f-body); font-size:12.5px; line-height:1.5; color:var(--dim);}
+.galaxy-empty button{margin-top:10px;}
+#brain[data-galaxy-empty] > .legend{display:none;}
 .galaxy-off{
   display:none; position:absolute; z-index:2;
   width:1px; height:1px; margin:-1px; padding:0; border:0;
@@ -895,7 +907,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 .legend{
   position:absolute; bottom:14px; left:16px; z-index:3;
   background:var(--surface-sunken); border:1px solid var(--line); border-radius:3px;
-  padding:10px 12px; display:flex; flex-direction:column; gap:5px;
+  padding:10px 12px; display:grid; grid-template-columns:repeat(2, auto); gap:5px 16px;
   backdrop-filter:blur(6px); max-height:44%; overflow-y:auto;
 }
 .legend-row{
@@ -4285,6 +4297,15 @@ html[data-hud-shell="split-stage"] .dock-label{
            drawn away until you turn it back on.</p>
       </div>
 
+      <!-- An empty Memory lens says why, and offers the cards that are waiting
+           (if any). It is only ever words and a way to the cards: nothing here
+           keeps, forgets or approves anything. -->
+      <div class="galaxy-empty" id="galaxy-empty" role="status" hidden>
+        <p class="galaxy-empty-title" id="galaxy-empty-title"></p>
+        <p class="galaxy-empty-words" id="galaxy-empty-words"></p>
+        <button type="button" class="ghost" id="galaxy-empty-review" hidden></button>
+      </div>
+
       <div class="trace-bar off" id="trace-bar">
         <span class="q" id="trace-q">—</span>
         <span class="tally hit" id="trace-hits">0 recalled</span>
@@ -4822,10 +4843,10 @@ html[data-hud-shell="split-stage"] .dock-label{
     <span class="lens-group" role="group" aria-labelledby="galaxy-lens-label">
       <button type="button" class="lens-button" data-galaxy-lens="memory"
               aria-pressed="false"
-              title="Your saved facts, notes and the people and things Jarvis knows - exactly what the PC lets this window see (memory lists can be hidden by the PC's lock rules)">Memory</button>
+              title="Your saved facts, notes and the people and things Atlas knows - exactly what the PC lets this window see (memory lists can be hidden by the PC's lock rules)">Memory</button>
       <button type="button" class="lens-button" data-galaxy-lens="neural"
               aria-pressed="true"
-              title="The PC's brains, ability groups and the abilities they hold, from this PC's own config">Neural</button>
+              title="What Atlas can do: its brains, abilities, skills and personalities, from this PC's own settings">Neural</button>
       <button type="button" class="lens-button" data-galaxy-lens="unified"
               aria-pressed="false"
               title="Both lenses side by side, memory first - the counts line says which half is which">Unified</button>
@@ -5239,40 +5260,42 @@ function demoGraph(){
     tools.forEach(t=>{ add("tool:"+t,t,"tool",{detail:"Enabled ability"}); link("cluster:"+g,"tool:"+t,"has"); });
   });
 
+  // Made-up examples only: this page is public, so nothing here may look like
+  // anything real about the person using it.
   const projects = [
-    ["Pixelforge",["LDtk","Rapier2D","PixiJS Tilemap"]],
-    ["Isoforge",["Rapier2D","matter-js"]],
-    ["Jimothy Runs",["three-mesh-bvh","glTF-Transform","Rapier3D"]],
-    ["Casino Tycoon",["Colyseus","geckos.io","spadille"]],
-    ["Coach Mac",["pokersolver","RLCard","OMPEval"]],
-    ["PocketSim Poker",["pokersolver","node-cards"]],
-    ["Inkwell",["Tiptap","compromise","Dexie.js"]],
-    ["Retainly",["whisper.cpp","YouTube.js","transformers.js"]]
+    ["Garden planner",["Soil notes","Plant list","Watering plan"]],
+    ["Photo archive",["Albums","Backups","Captions"]],
+    ["Recipe box",["Soups","Baking","Shopping list"]],
+    ["Bike repairs",["Spare parts","Tool list","Service log"]],
+    ["Book club",["Reading list","Meeting notes","Shopping list"]],
+    ["Home budget",["Bills","Receipts","Savings goal"]],
+    ["Trip plans",["Tickets","Packing list","Maps"]],
+    ["Language practice",["Flashcards","Phrases","Lesson notes"]]
   ];
-  projects.forEach(([p,repos])=>{
+  projects.forEach(([p,parts])=>{
     add("kg:"+p,p,"project",{meta:"type: project"}); link("core","kg:"+p,"knows");
-    repos.forEach(r=>{
-      if(!n.find(x=>x.id==="kg:"+r)) add("kg:"+r,r,"entity",{meta:"type: repo"});
-      link("kg:"+p,"kg:"+r,"candidate");
+    parts.forEach(r=>{
+      if(!n.find(x=>x.id==="kg:"+r)) add("kg:"+r,r,"entity",{meta:"type: topic"});
+      link("kg:"+p,"kg:"+r,"includes");
     });
   });
 
-  [["licence rule","Nothing AGPL or GPL ships inside an app."],
-   ["local-first rule","Runs with no LLM or API at runtime."],
-   ["pixel-art rule","Structures get depth from the start, never flat first."]
+  [["reply style","Short, plain answers."],
+   ["quiet hours","No sounds late at night."],
+   ["backup rule","Copies of important files every week."]
   ].forEach(([r,d])=>{ add("kg:"+r,r,"entity",{detail:d,meta:"type: rule"}); link("core","kg:"+r,"knows"); });
 
-  ["Mario builds browser games and poker trainers.",
-   "Prefers MIT and Apache licences.",
-   "Runs an RTX 2080 Super, 8GB VRAM.",
-   "Cloud escalation goes through a local LiteLLM proxy.",
-   "Wants plain language, or the term with its meaning beside it."
+  ["Likes tea in the morning.",
+   "Enjoys weekend gardening.",
+   "Prefers the dark theme.",
+   "Wants reminders to be gentle.",
+   "Reads before going to sleep."
   ].forEach((t,i)=>{
-    add("fact:"+i,t.slice(0,50),"fact",{detail:t,meta:"trust: auto · source: conversation"});
+    add("fact:"+i,t.slice(0,50),"fact",{detail:t,meta:"sample fact"});
     link("core","fact:"+i,"recalls");
   });
 
-  ["jarvis","coach-mac","ops"].forEach(p=>{ add("persona:"+p,p,"persona"); link("core","persona:"+p,"runs"); });
+  ["atlas","coach","helper"].forEach(p=>{ add("persona:"+p,p,"persona"); link("core","persona:"+p,"runs"); });
 
   return { nodes:n, links:l, counts:{demo:n.length}, demo:true };
 }
@@ -5573,6 +5596,39 @@ const galaxy = (() => {
 
   function labelBudget(){ return isFullGalaxy() ? BRAIN_LABEL_BUDGET : HUD_LABEL_BUDGET; }
 
+  /* Abilities arrive under their code names ("code_interpreter_docker"). The
+   * map says them in plain words; the code name stays in the details panel and
+   * still matches the search box. Display only - ids never change. */
+  const PLAIN_ABILITIES = {
+    think: "Thinking", calculator: "Calculator", llm: "Asking a model",
+    web_search: "Web search", http_request: "Fetching web pages",
+    pdf_extract: "Reading PDFs", get_weather: "Weather",
+    browser_navigate: "Opening pages", browser_extract: "Reading pages",
+    browser_click: "Clicking on pages", browser_screenshot: "Page screenshots",
+    browser_axtree: "Page structure", memory_store: "Saving memories",
+    memory_search: "Searching memory", memory_retrieve: "Recalling memories",
+    knowledge_search: "Searching knowledge", user_profile: "Your profile",
+    queue_action: "Asking for your OK", get_pending_actions: "Waiting approvals",
+    check_permission: "Checking permission", record_decision: "Recording decisions",
+    code_interpreter: "Running code", code_interpreter_docker: "Running code (sandbox)",
+  };
+  const PLAIN_GROUPS = new Set(["tool", "skill", "persona"]);
+  // The cloud lane's config name carries the product's old name.
+  const PLAIN_MODELS = { "jarvis-escalate": "Cloud helper" };
+  function plainName(raw){
+    const key = String(raw || "");
+    if(Object.prototype.hasOwnProperty.call(PLAIN_ABILITIES, key)) return PLAIN_ABILITIES[key];
+    const words = key.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
+  }
+  function withPlainName(n){
+    if(!n || !n.label) return n;
+    const label = PLAIN_GROUPS.has(n.group) ? plainName(n.label)
+      : (n.group === "model" && Object.prototype.hasOwnProperty.call(PLAIN_MODELS, n.label)
+        ? PLAIN_MODELS[n.label] : n.label);
+    return label === n.label ? n : Object.assign({}, n, { label, rawName: n.label });
+  }
+
   /** Deterministic "worth drawing first": the core, then the models (a lens
    *  with no model is not the capability half), then weight; the id breaks
    *  ties, so the same graph and lens always draw the same 120. */
@@ -5600,8 +5656,8 @@ const galaxy = (() => {
   // payload here is a view, not a second source of truth.
   const LENS_KEY = "jarvis.galaxy.lens";
   const LENS_GROUPS = {
-    neural: ["model", "cluster", "tool"],
-    memory: ["fact", "document", "entity", "project", "skill", "persona", "source"],
+    neural: ["model", "cluster", "tool", "skill", "persona"],
+    memory: ["fact", "document", "entity", "project", "source"],
     unified: null,          // everything, in one picture
   };
   const LENS_LABEL = { memory: "Memory", neural: "Neural", unified: "Unified" };
@@ -5666,12 +5722,18 @@ const galaxy = (() => {
     const groups = byGroup.cluster || 0;
     const abilities = byGroup.tool || 0;
     const memory = (byGroup.fact || 0) + (byGroup.document || 0) + (byGroup.entity || 0)
-      + (byGroup.project || 0) + (byGroup.skill || 0) + (byGroup.persona || 0);
+      + (byGroup.project || 0);
+    const skills = byGroup.skill || 0;
+    const personas = byGroup.persona || 0;
     if(lens === "neural"){
-      if(!brains && !groups && !abilities) return "Neural: no capability data from this PC yet";
+      if(!brains && !groups && !abilities && !skills && !personas){
+        return "Neural: no capability data from this PC yet";
+      }
       return `Neural: ${plural(brains, "brain", "brains")} · `
         + `${plural(groups, "ability group", "ability groups")} · `
-        + `${plural(abilities, "ability", "abilities")}`;
+        + `${plural(abilities, "ability", "abilities")}`
+        + (skills ? ` · ${plural(skills, "skill", "skills")}` : "")
+        + (personas ? ` · ${plural(personas, "personality", "personalities")}` : "");
     }
     if(lens === "memory"){
       if(!memory) return "Memory: no saved facts on this PC yet";
@@ -5680,7 +5742,7 @@ const galaxy = (() => {
         + `${plural(byGroup.entity || 0, "knowledge entry", "knowledge entries")} · `
         + `${plural(byGroup.project || 0, "project", "projects")}`;
     }
-    return `Unified: ${memory} memory · ${brains + groups + abilities} capability nodes · `
+    return `Unified: ${memory} memory · ${brains + groups + abilities + skills + personas} capability nodes · `
       + `${nodesIn.length} nodes in all`;
   }
 
@@ -5710,6 +5772,7 @@ const galaxy = (() => {
       : countLine(nodesIn) + (budgetCapped
         ? ` · showing ${nodesIn.length} of ${budgetTotal} nodes` : "");
     el.textContent = line;
+    paintEmpty(nodesIn);
     el.setAttribute("data-galaxy-counts", lens);
     el.setAttribute("data-galaxy-budget", budgetCapped ? "capped" : "all");
     el.setAttribute("data-galaxy-shown", String(nodesIn.length));
@@ -5725,6 +5788,50 @@ const galaxy = (() => {
     // look id alone cannot say this - the same look can be drawn either way.
     paintEngineMark();
   }
+
+  let memoryWaiting = 0;
+  const MEMORY_GROUPS = new Set(LENS_GROUPS.memory);
+
+  /** Show the empty-map card only on the Memory lens with no memory drawn.
+   *  While the PC hides memory lists it says the PC's own hidden sentence;
+   *  before any picture has arrived it says nothing at all. */
+  function paintEmpty(nodesIn){
+    const card = document.getElementById("galaxy-empty");
+    if(!card) return;
+    const brain = document.getElementById("brain");
+    const none = lens === "memory" && !nodesIn.some(n => MEMORY_GROUPS.has(n.group));
+    const hidden = none && privateHidden && hiddenWords() !== "";
+    const empty = none && !privateHidden && sourceGraph.nodes.length > 0;
+    const show = hidden || empty;
+    card.hidden = !show;
+    if(brain){
+      if(show) brain.setAttribute("data-galaxy-empty", "");
+      else brain.removeAttribute("data-galaxy-empty");
+    }
+    if(!show) return;
+    const waiting = empty ? memoryWaiting : 0;
+    document.getElementById("galaxy-empty-title").textContent =
+      hidden ? "Memory is hidden" : "Nothing saved yet";
+    document.getElementById("galaxy-empty-words").textContent = hidden ? hiddenWords()
+      : (waiting
+        ? `${plural(waiting, "memory card is", "memory cards are")} waiting for your answer. `
+          + "Facts you keep show up here as dots."
+        : "Facts Atlas keeps about you will show up here as dots.");
+    const review = document.getElementById("galaxy-empty-review");
+    review.hidden = !waiting;
+    review.textContent = waiting === 1 ? "Review the card" : `Review ${waiting} cards`;
+  }
+
+  /** The page's count of memory cards waiting (a number only, no words). */
+  function setMemoryWaiting(count){
+    const next = Math.max(0, Number(count) || 0);
+    if(next === memoryWaiting) return;
+    memoryWaiting = next;
+    paintEmpty(nodes);
+  }
+
+  const emptyReview = document.getElementById("galaxy-empty-review");
+  if(emptyReview) emptyReview.addEventListener("click", () => openMemoryCards());
 
   /** The engine mark, on its own so the drawing loop can re-take it the moment
    *  the 3D picture really starts (the engine is built asynchronously, and the
@@ -5757,6 +5864,12 @@ const galaxy = (() => {
           const node = nodes.find(x => x.id === n.id);
           if(node) focus(node);
         });
+        const point = () => { hoverId = n.id; };
+        const leave = () => { if(hoverId === n.id) hoverId = null; };
+        btn.addEventListener("pointerenter", point);
+        btn.addEventListener("pointerleave", leave);
+        btn.addEventListener("focus", point);
+        btn.addEventListener("blur", leave);
         overlayEl.appendChild(btn);
       }
       const label = n.label || n.id;
@@ -6280,7 +6393,7 @@ const galaxy = (() => {
 
   function load(graph){
     sourceGraph = (graph && Array.isArray(graph.nodes))
-      ? { nodes: graph.nodes.slice(), links: Array.isArray(graph.links) ? graph.links.slice() : [] }
+      ? { nodes: graph.nodes.map(withPlainName), links: Array.isArray(graph.links) ? graph.links.slice() : [] }
       : { nodes: [], links: [] };
     lens = storedLens();
     updateLensButtons();
@@ -6558,14 +6671,16 @@ const galaxy = (() => {
     ctx.clearRect(0,0,W,H);
     if(!body3d) paintGuides();
 
-    const near = focusId ? (adj.get(focusId) || new Set()) : null;
+    // The dot being read: the opened one, or else the one under the pointer.
+    // Its neighbours stay bright and named; everything else steps back.
+    const leadId = focusId || hoverId;
+    const near = leadId ? (adj.get(leadId) || new Set()) : null;
     const q = query.trim().toLowerCase();
     const tracing = !!traceHits;
     // Decoration degrades before data does (G2): labels are capped per frame,
     // and when the node budget bit, ordinary nodes lose their glow halo. The
     // dots themselves all stay, and the overlay keeps one real button each.
     const labelsMax = labelBudget();
-    let labelsDrawn = 0;
 
     const proj = new Map();
     for(const p of nodes){ const s = project(p); if(s) proj.set(p.id, s); }
@@ -6587,27 +6702,28 @@ const galaxy = (() => {
         else if(a || b){ alpha = 0.3; color = tk("--edge-active", "#2f6a86"); }
         else alpha = 0.03;
       }
-      if(focusId){
-        const on = l.s.id === focusId || l.t.id === focusId;
-        alpha = on ? 0.85 : 0.04;
+      if(leadId){
+        const on = l.s.id === leadId || l.t.id === leadId;
+        alpha = on ? 0.85 : (focusId ? 0.04 : 0.1);
         if(on) color = tk("--edge-active", "#6fe3ff");
       }
       if(q) alpha = 0.07;
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
-      ctx.lineWidth = focusId && (l.s.id===focusId||l.t.id===focusId) ? 1.4 : 0.7;
+      ctx.lineWidth = leadId && (l.s.id===leadId||l.t.id===leadId) ? 1.4 : 0.7;
       ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
     }
 
     // nodes, far to near
-    const placed = [];
+    const labels = [];
+    const bodies = [];
     const order = nodes.filter(n => proj.has(n.id))
                        .sort((a,b) => proj.get(b.id).depth - proj.get(a.id).depth);
 
     for(const n of order){
       const s = proj.get(n.id);
       const colour = colourFor(n.group);
-      const hit = q && (n.label||"").toLowerCase().includes(q);
+      const hit = q && (`${n.label||""} ${n.rawName||""}`).toLowerCase().includes(q);
       const isFocus = n.id === focusId;
       const isNear = near && near.has(n.id);
 
@@ -6616,7 +6732,7 @@ const galaxy = (() => {
 
       let alpha = 1;
       if(tracing) alpha = isHit ? 1 : isMiss ? 0.75 : 0.06;
-      if(focusId && !isFocus && !isNear) alpha = 0.1;
+      if(leadId && n.id !== leadId && !isNear) alpha = focusId ? 0.1 : 0.25;
       if(q) alpha = hit ? 1 : 0.08;
 
       // How big this name is on screen, in pixels. In 3D the engine's own body
@@ -6660,34 +6776,23 @@ const galaxy = (() => {
         ctx.beginPath(); ctx.arc(s.x, s.y, r+3, 0, Math.PI*2); ctx.stroke();
       }
 
-      // Labels stay rare on purpose — every node labelled is a fog. Anything
-      // that would collide with a label already drawn is simply dropped, and
-      // the G2 label budget stops extra labels BEFORE any dot is cut.
+      bodies.push({ id: n.id, x: s.x, y: s.y, r });
+
+      // Labels stay rare on purpose — every node labelled is a fog. They are
+      // placed after the loop, so a label is never painted under a nearer dot.
       const always = n.group === "core" || n.group === "model"
                   || n.group === "cluster" || n.group === "project";
-      const wanted = isFocus || n.id === hoverId || hit || isHit || isMiss
-                  || ((always || r > 6.5) && !focusId && !q && !tracing);
+      const named = leadId && (n.id === leadId || isNear);
+      const wanted = isFocus || n.id === hoverId || hit || isHit || isMiss || named
+                  || ((always || r > 6.5) && !leadId && !q && !tracing);
       if(wanted){
         const priority = isFocus || n.id === hoverId || hit || isHit;
-        if(priority || labelsDrawn < labelsMax){
-          const size = Math.max(10, Math.min(14, 10 + r*0.28));
-          ctx.font = `${size}px "IBM Plex Mono", monospace`;
-          const text = n.label || n.id;
-          const w = ctx.measureText(text).width;
-          const box = { x:s.x - w/2, y:s.y - r - 7 - size, w, h:size + 3 };
-          if(priority || !placed.some(b =>
-               box.x < b.x + b.w && box.x + box.w > b.x &&
-               box.y < b.y + b.h && box.y + box.h > b.y)){
-            placed.push(box);
-            labelsDrawn += 1;
-            ctx.globalAlpha = Math.min(1, alpha * 1.1);
-            ctx.fillStyle = priority ? tk("--prose-strong", "#ffffff") : tk("--text-muted", "#9fb8c7");
-            ctx.textAlign = "center";
-            ctx.fillText(text, s.x, s.y - r - 7);
-          }
-        }
+        const rank = priority ? 0 : named ? 1 : n.group === "core" ? 2
+          : n.group === "model" ? 3 : n.group === "cluster" || n.group === "project" ? 4 : 5;
+        labels.push({ n, x: s.x, y: s.y, r, alpha, priority, rank });
       }
     }
+    drawLabels(labels, bodies, labelsMax);
     ctx.globalAlpha = 1;
 
     // The buttons follow the picture, but a few times a second is enough for
@@ -6698,6 +6803,74 @@ const galaxy = (() => {
       syncOverlay();
     }
     requestAnimationFrame(draw);
+  }
+
+  const labelWidths = new Map();
+  /** A label's width, measured once per text and size (measuring is slow). */
+  function widthOf(text, size){
+    const key = `${size}|${text}`;
+    let w = labelWidths.get(key);
+    if(w === undefined){
+      if(labelWidths.size > 2000) labelWidths.clear();
+      w = ctx.measureText(text).width;
+      labelWidths.set(key, w);
+    }
+    return w;
+  }
+
+  /** Names, most important first. Each one is tried above its dot, then below
+   *  and to either side, and kept inside the canvas. A name is dropped rather
+   *  than covering another name; ordinary names are dropped rather than
+   *  covering another dot too, while the structure names (the centre, brains,
+   *  ability groups, projects) may cross a dot so the map keeps its shape.
+   *  A soft dark backing keeps every name readable over lines and glows. Once
+   *  the label budget is spent, or too many names have found no room, only the
+   *  names being read are still tried - the frame budget comes first. */
+  function drawLabels(list, bodies, max){
+    list.sort((a, b) => a.rank - b.rank || b.r - a.r
+      || String(a.n.id).localeCompare(String(b.n.id)));
+    const placed = [];
+    let drawn = 0;
+    let misses = 0;
+    const onName = box => placed.some(b =>
+      box.x < b.x + b.w && box.x + box.w > b.x &&
+      box.y < b.y + b.h && box.y + box.h > b.y);
+    const onDot = (box, id) => bodies.some(c => c.id !== id &&
+      c.x + c.r > box.x && c.x - c.r < box.x + box.w &&
+      c.y + c.r > box.y && c.y - c.r < box.y + box.h);
+    const backing = tk("--surface-sunken", "#04070c");
+    ctx.textAlign = "center";
+    for(const item of list){
+      const { n, x, y, r, priority, rank } = item;
+      if(!priority && (drawn >= max || misses >= max)) continue;
+      if(x < 0 || x > W || y < 0 || y > H) continue;
+      const size = Math.round(Math.max(10, Math.min(14, 10 + r*0.28)));
+      ctx.font = `${size}px "IBM Plex Mono", monospace`;
+      const text = n.label || n.id;
+      const w = widthOf(text, size);
+      const spot = (cx, base) => {
+        const left = Math.max(6, Math.min(W - w - 6, cx - w/2));
+        return { cx: left + w/2, base, x: left, y: base - size, w, h: size + 3 };
+      };
+      const spots = [spot(x, y - r - 7), spot(x, y + r + 5 + size),
+                     spot(x + r + 8 + w/2, y + size/3), spot(x - r - 8 - w/2, y + size/3)]
+        .filter(b => b.y > 2 && b.base < H - 4);
+      let at = spots.find(b => !onName(b) && !onDot(b, n.id));
+      if(!at && rank <= 4) at = spots.find(b => !onName(b));
+      if(!at){
+        if(!priority){ misses += 1; continue; }
+        at = spot(x, Math.max(size + 2, y - r - 7));
+      }
+      placed.push(at);
+      drawn += 1;
+      ctx.globalAlpha = Math.min(1, item.alpha) * 0.55;
+      ctx.fillStyle = backing;
+      ctx.fillRect(at.x - 3, at.y - 1, w + 6, size + 4);
+      ctx.globalAlpha = Math.min(1, item.alpha * 1.1);
+      ctx.fillStyle = priority ? tk("--prose-strong", "#ffffff") : tk("--text-muted", "#9fb8c7");
+      ctx.fillText(text, at.cx, at.base);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // -- interaction -----------------------------------------------------
@@ -6792,7 +6965,9 @@ const galaxy = (() => {
     $("insp-kind").style.color = colourFor(n.group);
     $("insp-title").textContent = n.label || n.id;
     $("insp-meta").textContent = n.meta || `${(adj.get(n.id)||new Set()).size} connections`;
-    $("insp-detail").textContent = n.detail || "No stored detail for this node.";
+    const detail = n.detail || "No stored detail for this node.";
+    $("insp-detail").textContent = n.rawName
+      ? `${detail} Code name: ${n.rawName}.` : detail;
     $("inspector").classList.add("on");
   }
   function clearFocus(){
@@ -6842,6 +7017,7 @@ const galaxy = (() => {
    *  by itself - the `load` that follows every read does that. */
   function setPrivateHidden(on){
     privateHidden = !!on;
+    paintEmpty(nodes);
   }
 
   /** The swatch draws the group's actual shape, not just its colour - the
@@ -6885,7 +7061,7 @@ const galaxy = (() => {
     themeChanged,
     /** P-1 (privacy audit 2026-10-27): drop every word this picture holds, and
      *  record the PC's own answer about whether the lists are hidden. */
-    forget, setPrivateHidden,
+    forget, setPrivateHidden, setMemoryWaiting,
     reset(){
       clearFocus();
       // A 3D look has a camera, not a yaw: its own reset puts the look back on
@@ -10566,6 +10742,12 @@ apprPoll();
  *  card, and memory proposals waiting for review. Polled with the same
  *  guards as the approval queue.
  * ---------------------------------------------------------------------- */
+/** To the memory cards: the Memory tab, with the stage tabs repainted. */
+function openMemoryCards(){
+  if(window.setTab) window.setTab("memory");
+  if(window.__hudPaintNav) window.__hudPaintNav();
+}
+
 /* memoryHidden: the ids of the cards that were waiting when the owner pressed
  * the memory pill's "Hide". The pill stays away until an id outside that set
  * turns up. Held in this page only; nothing is sent or saved. */
@@ -10623,6 +10805,7 @@ async function initPoll(){
     if(m.ok){
       const j = await m.json();
       const n = (j.pending || []).length;
+      galaxy.setMemoryWaiting(n);
       const ids = (j.pending || []).map(r => String(r && r.id));
       if(INIT.memoryHidden && ids.some(id => !INIT.memoryHidden.has(id))) INIT.memoryHidden = null;
       const old = document.getElementById("init-memory");
@@ -10655,8 +10838,7 @@ async function initPoll(){
               if(ev.target && ev.target.closest && ev.target.closest(".no")) return;
               // To the cards, never a decision: the Memory tab lists them with
               // Keep / Review / Dismiss on each one.
-              setTab("memory");
-              paintHudNav();
+              openMemoryCards();
             });
           }
         }
@@ -11621,6 +11803,8 @@ subscribe();
     }
     paintHudAiMode();
   }
+
+  window.__hudPaintNav = paintHudNav;
 
   function flashHudCard(key) {
     var id = key === "reminders" ? "rail-reminders"
