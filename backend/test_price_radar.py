@@ -1091,6 +1091,42 @@ def t_integration_points():
         R._F2_INSTALLED = False
 
 
+def t_install_f2_is_single_under_a_race():
+    """Two first reads at the same moment install F2's sources once, not twice
+    (owner audit 2026-11-29 §3.2: the check-and-set had no lock)."""
+    import sys as _sys
+    import threading as _th
+    import time as _time
+    import types as _types
+
+    calls = []
+    fake = _types.ModuleType("jarvis_price_sources")
+
+    def install_into():
+        calls.append(1)
+        _time.sleep(0.05)          # a slow install widens the race window
+        return True
+
+    fake.install_into = install_into
+    old = _sys.modules.get("jarvis_price_sources")
+    _sys.modules["jarvis_price_sources"] = fake
+    R._F2_INSTALLED = False
+    try:
+        threads = [_th.Thread(target=R.install_f2) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        check("two racing first reads install F2 exactly once", len(calls) == 1, calls)
+        check("... and the once-only flag is set", R._F2_INSTALLED is True, R._F2_INSTALLED)
+    finally:
+        R._F2_INSTALLED = False
+        if old is None:
+            _sys.modules.pop("jarvis_price_sources", None)
+        else:
+            _sys.modules["jarvis_price_sources"] = old
+
+
 def _quiet_store():
     store = _store("quiet.db")
     route = store.add_route("JFK", "LAX", MULTI, now=1000.0)
@@ -1115,6 +1151,7 @@ def main():
         ("store", t_store),
         ("check-route", t_check_route),
         ("integration", t_integration_points),
+        ("f2-race", t_install_f2_is_single_under_a_race),
     ):
         print(f"-- {name}")
         try:

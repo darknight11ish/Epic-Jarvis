@@ -347,6 +347,39 @@ out = feed_read(ics(["UID:tz2", "SUMMARY:Somewhere", 'DTSTART;TZID="Nowhere/Made
                 7, W)
 check("an unknown TZID is shown as this PC's time", starts(out) == ["20260915T090000"], starts(out))
 
+# The Windows fallback (owner audit 2026-11-29 §3.1): when Python has no zone
+# data for a TZID, the feed's OWN VTIMEZONE rules are used instead of silently
+# reading the meeting as this PC's time. `_zone` is stubbed to None only for
+# that name, which is exactly the state of a Windows PC without `tzdata`.
+ny_calendar = ("BEGIN:VCALENDAR\r\n"
+               "BEGIN:VTIMEZONE\r\nTZID:America/New_York\r\n"
+               "BEGIN:STANDARD\r\nDTSTART:20261101T020000\r\n"
+               "TZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nTZNAME:EST\r\n"
+               "END:STANDARD\r\n"
+               "BEGIN:DAYLIGHT\r\nDTSTART:20260308T020000\r\n"
+               "TZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nTZNAME:EDT\r\n"
+               "END:DAYLIGHT\r\nEND:VTIMEZONE\r\n"
+               "BEGIN:VEVENT\r\nUID:ny\r\nSUMMARY:NY call\r\n"
+               "DTSTART;TZID=America/New_York:20261115T090000\r\nEND:VEVENT\r\n"
+               "BEGIN:VEVENT\r\nUID:ny2\r\nSUMMARY:NY summer\r\n"
+               "DTSTART;TZID=America/New_York:20260715T090000\r\nEND:VEVENT\r\n"
+               "END:VCALENDAR\r\n")
+real_zone = C._zone
+
+def _no_zone_for(tzid):
+    return None if str(tzid).strip().strip('"') == "America/New_York" else real_zone(tzid)
+
+C._zone = _no_zone_for
+try:
+    winter = feed_read(ny_calendar, 120, W)
+    summer = feed_read(ny_calendar, 40, datetime(2026, 7, 1, tzinfo=timezone.utc))
+finally:
+    C._zone = real_zone
+check("without zone data, the feed's VTIMEZONE rules resolve EST 09:00 to 14:00Z",
+      starts(winter, "NY call") == ["20261115T140000Z"], starts(winter, "NY call"))
+check("... and the DAYLIGHT rule resolves EDT 09:00 to 13:00Z",
+      starts(summer, "NY summer") == ["20260715T130000Z"], starts(summer, "NY summer"))
+
 
 # ── outside text: strips, injection scan, taint, and the caps (2026-10-20) ─
 #

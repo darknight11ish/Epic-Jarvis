@@ -292,20 +292,29 @@ _REFUSAL_WORDS = {
 _EXTRA_REFUSALS = (
     ("securities_trading", re.compile(
         r"\b(?:purchase|buy|sell|trade)\b[^.\n]{0,50}\b(?:shares?|stocks?|etfs?|"
-        r"options?|securities|bonds?)\b", re.IGNORECASE)),
-    # "buy 10 AAPL", "sell 100 BTC", "trade BTC for ETH": a trade verb, an
-    # optional amount (and optional shares/units), then an uppercase ticker.
-    # Case-sensitive ON PURPOSE: lowercase "buy milk"/"buy 2 tickets" are
-    # ordinary shopping, while an uppercase 1-5 letter symbol is a security.
-    # A short stop-list keeps "buy TV"/"buy PC" ordinary; no crypto name here
-    # (the next pattern handles those, case-insensitively).
+        r"options?|calls?|puts?|contracts?|tickers?|securities|bonds?)\b",
+        re.IGNORECASE)),
+    # A bare capitalised ticker has two honest shapes (owner audit 2026-11-29
+    # §3.3): a dollar sign in front ("buy $NVDA calls"), or the request ending
+    # on the ticker ("buy AAPL", "buy 10 AAPL"). A brand followed by an
+    # ordinary noun is SHOPPING, not a trade ("buy SONY TV", "buy ASUS laptop",
+    # "buy NIKE shoes", "buy LEGO set") - the old stop-list pattern refused
+    # those, and a list cannot keep up with brands, so the context is required.
     ("securities_trading", re.compile(
-        r"\b(?i:buy|purchase|sell|trade)\b"
-        r"(?:\s+\$?[\d,]+(?:\.\d+)?(?:\s*(?i:shares?|units?|coins?|tokens?))?)?"
-        r"\s+(?i:of\s+)?(?!(?:TV|PC|CAR|PHONE|LAPTOP|HOUSE|BOOK|BOOKS|TICKET|TICKETS|"
+        r"\b(?i:buy|purchase|sell|trade)\b\s+(?:of\s+)?"
+        r"(?:[\d,]+(?:\.\d+)?\s*)?\$[A-Z]{1,5}\b")),
+    ("securities_trading", re.compile(
+        r"\b(?i:buy|purchase|sell|trade)\b\s+(?:of\s+)?[\d,]+(?:\.\d+)?\s*"
+        r"(?!(?:TV|PC|CAR|PHONE|LAPTOP|HOUSE|BOOK|BOOKS|TICKET|TICKETS|"
         r"SHIRT|SHIRTS|SHOES?|GIFTS?|PIZZA|COFFEE|BEER|WINE|BREAD|MILK|EGGS?|GAS|TOYS?|"
         r"GAMES?|SEATS?|ROOM|FLIGHT|HOTEL|UBER|LYFT|AMAZON|IPHONE|USB|HDMI|CPU|GPU|"
         r"RAM|SSD|I|A|IT|OK|US|UK|EU)\b)[A-Z]{1,5}\b")),
+    ("securities_trading", re.compile(
+        r"\b(?i:buy|purchase|sell|trade)\b\s+(?:of\s+)?"
+        r"(?!(?:TV|PC|CAR|PHONE|LAPTOP|HOUSE|BOOK|BOOKS|TICKET|TICKETS|"
+        r"SHIRT|SHIRTS|SHOES?|GIFTS?|PIZZA|COFFEE|BEER|WINE|BREAD|MILK|EGGS?|GAS|TOYS?|"
+        r"GAMES?|SEATS?|ROOM|FLIGHT|HOTEL|UBER|LYFT|AMAZON|IPHONE|USB|HDMI|CPU|GPU|"
+        r"RAM|SSD|I|A|IT|OK|US|UK|EU)\b)[A-Z]{1,5}\s*[.!?]?\s*$")),
     # "buy bitcoin", "purchase 10 ethereum", "trade bitcoin for ethereum": the
     # same verbs with a common crypto name directly after the optional amount,
     # "of" or an article. Case-insensitive because these are ordinary words.
