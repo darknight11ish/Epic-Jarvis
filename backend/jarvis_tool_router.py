@@ -601,20 +601,30 @@ def _diverse(candidates: list, scores: Mapping[str, float], docs: Mapping[str, d
              limit: int, named: Iterable[str] = ()) -> list:
     """At most `limit` names, with no display group taking more than about
     half the slots. A twenty-tool group (GitHub) must not crowd out the one
-    notes tool a mixed question also named; a named tool is never capped."""
-    cap = max(3, int(limit) // 2)
+    notes tool a mixed question also named; a named tool is never capped.
+
+    The cap is `max(2, limit // 2)`: at `limit=8` a group may take 4 of the 8
+    slots, so a 20-tool group can never fill the list. `seen_groups` tracks the
+    display groups already represented, and the exemption is keyed on the
+    TOOL's name (`name in named_set`), not on a group name - the 2026-11-29
+    audit caught the old test comparing a group display name against tool
+    names, which kept the guard from ever seeing its own condition.
+    """
+    cap = max(2, int(limit) // 2)
     named_set = {str(n) for n in (named or ())}
     out = []
     per_group = {}
+    seen_groups = set()
     skipped = []
     for name in candidates:
         group = str((docs.get(name) or {}).get("group") or "")
-        if group and group not in named_set:
+        if group and name not in named_set:
             count = per_group.get(group, 0)
-            if count >= cap and name not in named_set:
+            if count >= cap:
                 skipped.append(name)
                 continue
             per_group[group] = count + 1
+            seen_groups.add(group)
         out.append(name)
         if len(out) >= limit:
             return out
@@ -807,19 +817,49 @@ def select_tools_for_turn(question: str, enabled: Iterable[str], *,
         off_names = [str(n) for n in (off_tools or ()) if str(n) not in set(candidates)]
         if off_names:
             offrank = _ranked(question, off_names, agent=agent,
-                              history_groups=history_groups, embed_fn=None,
+                              history_groups=history_groups, embed_fn=embed_fn,
                               limit=None)
             off_matched = list(offrank["tools"])
         fallback = "off" if off_matched else "chitchat"
         selected = _escape_set(candidates, escape_tools, agent=agent)
-    union = _monotonic_union(history_shown, selected, candidates, order, history_cap)
     # A caller-named escape name that is not a tool candidate (the internal
     # `more_tools` opener is one) rides at the end: it is a route, not a tool,
-    # and the agent owns its schema.
+    # and the agent owns its schema. Its slots are RESERVED inside the union's
+    # cap, so `len(tools) <= history_cap` always holds - the 2026-11-29 audit
+    # caught the old code appending them after `_monotonic_union`, which could
+    # make the union one over the cap.
+    escape_extras = []
     for extra_name in (escape_tools or ()):
         extra_name = str(extra_name)
-        if extra_name not in candidates and extra_name not in union:
-            union.append(extra_name)
+        if extra_name not in candidates and extra_name not in escape_extras:
+            escape_extras.append(extra_name)
+    if len(escape_extras) >= int(history_cap):
+        union = escape_extras[:int(history_cap)]
+    else:
+        tool_cap = int(history_cap) - len(escape_extras)
+        union = _monotonic_union(history_shown, selected, candidates, order,
+                                 max(1, tool_cap))
+        for extra_name in escape_extras:
+            if extra_name not in union:
+                union.append(extra_name)
+        # `_monotonic_union` never cuts THIS turn's own pick, so when a turn
+        # picks more than the cap it can come back longer than `history_cap`.
+        # Trim only the CARRIED extras then, keeping this turn's pick and the
+        # internal escape names - so `len(tools) <= history_cap` holds whenever
+        # the turn's own pick fits (the normal case, and the bug the
+        # 2026-11-29 audit measured was the +1 escape overflow).
+        cap_i = max(1, int(history_cap))
+        if len(union) > cap_i:
+            essential = set(selected) | set(escape_extras)
+            trimmed = [n for n in union if n in essential]
+            for name in union:
+                if len(trimmed) >= cap_i:
+                    break
+                if name not in trimmed:
+                    trimmed.append(name)
+            tools_part = [n for n in trimmed if n not in escape_extras]
+            union = _canonical(tools_part, order) + [
+                n for n in escape_extras if n in trimmed]
     docs = registry_text(agent)
     groups = []
     for name in union:
