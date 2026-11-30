@@ -3217,17 +3217,16 @@ html[data-hud-shell="single-stage-bento"] #stage-menu{display:none;}
  * navigation any more. */
 #stage-words{display:none !important;}
 
-/* ---- §1.2 THE RETURN PILL: the way back from Face Only / Mini View --- *
- * One control at the right end of the window header bar, in the only two
- * shells that hide every other door. It is `hidden` in the markup and the
- * page's module sets/clears that from hud-layout.js's returnPillFor(layout) -
+/* ---- §1.2 THE RETURN PILL: the way back from Face Only --------------- *
+ * One control at the right end of the window header bar, in the one layout
+ * that hides every other door. It is `hidden` in the markup and the page's
+ * module sets/clears that from hud-layout.js's returnPillFor(layout) -
  * `base_preset` counts, so the owner's own saved copy of Face Only keeps its
- * way back. The two shell selectors are the second gate: an `ambient`/
- * `minimal` layout is the ONLY thing that can put it on the glass, even if a
- * future script forgot to hide it.
+ * way back. The shell selector is the second gate: only a `center-core`
+ * layout can put it on the glass, even if a future script forgot to hide it.
  *
- * It sits IN the bar (not as a fixed overlay) because in both shells the bar's
- * right end is the window's top-right corner, and an overlay there covered
+ * It sits IN the bar (not as a fixed overlay) because the bar's right end is
+ * the window's top-right corner, and an overlay there covered
  * [Edit HUD] - the owner's one way out of a layout chosen by mistake. In the
  * bar it cannot cover any other control. `order:9` is what makes it the LAST
  * item in the row: hud-edit.js appends [Layout: <name>] and [Edit HUD] to this
@@ -3242,8 +3241,7 @@ html[data-hud-shell="single-stage-bento"] #stage-menu{display:none;}
   white-space:nowrap; font-variant-emoji:text;
 }
 #hud-return-pill[hidden]{display:none !important;}
-html[data-hud-shell="center-core"] #hud-return-pill:not([hidden]),
-html[data-hud-shell="single-stage-bento"] #hud-return-pill:not([hidden]){display:inline-flex;}
+html[data-hud-shell="center-core"] #hud-return-pill:not([hidden]){display:inline-flex;}
 #hud-return-pill:hover{background:rgb(var(--accent-rgb) / .28);
   border-color:rgb(var(--accent-rgb) / .8);}
 #hud-return-pill:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
@@ -3253,9 +3251,8 @@ html[data-hud-shell="single-stage-bento"] #hud-return-pill:not([hidden]){display
 /* ---- §1.2 THE TWO-COLUMN COCKPIT ------------------------------------- *
  * "Just Talk" (internal id `cockpit`) is the everyday layout: the stage and
  * the 248px right rail, with NO left column on the glass (spec §1.2, "Remove
- * Left Sidebar"). Command Center (`second_brain`) is the SAME `three-column`
- * shell and keeps its sidebar, so the shell cannot say this - the page writes
- * the active layout's base preset into `data-hud-preset` (hud-layout.js's
+ * Left Sidebar"). The shell alone cannot say this, so the page writes the
+ * active layout's base preset into `data-hud-preset` (hud-layout.js's
  * `PRESET_ATTR`) and the rules below give that ONE layout two columns.
  *
  * The left rail is not deleted: it becomes the SAME off-canvas drawer the
@@ -3302,6 +3299,56 @@ html[data-hud-preset="cockpit"] body:not([data-hud-edit="on"]) .left-toggle{disp
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+/* ---- ONE BOX (2026-11-30) ------------------------------------------- *
+ * The owner's simple layout ("as a new layout"): Face Only's shell
+ * (center-core) pared down to the face, the latest exchange, the ask box,
+ * anything waiting for a yes, Stop and one [Everything] button (Ctrl+K,
+ * hud-presets.js `mountOneBoxMenu`). Nothing leaves the page - every hidden
+ * control is still there for the menu to press - and Edit HUD (reached from
+ * that menu) draws the ordinary arrangement, which is why every rule below
+ * stands down while `data-hud-edit="on"`. Approval cards and banners are not
+ * touched: a card never hides because of a layout. */
+#hud-onebox-door{display:none;}
+#hud-onebox-door kbd{
+  font:600 10px/1 var(--f-mono); padding:3px 5px; border-radius:4px;
+  border:1px solid var(--line-hot); color:var(--dim);
+}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #hud-onebox-door{
+  display:inline-flex; align-items:center; gap:8px;
+}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"])
+  .stage-bar > :not(#hud-onebox-door):not(#hud-stop):not(#hud-stop-status){display:none !important;}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #ambient-status,
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) .history-bar{display:none !important;}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) .attach-bar:not(:has(.attach-chip:not([hidden]))){display:none;}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #talk.on{justify-content:center;}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) .composer{
+  width:min(760px, 92%); padding:14px 16px; border-radius:22px; margin-bottom:5vh;
+}
+html[data-hud-preset="onebox"] body:not([data-hud-edit="on"]) #input{font-size:15.5px;}
+.hud-onebox-menu{
+  position:fixed; top:66px; right:16px; z-index:72; width:min(300px, calc(100vw - 32px));
+  max-height:calc(100vh - 86px); overflow-y:auto; padding:6px;
+  background:var(--surface-sunken); border:1px solid var(--line-hot); border-radius:12px;
+  box-shadow:var(--shadow-pane); display:flex; flex-direction:column; gap:1px;
+}
+.hud-onebox-menu[hidden]{display:none !important;}
+.hud-onebox-menu button{
+  display:block; width:100%; text-align:left; padding:8px 10px; border:0;
+  border-radius:7px; background:transparent; color:var(--text);
+  font:500 13px/1.3 "IBM Plex Sans",sans-serif; cursor:pointer;
+}
+.hud-onebox-menu button:hover, .hud-onebox-menu button:focus-visible{
+  background:rgb(var(--accent-rgb) / .16);
+}
+.hud-onebox-menu button:focus-visible{outline:2px solid var(--ice); outline-offset:-2px;}
+.hud-onebox-menu [role="separator"]{height:1px; margin:5px 8px; background:var(--line);}
+
+/* Face Only and One box draw no main-screen card strip: those shells are the
+   face and the conversation, and the strip painted over the header there.
+   Edit HUD still shows its own editor. */
+html[data-hud-shell="center-core"] body:not([data-hud-edit="on"]) #stage > #hud-home-cards{display:none;}
 
 /* ---- §2.1 ZONE B: the window header's own actions ------------------- */
 .hud-head-door{display:inline-flex; align-items:center; gap:6px; flex-shrink:0;}
@@ -3972,18 +4019,17 @@ html[data-hud-shell="split-stage"] .dock-label{
               title="Show the galaxy again (this device only)">Show the galaxy</button>
       <button class="ghost rail-toggle" id="rail-toggle" type="button"
               aria-controls="rail-right" aria-expanded="false">Telemetry</button>
-      <!-- THE WAY BACK from the two layouts that hide every other door (Wave
-           15, spec §1.2, owner ruling Q5). Face Only (`ambient`, shell
-           center-core) and Mini View (`minimal`, shell single-stage-bento) draw
-           the face and almost nothing else, so each carries ONE unmistakable
-           control at the right end of the window's own header bar:
-           [ ⤢ Back to Command Center ]. It is a real <button>, so Enter and
+      <!-- THE WAY BACK from Face Only (Wave 15, spec §1.2, owner ruling
+           Q5). Face Only (`ambient`, shell center-core) draws the face and
+           almost nothing else, so it carries ONE unmistakable control at the
+           right end of the window's own header bar:
+           [ ⤢ Back to Just Talk ]. It is a real <button>, so Enter and
            Space work with no extra key handling, and it is in the stage bar -
            outside every card, region and the saved layout document - so no
            layout, import or edit-mode action can hide or move it.
 
            WHY THE HEADER BAR AND NOT A FIXED CORNER: the bar's right end IS
-           the window's top-right corner in both shells (in Face Only the bar
+           the window's top-right corner (in Face Only the bar
            itself floats at top:14px right:16px), and a fixed overlay over that
            corner covered [Edit HUD] - the one control a person needs to get
            out of a layout they did not mean to choose (caught by hud.mjs's two
@@ -3993,18 +4039,24 @@ html[data-hud-shell="split-stage"] .dock-label{
            It is declared once in hud-layout.js (`RETURN_PILL`: id, class,
            words, glyph and target preset) and shown only while
            `returnPillFor(layout)` answers non-null - which is what keeps a
-           SAVED copy of Face Only/Mini View (base_preset, not the id) working.
+           SAVED copy of Face Only (base_preset, not the id) working.
            The page's module block at the foot of this file paints and wires it;
            the CSS gate below means no other shell can show it even if a script
            forgot to hide it. -->
       <button type="button" id="hud-return-pill" class="hud-return-pill" hidden
-              title="Back to Command Center: chat, your memory map and today's plan">
-        <span class="hud-return-glyph" aria-hidden="true">&#10530;</span>Back to Command Center
+              title="Back to Just Talk: chat and voice, with today beside it">
+        <span class="hud-return-glyph" aria-hidden="true">&#10530;</span>Back to Just Talk
       </button>
       <span id="hud-return-pill-status" class="sr-only" role="status" aria-live="polite"></span>
       <!-- Fixed, outside every card/region/layout document. Same command as
            Alt+Shift+X / the tray / the widget; never held on a stale link or
            App lock, and it raises no approval card. -->
+      <!-- One box's only other control (2026-11-30). Drawn by CSS in that
+           layout alone; hud-presets.js opens its menu, and Ctrl+K does the
+           same. -->
+      <button class="ghost" id="hud-onebox-door" type="button"
+              aria-haspopup="menu" aria-expanded="false"
+              title="Everything else (Ctrl+K)">Everything <kbd aria-hidden="true">Ctrl K</kbd></button>
       <button class="hud-stop" id="hud-stop" type="button"
               aria-label="Stop everything"
               title="Stop everything (Alt+Shift+X)">Stop</button>
@@ -15320,6 +15372,7 @@ import { mountFacePicker } from "./hud-presets.js";
  * window.__jarvisHudEdit and window.__jarvisAppearance already cross that
  * line. Nothing but the look id is passed, and the command proves it. */
 import { setGalaxyLookOnPc } from "./hud-presets.js";
+import { layoutDisplayName, mountOneBoxMenu } from "./hud-presets.js";
 window.__jarvisGalaxyLook = setGalaxyLookOnPc;
 /* Wave 15, spec §1.2 / owner ruling Q5: the way back from Face Only and Mini
  * View. The ONE declaration of the pill (its id, class, words, glyph and
@@ -15362,19 +15415,22 @@ mountCurrentModels();
  * In a plain browser the mount hides its door: there is no shell command to
  * send, and a menu whose every row would fail is worse than no icon. */
 mountFacePicker();
+/* One box's [Everything] menu and Ctrl+K (2026-11-30). */
+// No `shellPresent` here on purpose: its one shell-only row (Open Brain) needs
+// the desktop app itself, not merely a place to save layouts.
+mountOneBoxMenu();
 
 /* ── THE RETURN PILL (Wave 15, spec §1.2; owner ruling Q5) ─────────────────
  *
- * Face Only (`ambient`, shell center-core) and Mini View (`minimal`, shell
- * single-stage-bento) are two clicks from a locked-out window if there is no
- * way back: both hide the left rail, the right rail, the stage header and the
- * Presets badge. This mounts the ONE control that fixes that - the
- * `[ ⤢ Back to Command Center ]` pill declared in hud-layout.js's
+ * Face Only (`ambient`, shell center-core) is two clicks from a locked-out
+ * window if there is no way back: it hides the left rail, the right rail, the
+ * stage header and the Presets badge. This mounts the ONE control that fixes
+ * that - the `[ ⤢ Back to Just Talk ]` pill declared in hud-layout.js's
  * `RETURN_PILL`.
  *
  * WHAT IT READS. `returnPillFor(layout)` is the page-and-tests-shared rule:
- * `base_preset` is what counts, so the owner's own SAVED copy of Face Only or
- * Mini View keeps its way back, and every other layout (and an unknown
+ * `base_preset` is what counts, so the owner's own SAVED copy of Face Only
+ * keeps its way back, and every other layout (and an unknown
  * document, which normalizes to the default) answers null. The layout
  * document is `window.__jarvisHudLayout`, the same object the shell bootstrap
  * and hud-presets.js publish; when it has not arrived yet the pill falls back
@@ -15416,7 +15472,7 @@ mountFacePicker();
 
   function say(text) {
     if (status) status.textContent = text || "";
-    pill.setAttribute("title", text || "Back to Command Center: chat, your memory map and today's plan");
+    pill.setAttribute("title", text || "Back to Just Talk: chat and voice, with today beside it");
   }
 
   function paint() {
@@ -15454,7 +15510,7 @@ mountFacePicker();
           name: saved.name,
         },
       }));
-      say("Back in " + (saved.name || "Command Center") + ".");
+      say("Back in " + layoutDisplayName(saved) + ".");
       paint();
     }).catch(function (error) {
       say("That did not work: " + String(error && error.message ? error.message : error));
@@ -15468,16 +15524,14 @@ mountFacePicker();
  *
  * hud-layout.js declares `PRESET_ATTR` ("data-hud-preset") as the one
  * attribute the page writes on <html> and <body> so the STYLESHEET can speak
- * about ONE layout, not only one shell - `cockpit` ("Just Talk") and
- * `second_brain` ("Command Center") share the `three-column` shell but must
- * not share a shape (spec §1.2: Just Talk has no left sidebar, Command Center
- * keeps it). Until now the attribute was declared and pinned and never
- * written; this is its writer, and it is why the two-column cockpit rules in
- * the style above can exist without a new shell.
+ * about ONE layout, not only one shell - `ambient` ("Face Only") and `onebox`
+ * ("One box") share the `center-core` shell but not one shape, and `cockpit`
+ * ("Just Talk") draws the three-column shell as two columns. This is the
+ * attribute's writer.
  *
  * WHAT IT WRITES: `base_preset` - the layout a document is based on - not the
  * id, so the owner's own SAVED copy of Just Talk keeps the two-column shape
- * and a saved copy of Command Center keeps three. The value comes from the
+ * and a saved copy of One box keeps its bare screen. The value comes from the
  * SAME two sources the return pill reads: the layout document the bootstrap
  * publishes (`window.__jarvisHudLayout`, also announced as `jarvis:hud-layout`)
  * and the `base_preset` in its `jarvis:hud-shell` facts. No new read, no new

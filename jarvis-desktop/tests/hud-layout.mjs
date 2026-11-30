@@ -4,7 +4,7 @@
  *     node tests/hud-layout.mjs
  *
  * WHY THIS SUITE EXISTS, AND WHY IT NEEDS NO BROWSER. This is the data half of
- * the editable HUD: the card registry, the eight built-in presets, the
+ * the editable HUD: the card registry, the five built-in presets, the
  * closed-world normalizer, the protected-card rule and the migration of the
  * old three-way setting. None of that draws anything, so it is tested here as
  * plain functions - the page itself is still covered by tests/hud.mjs.
@@ -12,17 +12,16 @@
  * WHAT IT PROVES, in order:
  *   1. every registry row is sane (known region, bounded spans, unique id, the
  *      four protected cards marked) and the four protected ids are all there;
- *   2. there are exactly eight presets, Simple is first and Cockpit is still
+ *   2. there are exactly five presets, Simple is first and Cockpit is still
  *      the default, and each one is a fixed point of normalizeLayout (so "save
  *      then load" can never rewrite a preset), uses only registry cards, and
  *      keeps every protected card visible;
  *   2b. each layout draws the composition the redesign spec asks for (Wave 15,
- *      2026-11-09): the right column is capped at two cards in Cockpit and
- *      exactly three in Command Center (counting the page's own reminders
- *      panel only where the shell draws the column statically), the
- *      remove-lists are absent, Quiet puts nothing in either side rail, Studio
- *      forces nothing off, and Face Only / Mini View declare the mandatory
- *      return pill;
+ *      2026-11-09): the right column is capped at two cards in Cockpit
+ *      (counting the page's own reminders panel only where the shell draws the
+ *      column statically), the remove-lists are absent, Studio forces nothing
+ *      off, Face Only declares the mandatory return pill, and a retired layout
+ *      (2026-11-30) opens as its replacement;
  *   3. `contract/hud-presets.json` is byte-for-byte the same data, so Rust and
  *      the tests cannot read a stale copy;
  *   4. a hostile or just-wrong document is made safe: unknown cards/regions/
@@ -103,15 +102,14 @@ await check("no registry card is protected by accident", () => {
   assert.deepEqual(extras.map((card) => card.id), []);
 });
 
-/* ── 2. The eight presets ───────────────────────────────────────────────── */
+/* ── 2. The five presets ────────────────────────────────────────────────── */
 
-await check("exactly eight presets, Simple first and Cockpit still the default", () => {
-  assert.equal(L.PRESETS.length, 8);
+await check("exactly five presets, Simple first and Cockpit still the default", () => {
+  assert.equal(L.PRESETS.length, 5);
   // The owner's ask (2026-11-10): Simple is the FIRST row the presets list
-  // draws. It sits at the top; the seven existing ids keep their own order.
-  assert.equal(L.PRESETS[0].id, "simple");
+  // draws. One box (2026-11-30) sits beside it.
   assert.deepEqual(L.PRESETS.map((preset) => preset.id), [
-    "simple", "cockpit", "studio", "ambient", "quiet", "telemetry", "second_brain", "minimal",
+    "simple", "onebox", "cockpit", "studio", "ambient",
   ]);
   // The top row and the fallback default are deliberately different decisions
   // (see DEFAULT_PRESET_ID's own comment): an old or unreadable document still
@@ -158,26 +156,57 @@ await check("each preset uses only registry cards, once each, and keeps every pr
 await check("the presets differ where the ruling says they do", () => {
   const byId = Object.fromEntries(L.PRESETS.map((preset) => [preset.id, preset]));
   // Wave 15 (2026-11-10): Cockpit ("Just Talk") keeps the three-column shell
-  // in the MODEL, because Command Center (second_brain) is the same shell and
-  // keeps its sidebar. Cockpit's "remove the left sidebar" (spec section 1.2)
-  // is drawn by the PAGE: it writes `PRESET_ATTR` and its stylesheet gives
-  // `cockpit` two columns (stage + right rail, left rail as a drawer). The
-  // pure-model pin below is therefore unchanged on purpose.
+  // in the MODEL. Its "remove the left sidebar" (spec section 1.2) is drawn by
+  // the PAGE: it writes `PRESET_ATTR` and its stylesheet gives `cockpit` two
+  // columns (stage + right rail, left rail as a drawer).
+  assert.equal(byId.simple.shell_template, "single-stage-bento");
   assert.equal(byId.cockpit.shell_template, "three-column");
   assert.equal(byId.studio.shell_template, "split-stage");
   assert.equal(byId.ambient.shell_template, "center-core");
-  assert.equal(byId.minimal.shell_template, "single-stage-bento");
-  assert.equal(byId.quiet.shell_template, "two-column-left");
-  // Ambient hides both side rails' ordinary cards; Minimal hides the telemetry.
+  assert.equal(byId.onebox.shell_template, "center-core");
+  // Ambient hides both side rails' ordinary cards; One box keeps them, because
+  // its Everything menu opens them in their drawers.
   for (const id of ["nav", "lanes", "systems"]) {
     assert.equal(byId.ambient.cards.find((card) => card.id === id)?.visible, false,
       `Ambient shows ${id}`);
+    assert.equal(byId.onebox.cards.find((card) => card.id === id)?.visible, true,
+      `One box hides ${id}, so its menu would open an empty drawer`);
   }
-  assert.equal(byId.minimal.cards.find((card) => card.id === "telemetry")?.visible, false,
-    "Minimal shows telemetry");
-  // Telemetry & Ops puts the telemetry high and compact.
-  assert.ok(byId.telemetry.cards.find((card) => card.id === "telemetry").row_span >= 2,
-    "Telemetry preset gives telemetry no height");
+  for (const id of ["waiting", "telemetry"]) {
+    assert.equal(byId.onebox.cards.find((card) => card.id === id)?.visible, true,
+      `One box hides ${id}`);
+  }
+});
+
+await check("a retired layout opens as its replacement, keeping the owner's saved copies", () => {
+  const expected = { quiet: "simple", minimal: "simple", focus: "simple",
+    telemetry: "cockpit", second_brain: "studio" };
+  assert.deepEqual({ ...L.PRESET_ALIASES }, expected);
+  for (const [old, now] of Object.entries(expected)) {
+    assert.deepEqual(L.presetLayout(old), L.presetLayout(now), `${old} is not ${now}`);
+    const saved = { version: 1, id: old, base_preset: old, name: "Old",
+      shell_template: "two-column-left", cards: [], updated_at: 7 };
+    const out = L.normalizeLayout(saved);
+    assert.equal(out.id, now, `${old} document id`);
+    assert.equal(out.base_preset, now, `${old} document base`);
+    assert.deepEqual(out.cards, L.presetLayout(now).cards, `${old} kept its old cards`);
+    assert.equal(out.updated_at, 7);
+  }
+  // A saved copy of a retired layout keeps its own cards and name.
+  const mine = {
+    id: "custom-quiet-1", name: "My Evening", base_preset: "quiet",
+    shell_template: "two-column-left", density: "comfortable",
+    default_stage_tab: "talk", cards: L.presetLayout("cockpit").cards,
+  };
+  const copy = L.normalizeLayout({ ...L.presetLayout("cockpit"), id: mine.id,
+    name: mine.name, base_preset: "quiet", shell_template: "two-column-left",
+    user_presets: [mine] });
+  assert.equal(copy.id, mine.id);
+  assert.equal(copy.name, "My Evening");
+  assert.equal(copy.base_preset, "simple");
+  assert.equal(copy.shell_template, "two-column-left");
+  assert.equal(copy.user_presets.length, 1);
+  assert.equal(copy.user_presets[0].name, "My Evening");
 });
 
 /* ── 2b. The per-layout compositions (Wave 15, spec section 1.2) ─────────── */
@@ -254,65 +283,6 @@ await check("cockpit (Just Talk) is conversation + ask box, and its column is ca
   }
 });
 
-await check("second_brain (Command Center) is Talk + Galaxy, and its column is exactly 3", () => {
-  const doc = L.presetLayout("second_brain");
-  // The centre stage: the conversation, the ask box and the Galaxy map.
-  for (const id of ["conversation", "composer", "galaxy"]) {
-    assert.equal(onTheGlass("second_brain").includes(id), true, `second_brain lost ${id}`);
-  }
-  const rail = L.rightColumn(doc);
-  assert.deepEqual([...rail.cards], ["waiting", "brain_stats"],
-    `second_brain rail: ${JSON.stringify(rail.cards)}`);
-  assert.equal(rail.total, 3, `second_brain right column has ${rail.total} cards, not 3`);
-  // The cards the spec cuts from this rail, none of them on the glass.
-  for (const id of ["telemetry", "tools", "budget", "voice_stats", "calendar"]) {
-    assert.ok(isGone("second_brain", id), `second_brain still shows ${id}`);
-  }
-  // The two it keeps are named and visible, and the memory counts are compact.
-  const counts = doc.cards.find((card) => card.id === "brain_stats");
-  assert.equal(counts.visible, true);
-  assert.ok(counts.row_span <= 2, `the counts card still takes ${counts.row_span} rows`);
-  // The navigation cards are still there (the page owns the left sidebar's door
-  // grid; the model does not hide the modes behind it).
-  for (const id of ["nav", "lanes", "systems"]) {
-    assert.equal(doc.cards.find((card) => card.id === id).visible, true,
-      `second_brain lost the ${id} card from its left rail`);
-  }
-});
-
-await check("quiet (Quiet Desk) puts nothing in either side rail", () => {
-  const rail = L.rightColumn(L.presetLayout("quiet"));
-  assert.deepEqual([...rail.cards], [], `quiet rail: ${JSON.stringify(rail.cards)}`);
-  // Quiet's shell (two-column-left) opens the right rail as a drawer, so the
-  // page's own reminders panel is not a slot on the glass and must not be
-  // counted - otherwise the one layout that promises no side panels would
-  // report one.
-  assert.deepEqual([...rail.fixed], [],
-    "quiet's hidden right rail still counts the page's reminders panel");
-  assert.equal(rail.total, 0, `quiet's right column is ${rail.total}, not 0`);
-  assert.equal(L.visibleCards(L.presetLayout("quiet"), "left_rail").join(","),
-    "bar_launcher", "quiet draws more than the protected Jarvis bar in the left rail");
-  for (const id of ["telemetry", "tools", "budget", "voice_stats", "brain_stats"]) {
-    assert.ok(isGone("quiet", id), `quiet still shows ${id}`);
-  }
-});
-
-await check("telemetry (System Monitor) is the board alone, with no duplicate approval card", () => {
-  const doc = L.presetLayout("telemetry");
-  const rail = L.rightColumn(doc);
-  assert.deepEqual([...rail.cards], ["telemetry"],
-    `telemetry rail: ${JSON.stringify(rail.cards)}`);
-  // The duplicate approval card the spec names (the right rail's own copy).
-  assert.ok(isGone("telemetry", "waiting"), "telemetry still repeats the approval card");
-  for (const id of ["tools", "budget", "voice_stats", "brain_stats", "calendar"]) {
-    assert.ok(isGone("telemetry", id), `telemetry still shows ${id}`);
-  }
-  const board = doc.cards.find((card) => card.id === "telemetry");
-  assert.equal(board.visible, true);
-  assert.equal(board.order, 0, "the board is not the first card in its column");
-  assert.equal(board.col_span, 12, "the board does not use the column's full width");
-});
-
 await check("studio (Custom Grid) forces nothing off: every card is there and visible", () => {
   const doc = L.presetLayout("studio");
   const named = new Set(doc.cards.map((card) => card.id));
@@ -328,18 +298,17 @@ await check("studio (Custom Grid) forces nothing off: every card is there and vi
   }
 });
 
-await check("ambient and minimal need the return pill; no other layout does", () => {
-  for (const id of L.RETURN_PILL_LAYOUTS) {
-    const pill = L.returnPillFor(L.presetLayout(id));
-    assert.ok(pill, `${id} has no return pill`);
-    assert.equal(pill.id, "hud-return-pill");
-    assert.equal(pill.class, "hud-return-pill");
-    assert.equal(pill.label, "Back to Command Center");
-    assert.equal(pill.glyph, "\u2922");
-    assert.equal(pill.target_preset, "second_brain",
-      "the return pill does not lead back to Command Center");
-  }
-  for (const id of ["cockpit", "second_brain", "quiet", "telemetry", "studio"]) {
+await check("ambient needs the return pill; no other layout does", () => {
+  assert.deepEqual([...L.RETURN_PILL_LAYOUTS], ["ambient"]);
+  const pill = L.returnPillFor(L.presetLayout("ambient"));
+  assert.ok(pill, "ambient has no return pill");
+  assert.equal(pill.id, "hud-return-pill");
+  assert.equal(pill.class, "hud-return-pill");
+  assert.equal(pill.label, "Back to Just Talk");
+  assert.equal(pill.glyph, "\u2922");
+  assert.equal(pill.target_preset, "cockpit",
+    "the return pill does not lead back to Just Talk");
+  for (const id of ["simple", "onebox", "cockpit", "studio"]) {
     assert.equal(L.returnPillFor(L.presetLayout(id)), null, `${id} claims a return pill`);
   }
   // It follows the BASE layout, so the owner's saved copy of Face Only keeps it.
@@ -370,9 +339,9 @@ await check("the page's reminders panel is a slot only where the right column is
   assert.equal(L.CARD_REGISTRY.some((card) => card.id === panel.id), false,
     "the fixed panel is also a layout card, so a layout could count it twice");
   assert.ok(page.includes(`id="${panel.id}"`), "the fixed panel is not on the HUD page");
-  // The spec's caps count it, because a static column shows the layout cards
-  // AND the page's own reminders panel: 1+1 in Cockpit, 2+1 in Command Center.
-  for (const [id, total] of Object.entries({ cockpit: 2, second_brain: 3, telemetry: 2 })) {
+  // The spec's cap counts it, because a static column shows the layout cards
+  // AND the page's own reminders panel: 1+1 in Cockpit.
+  for (const [id, total] of Object.entries({ cockpit: 2 })) {
     const rail = L.rightColumn(L.presetLayout(id));
     assert.equal(rail.fixed.length, 1, `${id} does not count the page's reminders panel`);
     assert.equal(rail.total, total, `${id} right column is ${rail.total}, not ${total}`);
@@ -383,24 +352,20 @@ await check("the page's reminders panel is a slot only where the right column is
     "a two-column-right copy lost the page's reminders panel");
   // ...but a drawer shell, and split-stage's zero-width overlay, do not put it
   // on the glass, so counting it there would invent a card nobody can see.
-  for (const id of ["quiet", "studio", "ambient", "minimal"]) {
+  for (const id of ["simple", "onebox", "studio", "ambient"]) {
     assert.deepEqual([...L.rightColumn(L.presetLayout(id)).fixed], [],
       `${id}'s shell hides or overlays its right rail, so the page panel is not a slot`);
   }
 });
 
-await check("F7: Focus is renamed Quiet, and an old saved 'focus' still means Quiet", () => {
-  assert.equal(L.presetInfo("quiet").label, "Quiet");
-  assert.equal(L.presetInfo("focus").id, "quiet");
-  assert.equal(L.presetInfo("focus").label, "Quiet");
-  assert.match(L.presetInfo("quiet").blurb, /Quiet chat/i);
+await check("an old saved 'focus' layout still opens, as Simple", () => {
+  assert.equal(L.presetInfo("focus").id, "simple");
   const old = { version: 1, base_preset: "focus", id: "focus", name: "Focus", cards: [] };
   const out = L.normalizeLayout(old);
-  assert.equal(out.base_preset, "quiet");
-  assert.equal(out.id, "quiet");
-  assert.equal(out.name, "Quiet");
-  assert.equal(L.migrateLegacyLayout("focus").base_preset, "quiet");
-  assert.equal(L.migrateLegacyLayout("quiet").base_preset, "quiet");
+  assert.equal(out.base_preset, "simple");
+  assert.equal(out.id, "simple");
+  assert.equal(out.name, "Simple");
+  assert.equal(L.migrateLegacyLayout("focus").base_preset, "simple");
 });
 
 await check("F8: every registry label with a page heading matches that heading", () => {
@@ -643,11 +608,8 @@ await check("a custom layout is only served when its saved copy is in the librar
 });
 
 await check("a whole import document round-trips through parseLayoutText", () => {
-  const out = L.parseLayoutText(JSON.stringify(L.presetLayout("quiet")));
-  assert.deepEqual(out, L.presetLayout("quiet"));
-  // The old H1 name is a silent migration alias: a saved "focus" layout is the
-  // Quiet layout now, never the default.
-  assert.deepEqual(L.presetLayout("focus"), L.presetLayout("quiet"));
+  const out = L.parseLayoutText(JSON.stringify(L.presetLayout("onebox")));
+  assert.deepEqual(out, L.presetLayout("onebox"));
   assert.equal(L.parseLayoutText("{not json"), null);
   assert.equal(L.parseLayoutText("42"), null);
 });
@@ -685,7 +647,7 @@ await check("a waiting approval expands the collapsed card; none waiting folds i
 });
 
 await check("the auto-uncollapse is derived: it never mutates the saved layout", () => {
-  const doc = L.presetLayout("minimal");
+  const doc = L.presetLayout("simple");
   const before = JSON.stringify(doc);
   const approvals = doc.cards.find((card) => card.id === "approvals");
   L.effectiveCollapsed(approvals, 3);
@@ -750,7 +712,7 @@ await check("a page served on its own reads the old three-way value and says not
 });
 
 await check("inside the shell a saved document is the one used, and no migration write happens", async () => {
-  const saved = L.presetLayout("telemetry");
+  const saved = L.presetLayout("studio");
   const calls = fakeShell((cmd) => (cmd === "get_hud_layout"
     ? { layout: saved, source: "saved" }
     : { layout: saved, source: "saved" }));
@@ -789,10 +751,10 @@ await check("choosing a preset saves its document in the store, and writes NO le
     return { layout: null, source: "none" };
   });
   const storage = mem();
-  const answer = await store.choosePreset("quiet");
+  const answer = await store.choosePreset("onebox");
   assert.equal(answer.saved, true);
   assert.equal(written.length, 1);
-  assert.equal(written[0].base_preset, "quiet");
+  assert.equal(written[0].base_preset, "onebox");
   assert.equal(written[0].cards.some((card) => card.id === "approvals"
     && card.visible === true), true, "the saved preset lost its protected card");
   // F1: the store is the sole writer; the retired localStorage key is not
@@ -823,10 +785,10 @@ await check("H3-PM-1: choosing a built-in preset keeps every saved layout", asyn
   const current = L.normalizeLayout({ ...base, id: entry.id, name: entry.name,
     user_presets: [entry] });
   assert.equal(L.userLayouts(current).length, 1, "the fixture has no saved layout");
-  const answer = await store.choosePreset("quiet", current);
+  const answer = await store.choosePreset("onebox", current);
   assert.equal(answer.saved, true);
   assert.equal(written.length, 1, "the preset choice wrote more than once");
-  assert.equal(written[0].base_preset, "quiet", "the chosen preset is not active");
+  assert.equal(written[0].base_preset, "onebox", "the chosen preset is not active");
   assert.deepEqual(written[0].user_presets.map((saved) => saved.id), ["custom-cockpit-1"],
     "the preset choice deleted My layouts");
   assert.equal(written[0].user_presets[0].name, "Mine", "the saved layout lost its name");
@@ -838,7 +800,7 @@ await check("a refused save is reported as not saved, with the shell's reason", 
     if (cmd === "get_hud_layout") return { layout: null, source: "none" };
     return Promise.reject(new Error("the layout is not readable"));
   });
-  const answer = await store.choosePreset("minimal");
+  const answer = await store.choosePreset("simple");
   assert.equal(answer.saved, false);
   assert.match(store.layoutStatus(answer), /Not saved/);
   assert.match(store.layoutStatus(answer), /not readable/);
@@ -852,12 +814,13 @@ await check("H3: the LOOKS alias map is retired and only a first-paint preview r
   assert.equal(store.lookForPreset, undefined);
   assert.equal(store.LEGACY_LOOKS, undefined);
   assert.equal(store.PREVIEW_KEY, "jarvis.hud.preview");
-  assert.deepEqual(store.previewOf(L.presetLayout("quiet")), {
-    shell_template: "two-column-left",
-    density: "comfortable",
+  assert.deepEqual(store.previewOf(L.presetLayout("onebox")), {
+    shell_template: "center-core",
+    density: "spacious",
     default_stage_tab: "talk",
   });
-  assert.deepEqual(store.previewOf(L.presetLayout("telemetry")), {
+  assert.deepEqual(store.previewOf({ ...L.presetLayout("cockpit"),
+    density: "compact", default_stage_tab: "telemetry" }), {
     shell_template: "three-column",
     density: "compact",
     default_stage_tab: "telemetry",

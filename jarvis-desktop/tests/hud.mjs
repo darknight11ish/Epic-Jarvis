@@ -4077,8 +4077,8 @@ await check("F1: the HUD opens in Cockpit, and the read-only Layout badge says s
   assert.equal(state.density, "comfortable", "the default density is not the shipped one");
   assert.equal(state.pills, 0, "the retired layout pills are still drawn");
   assert.equal(state.stored, null, "the page wrote the retired localStorage layout key");
-  assert.ok(badge && badge.shown && badge.text === "Layout: Cockpit",
-    `the read-only badge does not name Cockpit: ${JSON.stringify(badge)}`);
+  assert.ok(badge && badge.shown && badge.text === "Layout: Just Talk",
+    `the read-only badge does not name Just Talk: ${JSON.stringify(badge)}`);
   assert.equal(badge.expanded, "false", "the badge starts with the presets revealed");
   assert.deepEqual(problems, []);
 });
@@ -4101,7 +4101,7 @@ await check("the shell's saved view shape reaches the page, and every shape appl
   const bogus = await layoutOf(page);
   await page.close();
   assert.deepEqual(seen, HUD_LAYOUTS, `the saved shape did not apply: ${JSON.stringify(seen)}`);
-  assert.ok(badge && badge.text === "Layout: Cockpit", `the badge moved with the view shape: ${JSON.stringify(badge)}`);
+  assert.ok(badge && badge.text === "Layout: Just Talk", `the badge moved with the view shape: ${JSON.stringify(badge)}`);
   assert.equal(bogus, "cockpit", "an unknown view shape did not fall back to Cockpit");
   assert.deepEqual(problems, []);
 });
@@ -4405,13 +4405,21 @@ await check("Cockpit: the Bento inspector mirrors the cards and the turn", async
   assert.deepEqual(problems, []);
 });
 
-await check("Command Center: the second-brain tiles open the Galaxy map", async () => {
+await check("a layout with Second Brain Counts: the tiles open the Galaxy map", async () => {
   // Wave 15 (2026-11-09): this check used to run in Cockpit, but Cockpit's right
-  // column is now capped at two cards (Waiting for You and today's reminders),
-  // so the Second Brain Counts card lives in Command Center. The tiles are the
-  // same DOM nodes either way; the card's own layout is what shows them.
+  // column is capped at two cards (Waiting for You and today's reminders). The
+  // built-in that carried the Second Brain Counts card was retired on
+  // 2026-11-30, so a saved copy of Cockpit with the card switched on is used. The
+  // tiles are the same DOM nodes either way; the card's own layout shows them.
+  const base = presetLayout("cockpit");
+  const cards = base.cards.map((card) => (card.id === "brain_stats"
+    ? { ...card, visible: true } : card));
+  const entry = { id: "custom-counts-1", name: "With counts", base_preset: "cockpit",
+    shell_template: "three-column", density: "comfortable", default_stage_tab: "talk", cards };
+  const counts = normalizeLayout({ ...base, id: entry.id, name: entry.name, cards,
+    user_presets: [entry] });
   const { page, problems } = await openHud(browser,
-    { jarvis: false, ollama: true, proxy: false, hudLayout: presetLayout("second_brain") });
+    { jarvis: false, ollama: true, proxy: false, hudLayout: counts });
   const tiles = await page.evaluate(() => {
     const ids = ["r-facts", "r-docs", "r-ents", "r-tools"];
     return ids.map((id) => {
@@ -5765,9 +5773,9 @@ await check("FT-3/L3: the Studio Reminders tab is a full-stage screen with the r
   });
   assert.equal(back.inRail, true, "the panel did not return to the right rail");
   assert.equal(back.stageChildren, 0, "the panel was copied instead of moved");
-  // Ambient / Quiet / Minimal (all wear the Ambient view shape) can still reach
+  // Face Only and One box (both wear the Ambient view shape) can still reach
   // the same one panel through the rail drawer.
-  for (const preset of ["ambient", "quiet", "minimal"]) {
+  for (const preset of ["ambient", "onebox"]) {
     await setHudLook(page, "ambient");
     await page.waitForTimeout(150);
     const shown = await page.evaluate(() => {
@@ -6087,7 +6095,7 @@ await check("H2: a protected card stays, cannot be hidden, and its controls say 
 });
 
 await check("H2: a pending approval expands a collapsed card without writing the layout", async () => {
-  const collapsed = presetLayout("minimal");
+  const collapsed = presetLayout("simple");
   const doc = {
     ...collapsed,
     cards: collapsed.cards.map((card) => (card.id === "approvals"
@@ -6185,12 +6193,14 @@ await check("H3: the Import dialog adds to My layouts and keeps the owner's exis
       default_stage_tab: "talk", cards: cockpit.cards,
     }],
   });
-  const quiet = presetLayout("quiet");
+  // An export made while the retired "Quiet" built-in was active: it still
+  // imports, and arrives as its replacement, Simple.
+  const simple = presetLayout("simple");
   const importText = JSON.stringify({
     version: 1, kind: "jarvis.hud.layout", id: "quiet", name: "Quiet",
     base_preset: "quiet", shell_template: "two-column-left",
     density: "comfortable", default_stage_tab: "talk",
-    cards: quiet.cards, user_presets: [],
+    cards: simple.cards, user_presets: [],
   });
   const { page, problems } = await openHud(browser, {
     jarvis: false, ollama: true, proxy: false, hudLayout: existing,
@@ -6230,9 +6240,9 @@ await check("H3: the Import dialog adds to My layouts and keeps the owner's exis
     `Import dropped the owner's existing layout: ${JSON.stringify(ids)}`);
   assert.equal(saved.user_presets.length, 2,
     `Import should add one layout: ${JSON.stringify(ids)}`);
-  assert.equal(saved.base_preset, "quiet", "the imported layout is not the active one");
+  assert.equal(saved.base_preset, "simple", "the imported layout is not the active one");
   assert.equal(dialogOpen, false, "the Import dialog stayed open after a successful import");
-  assert.match(activeName, /Layout: Quiet/, `the badge does not name the imported layout: ${activeName}`);
+  assert.match(activeName, /Layout: Simple/, `the badge does not name the imported layout: ${activeName}`);
   assert.deepEqual(problems, []);
 });
 
@@ -6251,10 +6261,18 @@ const H3_PRESETS = {
   cockpit: { shell: "three-column", density: "comfortable", tab: "", view: "talk" },
   studio: { shell: "split-stage", density: "comfortable", tab: "galaxy", view: "talk" },
   ambient: { shell: "center-core", density: "spacious", tab: "", view: "talk" },
-  quiet: { shell: "two-column-left", density: "comfortable", tab: "", view: "talk" },
-  telemetry: { shell: "three-column", density: "compact", tab: "telemetry", view: "talk" },
-  second_brain: { shell: "three-column", density: "comfortable", tab: "galaxy", view: "brain" },
-  minimal: { shell: "single-stage-bento", density: "compact", tab: "", view: "talk" },
+  simple: { shell: "single-stage-bento", density: "comfortable", tab: "", view: "talk" },
+  onebox: { shell: "center-core", density: "spacious", tab: "", view: "talk" },
+};
+/** No built-in uses the two-column-left shell since Quiet was retired, but a
+ *  saved or imported layout still can, so it is still checked. */
+const twoColumnLeft = () => {
+  const base = presetLayout("cockpit");
+  const entry = { id: "custom-left-1", name: "Left column", base_preset: "cockpit",
+    shell_template: "two-column-left", density: "comfortable", default_stage_tab: "talk",
+    cards: base.cards };
+  return normalizeLayout({ ...base, id: entry.id, name: entry.name,
+    shell_template: "two-column-left", user_presets: [entry] });
 };
 const H3_PENDING = [{ id: "91", action: "send_email", tier: "ask", replaces: false,
   expires_in: 120 }];
@@ -6278,7 +6296,8 @@ await check("H3: every preset renders its own shell, density and opening view/ta
   for (const [id, want] of Object.entries(H3_PRESETS)) {
     const { page, problems } = await openHud(browser,
       { jarvis: false, ollama: true, proxy: false, hudLayout: presetLayout(id) });
-    await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
+    // Attached, not visible: One box keeps the badge off its bare header.
+    await page.waitForSelector("#hud-layout-badge", { state: "attached", timeout: 10000 });
     await K.until(page, `${id}'s shell to render`, async () =>
       (await page.evaluate(() => document.body.dataset.hudShell)) === want.shell, { ms: 8000 });
     const facts = await hudFacts(page);
@@ -6363,8 +6382,8 @@ await check("H3: Edit HUD auto-reveals rails, so every protected control the pag
     ["three-column", presetLayout("cockpit")],
     ["split-stage", presetLayout("studio")],
     ["center-core", presetLayout("ambient")],
-    ["two-column-left", presetLayout("quiet")],
-    ["single-stage-bento", presetLayout("minimal")],
+    ["two-column-left", twoColumnLeft()],
+    ["single-stage-bento", presetLayout("simple")],
     ["two-column-right", twoColumnRight],
   ];
   const PROTECTED = ["approvals", "emergency_stop", "voice_controls", "bar_launcher"];
@@ -6418,7 +6437,7 @@ await check("H3: Edit HUD auto-reveals rails, so every protected control the pag
     assert.equal(hit.hitStop, true,
       `${shell}: the fixed Stop control is covered by #${hit.hitId} in edit mode`);
     if (shell === "two-column-left") {
-      // The reported case: Quiet's auto-revealed right rail used to cover the
+      // The reported case (found on the retired Quiet layout): the auto-revealed right rail used to cover the
       // button even though it was "visible"; a real click must work.
       const beforeStops = await page.evaluate(() =>
         window.__invokes.filter((call) => call[0] === "stop_everything").length);
@@ -6427,7 +6446,7 @@ await check("H3: Edit HUD auto-reveals rails, so every protected control the pag
       const afterStops = await page.evaluate(() =>
         window.__invokes.filter((call) => call[0] === "stop_everything").length);
       assert.equal(afterStops, beforeStops + 1,
-        "Quiet/Edit: a real click on the fixed Stop control did not send the command");
+        "two-column-left/Edit: a real click on the fixed Stop control did not send the command");
     }
     for (const id of PROTECTED) {
       const found = state.dataProtected.find(([card]) => card === id);
@@ -6557,7 +6576,7 @@ await check("H3: Ambient keeps the protected Jarvis-bar card reachable in edit m
 
 await check("H3: first paint takes the store's answer and corrects a conflicting preview mirror", async () => {
   const { page, problems } = await openHud(browser,
-    { jarvis: false, ollama: true, proxy: false, hudLayout: presetLayout("quiet"),
+    { jarvis: false, ollama: true, proxy: false, hudLayout: twoColumnLeft(),
       preview: { shell_template: "single-stage-bento", density: "spacious", default_stage_tab: "telemetry" } });
   await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
   await K.until(page, "the saved shell to win", async () =>
@@ -6588,10 +6607,10 @@ await check("H3: first paint takes the store's answer and corrects a conflicting
 await check("H3: DPR 1.5 / 900-1280 widths keep the saved shell and a working drawer; reduced motion is respected", async () => {
   for (const [width, height, dpr] of [[900, 600, 1.5], [1024, 768, 1], [1280, 820, 1]]) {
     const { page, problems } = await openHud(browser,
-      { jarvis: false, ollama: true, proxy: false, hudLayout: presetLayout("quiet") },
+      { jarvis: false, ollama: true, proxy: false, hudLayout: twoColumnLeft() },
       { viewport: { width, height }, deviceScaleFactor: dpr });
     await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
-    await K.until(page, `${width}px: quiet shell`, async () =>
+    await K.until(page, `${width}px: two-column-left shell`, async () =>
       (await page.evaluate(() => document.body.dataset.hudShell)) === "two-column-left", { ms: 8000 });
     const before = await railBox(page, "rail-right");
     assert.ok(before && (before.x >= width - 5 || before.on === false),

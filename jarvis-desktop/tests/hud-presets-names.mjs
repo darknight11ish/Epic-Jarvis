@@ -1,21 +1,21 @@
 /**
- * The eight screen layouts say their plain-words names (2026-11-09, Gemini's
+ * The five screen layouts say their plain-words names (2026-11-09, Gemini's
  * UI review §1.2 / rulings Q2-Q3; the owner's ruling: ONE Presets menu,
- * display names only, internal ids unchanged. Simple added 2026-11-10).
+ * display names only, internal ids unchanged. Simple added 2026-11-10; One box
+ * added and four near-copies retired 2026-11-30).
  *
  *   node tests/hud-presets-names.mjs
  *
  * WHAT IS PROVEN:
  *
- *   - the eight internal ids are unchanged and are exactly the layout
- *     contract's eight (`contract/hud-presets.json`), each once - so a saved
+ *   - the five internal ids are exactly the layout contract's
+ *     (`contract/hud-presets.json`), each once - so a saved
  *     document, `hud_layout.rs` and every existing test still see the ids they
  *     know;
- *   - the eight plain-words names are the ones the review asks for, once each,
- *     and none of the SEVEN RENAMED ids carries its old internal label (so
+ *   - the plain-words names are the ones the review asks for, once each,
+ *     and none of the RENAMED ids carries its old internal label (so
  *     "Cockpit" can never be drawn next to "Just Talk" as if they were two
- *     layouts). Simple is new: its internal label and its plain name are the
- *     same word on purpose, and are pinned to be exactly "Simple";
+ *     layouts). Simple and One box have one name each, on purpose;
  *   - the one-line subtitles are short and say what the layout is for;
  *   - `layoutDisplayName()` answers for a built-in, for the owner's saved copy
  *     (its own name), and for an unknown id (never blank, never "undefined");
@@ -25,8 +25,8 @@
  *     the retired `data-hud-layout` pill key never comes back;
  *   - §2.1's one-popover-at-a-time helper exists and this module registers its
  *     three popovers with it;
- *   - the REAL page draws the eight plain names (real headless Chromium, the
- *     page's API stubbed), and none of the SEVEN OLD internal labels is on
+ *   - the REAL page draws the five plain names (real headless Chromium, the
+ *     page's API stubbed), and none of the old internal labels is on
  *     screen;
  *   - the three served copies of hud-presets.js stay byte-identical.
  *
@@ -64,40 +64,34 @@ async function check(name, fn) {
   }
 }
 
-/** The review's table, §1.2, plus the owner's 2026-11-10 Simple row first.
- *  The ids are the contract's; only the words are new. */
+ /** The review's table, §1.2, Simple first (2026-11-10), then One box
+ *  (2026-11-30). The ids are the contract's; only the words are new. */
 const NAMES = {
   simple: "Simple",
+  onebox: "One box",
   cockpit: "Just Talk",
-  second_brain: "Command Center",
-  quiet: "Quiet Desk",
-  telemetry: "System Monitor",
   studio: "Custom Grid",
   ambient: "Face Only",
-  minimal: "Mini View",
 };
 
 /** The ids whose plain name is deliberately different from their old internal
- *  label - the seven the 2026-11-09 review renamed. Simple is not one of them:
- *  it is a new layout, so its label and its plain name are the same word. */
-const RENAMED = new Set(["cockpit", "second_brain", "quiet", "telemetry",
-  "studio", "ambient", "minimal"]);
+ *  label. Simple and One box are not among them: each has one name. */
+const RENAMED = new Set(["cockpit", "studio", "ambient"]);
 
-/** The labels the ids used to be drawn as, and must never be drawn as again in
- *  the picker. */
-const OLD_LABELS = ["Cockpit", "Second Brain & Planner", "Quiet", "Telemetry & Ops",
-  "Studio", "Ambient", "Minimal"];
+/** Names the picker must never draw again: the old internal labels, and the
+ *  four layouts retired on 2026-11-30. */
+const OLD_LABELS = ["Cockpit", "Studio", "Ambient", "Command Center", "Quiet Desk",
+  "System Monitor", "Mini View", "Quiet", "Minimal"];
 
-await check("the eight internal ids are unchanged and are the contract's own eight", () => {
+await check("the five internal ids are the contract's own five", () => {
   const ids = P.LAYOUT_CHOICES.map((row) => row.id);
-  assert.equal(ids.length, 8, `the table lists ${ids.length} layouts, not eight`);
-  assert.equal(new Set(ids).size, 8, `an id is listed twice: ${JSON.stringify(ids)}`);
-  assert.deepEqual(ids.slice().sort(), CONTRACT.presets.map((p) => p.id).slice().sort(),
-    `the table's ids are not the layout contract's: ${JSON.stringify(ids)}`);
-  assert.deepEqual(ids.slice().sort(), L.PRESETS.map((p) => p.id).slice().sort(),
+  assert.equal(ids.length, 5, `the table lists ${ids.length} layouts, not five`);
+  assert.equal(new Set(ids).size, 5, `an id is listed twice: ${JSON.stringify(ids)}`);
+  assert.deepEqual(ids, CONTRACT.presets.map((p) => p.id),
+    `the table's ids are not the layout contract's, in order: ${JSON.stringify(ids)}`);
+  assert.deepEqual(ids, L.PRESETS.map((p) => p.id),
     "the table's ids are not hud-layout.js's built-in presets");
-  // The owner's 2026-11-10 ask: Simple is the FIRST row in both tables, and
-  // every existing id keeps the order it had.
+  // The owner's 2026-11-10 ask: Simple is the FIRST row in both tables.
   assert.equal(ids[0], "simple", "Simple is not the first layout row");
   assert.equal(L.PRESETS[0].id, "simple", "Simple is not the first built-in preset");
   // Every built-in the picker can draw has words, and every row is a built-in.
@@ -106,13 +100,11 @@ await check("the eight internal ids are unchanged and are the contract's own eig
   }
 });
 
-await check("the eight plain-words names are the review's, once each, and no renamed id is its old label", () => {
+await check("the five plain-words names are drawn once each, and no renamed id is its old label", () => {
   const rows = P.LAYOUT_CHOICES;
   assert.deepEqual(rows.map((row) => row.name),
-    ["Simple", "Just Talk", "Command Center", "Quiet Desk", "System Monitor",
-      "Custom Grid", "Face Only", "Mini View"],
-    "the display names are not the review's §1.2 table");
-  assert.equal(new Set(rows.map((row) => row.name)).size, 8,
+    ["Simple", "One box", "Just Talk", "Custom Grid", "Face Only"]);
+  assert.equal(new Set(rows.map((row) => row.name)).size, 5,
     "two layouts share one display name");
   for (const row of rows) {
     assert.equal(row.name, NAMES[row.id], `${row.id} is named "${row.name}"`);
@@ -128,6 +120,7 @@ await check("the eight plain-words names are the review's, once each, and no ren
   // model and the menu cannot drift into "Simple Mode" in one place only.
   assert.equal(L.presetInfo("simple").label, "Simple");
   assert.equal(P.layoutDisplayName("simple"), "Simple");
+  assert.equal(L.presetInfo("onebox").label, "One box");
 });
 
 await check("each subtitle is one short line saying what the layout is for", () => {
@@ -145,7 +138,8 @@ await check("each subtitle is one short line saying what the layout is for", () 
 await check("layoutDisplayName answers a built-in, a saved copy and an unknown id", () => {
   assert.equal(P.layoutDisplayName("simple"), "Simple");
   assert.equal(P.layoutDisplayName("cockpit"), "Just Talk");
-  assert.equal(P.layoutDisplayName("second_brain"), "Command Center");
+  assert.equal(P.layoutDisplayName("second_brain"), "Custom Grid",
+    "a retired id should be named as its replacement");
   assert.equal(P.layoutDisplayName(L.normalizeLayout(L.presetLayout("studio"))), "Custom Grid",
     "a saved built-in document is not drawn with its plain name");
   // The owner's own saved copy keeps the name they gave it - the only one it has.
@@ -191,7 +185,7 @@ await check("there is still exactly ONE Presets menu, and it draws the plain nam
     "a built-in click no longer saves through the one commit");
 });
 
-await check("one popover at a time is one helper, and this module registers its three", () => {
+await check("one popover at a time is one helper, and this module registers its four", () => {
   assert.equal(typeof P.closeHudPopovers, "function",
     "the §2.1 popover-closing helper is not exported");
   assert.deepEqual(P.closeHudPopovers(), [],
@@ -201,8 +195,9 @@ await check("one popover at a time is one helper, and this module registers its 
   assert.match(js, /registerPopover\(MENU_ID,/, "the Presets menu is not registered");
   assert.match(js, /registerPopover\(PANEL_ID,/, "the Current Models panel is not registered");
   assert.match(js, /registerPopover\(FACE_PANEL_ID,/, "the Faces panel is not registered");
-  assert.equal((js.match(/closeHudPopovers\(/g) || []).length, 4,
-    "expected one definition and the three open paths that call it");
+  assert.match(js, /registerPopover\(ONEBOX_MENU_ID,/, "One box's menu is not registered");
+  assert.equal((js.match(/closeHudPopovers\(/g) || []).length, 5,
+    "expected one definition and the four open paths that call it");
 });
 
 /* ── the real page ─────────────────────────────────────────────────────────── */
@@ -231,7 +226,7 @@ async function openRail(page) {
   return opened;
 }
 
-await check("the real page draws the eight plain names, Simple first, not the internal labels", async () => {
+await check("the real page draws the five plain names, Simple first, not the internal labels", async () => {
   const browser = await launch();
   const site = await serve();
   try {
@@ -265,7 +260,7 @@ await check("the real page draws the eight plain names, Simple first, not the in
       hint: button.title,
       label: button.getAttribute("aria-label") || "",
     })));
-    assert.equal(drawn.length, 8, `the page drew ${drawn.length} layouts, not eight`);
+    assert.equal(drawn.length, 5, `the page drew ${drawn.length} layouts, not five`);
     assert.deepEqual(drawn.map((row) => row.id),
       L.PRESETS.map((preset) => preset.id),
       `the page did not draw the built-ins in the registry's order: ${JSON.stringify(drawn.map((r) => r.id))}`);

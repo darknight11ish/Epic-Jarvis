@@ -3899,11 +3899,15 @@ H1 of the editable-HUD design, Gemini rulings 23-28; `jarvis-desktop/src/hud-lay
 `contract/hud-presets.json`, `src-tauri/src/hud_layout.rs`). The big HUD
 window is a 1280x820 widescreen WebView2 cockpit whose named regions
 (`header`, `left_rail`, `stage_top`, `stage_main`, `right_rail`) and card ids
-exist only there. The eight built-in layouts - **Simple** (the owner's
-2026-11-10 ask: the top row, essentials only), **Cockpit** (the default),
-**Studio**, **Ambient**, **Quiet**, **Telemetry & Ops**, **Second Brain &
-Planner** and **Minimal** - are therefore desktop-only data, mirrored in
-`contract/hud-presets.json` for the desktop's own Rust and tests. **The phone
+exist only there. The five built-in layouts - **Simple** (the owner's
+2026-11-10 ask: the top row, essentials only), **One box** (2026-11-30: the
+face, the latest exchange and the ask box, with an **Everything** menu on
+Ctrl+K), **Just Talk** (`cockpit`, the default), **Custom Grid** (`studio`) and
+**Face Only** (`ambient`) - are therefore desktop-only data, mirrored in
+`contract/hud-presets.json` for the desktop's own Rust and tests. Four
+near-copies were retired on 2026-11-30 (`quiet`, `minimal`, `telemetry`,
+`second_brain`); a saved layout naming one opens as its replacement
+(`PRESET_ALIASES`). **The phone
 has an editable HUD of its own now, and it still does not read this file**
 (built 2026-11-02; the Android `A1`-`A4` slice: `net/HudLayout.kt`,
 `data/MenuPrefs.kt`, `ui/screens/EditHudScreen.kt`, `HomeScreen.kt`). The

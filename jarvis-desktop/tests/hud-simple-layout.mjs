@@ -69,9 +69,9 @@ await check("Simple is the first built-in row, in every list that draws one", ()
   assert.equal(P.layoutDisplayName("simple"), "Simple");
   assert.equal(P.layoutChoice("simple").name, "Simple",
     "the row's plain name is not the owner's word");
-  // The seven existing rows keep their own order after it; none was renamed.
+  // The other rows keep their own order after it.
   assert.deepEqual(L.PRESETS.slice(1).map((preset) => preset.id),
-    ["cockpit", "studio", "ambient", "quiet", "telemetry", "second_brain", "minimal"]);
+    ["onebox", "cockpit", "studio", "ambient"]);
 });
 
 /* ── 2. Essentials only ───────────────────────────────────────────────────── */
@@ -116,7 +116,7 @@ await check("Simple is a normal one-column chat, not a corner mode", () => {
   assert.deepEqual([...L.visibleCards(doc, "left_rail")], ["bar_launcher"],
     "Simple's left rail carries more than the protected Jarvis bar");
   assert.equal(L.returnPillFor(doc), null,
-    "Simple is not Face Only / Mini View and must not claim their return pill");
+    "Simple is not Face Only and must not claim its return pill");
 });
 
 /* ── 3. It does not become the silent default ────────────────────────────── */

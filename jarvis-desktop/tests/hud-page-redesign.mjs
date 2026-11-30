@@ -507,7 +507,7 @@ await check("§4.1 the Memory tab's cards carry the hierarchy, at runtime", asyn
   assert.match(count.words, /3 cards waiting for you/);
 });
 
-await check("§1.2 Q5: the return pill is markup + CSS + one handler, and only Face Only / Mini View may show it", async () => {
+await check("§1.2 Q5: the return pill is markup + CSS + one handler, and only Face Only may show it", async () => {
   // THE MARKUP: one real <button>, outside #shell (so no layout/card/drag can
   // move it), declared with the words and the glyph the design asks for.
   const pillAt = HUD.indexOf('id="hud-return-pill"');
@@ -517,15 +517,17 @@ await check("§1.2 Q5: the return pill is markup + CSS + one handler, and only F
   assert.match(pill, /\shidden(\s|>)/,
     "the pill is not hidden by default - a browser with no layout would draw it");
   assert.match(pill, /class="hud-return-pill"/, "the pill does not wear hud-layout.js's class");
-  assert.match(pill, /Back to Command Center/, "the pill's words are not the design's");
+  assert.match(pill, /Back to Just Talk/, "the pill's words are not the design's");
   assert.match(pill, /&#10530;/, "the pill lost its \u2922 glyph");
   assert.ok(pillAt > HUD.indexOf('class="stage-bar"') && pillAt < HUD.indexOf('id="hud-stop"'),
     "the pill is not in the window header bar (it must sit at the bar's right end, " +
     "outside every card/region, and never as a fixed overlay over [Edit HUD])");
-  // THE SECOND GATE: only the two face-only shells can ever draw it.
+  // THE SECOND GATE: only the face-only shell can ever draw it (One box
+  // shares that shell and keeps its Everything menu instead - its CSS hides
+  // every other header control).
   assert.match(HUD,
-    /html\[data-hud-shell="center-core"\] #hud-return-pill:not\(\[hidden\]\),\s*\n\s*html\[data-hud-shell="single-stage-bento"\] #hud-return-pill:not\(\[hidden\]\)\{display:inline-flex;\}/,
-    "the pill is not gated to Face Only (center-core) and Mini View (single-stage-bento)");
+    /\nhtml\[data-hud-shell="center-core"\] #hud-return-pill:not\(\[hidden\]\)\{display:inline-flex;\}/,
+    "the pill is not gated to Face Only (center-core)");
   // THE ONE HANDLER AND THE ONE WRITE: returnPillFor decides, choosePreset
   // saves - the same write the Presets menu uses. No second layout key.
   assert.match(HUD, /import \{ RETURN_PILL, RETURN_PILL_LAYOUTS, returnPillFor, PRESET_ATTR \} from "\.\/hud-layout\.js";/,
@@ -622,18 +624,18 @@ const pillState = () => page.evaluate(() => {
   };
 });
 
-await check("Q5: the pill is drawn in Face Only and Mini View, and nowhere else", async () => {
+await check("Q5: the pill is drawn in Face Only, and nowhere else", async () => {
   // The layout write needs the page's browser/desktop store; in this harness
   // the browser-web store is the honest one (no Tauri IPC here).
   await page.evaluate(() => { window.__JARVIS_WEB_MODE = true; });
-  for (const [preset, shell] of [["ambient", "center-core"], ["minimal", "single-stage-bento"]]) {
+  for (const [preset, shell] of [["ambient", "center-core"]]) {
     await shellFacts({ shell_template: shell, density: "comfortable",
       default_stage_tab: "talk", base_preset: preset });
     const state = await pillState();
     assert.equal(state.hidden, false, `${preset}: the way back is hidden`);
     assert.equal(state.shown, true,
       `${preset}: the pill is in the DOM but not on the glass`);
-    assert.match(state.words, /Back to Command Center/, `${preset}: the pill's words changed`);
+    assert.match(state.words, /Back to Just Talk/, `${preset}: the pill's words changed`);
     // At the RIGHT END of the window header bar, which is the top-right
     // corner in both shells - and inside the bar, so it can never cover
     // [Edit HUD] (a fixed overlay here did, caught 2026-11-10).
@@ -644,22 +646,23 @@ await check("Q5: the pill is drawn in Face Only and Mini View, and nowhere else"
       `${preset}: the pill is outside the header bar's own box (top ${state.top}, ` +
       `bar ${state.barTop}..${state.barBottom})`);
   }
-  // A SAVED copy of Mini View keeps its way back: `base_preset` is what counts.
-  await shellFacts({ shell_template: "single-stage-bento", density: "compact",
-    default_stage_tab: "talk", base_preset: "minimal", name: "My mini" });
+  // A SAVED copy of Face Only keeps its way back: `base_preset` is what counts.
+  await shellFacts({ shell_template: "center-core", density: "compact",
+    default_stage_tab: "talk", base_preset: "ambient", name: "My face" });
   assert.equal((await pillState()).shown, true,
-    "the owner's saved copy of Mini View has no way back");
-  // Every ordinary layout hides it.
-  for (const [preset, shell] of [["second_brain", "three-column"], ["studio", "split-stage"],
-    ["cockpit", "three-column"]]) {
+    "the owner's saved copy of Face Only has no way back");
+  // Every ordinary layout hides it - Simple keeps its drawer toggles, and One
+  // box its Everything menu.
+  for (const [preset, shell] of [["simple", "single-stage-bento"], ["studio", "split-stage"],
+    ["cockpit", "three-column"], ["onebox", "center-core"]]) {
     await shellFacts({ shell_template: shell, density: "comfortable",
       default_stage_tab: "talk", base_preset: preset });
     assert.equal((await pillState()).shown, false,
-      `${preset}: the return pill is drawn outside Face Only / Mini View`);
+      `${preset}: the return pill is drawn outside Face Only`);
   }
 });
 
-await check("Q5: one click on the pill lands in Command Center, through the page's one layout write", async () => {
+await check("Q5: one click on the pill lands in Just Talk, through the page's one layout write", async () => {
   await page.evaluate(() => {
     window.__jarvisHudLayout = null;
     window.__hudLayoutWrites.length = 0;
@@ -678,10 +681,10 @@ await check("Q5: one click on the pill lands in Command Center, through the page
   }));
   assert.equal(after.shell, "three-column", "the click did not return to the three-column shell");
   assert.equal(after.htmlShell, "three-column", "the html shell and the body shell disagree");
-  assert.equal(after.preset, "second_brain", "the page is not in Command Center after the click");
-  // The ONE write: set_hud_layout, once, with Command Center - not a second
+  assert.equal(after.preset, "cockpit", "the page is not in Just Talk after the click");
+  // The ONE write: set_hud_layout, once, with Just Talk - not a second
   // store, not a private key.
-  assert.deepEqual(after.writes, ["second_brain"],
+  assert.deepEqual(after.writes, ["cockpit"],
     `the click wrote ${JSON.stringify(after.writes)} through set_hud_layout`);
   assert.equal(after.pillHidden, true, "the pill stayed on screen after returning");
 });
@@ -701,13 +704,14 @@ await check("Q6: the Cockpit layout draws two columns, and the left rail is its 
       edit: document.body.getAttribute("data-hud-edit") || "",
     };
   });
-  // Command Center: the same three-column shell KEEPS its sidebar (control).
+  // The same three-column shell under any other layout id KEEPS its sidebar
+  // (control): the two columns are the cockpit's own rule.
   await shellFacts({ shell_template: "three-column", density: "comfortable",
-    default_stage_tab: "talk", base_preset: "second_brain" });
-  const command = await read();
-  assert.equal(command.preset, "second_brain", "the layout id is not on <html>");
-  assert.equal(command.columns, 3, "Command Center lost a column");
-  assert.ok(command.railX >= 0, "Command Center's left rail is not on the glass");
+    default_stage_tab: "talk", base_preset: "studio" });
+  const control = await read();
+  assert.equal(control.preset, "studio", "the layout id is not on <html>");
+  assert.equal(control.columns, 3, "the control layout lost a column");
+  assert.ok(control.railX >= 0, "the control layout's left rail is not on the glass");
   // Cockpit: two columns, and the SAME rail as an off-canvas drawer.
   await shellFacts({ shell_template: "three-column", density: "comfortable",
     default_stage_tab: "talk", base_preset: "cockpit" });
