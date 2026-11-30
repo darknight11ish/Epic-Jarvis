@@ -1492,6 +1492,14 @@
      "name": "Cancelling a timer, an alarm, a reminder or a to-do item"
     },
     {
+     "id": "snooze_scheduled",
+     "name": "Snoozing something that went off"
+    },
+    {
+     "id": "edit_scheduled",
+     "name": "Changing a timer, an alarm, a reminder or a to-do item"
+    },
+    {
      "id": "goals_list",
      "name": "Reading your goals and what you have recorded on them"
     },
