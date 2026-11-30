@@ -149,10 +149,10 @@ def read(args: dict) -> dict:
     counts are carried so the model can say what it did not see.
     """
     if not isinstance(args, dict):
-        return _refused("vault_read needs an object with an op.")
+        return _refused("The vault tool needs the action to take.")
     op = str(args.get("op") or "list").strip().lower()
     if op not in READ_OPS:
-        return _refused("vault_read's op must be list, read or duplicates.")
+        return _refused("The vault action must be list, read or duplicates.")
     try:
         E = _editor()
     except Exception as exc:  # noqa: BLE001
@@ -170,7 +170,7 @@ def read(args: dict) -> dict:
     if op == "read":
         path = str(args.get("path") or "").strip()
         if not path:
-            return _refused("vault_read op=read needs a path (from a list).")
+            return _refused("Reading one note needs a path from a list.")
         code, out = _read_one(path)
         if code != 200:
             return _refused(str(out.get("error") or "no note was read."), code)
@@ -303,7 +303,7 @@ def _write_body(op: str, args: dict) -> dict:
         if as_title:
             body["as"] = as_title
         return body
-    raise ValueError("vault_write's op must be one of: " + ", ".join(WRITE_OPS) + ".")
+    raise ValueError("The vault change must be one of: " + ", ".join(WRITE_OPS) + ".")
 
 
 def write(args: dict, *, approved: bool = False) -> dict:
@@ -314,12 +314,12 @@ def write(args: dict, *, approved: bool = False) -> dict:
     "model", so the editor's card-free owner-write branch can never apply.
     """
     if not approved:
-        return _refused("vault_write needs the approval card first; nothing was written.")
+        return _refused("This change needs the approval card first; nothing was written.")
     if not isinstance(args, dict):
-        return _refused("vault_write needs an object with an op.")
+        return _refused("The vault tool needs the change to make.")
     op = str(args.get("op") or "").strip().lower()
     if op not in WRITE_OPS:
-        return _refused("vault_write's op must be one of: " + ", ".join(WRITE_OPS) + ".")
+        return _refused("The vault change must be one of: " + ", ".join(WRITE_OPS) + ".")
     try:
         body = _write_body(op, args)
     except ValueError as exc:
@@ -369,12 +369,12 @@ def _delete_body(op: str, args: dict) -> tuple:
 def delete(args: dict, *, approved: bool = False) -> dict:
     """One delete/merge/empty-trash, under the ONE `delete_vault_notes` card."""
     if not approved:
-        return _refused("vault_delete needs the approval card first; nothing was moved.")
+        return _refused("This deletion needs the approval card first; nothing was moved.")
     if not isinstance(args, dict):
-        return _refused("vault_delete needs an object with an op.")
+        return _refused("The vault tool needs the action to take.")
     op = str(args.get("op") or "").strip().lower()
     if op not in DELETE_OPS:
-        return _refused("vault_delete's op must be one of: " + ", ".join(DELETE_OPS) + ".")
+        return _refused("The vault action must be one of: " + ", ".join(DELETE_OPS) + ".")
     body, why = _delete_body(op, args)
     if why:
         return _refused(why)
