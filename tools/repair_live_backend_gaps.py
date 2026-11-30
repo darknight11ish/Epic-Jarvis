@@ -1667,6 +1667,51 @@ PRICE_RADAR_NO_RULE = Repair(
 )
 
 
+#: The phone's "send a file" card (2026-11-29; the field test of that day
+#: measured the card rendering as UNCLASSIFIED on the phone). The published
+#: base carries the action's `_RISK` row and its `_NO_RULE_FROM_DENIAL` entry
+#: in the end-of-file update blocks (the region no patch's hunk claims); the
+#: live install predates both, so without this repair `risk_for(...)` answers
+#: the `_UNKNOWN_RISK` fallback ("no"/"outbound", classified False): a local,
+#: reversible save warned as permanent and able to leave the PC, and the
+#: phone draws its own "UNCLASSIFIED" pill from exactly that `classified`
+#: field. Both pieces land in ONE write.
+UPLOAD_CARD_ROWS = Repair(
+    name="upload-card",
+    filename="jarvis_gate.py",
+    probes=('"receive_uploaded_document": ("yes", "local"',
+            '"receive_uploaded_document",'),
+    pieces=(
+        Piece(
+            anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+            replace_with=(
+                "_RISK: dict[str, tuple[str, str, str]] = {\n"
+                "    # tools/repair_live_backend_gaps.py (2026-11-29): the file\n"
+                "    # a phone sends. The published base has this row in an\n"
+                "    # end-of-file `_RISK.update` block; this install predates it,\n"
+                "    # so the phone's card rendered as UNCLASSIFIED (classified\n"
+                "    # False). Copied from jarvis-backend/jarvis_gate.py byte for\n"
+                "    # byte.\n"
+                "        \"receive_uploaded_document\": (\"yes\", \"local\", \"saves a file your phone sent into the \\\"From my phone\\\" folder inside a folder you listed - nothing is written before you say yes, a denial or timeout deletes anything staged, and the saved file can be deleted like any other\"),\n"
+            ),
+        ),
+        Piece(
+            anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+            replace_with=(
+                "_NO_RULE_FROM_DENIAL = frozenset({\n"
+                "    # tools/repair_live_backend_gaps.py (2026-11-29): one card per\n"
+                "    # file, so a denial answers that file and never becomes a\n"
+                "    # standing rule that stops future sends. Copied from\n"
+                "    # jarvis-backend/jarvis_gate.py.\n"
+                "        \"receive_uploaded_document\",  # jarvis_upload.py acts only on tier \"ask\": ONE card per file, raised before a byte is written; a denial answers that one card (2026-11-29)\n"
+            ),
+        ),
+    ),
+    why="without the row the phone's send-a-file card renders as UNCLASSIFIED "
+        "(permanent and outbound) and demands the strongest approval for a "
+        "local, reversible save",
+)
+
 REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
@@ -1676,6 +1721,7 @@ REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               CANCEL_SCHEDULED_TOOL_ACTION,
                               CONNECT_MAIL_RISK,
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
+                              UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 

@@ -1,0 +1,1 @@
+- **Two field-test defects are filed on measured live evidence:** DEF-114 (the expired-card chat notice never appeared after a card expired unanswered on the live build) and DEF-115 (the model invented PR #2546 when asked to list the open pull requests, so fabricated repository data is not covered by the card-claim guard).
