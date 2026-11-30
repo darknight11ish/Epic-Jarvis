@@ -61,6 +61,17 @@ _TMP = Path(tempfile.mkdtemp(prefix="jarvis-habits-"))
 BANNED = ("streak", "score", "percent", "%", "slipping", "well done", "great job",
           "average", "trend", "target", "goal met", "on track")
 
+#: THE SUITE'S OWN CALENDAR DAY. Every history read is bounded to a window
+#: ending "today" (`jarvis_habits._history`), so this suite used to pass or
+#: fail depending on the wall clock: its fixed ticks are 2026-10-31..11-02,
+#: and once the real date reached 2026-11-30 (UTC, while it was still the
+#: evening of 11-29 in the owner's own time zone) the 30-day window began on
+#: 11-01 and the 10-31 tick fell out - so "stop KEEPS every tick" read 2 rows
+#: and failed in CI while passing locally the same evening. A test that
+#: measures the code must not change its answer with the calendar, so World
+#: freezes the module's own day to the day these dates were written for.
+FIXED_TODAY = _dt.date(2026, 11, 2)
+
 
 def check(name, cond, detail=""):
     (PASSED if cond else FAILED).append(name)
@@ -97,7 +108,9 @@ class World:
                                  spawn=lambda fn: fn(),
                                  publish=lambda k, d: self.events.append((k, d)))
         self._old = H._scheduler
+        self._old_today = H._today
         H._scheduler = lambda: self
+        H._today = lambda: FIXED_TODAY
         H._reset_for_tests()
         H.register()
 
@@ -114,6 +127,7 @@ class World:
 
     def close(self):
         H._scheduler = self._old
+        H._today = self._old_today
 
 
 def _handler_class():
@@ -267,7 +281,7 @@ def t_record_tick_is_the_reminder_lanes_entry_point():
         out = H.record_tick(hid)                  # no day, no words, no server
         check("record_tick works with the habit id alone", out["ok"] is True)
         check("... it defaults to the owner's own wall-clock day",
-              out["tick"]["day"] == _dt.date.today().isoformat(), out["tick"]["day"])
+              out["tick"]["day"] == FIXED_TODAY.isoformat(), out["tick"]["day"])
         check("... and it is the same function the route calls",
               H.tick(hid, day="2026-11-02")["ok"] is True)
         check("record_tick raised no card", w.cards == [], str(w.cards))
@@ -568,7 +582,7 @@ def t_the_routes_answer_the_shapes_both_apps_read():
 
         # The review window is the seven days BEFORE today, so tick a day
         # inside it - a tick "today" would be outside its own review.
-        inside = (_dt.date.today() - _dt.timedelta(days=1)).isoformat()
+        inside = (FIXED_TODAY - _dt.timedelta(days=1)).isoformat()
         h = Handler(path=f"/api/habits/{hid}/tick",
                     body=json.dumps({"day": inside}).encode())
         code, out = h.do_POST()
