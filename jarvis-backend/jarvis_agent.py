@@ -2479,6 +2479,142 @@ def _run_note(args: dict, plan_obj, **_) -> dict:
     return NC.run(plan_obj, approved=True)
 
 
+# --------------------------------------------------------------------------
+#   The whole Obsidian vault, in three composites (jarvis_vault_tools.py; the
+#   owner's ruling of 2026-11-29 21:45 PT, section 2.1: THREE tools, not seven)
+# --------------------------------------------------------------------------
+#
+# The ONE card each operation is decided under comes from the published gate's
+# own `_TOOL_ACTIONS` (an end-of-file block in jarvis-backend/jarvis_gate.py):
+#   vault_read   -> notes_search       (tier auto: a read of the owner's notes)
+#   vault_write  -> edit_vault_note    (tier ask, yes/local: recovered by the
+#                                       File Guardian, so reversible)
+#   vault_delete -> delete_vault_notes (tier ask, no/local: into the .trash)
+# prepare() validates the operation and writes the card's own words; execute()
+# runs only after that card said yes and passes the approved scope to the
+# module, which forces provenance="model" (never the HUD's card-free branch).
+def _vault_tools():
+    """jarvis_vault_tools, or None on a backend older than it."""
+    try:
+        import jarvis_vault_tools
+        return jarvis_vault_tools
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+_VAULT_WRITE_OPS = ("create", "append", "edit", "tag", "rename", "move", "copy")
+_VAULT_DELETE_OPS = ("delete", "merge", "empty")
+_VAULT_NEEDS = {
+    "create": ("path", "text"),
+    "append": ("path", "text", "expected_sha256"),
+    "edit": ("path", "text", "expected_sha256"),
+    "tag": ("path", "tag", "expected_sha256"),
+    "rename": ("path", "title"),
+    "move": ("path", "folder"),
+    "copy": ("path",),
+}
+_SHA_RX = re.compile(r"[0-9a-f]{64}")
+
+
+def _prepare_vault_read(args: dict):
+    """prepare() for `vault_read`: a bounded, read-only vault read."""
+    arg = dict(args or {})
+    op = str(arg.get("op") or "list").strip().lower()
+    if op not in ("list", "read", "duplicates"):
+        return None, (f"Read the notes vault: op must be list, read or "
+                      f"duplicates (got {op!r}).")
+    if op == "read" and not str(arg.get("path") or "").strip():
+        return None, "Read a note: path is needed; get one from op=list first."
+    words = {"list": "list the notes in the owner's Obsidian vault",
+             "read": "read the note " + str(arg.get("path")).strip(),
+             "duplicates": "scan the vault for duplicate notes"}[op]
+    return {"op": op, "args": arg}, "Read-only, no card: " + words
+
+
+def _prepare_vault_write(args: dict):
+    """prepare() for `vault_write`: the exact change, and the card's words."""
+    arg = dict(args or {})
+    op = str(arg.get("op") or "").strip().lower()
+    if op not in _VAULT_WRITE_OPS:
+        return None, "Change a note: op must be one of " + ", ".join(_VAULT_WRITE_OPS) + "."
+    missing = [k for k in _VAULT_NEEDS[op] if not str(arg.get(k) or "").strip()]
+    if missing:
+        return None, f"Change a note: op={op} needs {', '.join(missing)}."
+    if op in ("append", "edit", "tag") and not _SHA_RX.fullmatch(
+            str(arg.get("expected_sha256") or "").strip().lower()):
+        return None, ("Change a note: expected_sha256 must be the 64-character "
+                      "sha256 a vault_read returned for that note.")
+    path = str(arg.get("path") or "").strip()
+    if op == "create":
+        words = f"Create the note {path} ({len(str(arg.get('text') or ''))} characters)."
+    elif op == "append":
+        words = (f"Add {len(str(arg.get('text') or ''))} characters to {path}."
+                 " The note's sha256 was read first.")
+    elif op == "edit":
+        words = (f"Replace the whole note {path} ({len(str(arg.get('text') or ''))}"
+                 " characters); its old text is copied by the File Guardian first.")
+    elif op == "tag":
+        action = str(arg.get("tag_action") or "add").strip().lower()
+        words = f"{action.capitalize()} the tag #{str(arg.get('tag')).strip()} on {path}."
+    elif op == "rename":
+        words = f"Rename {path} to {str(arg.get('title')).strip()}."
+    elif op == "move":
+        words = f"Move {path} into the folder {str(arg.get('folder')).strip()}."
+    else:
+        as_title = str(arg.get("as") or "").strip()
+        words = (f"Copy {path} as {as_title}." if as_title else f"Copy {path}.")
+    return {"op": op, "args": arg}, "Change the owner's notes vault: " + words
+
+
+def _prepare_vault_delete(args: dict):
+    """prepare() for `vault_delete`: every note the card will name."""
+    arg = dict(args or {})
+    op = str(arg.get("op") or "").strip().lower()
+    if op not in _VAULT_DELETE_OPS:
+        return None, "Delete a note: op must be one of " + ", ".join(_VAULT_DELETE_OPS) + "."
+    if op == "empty":
+        return {"op": op, "args": arg}, ("Empty the vault's .trash folder for good; "
+                                         "the card names the file count and bytes.")
+    paths = arg.get("paths")
+    if not isinstance(paths, list) or not paths:
+        return None, "Delete a note: paths must name one to twenty notes from a read."
+    if len(paths) > 20:
+        return None, f"Delete a note: at most 20 notes per card; this names {len(paths)}."
+    if op == "merge" and not str(arg.get("into") or "").strip():
+        return None, "Merge notes: into must name the note that survives."
+    if op == "merge":
+        words = (f"Merge {len(paths)} note(s) into {str(arg.get('into')).strip()}; "
+                 "each absorbed note goes to the .trash folder.")
+    else:
+        words = (f"Move {len(paths)} note(s) into the vault's .trash folder: "
+                 + ", ".join(str(p) for p in paths[:5])
+                 + (" …" if len(paths) > 5 else "") + ".")
+    return {"op": op, "args": arg}, "Change the owner's notes vault: " + words
+
+
+def _run_vault_read(args: dict, plan_obj, **_) -> dict:
+    module = _vault_tools()
+    if module is None:
+        return {"ok": False, "error": "the vault tools are not available here"}
+    return module.read(dict(args or {}))
+
+
+def _run_vault_write(args: dict, plan_obj, **_) -> dict:
+    module = _vault_tools()
+    if module is None:
+        return {"ok": False, "error": "the vault tools are not available here"}
+    plan = plan_obj if isinstance(plan_obj, dict) else {"op": "", "args": dict(args or {})}
+    return module.write(dict(plan.get("args") or {}), approved=True)
+
+
+def _run_vault_delete(args: dict, plan_obj, **_) -> dict:
+    module = _vault_tools()
+    if module is None:
+        return {"ok": False, "error": "the vault tools are not available here"}
+    plan = plan_obj if isinstance(plan_obj, dict) else {"op": "", "args": dict(args or {})}
+    return module.delete(dict(plan.get("args") or {}), approved=True)
+
+
 def _prepare_send_file(args: dict):
     """prepare() for `send_file_to_phone` (jarvis_send_file.py, 2026-10-31).
 
@@ -7560,6 +7696,69 @@ TOOLS: dict = {
         gate_lookup_name=lambda args: "create_joplin_note",
         instead={"append_obsidian_daily": "To add to today's daily note, use "
                                           "append_obsidian_daily."}),
+    # The whole Obsidian vault, in three composites (the owner's ruling of
+    # 2026-11-29 21:45 PT, section 2.1). `jarvis_vault_tools.py` wraps the
+    # notes editor's own handlers; these entries add the prepare/execute and
+    # the ONE gate action each operation is decided under:
+    #   * reads -> `notes_search` (tier auto: the owner's own notes, no card);
+    #   * every write -> `edit_vault_note` (ask, yes/local/reversible);
+    #   * every delete -> `delete_vault_notes` (ask, no/local: into .trash).
+    "vault_read": Tool(
+        "vault_read",
+        "Read the owner's Obsidian vault, read-only and bounded: `op` list (each "
+        "note's path, title and size), read (ONE note's text plus the sha256 a "
+        "later write must carry), or duplicates (identical copies and the same "
+        "name in two folders; `untitled*` left out). The paths it returns are "
+        "what vault_write and vault_delete name.",
+        {"type": "object", "properties": {
+            "op": {"type": "string", "enum": ["list", "read", "duplicates"]},
+            "path": {"type": "string", "description": "a path from a list"},
+            "query": {"type": "string", "description": "word to filter list"},
+            "limit": {"type": "integer", "description": "max 50, count kept"}},
+         "required": ["op"]},
+        _prepare_vault_read, _run_vault_read,
+        gate_lookup_name=lambda args: "vault_read",
+        instead={"notes_search": "For a plain word search across the notes, use "
+                                 "notes_search; this is for reading or listing."}),
+    "vault_write": Tool(
+        "vault_write",
+        "Change ONE place in the owner's Obsidian vault: `op` create, append, "
+        "edit (replace), tag, rename, move or copy. ONE approval card first; "
+        "append/edit/tag need the sha256 a read returned.",
+        {"type": "object", "properties": {
+            "op": {"type": "string",
+                   "enum": ["create", "append", "edit", "tag", "rename", "move", "copy"]},
+            "path": {"type": "string"},
+            "text": {"type": "string"},
+            "expected_sha256": {"type": "string", "description": "read's sha256"},
+            "title": {"type": "string"},
+            "folder": {"type": "string"},
+            "create_folder": {"type": "boolean"},
+            "tag": {"type": "string"},
+            "tag_action": {"type": "string", "enum": ["add", "remove"]},
+            "where": {"type": "string", "enum": ["auto", "frontmatter", "line"]},
+            "as": {"type": "string"}},
+         "required": ["op"]},
+        _prepare_vault_write, _run_vault_write,
+        gate_lookup_name=lambda args: "vault_write",
+        instead={"append_obsidian_daily": "For today's daily note, "
+                                          "append_obsidian_daily is shorter."}),
+    "vault_delete": Tool(
+        "vault_delete",
+        "Move notes out of the owner's Obsidian vault, under ONE approval card "
+        "that names every note: delete (paths: one to twenty, from a read - they "
+        "go to the vault's .trash folder, bytes kept), merge (into one surviving "
+        "note + paths) or empty (empty the .trash for good; the card names the "
+        "file count and bytes). It never deletes a note without that card.",
+        {"type": "object", "properties": {
+            "op": {"type": "string", "enum": ["delete", "merge", "empty"]},
+            "paths": {"type": "array", "items": {"type": "string"},
+                      "description": "one to twenty vault-relative paths, from a read"},
+            "into": {"type": "string",
+                     "description": "the note that survives a merge"}},
+         "required": ["op"]},
+        _prepare_vault_delete, _run_vault_delete,
+        gate_lookup_name=lambda args: "vault_delete"),
     # "One card, several steps" - the plan card (jarvis_plan.py; the
     # owner's own words, 2026-09-28). SWITCHED OFF until jarvis_plan.
     # enabled() says a real run of tools/tool_eval/ollama_tool_eval.py on
@@ -13001,8 +13200,14 @@ TOOL_GROUPS = (
     # below for the same reasoning): both change the owner's mailbox, and
     # both are opt-in via [tools].enabled.
     ("draft_email", "draft or tidy email", ("draft_email", "tidy_inbox")),
+    # The owner's whole-vault composites (the ruling of 2026-11-29 21:45 PT,
+    # section 2.1): THREE tools, not seven, so the 9B model pays for three
+    # schemas and the Truth Card stays under its ceiling. Every read is
+    # card-free; every write is the ONE edit_vault_note card; every delete is
+    # the ONE delete_vault_notes card (see jarvis_vault_tools.py).
     ("notes", "add to Logseq, Obsidian or Joplin notes",
-     ("append_logseq_journal", "append_obsidian_daily", "create_joplin_note")),
+     ("append_logseq_journal", "append_obsidian_daily", "create_joplin_note",
+      "vault_read", "vault_write", "vault_delete")),
     ("home_control", "switch a light or device", ("home_control",)),
     # Its own group, not "files": asking about the owner's documents must not
     # also put the command tool in front of the model. Offered only while a
@@ -13437,6 +13642,16 @@ TOOL_HINTS = {
     "append_logseq_journal": (r"\blogseq\b", r"\bjournal\b"),
     "append_obsidian_daily": (r"\bobsidian\b", r"\bdaily note\b"),
     "create_joplin_note": (r"\bjoplin\b",),
+    # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29; the
+    # owner's ruling of 21:45 chose THREE). Plain words, so the notes tools
+    # above still win "add to my daily note", while listing, reading,
+    # duplicates and in-place vault edits land on the composites.
+    "vault_read": (r"\bvault\b", r"\bobsidian\b", r"\blist\b", r"\bduplicate",
+                   r"\b(identical )?cop(y|ies)\b", r"\bnotes? in\b"),
+    "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
+                    r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
+    "vault_delete": (r"\bvault\b", r"\bobsidian\b", r"\bdelete\b", r"\btrash\b",
+                     r"\bmerge\b"),
     "propose_plan": (r"\bplan\b", r"\bsteps?\b", r"\borgani[sz]e\b", r"\bworkflow\b"),
     "set_timer": (r"\btimer\b", r"\bcountdown\b", r"\bminutes? timer\b"),
     "set_reminder": (r"\breminder\b", r"\bremind\b", r"\balarm\b", r"\bwake me\b"),

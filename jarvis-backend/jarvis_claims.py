@@ -190,6 +190,9 @@ READ_ONLY_TOOLS = frozenset({
     "calculator", "memory_search", "file_read", "github_search", "web_search",
     "calendar_read", "email_check", "notes_search", "my_files", "my_spending", "retirement_whatif", "home_read",
     "coming_up", "more_tools",
+    # The Obsidian vault's read (2026-11-30, PR-N1): list/read/duplicates
+    # change nothing; its write and delete are in ACTING_TOOLS.
+    "vault_read",
     "read_web_page", "propose_plan", "feature_guide",
     # goals_list (2026-11-02): it reads the owner's goals and their progress
     # back out of the store and changes nothing - the three goal WRITES are
@@ -384,8 +387,12 @@ ACTING_TOOLS = frozenset({
     # Clearing a conversation is NOT a model tool: Gemini ruling 1 (2026-11-03)
     # keeps it route/app/fast-path only, behind its one card, so it is in
     # neither table here - the action still exists, the TOOL does not.
-    # The two scheduler verbs (2026-11-30, PR-S1): snoozing and editing change
-    # the owner's own entries, so a claim they ran must be corrected unless one did.
+    # The vault's two writes (2026-11-30, PR-N1): both are carded changes
+    # to the owner's notes, so "I changed it" must be corrected unless one ran.
+    "vault_write", "vault_delete",
+    # The two scheduler verbs (2026-11-30, PR-S1): snoozing and editing
+    # change the owner's own entries, so a claim they ran must be corrected
+    # unless one did.
     "snooze_scheduled", "edit_scheduled",
 })
 

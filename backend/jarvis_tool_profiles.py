@@ -1638,6 +1638,94 @@ PROFILES: dict = {
         "sources": [AGENT, NOTES, ASKS_FIRST],
     },
 
+    "vault_read": {
+        "id": "vault_read",
+        "title": "Read your Obsidian vault",
+        "what": "Reads the owner's own Obsidian vault, bounded and read-only: "
+                "lists a folder's notes with their size, reads ONE note and "
+                "returns its sha256 so a later change can prove the note did not "
+                "move underneath it, and finds duplicate notes. It never writes.",
+        "gives": [
+            "List the notes in a vault folder with their sizes",
+            "Read one note, with the sha256 a later change must carry",
+            "Find identical copies and same-name-in-two-folders notes",
+        ],
+        "touches": "files",
+        "limits": [
+            "Read-only - it never creates, edits, moves or deletes a note",
+            "Bounded: at most 50 notes listed and one note's text per call",
+            "`untitled*` notes are left out of the duplicate scan",
+            "It needs the Obsidian vault folder configured on this PC",
+        ],
+        "combines": {
+            "notes_search": "For a plain word search across the notes, search "
+                            "first and then read the one note it names.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on the vault tools in Settings.",
+        "sources": [AGENT, NOTES_EDIT, NOTES, ASKS_FIRST],
+    },
+
+    "vault_write": {
+        "id": "vault_write",
+        "title": "Change one place in your vault",
+        "what": "Changes ONE place in the owner's own Obsidian vault under one "
+                "approval card: creates a note, appends to it, replaces it, tags "
+                "it, or renames, moves or copies it. A write carries the sha256 "
+                "the read returned, so a note that changed underneath it is "
+                "refused rather than overwritten.",
+        "gives": [
+            "Create a new note at a vault path the owner names",
+            "Append to or replace one note, with a sha256 guard",
+            "Tag, rename, move or copy one note",
+            "Show ONE approval card before anything is written",
+        ],
+        "touches": "files",
+        "limits": [
+            "Every change raises one approval card first",
+            "A sha256 that no longer matches is refused, so read the note first",
+            "One note per call, and no whole-vault rewrite",
+            "In a turn shaped by outside text it waits for the owner's own yes",
+        ],
+        "combines": {
+            "vault_read": "Read the note and take its sha256 first, then change "
+                          "that one note.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on the vault tools in Settings.",
+        "sources": [AGENT, NOTES_EDIT, ASKS_FIRST],
+    },
+
+    "vault_delete": {
+        "id": "vault_delete",
+        "title": "Move notes out of your vault, on one card",
+        "what": "Moves notes out of the owner's Obsidian vault under ONE approval "
+                "card that names every note: delete up to twenty into the vault's "
+                "own .trash (bytes kept), merge several into one surviving note, "
+                "or empty the .trash for good with the file count and bytes read "
+                "out on the card.",
+        "gives": [
+            "Delete up to twenty named notes into the vault's .trash",
+            "Merge several notes into the one that survives",
+            "Empty the .trash for good, with the count on the card",
+            "Show the owner every affected note on that one card",
+        ],
+        "touches": "files",
+        "limits": [
+            "Every deletion needs the owner's yes on one card",
+            "At most twenty notes per card",
+            "An emptied .trash cannot be undone",
+            "Denying the card deletes nothing at all",
+        ],
+        "combines": {
+            "vault_read": "Find the exact paths first, then name them on the one "
+                          "card.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on the vault tools in Settings.",
+        "sources": [AGENT, NOTES_EDIT, ASKS_FIRST],
+    },
+
     "my_files": {
         "id": "my_files",
         "title": "Find and read your own files",
@@ -3311,20 +3399,23 @@ FAMILIES: dict = {
 
     "notes": {
         "title": "Notes - Obsidian, Joplin and Logseq",
-        "what": "Searching the owner's own notes, and the three add-only writes: "
-                "today's Logseq journal, today's Obsidian daily note, and a new "
-                "Joplin note.",
+        "what": "Reading and searching the owner's own notes, the three add-only "
+                "writes (today's Logseq journal, today's Obsidian daily note, a "
+                "new Joplin note), and the vault tools that read one note, change "
+                "it, or move notes out of the owner's own Obsidian vault.",
         "tools": ["notes_search", "append_logseq_journal", "append_obsidian_daily",
-                  "create_joplin_note"],
+                  "create_joplin_note", "vault_read", "vault_write", "vault_delete"],
         "impact": "It makes the owner's notes a place Jarvis can read from and write "
                   "to, without becoming a second notebook. An answer can quote what "
-                  "the owner actually wrote, and a thought can be captured into the "
-                  "vault they already read each day - with the writes deliberately "
-                  "one-way, so Jarvis can add but never rewrite history.",
-        "limits": ["Search is read-only; the writes only ever add",
+                  "the owner actually wrote, a thought can be captured into the "
+                  "vault they already read each day, and a change or a deletion of "
+                  "an existing note is named on ONE approval card before it happens.",
+        "limits": ["Search and the vault reads are read-only; the daily-note "
+                   "writes only ever add",
+                   "A vault change or deletion names the exact notes on one card, "
+                   "and a read's sha256 is required before an existing note changes",
                    "One backend at a time - Joplin or Obsidian - and it needs that "
-                   "app's own local token or vault path",
-                   "In a turn shaped by outside text, note writes change nothing"],
+                   "app's own local token or vault path"],
     },
 
     "routines-and-goals": {

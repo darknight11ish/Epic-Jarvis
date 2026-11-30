@@ -1464,6 +1464,18 @@
      "name": "Making a Joplin note"
     },
     {
+     "id": "vault_read",
+     "name": "Reading your Obsidian vault"
+    },
+    {
+     "id": "vault_write",
+     "name": "Changing one note in your vault"
+    },
+    {
+     "id": "vault_delete",
+     "name": "Moving notes out of your vault"
+    },
+    {
      "id": "propose_plan",
      "name": "Running a short plan of its own tools (one card, several steps)"
     },
