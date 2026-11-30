@@ -384,6 +384,9 @@ ACTING_TOOLS = frozenset({
     # Clearing a conversation is NOT a model tool: Gemini ruling 1 (2026-11-03)
     # keeps it route/app/fast-path only, behind its one card, so it is in
     # neither table here - the action still exists, the TOOL does not.
+    # The two scheduler verbs (2026-11-30, PR-S1): snoozing and editing change
+    # the owner's own entries, so a claim they ran must be corrected unless one did.
+    "snooze_scheduled", "edit_scheduled",
 })
 
 #: The line added to a typed answer that claimed an action nobody took.
