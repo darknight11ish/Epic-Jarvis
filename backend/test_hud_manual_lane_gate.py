@@ -246,7 +246,12 @@ def t_the_patch_and_the_base():
              # it rewrites nothing this patch wrote; it sits immediately before
              # plugin-loader.patch, the last entry.
              "crisis-route.patch",
-             "skill-scan-wiring.patch"}
+             "skill-scan-wiring.patch",
+             # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk in jarvis_hud.py
+             # (GET /api/schedule/upcoming) and no install block, no route list
+             # change and no gate row of its own, so it cannot move the loader anchor.
+             "schedule-upcoming.patch",
+            }
     check("... and it is the last code patch, bar the ones written after it, "
           "immediately before the loader",
           "f01-manual-lane-gate.patch" in names

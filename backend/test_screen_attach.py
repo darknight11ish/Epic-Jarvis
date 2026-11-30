@@ -743,7 +743,11 @@ def t_hygiene():
              # it rewrites nothing this patch wrote; it sits immediately before
              # plugin-loader.patch, the last entry.
              "crisis-route.patch",
-             "skill-scan-wiring.patch"}
+             "skill-scan-wiring.patch",
+             # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk in
+             # jarvis_hud.py and no install block or gate row of its own.
+             "schedule-upcoming.patch",
+            }
     check("the patch that wires it is in the script's list, and last",
           "'screen-attach.patch'" in ps1 and "screen-attach.patch" in stack_order
           and [n for n in stack_order if n not in later][-1] == "screen-attach.patch")
