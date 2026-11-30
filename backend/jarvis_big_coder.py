@@ -166,7 +166,7 @@ class Lane(NamedTuple):
 #: preset should be dedicated to one preset local ai model." - so this tuple
 #: holds one entry and nothing here pauses, restores or starts a second lane.
 #: It is the RTX 2060 at 11436 and it still exists because Documents & Notes
-#: and Browser & Forms keep the 9B at 196,608 tokens there. General's 26B is a
+#: keeps the 9B at 196,608 tokens there. General's 26B is a
 #: HEAVY preset on the pooled lane (11450), not on this one: the 2060 cannot
 #: hold 15.50 GiB, and external review ruled on 2026-11-18 that it must not be
 #: pointed here.

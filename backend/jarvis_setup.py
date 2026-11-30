@@ -285,18 +285,22 @@ READING_TOOLS = ("calendar_read", "email_read", "notes_search", "home_read")
 ANIMAL_SWITCHES = ("still", "nods", "focus_buddy", "acks", "petting",
                    "cute_moments", "seasonal")
 
-#: The ten work presets, by the ids `jarvis_presets.PRESETS` uses. The answer
+#: The eight work presets, by the ids `jarvis_presets.PRESETS` uses. The answer
 #: to "what will you mostly use it for" only RECOMMENDS one; test_setup.py and
 #: test_setup_quiz.py fail if an id here leaves the preset table. Widened from
 #: five on 2026-11-03 (Wave B): the registry already lists all nine, and the
 #: missing four were a real gap in the recommendation question. Widened from
-#: nine on 2026-11-09, when Medical Expert was added.
+#: nine on 2026-11-09, when Medical Expert was added. Reflective Coach and
+#: Browser & Forms left on 2026-11-30 as copies of other presets.
 PRESET_IDS = {"general": "General", "general_uncensored": "General Uncensored",
               "coding": "Coding", "medical": "Medical Expert",
               "agentic_vision": "Agentic + Vision",
-              "fast": "Fast", "reflect": "Reflective Coach",
-              "pictures": "Pictures & Screens", "documents": "Documents & Notes",
-              "browser": "Browser & Forms"}
+              "fast": "Fast",
+              "pictures": "Pictures & Screens", "documents": "Documents & Notes"}
+
+#: Saved "what will you mostly use it for" answers whose preset was retired,
+#: and the answer that recommends its replacement.
+RETIRED_MAIN_USE = {"reflect": "general", "browser": "agentic"}
 
 #: The seven sections of the quiz, in the order the card shows them:
 #: (id, title). A question's own `section` is one of these ids. The id is what
@@ -622,14 +626,10 @@ QUESTIONS: tuple = (
             # had five of the nine, so four real answers could not be given;
             # Medical Expert joined on 2026-11-09. Still a RECOMMENDATION only -
             # plan() reports it and never applies it.
-            {"id": "reflect", "label": "Talking things through and coaching",
-             "changes": ({"kind": "preset", "to": "reflect"},)},
             {"id": "pictures", "label": "Making and reading pictures",
              "changes": ({"kind": "preset", "to": "pictures"},)},
             {"id": "documents", "label": "Documents, notes and long writing",
              "changes": ({"kind": "preset", "to": "documents"},)},
-            {"id": "browser", "label": "Using websites and filling in forms, step by step",
-             "changes": ({"kind": "preset", "to": "browser"},)},
         ),
     },
     # ------------------------------------------------------------------
@@ -948,6 +948,12 @@ def _read_saved() -> dict:
     if isinstance(answers, dict):
         out["answers"] = {str(k): v for k, v in answers.items()
                           if isinstance(v, (str, list, tuple))}
+        used = out["answers"].get("main_use")
+        if isinstance(used, str):
+            out["answers"]["main_use"] = RETIRED_MAIN_USE.get(used, used)
+        elif isinstance(used, (list, tuple)):
+            out["answers"]["main_use"] = [RETIRED_MAIN_USE.get(str(u), str(u))
+                                          for u in used]
     at = doc.get("completed_at")
     if isinstance(at, (int, float)) and not isinstance(at, bool):
         out["completed_at"] = float(at)

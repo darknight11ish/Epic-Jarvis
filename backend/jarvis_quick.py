@@ -7434,6 +7434,24 @@ def _cap_part_row_strong(part: str):
     return best
 
 
+def _cap_whole_name_row(text: str):
+    """The one row whose title, alias or id IS the question's whole subject, or None.
+
+    Exact words in exact order, after the "can you" lead; two rows sharing the
+    name answer nothing, so this never guesses.
+    """
+    subject = re.sub(r"^(?:can|could|would|will)\s+(?:you|atlas|jarvis)\s+", "",
+                     str(text or ""))
+    said = re.findall(r"[a-z0-9]+", subject)
+    if not said:
+        return None
+    found = [item["row"] for item in (_cap_index() or [])
+             if any(re.findall(r"[a-z0-9]+", str(name or "").lower()) == said
+                    for name in [item["row"].get("title"), item["row"].get("id")]
+                    + list(item["row"].get("aliases") or ()))]
+    return found[0] if len(found) == 1 else None
+
+
 def _cap_multi_question(raw) -> list:
     text = " ".join(str(raw or "").lower().rstrip(" ?!.").split())
     text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[ ,:]+", "", text)
@@ -7454,6 +7472,13 @@ def _cap_multi_question(raw) -> list:
     parts = [p.strip() for p in _CAP_SPLIT.split(text) if p.strip()]
     if not (2 <= len(parts) <= 3):
         return []
+    # A NAME THAT CONTAINS "and" IS ONE FEATURE, NOT TWO (2026-11-30). When the
+    # whole subject is a row's own title, alias or id, answer from that row
+    # instead of splitting it: "can you Hardware and models" named no row once each
+    # half needed two name words of its own.
+    whole = _cap_whole_name_row(text)
+    if whole is not None:
+        return [whole]
     rows, seen = [], set()
     for part in parts:
         # STRICT FIRST, then a STRONG fuzzy match (2026-11-29). The fuzzy

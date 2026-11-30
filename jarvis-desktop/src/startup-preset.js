@@ -2,7 +2,7 @@
  * Startup preset - the reading and the words the Settings row draws
  * (2026-11-22).
  *
- * THE SETTING IS THE PC'S. `GET /api/work` carries the ten focus presets and,
+ * THE SETTING IS THE PC'S. `GET /api/work` carries the focus presets and,
  * beside them, `startup_preset: {"preset": "<id>", "why": ""}` - the preset the
  * owner marked to load by itself when Atlas starts (`backend/jarvis_presets.py`,
  * `docs/JARVIS-API.md`). `POST /api/work/startup-preset` sets or clears it. This
