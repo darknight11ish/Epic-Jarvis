@@ -1341,7 +1341,7 @@ def _prepare_github_fix_and_push(args: dict):
     stage = str((args or {}).get("stage") or "prepare").strip().lower()
     if stage == "read":
         return _GitHubAnswered(GH.read_copy_file(args)), ""
-    if stage in ("write", "check"):
+    if stage in ("write", "edit", "check"):
         r = GH.plan_fix_and_push(args)
         return r, GH.describe(r)
     # The push stage reads the LOCAL folder only (no socket): its own git state,
@@ -6753,8 +6753,10 @@ TOOLS: dict = {
         "The scan also works on a public repository with no token saved; a private "
         "one needs GitHub connected. Read-only: nothing changes. It does "
         "not ask by default; the switchable \"Read your GitHub\" row on "
-        "the What asks first page can put that card back. It cannot "
-        "write, edit or commit a file.",
+        "the What asks first page can put that card back. Give `start_line` "
+        "and/or `end_line` to read one bounded range instead of the whole "
+        "file; the answer names the next range. It cannot write, edit or "
+        "commit a file.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "path": {"type": "string",
@@ -6762,6 +6764,12 @@ TOOLS: dict = {
                                     "required unless `scan` is true"},
             "ref": {"type": "string",
                     "description": "a branch or commit; leave it out for the default"},
+            "start_line": {"type": "integer",
+                           "description": "first line of a bounded range (1-based); "
+                                          "leave out with end_line for the whole file"},
+            "end_line": {"type": "integer",
+                         "description": "last line of the range, at most "
+                                        "start_line + 399"},
             "scan": {"type": "boolean",
                      "description": "true to scan the whole repository in a bounded "
                                     "way instead of reading one file"}},
@@ -6780,13 +6788,19 @@ TOOLS: dict = {
         "How CI went: the newest workflow run for a repository and branch, or for "
         "a pull request. When that run failed, it names the checks that failed and "
         "shows ONE bounded excerpt of the first failing check's log - the end of "
-        "the log is what says why. Read-only: nothing changes. It does not ask by "
+        "the log is what says why. Pass `check_name` (a failing check's name) or "
+        "`job_id` to show that one failing job's log instead of the first one. "
+        "Read-only: nothing changes. It does not ask by "
         "default; the switchable \"Read your GitHub\" row on the What "
         "asks first page can put that card back.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "branch": {"type": "string", "description": "a branch name"},
-            "pr": {"type": "string", "description": "a pull request number"}},
+            "pr": {"type": "string", "description": "a pull request number"},
+            "check_name": {"type": "string",
+                           "description": "show the log of this failing check only"},
+            "job_id": {"type": "string",
+                       "description": "show the log of this failing job id only"}},
          "required": ["repo"]},
         _prepare_github_ci_status, _run_github),
     "github_comment": Tool(
@@ -6806,8 +6820,8 @@ TOOLS: dict = {
         "github_open_issue",
         "Open ONE new issue on a repository, with a title and an optional body. You "
         "see all of it on an approval card first and nothing is opened without your "
-        "yes. It never merges, pushes, commits, closes or deletes anything, and it "
-        "cannot close, edit or delete the issue afterwards.",
+        "yes. It never merges, pushes, commits, closes or deletes anything; to "
+        "close or reopen an issue afterwards, use github_issue_state.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "title": {"type": "string", "description": "the issue's title"},
@@ -6819,7 +6833,9 @@ TOOLS: dict = {
         "Ask GitHub to run an existing workflow run AGAIN. Name it by its run id, "
         "or by a pull request number plus the check's name (\"face-shots\"). You "
         "approve it on a card first; it changes no code or setting and never "
-        "merges, pushes, commits, closes or deletes anything.",
+        "merges, pushes, commits, closes or deletes anything. It is the same "
+        "action as `github_workflow` with `action=\"rerun_failed\"`; prefer that "
+        "one - this name is kept for older chats.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": "owner/name"},
             "run_id": {"type": "string", "description": "the run id, when known"},
@@ -6865,8 +6881,7 @@ TOOLS: dict = {
         "Read-only: nothing on GitHub changes. It does not ask by default; "
         "the switchable \"Read your GitHub\" row on the What asks first "
         "page can put that card back, and it never merges anything "
-        "itself; merging is a separate carded tool. "
-        + GITHUB_CAPABILITIES_WORDS,
+        "itself; merging is a separate carded tool. ",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'}},
          "required": ["repo"]},
@@ -6890,7 +6905,7 @@ TOOLS: dict = {
         "a draft, cannot merge cleanly, has a check running, a required check "
         "failed, moved, or was retargeted to another base branch. It can never "
         "squash, rebase, use an admin bypass, turn on auto-merge or bypass a "
-        "required check. " + GITHUB_CAPABILITIES_WORDS,
+        "required check.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "number": {"type": "string", "description": "the pull request number"},
@@ -6927,7 +6942,10 @@ TOOLS: dict = {
         "push the fix to its own branch. \"prepare\" copies the pull request there "
         "and reads the failing checks; \"read\" shows one file (no card - nothing "
         "is sent); \"write\" changes ONE file there and makes ONE commit on its own "
-        "card, showing the exact change; \"check\" RUNS the repository's own checks "
+        "card, showing the exact change; \"edit\" does the same without the whole "
+        "file - it replaces each `edits` anchor's exact `old_text` with "
+        "`new_text`, and refuses when that text is missing or appears more than "
+        "once; \"check\" RUNS the repository's own checks "
         "inside that copy on their own card and reports PASS, FAIL or NOT-RUN for "
         "each; \"push\" shows the exact commits, files, the check table and command, "
         "and refuses until those checks passed for that exact commit. It never "
@@ -6935,8 +6953,8 @@ TOOLS: dict = {
         "one copy, runs code only inside that copy, and refuses a credential file.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "read", "write", "check", "push"],
-                      "description": "prepare, read, write, check or push"},
+                      "enum": ["prepare", "read", "write", "edit", "check", "push"],
+                      "description": "prepare, read, write, edit, check or push"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "number": {"type": "string", "description": "the pull request number"},
             "worktree": {"type": "string",
@@ -6946,17 +6964,30 @@ TOOLS: dict = {
                                     "scratch folder, e.g. \"backend/app.py\""},
             "content": {"type": "string",
                         "description": "write: the file's whole new text, exactly"},
+            "edits": {"type": "array",
+                      "items": {"type": "object",
+                                "properties": {
+                                    "old_text": {"type": "string",
+                                                 "description": "the exact text to replace; "
+                                                                "must occur exactly once"},
+                                    "new_text": {"type": "string",
+                                                 "description": "what to replace it with"}},
+                                "required": ["old_text", "new_text"]},
+                      "description": "edit: exact text replacements instead of the "
+                                     "whole file"},
             "message": {"type": "string",
-                        "description": "write: a one-line commit message for the fix"}},
-         "required": ["repo"]},
+                        "description": "write or edit: a one-line commit message for the fix"}},
+         "required": ["stage", "repo"]},
         _prepare_github_fix_and_push, _run_github,
         # The ONE tool whose gate action depends on its stage: only the write is
         # decided under `github_fix_write` (its own card, its own tier line).
-        # Everything else, the card-less read included, stays under the action
-        # that already governs the fix flow.
+        # An edit is the same local, carded change (a file in the scratch copy),
+        # so it uses the same card. Everything else, the card-less read included,
+        # stays under the action that already governs the fix flow.
         gate_lookup_name=lambda args: (
             "github_fix_write"
-            if str((args or {}).get("stage") or "").strip().lower() == "write"
+            if str((args or {}).get("stage") or "").strip().lower()
+            in ("write", "edit")
             else "github_fix_and_push"),
         instead={"github_pr_scan": "To see what is failing, use github_pr_scan.",
                  "github_merge_pr": "To merge a ready one, use github_merge_pr."}),

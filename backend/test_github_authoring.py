@@ -51,6 +51,7 @@ Standard library only.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -808,12 +809,18 @@ def t_the_push_card_requires_the_checks_and_shows_them():
 
 def t_the_tool_wires_the_write_to_its_own_card_action():
     tool = AG.TOOLS["github_fix_and_push"]
-    check("the tool advertises all five stages",
+    check("the tool advertises all six stages",
           set(tool.parameters["properties"]["stage"]["enum"])
-          == {"prepare", "read", "write", "check", "push"},
+          == {"prepare", "read", "write", "edit", "check", "push"},
           tool.parameters["properties"]["stage"]["enum"])
+    check("... and `stage` is required, so a missing one is refused by the schema",
+          "stage" in (tool.parameters.get("required") or ()),
+          tool.parameters.get("required"))
     check("its write stage is decided under its OWN action",
           tool.gate_lookup_name({"stage": "write"}) == GH.ACTION_FIX_WRITE)
+    check("... and its surgical edit uses the SAME local card",
+          tool.gate_lookup_name({"stage": "edit"}) == GH.ACTION_FIX_WRITE,
+          tool.gate_lookup_name({"stage": "edit"}))
     check("... and the check stage stays under the fix-and-push card",
           tool.gate_lookup_name({"stage": "check"}) == GH.ACTION_FIX_PUSH)
     check("anything else stays under the fix-and-push action",
@@ -880,6 +887,111 @@ def t_no_parameter_can_point_outside_the_prepared_copy():
 # --------------------------------------------------------------------------
 
 
+# --------------------------------------------------------------------------
+#   4. PR-G1 (2026-11-30): the surgical edit, read pagination, CI filter
+# --------------------------------------------------------------------------
+
+
+def t_a_surgical_edit_replaces_exact_text_and_keeps_the_rest():
+    copy = Copy()
+    args = _write_args(copy)
+    args.pop("content")
+    args.update({"stage": "edit", "message": "Return the new value",
+                 "edits": [{"old_text": "    return 1",
+                            "new_text": "    return 7"}]})
+    r = GH.plan_fix_and_push(args, git=_git)
+    text = GH.describe(r)
+    check("the edit is carded under the same local action",
+          r.action == GH.ACTION_FIX_WRITE, r.action)
+    check("the card shows the exact change", "-    return 1" in text
+          and "+    return 7" in text, text)
+    check("nothing was written while planning",
+          copy.read("backend/app.py") == "def main():\n    return 1\n",
+          repr(copy.read("backend/app.py")))
+    out = GH.run(r, approved=True, git=_git)
+    check("the edit applies", out.get("ok") is True, out)
+    check("... replacing exactly the anchored text",
+          copy.read("backend/app.py") == "def main():\n    return 7\n",
+          repr(copy.read("backend/app.py")))
+    check("... and commits it once", copy.commits()[0] == "Return the new value",
+          copy.commits()[:2])
+
+
+def t_a_surgical_edit_refuses_a_missing_or_ambiguous_anchor():
+    copy = Copy(files={"backend/app.py": "x = 1\nx = 1\ny = 2\n"})
+    args = _write_args(copy)
+    args.pop("content")
+    args.update({"stage": "edit",
+                 "edits": [{"old_text": "x = 1", "new_text": "x = 9"}]})
+    _refused("ambiguous anchor", args, "appears 2 times", copy)
+    args["edits"] = [{"old_text": "not in the file", "new_text": "x = 9"}]
+    _refused("missing anchor", args, "is not in", copy)
+    args["edits"] = [{"old_text": "", "new_text": "x = 9"}]
+    _refused("empty anchor", args, "no `old_text`", copy)
+    check("no anchor refusal changed the file",
+          copy.read("backend/app.py") == "x = 1\nx = 1\ny = 2\n",
+          repr(copy.read("backend/app.py")))
+    check("... and none of them raised a card or a commit",
+          copy.commits() == ["the pull request's head"], copy.commits())
+
+
+def t_a_file_can_be_read_as_one_bounded_range():
+    body = "line one\nline two\nline three\nline four\nline five\n"
+    doc = {"encoding": "base64",
+           "content": base64.b64encode(body.encode("utf-8")).decode("ascii")}
+    import json as _json
+    text = _json.dumps(doc)
+    check("a range names the lines and the file's total",
+          "Lines 2-3 of 5:" in GH._file_words(text, start=2, end=3),
+          GH._file_words(text, start=2, end=3))
+    part = GH._file_words(text, start=2, end=3)
+    check("... shows only those lines", "line two" in part
+          and "line four" not in part, part)
+    check("... and names the next range to ask for",
+          "start_line=4" in part, part)
+    check("the whole-file read still works",
+          "line one" in GH._file_words(text) and "Lines" not in GH._file_words(text))
+    check("start past the end says so", "past the end"
+          in GH._file_words(text, start=9))
+    for bad in (0, -1, "abc"):
+        try:
+            GH._read_line_range(bad, None)
+        except GH.GitHubError:
+            continue
+        check(f"start_line {bad!r} is refused", False)
+    try:
+        GH._read_line_range(5, 2)
+    except GH.GitHubError:
+        pass
+    else:
+        check("a reversed range is refused", False)
+    try:
+        GH._read_line_range(1, GH.MAX_READ_LINES + 1)
+    except GH.GitHubError:
+        pass
+    else:
+        check("an over-long range is refused", False)
+
+
+def t_the_ci_answer_can_target_one_failing_job():
+    checks = [{"name": "audit", "conclusion": "failure", "id": "111"},
+              {"name": "backend-shard (4/4)", "conclusion": "failure",
+               "id": "222"}]
+    evidence = {"checks": checks, "excerpt_name": "backend-shard (4/4)",
+                "excerpt": "the tail", "filter_miss": "face-shots"}
+    text = "\n".join(GH._ci_failed_lines("failed", evidence))
+    check("the answer names every failed check", "audit" in text
+          and "backend-shard (4/4)" in text, text)
+    check("... says which failed check's log it is showing",
+          "backend-shard (4/4)" in text and "the tail" in text, text)
+    check("... and says when the asked-for check did not match",
+          "face-shots" in text and "No failing check matched" in text, text)
+    tool = AG.TOOLS["github_ci_status"]
+    props = tool.parameters["properties"]
+    check("the tool advertises check_name and job_id",
+          "check_name" in props and "job_id" in props, sorted(props))
+
+
 if __name__ == "__main__":
     print(f"  file  {HERE / 'jarvis_github.py'}")
     print(f"  tmp   {_TMP}")
@@ -899,6 +1011,10 @@ if __name__ == "__main__":
                    t_the_push_card_requires_the_checks_and_shows_them,
                    t_the_push_card_still_shows_the_real_commits_files_and_command,
                    t_the_tool_wires_the_write_to_its_own_card_action,
+                   t_a_surgical_edit_replaces_exact_text_and_keeps_the_rest,
+                   t_a_surgical_edit_refuses_a_missing_or_ambiguous_anchor,
+                   t_a_file_can_be_read_as_one_bounded_range,
+                   t_the_ci_answer_can_target_one_failing_job,
                    t_no_parameter_can_point_outside_the_prepared_copy):
             print(f"\n--- {fn.__name__} ---")
             try:
