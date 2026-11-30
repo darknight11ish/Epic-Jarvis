@@ -128,7 +128,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 87] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 89] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -141,6 +141,9 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 87] = [
     "todo_done",
     "coming_up",
     "cancel_scheduled",
+    // The two scheduler verbs (2026-11-30, PR-S1)
+    "snooze_scheduled",
+    "edit_scheduled",
     "protect_from_jarvis",
     "github_search",
     "send_file_to_phone",

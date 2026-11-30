@@ -1,0 +1,1 @@
+- **A calmer Home screen on a new phone install (2026-11-30).** A fresh install now shows the 14 cards of the built-in **Default** arrangement instead of every card; the others are one **Add** away in Edit HUD. A phone that already has the app keeps the screen it had.

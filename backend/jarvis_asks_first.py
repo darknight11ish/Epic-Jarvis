@@ -491,7 +491,8 @@ LOOSEN_ACTION = "loosen_what_asks_first"
 TIER_A = (
     "calendar_read", "notes_search", "append_obsidian_daily", "create_joplin_note",
     "append_logseq_journal", "set_timer", "set_reminder", "todo_add", "todo_done",
-    "coming_up", "cancel_scheduled", "protect_from_jarvis", "github_search",
+    "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
+    "protect_from_jarvis", "github_search",
     "send_file_to_phone",
     # The vault tools (2026-11-30, PR-N1): reading the owner's own Obsidian
     # vault, changing one note, and moving notes out of it. Each has its own
@@ -698,7 +699,7 @@ TOOL_GROUPS = (
       "vault_read", "vault_write", "vault_delete")),
     ("Timers, lists and plans",
      ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
-      "cancel_scheduled")),
+      "cancel_scheduled", "snooze_scheduled", "edit_scheduled")),
     ("Connected accounts & home", TIER_B),
     ("Safety and sharing",
      ("protect_from_jarvis", "github_search", "send_file_to_phone")),

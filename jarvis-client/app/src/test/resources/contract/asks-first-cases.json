@@ -2033,7 +2033,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -2247,6 +2249,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -5039,7 +5057,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -5253,6 +5273,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -8041,7 +8077,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -8255,6 +8293,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -11056,7 +11110,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -11270,6 +11326,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -14071,7 +14143,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -14285,6 +14359,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -17081,7 +17171,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -17295,6 +17387,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -20086,7 +20194,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -20300,6 +20410,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -23111,7 +23237,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -23325,6 +23453,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -26127,7 +26271,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -26341,6 +26487,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -29128,7 +29290,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -29342,6 +29506,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -32147,7 +32327,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -32361,6 +32543,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -35157,7 +35355,9 @@
        "todo_add",
        "todo_done",
        "coming_up",
-       "cancel_scheduled"
+       "cancel_scheduled",
+       "snooze_scheduled",
+       "edit_scheduled"
       ],
       "title": "Timers, lists and plans"
      },
@@ -35371,6 +35571,22 @@
       "last": null,
       "on": false,
       "title": "Cancelling a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "snooze_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Snoozing something that went off",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "edit_scheduled",
+      "last": null,
+      "on": false,
+      "title": "Changing a timer, an alarm, a reminder or a to-do item",
       "waiting": false
      },
      {
@@ -36177,6 +36393,8 @@
   "todo_done",
   "coming_up",
   "cancel_scheduled",
+  "snooze_scheduled",
+  "edit_scheduled",
   "protect_from_jarvis",
   "github_search",
   "send_file_to_phone",

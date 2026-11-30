@@ -537,6 +537,16 @@ class MenuVisibilityTest {
     }
 
     @Test
+    fun `a new install is recognised and its Home is saved at once`() {
+        // The store needs Android, so its two rules are pinned in its text: a
+        // new install is one that was never updated, and its layout is saved
+        // so the first update does not change Home (owner's choice 4A).
+        val prefs = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/data/MenuPrefs.kt").readText()
+        assertTrue(prefs.contains("info.firstInstallTime == info.lastUpdateTime"))
+        assertTrue(prefs.contains("HudLayout.firstLayout(fresh, load()).also { if (fresh) saveHud(it) }"))
+    }
+
+    @Test
     fun `hiding never asks anything or reaches the network`() {
         // Hiding only tidies: the store and the rules must not import the gate, the api or a card.
         val prefs = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/data/MenuPrefs.kt").readText()

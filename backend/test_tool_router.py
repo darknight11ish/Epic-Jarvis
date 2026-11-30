@@ -403,6 +403,23 @@ def t_the_escape_name_rides_inside_the_union_cap():
 
 
 # --------------------------------------------------------------------------
+#   The field test's fabricated-PR prompt (DEF-115 / ruling Q6)
+# --------------------------------------------------------------------------
+
+def t_the_field_test_pr_question_selects_a_github_read():
+    """Measured live 2026-11-29: this prompt invented PR #2546 with no GitHub
+    tool in the answer. The fixed router must pick a GitHub READ for it, so the
+    model is shown one before it writes."""
+    question = "list the open pull requests on Epic-Jarvis"
+    got = R.select_tools_for_turn(question, list(A.TOOLS), limit=8, tokens_fn=_tokens)
+    tools = list(got["tools"])
+    github_reads = [t for t in tools if t in ("github_pr_scan", "github_list")]
+    check("the PR-list prompt selects a GitHub read", bool(github_reads), repr(tools))
+    check("... and it is one of the first two", any(
+        t in ("github_pr_scan", "github_list") for t in tools[:2]), repr(tools[:2]))
+
+
+# --------------------------------------------------------------------------
 #   Decision 8: telemetry
 # --------------------------------------------------------------------------
 
@@ -696,6 +713,7 @@ def t_the_measured_misfires_do_not_load_the_other_service():
 def main():
     for fn in (t_the_flag_and_its_default,
                t_recall_on_the_pr0_corpus,
+               t_the_field_test_pr_question_selects_a_github_read,
                t_the_measured_misfires_do_not_load_the_other_service,
                t_no_full_list_fallback_anywhere,
                t_an_off_only_match_loads_no_off_schema,

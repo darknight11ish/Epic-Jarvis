@@ -619,10 +619,11 @@ body {
 /* --------------------------------------------------------------------------
    Layout presets (Phase G0 of the Galaxy rework, 2026-10-23; galaxy-presets.js)
    --------------------------------------------------------------------------
-   A row of small chips in the Galaxy bar: the default constellation and the
-   eight flat layouts (hotkeys 1-8, all built since 2026-10-27) -
-   shown disabled rather than hidden. Chips reuse the legend's shape so the bar
-   reads as one set of controls; the pressed state is border + text, never
+   A row of small chips in the Galaxy bar: three featured layouts, then "More
+   looks" with the constellation and the other five (the owner's choice,
+   2026-11-30). Hotkeys 1-8 pick every flat layout, shown or tucked away. A
+   look that is not built would be shown disabled rather than hidden. Chips
+   reuse the legend's shape so the bar reads as one set of controls; the pressed state is border + text, never
    colour alone. The guide circles/lines/chords below the picture are the
    layouts' own decoration and deliberately faint: they are a map, not content.
    -------------------------------------------------------------------------- */
@@ -639,7 +640,8 @@ body {
   min-width: 0;
 }
 
-.preset-chip {
+.preset-chip,
+.preset-more {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -653,6 +655,7 @@ body {
   cursor: pointer;
 }
 
+.preset-more:hover,
 .preset-chip:hover:not(:disabled) {
   border-color: var(--border-strong);
   color: var(--text);
@@ -671,6 +674,31 @@ body {
   border-color: var(--accent);
   background: rgb(var(--accent-rgb) / .10);
   color: var(--accent);
+}
+
+/* "More looks" (2026-11-30): the same chip shape, with an arrow that says it
+   opens. When it hides the chosen look it wears the chosen rectangle and names
+   that look. `display: contents` lets the extra chips flow in the same row. */
+.preset-more::after {
+  content: "\25BE" / "";
+}
+
+.preset-more[aria-expanded="true"]::after {
+  content: "\25B4" / "";
+}
+
+.preset-more.is-chosen {
+  border-color: var(--accent);
+  background: rgb(var(--accent-rgb) / .10);
+  color: var(--accent);
+}
+
+.galaxy-presets-more {
+  display: contents;
+}
+
+.galaxy-presets-more[hidden] {
+  display: none;
 }
 
 .preset-chip:disabled {

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -531,18 +532,7 @@ fun AppearanceScreen(
                             color = chrome.textMid,
                         )
                         Gap(10)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            GalaxyLook.entries.forEach { entry ->
-                                OptionChip(
-                                    entry.label,
-                                    isSelected = entry == galaxy,
-                                    onClick = { onPickGalaxy(entry) },
-                                )
-                            }
-                        }
+                        GalaxyLookPicker(galaxy, onPickGalaxy)
                     }
                 }
             }
@@ -1369,6 +1359,60 @@ private fun FaceChip(face: Face, isSelected: Boolean, onClick: () -> Unit) {
  * (a11y-8) rather than as a button whose label happens to change. Touch
  * target first in the chain, for the reason [FaceChip] gives.
  */
+/**
+ * The Galaxy's looks: the three featured ones, then "More looks", which opens
+ * the rest (the owner's choice, 2026-11-30). Nothing is removed. Closed over
+ * the chosen look, the button names it and is filled like a chosen chip.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GalaxyLookPicker(chosen: GalaxyLook, onPick: (GalaxyLook) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        GalaxyLook.FEATURED.forEach { entry ->
+            OptionChip(entry.label, isSelected = entry == chosen, onClick = { onPick(entry) })
+        }
+        MoreLooksChip(
+            label = GalaxyLook.moreButtonLabel(chosen, open),
+            open = open,
+            holdsChosen = !open && chosen in GalaxyLook.MORE,
+            onClick = { open = !open },
+        )
+        if (open) {
+            GalaxyLook.MORE.forEach { entry ->
+                OptionChip(entry.label, isSelected = entry == chosen, onClick = { onPick(entry) })
+            }
+        }
+    }
+}
+
+/** The button that opens and closes the extra looks: shaped like [OptionChip],
+ *  but a button with an open/closed state rather than one of the choices. */
+@Composable
+private fun MoreLooksChip(label: String, open: Boolean, holdsChosen: Boolean, onClick: () -> Unit) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    val shape = LocalRadii.current.chipShape
+    Text(
+        if (open) "$label \u25B4" else "$label \u25BE",
+        style = MaterialTheme.typography.labelMedium,
+        color = if (holdsChosen) chrome.surface0 else chrome.textMid,
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .semantics {
+                contentDescription = label
+                stateDescription = if (open) "Open" else "Closed"
+            }
+            .clip(shape)
+            .background(if (holdsChosen) accent else chrome.surface2)
+            .pressable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 9.dp),
+    )
+}
+
 @Composable
 private fun CycleStatesChip(active: Boolean, previewing: FaceState, onClick: () -> Unit) {
     val chrome = LocalChrome.current

@@ -1,6 +1,7 @@
 package com.jarvis.client
 
 import com.jarvis.client.net.Entities
+import com.jarvis.client.net.GalaxyLook
 import com.jarvis.client.net.GalaxyPicture
 import com.jarvis.client.net.JarvisJson
 import kotlinx.serialization.json.JsonObject
@@ -264,6 +265,33 @@ class GalaxyPictureTest {
             com.jarvis.client.net.GalaxyLook.byId("dna-helix"),
             com.jarvis.client.net.GalaxyLook.byId("dna-helix"),
         )
+    }
+
+    /**
+     * The picker shows the desktop's three featured looks first and folds the
+     * rest under "More looks" (the owner's choice, 2026-11-30). Nothing may
+     * drop out: the two groups together are every look, once each.
+     */
+    @Test
+    fun theFeaturedLooksAreTheDesktopsAndNoLookIsLost() {
+        val want = doc["featured"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(want, GalaxyLook.FEATURED.map { it.id })
+        val all = GalaxyLook.FEATURED + GalaxyLook.MORE
+        assertEquals(GalaxyLook.entries.size, all.size)
+        assertEquals(GalaxyLook.entries.toSet(), all.toSet())
+        assertTrue(GalaxyLook.Constellation in GalaxyLook.MORE)
+    }
+
+    /** Closed over the chosen look, the button names it; otherwise it is plain. */
+    @Test
+    fun theMoreLooksButtonNamesAHiddenChoice() {
+        val chosen = GalaxyLook.Constellation
+        assertEquals(
+            "More looks: Constellation",
+            GalaxyLook.moreButtonLabel(chosen, open = false),
+        )
+        assertEquals("More looks", GalaxyLook.moreButtonLabel(chosen, open = true))
+        assertEquals("More looks", GalaxyLook.moreButtonLabel(GalaxyLook.ZenRing, open = false))
     }
 
     @Test

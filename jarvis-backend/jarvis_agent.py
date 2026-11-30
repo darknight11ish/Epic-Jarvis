@@ -1356,7 +1356,22 @@ def _prepare_github_pr_detail(args: dict):
 
 
 def _prepare_github_open_pr(args: dict):
+    """Plan one open-pull-request stage: prepare, read, write, edit, check, open.
+
+    `read` is the local read of the prepared new-branch copy: it sends nothing,
+    raises no card and needs no token. `write`, `edit` and `check` are the SAME
+    local carded stages `github_fix_and_push` offers, on a new-branch copy:
+    planned under their own actions and dispatched by `jarvis_github.run()`
+    before any token is read, exactly as the fix flow's are. `prepare` and
+    `open` keep the GitHub read and the token they always had.
+    """
     import jarvis_github as GH
+    stage = str((args or {}).get("stage") or "prepare").strip().lower()
+    if stage == "read":
+        return _GitHubAnswered(GH.read_copy_file(args)), ""
+    if stage in ("write", "edit", "check"):
+        r = GH.plan_fix_and_push(args)
+        return r, GH.describe(r)
     return _github_plan(GH.plan_open_pr, args)
 
 
@@ -7195,27 +7210,67 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a branch Jarvis prepares. \"prepare\" copies "
-        "the repository at a base branch into a scratch folder on this PC and "
-        "makes a NEW branch there (never main/master/release/*/hotfix*); make "
-        "the change and commit it there. \"open\" shows every commit, every "
-        "changed file, the exact git push command, the pull request title and its "
-        "whole body, then pushes that ONE new branch and creates the pull request "
-        "into the base branch. Never a force-push, never a delete.",
+        "Open ONE pull request for a new branch Jarvis prepares, with the same "
+        "local stages as github_fix_and_push. \"prepare\" copies the repository at "
+        "a base branch into a scratch folder on this PC and makes a NEW branch "
+        "there (never main/master/release/*/hotfix*). \"read\" shows one file "
+        "(no card). \"write\" or \"edit\" changes ONE file in that copy and "
+        "commits it, on its own card showing the exact change. \"check\" runs the "
+        "repository's own checks inside that copy on its own card. \"open\" shows "
+        "every commit, every changed file, the check result, whether it opens as "
+        "a draft, the exact git push command, the title and the whole body, then "
+        "pushes that ONE new branch and creates the pull request - and it refuses "
+        "until those checks passed for the exact commit it would push. Never a "
+        "force-push, never a delete.",
         {"type": "object", "properties": {
-            "stage": {"type": "string", "enum": ["prepare", "open"],
-                      "description": "prepare or open"},
+            "stage": {"type": "string",
+                      "enum": ["prepare", "read", "write", "edit", "check", "open"],
+                      "description": "prepare, read, write, edit, check or open"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "base": {"type": "string",
-                     "description": "the branch the pull request merges INTO, e.g. main"},
-            "branch": {"type": "string", "description": "the NEW branch's name"},
+                     "description": "prepare/open: the branch the pull request "
+                                    "merges INTO, e.g. main"},
+            "branch": {"type": "string",
+                       "description": "prepare/open: the NEW branch's name"},
             "worktree": {"type": "string",
-                         "description": "open: the scratch folder prepare printed"},
+                         "description": "read/write/edit/check/open: the scratch "
+                                        "folder prepare printed"},
+            "path": {"type": "string",
+                     "description": "read/write/edit: the file's path INSIDE that "
+                                    "scratch folder, e.g. \"backend/app.py\""},
+            "content": {"type": "string",
+                        "description": "write: the file's whole new text, exactly"},
+            "edits": {"type": "array",
+                      "items": {"type": "object",
+                                "properties": {
+                                    "old_text": {"type": "string",
+                                                 "description": "the exact text to replace; "
+                                                                "must occur exactly once"},
+                                    "new_text": {"type": "string",
+                                                 "description": "what to replace it with"}},
+                                "required": ["old_text", "new_text"]},
+                      "description": "edit: exact text replacements instead of the "
+                                     "whole file"},
+            "message": {"type": "string",
+                        "description": "write or edit: a one-line commit message"},
             "title": {"type": "string", "description": "open: the pull request's title"},
             "body": {"type": "string",
-                     "description": "open: the whole pull request body"}},
-         "required": ["repo", "base", "branch"]},
+                     "description": "open: the whole pull request body"},
+            "draft": {"type": "boolean",
+                      "description": "open: true to open it as a draft"}},
+         "required": ["stage", "repo"]},
         _prepare_github_open_pr, _run_github,
+        # The local stages use the SAME gate actions the fix flow already uses:
+        # a write or edit in the scratch copy is `github_fix_write`, and the
+        # check stage stays under the fix-and-push card. Prepare and open stay
+        # under this tool's own action.
+        gate_lookup_name=lambda args: (
+            "github_fix_write"
+            if str((args or {}).get("stage") or "").strip().lower()
+            in ("write", "edit")
+            else "github_fix_and_push"
+            if str((args or {}).get("stage") or "").strip().lower() == "check"
+            else "github_open_pr"),
         instead={"github_merge_pr": "To merge a pull request that already exists, "
                                     "use github_merge_pr."}),
     # Cancel ONE run, or re-run only its failed jobs (2026-11-10 22:30 ruling).
@@ -7807,26 +7862,39 @@ TOOLS: dict = {
         _plain_prepare("Timer"), lambda args, state, **_: {"ok": False}),
     "set_reminder": Tool(
         "set_reminder",
-        "Set a reminder or alarm on this PC, once or repeating. `when` is plain "
-        "English, e.g. \"tomorrow at 6pm\" or \"in 20 minutes\".",
+        "Set a reminder or alarm on this PC, once or repeating. `when_iso` "
+        "(YYYY-MM-DDTHH:MM) wins over `when`.",
         {"type": "object", "properties": {
             "text": {"type": "string",
-                     "description": "the ACTION only, in the owner's words - e.g. \"Call "
-                                    "Grandma\" or \"take my pills\"; never the whole request "
-                                    "(\"remind me to call Grandma in 4 days\") and never the time"},
-            "when": {"type": "string"},
-            "alarm": {"type": "boolean", "description": "true for a wake-up alarm"},
-            "repeat": {"type": "object", "description": "only for something that repeats",
-                       "properties": {
-                           "every": {"type": "string", "enum": ["day", "weekday", "week", "hours"]},
-                           "at": {"type": "string", "description": "HH:MM, 24-hour"},
+                     "description": "the action only, in their words - never the whole "
+                                    "request or the time"},
+            "when": {"type": "string",
+                     "description": "plain English, e.g. \"tomorrow at 6pm\""},
+            "when_iso": {"type": "string", "description": "YYYY-MM-DDTHH:MM"},
+            "alarm": {"type": "boolean", "description": "wake-up alarm"},
+            "repeat": {"type": "object", "properties": {
+                           "every": {"type": "string",
+                                     "enum": ["day", "weekday", "week", "month", "hours"]},
+                           "at": {"type": "string", "description": "HH:MM"},
                            "days": {"type": "array", "items": {"type": "integer"},
-                                    "description": "0 = Monday ... 6 = Sunday"},
-                           "hours": {"type": "integer"}}}}},
+                                    "description": "0=Mon ... 6=Sun"},
+                           "day_of_month": {"type": "integer",
+                                            "description": "day 1-31 (monthly)"},
+                           "hours": {"type": "integer"}}}},
+         "required": ["text"]},
         _plain_prepare("Reminder"), lambda args, state, **_: {"ok": False}),
     "todo_add": Tool(
-        "todo_add", "Add one item to the owner's to-do list on this PC.",
-        {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+        "todo_add",
+        "Add one item to the owner's to-do list on this PC, or to one of their named "
+        "lists (\"shopping\", \"work\"). `due` and `priority` are optional.",
+        {"type": "object", "properties": {
+            "text": {"type": "string", "description": "the item, in the owner's words"},
+            "list_name": {"type": "string",
+                          "description": "optional named list, e.g. shopping; leave it out for the main list"},
+            "due": {"type": "string", "description": "optional due date, YYYY-MM-DD"},
+            "priority": {"type": "string", "enum": ["low", "normal", "high"],
+                         "description": "optional; normal when not said"}},
+         "required": ["text"]},
         _plain_prepare("To-do"), lambda args, state, **_: {"ok": False}),
     "todo_done": Tool(
         "todo_done", "Mark one item on the owner's to-do list as done.",
@@ -7835,8 +7903,15 @@ TOOLS: dict = {
          "required": ["item"]},
         _plain_prepare("To-do done"), lambda args, state, **_: {"ok": False}),
     "coming_up": Tool(
-        "coming_up", "List the owner's timers, alarms, reminders and to-do list on this PC.",
-        {"type": "object", "properties": {}},
+        "coming_up",
+        "List the owner's timers, alarms, reminders and to-do list on this PC. "
+        "`filter` narrows it to one kind, and `list_name` to one named to-do list.",
+        {"type": "object", "properties": {
+            "filter": {"type": "string",
+                       "enum": ["all", "timers", "reminders", "todos", "overdue"],
+                       "description": "all (the default), one kind, or the overdue items"},
+            "list_name": {"type": "string",
+                          "description": "only to-do items on this named list"}}},
         _plain_prepare("Coming up"), lambda args, state, **_: {"ok": False}),
     # Taking one back (2026-11-24, the scheduling review's fifth fix). Until
     # this the model could set a timer, an alarm, a reminder or a to-do and
@@ -7859,6 +7934,45 @@ TOOLS: dict = {
             "text": {"type": "string",
                      "description": "the job's own words, or enough of them, when you do not"}}},
         _plain_prepare("Cancel"), lambda args, state, **_: {"ok": False}),
+    # Snoozing a missed thing and changing one (2026-11-29, the scheduling
+    # review's remaining gaps). Both call the scheduler's EXISTING
+    # Scheduler.act() verbs - `snooze` makes a non-mutating copy of a job that
+    # already went off, and `edit`/`pause`/`resume` change one job without
+    # re-creating it. Like `cancel_scheduled` they change only when or what is
+    # written and grant nothing, so they raise no gate card; the one exception
+    # is the engine's own repeat-edit card, which is reported honestly when it
+    # appears. Snoozing is capped at one day (SNOOZE_SHOWN now equals the day
+    # the fired rows are kept), so any missed thing still on screen can move.
+    "snooze_scheduled": Tool(
+        "snooze_scheduled",
+        "Snooze ONE of the owner's timers, alarms or reminders that already went off "
+        "(including one missed hours ago), by 10 minutes unless `minutes` says "
+        "otherwise. It creates a quiet copy and changes no other time. Use the id "
+        "`coming_up`/`went_off` gave you, or the job's own words; an ambiguous match "
+        "changes nothing and asks.",
+        {"type": "object", "properties": {
+            "id": {"type": "string",
+                   "description": "the id of the fired job, when you have it"},
+            "text": {"type": "string",
+                     "description": "the job's own words, or enough of them, when you do not"},
+            "minutes": {"type": "number",
+                        "description": "how long to snooze for, 1 to 1440 (default 10)"}}},
+        _plain_prepare("Snooze"), lambda args, state, **_: {"ok": False}),
+    "edit_scheduled": Tool(
+        "edit_scheduled",
+        "Change ONE existing timer, alarm, reminder or to-do: reschedule it, rename it, "
+        "or pause/resume it - it edits the job instead of re-creating it. One job at "
+        "most; ambiguous words change nothing and ask.",
+        {"type": "object", "properties": {
+            "id": {"type": "string", "description": "the job's id, when you have it"},
+            "text": {"type": "string", "description": "the job's own words, to find it"},
+            "new_text": {"type": "string", "description": "new words for the job"},
+            "new_when": {"type": "string", "description": "new time in plain English"},
+            "new_when_iso": {"type": "string",
+                             "description": "new exact time YYYY-MM-DDTHH:MM; wins over new_when"},
+            "action": {"type": "string", "enum": ["edit", "pause", "resume"],
+                       "description": "edit (the default), pause or resume"}}},
+        _plain_prepare("Edit"), lambda args, state, **_: {"ok": False}),
     # Goals and their progress (jarvis_goals.py, 2026-11-02; the owner's ask:
     # "a goals section in the reminder area and a way for me to record
     # progress there along with talking to jarvis"). Cardless, like the to-do
@@ -8309,7 +8423,8 @@ TOOLS: dict = {
 #: of its own) they set and change nothing, so a web page or an email cannot
 #: set Jarvis's alarms. The owner can type or say it instead.
 SCHEDULE_TOOLS = frozenset({"set_timer", "set_reminder", "todo_add", "todo_done",
-                            "coming_up", "cancel_scheduled"})
+                            "coming_up", "cancel_scheduled", "snooze_scheduled",
+                            "edit_scheduled"})
 
 #: The scheduler tools that CHANGE something, as opposed to `coming_up`, which
 #: only reads. A failed write is what `run_local_turn` holds the answering
@@ -8320,7 +8435,8 @@ SCHEDULE_TOOLS = frozenset({"set_timer", "set_reminder", "todo_add", "todo_done"
 #: model saying "I've cancelled it" when the delete found nothing must be held
 #: to the same receipt rule as a write.
 SCHEDULE_WRITE_TOOLS = frozenset({"set_timer", "set_reminder", "todo_add",
-                                  "todo_done", "cancel_scheduled"})
+                                  "todo_done", "cancel_scheduled", "snooze_scheduled",
+                                  "edit_scheduled"})
 
 #: What a failed scheduler write says in the answer, in place of the model's
 #: own "done" claim. One noun per tool, so the owner reads which thing was not
@@ -8331,6 +8447,8 @@ SCHEDULE_NOT_DONE = {
     "todo_add": "That was not added to your list: {why}",
     "todo_done": "That was not marked done: {why}",
     "cancel_scheduled": "That was not cancelled: {why}",
+    "snooze_scheduled": "That was not snoozed: {why}",
+    "edit_scheduled": "That was not changed: {why}",
 }
 #: The last line, always: nothing changed, whatever the reason was.
 SCHEDULE_NOT_DONE_END = " Nothing was changed."
@@ -8457,6 +8575,107 @@ def _cancel_scheduled(args: dict, sched) -> dict:
     return {"ok": True, "said": said}
 
 
+def _one_scheduled_job(args: dict, sched, pool: list) -> tuple:
+    """(job, "") from an id or the job's own words, or (None, one sentence)."""
+    args = args or {}
+    jid = str(args.get("id") or "").strip()
+    if jid:
+        job = sched.job(jid)
+        if job is None:
+            return None, "That is not on the list any more."
+        return job, ""
+    words = " ".join(str(args.get("text") or "").split())
+    if not words:
+        return None, "Say which one: give me its id, or the words it was set with."
+    needle = words.lower()
+    hits = [j for j in pool
+            if needle in " ".join(str(j.get("text") or "").split()).lower()]
+    if not hits:
+        return None, 'I could not find one called "%s".' % words
+    if len(hits) > 1:
+        return None, 'More than one matches "%s" - say which one.' % words
+    return hits[0], ""
+
+
+def _snooze_scheduled(args: dict, sched, now: float) -> dict:
+    """Snooze ONE thing that already went off (anywhere in the last day)."""
+    args = args or {}
+    minutes = args.get("minutes", 10)
+    if isinstance(minutes, bool) or not isinstance(minutes, (int, float)):
+        return {"ok": False, "error": "minutes must be a number"}
+    if not 1 <= float(minutes) <= 1440:
+        return {"ok": False, "error": "a snooze is from 1 minute to 24 hours"}
+    pool = sched.went_off(now)
+    job, why = _one_scheduled_job(args, sched, pool)
+    if job is None:
+        if str(args.get("id") or "").strip():
+            # The id may name a job that is on the list but not fired; let the
+            # engine answer with its own sentence rather than guessing here.
+            code, out = sched.act(str(args["id"]), "snooze", seconds=float(minutes) * 60)
+            if out.get("ok") is True:
+                return {"ok": True, "said": str(out.get("said") or "Snoozed.")}
+            return {"ok": False, "error": str(out.get("error") or why)}
+        return {"ok": False, "error": why}
+    code, out = sched.act(job["id"], "snooze", seconds=float(minutes) * 60)
+    if out.get("ok") is not True:
+        return {"ok": False, "error": str(out.get("error") or "It could not be snoozed.")}
+    return {"ok": True, "said": str(out.get("said") or "Snoozed.")}
+
+
+def _edit_scheduled(args: dict, sched, now: float) -> dict:
+    """Rename, reschedule, pause or resume ONE existing job."""
+    import jarvis_quick as Q
+    import jarvis_schedule as S
+    args = args or {}
+    action = str(args.get("action") or "edit").strip().lower()
+    if action not in ("edit", "pause", "resume"):
+        return {"ok": False, "error": "action is edit, pause or resume"}
+    pool = list(sched.listed()) + list(sched.todos())
+    job, why = _one_scheduled_job(args, sched, pool)
+    if job is None:
+        return {"ok": False, "error": why}
+    jid = job["id"]
+    if action in ("pause", "resume"):
+        code, out = sched.act(jid, action)
+        if out.get("ok") is not True:
+            return {"ok": False, "error": str(out.get("error") or "That could not be changed.")}
+        return {"ok": True, "said": str(out.get("said")
+                                        or ("Paused." if action == "pause" else "Resumed."))}
+    fields = {}
+    new_text = str(args.get("new_text") or "").strip()
+    if new_text:
+        fields["text"] = new_text
+    when_iso = str(args.get("new_when_iso") or "").strip()
+    if when_iso:
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_iso)
+        if not m:
+            return {"ok": False, "error": "new_when_iso is YYYY-MM-DDTHH:MM"}
+        try:
+            fields["when"] = S.wall_to_epoch(*(int(x) for x in m.groups()))
+        except (OverflowError, ValueError):
+            return {"ok": False, "error": "that is not a real date and time"}
+    else:
+        when_s = str(args.get("new_when") or "").strip()
+        if when_s:
+            w = Q.parse_when(Q.normalise(when_s), now, str(job.get("kind") or "reminder"))
+            if w is None:
+                return {"ok": False, "error": "could not read the new time"}
+            if w.rule is not None:
+                fields["repeat"] = w.rule
+            else:
+                fields["when"] = float(w.at)
+    if not fields:
+        return {"ok": False, "error": "Say what to change: new words, a new time, "
+                                      "or pause/resume."}
+    code, out = sched.act(jid, "edit", fields=fields)
+    if out.get("ok") is not True:
+        return {"ok": False, "error": str(out.get("error") or "That could not be changed.")}
+    if out.get("waiting"):
+        return {"ok": True, "said": "That changes a repeat, so there is one approval "
+                                    "card for it on your screen."}
+    return {"ok": True, "said": str(out.get("said") or "Changed.")}
+
+
 def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
     """One scheduler tool call. {"ok", "said"} for the model to pass on."""
     import jarvis_quick as Q
@@ -8466,16 +8685,46 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
         # the job view has carried both for a while and this mapping dropped
         # them, so the model could not say a job had been missed and had no id
         # to name one. `cancel_scheduled` takes that id.
+        filt = str(args.get("filter") or "all").strip().lower()
+        if filt not in ("all", "timers", "reminders", "todos", "overdue"):
+            return {"ok": False, "error": "filter is all, timers, reminders, todos or overdue"}
+        list_name = str(args.get("list_name") or "").strip() or None
         jobs = [{"id": j.get("id") or "", "kind": j["kind"], "text": j.get("text", ""),
                  "state": j["state"],
                  "missed": j.get("missed") or "",
                  "when": j.get("when") or j.get("repeat") or "",
                  "left": S.length_words(j["left"]) if j["kind"] == "timer" and j.get("left")
                  is not None else ""} for j in sched.listed()]
+        if filt == "timers":
+            jobs = [j for j in jobs if j["kind"] == "timer"]
+        elif filt == "reminders":
+            jobs = [j for j in jobs if j["kind"] in ("reminder", "alarm")]
+        elif filt == "todos":
+            jobs = []
+        elif filt == "overdue":
+            try:
+                jobs = [{"id": j.get("id") or "", "kind": j["kind"],
+                         "text": j.get("text", ""), "state": "missed",
+                         "missed": j.get("missed") or "",
+                         "when": j.get("when") or j.get("gone_off_at") or "", "left": ""}
+                        for j in sched.went_off(now)]
+            except Exception:                       # noqa: BLE001 - keep the plain list
+                jobs = [j for j in jobs if j.get("missed")]
+        todos = sched.todos(list_name=list_name)
+        if filt in ("timers", "reminders", "overdue") and filt != "overdue":
+            todos = []
+        if filt == "overdue":
+            today = time.strftime("%Y-%m-%d", time.localtime(now))
+            todos = [t for t in todos
+                     if str(t.get("due_date") or "") and str(t.get("due_date")) < today]
         return {"ok": True, "coming_up": jobs,
-                "todo": [t["text"] for t in sched.todos()]}
+                "todo": [t["text"] for t in todos]}
     if name == "cancel_scheduled":
         return _cancel_scheduled(args, sched)
+    if name == "snooze_scheduled":
+        return _snooze_scheduled(args, sched, now)
+    if name == "edit_scheduled":
+        return _edit_scheduled(args, sched, now)
     if name == "set_timer":
         minutes = args.get("minutes")
         if isinstance(minutes, bool) or not isinstance(minutes, (int, float)):
@@ -8492,7 +8741,25 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
             return {"ok": False, "error": "the timer was not set"}
         return {"ok": bool(res.ids), "said": res.reply}
     if name == "todo_add":
-        res = Q.run(Q.Intent("todo_add", {"text": str(args.get("text") or "")}), sched, now)
+        text = str(args.get("text") or "")
+        list_name = str(args.get("list_name") or "").strip() or None
+        due = str(args.get("due") or "").strip() or None
+        priority = str(args.get("priority") or "").strip().lower() or None
+        if list_name or due or priority:
+            try:
+                item = sched.add_todo(text, source="model", list_name=list_name,
+                                      due=due, priority=priority)
+            except (ValueError, OverflowError) as exc:
+                return {"ok": False, "error": str(exc)}
+            said = 'Added "%s"' % (item.get("text") or text)
+            if list_name:
+                said += " to %s" % list_name
+            if due:
+                said += ", due %s" % due
+            if priority:
+                said += " (%s priority)" % priority
+            return {"ok": True, "said": said + ".", "todo": item}
+        res = Q.run(Q.Intent("todo_add", {"text": text}), sched, now)
         if res is None:
             return {"ok": False, "error": "the item was not added"}
         return {"ok": bool(res.ids), "said": res.reply}
@@ -8512,11 +8779,37 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
     # removed here, once, on the only path a model has into a reminder.
     text = Q.reminder_action_words(str(args.get("text") or ""), now)
     if isinstance(args.get("repeat"), dict):
-        res = Q._set_at(kind, Q.When(rule=args["repeat"]), text, sched, now, "reminder_set")
+        rule = dict(args["repeat"])
+        if "day_of_month" in rule and "day" not in rule:
+            # The tool's own word is day_of_month (a 9B model must not read it
+            # as a weekday index); the engine's rule key is `day`.
+            rule["day"] = rule.pop("day_of_month")
+        res = Q._set_at(kind, Q.When(rule=rule), text, sched, now, "reminder_set")
         return {"ok": bool(res.ids), "said": res.reply}
+    when_iso = str(args.get("when_iso") or "").strip()
     when_s = str(args.get("when") or "").strip()
+    if not when_iso and not when_s:
+        return {"ok": False, "error": "say when: `when`, `when_iso` or `repeat` is required"}
     w = None
-    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_s)
+    if when_iso:
+        # STRICT PRECEDENCE (the owner's ruling of 2026-11-29): a valid ISO
+        # time wins over any plain-English `when`, and an invalid one is a
+        # refusal - never a silent fall back to the words.
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_iso)
+        if not m:
+            return {"ok": False, "error": "when_iso is YYYY-MM-DDTHH:MM"}
+        try:
+            import datetime as _dt
+            _dt.datetime(*(int(x) for x in m.groups()))
+        except ValueError:
+            return {"ok": False, "error": "when_iso is not a real date and time"}
+        try:
+            w = Q.When(at=S.wall_to_epoch(*(int(x) for x in m.groups())))
+        except (OverflowError, ValueError):
+            return {"ok": False, "error": "when_iso is not a real date and time"}
+    m = None
+    if w is None:
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_s)
     if m:
         try:
             w = Q.When(at=S.wall_to_epoch(*(int(x) for x in m.groups())))
@@ -10294,6 +10587,107 @@ def expired_card_line() -> str:
         return ""
 
 
+
+#: DEF-114 (2026-11-30). A card that expires with nobody answering used to leave
+#: its one owner-readable sentence only in the answer whose OWN turn was waiting
+#: when it lapsed (`_Out.card_answered`). When that answer could not carry it -
+#: the app's stream had already ended, or the turn was gone before the gate's
+#: timeout - the sentence went nowhere, and the measured live sequence showed
+#: exactly that: card `139bb54d5c67` expired at 21:01, the next questions named
+#: it, and no `jarvis_card_words.TIMED_OUT` line ever appeared. So the notice is
+#: now OWED to the next answer that CAN carry it: a bounded, in-memory record of
+#: expiries that happened while this backend was running (`_AGENT_STARTED_AT`),
+#: claimed once, said once. Cards that expired before this process started are
+#: not announced - they may be days old and the owner has long moved on - and a
+#: restart deliberately starts with a clean slate, the same shape as `_OWED`
+#: above. Nothing here decides or changes an expiry: it only delivers the
+#: sentence the ruling promised.
+_EXPIRED_SEEN: "dict[str, float]" = {}
+_EXPIRED_SEEN_MAX = 64
+_EXPIRED_SEEN_LOCK = threading.Lock()
+_AGENT_STARTED_AT = time.time()
+
+
+def _expired_since_start() -> list:
+    """[(card id, decided-at)] for cards that expired while this process ran."""
+    try:
+        import jarvis_gate
+        rows = jarvis_gate.history(limit=50) or []
+    except Exception:                                        # noqa: BLE001
+        return []
+    fresh = []
+    for row in rows:
+        try:
+            if str(row.get("state") or "") != "expired":
+                continue
+            decided = float(row.get("decided") or 0.0)
+            card_id = str(row.get("id") or "")
+            checked_at = float(row.get("checked_at") or 0.0)
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if card_id and (decided >= _AGENT_STARTED_AT or checked_at >= _AGENT_STARTED_AT):
+            fresh.append((card_id, max(decided, checked_at)))
+    return fresh
+
+
+def _remember_expired_told(rows) -> None:
+    """Record that the owner has been told about these expiries, bounded."""
+    if not rows:
+        return
+    with _EXPIRED_SEEN_LOCK:
+        for card_id, when in rows:
+            _EXPIRED_SEEN[card_id] = when
+        while len(_EXPIRED_SEEN) > _EXPIRED_SEEN_MAX:
+            _EXPIRED_SEEN.pop(next(iter(_EXPIRED_SEEN)), None)
+
+
+def mark_expired_notices_told() -> None:
+    """This answer carried the expiry sentence itself; the next one owes nothing.
+
+    Called from `_Out.card_answered` only after the sentence really went into
+    the answer (`owner_line` ran and the stream was not gone).
+    """
+    _remember_expired_told(_expired_since_start())
+
+
+def take_expired_notice() -> str:
+    """The one sentence the next answer owes for heart-answered expiries, or "".
+
+    Exactly ONE `jarvis_card_words.TIMED_OUT`-based sentence per expiry: the
+    rows are recorded told as they are taken, and a second call returns "".
+    Never raises; a missing or broken gate/words module says nothing.
+    """
+    try:
+        rows = _expired_since_start()
+        if not rows:
+            return ""
+        with _EXPIRED_SEEN_LOCK:
+            owed = [(cid, when) for cid, when in rows if cid not in _EXPIRED_SEEN]
+        if not owed:
+            return ""
+        line = expired_card_line()
+        if line:
+            _remember_expired_told(owed)
+        return line
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+def say_owed_expired_notice(tell_owner: Callable[[str], None]) -> bool:
+    """Put the owed line in THIS answer once; True when something was said."""
+    try:
+        line = take_expired_notice()
+    except Exception:                                        # noqa: BLE001
+        return False
+    if not line:
+        return False
+    try:
+        tell_owner(line)
+    except Exception:                                        # noqa: BLE001
+        return False
+    return True
+
+
 def _status_line(word: str) -> bytes:
     return f"{STATUS_PREFIX}{word}\n\n".encode("utf-8")
 
@@ -10391,10 +10785,14 @@ class _Out:
             self.send(_status_line(outcome))
         if outcome == "timed_out" and not self.card_lapsed:
             self.card_lapsed = True
+            spoke_it = False
             if self.owner_line is not None and not self.gone:
                 line = expired_card_line()
                 if line:
                     self.owner_line(line)
+                    spoke_it = True
+            if spoke_it:
+                mark_expired_notices_told()
 
 
 def _heartbeat(out: _Out, stop: threading.Event, every: float, delay: float) -> None:
@@ -12934,7 +13332,8 @@ MORE_TOOLS = "more_tools"
 #: nor exactly one group, so a new tool cannot land nowhere.
 TOOL_GROUPS = (
     ("timers", "a timer, the to-do list, what is coming up",
-     ("set_timer", "todo_add", "todo_done", "coming_up", "cancel_scheduled")),
+     ("set_timer", "todo_add", "todo_done", "coming_up", "cancel_scheduled",
+      "snooze_scheduled", "edit_scheduled")),
     # The owner's goals and their progress (2026-11-02). Its own group, not
     # the timers group: "what are my goals" must not also put the alarm tool
     # in front of the model, and the goal tools are offered only when the
@@ -13430,6 +13829,15 @@ TOOL_HINTS = {
                          r"\b(?:timer|alarm|reminder|to-?do)\b",
                          r"\b(?:timer|alarm|reminder|to-?do)\b[^.!?\n]{0,40}?"
                          r"\b(?:cancel|delete|remove|stop|clear)\b"),
+    # Snoozing a missed thing and changing one in place (2026-11-29, PR-S1).
+    # Both are narrow like every hint: a snooze is said by name or as the thing
+    # that "went off"/was "missed"; an edit is a named reschedule or the
+    # scheduler's own pause/resume words.
+    "snooze_scheduled": (r"\bsnooze\b", r"\bmissed\b", r"\bwent off\b",
+                         r"\bpush (?:it|that|the .{0,20}) back\b"),
+    "edit_scheduled": (r"\breschedul", r"\bpause\b", r"\bresume\b",
+                       r"\bpush (?:my|the|that) .{0,30}\bback\b",
+                       r"\bchange (?:the|my|its) time\b"),
     # The goals tools (2026-11-02). "my goals" / "how am I doing on ..." /
     # "log 5 km" - the owner's own words, never a "what is a goal" question.
     "goals_list": (r"\bmy goals?\b", r"\bgoals?\b.*\bprogress\b", r"how am i doing"),
@@ -19702,6 +20110,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # web search's card and the form-review card are all covered by one line.
     out.owner_line = tell_owner
 
+    # A card that expired while no answer could carry its sentence (DEF-114):
+    # the NEXT answer says the one owed line, once. Nothing is said when no
+    # card expired while this backend ran, and a broken gate module costs the
+    # line only.
+    say_owed_expired_notice(tell_owner)
+
     # "Stop everything" (jarvis_stop_all.py): this answer's mark. A press
     # after it refuses every tool call the answer makes from then on.
     sa = _stop_all()
@@ -20585,6 +20999,26 @@ def _surface_claim_line(text: str, steps: list) -> str:
         return ""
 
 
+def _fabricated_reference_line(text: str, steps: list, owner_words: str,
+                               spoken: bool = False) -> str:
+    """The one plain correction for invented PR/issue numbers (DEF-115), or "".
+
+    Measured on the live build: "list the open pull requests on Epic-Jarvis"
+    answered with the invented `#2546`. A number the answer gives as a pull
+    request or issue, while NO GitHub tool ran and the owner never typed that
+    number, is data it could not have. The correction is code's own words, one
+    line, after the answer - never the model's - and a missing or broken
+    jarvis_claims.py adds nothing, so a broken checker never fails an answer.
+    """
+    try:
+        import jarvis_claims
+        if jarvis_claims.fabricated_references(text, steps, owner_words):
+            return jarvis_claims.fabricated_reference_line(spoken)
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 # --------------------------------------------------------------------------
 #   Claims an answer cannot back: a search, the feature guide's contents, a
 #   calculation, or a setting that "is not available" (D1c, D2, D5, D7 - the
@@ -21316,6 +21750,15 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
     if line:
         kinds.append(("claim", line))
     words = str(owner_words or getattr(watch, "newest_own_words", "") or "")
+    # DEF-115 (2026-11-30): a pull request or issue number in the model's words
+    # that no GitHub tool could have read, and the owner never typed. Said once,
+    # after the answer, so the owner is told the number was not real.
+    try:
+        line = _fabricated_reference_line(text, list(steps or ()), words, spoken)
+    except Exception:                                        # noqa: BLE001
+        line = ""
+    if line:
+        kinds.append(("claim", line))
     # The approval-CARD claim needs the turn's own card count, which is not in
     # the model's words: taken from the caller when it passes one, else from the
     # turn's _TurnWatch. None means "this caller cannot tell", never zero - a

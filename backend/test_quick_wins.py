@@ -390,7 +390,7 @@ def t_snooze_by_voice_or_typing():
     w = World(now, name="saysnooze")
     r = say(w, "snooze")
     check("nothing went off: said, nothing made",
-          r.reply == "Nothing went off in the last hour, so there is nothing to snooze."
+          r.reply == "Nothing went off in the last day, so there is nothing to snooze."
           and w.s.listed() == [], r.reply)
     say(w, "set a pasta timer for 1 minute")
     w.clock.t = now + 60
@@ -401,8 +401,8 @@ def t_snooze_by_voice_or_typing():
     r = say(w, "snooze")
     check("again: says it is already snoozed, changes nothing",
           "already snoozed until 12:06" in r.reply and len(w.s.timers()) == 1, r.reply)
-    w.clock.t = now + 60 + 4000
-    check("more than an hour later, 'snooze' finds nothing to snooze",
+    w.clock.t = now + 60 + 90000
+    check("more than a day later, 'snooze' finds nothing to snooze",
           "nothing to snooze" in say(w, "snooze").reply)
 
 # --------------------------------------------------------------------------
