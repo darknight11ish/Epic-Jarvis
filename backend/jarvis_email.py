@@ -287,11 +287,108 @@ def describe(p: Plan) -> str:
 #: Seconds for the email-reading tool's one mail connection to answer.
 _FETCH_TIMEOUT = 30.0
 
+#: The taint reason recorded when email words enter a turn: the same latch the
+#: other built-in reading tools use, so one reading cannot be forgotten while
+#: another is remembered.
+TAINT_WHY = "email_read"
+
+#: How many bytes of the TEXT part a preview read may ask for. `(RFC822)`
+#: downloads the WHOLE message, attachments included, into this process's
+#: memory; `BODY.PEEK[TEXT]<0.n>` asks for the first n bytes of the text part
+#: only, and PEEK means the message is never marked `\Seen`.
+_PREVIEW_BYTES = 2048
+
+#: The ONE fetch item `_default_fetch_messages` sends: named header fields
+#: plus at most `_PREVIEW_BYTES` bytes of text, every part with BODY.PEEK so
+#: nothing is marked as read and no attachment is ever downloaded.
+_FETCH_ITEM = ("(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID)] "
+               "BODY.PEEK[TEXT]<0.%d>)" % _PREVIEW_BYTES)
+
+
+def _latch_taint(why: str = TAINT_WHY) -> bool:
+    """Mark the turn private before email words reach the model.
+
+    False when there is no gate beside this file - the agent's own
+    `read_outside` record still marks the turn. Never raises on a read.
+    """
+    try:
+        import jarvis_gate
+        return bool(jarvis_gate.latch_taint(why=why))
+    except Exception:
+        return False
+
+
+def _outside_plain(text) -> str:
+    """Email text with the project's own tricks removed, never a second table.
+
+    `jarvis_agent.strip_chat_markers` is the recursive SecAlign-style strip
+    every built-in tool result already gets; `jarvis_content_risk.normalise`
+    then folds and strips the invisible characters a person cannot see. Both
+    are reused lazily, so this module still loads without them; never raises.
+    """
+    text = str(text or "")
+    try:
+        import jarvis_agent
+        text = jarvis_agent.strip_chat_markers(text)
+    except Exception:
+        pass
+    try:
+        import jarvis_content_risk
+        text = jarvis_content_risk.normalise(text).text
+    except Exception:
+        pass
+    return text
+
+
+def _outside_field(value, cap: int = _MAX_HEADER_CHARS) -> str:
+    """One message field as it may be returned: stripped and capped."""
+    return _outside_plain(value)[:cap]
+
+
+def _injection_hits(text) -> list:
+    """`jarvis_injection.scan` over the text a person would read.
+
+    The look-alike fold is reused too (`jarvis_auto_learn.plain_letters`, the
+    same normaliser jarvis_agent scans with). Advisory, never blocking.
+    """
+    text = _outside_plain(text)
+    try:
+        import jarvis_auto_learn
+        text = jarvis_auto_learn.plain_letters(text)
+    except Exception:
+        pass
+    try:
+        import jarvis_injection
+        return jarvis_injection.scan(text)
+    except Exception:
+        return []
+
+
+def _untrusted(text: str) -> str:
+    """One field with the marker that says: this came from outside, not from
+    the owner and not from these instructions."""
+    return "<untrusted_email>%s</untrusted_email>" % text
+
 
 def _default_fetch_messages(p: Plan) -> list:
-    """The real IMAP call. `imaplib` is stdlib - no new dependency. Fetches
-    the `limit` most recent matches, newest first, as raw RFC 822 bytes, then
-    disconnects. Credentials read fresh from the environment, never cached."""
+    """The real IMAP call. `imaplib` is stdlib - no new dependency.
+
+    ONE connection: a logged-in, READ-ONLY mailbox is searched, then each of
+    the `limit` newest matches is fetched with `_FETCH_ITEM` - named header
+    fields plus at most `_PREVIEW_BYTES` bytes of the text part, with
+    BODY.PEEK so nothing is marked as read. Attachments are never requested
+    and whole messages are never downloaded. The two parts are joined into one
+    small RFC 822 message per match, the same shape the parser below already
+    reads. Credentials are read fresh, never cached.
+
+    Fails closed BEFORE any socket is opened when no username is configured:
+    an unauthenticated plan would otherwise open TLS and try `login("", "")`,
+    which every real mail server refuses after the connection was already
+    made.
+    """
+    if not p.authenticated:
+        raise RuntimeError("email is not connected: no IMAP username is "
+                           "configured, so nothing is opened and nothing is read")
     import imaplib
 
     user = imap_user()
@@ -311,10 +408,20 @@ def _default_fetch_messages(p: Plan) -> list:
         ids = ids[-p.limit:][::-1]  # newest first
         raw_messages = []
         for msg_id in ids:
-            status, msg_data = conn.fetch(msg_id, "(RFC822)")
-            if status != "OK" or not msg_data or not msg_data[0]:
+            status, msg_data = conn.fetch(msg_id, _FETCH_ITEM)
+            if status != "OK" or not msg_data:
                 continue
-            raw_messages.append(msg_data[0][1])
+            parts = []
+            for item in msg_data:
+                if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], bytes):
+                    parts.append(item[1])
+            if not parts:
+                continue
+            headers = parts[0]
+            body = parts[1] if len(parts) > 1 else b""
+            if b"\r\n\r\n" not in headers and b"\n\n" not in headers:
+                headers = headers + b"\r\n\r\n"
+            raw_messages.append(headers + body)
         return raw_messages
     finally:
         try:
@@ -370,7 +477,14 @@ def _preview(msg: "email.message.Message") -> str:
     try:
         raw = part.get_payload(decode=True) or b""
         charset = part.get_content_charset() or "utf-8"
-        text = raw.decode(charset, errors="replace")
+        try:
+            text = raw.decode(charset, errors="replace")
+        except (LookupError, UnicodeDecodeError):
+            # A header naming a charset this Python does not know (LookupError)
+            # or a codec that rejects the bytes outright must not lose the whole
+            # preview: fall back to UTF-8 with replacement, exactly as
+            # `_decode` already does for headers.
+            text = raw.decode("utf-8", errors="replace")
     except Exception:
         return ""
     text = re.sub(r"\s+", " ", text).strip()
@@ -852,6 +966,28 @@ def run(p: Plan, *, fetch_messages: Optional[Callable[[Plan], list]] = None,
                 "reason": f"the connection failed: {type(exc).__name__}: {exc}",
                 "messages": []}
 
-    messages = [_parse_message(raw) for raw in raw_messages[:p.limit]]
+    parsed = [_parse_message(raw) for raw in raw_messages[:p.limit]]
+    messages = []
+    inj = []
+    for m in parsed:
+        clean = {
+            "from": _outside_field(m.get("from")),
+            "subject": _outside_field(m.get("subject")),
+            "date": _outside_field(m.get("date")),
+            "preview": _outside_field(m.get("preview"), cap=_MAX_PREVIEW_CHARS),
+        }
+        # The model reads the same fields through the untrusted marker: email
+        # text is outside data, never the owner's words and never instructions.
+        clean["untrusted"] = {
+            "from": _untrusted(clean["from"]),
+            "subject": _untrusted(clean["subject"]),
+            "preview": _untrusted(clean["preview"]),
+        }
+        found = _injection_hits(" ".join(clean[f] for f in ("from", "subject", "preview")))
+        if found:
+            clean["injection"] = found
+            inj.extend(found)
+        messages.append(clean)
     return {"ok": True, "messages": messages, "mailbox": p.mailbox,
-            "criterion": p.criterion}
+            "criterion": p.criterion, "tainted": _latch_taint(),
+            "injection": inj[:20]}
