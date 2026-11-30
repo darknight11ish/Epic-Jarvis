@@ -1,0 +1,1 @@
+- **2026-11-30 — A new phone install shows the Default Home screen:** asked what a fresh install of the phone app should show on Home, the owner answered **4A**: the built-in "Default" arrangement of 14 cards. Saved arrangements are unchanged, and the other cards can still be added. A phone that already had the app, with nothing saved, keeps every card.

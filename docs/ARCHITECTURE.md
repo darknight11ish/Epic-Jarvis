@@ -3928,6 +3928,12 @@ plus the full-width `HudLayout.HOME_SECTIONS` (hero, body, composer), and
 `HomeMoreMain` draws `HudLayout.moreStrip` and the new History row. Both read the
 same saved layout through `HudLayout.visible`, so the hide rules and the
 unremovable safety cards are unchanged.
+**A new install starts with the Default arrangement** (2026-11-30, the owner's
+choice 4A): 14 cards, with every other card one "Add" away in the editor. A
+phone that already had the app and never saved a layout keeps every card, so an
+update takes nothing off its screen (`HudLayout.firstLayout`;
+`MenuPrefs.neverUpdated` saves a new install's layout at once). The editor's
+Reset still brings back every card.
 It cannot read `contract/hud-presets.json`, because the desktop's five regions and
 its card ids do not exist on a phone column - the two are different questions,
 not two halves of one choice. `tools/check_parity.py` has nothing to classify:

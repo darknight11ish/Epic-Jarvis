@@ -31,7 +31,9 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class MenuPrefs(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+
+    private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private val _view = MutableStateFlow(MenuView(load(), emptySet()))
 
@@ -247,26 +249,20 @@ class MenuPrefs(context: Context) {
 
     private fun loadHud(): HudLayout.Layout = runCatching {
         val text = prefs.getString(KEY_HUD_LAYOUT, null)
-        val stored = HudLayout.fromJson(text)
-        if (stored != null) {
-            stored
-        } else {
-            // Migration from the menu visibility that already exists: the same
-            // cards this phone already hides are not put on the Home screen by
-            // a first-run layout (a personal choice made before the layout
-            // existed is not silently undone).
-            val hidden = load()
-            val base = HudLayout.defaults()
-            HudLayout.normalize(
-                base.copy(sections = base.sections.mapValues { (section, ids) ->
-                    ids.filter { id ->
-                        val menu = HudLayout.card(id)?.menu ?: return@filter true
-                        !MenuLogic.isHidden(hidden, menu)
-                    }
-                }),
-            )
+        HudLayout.fromJson(text) ?: run {
+            // Nothing saved yet. A new install is saved at once, so the first
+            // update does not read as "had the app before" and change Home.
+            val fresh = neverUpdated()
+            HudLayout.firstLayout(fresh, load()).also { if (fresh) saveHud(it) }
         }
     }.getOrDefault(HudLayout.defaults())
+
+    /** True until this app's first update on this phone. Unknown reads as
+     *  false: the phone then keeps showing every card, as it always has. */
+    private fun neverUpdated(): Boolean = runCatching {
+        val info = app.packageManager.getPackageInfo(app.packageName, 0)
+        info.firstInstallTime == info.lastUpdateTime
+    }.getOrDefault(false)
 
     private fun saveHud(layout: HudLayout.Layout) {
         runCatching {

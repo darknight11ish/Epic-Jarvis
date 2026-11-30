@@ -282,6 +282,34 @@ object HudLayout {
         )
     }
 
+    // ------------------------------------------------------- before any save
+
+    /**
+     * What a new install of the app shows on Home: the built-in "Default"
+     * arrangement, 14 cards (the owner's choice 4A, 2026-11-30). Every other
+     * card is still offered by the editor's "Add".
+     */
+    fun newInstall(): Layout = preset("default")?.layout ?: defaults()
+
+    /**
+     * The Home layout before the owner has saved one. A phone that has never
+     * had an update of this app gets [newInstall]; one that had the app before
+     * keeps every card ([defaults]), so an update never takes cards off a
+     * screen it was already showing. Menus hidden before layouts existed stay
+     * off (a personal choice is not silently undone).
+     */
+    fun firstLayout(isNewInstall: Boolean, hidden: MenuState): Layout {
+        val base = if (isNewInstall) newInstall() else defaults()
+        return normalize(
+            base.copy(sections = base.sections.mapValues { (_, ids) ->
+                ids.filter { id ->
+                    val menu = card(id)?.menu ?: return@filter true
+                    !MenuLogic.isHidden(hidden, menu)
+                }
+            }),
+        )
+    }
+
     /** The cards in a layout that are not in this layout's own section order. */
     fun missingFrom(layout: Layout): List<String> {
         val have = layout.visibleCards().toSet()
