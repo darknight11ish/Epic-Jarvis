@@ -313,9 +313,18 @@ def find_model(model: str, rows: list):
 
 def chat_stream(port: int, model: str, messages: list, tools: list,
                 temperature: float = 0.0, timeout: float = 180.0) -> dict:
-    """One streaming `/api/chat` call. Records TTFT, the answer text and the
-    tool names the model asked for. Nothing is executed; the response body is
-    only read."""
+    """One streaming `/api/chat` call. Records TTFT, the answer text, the tool
+    names the model asked for, and Ollama's own timing counters - including
+    `prompt_eval_duration`, which is how the turn-2 cache experiment tells a
+    prompt-cache hit from a full prompt re-evaluation (2026-11-30). Nothing is
+    executed; the response body is only read.
+
+    The deadline is a HARD wall-clock one: a streaming response sends keepalive
+    chunks that reset a per-socket read timeout, so a stalled or very long
+    generation can hold a per-read timeout open for ever (measured 2026-11-30:
+    one candidate run sat 15+ minutes with no progress). Elapsed time is checked
+    on every chunk and the response is abandoned with `timed_out: true` when the
+    deadline passes, so one row can never hang a whole run."""
     payload = {
         "model": model,
         "messages": messages,
@@ -333,11 +342,15 @@ def chat_stream(port: int, model: str, messages: list, tools: list,
     text_parts = []
     calls = []
     eval_counts = {}
+    timed_out = False
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             for raw in resp:
                 if first_at is None:
                     first_at = time.perf_counter() - started
+                if time.perf_counter() - started > timeout:
+                    timed_out = True
+                    break
                 line = raw.decode("utf-8", "replace").strip()
                 if not line:
                     continue
@@ -354,24 +367,38 @@ def chat_stream(port: int, model: str, messages: list, tools: list,
                     args = ((call or {}).get("function") or {}).get("arguments")
                     if name:
                         calls.append({"name": name, "arguments": args})
-                for key in ("prompt_eval_count", "eval_count", "total_duration"):
+                for key in ("prompt_eval_count", "prompt_eval_duration",
+                            "eval_count", "eval_duration", "load_duration",
+                            "total_duration"):
                     if key in chunk:
                         eval_counts[key] = chunk[key]
                 if chunk.get("done"):
+                    if chunk.get("done_reason"):
+                        eval_counts["done_reason"] = chunk["done_reason"]
                     break
     except Exception as exc:                       # noqa: BLE001 - a failed call is data
         return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc),
                 "text": "", "tool_calls": [], "ttft_ms": None, "total_ms": None,
-                "prompt_eval_count": None, "eval_count": None}
+                "prompt_eval_count": None, "eval_count": None, "timed_out": False}
+
+    def _ms(key):
+        value = eval_counts.get(key)
+        return round(value / 1e6, 1) if isinstance(value, int) else None
+
     total = time.perf_counter() - started
     return {
-        "ok": True,
+        "ok": not timed_out,
+        "timed_out": timed_out,
         "text": "".join(text_parts).strip(),
         "tool_calls": calls,
         "ttft_ms": round((first_at if first_at is not None else total) * 1000.0, 1),
         "total_ms": round(total * 1000.0, 1),
         "prompt_eval_count": eval_counts.get("prompt_eval_count"),
+        "prompt_eval_ms": _ms("prompt_eval_duration"),
         "eval_count": eval_counts.get("eval_count"),
+        "eval_ms": _ms("eval_duration"),
+        "load_ms": _ms("load_duration"),
+        "done_reason": eval_counts.get("done_reason"),
     }
 
 
@@ -635,6 +662,10 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
                 "dumped_full": bool(sel["dumped_full"]),
                 "tokens_est": tokens,
                 "prompt_eval_count": reply.get("prompt_eval_count"),
+                "prompt_eval_ms": reply.get("prompt_eval_ms"),
+                "load_ms": reply.get("load_ms"),
+                "done_reason": reply.get("done_reason"),
+                "timed_out": reply.get("timed_out"),
                 "ttft_ms": reply.get("ttft_ms"),
                 "total_ms": reply.get("total_ms"),
                 "ok": reply.get("ok"),
@@ -707,6 +738,10 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
                 "fallback": sel2["fallback"],
                 "tokens_est": tokens,
                 "prompt_eval_count": reply.get("prompt_eval_count"),
+                "prompt_eval_ms": reply.get("prompt_eval_ms"),
+                "load_ms": reply.get("load_ms"),
+                "done_reason": reply.get("done_reason"),
+                "timed_out": reply.get("timed_out"),
                 "ttft_ms": reply.get("ttft_ms"),
                 "total_ms": reply.get("total_ms"),
                 "ok": reply.get("ok"),
