@@ -3035,8 +3035,8 @@ internal fun FlowChips(items: Collection<String>, muted: Boolean = false) {
  * one plate, a line saying where the settings are and how to reach any of
  * them, one button. It does not list them (the audit of 2026-11-16, finding
  * 6): the list here was a hand-typed table of contents for the screen the
- * button opens, and it had already fallen behind Settings' own "Jump to:"
- * list (SettingsJump.kt), which is drawn on that screen and cannot drift.
+ * button opens, and it had already fallen behind that screen. Settings groups
+ * its rows under six headings of its own (SettingsJump.kt), which cannot drift.
  */
 @Composable
 private fun SettingsEntrySection(onOpen: () -> Unit) {
@@ -3044,8 +3044,8 @@ private fun SettingsEntrySection(onOpen: () -> Unit) {
     Section("Settings") {
         Plate {
             Text(
-                "Voice, security, appearance and the rest are in Settings. A \"Jump to\" " +
-                    "list at the top takes you to any of them.",
+                "Voice, security, appearance and the rest are in Settings. Open a heading " +
+                    "there, or type in its search box.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )

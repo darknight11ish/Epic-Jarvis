@@ -11,9 +11,9 @@ import com.jarvis.client.net.ModelLane
  *
  * The owner's request of 2026-10-09: "a lot more visually simple, with a
  * search bar in settings. I still want everything adjustable, just easier to
- * find and more efficient." Settings had grown to twenty-one sections with a
- * "Jump to:" list over four lines at the top; the list is the fastest way to
- * a section you already know, and this is the way to one you do not.
+ * find and more efficient." Settings had grown to twenty-one sections; its
+ * headings (SettingsJump.kt) are the way to a section you already know, and
+ * this is the way to one you do not.
  *
  * Pure - no Android - so [SettingsSearchTest] can hold three things that
  * would otherwise drift:
@@ -165,29 +165,98 @@ object SettingsSearch {
             source = SCREEN,
         ),
         Row(
-            key = "security", title = "Security",
-            label = "Lock and fingerprint settings; App lock; screen lock; approvals",
-            // The names the Security screen prints, in the order it draws them
-            // (SecurityScreen.kt: app-lock, live-end, approvals, private,
-            // method). "Hide memory lists and chat history" is the switch the
-            // owner typed in full on 2026-10-13 and got "Nothing here matches
-            // that" - the section's heading and prose never carried it, so the
-            // very words on the screen could not find it. The two fingerprints
-            // are the sub-headings the switches sit under, which is what he
-            // called the place when he described it.
-            titles = listOf(
-                "App lock",
-                "Lock Jarvis",
-                "Fingerprint for approvals",
-                "Fingerprint for private lists",
-                "Hide memory lists and chat history",
-                "What counts as you",
+            key = "handsfree", title = Handsfree.SECTION,
+            // One word is deliberately absent: "voice". Typing "voice" must
+            // still answer Voice first and the features directory second, and a
+            // third row matching it would make the owner's own heading the
+            // third answer to a word he did not type about hands-free. "spoken"
+            // and "confirm" say the same thing to a reader.
+            label = "Hands-free; hands free mode; read approval cards out loud; " +
+                "listening for confirm or deny; say confirm or deny; answer a card " +
+                "without touching it; spoken confirm; spoken deny; text message " +
+                "without typing; send a text; write a text message to a contact; " +
+                "SMS; microphone window",
+            // Both quotes are net/Handsfree.kt's own constants - the plate that
+            // draws them prints those strings rather than writing its own - so
+            // the words a search answers to are the words the screen shows.
+            quotes = listOf(
+                "Jarvis reads each approval card out loud on this phone, then listens for your answer",
+                "The microphone opens only while a card is being answered",
             ),
-            quotes = listOf("Lock and fingerprint settings"),
-            // The switches are DRAWN in SecurityScreen.kt, which is the file
-            // their `title = "..."` literals live in - the same reason the
-            // browser row names net/BrowserEngine.kt for its heading.
-            source = SCREEN + listOf(PLATES + "SecurityScreen.kt"),
+            // No `titles`: the one switch's title is `Handsfree.ON`/`OFF`, which
+            // are two of this module's constants rather than a literal in the
+            // plate, and the switch-name walk only covers the rows it lists.
+            source = listOf("net/Handsfree.kt") + SCREEN,
+        ),
+        Row(
+            key = "manner", title = "How Jarvis talks",
+            label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
+                "anti-slop filter; em-dashes",
+            // Every quote must be the app's own words in a file the row names
+            // (SettingsSearchTest holds this): the plate says "Anti-Slop
+            // filter" and "Allow em-dashes (—)", and the label above carries
+            // the lowercase spellings the search index needs.
+            quotes = listOf("How Jarvis talks", "Anti-Slop filter", "Allow em-dashes", "em-dashes"),
+            source = JUMP + listOf(PLATES + "MannerPlate.kt", PLATES + "AntislopPlate.kt"),
+        ),
+        Row(
+            key = "prompt-coach", title = "Prompt coach",
+            label = "Coach this; rewrite a question; score a prompt",
+            quotes = listOf("Prompt coach"),
+            source = JUMP + listOf(PLATES + "PromptCoachPlate.kt"),
+        ),
+        Row(
+            // "A new conversation starts after ..." (the audit of 2026-10-08): a
+            // CLIENT-SIDE choice saved on this phone only, so its heading is
+            // ChatHistory's own constant.
+            key = "idle-new", title = "A new conversation starts after",
+            label = "How long a chat can sit idle before the next message starts a new one",
+            quotes = listOf("A new conversation starts after"),
+            source = JUMP + listOf("net/ChatHistory.kt"),
+        ),
+        Row(
+            // "Learning" (2026-10-28, the settings audit's G1): the two
+            // learning switches, which had no Settings row before this. The
+            // section's heading and its one note are LearningSettingsPlate's
+            // own constants, so they are looked for there; the two automatic
+            // switches under it reuse AutoLearn's rows, whose names are in the
+            // label below.
+            key = "learning", title = "Learning",
+            label = "Learning; background learning; learn automatically; learn by itself; " +
+                "remember; saved facts; sensitive topics; automatic learning",
+            titles = listOf("Background learning"),
+            quotes = listOf("never from web pages, emails, documents or notes. These are the same "),
+            source = listOf("ui/screens/LearningSettingsPlate.kt"),
+        ),
+        Row(
+            // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
+            // JARVIS-API section 147): the PC's questions in its own sections,
+            // its READ-ONLY plan and its one progress line. The heading, the
+            // kicker and the "changes are made on the PC" line are
+            // SetupQuestionnaire's own constants, so the quotes are looked for
+            // there. Neither the kicker nor the number of questions is typed
+            // here: the count is the PC's (`view.questions.size`).
+            key = "setup-questionnaire", title = "Personalize Jarvis",
+            label = "Personalize Jarvis; customization quiz; setup quiz; " +
+                "setup questionnaire; first-time setup; how Jarvis behaves; " +
+                "starting out; recommended setup; what would change",
+            quotes = listOf(
+                "Questions about how you want Jarvis to behave, in short sections.",
+                "This screen only shows what your answers would change.",
+            ),
+            source = JUMP + listOf("net/SetupQuestionnaire.kt"),
+        ),
+        Row(
+            key = "asks-first", title = "What asks first",
+            label = "Approval cards; ask me first; what needs your OK; lights without a card",
+            quotes = listOf("What asks first"),
+            source = JUMP + listOf(PLATES + "AsksFirstPlate.kt"),
+        ),
+        Row(
+            key = "reach", title = "What Jarvis can reach",
+            label = "Home Assistant; calendar; email; notes; tools; what Jarvis may read",
+            quotes = listOf("What Jarvis can reach"),
+            source = listOf(PLATES + "ReachPlate.kt"),
         ),
         // "App control" (the owner's decision of 2026-10-19: "enable
         // accessibility service with control by jarvis as an option in the
@@ -206,107 +275,40 @@ object SettingsSearch {
             source = SCREEN + listOf(PLATES + "AppControlPlate.kt", "data/AppControl.kt"),
         ),
         Row(
-            key = "menu-visibility", title = "Show or hide menus",
-            // "Fold a card away" was the phrase here until 2026-10-13, found by
-            // the sweep that followed the switch-title defect: no screen has
-            // ever said it. The plate's own two states are `MenuWords.FOLDED_LINE`
-            // ("Folded. Tap Open to see it.") and `MenuWords.STATE_EXPANDED`
-            // ("Expanded"), so those are the words this row offers now, and
-            // `source` names the plate they live in.
-            label = "Hide a menu; show a menu; folded; expanded; the " +
-                "three hidden - Show line",
-            quotes = listOf("Show or hide menus"),
-            source = JUMP + SCREEN + listOf(PLATES + "MenuVisibilityPlate.kt"),
-        ),
-        Row(
-            key = "appearance", title = "Appearance",
-            label = "Theme; colours; face; animal options; sharpness; frame rate",
-            // The screen's own "More options" fold (AppearanceScreen.kt) plus
-            // the face editor it draws (FaceEditor.kt). The device cards these
-            // switches belong to are what makes "Follow the system" and
-            // "Battery saver" findable here, where a person would look for them.
-            titles = listOf(
-                "Follow the system",
-                "More options",
-                "Make room for approvals",
-                "Shrink the face while typing",
-                "Follow the reply",
-                "Face editor",
-                "Auto adjust",
-                "Battery saver",
-            ),
-            quotes = listOf(
-                "Theme, the reactor's face, the animal options, and how it all looks.",
-                "Pair with your desktop first - Appearance shares the face and ",
-            ),
-            source = SCREEN + listOf(PLATES + "AppearanceScreen.kt", PLATES + "FaceEditor.kt"),
-        ),
-        Row(
-            // "Approval cards" (the owner's request of 2026-10-09: "a more simple
-            // summary, with an explain more button ... and approval card
-            // preferences such as this should be changeable in the settings").
-            // The heading and both choice lines are net/CardSummary.kt's own
-            // constants, so the quote is looked for there, like the browser
-            // heading - and the value is the PC's, so the row is the same
-            // setting on the desktop.
-            key = "approval-cards", title = "Approval cards",
-            label = "Explain more; the short summary; the whole card; how much of a card " +
-                "is shown; always show everything; start short",
-            quotes = listOf("Nothing is hidden from you - it is one tap away."),
-            source = JUMP + listOf("net/CardSummary.kt", PLATES + "ApprovalCardsPlate.kt"),
-        ),
-        Row(
-            key = "floating-avatar", title = "Floating Jarvis",
-            label = "Floating face; bubble mode; draw over other apps; overlay",
-            quotes = listOf("Floating Jarvis"),
-            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt"),
-        ),
-        // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small
-        // window that stays on screen while the owner uses other apps - the
-        // face and the answer, the conversation, or the Live view. Its own row
-        // right under Floating Jarvis; the label carries the names a person
-        // might type for it, and the quote is the plate's own heading.
-        Row(
-            key = "pip-mode", title = "Picture-in-picture",
-            label = "Picture in picture; PIP; the small window; the little window over other apps; " +
-                "the face and the answer; the conversation; Live mode",
-            quotes = listOf("Picture-in-picture"),
-            source = JUMP + listOf(PLATES + "PipPlate.kt"),
-        ),
-        Row(
-            key = "manner", title = "How Jarvis talks",
-            label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
-                "anti-slop filter; em-dashes",
-            // Every quote must be the app's own words in a file the row names
-            // (SettingsSearchTest holds this): the plate says "Anti-Slop
-            // filter" and "Allow em-dashes (—)", and the label above carries
-            // the lowercase spellings the search index needs.
-            quotes = listOf("How Jarvis talks", "Anti-Slop filter", "Allow em-dashes", "em-dashes"),
-            source = JUMP + listOf(PLATES + "MannerPlate.kt", PLATES + "AntislopPlate.kt"),
-        ),
-        Row(
             key = "web-search", title = "Web search",
             label = "Search providers; SearXNG; DuckDuckGo; Exa; Tavily; Brave; DeepSeek; API keys",
             quotes = listOf("Web search"),
             source = JUMP + listOf(PLATES + "WebSearchPlate.kt"),
         ),
         Row(
-            key = "prompt-coach", title = "Prompt coach",
-            label = "Coach this; rewrite a question; score a prompt",
-            quotes = listOf("Prompt coach"),
-            source = JUMP + listOf(PLATES + "PromptCoachPlate.kt"),
+            key = "browser-engine", title = "Browser without a window",
+            label = "Headless browser; Obscura; read a page; no window",
+            quotes = listOf("Browser without a window (Obscura)"),
+            // The section's heading is the words module's own constant, so
+            // the quote is looked for there rather than in the plate.
+            source = JUMP + listOf("net/BrowserEngine.kt"),
         ),
         Row(
-            key = "asks-first", title = "What asks first",
-            label = "Approval cards; ask me first; what needs your OK; lights without a card",
-            quotes = listOf("What asks first"),
-            source = JUMP + listOf(PLATES + "AsksFirstPlate.kt"),
+            key = "handoff", title = "When the phone does not answer",
+            label = "Captcha hand-off; keep offering it; how long the offer stays",
+            quotes = listOf("When the phone does not answer"),
+            source = JUMP + listOf("net/HandoffMode.kt"),
         ),
         Row(
-            key = "reach", title = "What Jarvis can reach",
-            label = "Home Assistant; calendar; email; notes; tools; what Jarvis may read",
-            quotes = listOf("What Jarvis can reach"),
-            source = listOf(PLATES + "ReachPlate.kt"),
+            // What a captcha does about the browser window it is blocking (the
+            // owner's decision of 2026-10-09). Its heading and both choice lines
+            // are net/HandoffFront.kt's own constants, so the quote is looked
+            // for there, like the browser heading.
+            key = "handoff-front", title = "When a captcha stops Jarvis",
+            // Both choice lines are `HandoffFront.LEAVE_IN_PLACE_LABEL` and
+            // `BRING_TO_FRONT_LABEL` word for word, so the words the box answers
+            // to are the words the two buttons carry ("Leave it where it is" -
+            // the index used to say "leave the window where it is", which no
+            // screen has ever printed).
+            label = "A captcha or a sign-in page blocking a window; leave it where it is; " +
+                "bring it to the front",
+            quotes = listOf("When a captcha stops Jarvis"),
+            source = JUMP + listOf("net/HandoffFront.kt"),
         ),
         Row(
             key = "email-sending", title = "Sending email",
@@ -354,6 +356,66 @@ object SettingsSearch {
             source = JUMP + listOf(PLATES + "ProtectedPlate.kt"),
         ),
         Row(
+            key = "screen-look", title = "Look at this and Watch with me",
+            label = "Screen; camera; picture mode; look at my screen",
+            quotes = listOf("Look at this and Watch with me"),
+            source = JUMP + listOf(PLATES + "LookPlate.kt"),
+        ),
+        Row(
+            // "Data and maths sandbox" (LM-1C, 2026-10-18): the switch that
+            // offers the small read-only Python tool to the AI model. The
+            // section's heading is SandboxExec's own constant, so the quote is
+            // looked for there rather than in the plate.
+            key = "sandbox", title = "Data and maths sandbox",
+            label = "Python; maths; data; sums; averages; script; sandbox; sandboxed code",
+            quotes = listOf("Data and maths sandbox"),
+            source = JUMP + listOf("net/SandboxExec.kt"),
+        ),
+    ) + listOf(
+        Row(
+            key = "security", title = "Security",
+            label = "Lock and fingerprint settings; App lock; screen lock; approvals",
+            // The names the Security screen prints, in the order it draws them
+            // (SecurityScreen.kt: app-lock, live-end, approvals, private,
+            // method). "Hide memory lists and chat history" is the switch the
+            // owner typed in full on 2026-10-13 and got "Nothing here matches
+            // that" - the section's heading and prose never carried it, so the
+            // very words on the screen could not find it. The two fingerprints
+            // are the sub-headings the switches sit under, which is what he
+            // called the place when he described it.
+            titles = listOf(
+                "App lock",
+                "Lock Jarvis",
+                "Fingerprint for approvals",
+                "Fingerprint for private lists",
+                "Hide memory lists and chat history",
+                "What counts as you",
+            ),
+            quotes = listOf("Lock and fingerprint settings"),
+            // The switches are DRAWN in SecurityScreen.kt, which is the file
+            // their `title = "..."` literals live in - the same reason the
+            // browser row names net/BrowserEngine.kt for its heading.
+            source = SCREEN + listOf(PLATES + "SecurityScreen.kt"),
+        ),
+        Row(
+            key = "devices", title = "Devices",
+            label = "Paired devices; each device's own key; pair a phone; remove a device",
+            // The two buttons the card really draws (DevicesPlate.kt, whose
+            // words are net/Devices.kt's own constants - the row names that
+            // file for the same reason `browser-engine` names
+            // net/BrowserEngine.kt). "Pair with your PC" is here because it is
+            // the way back INTO pairing and the owner went looking for it
+            // (2026-10-28); "Unpair & clear the token" because it is the
+            // control the fixed "Needs your OK" line used to cover, so it must
+            // at least be findable by the words printed on it. Before this the
+            // section matched "pair" only through the synonyms above, the same
+            // weakest tier as the passing mentions in Voice and Appearance -
+            // Gemini's F4.
+            titles = listOf("Pair with your PC", "Unpair & clear the token"),
+            quotes = listOf("Devices"),
+            source = JUMP + listOf(PLATES + "DevicesPlate.kt", "net/Devices.kt"),
+        ),
+        Row(
             key = "backup", title = "Backups",
             label = "Back up Jarvis; locked backup file; recovery code; restore",
             quotes = listOf("Backups"),
@@ -392,76 +454,94 @@ object SettingsSearch {
             source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt"),
         ),
         Row(
-            key = "screen-look", title = "Look at this and Watch with me",
-            label = "Screen; camera; picture mode; look at my screen",
-            quotes = listOf("Look at this and Watch with me"),
-            source = JUMP + listOf(PLATES + "LookPlate.kt"),
+            key = "appearance", title = "Appearance",
+            label = "Theme; colours; face; animal options; sharpness; frame rate",
+            // The screen's own "More options" fold (AppearanceScreen.kt) plus
+            // the face editor it draws (FaceEditor.kt). The device cards these
+            // switches belong to are what makes "Follow the system" and
+            // "Battery saver" findable here, where a person would look for them.
+            titles = listOf(
+                "Follow the system",
+                "More options",
+                "Make room for approvals",
+                "Shrink the face while typing",
+                "Follow the reply",
+                "Face editor",
+                "Auto adjust",
+                "Battery saver",
+            ),
+            quotes = listOf(
+                "Theme, the reactor's face, the animal options, and how it all looks.",
+                "Pair with your desktop first - Appearance shares the face and ",
+            ),
+            source = SCREEN + listOf(PLATES + "AppearanceScreen.kt", PLATES + "FaceEditor.kt"),
         ),
         Row(
-            key = "browser-engine", title = "Browser without a window",
-            label = "Headless browser; Obscura; read a page; no window",
-            quotes = listOf("Browser without a window (Obscura)"),
-            // The section's heading is the words module's own constant, so
-            // the quote is looked for there rather than in the plate.
-            source = JUMP + listOf("net/BrowserEngine.kt"),
+            // "Approval cards" (the owner's request of 2026-10-09: "a more simple
+            // summary, with an explain more button ... and approval card
+            // preferences such as this should be changeable in the settings").
+            // The heading and both choice lines are net/CardSummary.kt's own
+            // constants, so the quote is looked for there, like the browser
+            // heading - and the value is the PC's, so the row is the same
+            // setting on the desktop.
+            key = "approval-cards", title = "Approval cards",
+            label = "Explain more; the short summary; the whole card; how much of a card " +
+                "is shown; always show everything; start short",
+            quotes = listOf("Nothing is hidden from you - it is one tap away."),
+            source = JUMP + listOf("net/CardSummary.kt", PLATES + "ApprovalCardsPlate.kt"),
+        ),
+        // "Home screen" (2026-11-02): the phone's own Edit HUD. The words here
+        // are the ones the row and the editor print - "Home screen", "the
+        // layout", the four sections' names - so a search for how the app is
+        // arranged finds it, and "edit hud" (what the screen is called once it
+        // opens) finds it too.
+        Row(
+            key = "edit-hud", title = "Home screen",
+            label = "Home screen; my home screen; the main screen; edit hud; Edit HUD; " +
+                "the layout; rearrange; reorder; move cards; the top strip; the hero; " +
+                "the body; the composer; the four sections; presets; " +
+                "duplicate a preset; reset the layout; import a layout; export a layout",
+            quotes = listOf(
+                "The five built-in arrangements are read-only. Duplicate one to make it yours.",
+            ),
+            source = SCREEN,
         ),
         Row(
-            key = "handoff", title = "When the phone does not answer",
-            label = "Captcha hand-off; keep offering it; how long the offer stays",
-            quotes = listOf("When the phone does not answer"),
-            source = JUMP + listOf("net/HandoffMode.kt"),
+            key = "menu-visibility", title = "Show or hide menus",
+            // "Fold a card away" was the phrase here until 2026-10-13, found by
+            // the sweep that followed the switch-title defect: no screen has
+            // ever said it. The plate's own two states are `MenuWords.FOLDED_LINE`
+            // ("Folded. Tap Open to see it.") and `MenuWords.STATE_EXPANDED`
+            // ("Expanded"), so those are the words this row offers now, and
+            // `source` names the plate they live in.
+            label = "Hide a menu; show a menu; folded; expanded; the " +
+                "three hidden - Show line",
+            quotes = listOf("Show or hide menus"),
+            source = JUMP + SCREEN + listOf(PLATES + "MenuVisibilityPlate.kt"),
         ),
         Row(
-            // What a captcha does about the browser window it is blocking (the
-            // owner's decision of 2026-10-09). Its heading and both choice lines
-            // are net/HandoffFront.kt's own constants, so the quote is looked
-            // for there, like the browser heading.
-            key = "handoff-front", title = "When a captcha stops Jarvis",
-            // Both choice lines are `HandoffFront.LEAVE_IN_PLACE_LABEL` and
-            // `BRING_TO_FRONT_LABEL` word for word, so the words the box answers
-            // to are the words the two buttons carry ("Leave it where it is" -
-            // the index used to say "leave the window where it is", which no
-            // screen has ever printed).
-            label = "A captcha or a sign-in page blocking a window; leave it where it is; " +
-                "bring it to the front",
-            quotes = listOf("When a captcha stops Jarvis"),
-            source = JUMP + listOf("net/HandoffFront.kt"),
+            key = "floating-avatar", title = "Floating Jarvis",
+            label = "Floating face; bubble mode; draw over other apps; overlay",
+            quotes = listOf("Floating Jarvis"),
+            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt"),
         ),
+        // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small
+        // window that stays on screen while the owner uses other apps - the
+        // face and the answer, the conversation, or the Live view. Its own row
+        // right under Floating Jarvis; the label carries the names a person
+        // might type for it, and the quote is the plate's own heading.
         Row(
-            key = "devices", title = "Devices",
-            label = "Paired devices; each device's own key; pair a phone; remove a device",
-            // The two buttons the card really draws (DevicesPlate.kt, whose
-            // words are net/Devices.kt's own constants - the row names that
-            // file for the same reason `browser-engine` names
-            // net/BrowserEngine.kt). "Pair with your PC" is here because it is
-            // the way back INTO pairing and the owner went looking for it
-            // (2026-10-28); "Unpair & clear the token" because it is the
-            // control the fixed "Needs your OK" line used to cover, so it must
-            // at least be findable by the words printed on it. Before this the
-            // section matched "pair" only through the synonyms above, the same
-            // weakest tier as the passing mentions in Voice and Appearance -
-            // Gemini's F4.
-            titles = listOf("Pair with your PC", "Unpair & clear the token"),
-            quotes = listOf("Devices"),
-            source = JUMP + listOf(PLATES + "DevicesPlate.kt", "net/Devices.kt"),
+            key = "pip-mode", title = "Picture-in-picture",
+            label = "Picture in picture; PIP; the small window; the little window over other apps; " +
+                "the face and the answer; the conversation; Live mode",
+            quotes = listOf("Picture-in-picture"),
+            source = JUMP + listOf(PLATES + "PipPlate.kt"),
         ),
         Row(
             key = "quick-tiles", title = "Quick Settings tiles",
             label = "Android Quick Settings; tile; pull down the shade",
             quotes = listOf("Quick Settings tiles"),
             source = JUMP + listOf(PLATES + "QuickTilesPlate.kt"),
-        ),
-        // "The local model" (2026-10-31, the owner's screenshot): the
-        // automatic-restart sentence and switch moved here from the top of Home,
-        // so "The local model" must be findable by the names the card and the
-        // switch print. Its title and quote are net/ModelLane.kt's own words.
-        Row(
-            key = "model-lane", title = "The local model",
-            label = "Local model; model lane; Ollama; automatic restart; restart it automatically; " +
-                "start the model again; model not running; the model on your PC",
-            titles = listOf("Don't restart it for me", "Restart it automatically again"),
-            quotes = listOf(ModelLane.SECTION_ABOUT),
-            source = JUMP + listOf("ui/screens/ModelLaneSection.kt", "net/ModelLane.kt"),
         ),
         Row(
             // "Screen refresh rate" (2026-10-09): the rate the PANEL is asked to
@@ -490,10 +570,32 @@ object SettingsSearch {
             ),
             source = JUMP + listOf("data/ScreenRate.kt", PLATES + "ScreenRatePlate.kt"),
         ),
+        // "The local model" (2026-10-31, the owner's screenshot): the
+        // automatic-restart sentence and switch moved here from the top of Home,
+        // so "The local model" must be findable by the names the card and the
+        // switch print. Its title and quote are net/ModelLane.kt's own words.
+        Row(
+            key = "model-lane", title = "The local model",
+            label = "Local model; model lane; Ollama; automatic restart; restart it automatically; " +
+                "start the model again; model not running; the model on your PC",
+            titles = listOf("Don't restart it for me", "Restart it automatically again"),
+            quotes = listOf(ModelLane.SECTION_ABOUT),
+            source = JUMP + listOf("ui/screens/ModelLaneSection.kt", "net/ModelLane.kt"),
+        ),
+        Row(
+            key = "on-device-model", title = "On-device AI model",
+            label = "On-device AI model; local model on phone; offline mode; run offline; " +
+                "phone model; Home; More; Local AI; import a model; nothing downloaded",
+            titles = emptyList(),
+            // The plate's own sentence, from `ui/screens/OnDeviceModelPlate.kt`.
+            // It said "Not available in this build." until 2026-11-13, while the
+            // screen it points at worked (DEF-065).
+            quotes = listOf("nothing is downloaded for you"),
+            source = JUMP + listOf("ui/screens/OnDeviceModelPlate.kt"),
+        ),
         Row(
             // The PC's own limit table, on the phone (LimitsPlate.kt; the
-            // owner's decision of 2026-10-08). It is the last section on the
-            // screen, so it is last here too.
+            // owner's decision of 2026-10-08).
             key = "limits", title = "Limits and how often Jarvis does things",
             label = "How much Jarvis does at once; how long you can undo; how long it waits " +
                 "before it reads something of yours; changing something here may take " +
@@ -527,61 +629,29 @@ object SettingsSearch {
             ),
             source = JUMP + listOf("net/Limits.kt"),
         ),
-    ) + listOf(
-        // The search box itself is a `LazyColumn` item, so SettingsJumpTest
-        // sees it as a row; it is a control, not a section, and it is never
-        // filtered out (there would be no way back to the box).
         Row(
-            // "A new conversation starts after ..." (the audit of 2026-10-08): a
-            // CLIENT-SIDE choice saved on this phone only, so its heading is
-            // ChatHistory's own constant. It is the last section the screen
-            // draws, so it is last here too - under "limits", as on the screen.
-            key = "idle-new", title = "A new conversation starts after",
-            label = "How long a chat can sit idle before the next message starts a new one",
-            quotes = listOf("A new conversation starts after"),
-            source = JUMP + listOf("net/ChatHistory.kt"),
-        ),
-        Row(
-            // "Data and maths sandbox" (LM-1C, 2026-10-18): the switch that
-            // offers the small read-only Python tool to the AI model. The
-            // section's heading is SandboxExec's own constant, so the quote is
-            // looked for there rather than in the plate.
-            key = "sandbox", title = "Data and maths sandbox",
-            label = "Python; maths; data; sums; averages; script; sandbox; sandboxed code",
-            quotes = listOf("Data and maths sandbox"),
-            source = JUMP + listOf("net/SandboxExec.kt"),
-        ),
-        Row(
-            // "Learning" (2026-10-28, the settings audit's G1): the two
-            // learning switches, which had no Settings row before this. The
-            // section's heading and its one note are LearningSettingsPlate's
-            // own constants, so they are looked for there; the two automatic
-            // switches under it reuse AutoLearn's rows, whose names are in the
-            // label below.
-            key = "learning", title = "Learning",
-            label = "Learning; background learning; learn automatically; learn by itself; " +
-                "remember; saved facts; sensitive topics; automatic learning",
-            titles = listOf("Background learning"),
-            quotes = listOf("never from web pages, emails, documents or notes. These are the same "),
-            source = listOf("ui/screens/LearningSettingsPlate.kt"),
-        ),
-        Row(
-            // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
-            // JARVIS-API section 147): the PC's questions in its own sections,
-            // its READ-ONLY plan and its one progress line. The heading, the
-            // kicker and the "changes are made on the PC" line are
-            // SetupQuestionnaire's own constants, so the quotes are looked for
-            // there. Neither the kicker nor the number of questions is typed
-            // here: the count is the PC's (`view.questions.size`).
-            key = "setup-questionnaire", title = "Personalize Jarvis",
-            label = "Personalize Jarvis; customization quiz; setup quiz; " +
-                "setup questionnaire; first-time setup; how Jarvis behaves; " +
-                "starting out; recommended setup; what would change",
+            // "Jarvis Calendar" (2026-10-29): the ONE switch that turns the
+            // whole feature on or off for both apps and the home-screen widget.
+            // Its heading and its detail line are the feature's own constants in
+            // net/Calendar.kt, so the quotes are looked for there rather than in
+            // the Settings plate - the plate prints those same two strings.
+            //
+            // One word is deliberately absent from these search words: the name
+            // of a single day, which is also the title of one of Brain's plates.
+            // `tools/check_feature_controls.py` decides whether that plate has
+            // Settings evidence on the phone by looking for its name in these
+            // four phone Settings sources, so writing it here would claim a
+            // Settings row for a plate that has none. "what is on my day" says
+            // the same thing to a reader and collides with nothing.
+            key = "calendar", title = Calendar.TITLE,
+            label = "Jarvis Calendar; the calendar; my calendar; events; appointments; " +
+                "month view; the month grid; what is on my day; turn the calendar off; " +
+                "turn the calendar on; calendar widget; home-screen calendar",
             quotes = listOf(
-                "Questions about how you want Jarvis to behave, in short sections.",
-                "This screen only shows what your answers would change.",
+                Calendar.TITLE,
+                "Your own events, kept on your PC - beside the reminders, not in your phone's ",
             ),
-            source = JUMP + listOf("net/SetupQuestionnaire.kt"),
+            source = JUMP + listOf("net/Calendar.kt", PLATES + "CalendarSettingsPlate.kt"),
         ),
         Row(
             // "All features and abilities" (2026-10-22): the phone directory of
@@ -613,81 +683,9 @@ object SettingsSearch {
             // an entry.
             source = listOf(PLATES + "FeatureDirectoryPlate.kt"),
         ),
-        Row(
-            // "Jarvis Calendar" (2026-10-29): the ONE switch that turns the
-            // whole feature on or off for both apps and the home-screen widget.
-            // Its heading and its detail line are the feature's own constants in
-            // net/Calendar.kt, so the quotes are looked for there rather than in
-            // the Settings plate - the plate prints those same two strings.
-            //
-            // One word is deliberately absent from these search words: the name
-            // of a single day, which is also the title of one of Brain's plates.
-            // `tools/check_feature_controls.py` decides whether that plate has
-            // Settings evidence on the phone by looking for its name in these
-            // four phone Settings sources, so writing it here would claim a
-            // Settings row for a plate that has none. "what is on my day" says
-            // the same thing to a reader and collides with nothing.
-            key = "calendar", title = Calendar.TITLE,
-            label = "Jarvis Calendar; the calendar; my calendar; events; appointments; " +
-                "month view; the month grid; what is on my day; turn the calendar off; " +
-                "turn the calendar on; calendar widget; home-screen calendar",
-            quotes = listOf(
-                Calendar.TITLE,
-                "Your own events, kept on your PC - beside the reminders, not in your phone's ",
-            ),
-            source = JUMP + listOf("net/Calendar.kt", PLATES + "CalendarSettingsPlate.kt"),
-        ),
-        // "Home screen" (2026-11-02): the phone's own Edit HUD. The words here
-        // are the ones the row and the editor print - "Home screen", "the
-        // layout", the four sections' names - so a search for how the app is
-        // arranged finds it, and "edit hud" (what the screen is called once it
-        // opens) finds it too.
-        Row(
-            key = "edit-hud", title = "Home screen",
-            label = "Home screen; my home screen; the main screen; edit hud; Edit HUD; " +
-                "the layout; rearrange; reorder; move cards; the top strip; the hero; " +
-                "the body; the composer; the four sections; presets; " +
-                "duplicate a preset; reset the layout; import a layout; export a layout",
-            quotes = listOf(
-                "The five built-in arrangements are read-only. Duplicate one to make it yours.",
-            ),
-            source = SCREEN,
-        ),
-        Row(
-            key = "handsfree", title = Handsfree.SECTION,
-            // One word is deliberately absent: "voice". Typing "voice" must
-            // still answer Voice first and the features directory second, and a
-            // third row matching it would make the owner's own heading the
-            // third answer to a word he did not type about hands-free. "spoken"
-            // and "confirm" say the same thing to a reader.
-            label = "Hands-free; hands free mode; read approval cards out loud; " +
-                "listening for confirm or deny; say confirm or deny; answer a card " +
-                "without touching it; spoken confirm; spoken deny; text message " +
-                "without typing; send a text; write a text message to a contact; " +
-                "SMS; microphone window",
-            // Both quotes are net/Handsfree.kt's own constants - the plate that
-            // draws them prints those strings rather than writing its own - so
-            // the words a search answers to are the words the screen shows.
-            quotes = listOf(
-                "Jarvis reads each approval card out loud on this phone, then listens for your answer",
-                "The microphone opens only while a card is being answered",
-            ),
-            // No `titles`: the one switch's title is `Handsfree.ON`/`OFF`, which
-            // are two of this module's constants rather than a literal in the
-            // plate, and the switch-name walk only covers the rows it lists.
-            source = listOf("net/Handsfree.kt") + SCREEN,
-        ),
-        Row(
-            key = "on-device-model", title = "On-device AI model",
-            label = "On-device AI model; local model on phone; offline mode; run offline; " +
-                "phone model; Home; More; Local AI; import a model; nothing downloaded",
-            titles = emptyList(),
-            // The plate's own sentence, from `ui/screens/OnDeviceModelPlate.kt`.
-            // It said "Not available in this build." until 2026-11-13, while the
-            // screen it points at worked (DEF-065).
-            quotes = listOf("nothing is downloaded for you"),
-            source = JUMP + listOf("ui/screens/OnDeviceModelPlate.kt"),
-        ),
+        // The search box itself is a `LazyColumn` item, so SettingsJumpTest
+        // sees it as a row; it is a control, not a section, and it is never
+        // filtered out (there would be no way back to the box).
         Row(
             key = SettingsJump.SEARCH_KEY, title = SettingsSearchWords.LABEL,
             label = SettingsSearchWords.PLACEHOLDER, quotes = emptyList(),
