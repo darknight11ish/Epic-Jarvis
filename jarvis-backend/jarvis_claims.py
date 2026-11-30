@@ -390,6 +390,10 @@ ACTING_TOOLS = frozenset({
     # The vault's two writes (2026-11-30, PR-N1): both are carded changes
     # to the owner's notes, so "I changed it" must be corrected unless one ran.
     "vault_write", "vault_delete",
+    # The two scheduler verbs (2026-11-30, PR-S1): snoozing and editing
+    # change the owner's own entries, so a claim they ran must be corrected
+    # unless one did.
+    "snooze_scheduled", "edit_scheduled",
 })
 
 #: The line added to a typed answer that claimed an action nobody took.

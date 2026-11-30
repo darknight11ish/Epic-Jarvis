@@ -7862,26 +7862,39 @@ TOOLS: dict = {
         _plain_prepare("Timer"), lambda args, state, **_: {"ok": False}),
     "set_reminder": Tool(
         "set_reminder",
-        "Set a reminder or alarm on this PC, once or repeating. `when` is plain "
-        "English, e.g. \"tomorrow at 6pm\" or \"in 20 minutes\".",
+        "Set a reminder or alarm on this PC, once or repeating. `when_iso` "
+        "(YYYY-MM-DDTHH:MM) wins over `when`.",
         {"type": "object", "properties": {
             "text": {"type": "string",
-                     "description": "the ACTION only, in the owner's words - e.g. \"Call "
-                                    "Grandma\" or \"take my pills\"; never the whole request "
-                                    "(\"remind me to call Grandma in 4 days\") and never the time"},
-            "when": {"type": "string"},
-            "alarm": {"type": "boolean", "description": "true for a wake-up alarm"},
-            "repeat": {"type": "object", "description": "only for something that repeats",
-                       "properties": {
-                           "every": {"type": "string", "enum": ["day", "weekday", "week", "hours"]},
-                           "at": {"type": "string", "description": "HH:MM, 24-hour"},
+                     "description": "the action only, in their words - never the whole "
+                                    "request or the time"},
+            "when": {"type": "string",
+                     "description": "plain English, e.g. \"tomorrow at 6pm\""},
+            "when_iso": {"type": "string", "description": "YYYY-MM-DDTHH:MM"},
+            "alarm": {"type": "boolean", "description": "wake-up alarm"},
+            "repeat": {"type": "object", "properties": {
+                           "every": {"type": "string",
+                                     "enum": ["day", "weekday", "week", "month", "hours"]},
+                           "at": {"type": "string", "description": "HH:MM"},
                            "days": {"type": "array", "items": {"type": "integer"},
-                                    "description": "0 = Monday ... 6 = Sunday"},
-                           "hours": {"type": "integer"}}}}},
+                                    "description": "0=Mon ... 6=Sun"},
+                           "day_of_month": {"type": "integer",
+                                            "description": "day 1-31 (monthly)"},
+                           "hours": {"type": "integer"}}}},
+         "required": ["text"]},
         _plain_prepare("Reminder"), lambda args, state, **_: {"ok": False}),
     "todo_add": Tool(
-        "todo_add", "Add one item to the owner's to-do list on this PC.",
-        {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+        "todo_add",
+        "Add one item to the owner's to-do list on this PC, or to one of their named "
+        "lists (\"shopping\", \"work\"). `due` and `priority` are optional.",
+        {"type": "object", "properties": {
+            "text": {"type": "string", "description": "the item, in the owner's words"},
+            "list_name": {"type": "string",
+                          "description": "optional named list, e.g. shopping; leave it out for the main list"},
+            "due": {"type": "string", "description": "optional due date, YYYY-MM-DD"},
+            "priority": {"type": "string", "enum": ["low", "normal", "high"],
+                         "description": "optional; normal when not said"}},
+         "required": ["text"]},
         _plain_prepare("To-do"), lambda args, state, **_: {"ok": False}),
     "todo_done": Tool(
         "todo_done", "Mark one item on the owner's to-do list as done.",
@@ -7890,8 +7903,15 @@ TOOLS: dict = {
          "required": ["item"]},
         _plain_prepare("To-do done"), lambda args, state, **_: {"ok": False}),
     "coming_up": Tool(
-        "coming_up", "List the owner's timers, alarms, reminders and to-do list on this PC.",
-        {"type": "object", "properties": {}},
+        "coming_up",
+        "List the owner's timers, alarms, reminders and to-do list on this PC. "
+        "`filter` narrows it to one kind, and `list_name` to one named to-do list.",
+        {"type": "object", "properties": {
+            "filter": {"type": "string",
+                       "enum": ["all", "timers", "reminders", "todos", "overdue"],
+                       "description": "all (the default), one kind, or the overdue items"},
+            "list_name": {"type": "string",
+                          "description": "only to-do items on this named list"}}},
         _plain_prepare("Coming up"), lambda args, state, **_: {"ok": False}),
     # Taking one back (2026-11-24, the scheduling review's fifth fix). Until
     # this the model could set a timer, an alarm, a reminder or a to-do and
@@ -7914,6 +7934,45 @@ TOOLS: dict = {
             "text": {"type": "string",
                      "description": "the job's own words, or enough of them, when you do not"}}},
         _plain_prepare("Cancel"), lambda args, state, **_: {"ok": False}),
+    # Snoozing a missed thing and changing one (2026-11-29, the scheduling
+    # review's remaining gaps). Both call the scheduler's EXISTING
+    # Scheduler.act() verbs - `snooze` makes a non-mutating copy of a job that
+    # already went off, and `edit`/`pause`/`resume` change one job without
+    # re-creating it. Like `cancel_scheduled` they change only when or what is
+    # written and grant nothing, so they raise no gate card; the one exception
+    # is the engine's own repeat-edit card, which is reported honestly when it
+    # appears. Snoozing is capped at one day (SNOOZE_SHOWN now equals the day
+    # the fired rows are kept), so any missed thing still on screen can move.
+    "snooze_scheduled": Tool(
+        "snooze_scheduled",
+        "Snooze ONE of the owner's timers, alarms or reminders that already went off "
+        "(including one missed hours ago), by 10 minutes unless `minutes` says "
+        "otherwise. It creates a quiet copy and changes no other time. Use the id "
+        "`coming_up`/`went_off` gave you, or the job's own words; an ambiguous match "
+        "changes nothing and asks.",
+        {"type": "object", "properties": {
+            "id": {"type": "string",
+                   "description": "the id of the fired job, when you have it"},
+            "text": {"type": "string",
+                     "description": "the job's own words, or enough of them, when you do not"},
+            "minutes": {"type": "number",
+                        "description": "how long to snooze for, 1 to 1440 (default 10)"}}},
+        _plain_prepare("Snooze"), lambda args, state, **_: {"ok": False}),
+    "edit_scheduled": Tool(
+        "edit_scheduled",
+        "Change ONE existing timer, alarm, reminder or to-do: reschedule it, rename it, "
+        "or pause/resume it - it edits the job instead of re-creating it. One job at "
+        "most; ambiguous words change nothing and ask.",
+        {"type": "object", "properties": {
+            "id": {"type": "string", "description": "the job's id, when you have it"},
+            "text": {"type": "string", "description": "the job's own words, to find it"},
+            "new_text": {"type": "string", "description": "new words for the job"},
+            "new_when": {"type": "string", "description": "new time in plain English"},
+            "new_when_iso": {"type": "string",
+                             "description": "new exact time YYYY-MM-DDTHH:MM; wins over new_when"},
+            "action": {"type": "string", "enum": ["edit", "pause", "resume"],
+                       "description": "edit (the default), pause or resume"}}},
+        _plain_prepare("Edit"), lambda args, state, **_: {"ok": False}),
     # Goals and their progress (jarvis_goals.py, 2026-11-02; the owner's ask:
     # "a goals section in the reminder area and a way for me to record
     # progress there along with talking to jarvis"). Cardless, like the to-do
@@ -8364,7 +8423,8 @@ TOOLS: dict = {
 #: of its own) they set and change nothing, so a web page or an email cannot
 #: set Jarvis's alarms. The owner can type or say it instead.
 SCHEDULE_TOOLS = frozenset({"set_timer", "set_reminder", "todo_add", "todo_done",
-                            "coming_up", "cancel_scheduled"})
+                            "coming_up", "cancel_scheduled", "snooze_scheduled",
+                            "edit_scheduled"})
 
 #: The scheduler tools that CHANGE something, as opposed to `coming_up`, which
 #: only reads. A failed write is what `run_local_turn` holds the answering
@@ -8375,7 +8435,8 @@ SCHEDULE_TOOLS = frozenset({"set_timer", "set_reminder", "todo_add", "todo_done"
 #: model saying "I've cancelled it" when the delete found nothing must be held
 #: to the same receipt rule as a write.
 SCHEDULE_WRITE_TOOLS = frozenset({"set_timer", "set_reminder", "todo_add",
-                                  "todo_done", "cancel_scheduled"})
+                                  "todo_done", "cancel_scheduled", "snooze_scheduled",
+                                  "edit_scheduled"})
 
 #: What a failed scheduler write says in the answer, in place of the model's
 #: own "done" claim. One noun per tool, so the owner reads which thing was not
@@ -8386,6 +8447,8 @@ SCHEDULE_NOT_DONE = {
     "todo_add": "That was not added to your list: {why}",
     "todo_done": "That was not marked done: {why}",
     "cancel_scheduled": "That was not cancelled: {why}",
+    "snooze_scheduled": "That was not snoozed: {why}",
+    "edit_scheduled": "That was not changed: {why}",
 }
 #: The last line, always: nothing changed, whatever the reason was.
 SCHEDULE_NOT_DONE_END = " Nothing was changed."
@@ -8512,6 +8575,107 @@ def _cancel_scheduled(args: dict, sched) -> dict:
     return {"ok": True, "said": said}
 
 
+def _one_scheduled_job(args: dict, sched, pool: list) -> tuple:
+    """(job, "") from an id or the job's own words, or (None, one sentence)."""
+    args = args or {}
+    jid = str(args.get("id") or "").strip()
+    if jid:
+        job = sched.job(jid)
+        if job is None:
+            return None, "That is not on the list any more."
+        return job, ""
+    words = " ".join(str(args.get("text") or "").split())
+    if not words:
+        return None, "Say which one: give me its id, or the words it was set with."
+    needle = words.lower()
+    hits = [j for j in pool
+            if needle in " ".join(str(j.get("text") or "").split()).lower()]
+    if not hits:
+        return None, 'I could not find one called "%s".' % words
+    if len(hits) > 1:
+        return None, 'More than one matches "%s" - say which one.' % words
+    return hits[0], ""
+
+
+def _snooze_scheduled(args: dict, sched, now: float) -> dict:
+    """Snooze ONE thing that already went off (anywhere in the last day)."""
+    args = args or {}
+    minutes = args.get("minutes", 10)
+    if isinstance(minutes, bool) or not isinstance(minutes, (int, float)):
+        return {"ok": False, "error": "minutes must be a number"}
+    if not 1 <= float(minutes) <= 1440:
+        return {"ok": False, "error": "a snooze is from 1 minute to 24 hours"}
+    pool = sched.went_off(now)
+    job, why = _one_scheduled_job(args, sched, pool)
+    if job is None:
+        if str(args.get("id") or "").strip():
+            # The id may name a job that is on the list but not fired; let the
+            # engine answer with its own sentence rather than guessing here.
+            code, out = sched.act(str(args["id"]), "snooze", seconds=float(minutes) * 60)
+            if out.get("ok") is True:
+                return {"ok": True, "said": str(out.get("said") or "Snoozed.")}
+            return {"ok": False, "error": str(out.get("error") or why)}
+        return {"ok": False, "error": why}
+    code, out = sched.act(job["id"], "snooze", seconds=float(minutes) * 60)
+    if out.get("ok") is not True:
+        return {"ok": False, "error": str(out.get("error") or "It could not be snoozed.")}
+    return {"ok": True, "said": str(out.get("said") or "Snoozed.")}
+
+
+def _edit_scheduled(args: dict, sched, now: float) -> dict:
+    """Rename, reschedule, pause or resume ONE existing job."""
+    import jarvis_quick as Q
+    import jarvis_schedule as S
+    args = args or {}
+    action = str(args.get("action") or "edit").strip().lower()
+    if action not in ("edit", "pause", "resume"):
+        return {"ok": False, "error": "action is edit, pause or resume"}
+    pool = list(sched.listed()) + list(sched.todos())
+    job, why = _one_scheduled_job(args, sched, pool)
+    if job is None:
+        return {"ok": False, "error": why}
+    jid = job["id"]
+    if action in ("pause", "resume"):
+        code, out = sched.act(jid, action)
+        if out.get("ok") is not True:
+            return {"ok": False, "error": str(out.get("error") or "That could not be changed.")}
+        return {"ok": True, "said": str(out.get("said")
+                                        or ("Paused." if action == "pause" else "Resumed."))}
+    fields = {}
+    new_text = str(args.get("new_text") or "").strip()
+    if new_text:
+        fields["text"] = new_text
+    when_iso = str(args.get("new_when_iso") or "").strip()
+    if when_iso:
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_iso)
+        if not m:
+            return {"ok": False, "error": "new_when_iso is YYYY-MM-DDTHH:MM"}
+        try:
+            fields["when"] = S.wall_to_epoch(*(int(x) for x in m.groups()))
+        except (OverflowError, ValueError):
+            return {"ok": False, "error": "that is not a real date and time"}
+    else:
+        when_s = str(args.get("new_when") or "").strip()
+        if when_s:
+            w = Q.parse_when(Q.normalise(when_s), now, str(job.get("kind") or "reminder"))
+            if w is None:
+                return {"ok": False, "error": "could not read the new time"}
+            if w.rule is not None:
+                fields["repeat"] = w.rule
+            else:
+                fields["when"] = float(w.at)
+    if not fields:
+        return {"ok": False, "error": "Say what to change: new words, a new time, "
+                                      "or pause/resume."}
+    code, out = sched.act(jid, "edit", fields=fields)
+    if out.get("ok") is not True:
+        return {"ok": False, "error": str(out.get("error") or "That could not be changed.")}
+    if out.get("waiting"):
+        return {"ok": True, "said": "That changes a repeat, so there is one approval "
+                                    "card for it on your screen."}
+    return {"ok": True, "said": str(out.get("said") or "Changed.")}
+
+
 def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
     """One scheduler tool call. {"ok", "said"} for the model to pass on."""
     import jarvis_quick as Q
@@ -8521,16 +8685,46 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
         # the job view has carried both for a while and this mapping dropped
         # them, so the model could not say a job had been missed and had no id
         # to name one. `cancel_scheduled` takes that id.
+        filt = str(args.get("filter") or "all").strip().lower()
+        if filt not in ("all", "timers", "reminders", "todos", "overdue"):
+            return {"ok": False, "error": "filter is all, timers, reminders, todos or overdue"}
+        list_name = str(args.get("list_name") or "").strip() or None
         jobs = [{"id": j.get("id") or "", "kind": j["kind"], "text": j.get("text", ""),
                  "state": j["state"],
                  "missed": j.get("missed") or "",
                  "when": j.get("when") or j.get("repeat") or "",
                  "left": S.length_words(j["left"]) if j["kind"] == "timer" and j.get("left")
                  is not None else ""} for j in sched.listed()]
+        if filt == "timers":
+            jobs = [j for j in jobs if j["kind"] == "timer"]
+        elif filt == "reminders":
+            jobs = [j for j in jobs if j["kind"] in ("reminder", "alarm")]
+        elif filt == "todos":
+            jobs = []
+        elif filt == "overdue":
+            try:
+                jobs = [{"id": j.get("id") or "", "kind": j["kind"],
+                         "text": j.get("text", ""), "state": "missed",
+                         "missed": j.get("missed") or "",
+                         "when": j.get("when") or j.get("gone_off_at") or "", "left": ""}
+                        for j in sched.went_off(now)]
+            except Exception:                       # noqa: BLE001 - keep the plain list
+                jobs = [j for j in jobs if j.get("missed")]
+        todos = sched.todos(list_name=list_name)
+        if filt in ("timers", "reminders", "overdue") and filt != "overdue":
+            todos = []
+        if filt == "overdue":
+            today = time.strftime("%Y-%m-%d", time.localtime(now))
+            todos = [t for t in todos
+                     if str(t.get("due_date") or "") and str(t.get("due_date")) < today]
         return {"ok": True, "coming_up": jobs,
-                "todo": [t["text"] for t in sched.todos()]}
+                "todo": [t["text"] for t in todos]}
     if name == "cancel_scheduled":
         return _cancel_scheduled(args, sched)
+    if name == "snooze_scheduled":
+        return _snooze_scheduled(args, sched, now)
+    if name == "edit_scheduled":
+        return _edit_scheduled(args, sched, now)
     if name == "set_timer":
         minutes = args.get("minutes")
         if isinstance(minutes, bool) or not isinstance(minutes, (int, float)):
@@ -8547,7 +8741,25 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
             return {"ok": False, "error": "the timer was not set"}
         return {"ok": bool(res.ids), "said": res.reply}
     if name == "todo_add":
-        res = Q.run(Q.Intent("todo_add", {"text": str(args.get("text") or "")}), sched, now)
+        text = str(args.get("text") or "")
+        list_name = str(args.get("list_name") or "").strip() or None
+        due = str(args.get("due") or "").strip() or None
+        priority = str(args.get("priority") or "").strip().lower() or None
+        if list_name or due or priority:
+            try:
+                item = sched.add_todo(text, source="model", list_name=list_name,
+                                      due=due, priority=priority)
+            except (ValueError, OverflowError) as exc:
+                return {"ok": False, "error": str(exc)}
+            said = 'Added "%s"' % (item.get("text") or text)
+            if list_name:
+                said += " to %s" % list_name
+            if due:
+                said += ", due %s" % due
+            if priority:
+                said += " (%s priority)" % priority
+            return {"ok": True, "said": said + ".", "todo": item}
+        res = Q.run(Q.Intent("todo_add", {"text": text}), sched, now)
         if res is None:
             return {"ok": False, "error": "the item was not added"}
         return {"ok": bool(res.ids), "said": res.reply}
@@ -8567,11 +8779,37 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
     # removed here, once, on the only path a model has into a reminder.
     text = Q.reminder_action_words(str(args.get("text") or ""), now)
     if isinstance(args.get("repeat"), dict):
-        res = Q._set_at(kind, Q.When(rule=args["repeat"]), text, sched, now, "reminder_set")
+        rule = dict(args["repeat"])
+        if "day_of_month" in rule and "day" not in rule:
+            # The tool's own word is day_of_month (a 9B model must not read it
+            # as a weekday index); the engine's rule key is `day`.
+            rule["day"] = rule.pop("day_of_month")
+        res = Q._set_at(kind, Q.When(rule=rule), text, sched, now, "reminder_set")
         return {"ok": bool(res.ids), "said": res.reply}
+    when_iso = str(args.get("when_iso") or "").strip()
     when_s = str(args.get("when") or "").strip()
+    if not when_iso and not when_s:
+        return {"ok": False, "error": "say when: `when`, `when_iso` or `repeat` is required"}
     w = None
-    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_s)
+    if when_iso:
+        # STRICT PRECEDENCE (the owner's ruling of 2026-11-29): a valid ISO
+        # time wins over any plain-English `when`, and an invalid one is a
+        # refusal - never a silent fall back to the words.
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_iso)
+        if not m:
+            return {"ok": False, "error": "when_iso is YYYY-MM-DDTHH:MM"}
+        try:
+            import datetime as _dt
+            _dt.datetime(*(int(x) for x in m.groups()))
+        except ValueError:
+            return {"ok": False, "error": "when_iso is not a real date and time"}
+        try:
+            w = Q.When(at=S.wall_to_epoch(*(int(x) for x in m.groups())))
+        except (OverflowError, ValueError):
+            return {"ok": False, "error": "when_iso is not a real date and time"}
+    m = None
+    if w is None:
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_s)
     if m:
         try:
             w = Q.When(at=S.wall_to_epoch(*(int(x) for x in m.groups())))
@@ -13094,7 +13332,8 @@ MORE_TOOLS = "more_tools"
 #: nor exactly one group, so a new tool cannot land nowhere.
 TOOL_GROUPS = (
     ("timers", "a timer, the to-do list, what is coming up",
-     ("set_timer", "todo_add", "todo_done", "coming_up", "cancel_scheduled")),
+     ("set_timer", "todo_add", "todo_done", "coming_up", "cancel_scheduled",
+      "snooze_scheduled", "edit_scheduled")),
     # The owner's goals and their progress (2026-11-02). Its own group, not
     # the timers group: "what are my goals" must not also put the alarm tool
     # in front of the model, and the goal tools are offered only when the
@@ -13590,6 +13829,15 @@ TOOL_HINTS = {
                          r"\b(?:timer|alarm|reminder|to-?do)\b",
                          r"\b(?:timer|alarm|reminder|to-?do)\b[^.!?\n]{0,40}?"
                          r"\b(?:cancel|delete|remove|stop|clear)\b"),
+    # Snoozing a missed thing and changing one in place (2026-11-29, PR-S1).
+    # Both are narrow like every hint: a snooze is said by name or as the thing
+    # that "went off"/was "missed"; an edit is a named reschedule or the
+    # scheduler's own pause/resume words.
+    "snooze_scheduled": (r"\bsnooze\b", r"\bmissed\b", r"\bwent off\b",
+                         r"\bpush (?:it|that|the .{0,20}) back\b"),
+    "edit_scheduled": (r"\breschedul", r"\bpause\b", r"\bresume\b",
+                       r"\bpush (?:my|the|that) .{0,30}\bback\b",
+                       r"\bchange (?:the|my|its) time\b"),
     # The goals tools (2026-11-02). "my goals" / "how am I doing on ..." /
     # "log 5 km" - the owner's own words, never a "what is a goal" question.
     "goals_list": (r"\bmy goals?\b", r"\bgoals?\b.*\bprogress\b", r"how am i doing"),

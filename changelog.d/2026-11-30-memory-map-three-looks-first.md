@@ -1,0 +1,1 @@
+- **Fewer choices on the memory map (2026-11-30).** Planetary orbit, Clean tree and Zen ring are shown first; the other six looks are under **More looks**. This is the same on the computer's two map screens and in the phone's Appearance settings. No look was removed, and keys 1 to 8 still work.

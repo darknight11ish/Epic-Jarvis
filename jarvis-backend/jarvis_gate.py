@@ -4233,3 +4233,13 @@ _TOOL_ACTIONS.update({
     "vault_write": "edit_vault_note",
     "vault_delete": "delete_vault_notes",
 })
+
+
+# The two scheduler verbs (2026-11-30, PR-S1): both change only WHEN or WHAT an
+# entry already on the owner's own list says - they grant nothing and raise no
+# card of their own, exactly like `cancel_scheduled` beside them - so they are
+# decided under that same card-free action. Base + repair tool, never a patch.
+_TOOL_ACTIONS.update({
+    "snooze_scheduled": "cancel_scheduled",
+    "edit_scheduled": "cancel_scheduled",
+})

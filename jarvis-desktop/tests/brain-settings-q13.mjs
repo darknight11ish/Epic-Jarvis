@@ -399,6 +399,14 @@ if (playwright) {
     const page = await K.open(browser, base, "brain.html", { brain: K.BRAIN }, { width: 1400, height: 1000 });
     await page.locator("#rail-advanced-toggle").click();
     await page.locator("#tab-galaxy").click();
+    // The constellation (a new window's look) sits under "More looks"
+    // (2026-11-30): closed, that button wears the rectangle and names it.
+    await page.waitForSelector("#graph-presets .preset-more.is-chosen");
+    assert.equal(await page.locator("#graph-presets .preset-more").innerText(),
+      "More looks: Constellation");
+    await page.locator("#graph-presets .preset-more").click();
+    assert.equal(await page.locator("#graph-presets .preset-more.is-chosen").count(), 0,
+      "open, the chosen chip is visible, so the button must not claim the rectangle too");
     await page.waitForSelector("#graph-presets .preset-chip.is-chosen");
     const readChips = () => page.evaluate(() => [...document.querySelectorAll("#graph-presets .preset-chip")]
       .map((c) => ({

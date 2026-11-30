@@ -213,7 +213,7 @@ WENT_OFF_SHOWN = FIRED_KEEP
 #: phrase means "the one that just went off", not "anything from today", and a
 #: timer set from a twenty-hour-old firing would read as a bug. The list shows
 #: a day; the spoken verb that acts on one keeps its hour.
-SNOOZE_SHOWN = 3600.0
+SNOOZE_SHOWN = FIRED_KEEP
 
 #: "Cancel that": how long after the fast path set something it may be
 #: taken back by saying so, and how long the note is kept to say "that was
@@ -2599,10 +2599,30 @@ class Scheduler:
                         "due": r["due"], "extra": extra if isinstance(extra, dict) else {}})
         return out
 
-    def add_todo(self, text: str, source: str = "app", list_name=None) -> dict:
+    def add_todo(self, text: str, source: str = "app", list_name=None,
+                 due=None, priority=None) -> dict:
         """One to-do item - on the to-do list, or on a named list ("shopping").
-        The same words twice on one list are one item."""
+        The same words twice on one list are one item.
+
+        `due` (YYYY-MM-DD) and `priority` (low|normal|high) are optional and
+        ride the `extra` JSON column that already exists - no new storage, no
+        new column, and a to-do with neither is byte for byte what it was."""
         key = list_key(list_name)
+        extra = {}
+        if due is not None:
+            due = str(due).strip()
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due):
+                raise ValueError("a due date is written YYYY-MM-DD")
+            try:
+                datetime.date.fromisoformat(due)
+            except ValueError:
+                raise ValueError("that is not a real date") from None
+            extra["due"] = due
+        if priority is not None:
+            priority = str(priority).strip().lower()
+            if priority not in ("low", "normal", "high"):
+                raise ValueError("priority is low, normal or high")
+            extra["priority"] = priority
         text = self._clean_text(text, "todo")
         with self._lock, self._db() as c:
             self._room(c, "todo")
@@ -2618,7 +2638,8 @@ class Scheduler:
         if dup is not None:
             return dict(self.job(dup["id"]), already=True)
         jid = self._insert("todo", text=text, state="active", due=None, rule=None,
-                           duration=None, source=source, list_name=key)
+                           duration=None, source=source, list_name=key,
+                           extra=extra or None)
         return self.job(jid)
 
     def add_repeat(self, kind: str, rule, text: str = "", source: str = "app",
@@ -4532,6 +4553,21 @@ class Scheduler:
         v = {"id": row["id"], "kind": kind, "text": row["text"], "state": row["state"],
              "due": row["due"], "created": row["created"], "source": row["source"],
              "repeats": bool(rule)}
+        if kind == "todo":
+            # Additive, and only when set: a plain to-do's view is unchanged.
+            if row["list_name"]:
+                v["list_name"] = str(row["list_name"])
+            extra = {}
+            try:
+                if row["extra"]:
+                    got = json.loads(row["extra"])
+                    extra = got if isinstance(got, dict) else {}
+            except (TypeError, ValueError):
+                extra = {}
+            if extra.get("priority"):
+                v["priority"] = str(extra["priority"])
+            if extra.get("due"):
+                v["due_date"] = str(extra["due"])
         k = KINDS.get(kind)
         if row["state"] == "active" and row["due"] is not None:
             if k is not None and k.ends:
@@ -4845,12 +4881,18 @@ class Scheduler:
             return (2, v["created"])
         return sorted(out, key=key)
 
-    def todos(self) -> list:
+    def todos(self, list_name=None) -> list:
         now = self.now()
         with self._lock, self._db() as c:
-            rows = c.execute("SELECT * FROM jobs WHERE kind = 'todo' AND state IN "
-                             "('active','paused') ORDER BY (rank IS NULL), rank, "
-                             "created, rowid").fetchall()
+            if list_name is None:
+                rows = c.execute("SELECT * FROM jobs WHERE kind = 'todo' AND state IN "
+                                 "('active','paused') ORDER BY (rank IS NULL), rank, "
+                                 "created, rowid").fetchall()
+            else:
+                rows = c.execute("SELECT * FROM jobs WHERE kind = 'todo' AND state IN "
+                                 "('active','paused') AND ifnull(list_name, '') = ? "
+                                 "ORDER BY (rank IS NULL), rank, created, rowid",
+                                 (str(list_name),)).fetchall()
         return [self._view(r, now) for r in rows]
 
     def timers(self) -> list:

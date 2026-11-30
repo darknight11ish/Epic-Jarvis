@@ -2008,24 +2008,28 @@
   "type": "function",
   "function": {
    "name": "set_reminder",
-   "description": "Set a reminder or alarm on this PC, once or repeating. `when` is plain English, e.g. \"tomorrow at 6pm\" or \"in 20 minutes\".",
+   "description": "Set a reminder or alarm on this PC, once or repeating. `when_iso` (YYYY-MM-DDTHH:MM) wins over `when`.",
    "parameters": {
     "type": "object",
     "properties": {
      "text": {
       "type": "string",
-      "description": "the ACTION only, in the owner's words - e.g. \"Call Grandma\" or \"take my pills\"; never the whole request (\"remind me to call Grandma in 4 days\") and never the time"
+      "description": "the action only, in their words - never the whole request or the time"
      },
      "when": {
-      "type": "string"
+      "type": "string",
+      "description": "plain English, e.g. \"tomorrow at 6pm\""
+     },
+     "when_iso": {
+      "type": "string",
+      "description": "YYYY-MM-DDTHH:MM"
      },
      "alarm": {
       "type": "boolean",
-      "description": "true for a wake-up alarm"
+      "description": "wake-up alarm"
      },
      "repeat": {
       "type": "object",
-      "description": "only for something that repeats",
       "properties": {
        "every": {
         "type": "string",
@@ -2033,26 +2037,34 @@
          "day",
          "weekday",
          "week",
+         "month",
          "hours"
         ]
        },
        "at": {
         "type": "string",
-        "description": "HH:MM, 24-hour"
+        "description": "HH:MM"
        },
        "days": {
         "type": "array",
         "items": {
          "type": "integer"
         },
-        "description": "0 = Monday ... 6 = Sunday"
+        "description": "0=Mon ... 6=Sun"
+       },
+       "day_of_month": {
+        "type": "integer",
+        "description": "day 1-31 (monthly)"
        },
        "hours": {
         "type": "integer"
        }
       }
      }
-    }
+    },
+    "required": [
+     "text"
+    ]
    }
   }
  },
@@ -2060,12 +2072,30 @@
   "type": "function",
   "function": {
    "name": "todo_add",
-   "description": "Add one item to the owner's to-do list on this PC.",
+   "description": "Add one item to the owner's to-do list on this PC, or to one of their named lists (\"shopping\", \"work\"). `due` and `priority` are optional.",
    "parameters": {
     "type": "object",
     "properties": {
      "text": {
-      "type": "string"
+      "type": "string",
+      "description": "the item, in the owner's words"
+     },
+     "list_name": {
+      "type": "string",
+      "description": "optional named list, e.g. shopping; leave it out for the main list"
+     },
+     "due": {
+      "type": "string",
+      "description": "optional due date, YYYY-MM-DD"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "low",
+       "normal",
+       "high"
+      ],
+      "description": "optional; normal when not said"
      }
     },
     "required": [
@@ -2097,10 +2127,26 @@
   "type": "function",
   "function": {
    "name": "coming_up",
-   "description": "List the owner's timers, alarms, reminders and to-do list on this PC.",
+   "description": "List the owner's timers, alarms, reminders and to-do list on this PC. `filter` narrows it to one kind, and `list_name` to one named to-do list.",
    "parameters": {
     "type": "object",
-    "properties": {}
+    "properties": {
+     "filter": {
+      "type": "string",
+      "enum": [
+       "all",
+       "timers",
+       "reminders",
+       "todos",
+       "overdue"
+      ],
+      "description": "all (the default), one kind, or the overdue items"
+     },
+     "list_name": {
+      "type": "string",
+      "description": "only to-do items on this named list"
+     }
+    }
    }
   }
  },
@@ -2119,6 +2165,71 @@
      "text": {
       "type": "string",
       "description": "the job's own words, or enough of them, when you do not"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "snooze_scheduled",
+   "description": "Snooze ONE of the owner's timers, alarms or reminders that already went off (including one missed hours ago), by 10 minutes unless `minutes` says otherwise. It creates a quiet copy and changes no other time. Use the id `coming_up`/`went_off` gave you, or the job's own words; an ambiguous match changes nothing and asks.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "the id of the fired job, when you have it"
+     },
+     "text": {
+      "type": "string",
+      "description": "the job's own words, or enough of them, when you do not"
+     },
+     "minutes": {
+      "type": "number",
+      "description": "how long to snooze for, 1 to 1440 (default 10)"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "edit_scheduled",
+   "description": "Change ONE existing timer, alarm, reminder or to-do: reschedule it, rename it, or pause/resume it - it edits the job instead of re-creating it. One job at most; ambiguous words change nothing and ask.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "the job's id, when you have it"
+     },
+     "text": {
+      "type": "string",
+      "description": "the job's own words, to find it"
+     },
+     "new_text": {
+      "type": "string",
+      "description": "new words for the job"
+     },
+     "new_when": {
+      "type": "string",
+      "description": "new time in plain English"
+     },
+     "new_when_iso": {
+      "type": "string",
+      "description": "new exact time YYYY-MM-DDTHH:MM; wins over new_when"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "edit",
+       "pause",
+       "resume"
+      ],
+      "description": "edit (the default), pause or resume"
      }
     }
    }

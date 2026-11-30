@@ -65,6 +65,7 @@ import {
   PLANNED_PRESETS,
   PRESET_STORAGE_KEY,
   layoutIsUsable,
+  lookGroups,
 } from "../src/galaxy-presets.js";
 import { COSMOS_DEFAULT_LOOK } from "../src/galaxy-cosmos.js";
 
@@ -557,16 +558,33 @@ await check("Hide the galaxy hides the picture, remembers it, and comes back", a
   await page.close();
 });
 
-await check("it lists every built look and no planned one, in one order", async () => {
+await check("it lists every built look and no planned one: three first, then More looks", async () => {
   const page = await openGalaxy();
   const options = await page.evaluate(() =>
     [...document.getElementById("galaxy-look").options]
       .map((o) => ({ value: o.value, label: o.textContent })));
-  assert.deepEqual(options.map((o) => o.value), [DEFAULT_PRESET, ...BUILT_PRESETS.map((p) => p.id)],
-    "the switcher's list is not the module's own list of looks");
-  assert.deepEqual(options.map((o) => o.label),
-    [DEFAULT_PRESET, ...BUILT_PRESETS.map((p) => p.id)].map((id) => LOOK_LABEL.get(id)),
+  const { featured, more } = lookGroups();
+  const want = [...featured, ...more].map((p) => p.id);
+  assert.deepEqual(options.map((o) => o.value), want,
+    "the switcher's list is not the module's own list of looks, featured first");
+  assert.deepEqual([...want].sort(),
+    [DEFAULT_PRESET, ...BUILT_PRESETS.map((p) => p.id)].sort(),
+    "a look is missing from, or doubled in, the switcher");
+  assert.deepEqual(options.map((o) => o.label), want.map((id) => LOOK_LABEL.get(id)),
     "the switcher's words are not the looks' plain names");
+  // The three chosen looks stand on their own; the rest sit under one heading.
+  const shape = await page.evaluate(() => {
+    const select = document.getElementById("galaxy-look");
+    return {
+      top: [...select.children].filter((c) => c.tagName === "OPTION").map((c) => c.value),
+      groups: [...select.querySelectorAll("optgroup")].map((g) => ({
+        label: g.label, values: [...g.children].map((o) => o.value),
+      })),
+    };
+  });
+  assert.deepEqual(shape.top, featured.map((p) => p.id));
+  assert.deepEqual(shape.groups,
+    [{ label: "More looks", values: more.map((p) => p.id) }]);
   // Nothing may advertise a look that is not built - the five rich ones used to
   // read "not built yet" in the Brain window, and the HUD must not say it either.
   for (const planned of PLANNED_PRESETS) {

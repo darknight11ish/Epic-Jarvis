@@ -187,6 +187,8 @@ process.stdout.write(JSON.stringify(
     // GalaxyLook is a copy of this, and its test compares the two so a look
     // renamed on the desktop cannot stay stale on the phone.
     looks: presets.BUILT_PRESETS.map((p) => ({ id: p.id, label: p.label })),
+    // The looks both pickers show first; the rest sit under "More looks".
+    featured: presets.lookGroups().featured.map((p) => p.id),
     cases: out,
   },
   null, 2) + "\n");
@@ -228,6 +230,7 @@ def build() -> dict:
         "max_nodes": 48,
         "looks": computed["looks"],
         "look_ids": [look["id"] for look in computed["looks"]],
+        "featured": computed["featured"],
         "cases": computed["cases"],
     }
 
