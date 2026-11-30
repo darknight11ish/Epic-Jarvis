@@ -7674,19 +7674,16 @@ TOOLS: dict = {
     #   * every delete -> `delete_vault_notes` (ask, no/local: into .trash).
     "vault_read": Tool(
         "vault_read",
-        "Read the owner's Obsidian vault, bounded and read-only: `op` list (each "
-        "note's path, title, size - no text), read (ONE note's text plus the "
-        "sha256 a later write must carry), or duplicates (identical copies and "
-        "the same name in two folders; `untitled*` notes are left out). The "
-        "paths this returns are what `vault_write` and `vault_delete` name.",
+        "Read the owner's Obsidian vault, read-only and bounded: `op` list (each "
+        "note's path, title and size), read (ONE note's text plus the sha256 a "
+        "later write must carry), or duplicates (identical copies and the same "
+        "name in two folders; `untitled*` left out). The paths it returns are "
+        "what vault_write and vault_delete name.",
         {"type": "object", "properties": {
             "op": {"type": "string", "enum": ["list", "read", "duplicates"]},
-            "path": {"type": "string",
-                     "description": "the note's vault-relative path, from a list"},
-            "query": {"type": "string",
-                      "description": "an optional word to filter the list by"},
-            "limit": {"type": "integer",
-                      "description": "at most 50 notes; the count is still carried"}},
+            "path": {"type": "string", "description": "a path from a list"},
+            "query": {"type": "string", "description": "word to filter list"},
+            "limit": {"type": "integer", "description": "max 50, count kept"}},
          "required": ["op"]},
         _prepare_vault_read, _run_vault_read,
         gate_lookup_name=lambda args: "vault_read",
@@ -7694,31 +7691,22 @@ TOOLS: dict = {
                                  "notes_search; this is for reading or listing."}),
     "vault_write": Tool(
         "vault_write",
-        "Change ONE place in the owner's Obsidian vault. `op` is create (new "
-        "note: path + text), append (path + text + expected_sha256), edit "
-        "(replace the whole note: path + text + expected_sha256), tag (path + "
-        "tag + action add/remove + expected_sha256), rename (path + title), "
-        "move (path + folder) or copy (path, optional as). It shows ONE approval "
-        "card before anything is written; a sha256 that no longer matches is "
-        "refused, so read the note first.",
+        "Change ONE place in the owner's Obsidian vault: `op` create, append, "
+        "edit (replace), tag, rename, move or copy. ONE approval card first; "
+        "append/edit/tag need the sha256 a read returned.",
         {"type": "object", "properties": {
             "op": {"type": "string",
                    "enum": ["create", "append", "edit", "tag", "rename", "move", "copy"]},
-            "path": {"type": "string",
-                     "description": "the note's vault-relative path, from a read"},
-            "text": {"type": "string",
-                     "description": "the words to write or add (create/append/edit)"},
-            "expected_sha256": {"type": "string",
-                                "description": "the sha256 vault_read returned, for append/edit/tag"},
-            "title": {"type": "string", "description": "the new name, for rename"},
-            "folder": {"type": "string", "description": "a vault folder, for move"},
-            "create_folder": {"type": "boolean",
-                              "description": "true to create the move's folder when missing"},
-            "tag": {"type": "string", "description": "one tag, for tag"},
+            "path": {"type": "string"},
+            "text": {"type": "string"},
+            "expected_sha256": {"type": "string", "description": "read's sha256"},
+            "title": {"type": "string"},
+            "folder": {"type": "string"},
+            "create_folder": {"type": "boolean"},
+            "tag": {"type": "string"},
             "tag_action": {"type": "string", "enum": ["add", "remove"]},
             "where": {"type": "string", "enum": ["auto", "frontmatter", "line"]},
-            "as": {"type": "string",
-                   "description": "the copy's new title; not for the other ops"}},
+            "as": {"type": "string"}},
          "required": ["op"]},
         _prepare_vault_write, _run_vault_write,
         gate_lookup_name=lambda args: "vault_write",

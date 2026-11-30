@@ -2019,7 +2019,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -2172,6 +2175,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -4998,7 +5025,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -5151,6 +5181,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -7973,7 +8027,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -8126,6 +8183,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -10961,7 +11042,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -11114,6 +11198,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -13949,7 +14057,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -14102,6 +14213,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -16932,7 +17067,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -17085,6 +17223,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -19910,7 +20072,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -20063,6 +20228,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -22908,7 +23097,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -23061,6 +23253,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -25897,7 +26113,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -26050,6 +26269,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -28871,7 +29114,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -29024,6 +29270,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -31863,7 +32133,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -32016,6 +32289,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -34846,7 +35143,10 @@
        "notes_search",
        "append_obsidian_daily",
        "create_joplin_note",
-       "append_logseq_journal"
+       "append_logseq_journal",
+       "vault_read",
+       "vault_write",
+       "vault_delete"
       ],
       "title": "Notes and reading"
      },
@@ -34999,6 +35299,30 @@
       "last": null,
       "on": false,
       "title": "Adding to your Logseq journal",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_read",
+      "last": null,
+      "on": false,
+      "title": "vault read",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_write",
+      "last": null,
+      "on": false,
+      "title": "vault write",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "vault_delete",
+      "last": null,
+      "on": false,
+      "title": "vault delete",
       "waiting": false
      },
      {
@@ -35856,6 +36180,9 @@
   "protect_from_jarvis",
   "github_search",
   "send_file_to_phone",
+  "vault_read",
+  "vault_write",
+  "vault_delete",
   "email_check",
   "send_email",
   "draft_email",
