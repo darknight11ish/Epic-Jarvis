@@ -2332,7 +2332,7 @@ private fun Conversation(
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Quiet(
                             if (facts.isEmpty()) "Yes, delete it" else ChatLog.deleteChatButton(ticked.size),
                             color = chrome.badInk,
