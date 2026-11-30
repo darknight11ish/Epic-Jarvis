@@ -1,3 +1,1 @@
-# 2026-11-30
-
 - **Calendar times read from the feed, the radar's first install is locked, and brand shopping is no longer a trade:** a Windows PC without `tzdata` now resolves a real `TZID` from the feed's own `VTIMEZONE` rules instead of silently showing the meeting in this PC's time; `install_f2()` holds a lock so two first turns cannot install the sources twice; and the securities-trading refusal now needs financial context (a finance noun, a `$TICKER`, or an amount before a ticker), so "buy SONY TV" / "buy ASUS laptop" are shopping while "buy 10 shares of AAPL" / "buy $NVDA calls" stay hard-refused.
