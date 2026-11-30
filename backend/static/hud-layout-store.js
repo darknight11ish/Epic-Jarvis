@@ -26,6 +26,7 @@
 
 import {
   DEFAULT_PRESET_ID,
+  LAYOUT_VERSION,
   PRESETS,
   describeLayout,
   migrateLegacyLayout,
@@ -221,14 +222,17 @@ export async function saveLayout(layout, storage = globalThis.localStorage) {
  * H3-PM-1 (post-merge audit, 2026-10-22): a preset choice replaces the ACTIVE
  * arrangement, never the owner's library. The current document is passed in so
  * "My layouts" survives exactly as it does through Reset (hud-window-settings)
- * and the Layouts menu; without it this save used to write `user_presets: []`
+ * and the Presets menu of the time; without it this save used to write `user_presets: []`
  * and silently delete up to 20 saved layouts. `currentDoc` is optional for the
  * old two-argument test calls, but every product caller passes it.
  */
 export async function choosePreset(presetId, currentDoc = null) {
   const base = presetLayout(presetId);
-  const library = currentDoc && typeof currentDoc === "object"
-    ? userLayouts(currentDoc) : [];
+  // Normalized first, so the saved layout being left keeps its latest
+  // arrangement in the library (see `normalizeLayout`).
+  const current = currentDoc && typeof currentDoc === "object" && currentDoc.version === LAYOUT_VERSION
+    ? normalizeLayout(currentDoc) : currentDoc;
+  const library = current && typeof current === "object" ? userLayouts(current) : [];
   return saveLayout(normalizeLayout({ ...base, user_presets: library }));
 }
 

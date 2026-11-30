@@ -1,27 +1,24 @@
 /**
  * hud-presets.js - the "Presets" menu: the PC's local-AI focus presets and
- * personalities (2026-10-27, the owner's ask), the owner's saved HUD layouts,
- * and the Export / Import controls (H3 of the editable-HUD design, 2026-10-22;
- * Gemini ruling Q5, Rulings 9/27/28).
+ * personalities (2026-10-27, the owner's ask), plus the pure helpers for the
+ * owner's saved HUD layouts that Edit HUD uses.
+ *
+ * THE MENU HOLDS AI CHOICES ONLY (2026-11-30, the owner's choice 1A: "AI
+ * choices only"). Screen layouts - the built-in ones and the saved ones, with
+ * Use / Rename / Delete / Save a copy - are chosen under Edit HUD, in its
+ * Layouts drawer (hud-edit.js). The copy-and-paste layout code (Export /
+ * Import JSON) was removed the same day (choice 2A).
  *
  * ONE DOCUMENT, ONE WRITE. The layout library lives inside the SAME saved
- * layout document the H2 editor writes, and it is saved through the SAME
- * `set_hud_layout` command (H2's one owner-approved write grant). There is no
- * new capability, no new command, no approval card and no network. Rust
- * (`hud_layout.rs::sanitise`) bounds and validates what is saved; this module's
- * normalizer is the page-side second line, exactly as in H2.
+ * layout document the editor writes, and it is saved through the SAME
+ * `set_hud_layout` command (the one owner-approved write grant). Rust
+ * (`hud_layout.rs::sanitise`) bounds and validates what is saved; the page's
+ * `normalizeLayout` is the second line.
  *
- * COPY/PASTE JSON ONLY. Export writes the current document as pretty JSON into
- * a read-only textarea; Import reads a pasted textarea, validates it with the
- * same closed-world normalizer and saves the repaired document. There is no
- * file input, no `blob:`, no `URL.createObjectURL` and no Tauri dialog
- * capability: the HUD's CSP stays `default-src 'self'` (Ruling 9).
- *
- * THE MENU IS CALLED "PRESETS" NOW, AND IT LISTS MORE THAN LAYOUTS (the
- * owner, 2026-10-26: "you didnt put presets, you put hud layouts" and "i also
- * want the presets to include all the ideal local ai presets that are made
- * (like coder, or general, etc) along with the different personalities of
- * jarvis that i can select"). Above the saved layouts, in the SAME one menu:
+ * WHY IT IS CALLED "PRESETS" (the owner, 2026-10-26: "you didnt put presets,
+ * you put hud layouts" and "i also want the presets to include all the ideal
+ * local ai presets that are made (like coder, or general, etc) along with the
+ * different personalities of jarvis that i can select"). The menu holds:
  *
  *   * the nine local-AI focus presets (`GET /api/presets`, JARVIS-API section
  *     145), with the PC's own `chosen_preset` marking the chosen one;
@@ -39,10 +36,8 @@
  * 2026-11-30; hud-layout.js's PRESET_ALIASES opens a saved one as its
  * replacement.)
  * The table is `LAYOUT_CHOICES` below and `layoutDisplayName()` is the one
- * function the menu asks, so an internal id can never be drawn next to its
- * own display name as if they were two different layouts. There is still ONE
- * Presets menu and ONE layout write: no second picker, no second way to
- * switch a lane.
+ * function Edit HUD asks, so an internal id can never be drawn next to its
+ * own display name as if they were two different layouts.
  *
  * SIMPLE IS FIRST (the owner, 2026-11-10: "also add a simple layout and have
  * it at the top of layout presets for jarvis hud on the desktop. have this be
@@ -79,10 +74,10 @@
  * rail does. Both roads answer the same JSON, so the rendering below is one
  * code path.
  *
- * WHAT THIS FILE OWNS: the pure library helpers (duplicate / rename / delete /
- * apply / export / import), so node tests can prove them without a browser; and
- * the browser-only menu/dialog wiring. The card arrangement itself is still
- * H2's `applyAction` - this module only chooses which saved document is active.
+ * WHAT THIS FILE OWNS: the pure saved-layout helpers (duplicate / rename /
+ * delete / apply), so node tests can prove them without a browser; and the
+ * browser-only menu wiring. Every change to a layout goes through the editor's
+ * `applyAction`, which calls these helpers.
  *
  * THE STUDIO DOCK'S "CURRENT MODELS" PANEL IS THE SECOND MENU HERE (the owner's
  * ask, 2026-10-26: "under the button on the jarvis hud that says auto, theres
@@ -136,7 +131,6 @@ import {
   presetLayout,
   userLayouts,
 } from "./hud-layout.js";
-import { saveLayout } from "./hud-layout-store.js";
 import { call } from "./invoke-budget.js";
 
 /* ── 1. Pure library helpers (node-tested) ───────────────────────────────── */
@@ -153,9 +147,8 @@ import { call } from "./invoke-budget.js";
  *
  * WHY THE NAMES LIVE HERE. `hud-layout.js` still owns what a layout IS (its
  * cards, its shell, its density) and keeps its own internal `label`; the
- * plain-words name a PERSON reads is the menu's copy, and this module draws
- * the menu. `layoutDisplayName()` is the one function that answers it - the
- * Layout badge uses it too, so "Cockpit" is never drawn next to "Just Talk"
+ * plain-words name a PERSON reads lives here. `layoutDisplayName()` is the one
+ * function that answers it - Edit HUD and the Layout badge ask it, so "Cockpit" is never drawn next to "Just Talk"
  * as if they were two layouts.
  */
 export const LAYOUT_CHOICES = Object.freeze([
@@ -254,9 +247,10 @@ function withLibrary(doc, library, id, name) {
 export function ensureCustomCopy(doc) {
   const clean = normalizeLayout(doc);
   if (isUserLayout(clean)) return clean;
-  const info = presetInfo(clean.base_preset);
   const id = newLayoutId(clean, clean.base_preset);
-  const name = `${info ? info.label : clean.name} (Custom)`.slice(0, USER_NAME_MAX);
+  // Named after the words on screen ("Just Talk (Custom)"), never the
+  // internal name the owner has not seen.
+  const name = `${layoutDisplayName(clean.base_preset)} (Custom)`.slice(0, USER_NAME_MAX);
   const entry = entryFromDocument(clean, name, id);
   return withLibrary({ ...clean, id, name }, [...userLayouts(clean), entry], id, name);
 }
@@ -267,7 +261,7 @@ export function duplicateLayout(doc) {
   if (userLayouts(clean).length >= MAX_USER_PRESETS) {
     return { doc: clean, refused: `You can keep up to ${MAX_USER_PRESETS} layouts. Delete one first.` };
   }
-  const baseName = isUserLayout(clean) ? clean.name : `${(presetInfo(clean.base_preset) || clean).name || clean.name}`;
+  const baseName = isUserLayout(clean) ? clean.name : layoutDisplayName(clean.base_preset);
   const name = `${baseName} copy`.slice(0, USER_NAME_MAX);
   const id = newLayoutId(clean, clean.base_preset);
   const entry = entryFromDocument(clean, name, id);
@@ -332,154 +326,6 @@ export function deleteUserLayout(doc, id) {
   if (clean.id !== id) return withLibrary(clean, library, clean.id, clean.name);
   const fallback = presetLayout(removed ? removed.base_preset : clean.base_preset);
   return normalizeLayout({ ...fallback, user_presets: library });
-}
-
-/** The document as exportable JSON text: structure only, never page content. */
-export function exportLayoutJson(doc) {
-  const clean = normalizeLayout(doc);
-  return `${JSON.stringify({
-    version: clean.version,
-    kind: "jarvis.hud.layout",
-    id: clean.id,
-    name: clean.name,
-    base_preset: clean.base_preset,
-    shell_template: clean.shell_template,
-    density: clean.density,
-    default_stage_tab: clean.default_stage_tab,
-    cards: clean.cards,
-    user_presets: clean.user_presets,
-  }, null, 2)}\n`;
-}
-
-export const IMPORT_MAX_BYTES = 64 * 1024;
-
-/**
- * Validate pasted JSON and turn it into the document the page would render.
- * Refuses, in plain words, anything that is not recognisably one of our layout
- * documents - a hostile or unrelated JSON blob must never silently become a
- * layout.
- */
-export function importLayoutText(text) {
-  const raw = typeof text === "string" ? text : "";
-  if (!raw.trim()) return { ok: false, error: "Paste a layout first." };
-  // H3-4: count BYTES, the same unit the store's cap uses - a multi-byte
-  // character is one UTF-16 unit but more than one byte, and the save would
-  // otherwise fail after validation with a different sentence.
-  const bytes = typeof TextEncoder === "function"
-    ? new TextEncoder().encode(raw).length : raw.length * 2;
-  if (bytes > IMPORT_MAX_BYTES) {
-    return { ok: false, error: "That JSON is too long to be one of your layouts." };
-  }
-  let value;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return { ok: false, error: "That is not valid JSON. Nothing was imported." };
-  }
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { ok: false, error: "That is not a layout. Nothing was imported." };
-  }
-  if (value.version !== 1) {
-    return { ok: false, error: "That layout is a different version. Nothing was imported." };
-  }
-  const rawCards = Array.isArray(value.cards) ? value.cards : [];
-  if (!rawCards.length) {
-    return { ok: false, error: "That layout has no cards. Nothing was imported." };
-  }
-  // H3-2: check the RAW library length before the normalizer clamps it, so an
-  // oversize import is refused in words instead of being silently truncated.
-  const rawLibrary = Array.isArray(value.user_presets) ? value.user_presets : [];
-  if (rawLibrary.length > MAX_USER_PRESETS) {
-    return { ok: false, error: `That JSON carries more than ${MAX_USER_PRESETS} layouts. Nothing was imported.` };
-  }
-  const clean = normalizeLayout(value);
-  // normalizeLayout repairs unknown cards by dropping them. For an IMPORT,
-  // dropping most of a document silently would be a lie: refuse instead.
-  const registry = new Set(CARD_REGISTRY.map((card) => card.id));
-  const knownRaw = rawCards.filter((card) => card && typeof card === "object"
-    && registry.has(card.id));
-  if (!knownRaw.length) {
-    return { ok: false, error: "That layout names no card Jarvis knows. Nothing was imported." };
-  }
-  if (knownRaw.length < rawCards.length) {
-    return { ok: false, error: "That layout names a card Jarvis does not have. Nothing was imported." };
-  }
-  if (userLayouts(clean).length > MAX_USER_PRESETS) {
-    return { ok: false, error: `That layout carries more than ${MAX_USER_PRESETS} layouts. Nothing was imported.` };
-  }
-  return { ok: true, doc: clean };
-}
-
-const importSignature = (entry) => JSON.stringify({
-  base: entry.base_preset,
-  shell: entry.shell_template,
-  density: entry.density,
-  tab: entry.default_stage_tab,
-  cards: entry.cards,
-});
-
-/**
- * The imported layout becomes ACTIVE and is added to My layouts - it never
- * replaces or truncates the owner's saved library (H3-1).
- *
- * `currentDoc` is the document the owner already has. Its `user_presets` are
- * the base of the merged library; the imported document's own entries are only
- * added when their id and name are not already used, so importing the owner's
- * own full export does not duplicate the active entry toward the 20 cap. If the
- * merged library would exceed the cap, this REFUSES in words rather than
- * silently trimming the owner's layouts.
- */
-export function adoptImportedLayout(doc, currentDoc = null) {
-  const imported = normalizeLayout(doc);
-  const current = currentDoc ? normalizeLayout(currentDoc) : presetLayout(DEFAULT_PRESET_ID);
-  const merged = userLayouts(current).map((entry) => ({ ...entry }));
-  const ids = new Set(merged.map((entry) => entry.id));
-  const names = new Set(merged.map((entry) => entry.name.toLowerCase()));
-  const full = () => ({
-    doc: current,
-    refused: `You can keep up to ${MAX_USER_PRESETS} layouts. Delete one before importing.`,
-  });
-
-  // The imported document may itself carry a library (the owner's own export).
-  for (const entry of userLayouts(imported)) {
-    if (ids.has(entry.id) || names.has(entry.name.toLowerCase())) continue;
-    if (merged.length >= MAX_USER_PRESETS) return full();
-    merged.push(entry);
-    ids.add(entry.id);
-    names.add(entry.name.toLowerCase());
-  }
-
-  const base = presetInfo(imported.base_preset) ? imported.base_preset : DEFAULT_PRESET_ID;
-  let name = (String(imported.name || "").trim() || "Imported layout").slice(0, USER_NAME_MAX);
-  // Reuse the owner's own entry when the imported arrangement IS that entry
-  // (their own full export); otherwise this is a new saved layout.
-  let entry = merged.find((item) => item.name.toLowerCase() === name.toLowerCase()
-    && importSignature(item) === importSignature(entryFromDocument({
-      ...imported, base_preset: base,
-    }, name, "custom-placeholder")));
-  if (!entry && names.has(name.toLowerCase())) {
-    // Same name, different arrangement: keep both, with a plain, unique suffix.
-    let n = 2;
-    while (names.has(name.toLowerCase()) && n < 50) {
-      name = `${String(imported.name || "Imported layout").trim().slice(0, USER_NAME_MAX - 3)} ${n}`;
-      n += 1;
-    }
-  }
-  entry = merged.find((item) => item.name.toLowerCase() === name.toLowerCase()
-    && importSignature(item) === importSignature(entryFromDocument({
-      ...imported, base_preset: base,
-    }, name, "custom-placeholder")));
-  if (!entry) {
-    if (merged.length >= MAX_USER_PRESETS) return full();
-    const id = newLayoutId({ ...imported, user_presets: merged }, base);
-    entry = entryFromDocument({ ...imported, base_preset: base }, name, id);
-    merged.push(entry);
-  }
-  return {
-    doc: withLibrary({ ...imported, id: entry.id, name: entry.name, base_preset: base },
-      merged, entry.id, entry.name),
-    refused: "",
-  };
 }
 
 export { USER_ID_RE, MAX_USER_PRESETS };
@@ -874,7 +720,7 @@ const ONEBOX_ROWS = Object.freeze([
   { label: "Speed", press: '[data-hud-nav="telemetry"]', drawer: true },
   null,
   { label: "Attach a file", press: "#attach-pick" },
-  { label: "Layouts and AI Mode", presets: true },
+  { label: "AI Mode and personality", presets: true },
   { label: "Open Brain", press: "#hud-open-brain-door", shell: true },
   { label: "Settings", press: "#hud-settings-door" },
   { label: "All controls", press: "#left-toggle" },
@@ -995,25 +841,15 @@ export function mountOneBoxMenu(options = {}) {
 }
 
 /**
- * Mount the "Presets" menu and its dialogs. The page calls this once; the
- * module finds the badge H2's editor already created (and the rail button the
- * page draws) and turns their click into the ONE menu. A page without the
- * editor (an older page) simply has no badge and this mount still wires the
- * rail button.
+ * Mount the "Presets" menu. The page calls this once; the module wires the
+ * rail button and the stage's "Presets" word to the ONE menu, and answers the
+ * `jarvis:hud-presets-open` event the other doors send.
  */
 export function mountHudPresets(options = {}) {
   const doc = options.document || globalThis.document;
   const win = options.window || globalThis.window || globalThis;
-  const shellPresent = typeof options.shellPresent === "boolean"
-    ? options.shellPresent
-    : Boolean(globalThis.__TAURI__ && globalThis.__TAURI__.core);
-  const save = options.saveLayout || saveLayout;
   if (!doc || !doc.body) return null;
 
-  let layout = options.layout
-    ? normalizeLayout(options.layout)
-    : globalThis.__jarvisHudLayout ? normalizeLayout(globalThis.__jarvisHudLayout) : presetLayout(DEFAULT_PRESET_ID);
-  let badge = null;
   let menu = null;
   // The owner's left-rail Presets button (2026-10-26): the menu's second door,
   // wired in start(). `focusDoor` is whichever door opened the one menu, so
@@ -1024,7 +860,6 @@ export function mountHudPresets(options = {}) {
   // reminders and other menu options". A THIRD door to the same one menu.
   let stageDoor = null;
   let focusDoor = null;
-  let returnFocus = null;
   let statusLine = null;
   // The last line said in the menu, kept so a re-render (which rebuilds the
   // menu's own line element) does not wipe the answer the owner is reading.
@@ -1222,59 +1057,27 @@ export function mountHudPresets(options = {}) {
     }
   }
 
-  function adopt(next, note) {
-    if (next) {
-      layout = normalizeLayout(next);
-      try { globalThis.__jarvisHudLayout = layout; } catch { /* ignore */ }
-      win.dispatchEvent(new CustomEvent("jarvis:hud-layout", { detail: layout }));
-    }
-    renderMenu();
-    if (note) announce(note);
-  }
-
-  async function commit(next, note) {
-    const clean = normalizeLayout(next);
-    if (!shellPresent && !options.saveLayout) {
-      announce("Open the Jarvis desktop app to save a layout.");
-      return;
-    }
-    const answer = await save(clean);
-    const saved = answer && answer.layout ? answer.layout : clean;
-    adopt(saved, answer && answer.saved
-      ? note || `Saved. ${saved.name}.`
-      : `Not saved: ${(answer && answer.error) || "the PC refused the write"}.`);
-  }
-
   /* ── the menu itself ─────────────────────────────────────────────────── */
 
-  /** Both doors say whether the ONE menu is open: the "Layout:" badge (H2's)
-   *  and the owner's left-rail Presets button (2026-10-26). One menu, two
-   *  controls that must never disagree about it. (Three since 2026-10-27: the
-   *  stage's own "Presets" word joins them, same one menu.) */
+  /** Every door says whether the ONE menu is open: the left-rail Presets
+   *  button (2026-10-26) and the stage's own "Presets" word (2026-10-27). One
+   *  menu, several controls that must never disagree about it. */
   function sayDoors(open) {
-    for (const node of [badge, railDoor, stageDoor]) {
+    for (const node of [railDoor, stageDoor]) {
       if (node) node.setAttribute("aria-expanded", open ? "true" : "false");
     }
   }
 
   function closeMenu(returnToDoor) {
-    if (!badge) badge = doc.getElementById("hud-layout-badge");
-    if (!menu) return null;
+    if (!menu) return;
     menu.hidden = true;
     menu.setAttribute("aria-hidden", "true");
     cloudOpen = false;
     sayDoors(false);
     // Focus goes back to the control that opened the menu - the rail button
-    // when the rail button opened it, never a jump across the window to the
-    // badge at the other end of the stage bar.
-    const back = focusDoor || badge;
-    if (returnToDoor && back) back.focus();
+    // when the rail button opened it, never a jump across the window.
+    if (returnToDoor && focusDoor) focusDoor.focus();
     focusDoor = null;
-    returnFocus = null;
-    // The caller may need the door for a dialog's own focus return (P2-6):
-    // `closeMenu(false)` used to throw that identity away, so Rename/Delete/
-    // Export always sent focus to the badge at the other end of the window.
-    return back;
   }
 
   function menuItem(text, hint, onPick, extraClass) {
@@ -1623,83 +1426,19 @@ export function mountHudPresets(options = {}) {
     const hadFocus = Boolean(active && scroll.contains(active));
     const key = hadFocus ? focusKey(active) : "";
     scroll.textContent = "";
-    // The owner's presets first (2026-10-27): the nine local-AI focus presets
-    // (then the Cloud preset and its provider submenu when the PC offers one)
-    // and the personalities, then the saved HUD layouts the menu always had.
+    // AI choices only (2026-11-30, the owner's choice 1A): the nine local-AI
+    // focus presets, the Cloud preset and its provider submenu when the PC
+    // offers one, and the personalities. Screen layouts live in Edit HUD.
     scroll.appendChild(renderModelPresets());
     const cloud = cloudPresetRow(pcPresets);
     if (cloud) scroll.appendChild(renderCloudSubmenu(cloud));
     scroll.appendChild(renderPersonalities());
     const ownPersonalities = renderMyPersonalities();
     if (ownPersonalities) scroll.appendChild(ownPersonalities);
-    const builtIns = section("Built-in layouts");
-    for (const preset of PRESETS) {
-      const info = presetInfo(preset.id);
-      // PLAIN WORDS ONLY (2026-11-09, §1.2). The row's visible label and what
-      // its click says are the display name; the internal id stays in
-      // `data-layout-id` and in the saved document, never on screen. The
-      // subtitle is the row's hint, so the quiet line still says what the
-      // layout is for. `layoutDisplayName` falls back to the old label for a
-      // layout this table does not know, so a new built-in is never blank.
-      const name = layoutDisplayName(preset.id);
-      const hint = layoutSubtitle(preset.id) || (info ? info.blurb : "");
-      const current = layout.id === preset.id;
-      const row = menuItem(
-        `${name}${current ? " (current)" : ""}`,
-        hint,
-        () => { closeMenu(false); commit(normalizeLayout({
-          ...presetLayout(preset.id),
-          user_presets: userLayouts(layout),
-        }), `Layout: ${name}.`); },
-      );
-      row.dataset.layoutId = preset.id;
-      builtIns.appendChild(row);
-    }
-    scroll.appendChild(builtIns);
-
-    const mine = section("My layouts");
-    const library = userLayouts(layout);
-    if (!library.length) {
-      mine.appendChild(el(doc, "p", "hud-presets-empty",
-        "No saved layouts yet. Press Duplicate to keep this arrangement."));
-    }
-    for (const entry of library) {
-      const row = el(doc, "div", "hud-presets-row");
-      const choose = menuItem(
-        `${entry.name}${layout.id === entry.id ? " (current)" : ""}`,
-        `Use the layout "${entry.name}"`,
-        () => { closeMenu(false); commit(applyUserLayout(layout, entry.id), `Layout: ${entry.name}.`); },
-      );
-      const rename = el(doc, "button", "hud-presets-small", "Rename");
-      rename.type = "button";
-      rename.setAttribute("role", "menuitem");
-      rename.setAttribute("aria-label", `Rename ${entry.name}`);
-      rename.addEventListener("click", () => {
-        const back = closeMenu(false);
-        openRename(entry.id, back);
-      });
-      const remove = el(doc, "button", "hud-presets-small hud-presets-danger", "Delete");
-      remove.type = "button";
-      remove.setAttribute("role", "menuitem");
-      remove.setAttribute("aria-label", `Delete ${entry.name}`);
-      remove.addEventListener("click", () => {
-        const back = closeMenu(false);
-        openDelete(entry.id, back);
-      });
-      row.append(choose, rename, remove);
-      mine.appendChild(row);
-    }
-    scroll.appendChild(mine);
-
-    const actions = section("This layout");
-    actions.appendChild(menuItem("Duplicate to My layouts", "Keep this arrangement as your own copy",
-      () => { closeMenu(false); duplicateActive(); }));
-    actions.appendChild(menuItem(`Reset to ${layoutDisplayName(layout.base_preset || DEFAULT_PRESET_ID)}`,
-      "Put back the shipped layout, keeping your saved layouts",
-      () => { closeMenu(false); resetActive(); }));
-    actions.appendChild(menuItem("Export / Import JSON…", "Move a layout by copy and paste",
-      () => { const back = closeMenu(false); openTransfer("export", back); }));
-    scroll.appendChild(actions);
+    // Where the layouts went, said once and quietly, for the owner who last
+    // saw them here.
+    scroll.appendChild(el(doc, "p", "hud-presets-where",
+      "Looking for screen layouts? Press Edit HUD."));
 
     const line = el(doc, "p", "hud-presets-line", statusNote);
     line.setAttribute("role", "status");
@@ -1717,6 +1456,9 @@ export function mountHudPresets(options = {}) {
         try { again.focus({ preventScroll: true }); } catch { again.focus(); }
       }
     }
+    // The PC's lists land after the menu is placed and make it taller, so an
+    // open menu is placed again or its lower rows can sit below the window.
+    placeMenu();
   }
 
   function ensureMenu() {
@@ -1741,11 +1483,9 @@ export function mountHudPresets(options = {}) {
     // holds focus, and opening reads the PC's lists and re-renders the list,
     // which can leave focus on the page - so Escape closed nothing, the next
     // press on either door closed it instead, and the reveal check failed. A
-    // capture listener sees Escape first; the dialog opened FROM the menu keeps
-    // its own Escape, so an open dialog is left alone here.
+    // capture listener sees Escape first.
     doc.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || !menu || menu.hidden) return;
-      if (doc.querySelector("dialog.hud-presets-dialog[open]")) return;
       event.preventDefault();
       // ONE Escape, ONE owner (P3-1 of the same audit): without this the same
       // key also closed the open left/right drawer and left HUD edit mode, and
@@ -1759,14 +1499,14 @@ export function mountHudPresets(options = {}) {
     doc.addEventListener("pointerdown", (event) => {
       if (!menu || menu.hidden) return;
       const target = event.target;
-      // Both DOORS are outside the menu but must not dismiss it: the click is
+      // The DOORS are outside the menu but must not dismiss it: the click is
       // the toggle, and dismissing on pointerdown first would turn a second
-      // click on either door into close-then-reopen. The rail button is a door
-      // too (2026-10-26), so it is exempt exactly as the badge is.
+      // click on a door into close-then-reopen.
       if (!railDoor) railDoor = doc.getElementById("rail-presets");
       if (!stageDoor) stageDoor = doc.getElementById("stage-presets");
+      const aiDoor = doc.getElementById("hud-ai-mode-door");
       if (menu.contains(target)
-        || (badge && badge.contains(target))
+        || (aiDoor && aiDoor.contains(target))
         || (railDoor && railDoor.contains(target))
         || (stageDoor && stageDoor.contains(target))) return;
       closeMenu(false);
@@ -1816,7 +1556,7 @@ export function mountHudPresets(options = {}) {
     const viewportHeight = Number(win.innerHeight) || 0;
     const width = Math.min(MENU_WIDTH, Math.max(240, viewportWidth - 16));
     // Under the door it belongs to: the rail button answers in the left
-    // column, the badge and the chip door under their own left edge.
+    // column, every other door under its own left edge.
     const left = focusDoor === railDoor
       ? Math.max(MENU_GAP, Math.min(viewportWidth - width - MENU_GAP, rect.right + MENU_GAP))
       : Math.max(MENU_GAP, Math.min(viewportWidth - width - MENU_GAP, rect.left));
@@ -1830,9 +1570,6 @@ export function mountHudPresets(options = {}) {
   }
 
   function openMenu(anchor) {
-    // A click can arrive before the 100 ms badge poll has run; resolve the
-    // badge on demand so `aria-expanded` and the menu position are never lost.
-    if (!badge) badge = doc.getElementById("hud-layout-badge");
     if (!railDoor) railDoor = doc.getElementById("rail-presets");
     if (!stageDoor) stageDoor = doc.getElementById("stage-presets");
     // §2.1 (2026-11-09): one popover at a time. Opening the Presets menu shuts
@@ -1850,11 +1587,11 @@ export function mountHudPresets(options = {}) {
     // bar, and this menu must never show yesterday's answer as today's. The
     // cached copy stays on screen while the read is in flight.
     readPcLists();
-    // Which control opened it decides where the ONE menu appears: under the
-    // badge at the top right (no anchor, exactly as before), or beside the
-    // rail button when the rail button asked (2026-10-26) - so a click in the
-    // left column is answered in the left column, not at the far corner.
-    focusDoor = (anchor && anchor.getBoundingClientRect) ? anchor : badge;
+    // Which control opened it decides where the ONE menu appears: beside the
+    // rail button when the rail button asked (2026-10-26), so a click in the
+    // left column is answered in the left column, not at the far corner. With
+    // no anchor it opens under the stage's "Presets" word.
+    focusDoor = (anchor && anchor.getBoundingClientRect) ? anchor : stageDoor;
     // Visible FIRST, then measured and placed: an offsetHeight of 0 would put
     // the Close button back off-screen.
     menu.hidden = false;
@@ -1865,220 +1602,12 @@ export function mountHudPresets(options = {}) {
     if (first) first.focus();
   }
 
-  function enhanceBadge() {
-    if (!badge || badge.dataset.hudPresets === "1") return;
-    badge.dataset.hudPresets = "1";
-    badge.setAttribute("aria-haspopup", "menu");
-    badge.setAttribute("aria-expanded", "false");
-    // The CLICK is owned by H2's editor, which dispatches
-    // `jarvis:hud-presets-open` (one door, so a click cannot toggle twice).
-    // This handler only makes the badge keyboard-openable.
-    badge.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowDown" || (event.key === "Enter" && !menu?.hidden)) {
-        event.preventDefault();
-        openMenu();
-      }
-    });
-  }
-
-  /* ── dialogs: rename, delete, export/import ──────────────────────────── */
-
-  function dialogShell(titleText) {
-    const wrapper = doc.createElement("dialog");
-    wrapper.className = "hud-presets-dialog";
-    const form = el(doc, "div", "hud-presets-dialog-body");
-    const title = el(doc, "h2", "hud-presets-dialog-title", titleText);
-    const line = el(doc, "p", "hud-presets-dialog-line");
-    line.setAttribute("role", "status");
-    const buttons = el(doc, "div", "hud-presets-dialog-actions");
-    form.append(title, line, buttons);
-    wrapper.appendChild(form);
-    doc.body.appendChild(wrapper);
-    return { wrapper, form, title, line, buttons };
-  }
-
-  function closeDialog(wrapper) {
-    try { wrapper.close(); } catch { wrapper.remove(); }
-    wrapper.remove();
-    if (returnFocus && returnFocus.isConnected) returnFocus.focus();
-    returnFocus = null;
-  }
-
-  function showDialog(wrapper) {
-    if (typeof wrapper.showModal === "function") {
-      try { wrapper.showModal(); return; } catch { /* fall through */ }
-    }
-    wrapper.setAttribute("open", "");
-  }
-
-  function openRename(id, back) {
-    const entry = userLayouts(layout).find((item) => item.id === id);
-    if (!entry) return;
-    // Back to the control that opened the menu, which for the rail door is
-    // the rail button - never a jump across the window to the badge (P2-6).
-    returnFocus = back || badge;
-    ensureMenu();
-    const { wrapper, form, line, buttons } = dialogShell("Rename layout");
-    const label = el(doc, "label", "hud-presets-label", "Name");
-    const input = doc.createElement("input");
-    input.type = "text";
-    input.maxLength = 60;
-    input.value = entry.name;
-    input.id = "hud-presets-rename";
-    label.htmlFor = input.id;
-    const saveButton = el(doc, "button", "hud-presets-save", "Save name");
-    saveButton.type = "button";
-    const cancel = el(doc, "button", "ghost", "Cancel");
-    cancel.type = "button";
-    cancel.addEventListener("click", () => closeDialog(wrapper));
-    saveButton.addEventListener("click", async () => {
-      const renamed = renameUserLayout(layout, id, input.value);
-      if (renamed.refused) { line.textContent = renamed.refused; return; }
-      closeDialog(wrapper);
-      await commit(renamed.doc, `Renamed to "${input.value.trim()}".`);
-    });
-    wrapper.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") { event.preventDefault(); closeDialog(wrapper); }
-    });
-    form.insertBefore(label, line);
-    form.insertBefore(input, line);
-    buttons.append(saveButton, cancel);
-    showDialog(wrapper);
-    input.focus();
-    input.select();
-  }
-
-  function openDelete(id, back) {
-    const entry = userLayouts(layout).find((item) => item.id === id);
-    if (!entry) return;
-    returnFocus = back || badge;
-    ensureMenu();
-    const { wrapper, line, buttons } = dialogShell(`Delete "${entry.name}"?`);
-    line.textContent = "This cannot be undone. The layout is removed from this PC.";
-    const remove = el(doc, "button", "hud-presets-danger", "Delete it");
-    remove.type = "button";
-    const cancel = el(doc, "button", "ghost", "Keep it");
-    cancel.type = "button";
-    cancel.addEventListener("click", () => closeDialog(wrapper));
-    remove.addEventListener("click", async () => {
-      closeDialog(wrapper);
-      await commit(deleteUserLayout(layout, id), `Deleted "${entry.name}".`);
-    });
-    wrapper.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") { event.preventDefault(); closeDialog(wrapper); }
-    });
-    buttons.append(remove, cancel);
-    showDialog(wrapper);
-    cancel.focus();
-  }
-
-  function openTransfer(mode, back) {
-    returnFocus = back || badge;
-    ensureMenu();
-    const { wrapper, form, line, buttons } = dialogShell("Move a layout by copy and paste");
-    line.textContent = "The HUD keeps its locked-down page: there is no file picker and no network. Copy this text to save a layout, or paste one to bring it in.";
-
-    const exportLabel = el(doc, "p", "hud-presets-label", "This layout, as JSON (read only)");
-    const out = doc.createElement("textarea");
-    out.readOnly = true;
-    out.id = "hud-presets-export-json";
-    out.rows = 7;
-    out.className = "hud-presets-json";
-    out.value = exportLayoutJson(layout);
-    const copy = el(doc, "button", "ghost", "Copy JSON");
-    copy.type = "button";
-    copy.addEventListener("click", async () => {
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(out.value);
-          line.textContent = "Copied. Paste it anywhere safe.";
-          return;
-        }
-      } catch { /* fall through to the honest fallback */ }
-      out.focus();
-      out.select();
-      line.textContent = "Selected. Press Ctrl+C to copy.";
-    });
-
-    const importLabel = el(doc, "p", "hud-presets-label", "Paste a layout to import");
-    const input = doc.createElement("textarea");
-    input.rows = 7;
-    input.id = "hud-presets-import-json";
-    input.className = "hud-presets-json";
-    input.placeholder = "Paste the JSON text here";
-    const importButton = el(doc, "button", "hud-presets-save", "Validate & import");
-    importButton.type = "button";
-    importButton.addEventListener("click", async () => {
-      const checked = importLayoutText(input.value);
-      if (!checked.ok) { line.textContent = checked.error; return; }
-      const adopted = adoptImportedLayout(checked.doc, layout);
-      if (adopted.refused) { line.textContent = adopted.refused; return; }
-      closeDialog(wrapper);
-      await commit(adopted.doc, `Imported "${adopted.doc.name}". It is now your layout.`);
-    });
-    const cancel = el(doc, "button", "ghost", "Close");
-    cancel.type = "button";
-    cancel.addEventListener("click", () => closeDialog(wrapper));
-    wrapper.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") { event.preventDefault(); closeDialog(wrapper); }
-    });
-
-    form.insertBefore(exportLabel, line);
-    form.insertBefore(out, line);
-    form.insertBefore(copy, line);
-    form.insertBefore(importLabel, line);
-    form.insertBefore(input, line);
-    buttons.append(importButton, cancel);
-    showDialog(wrapper);
-    (mode === "import" ? input : out).focus();
-  }
-
-  async function duplicateActive() {
-    const result = duplicateLayout(layout);
-    if (result.refused) { announce(result.refused); return; }
-    await commit(result.doc, `Saved as "${result.doc.name}".`);
-  }
-
-  async function resetActive() {
-    const base = presetLayout(layout.base_preset);
-    await commit(normalizeLayout({ ...base, user_presets: userLayouts(layout) }),
-      `Reset to ${layoutDisplayName(layout.base_preset || DEFAULT_PRESET_ID)}.`);
-  }
-
   /* ── mount ───────────────────────────────────────────────────────────── */
 
   function start() {
-    const tryBadge = () => {
-      const found = doc.getElementById("hud-layout-badge");
-      if (found && !found.dataset.hudPresets) {
-        badge = found;
-        enhanceBadge();
-      }
-    };
-    tryBadge();
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries += 1;
-      tryBadge();
-      if (badge || tries >= 50) clearInterval(timer);
-    }, 100);
-    win.addEventListener("jarvis:hud-layout", (event) => {
-      if (event && event.detail && !options.frozen) {
-        layout = normalizeLayout(event.detail);
-        renderMenu();
-      }
-    });
-    win.addEventListener("jarvis:hud-layout-saved", (event) => {
-      if (event && event.detail) {
-        layout = normalizeLayout(event.detail);
-        renderMenu();
-      }
-    });
-    // H2's editor owns the badge element; it asks the module that owns the
-    // menu to open it (one badge, one menu, no duplicate click handlers).
-    // The owner's left-rail Presets button (2026-10-26) dispatches the SAME
-    // event, carrying itself as the anchor, so both doors go through this one
-    // listener and there is still exactly one Layouts menu.
+    // Every door dispatches the SAME event, carrying itself as the anchor, so
+    // all of them go through this one listener and there is still exactly one
+    // Presets menu.
     win.addEventListener("jarvis:hud-presets-open", (event) => {
       if (menu && !menu.hidden) closeMenu(true);
       else openMenu(event && event.detail ? event.detail.anchor : null);
@@ -2090,8 +1619,8 @@ export function mountHudPresets(options = {}) {
     // true. Re-place while it is open; nothing is closed for the owner.
     win.addEventListener("resize", () => { if (menu && !menu.hidden) placeMenu(); });
     win.addEventListener("jarvis:hud-shell", () => { if (menu && !menu.hidden) placeMenu(); });
-    // The door itself: a click on the rail button opens (or closes) the same
-    // menu the badge opens, beside the button that was clicked. The dataset
+    // The door itself: a click on the rail button opens (or closes) the one
+    // menu, beside the button that was clicked. The dataset
     // mark stops a second mount wiring a second handler - two handlers would
     // toggle twice, which reads as "the button does nothing".
     railDoor = doc.getElementById("rail-presets");
@@ -2126,13 +1655,8 @@ export function mountHudPresets(options = {}) {
       return true;
     });
     const controller = {
-      get layout() { return layout; },
       open: openMenu,
       close: () => closeMenu(false),
-      adopt,
-      duplicate: duplicateActive,
-      reset: resetActive,
-      exportJson: () => exportLayoutJson(layout),
       menu: () => menu,
     };
     try { globalThis.__jarvisHudPresets = controller; } catch { /* ignore */ }

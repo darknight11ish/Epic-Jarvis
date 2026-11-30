@@ -8,11 +8,13 @@
  *
  *   1. the header shows only Stop and Everything, and the ask box is there;
  *   2. Everything opens by click and by Ctrl+K, closes by Escape, and offers
- *      the way to Layouts, Settings and the three side cards;
+ *      the way to AI Mode, layout editing, Settings and the three side cards;
  *   3. a menu row for a side card opens its drawer;
  *   4. a waiting approval card is still on the screen;
- *   5. editing the layout puts the full header back, and another layout does
- *      not answer Ctrl+K or show the button.
+ *   5. editing the layout puts the full header back, offers the other layouts
+ *      (they moved from the Presets menu to Edit HUD on 2026-11-30), and
+ *      finishes with the ribbon's one Done; another layout does not answer
+ *      Ctrl+K or show the button.
  *
  * Needs Playwright (the clone has it).
  */
@@ -121,7 +123,7 @@ await check("Everything opens by click, offers the way on, and Escape closes it"
   assert.equal(await menuOpen(), true, "the click did not open the menu");
   const rows = await menuRows();
   for (const want of ["Talk", "Waiting for you", "Today and reminders", "Speed",
-    "Layouts and AI Mode", "Edit this layout"]) {
+    "AI Mode and personality", "Edit this layout"]) {
     assert.ok(rows.includes(want), `the menu has no "${want}" row: ${JSON.stringify(rows)}`);
   }
   // A browser tab has no desktop shell, so no row that needs one is offered:
@@ -167,11 +169,12 @@ await check("Past conversations opens the History panel", async () => {
   await page.waitForFunction(() => !window.hudHistory.isOpen(), null, { timeout: 5000 });
 });
 
-await check("Layouts and AI Mode opens the one Presets menu", async () => {
+await check("AI Mode and personality opens the one Presets menu", async () => {
   await page.click("#hud-onebox-door");
-  await page.getByRole("menuitem", { name: "Layouts and AI Mode" }).click();
+  await page.getByRole("menuitem", { name: "AI Mode and personality" }).click();
   await page.waitForSelector("#hud-presets-menu:not([hidden])", { timeout: 5000 });
   await page.keyboard.press("Escape");
+  await page.waitForSelector("#hud-presets-menu", { state: "hidden", timeout: 5000 });
 });
 
 await check("editing the layout puts the full header back", async () => {
@@ -182,11 +185,19 @@ await check("editing the layout puts the full header back", async () => {
   await page.waitForTimeout(300);
   assert.equal(await shown(page, "hud-onebox-door"), false,
     "the Everything button stayed while editing");
-  assert.equal(await shown(page, "hud-edit-toggle"), true,
+  assert.equal(await shown(page, "hud-edit-done"), true,
     "there is no button to finish editing");
+  assert.equal(await shown(page, "hud-edit-toggle"), false,
+    "a second Done button is drawn beside the ribbon's own");
   await page.keyboard.press("Control+k");
   assert.equal(await menuOpen(), false, "Ctrl+K opened the menu while editing");
-  await page.click("#hud-edit-toggle");
+  // The way OUT of One box: the other layouts live here now.
+  await page.click("#hud-edit-switch-preset");
+  assert.equal(await page.getByRole("button", { name: "Use the layout Just Talk" })
+    .isVisible(), true, "Edit this layout offers no way to switch layouts");
+  await page.click("#hud-edit-done");
+  await page.waitForFunction(
+    () => document.body.getAttribute("data-hud-edit") !== "on", null, { timeout: 5000 });
   await page.waitForTimeout(400);
 });
 

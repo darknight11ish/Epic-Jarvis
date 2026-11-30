@@ -20,10 +20,11 @@
  *       no card performs its real action from a first click;
  *   (c) the left column's own toolbar icon (Presets) selects the Navigation
  *       card and does NOT open the Presets menu;
- *   (d) the editor's own controls still work: a card's size button resizes it
+ *   (d) the editor's own controls still work: a card's Hide button hides it
  *       and Undo puts it back, and Done leaves edit mode - after which the same
  *       left-rail icon click DOES act exactly as before;
- *   (e) dragging a card by its handle still moves it between regions;
+ *   (e) a card moves between regions with its own column button, and a drag
+ *       moves nothing (dragging was removed by the owner's choice 2A);
  *   (f) EVERY visible left-column icon that is not itself a card (Presets,
  *       Live, Faces, Galaxy options, the Studio dock, the injected settings
  *       gear) selects Navigation and opens nothing.
@@ -39,10 +40,8 @@
  */
 import assert from "node:assert/strict";
 import * as K from "./uikit.mjs";
-import { SIZES } from "../src/hud-edit.js";
 
 const VIEW = { width: 1600, height: 1000 };
-const SMALL = SIZES.find((size) => size.key === "S");
 
 const fails = [];
 const check = async (name, fn) => {
@@ -162,21 +161,17 @@ await check("(d) the card toolbar and Undo still work, and Done makes the icon a
   await page.click('#rail-nav [data-view="talk"]');
   await page.waitForTimeout(200);
   assert.equal(await selectedCard(page), "nav", "the Navigation card was not selected");
-  const sized = await page.evaluate(() => window.__jarvisHudEdit.layout.cards
-    .find((card) => card.id === "nav"));
-  assert.notEqual(sized.col_span, SMALL.col_span, "the card already had the size under test");
-  // Q6 (2026-11-09): the card's own row is on the card, in plain words, and
-  // the `S` key under the "Compact" pill is still the same size.
-  await page.click('[data-hud-card="nav"] [data-hud-edit-size="S"]');
+  const navShown = () => page.evaluate(() => window.__jarvisHudEdit.layout.cards
+    .find((card) => card.id === "nav").visible);
+  assert.equal(await navShown(), true, "the card already started hidden");
+  // Q6 (2026-11-09): the card's own row is on the card, in plain words.
+  await page.click('[data-hud-card="nav"] [data-hud-edit-command="hide"]');
   await page.waitForTimeout(200);
-  assert.equal(await page.evaluate(() => window.__jarvisHudEdit.layout.cards
-    .find((card) => card.id === "nav").col_span), SMALL.col_span,
-  "the selected card's S button did not resize it in Edit HUD");
+  assert.equal(await navShown(), false,
+    "the selected card's Hide button did not hide it in Edit HUD");
   await page.click("#hud-edit-undo");
   await page.waitForTimeout(200);
-  assert.equal(await page.evaluate(() => window.__jarvisHudEdit.layout.cards
-    .find((card) => card.id === "nav").col_span), sized.col_span,
-  "Undo did not put the size back in Edit HUD");
+  assert.equal(await navShown(), true, "Undo did not show the card again in Edit HUD");
   await page.click("#hud-edit-done");
   await page.waitForFunction(() => document.body.getAttribute("data-hud-edit") === "off",
     null, { timeout: 10000 });
@@ -191,35 +186,39 @@ await check("(d) the card toolbar and Undo still work, and Done makes the icon a
   await page.close();
 });
 
-/* (e): the drag path is pointerdown/pointermove/pointerup, not click. */
-await check("(e) dragging a card's handle still moves it between regions", async () => {
+/* (e): the column button moves a card; a drag does nothing. */
+await check("(e) a card moves with its column button, and dragging it moves nothing", async () => {
   const page = await openEdit();
+  const regionOf = () => page.evaluate(() => window.__jarvisHudEdit.layout.cards
+    .find((entry) => entry.id === "waiting").region);
+  const before = await regionOf();
+  assert.notEqual(before, "stage_top", "the Waiting card already starts in stage top");
+  assert.equal(await page.locator("[data-hud-card-handle]").count(), 0,
+    "a drag handle is still drawn");
   const drag = await page.evaluate(() => {
-    const card = document.querySelector('[data-hud-card="waiting"]');
-    const handle = card && card.querySelector("[data-hud-card-handle]");
+    const card = document.querySelector('[data-hud-card="waiting"] .hud-card-title');
     const region = document.querySelector('[data-hud-region="stage_top"]');
-    if (!handle || !region) return null;
-    const h = handle.getBoundingClientRect();
+    if (!card || !region) return null;
+    const c = card.getBoundingClientRect();
     const r = region.getBoundingClientRect();
     return {
-      id: card.getAttribute("data-hud-card"),
-      before: window.__jarvisHudEdit.layout.cards
-        .find((entry) => entry.id === "waiting").region,
-      from: { x: h.x + h.width / 2, y: h.y + h.height / 2 },
+      from: { x: c.x + c.width / 2, y: c.y + c.height / 2 },
       to: { x: r.x + r.width / 2, y: r.y + 4 },
     };
   });
   assert.ok(drag, "the Waiting card or the stage-top region is missing");
-  assert.notEqual(drag.before, "stage_top", "the Waiting card already starts in stage top");
-  assert.ok(drag.from.y > 0 && drag.from.x > 0, "the Waiting card's drag handle is not on screen");
   await page.mouse.move(drag.from.x, drag.from.y);
   await page.mouse.down();
   await page.mouse.move(drag.to.x, drag.to.y, { steps: 8 });
   await page.mouse.up();
   await page.waitForTimeout(700);
-  const after = await page.evaluate((id) => window.__jarvisHudEdit.layout.cards
-    .find((entry) => entry.id === id).region, drag.id);
-  assert.equal(after, "stage_top", `dragging ${drag.id} did not move it to stage top`);
+  assert.equal(await regionOf(), before, "dragging a card still moved it");
+  await page.click('[data-hud-card="waiting"] .hud-card-title');
+  await page.waitForTimeout(150);
+  await page.click('[data-hud-card="waiting"] [data-hud-edit-command="left"]');
+  await page.waitForTimeout(300);
+  assert.equal(await regionOf(), "stage_top",
+    "the Left Column button did not move the card one column over");
   assert.deepEqual(page.__pageErrors, [], `the page threw: ${page.__pageErrors}`);
   await page.close();
 });

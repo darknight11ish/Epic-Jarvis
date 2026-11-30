@@ -1,6 +1,6 @@
 /**
- * hud-edit.mjs - H2's pure half: the layout reducer, the card/DOM map and the
- * size budget. No browser: everything here is plain functions plus source
+ * hud-edit.mjs - H2's pure half: the layout reducer and the card/DOM map.
+ * No browser: everything here is plain functions plus source
  * checks, so it runs in the same second as hud-layout.mjs.
  *
  * WHAT IT PROVES (and why these are the checks that bite):
@@ -13,8 +13,10 @@
  *   5. the reducer never mutates its input (deep-frozen layouts);
  *   6. the card/DOM map covers the registry honestly: each card is either
  *      movable with a selector that exists in the page, or fixed with a reason;
- *   7. the pointer-drag half of hud-edit.js stays inside the ruling's 180-line
- *      budget (measured from the source, not estimated);
+ *   7. dragging, card sizes and the old second "Done" are really gone (the
+ *      owner's choice 2A, 2026-11-30), and a size already saved still loads;
+ *      the saved-layout actions the editor took over from the Presets menu
+ *      behave as the menu's did;
  *   8. Hide is a REAL TOGGLE and a hidden card stays reachable in Edit HUD - the
  *      defect the owner's field test found on 2026-10-28. The reducer is pinned
  *      here and the page path is pinned in the source; scenario B's (d2)/(e2) in
@@ -41,11 +43,9 @@ import {
   FIXED_REASON,
   MOVABLE_IDS,
   REGION_LABEL,
-  SIZES,
-  SIZE_BY_KEY,
   applyAction,
-  sizeKeyFor,
 } from "../src/hud-edit.js";
+import * as EDIT_MODULE from "../src/hud-edit.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..", "src");
@@ -104,14 +104,15 @@ function sample() {
     JSON.stringify(normalizeLayout(moved.layout)) === JSON.stringify(moved.layout));
 
   const resized = applyAction(start, { type: "resizeCard", id: "tools", size: "T" });
-  check("resizeCard applies a named size (Tall = 12 x 2)",
-    resized.changed && cardOf(resized.layout, "tools").col_span === 12
-    && cardOf(resized.layout, "tools").row_span === 2
-    && sizeKeyFor(cardOf(resized.layout, "tools")) === "T", resized.note);
-  const bounded = applyAction(start, { type: "resizeCard", id: "telemetry", col_span: 99, row_span: 0 });
-  check("resizeCard repairs out-of-range spans instead of trusting them",
-    cardOf(bounded.layout, "telemetry").col_span === 12
-    && cardOf(bounded.layout, "telemetry").row_span === 1, cardOf(bounded.layout, "telemetry"));
+  check("there is no resize action any more: it is refused and nothing changes",
+    resized.refused && resized.changed === false
+    && JSON.stringify(resized.layout) === JSON.stringify(start), resized.note);
+  const sized = JSON.parse(JSON.stringify(start));
+  Object.assign(sized.cards.find((card) => card.id === "tools"), { col_span: 12, row_span: 2 });
+  const afterMove = applyAction(sized, { type: "setVisible", id: "tools", visible: false });
+  check("a size saved by an older build still loads and survives later edits",
+    cardOf(afterMove.layout, "tools").col_span === 12
+    && cardOf(afterMove.layout, "tools").row_span === 2, cardOf(afterMove.layout, "tools"));
 
   const up = applyAction(start, { type: "reorderCard", id: "budget", delta: -1 });
   check("reorderCard moves one place within the region",
@@ -150,7 +151,7 @@ function sample() {
     reset.changed && JSON.stringify(reset.layout) === JSON.stringify(presetLayout("ambient")));
   const badReset = applyAction(start, { type: "resetToPreset", id: "not-a-preset" });
   check("an unknown preset is refused", badReset.refused && badReset.changed === false);
-  ok("actions: move, resize, reorder, fold, hide, reset");
+  ok("actions: move, reorder, fold, hide, reset (no resize)");
 }
 
 /* ------------------------------------------------------- 2. protected cards */
@@ -215,7 +216,8 @@ function allCards() {
   const actions = [
     { type: "moveCard", id: "waiting", region: "stage_top", index: 0 },
     { type: "reorderCard", id: "tools", delta: 1 },
-    { type: "resizeCard", id: "budget", size: "M" },
+    { type: "usePreset", id: "simple" },
+    { type: "duplicateLayout" },
     { type: "toggleCollapsed", id: "voice_stats" },
     { type: "setVisible", id: "tools", visible: false },
     { type: "resetToPreset", id: "focus" },
@@ -240,12 +242,11 @@ function allCards() {
   let changedCount = 0;
   for (let step = 0; step < 200; step += 1) {
     const id = ids[rand(ids.length)];
-    const kind = rand(5);
+    const kind = rand(4);
     const action = kind === 0 ? { type: "moveCard", id, region: regions[rand(regions.length)], index: rand(4) }
       : kind === 1 ? { type: "reorderCard", id, delta: rand(3) - 1 }
-        : kind === 2 ? { type: "resizeCard", id, size: SIZES[rand(SIZES.length)].key }
-          : kind === 3 ? { type: "toggleCollapsed", id }
-            : { type: "setVisible", id, visible: rand(2) === 1 };
+        : kind === 2 ? { type: "toggleCollapsed", id }
+          : { type: "setVisible", id, visible: rand(2) === 1 };
     const result = applyAction(state, action);
     if (result.changed) changedCount += 1;
     const once = JSON.stringify(result.layout);
@@ -293,27 +294,63 @@ function allCards() {
   ok("card/DOM map: complete, honest, and every selector exists in the page");
 }
 
-/* -------------------------------------------------- 8. sizes and region words */
+/* -------------------------------------------------------- 8. region words */
 {
-  check("four size buttons, each with its own key",
-    SIZES.length === 4 && new Set(SIZES.map((size) => size.key)).size === 4);
-  check("every size fits the schema's bounds",
-    SIZES.every((size) => size.col_span >= 1 && size.col_span <= 12
-      && size.row_span >= 1 && size.row_span <= 4));
   check("every editable region has words for the owner",
     EDIT_REGIONS.every((region) => typeof REGION_LABEL[region] === "string" && REGION_LABEL[region]));
-  check("the size lookup round-trips", SIZES.every((size) => sizeKeyFor(size) === size.key));
-  ok("sizes and region labels");
+  ok("region labels");
 }
 
-/* ------------------------------------------------- 9. the 180-line drag budget */
+/* ------------------------ 9. dragging and sizes are gone (choice 2A) ------ */
 {
-  const start = EDIT.indexOf("// ---------------------------------------------------------------- pointer");
-  const end = EDIT.indexOf("// -------------------------------------------------------------- key handling");
-  check("the pointer-drag half is a marked block in hud-edit.js", start > 0 && end > start);
-  const lines = EDIT.slice(start, end).split("\n").length;
-  check(`the pointer-drag half stays inside the ruling's 180 lines (measured ${lines})`, lines <= 180, lines);
-  ok("Ruling 24's drag-size budget, measured from the source");
+  check("the module offers no size table",
+    ["SIZES", "SIZE_BY_KEY", "sizeKeyFor"].every((name) => !(name in EDIT_MODULE)));
+  check("the editor builds no drag handle and listens for no drag",
+    !/data-hud-card-handle|pointerdown[^\n]*onPointer|"pointermove"|"dragstart"|draggable/.test(EDIT));
+  check("...and no size control",
+    !/data-hud-edit-size|word\("Size:"\)/.test(EDIT));
+  check("...and the page carries no styling for either",
+    !/hud-card-handle|hud-edit-size|hud-card-dragging|hud-edit-drop/.test(PAGE));
+  ok("no drag, no sizes");
+}
+
+/* ------------------------ 9b. the saved layouts the editor took over ------ */
+{
+  const start = presetLayout("cockpit");
+  const copy = applyAction(start, { type: "duplicateLayout" });
+  const mine = copy.layout.id;
+  check("saving a copy makes a layout of the owner's own, named in on-screen words",
+    copy.changed && /^custom-/.test(mine) && copy.layout.name === "Just Talk copy"
+    && copy.layout.user_presets.length === 1, copy.layout.name);
+  const renamed = applyAction(copy.layout, { type: "renameUserLayout", id: mine, name: "Evening" });
+  check("renaming changes the name only",
+    renamed.changed && renamed.layout.name === "Evening"
+    && renamed.layout.user_presets[0].name === "Evening", renamed.note);
+  const blank = applyAction(copy.layout, { type: "renameUserLayout", id: mine, name: "   " });
+  check("an empty name is refused", blank.refused && blank.changed === false);
+  const away = applyAction(renamed.layout, { type: "usePreset", id: "simple" });
+  check("using a built-in keeps the owner's layouts",
+    away.changed && away.layout.id === "simple" && away.layout.user_presets.length === 1);
+  const back = applyAction(away.layout, { type: "useUserLayout", id: mine });
+  check("...and the owner can go back to their own", back.changed && back.layout.id === mine);
+  // The 2026-11-30 bug: edits after the first were lost on switching away.
+  const first = applyAction(back.layout, { type: "setVisible", id: "tools", visible: false });
+  const second = applyAction(first.layout, { type: "setVisible", id: "budget", visible: false });
+  const gone = applyAction(second.layout, { type: "usePreset", id: "simple" });
+  const returned = applyAction(gone.layout, { type: "useUserLayout", id: mine });
+  check("every edit to a saved layout survives switching away and back",
+    cardOf(returned.layout, "tools").visible === false
+    && cardOf(returned.layout, "budget").visible === false,
+    returned.layout.cards.filter((card) => !card.visible).map((card) => card.id));
+  const deleted = applyAction(returned.layout, { type: "deleteUserLayout", id: mine });
+  check("deleting removes it and leaves a built-in on screen",
+    deleted.changed && deleted.layout.user_presets.length === 0
+    && PRESETS.some((preset) => preset.id === deleted.layout.id), deleted.layout.id);
+  for (const type of ["useUserLayout", "renameUserLayout", "deleteUserLayout", "usePreset"]) {
+    check(`${type} on something that is not there is refused`,
+      applyAction(start, { type, id: "custom-nothing-9", name: "x" }).refused);
+  }
+  ok("saved layouts: save, rename, use, delete, and nothing lost on the way");
 }
 
 /* ------- 10. Hide is a real toggle, and a hidden card stays reachable ---- */
@@ -363,9 +400,9 @@ function allCards() {
     /function onMainScreenClick\(event\) \{\s*\n\s*if \(!editing \|\| !event/.test(EDIT),
     "the interceptor is not gated on edit mode");
   check("...the editor's own controls keep their click",
-    /const EDITOR_OWN_CLICK = \[[\s\S]*?"#hud-edit-bar"[\s\S]*?"\.hud-card-tools"[\s\S]*?"\[data-hud-card-handle\]"[\s\S]*?"#hud-edit-toggle"[\s\S]*?"#hud-stop"[\s\S]*?\]\.join\(", "\);/
+    /const EDITOR_OWN_CLICK = \[[\s\S]*?"#hud-edit-bar"[\s\S]*?"\.hud-card-tools"[\s\S]*?"#hud-edit-toggle"[\s\S]*?"#hud-stop"[\s\S]*?\]\.join\(", "\);/
       .test(EDIT),
-    "the Done/Undo bar, card toolbars, drag handle, Edit HUD toggle or Stop control is not exempt");
+    "the Done/Undo bar, card toolbars, Edit HUD toggle or Stop control is not exempt");
   check("...a click inside a card selects that card through the ONE selector",
     /const shell = event\.target\.closest\("\[data-hud-card\]"\);[\s\S]*?selectEditCard\(id\);/
       .test(EDIT),
@@ -416,14 +453,10 @@ function allCards() {
     /command === "left" \|\| command === "right"/.test(EDIT)
     && /doAction\(\{ type: "moveCard", id, region: EDIT_REGIONS\[next\], index: 0 \}\)/.test(EDIT),
     "the column buttons do not go through moveCard");
-  check("the sizes are plain words while the stored keys are unchanged (Q9)",
-    SIZES.map((size) => size.label).join(",") === "Compact,Normal,Wide,Tall"
-    && SIZES.map((size) => size.key).join(",") === "S,M,L,T",
-    SIZES.map((size) => `${size.key}=${size.label}`).join(" "));
-  check("...and the inspector says `Size:` beside them (three labelled groups)",
-    ["Move:", "Size:", "Visibility:"].every((word) => EDIT.includes(`word("${word}")`)),
-    "the three plain-word group labels are missing");
-  check("the Presets drawer names the current preset with ONE word (Q9)",
+  check("...and the inspector labels its two groups in plain words",
+    ["Move:", "Visibility:"].every((word) => EDIT.includes(`word("${word}")`)),
+    "the plain-word group labels are missing");
+  check("the Layouts drawer names the current layout with ONE word (Q9)",
     /paneWords\("Current", "hud-edit-pane-tag"\)/.test(EDIT)
     && !/"Applied"/.test(EDIT)
     && !/paneWords\("chosen"/.test(EDIT),

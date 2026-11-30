@@ -4050,6 +4050,23 @@ are one pair - the owner's asks were "the spacing of the two new buttons is
 uneven" and "i want the settings to be in a similar style of icon to the
 others".
 
+**One simple editor, and the menu holds AI choices only (2026-11-30; the
+owner's answers 1A and 2A after the desktop screen review).** This replaces
+parts of the two paragraphs above, which stay as the dated record. The Presets
+menu now lists only the AI choices (focus presets, Cloud, personalities). Screen
+layouts live in **Edit HUD -> Layouts** (use a built-in, use / rename / delete
+your own, save a copy); the "Layout:" badge opens that drawer. **Edit HUD ->
+Cards** is the one list for showing, hiding and moving cards, with the
+main-screen cards under it, and one **Done**; Undo and Cancel cover both lists.
+Removed: dragging, the S/M/L/Tall sizes, and Export / Import JSON. A saved
+document that holds a size still loads and keeps it. Every change still goes
+through the same pure `applyAction` and the same one `set_hud_layout` write, and
+the protected cards still cannot be hidden. The WCAG 2.5.7 point above no longer
+needs a twin for dragging, because nothing is dragged. **One bug fixed with it:**
+after the first edit of a saved layout, later edits were lost by switching to
+another layout and back; `normalizeLayout` now writes the arrangement on screen
+into the active saved layout. Desktop only: the phone never reads this document.
+
 **Typed "open ..." sentences now open the window they name, in the HUD too
 (2026-10-31).** The owner typed "open settings" and "open the second brain"
 into the HUD's own chat: the answers were right ("Opening Jarvis settings on

@@ -18,8 +18,9 @@
  *     the window's right edge;
  *   - the Stage-top card region has its own row BELOW the stage bar and the
  *     editor banner, instead of painting over the bar (the field-test jumble);
- *   - every card stays inside its own rail and cannot cover the stage, and its
- *     drag handle is what a real click at its centre hits;
+ *   - every card stays inside its own rail and cannot cover the stage, and a
+ *     real click on its head reaches it and picks it (dragging was removed on
+ *     2026-11-30, so there is no drag handle to look for);
  *   - Escape puts Studio's own layout back (60px | 1fr | 0, right rail hidden,
  *     no edit-reveal class left behind).
  *
@@ -89,14 +90,14 @@ const measure = (page) => page.evaluate(() => {
   const cards = [...document.querySelectorAll("[data-hud-card]")].map((card) => {
     const r = card.getBoundingClientRect();
     const region = card.closest("[data-hud-region]");
-    const handle = card.querySelector("[data-hud-card-handle]");
-    const hr = handle ? handle.getBoundingClientRect() : null;
+    const head = card.querySelector(".hud-card-head");
+    const hr = head ? head.getBoundingClientRect() : null;
     return {
       id: card.getAttribute("data-hud-card"),
       region: region ? region.getAttribute("data-hud-region") : null,
       visible: !card.hidden && r.width > 0 && r.height > 0,
       x: r.x, y: r.y, right: r.right, bottom: r.bottom,
-      handle: hr ? { w: hr.width, h: hr.height } : null,
+      head: hr ? { w: hr.width, h: hr.height } : null,
     };
   });
   return {
@@ -118,27 +119,36 @@ const measure = (page) => page.evaluate(() => {
 });
 
 /**
- * Is the drag handle at the middle of its own card the element a click hits?
- * Scrolls the card into the rail's view first - some cards start below the fold
- * in a short window - so "covered" means covered, not merely off-screen.
+ * Does a real click on each card's head reach that card and pick it? Scrolls
+ * the card into the rail's view first - some cards start below the fold in a
+ * short window - so "covered" means covered, not merely off-screen.
  */
-const handlesReachable = (page) => page.evaluate(() => {
+async function clickEveryCard(page) {
+  const ids = await page.evaluate(() => [...document.querySelectorAll("[data-hud-card]")]
+    .map((card) => card.getAttribute("data-hud-card")));
   const out = [];
-  for (const card of document.querySelectorAll("[data-hud-card]")) {
-    const handle = card.querySelector("[data-hud-card-handle]");
-    if (!handle) { out.push({ id: card.getAttribute("data-hud-card"), hit: false, why: "no handle" }); continue; }
-    card.scrollIntoView({ block: "nearest" });
-    const hr = handle.getBoundingClientRect();
-    if (hr.width < 8 || hr.height < 8) {
-      out.push({ id: card.getAttribute("data-hud-card"), hit: false, why: "handle has no box" });
-      continue;
-    }
-    const at = document.elementFromPoint(hr.x + hr.width / 2, hr.y + hr.height / 2);
-    out.push({ id: card.getAttribute("data-hud-card"),
-      hit: Boolean(at && (at === handle || handle.contains(at) || card.contains(at))) });
+  for (const id of ids) {
+    const at = await page.evaluate((which) => {
+      const card = document.querySelector(`[data-hud-card="${which}"]`);
+      const head = card.querySelector(".hud-card-head");
+      if (!head) return { why: "no card head" };
+      head.scrollIntoView({ block: "nearest" });
+      const r = head.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) return { why: "the head has no box" };
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return { x, y, covered: !(hit && card.contains(hit)) };
+    }, id);
+    if (at.why || at.covered) { out.push({ id, picked: false, why: at.why || "covered" }); continue; }
+    await page.mouse.click(at.x, at.y);
+    const picked = await page.evaluate((which) =>
+      document.querySelector(`[data-hud-card="${which}"]`)
+        .getAttribute("data-hud-edit-selected") === "true", id);
+    out.push({ id, picked, why: picked ? "" : "the click did not pick it" });
   }
   return out;
-});
+}
 
 for (const [label, size] of [
   ["1920x1080 (the owner's screen)", { width: 1920, height: 1080 }],
@@ -217,14 +227,15 @@ for (const [label, size] of [
           assert.ok(card.x >= m.stage.x - 1 && card.right <= m.stage.right + 1,
             `${card.id} spills out of the stage (${card.x}..${card.right})`);
         }
-        assert.ok(card.handle && card.handle.w > 8 && card.handle.h > 8,
-          `${card.id} has no usable drag handle`);
+        assert.ok(card.head && card.head.w > 8 && card.head.h > 8,
+          `${card.id} has no usable card head`);
       }
 
-      const reach = await handlesReachable(page);
+      const reach = await clickEveryCard(page);
+      assert.ok(reach.length >= 8, `only ${reach.length} cards could be clicked`);
       for (const row of reach) {
-        assert.equal(row.hit, true,
-          `card ${row.id}'s drag handle is covered in Edit HUD${row.why ? ` (${row.why})` : ""}`);
+        assert.equal(row.picked, true,
+          `card ${row.id} cannot be picked in Edit HUD (${row.why})`);
       }
     } finally {
       await page.close();

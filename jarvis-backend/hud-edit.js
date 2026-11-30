@@ -4,18 +4,22 @@
  * `rulings_r1_r7_reminders_and_editable_hud_2026_10_21.md`).
  *
  * WHAT IT IS. The H1 module (`hud-layout.js`) owns the DATA - the card
- * registry, the seven presets, the closed-world normalizer, the protected-card
- * rule. This module owns the EDITOR: the pure reducer every input calls, the
- * pointer-event drag, and the card toolbars/region rendering. It is imported
- * by the HUD page as an external module (the page's inline-script count does
- * not change and its CSP stays as it was).
+ * registry, the built-in layouts, the closed-world normalizer, the
+ * protected-card rule. This module owns the EDITOR: the pure reducer every
+ * input calls, and the card toolbars, drawers and region rendering. It is
+ * imported by the HUD page as an external module (the page's inline-script
+ * count does not change and its CSP stays as it was).
  *
- * THE ONE RULE. Drag, click buttons, keyboard shortcuts and undo all call the
- * SAME `applyAction`. There is no second mutation path, which is what makes
- * the WCAG 2.2 SC 2.5.7 claim mechanical instead of a promise. Every returned
- * layout has been through H1's `normalizeLayout`, so the protected cards are
- * present and visible, orders are canonical, and save-then-load cannot rewrite
- * the result.
+ * THE ONE RULE. Every click and every undo calls the SAME `applyAction`. There
+ * is no second mutation path. Every returned layout has been through H1's
+ * `normalizeLayout`, so the protected cards are present and visible, orders
+ * are canonical, and save-then-load cannot rewrite the result.
+ *
+ * ONE SIMPLE EDITOR (2026-11-30, the owner's choice 2A): show, hide and move
+ * cards, fold them, and switch layouts - from one place, with one Done.
+ * Dragging, card sizes and the copy-and-paste layout code were removed. Saved
+ * layouts that already carry a size keep it. The saved-layout choices that
+ * used to sit in the Presets menu live in the ribbon's Layouts drawer.
  *
  * SINCE 2026-10-29 IT ALSO OWNS THE MAIN SCREEN'S FEATURE CARDS. That is a
  * DIFFERENT question from the layout: `hud-layout.js` arranges the HUD's own
@@ -29,8 +33,7 @@
  * whose DOM is a self-contained section - the six Bento inspector cards, the
  * three left-rail panels, the approvals queue and (when the shell creates it)
  * the Jarvis-bar button - can move between three regions (left rail, stage
- * top, right rail), resize Compact/Normal/Wide/Tall, collapse and (except
- * protected) hide.
+ * top, right rail), collapse and (except protected) hide.
  * The MAIN STAGE (conversation, the Galaxy view, the composer and the stage
  * tabs) is the stage: its registry rows still round-trip, but H2 does not
  * reparent the live stage, so its toolbar explains that instead of pretending
@@ -46,14 +49,13 @@
  *   2. every per-card control row is HIDDEN unless Edit HUD is on - normal use
  *      has clean cards - and while editing, a card's row speaks plain words:
  *      `Move:` `[< Left Column] [^ Move Up] [v Move Down] [Right Column >]`,
- *      `Size:` `( Compact | Normal | Wide | Tall )`, `Visibility:`
- *      `[ Hide this card ]` (or a locked badge for a safety surface).
+ *      `Visibility:` `[ Hide this card ]` (or a locked badge for a safety
+ *      surface).
  *   3. the `Panels` and `Advanced` tabs are RETIRED (Q7): the Cards drawer
  *      now carries the hidden/always-visible information as plain state chips.
- * Every DOM hook the old row had - `data-hud-edit-command`, `data-hud-edit-size`,
- * `data-hud-edit-region`, `data-hud-edit-card` - is still there, and every
- * mutation still goes through `applyAction`, so drag/keyboard/button/undo
- * remain ONE door.
+ * The DOM hooks - `data-hud-edit-command`, `data-hud-edit-region`,
+ * `data-hud-edit-card` - are still there, and every layout change goes through
+ * `applyAction`, so buttons and undo remain ONE door.
  */
 
 import {
@@ -62,7 +64,6 @@ import {
   REGIONS,
   PRESETS,
   cardRow,
-  describeLayout,
   effectiveCollapsed,
   isUserLayout,
   normalizeLayout,
@@ -70,7 +71,15 @@ import {
   userLayouts,
 } from "./hud-layout.js";
 import { loadLayout, saveLayout } from "./hud-layout-store.js";
-import { ensureCustomCopy, layoutDisplayName } from "./hud-presets.js";
+import {
+  applyUserLayout,
+  deleteUserLayout,
+  duplicateLayout,
+  ensureCustomCopy,
+  layoutDisplayName,
+  layoutSubtitle,
+  renameUserLayout,
+} from "./hud-presets.js";
 
 /* =========================================================================
  * 0. The main-screen feature catalogue (the owner's requirement, 2026-10-29)
@@ -788,20 +797,6 @@ export function describeHomeCards(doc) {
   return `Main screen: ${words.join(", ")}.`;
 }
 
-/** The size buttons, in the owner's plain words (Q9 of the 2026-11-09 review).
- *  The KEYS are untouched - `S` `M` `L` `T` are what a saved layout stores and
- *  what every suite drives - only the words on the buttons changed: `S M L T`
- *  read as engineering, `Compact Normal Wide Tall` read as a choice. */
-export const SIZES = Object.freeze([
-  { key: "S", label: "Compact", short: "S", col_span: 4, row_span: 1 },
-  { key: "M", label: "Normal", short: "M", col_span: 6, row_span: 1 },
-  { key: "L", label: "Wide", short: "L", col_span: 12, row_span: 1 },
-  { key: "T", label: "Tall", short: "T", col_span: 12, row_span: 2 },
-]);
-export const SIZE_BY_KEY = Object.freeze(
-  Object.fromEntries(SIZES.map((size) => [size.key, size])),
-);
-
 /** Human words for the five regions (the registry's own vocabulary). */
 export const REGION_LABEL = Object.freeze({
   header: "Header",
@@ -934,6 +929,11 @@ export function applyAction(layout, action, { pendingCount = 0 } = {}) {
     return { layout: doc, changed, refused, note };
   };
   const refuse = (note) => ({ layout: base, changed: false, refused: true, note });
+  const whole = (next, note) => {
+    const doc = normalizeLayout(next);
+    doc.updated_at = Math.floor(Date.now() / 1000);
+    return { layout: doc, changed: true, refused: false, note };
+  };
 
   switch (act.type) {
     case "moveCard": {
@@ -969,24 +969,6 @@ export function applyAction(layout, action, { pendingCount = 0 } = {}) {
       list.forEach((entry, index) => { entry.order = index; });
       return say(true, `${CARD_BY_ID.get(card.id).label} moved ${to < at ? "up" : "down"}.`);
     }
-    case "resizeCard": {
-      const card = find(act.id);
-      if (!card) return refuse("That card is not in this layout.");
-      if (!MOVABLE_SET.has(card.id)) return refuse(FIXED_REASON);
-      const size = act.size
-        ? SIZE_BY_KEY[act.size]
-        : { col_span: act.col_span, row_span: act.row_span };
-      if (!size) return refuse("That is not a size this editor offers.");
-      const col = clampInt(size.col_span, 1, 12, card.col_span);
-      const row = clampInt(size.row_span, 1, 4, card.row_span);
-      if (col === card.col_span && row === card.row_span) {
-        return { layout: base, changed: false, refused: false, note: "" };
-      }
-      card.col_span = col;
-      card.row_span = row;
-      const words = SIZES.find((entry) => entry.col_span === col && entry.row_span === row);
-      return say(true, `${CARD_BY_ID.get(card.id).label} is now ${words ? words.label : `${col} wide`}.`);
-    }
     case "toggleCollapsed": {
       const card = find(act.id);
       if (!card) return refuse("That card is not in this layout.");
@@ -1007,6 +989,37 @@ export function applyAction(layout, action, { pendingCount = 0 } = {}) {
       const preset = PRESETS.find((entry) => entry.id === act.id);
       if (!preset) return refuse("That preset does not exist.");
       return { layout: presetLayout(preset.id), changed: true, refused: false, note: `Reset to ${layoutDisplayName(preset.id)}.` };
+    }
+    // The saved-layout choices (2026-11-30: they live in Edit HUD now). Each
+    // one answers with a whole normalized document that keeps the library.
+    case "usePreset": {
+      const preset = PRESETS.find((entry) => entry.id === act.id);
+      if (!preset) return refuse("That layout does not exist.");
+      if (base.id === preset.id) return { layout: base, changed: false, refused: false, note: "" };
+      return whole({ ...presetLayout(preset.id), user_presets: userLayouts(base) },
+        `Layout: ${layoutDisplayName(preset.id)}.`);
+    }
+    case "useUserLayout": {
+      const entry = userLayouts(base).find((item) => item.id === act.id);
+      if (!entry) return refuse("That layout is not saved here.");
+      if (base.id === entry.id) return { layout: base, changed: false, refused: false, note: "" };
+      return whole(applyUserLayout(base, entry.id), `Layout: ${entry.name}.`);
+    }
+    case "renameUserLayout": {
+      const renamed = renameUserLayout(base, act.id, act.name);
+      if (renamed.refused) return refuse(renamed.refused);
+      const entry = userLayouts(renamed.doc).find((item) => item.id === act.id);
+      return whole(renamed.doc, `Renamed to "${entry.name}".`);
+    }
+    case "deleteUserLayout": {
+      const entry = userLayouts(base).find((item) => item.id === act.id);
+      if (!entry) return refuse("That layout is not saved here.");
+      return whole(deleteUserLayout(base, entry.id), `Deleted "${entry.name}".`);
+    }
+    case "duplicateLayout": {
+      const copy = duplicateLayout(base);
+      if (copy.refused) return refuse(copy.refused);
+      return whole(copy.doc, `Saved as "${copy.doc.name}".`);
     }
     case "replaceLayout": {
       const doc = normalizeLayout(act.layout);
@@ -1032,17 +1045,23 @@ function clampInt(value, lo, hi, fallback) {
   return Math.min(hi, Math.max(lo, n));
 }
 
-/** Where a card of this size/region would sit, for tests and the toolbar. */
-export function sizeKeyFor(card) {
-  const found = SIZES.find(
-    (size) => size.col_span === card.col_span && size.row_span === card.row_span,
-  );
-  return found ? found.key : null;
-}
-
 /* =========================================================================
- * 2. The editor: rendering, drag, toolbar, autosave, undo
+ * 2. The editor: rendering, toolbar, drawers, autosave, undo
  * ========================================================================= */
+
+/** The actions that choose or manage whole layouts. They already name the
+ *  document to keep, so the "first edit of a built-in makes a copy" step is
+ *  skipped for them. */
+const LAYOUT_LIBRARY_ACTIONS = new Set([
+  "usePreset", "useUserLayout", "renameUserLayout", "deleteUserLayout", "duplicateLayout",
+]);
+
+/** The Cards drawer's column headings, in plain words. */
+const COLUMN_WORDS = Object.freeze({
+  left_rail: "Left column",
+  stage_top: "Top of the middle",
+  right_rail: "Right column",
+});
 
 const SAVE_DEBOUNCE_MS = 400;
 const UNDO_LIMIT = 50;
@@ -1072,13 +1091,13 @@ export function mountHudEditor(options = {}) {
   let lastSavedAt = null;
   const cardShells = new Map();   // id -> shell element
   const regionEls = new Map();    // region -> element
-  let dragState = null;
   let statusEl = null;
   let barEl = null;
   let badgeEl = null;
   let editTab = "cards";       // the drawer the bar names (Cards by default)
   let drawerOpen = null;       // which drawer is actually unfolded, or none
   let selectedCard = null;     // the ONE card the canvas outlines as picked
+  let layoutPrompt = null;     // {kind: "rename"|"delete", id, value} in Layouts
   let homeDoc = null;      // the main screen's feature cards
   let homeStrip = null;    // the strip they are drawn in
 
@@ -1147,13 +1166,6 @@ export function mountHudEditor(options = {}) {
     shell.setAttribute("aria-label", labelOf(id));
     const head = doc.createElement("header");
     head.className = "hud-card-head";
-    const handle = doc.createElement("button");
-    handle.type = "button";
-    handle.className = "hud-card-handle";
-    handle.setAttribute("data-hud-card-handle", id);
-    handle.setAttribute("aria-label", `Move ${labelOf(id)}. Use the arrow keys and buttons, or drag.`);
-    handle.textContent = "\u2630";
-    head.appendChild(handle);
     const title = doc.createElement("span");
     title.className = "hud-card-title";
     title.textContent = labelOf(id);
@@ -1179,7 +1191,6 @@ export function mountHudEditor(options = {}) {
     body.className = "hud-card-body";
     shell.appendChild(head);
     shell.appendChild(body);
-    shell.addEventListener("keydown", (event) => onShellKey(event, id));
     cardShells.set(id, shell);
     // Move the real card nodes in ONCE; ids and listeners are not cloned.
     for (const selector of CARD_DOM[id] || []) {
@@ -1210,8 +1221,8 @@ export function mountHudEditor(options = {}) {
       if (extra.reason) b.setAttribute("title", `${title}\n${extra.reason}`);
       return b;
     };
-    // The three words that turn a row of glyphs into three plain choices
-    // (Q6/Q9, 2026-11-09). They are decoration for the eye only: every button
+    // The words that turn a row of glyphs into plain choices (Q6/Q9,
+    // 2026-11-09). They are decoration for the eye only: every button
     // keeps its own aria-label, so a screen reader hears the control.
     const word = (text) => {
       const span = doc.createElement("span");
@@ -1226,7 +1237,7 @@ export function mountHudEditor(options = {}) {
     // ---- Move: -----------------------------------------------------------
     // Four buttons, in the order the owner reads them: the two columns either
     // side, and up/down inside the column it is in now. The column buttons are
-    // the ruling-27 single-pointer alternative to dragging across regions, and
+    // how a card changes column (ruling 27: one pointer, one press), and
     // they move the card on screen at once (doAction -> render).
     wrap.appendChild(word("Move:"));
     wrap.appendChild(button("left", "\u25c0 Left Column",
@@ -1258,24 +1269,6 @@ export function mountHudEditor(options = {}) {
     if (fixed) select.title = FIXED_IDS[id] || FIXED_REASON;
     regionWrap.appendChild(select);
     wrap.appendChild(regionWrap);
-
-    // ---- Size: -----------------------------------------------------------
-    // The four names are the same four keys the document stores (S/M/L/T), so
-    // a saved layout cannot tell the difference between the old and the new
-    // buttons; a radio pill says which one the card is on right now.
-    wrap.appendChild(word("Size:"));
-    const sizeWrap = doc.createElement("div");
-    sizeWrap.className = "hud-tool-sizes";
-    sizeWrap.setAttribute("role", "radiogroup");
-    sizeWrap.setAttribute("aria-label", `${labelOf(id)} size`);
-    for (const size of SIZES) {
-      const b = button("size", size.label, `${labelOf(id)}: ${size.label}`, { disabled: fixed });
-      b.setAttribute("data-hud-edit-size", size.key);
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-pressed", "false");
-      sizeWrap.appendChild(b);
-    }
-    wrap.appendChild(sizeWrap);
 
     // ---- Visibility: -----------------------------------------------------
     // One control, both directions (the 2026-10-28 field-test fix), in plain
@@ -1346,15 +1339,9 @@ export function mountHudEditor(options = {}) {
       );
       const hiddenWord = shell.querySelector(".hud-card-hidden-word");
       if (hiddenWord) hiddenWord.hidden = card.visible;
-      // The Size radio pills say which size the card is on RIGHT NOW, and the
-      // two column buttons are disabled at the column the card already
+      // The two column buttons are disabled at the column the card already
       // occupies - so a refusal is visible before it is pressed rather than a
       // sentence in the status line afterwards.
-      const sizeNow = sizeKeyFor(card);
-      for (const pill of shell.querySelectorAll("[data-hud-edit-size]")) {
-        pill.setAttribute("aria-pressed",
-          String(pill.getAttribute("data-hud-edit-size") === sizeNow));
-      }
       const regionAt = EDIT_REGIONS.indexOf(card.region);
       const leftBtn = shell.querySelector('[data-hud-edit-command="left"]');
       const rightBtn = shell.querySelector('[data-hud-edit-command="right"]');
@@ -1406,6 +1393,7 @@ export function mountHudEditor(options = {}) {
     }
     doc.body.setAttribute("data-hud-edit", editing ? "on" : "off");
     if (barEl) barEl.hidden = !editing;
+    if (!editing && badgeEl) badgeEl.setAttribute("aria-expanded", "false");
     if (editing) renderPanes();
     renderHomeStrip();
     updateBadge();
@@ -1423,15 +1411,14 @@ export function mountHudEditor(options = {}) {
     if (!barEl || !layout) return;
     const name = barEl.querySelector("#hud-edit-layout-name");
     if (name) name.textContent = currentLayoutName();
-    const hidden = layout.cards.filter((card) => MOVABLE_SET.has(card.id) && !card.visible).length;
+    const hidden = layout.cards.filter((card) => MOVABLE_SET.has(card.id) && !card.visible).length
+      + normalizeHomeCards(homeDoc).cards.filter((entry) => entry.on === false).length;
     const cardsButton = byId("hud-edit-add-cards");
     if (cardsButton) {
-      cardsButton.textContent = hidden
-        ? `+ Add / Show Cards (${hidden} hidden)`
-        : "+ Add / Show Cards";
+      cardsButton.textContent = hidden ? `Cards (${hidden} hidden)` : "Cards";
       cardsButton.title = hidden
-        ? `Show, hide or pick a card. ${hidden} card${hidden === 1 ? " is" : "s are"} hidden in this layout.`
-        : "Show, hide or pick a card in this layout";
+        ? `Show, hide or move cards. ${hidden} card${hidden === 1 ? " is" : "s are"} hidden.`
+        : "Show, hide or move cards";
     }
   }
 
@@ -1481,7 +1468,7 @@ export function mountHudEditor(options = {}) {
           globalThis.dispatchEvent(new CustomEvent("jarvis:hud-layout-saved",
             { detail: layout }));
         } catch { /* an old engine: the badge still shows the name */ }
-        announce(`Saved. ${describeLayout(layout)}`);
+        announce("Saved.");
       } else {
         announce(`Not saved: ${(answer && answer.error) || "the PC refused the write"}.`);
       }
@@ -1493,6 +1480,25 @@ export function mountHudEditor(options = {}) {
     }
   }
 
+  /** One Undo step: both documents as they are now. Layout edits and the
+   *  main-screen cards share the stack, so Undo and Cancel cover both. */
+  function snapshotNow() {
+    return { layout, home: homeDoc };
+  }
+
+  function remember() {
+    undoStack.push(snapshotNow());
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  }
+
+  /** Put the main-screen cards back, and keep them stored that way. */
+  function restoreHome(home) {
+    if (home === homeDoc) return "";
+    homeDoc = home;
+    const answer = writeHomeDoc(homeDoc);
+    return answer.saved ? "" : `Not saved: ${answer.error}.`;
+  }
+
   function doAction(action, { snapshot = true } = {}) {
     const before = layout;
     const result = applyAction(layout, action, { pendingCount: pendingCount() });
@@ -1500,10 +1506,8 @@ export function mountHudEditor(options = {}) {
       if (result.note) announce(result.note);
       return result;
     }
-    if (snapshot) {
-      undoStack.push(before);
-      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
-    }
+    if (snapshot) remember();
+    layoutPrompt = null;
     // H3 (Ruling 27): the first change to a SHIPPED layout is made to the
     // owner's copy, never silently to the built-in. Reset keeps a custom copy
     // a custom copy (its name and its saved layout survive a reset).
@@ -1518,7 +1522,7 @@ export function mountHudEditor(options = {}) {
           user_presets: userLayouts(before),
         });
       }
-    } else if (!isUserLayout(before)) {
+    } else if (!isUserLayout(before) && !LAYOUT_LIBRARY_ACTIONS.has(action.type)) {
       next = ensureCustomCopy(next);
       note = `${note ? `${note} ` : ""}Editing your copy "${next.name}".`;
     }
@@ -1532,10 +1536,13 @@ export function mountHudEditor(options = {}) {
   function undo() {
     const previous = undoStack.pop();
     if (!previous) { announce("Nothing to undo."); return; }
-    layout = previous;
+    layoutPrompt = null;
+    const layoutMoved = previous.layout !== layout;
+    layout = previous.layout;
+    const failed = restoreHome(previous.home);
     render();
-    scheduleSave();
-    announce("Undone.");
+    if (layoutMoved) scheduleSave();
+    announce(failed || "Undone.");
   }
 
   // H3-PM-2 (post-merge audit, 2026-10-22): entering edit mode must never
@@ -1566,9 +1573,12 @@ export function mountHudEditor(options = {}) {
   }
 
   function setEditing(on) {
+    const focusWasHere = Boolean(doc.activeElement && (doc.activeElement.id === "hud-edit-toggle"
+      || (barEl && barEl.contains(doc.activeElement))));
     editing = Boolean(on);
+    layoutPrompt = null;
     if (editing) {
-      entrySnapshot = layout;
+      entrySnapshot = snapshotNow();
       undoStack.length = 0;
       editTab = "cards";          // the owner's default: Cards, no drawer open
       drawerOpen = null;
@@ -1583,17 +1593,21 @@ export function mountHudEditor(options = {}) {
     revealRailsForEditing();
     render();
     updateEditButton();
+    // The button that was pressed has just been hidden: keep the keyboard on
+    // the control that took its place.
+    if (focusWasHere) {
+      const next = byId(editing ? "hud-edit-add-cards" : "hud-edit-toggle");
+      if (next && typeof next.focus === "function") next.focus();
+    }
   }
 
   function updateEditButton() {
     const button = byId("hud-edit-toggle");
     if (!button) return;
     button.setAttribute("aria-pressed", editing ? "true" : "false");
-    button.textContent = editing ? "Done" : "Edit HUD";
-    button.title = editing
-      ? "Finish editing the HUD layout"
-      : "Move, resize, fold or hide the HUD's cards";
-    button.hidden = !shellPresent;
+    // ONE Done (2026-11-30): while editing, the ribbon's Done is the way out,
+    // so this button steps aside instead of being a second one.
+    button.hidden = editing || !shellPresent;
   }
 
   // ------------------------------------------------------------ interactions
@@ -1629,14 +1643,11 @@ export function mountHudEditor(options = {}) {
         return;
       }
       doAction({ type: "moveCard", id, region: EDIT_REGIONS[next], index: 0 });
-    } else if (command === "size") {
-      doAction({ type: "resizeCard", id, size: button.getAttribute("data-hud-edit-size") });
     } else if (command === "collapse") doAction({ type: "toggleCollapsed", id });
     else if (command === "hide") {
       // A real toggle (2026-10-28, the owner's field test). The setVisible
-      // action already flips the card's own state when no value is given, so
-      // this is the SAME door as the `h` key below - never a second mutation
-      // path, and never a hard-coded hide.
+      // action already flips the card's own state when no value is given -
+      // never a second mutation path, and never a hard-coded hide.
       doAction({ type: "setVisible", id });
     }
   }
@@ -1650,94 +1661,13 @@ export function mountHudEditor(options = {}) {
     doAction({ type: "moveCard", id, region: select.value, index: 0 });
   }
 
-  function onShellKey(event, id) {
-    if (!editing) return;
-    const target = event.target;
-    if (!target || !target.classList || !target.classList.contains("hud-card-handle")) return;
-    const card = layout.cards.find((entry) => entry.id === id);
-    if (!card) return;
-    let handled = true;
-    if (event.altKey && event.key === "ArrowUp") doAction({ type: "reorderCard", id, delta: -1 });
-    else if (event.altKey && event.key === "ArrowDown") doAction({ type: "reorderCard", id, delta: 1 });
-    else if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-      const at = EDIT_REGIONS.indexOf(card.region);
-      const next = event.key === "ArrowLeft" ? at - 1 : at + 1;
-      if (next < 0 || next >= EDIT_REGIONS.length) announce(`${labelOf(id)} is already in ${REGION_LABEL[card.region]}.`);
-      else doAction({ type: "moveCard", id, region: EDIT_REGIONS[next], index: 0 });
-    } else if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-      const step = event.key === "ArrowLeft" ? -2 : 2;
-      doAction({ type: "resizeCard", id, col_span: card.col_span + step, row_span: card.row_span });
-    } else if (event.shiftKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-      const step = event.key === "ArrowUp" ? -1 : 1;
-      doAction({ type: "resizeCard", id, col_span: card.col_span, row_span: card.row_span + step });
-    } else if (event.key === "Enter" || event.key === " ") doAction({ type: "toggleCollapsed", id });
-    else if (event.key === "h" || event.key === "H") doAction({ type: "setVisible", id });
-    else handled = false;
-    if (handled) event.preventDefault();
-  }
-
-  // ---------------------------------------------------------------- pointer
-  function onPointerDown(event) {
-    if (!editing || dragState) return;
-    const handle = event.target && event.target.closest
-      ? event.target.closest("[data-hud-card-handle]") : null;
-    if (!handle) return;
-    const id = handle.getAttribute("data-hud-card-handle");
-    const card = layout.cards.find((entry) => entry.id === id);
-    if (!card || !MOVABLE_SET.has(id)) return;
-    if (PROTECTED_SET.has(id)) {
-      announce(`${labelOf(id)} always stays in ${REGION_LABEL[card.region]}.`);
-      return;
-    }
-    event.preventDefault();
-    const shell = cardShells.get(id);
-    if (!shell) return;
-    dragState = { id, shell, pointerId: event.pointerId, target: null };
-    shell.classList.add("hud-card-dragging");
-    try { handle.setPointerCapture(event.pointerId); } catch { /* ok */ }
-  }
-
-  function onPointerMove(event) {
-    if (!dragState || event.pointerId !== dragState.pointerId) return;
-    event.preventDefault();
-    const drop = doc.elementFromPoint(event.clientX, event.clientY);
-    const region = drop && drop.closest ? drop.closest("[data-hud-region]") : null;
-    if (!region) return;
-    for (const el of regionEls.values()) el.classList.remove("hud-region-drop");
-    region.classList.add("hud-region-drop");
-    dragState.target = region.getAttribute("data-hud-region");
-    dragState.index = dropIndexIn(region, event.clientY, dragState.id);
-  }
-
-  function onPointerUp(event) {
-    if (!dragState || event.pointerId !== dragState.pointerId) return;
-    const { id, target, index } = dragState;
-    dragState = null;
-    const shell = cardShells.get(id);
-    if (shell) shell.classList.remove("hud-card-dragging");
-    for (const el of regionEls.values()) el.classList.remove("hud-region-drop");
-    if (target) doAction({ type: "moveCard", id, region: target, index: index || 0 });
-  }
-
-  function dropIndexIn(region, clientY, movingId) {
-    const shells = Array.from(region.querySelectorAll("[data-hud-card]"))
-      .filter((el) => el.getAttribute("data-hud-card") !== movingId && !el.hidden);
-    for (let i = 0; i < shells.length; i += 1) {
-      const box = shells[i].getBoundingClientRect();
-      if (clientY < box.top + box.height / 2) return i;
-    }
-    return shells.length;
-  }
-
   // -------------------------------------------------------------- key handling
   function onKeyDown(event) {
     if (event.key === "Escape") {
-      if (dragState) {
-        const shell = cardShells.get(dragState.id);
-        if (shell) shell.classList.remove("hud-card-dragging");
-        for (const el of regionEls.values()) el.classList.remove("hud-region-drop");
-        dragState = null;
-        announce("Drag cancelled.");
+      if (editing && layoutPrompt) {
+        event.preventDefault();
+        layoutPrompt = null;
+        renderPanes();
         return;
       }
       if (editing) {
@@ -1838,103 +1768,242 @@ export function mountHudEditor(options = {}) {
     return b;
   }
 
+  /** A small ↑ or ↓ for one row of the Cards drawer. */
+  function arrowButton(delta, label, attrs, disabled) {
+    const b = paneButton(delta < 0 ? "\u2191" : "\u2193", {
+      className: "ghost hud-edit-arrow",
+      attrs: { ...attrs, "aria-label": label, title: label },
+    });
+    if (disabled) {
+      b.disabled = true;
+      b.setAttribute("aria-disabled", "true");
+    }
+    return b;
+  }
+
+  /** The Shown / Hidden switch both halves of the Cards drawer use. */
+  function shownChip(name, shown, attrs) {
+    const label = shown ? `Hide ${name}` : `Show ${name}`;
+    return paneButton(shown ? "Shown \u2713" : "Hidden", {
+      className: "hud-edit-card-chip" + (shown ? " is-shown" : " is-hidden"),
+      attrs: { ...attrs, "aria-pressed": String(!shown), "aria-label": label, title: label },
+    });
+  }
+
+  function subHeading(text) {
+    const heading = doc.createElement("h3");
+    heading.className = "hud-edit-pane-head";
+    heading.textContent = text;
+    return heading;
+  }
+
+  function cardList() {
+    const list = doc.createElement("div");
+    list.className = "hud-edit-card-list";
+    list.setAttribute("role", "list");
+    return list;
+  }
+
+  function cardRowEl() {
+    const row = doc.createElement("div");
+    row.className = "hud-edit-card-row";
+    row.setAttribute("role", "listitem");
+    return row;
+  }
+
+  /* ONE LIST FOR EVERY CARD (2026-11-30): the HUD's panels, column by column,
+   * then the feature cards on the main screen. Each row says its name, moves up
+   * or down, and is shown or hidden. */
   function renderCardsPane() {
     const pane = paneFor("cards");
     if (!pane) return;
     pane.textContent = "";
-    pane.appendChild(paneWords(
-      "Pick a card to outline it on the canvas, or switch one off and on here. " +
-      "The controls for the card itself sit on the card, in plain words."));
-    const cards = layout.cards.filter((card) => MOVABLE_SET.has(card.id))
-      .sort((a, b) => EDIT_REGIONS.indexOf(a.region) - EDIT_REGIONS.indexOf(b.region)
-        || a.order - b.order || a.id.localeCompare(b.id));
-    if (!cards.length) {
-      pane.appendChild(paneWords("This layout has no cards to edit."));
-      return;
+    pane.appendChild(paneWords("Show, hide or move cards. Pick a name to outline that card."));
+    for (const region of EDIT_REGIONS) {
+      const cards = orderInRegion(
+        layout.cards.filter((card) => MOVABLE_SET.has(card.id)), region);
+      if (!cards.length) continue;
+      pane.appendChild(subHeading(COLUMN_WORDS[region]));
+      const list = cardList();
+      cards.forEach((card, index) => list.appendChild(panelRow(card, index, cards.length)));
+      pane.appendChild(list);
     }
-    const list = doc.createElement("div");
-    list.className = "hud-edit-card-list";
-    list.setAttribute("role", "list");
-    for (const card of cards) {
-      const row = doc.createElement("div");
-      row.className = "hud-edit-card-row";
-      row.setAttribute("role", "listitem");
-      const pick = paneButton(labelOf(card.id), {
-        className: "hud-edit-card-pick" + (card.id === selectedCard ? " is-selected" : ""),
-        attrs: {
-          "data-hud-edit-card-pick": card.id,
-          "aria-pressed": String(card.id === selectedCard),
-        },
-      });
-      if (!card.visible) {
-        const tag = doc.createElement("span");
-        tag.className = "hud-edit-card-state";
-        tag.textContent = "hidden";
-        pick.appendChild(tag);
-      }
-      row.appendChild(pick);
-      // THE STATE CHIP (Q7, 2026-11-09). What the retired Panels/Advanced tabs
-      // used to answer - "which cards are hidden?" and "which can never be
-      // hidden?" - is one plain word beside the card's name, and for a card
-      // that MAY be hidden it is also the switch that changes it. The switch
-      // sends the same `setVisible` action the card's own control sends.
-      if (PROTECTED_SET.has(card.id)) {
-        const chip = doc.createElement("span");
-        chip.className = "hud-edit-card-chip is-locked";
-        chip.textContent = "\uD83D\uDD12 Required for Safety";
-        chip.title = `${labelOf(card.id)} can never be hidden.`;
-        row.appendChild(chip);
-      } else {
-        const chip = paneButton(card.visible ? "Shown \u2713" : "Hidden", {
-          className: "hud-edit-card-chip" + (card.visible ? " is-shown" : " is-hidden"),
-          attrs: {
-            "data-hud-edit-visible": card.id,
-            "aria-pressed": String(!card.visible),
-            "aria-label": card.visible
-              ? `Hide ${labelOf(card.id)}`
-              : `Show ${labelOf(card.id)}`,
-            title: card.visible ? `Hide ${labelOf(card.id)}` : `Show ${labelOf(card.id)}`,
-          },
-        });
-        row.appendChild(chip);
-      }
-      list.appendChild(row);
+    renderHomeRows(pane);
+  }
+
+  function panelRow(card, index, count) {
+    const row = cardRowEl();
+    const pick = paneButton(labelOf(card.id), {
+      className: "hud-edit-card-pick" + (card.id === selectedCard ? " is-selected" : ""),
+      attrs: {
+        "data-hud-edit-card-pick": card.id,
+        "aria-pressed": String(card.id === selectedCard),
+      },
+    });
+    row.appendChild(pick);
+    row.appendChild(arrowButton(-1, `Move ${labelOf(card.id)} up`,
+      { "data-hud-edit-move": card.id, "data-hud-edit-delta": "-1" }, index === 0));
+    row.appendChild(arrowButton(1, `Move ${labelOf(card.id)} down`,
+      { "data-hud-edit-move": card.id, "data-hud-edit-delta": "1" }, index === count - 1));
+    // THE STATE CHIP (Q7, 2026-11-09): which cards are hidden and which can
+    // never be, in one plain word beside the name - and for a card that MAY be
+    // hidden it is also the switch, sending the same `setVisible` action.
+    if (PROTECTED_SET.has(card.id)) {
+      const chip = doc.createElement("span");
+      chip.className = "hud-edit-card-chip is-locked";
+      chip.textContent = "\uD83D\uDD12 Required for Safety";
+      chip.title = `${labelOf(card.id)} can never be hidden.`;
+      row.appendChild(chip);
+    } else {
+      row.appendChild(shownChip(labelOf(card.id), card.visible,
+        { "data-hud-edit-visible": card.id }));
     }
-    pane.appendChild(list);
+    return row;
   }
 
   function renderPresetsPane() {
     const pane = paneFor("presets");
     if (!pane) return;
     pane.textContent = "";
-    pane.appendChild(paneWords(
-      "Pick a layout preset, then Apply. Applying is one Undo away."));
-    const list = doc.createElement("div");
-    list.className = "hud-edit-card-list";
+    pane.appendChild(paneWords("Pick a layout. Switching is one Undo away."));
+    const builtIns = cardList();
     for (const preset of PRESETS) {
-      const chosen = layout.base_preset === preset.id;
-      const row = doc.createElement("div");
-      row.className = "hud-edit-card-row";
-      const name = doc.createElement("span");
-      // Q9 (2026-11-09): the shared `is-chosen` highlighted rectangle is the ONE
-      // way a chosen row is drawn across Settings, Brain and the HUD - and the
-      // state is spelled once, as "Current". The old row named the same state
-      // twice, so its button now says Current and is not a button at all (the
-      // wave-13 personality fix made the same change).
-      name.className = "hud-edit-preset-name" + (chosen ? " is-chosen" : "");
-      name.textContent = layoutDisplayName(preset.id);
-      row.appendChild(name);
-      if (chosen) {
-        row.appendChild(paneWords("Current", "hud-edit-pane-tag"));
-      } else {
-        row.appendChild(paneButton("Apply", {
-          className: "ghost hud-edit-apply",
-          attrs: { "data-hud-edit-preset": preset.id },
-        }));
-      }
-      list.appendChild(row);
+      builtIns.appendChild(layoutRow({
+        id: preset.id,
+        name: layoutDisplayName(preset.id),
+        hint: layoutSubtitle(preset.id),
+        chosen: layout.id === preset.id,
+        use: { "data-hud-edit-preset": preset.id },
+      }));
     }
-    pane.appendChild(list);
+    pane.appendChild(builtIns);
+    pane.appendChild(subHeading("My layouts"));
+    const library = userLayouts(layout);
+    if (!library.length) {
+      pane.appendChild(paneWords("None yet. Changing a built-in layout saves your own copy here."));
+    } else {
+      const mine = cardList();
+      for (const entry of library) mine.appendChild(savedLayoutRow(entry));
+      pane.appendChild(mine);
+    }
+    pane.appendChild(paneButton("Save a copy of this layout", {
+      attrs: { "data-hud-edit-duplicate": "" },
+    }));
+  }
+
+  function layoutRow({ id, name, hint, chosen, use }) {
+    const row = cardRowEl();
+    row.setAttribute("data-hud-edit-layout-row", id);
+    const label = doc.createElement("span");
+    // Q9 (2026-11-09): the shared `is-chosen` highlighted rectangle is the ONE
+    // way a chosen row is drawn - and the state is spelled once, as "Current".
+    label.className = "hud-edit-preset-name" + (chosen ? " is-chosen" : "");
+    label.textContent = name;
+    if (hint) {
+      const small = doc.createElement("small");
+      small.className = "hud-edit-preset-hint";
+      small.textContent = hint;
+      label.appendChild(small);
+    }
+    row.appendChild(label);
+    if (chosen) {
+      row.appendChild(paneWords("Current", "hud-edit-pane-tag"));
+    } else {
+      row.appendChild(paneButton("Use", {
+        className: "ghost hud-edit-apply",
+        attrs: { ...use, "aria-label": `Use the layout ${name}` },
+      }));
+    }
+    return row;
+  }
+
+  function savedLayoutRow(entry) {
+    const prompt = layoutPrompt && layoutPrompt.id === entry.id ? layoutPrompt : null;
+    if (prompt && prompt.kind === "rename") {
+      const row = cardRowEl();
+      const input = doc.createElement("input");
+      input.type = "text";
+      input.maxLength = 60;
+      input.className = "hud-edit-rename";
+      input.value = prompt.value;
+      input.setAttribute("data-hud-edit-rename-input", entry.id);
+      input.setAttribute("aria-label", `New name for ${entry.name}`);
+      input.addEventListener("input", () => { prompt.value = input.value; });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); saveRename(); }
+      });
+      row.appendChild(input);
+      row.appendChild(paneButton("Save name", { attrs: { "data-hud-edit-rename-save": entry.id } }));
+      row.appendChild(paneButton("Keep old name", { attrs: { "data-hud-edit-prompt-close": "" } }));
+      return row;
+    }
+    if (prompt && prompt.kind === "delete") {
+      const row = cardRowEl();
+      row.appendChild(paneWords(
+        `Delete "${entry.name}"? After you press Done it cannot be brought back.`,
+        "hud-edit-confirm"));
+      row.appendChild(paneButton("Delete it", {
+        className: "ghost hud-edit-danger",
+        attrs: { "data-hud-edit-delete-yes": entry.id },
+      }));
+      row.appendChild(paneButton("Keep it", { attrs: { "data-hud-edit-prompt-close": "" } }));
+      return row;
+    }
+    const row = layoutRow({
+      id: entry.id,
+      name: entry.name,
+      hint: "",
+      chosen: layout.id === entry.id,
+      use: { "data-hud-edit-use": entry.id },
+    });
+    row.appendChild(paneButton("Rename", {
+      attrs: { "data-hud-edit-rename": entry.id, "aria-label": `Rename ${entry.name}` },
+    }));
+    row.appendChild(paneButton("Delete", {
+      className: "ghost hud-edit-pane-btn hud-edit-danger",
+      attrs: { "data-hud-edit-delete": entry.id, "aria-label": `Delete ${entry.name}` },
+    }));
+    return row;
+  }
+
+  /** Open the rename or delete question for one saved layout. */
+  function askLayout(kind, id) {
+    const entry = userLayouts(layout).find((item) => item.id === id);
+    if (!entry) return;
+    layoutPrompt = { kind, id, value: entry.name };
+    renderPanes();
+    const pane = paneFor("presets");
+    const target = pane && pane.querySelector(kind === "rename"
+      ? "[data-hud-edit-rename-input]" : "[data-hud-edit-prompt-close]");
+    if (target) {
+      target.focus();
+      if (target.select) target.select();
+    }
+  }
+
+  function saveRename() {
+    if (!layoutPrompt || layoutPrompt.kind !== "rename") return;
+    const { id, value } = layoutPrompt;
+    const entry = userLayouts(layout).find((item) => item.id === id);
+    if (entry && value.trim() === entry.name) {
+      layoutPrompt = null;
+      renderPanes();
+      return;
+    }
+    // A refused name (an empty one) leaves the question open with its words.
+    const prompt = layoutPrompt;
+    const result = doAction({ type: "renameUserLayout", id, name: value });
+    if (result.refused) layoutPrompt = prompt;
+  }
+
+  /** What the focused drawer control is, so a redraw can put focus back. */
+  function drawerFocusKey(node) {
+    if (!node || !node.getAttributeNames) return "";
+    return node.getAttributeNames()
+      .filter((name) => name.startsWith("data-"))
+      .sort()
+      .map((name) => `[${name}="${String(node.getAttribute(name)).replace(/["\\]/g, "")}"]`)
+      .join("");
   }
 
   function renderPanes() {
@@ -1948,6 +2017,9 @@ export function mountHudEditor(options = {}) {
         button.setAttribute("aria-expanded", String(drawerOpen === name));
         button.setAttribute("aria-controls", `hud-edit-pane-${name}`);
       }
+      if (name === "presets" && badgeEl) {
+        badgeEl.setAttribute("aria-expanded", String(drawerOpen === name));
+      }
       const pane = paneFor(name);
       if (pane) pane.hidden = drawerOpen !== name;
     }
@@ -1956,8 +2028,17 @@ export function mountHudEditor(options = {}) {
       shell.setAttribute("data-hud-edit-selected",
         selectedCard && id === selectedCard ? "true" : "false");
     }
+    const panes = barEl.querySelector(".hud-edit-panes");
+    const active = doc.activeElement;
+    const key = panes && active && panes.contains(active) ? drawerFocusKey(active) : "";
     renderCardsPane();
     renderPresetsPane();
+    if (key) {
+      const again = panes.querySelector(key);
+      if (again && !again.disabled && again !== doc.activeElement) {
+        try { again.focus({ preventScroll: true }); } catch { /* an old engine */ }
+      }
+    }
   }
 
   /** A plain click on a card selects it (its options move into the bar), while
@@ -1992,14 +2073,12 @@ export function mountHudEditor(options = {}) {
    * change what any of them does outside edit mode because it only exists then.
    *
    * The editor's own controls keep the click they were given: the edit bar
-   * (Done / Undo / Reset / Discard, its tabs and panes, and the selected card's
-   * toolbar while it is moved there), each card's toolbar, its drag handle, the
-   * [Edit HUD] toggle, and the fixed Stop control. Dragging is a pointerdown
-   * path and is untouched. */
+   * (Done / Undo / Reset / Cancel, its drawers, and the selected card's
+   * toolbar while it is moved there), each card's toolbar, the [Edit HUD]
+   * button, and the fixed Stop control. */
   const EDITOR_OWN_CLICK = [
     "#hud-edit-bar",
     ".hud-card-tools",
-    "[data-hud-card-handle]",
     "#hud-edit-toggle",
     "#hud-stop",
   ].join(", ");
@@ -2036,9 +2115,8 @@ export function mountHudEditor(options = {}) {
    *
    * Its hierarchy is the review's, left to right: what you are editing, the
    * two drawers, the quiet whole-edit buttons, and ONE loud way out.
-   *   `Editing Layout: <name>` | `[+ Add / Show Cards (N hidden)]`
-   *   `[Switch Layout Preset v]` | .......... | Undo | Reset to Default |
-   *   Cancel | [v Done]
+   *   `Editing Layout: <name>` | `[Cards (N hidden)]` `[Layouts v]`
+   *   | .......... | Undo | Reset to Default | Cancel | [v Done]
    * Every id the four whole-edit controls ever had is unchanged
    * (`hud-edit-undo`, `hud-edit-reset`, `hud-edit-discard`, `hud-edit-done`):
    * only the words and the order are new, and the handlers are the same ones.
@@ -2063,14 +2141,14 @@ export function mountHudEditor(options = {}) {
     heading.appendChild(layoutName);
     const words = doc.createElement("span");
     words.className = "hud-edit-words";
-    words.textContent = "Drag a card, or open its options.";
+    words.textContent = "Click a card to move or hide it.";
     const left = doc.createElement("div");
     left.className = "hud-edit-left";
     left.append(heading, words);
     // The Cards drawer's button is also the "what is hidden?" answer (Q7): the
     // count is in its own words, so a hidden card cannot be forgotten.
-    const cardsButton = barButton("hud-edit-add-cards", "cards", "+ Add / Show Cards");
-    const presetsButton = barButton("hud-edit-switch-preset", "presets", "Switch Layout Preset \u25be");
+    const cardsButton = barButton("hud-edit-add-cards", "cards", "Cards");
+    const presetsButton = barButton("hud-edit-switch-preset", "presets", "Layouts \u25be");
     left.append(cardsButton, presetsButton);
     const status = doc.createElement("span");
     status.className = "hud-edit-status";
@@ -2105,7 +2183,7 @@ export function mountHudEditor(options = {}) {
       pane.hidden = true;
       pane.setAttribute("role", "region");
       pane.setAttribute("data-hud-edit-pane", name);
-      pane.setAttribute("aria-label", `${name === "cards" ? "Cards" : "Layout presets"} in this layout`);
+      pane.setAttribute("aria-label", name === "cards" ? "Cards" : "Layouts");
       panes.appendChild(pane);
     }
     barEl.appendChild(panes);
@@ -2131,11 +2209,16 @@ export function mountHudEditor(options = {}) {
         doAction({ type: "setVisible", id: stateChip.getAttribute("data-hud-edit-visible") });
         return;
       }
-      const preset = target.closest("[data-hud-edit-preset]");
-      if (preset) {
-        doAction({ type: "resetToPreset", id: preset.getAttribute("data-hud-edit-preset") });
+      const move = target.closest("[data-hud-edit-move]");
+      if (move && !move.disabled) {
+        doAction({
+          type: "reorderCard",
+          id: move.getAttribute("data-hud-edit-move"),
+          delta: Number(move.getAttribute("data-hud-edit-delta")),
+        });
         return;
       }
+      if (onLayoutsClick(target)) return;
       const button = target.closest("[data-hud-edit-global]");
       if (!button) return;
       const what = button.getAttribute("data-hud-edit-global");
@@ -2143,14 +2226,44 @@ export function mountHudEditor(options = {}) {
       else if (what === "done") { setEditing(false); announce("HUD editing finished."); }
       else if (what === "reset") doAction({ type: "resetToPreset", id: layout.base_preset });
       else if (what === "discard" && entrySnapshot) {
-        layout = entrySnapshot;
+        layout = entrySnapshot.layout;
+        const failed = restoreHome(entrySnapshot.home);
         undoStack.length = 0;
         setEditing(false);
         render();
         scheduleSave();
-        announce("Changes cancelled.");
+        announce(failed || "Changes cancelled.");
       }
     });
+  }
+
+  /** The Layouts drawer's own buttons. True when the click was one of them. */
+  function onLayoutsClick(target) {
+    const on = (attr) => {
+      const node = target.closest(`[${attr}]`);
+      return node ? node.getAttribute(attr) : null;
+    };
+    const preset = on("data-hud-edit-preset");
+    if (preset !== null) { doAction({ type: "usePreset", id: preset }); return true; }
+    const use = on("data-hud-edit-use");
+    if (use !== null) { doAction({ type: "useUserLayout", id: use }); return true; }
+    const rename = on("data-hud-edit-rename");
+    if (rename !== null) { askLayout("rename", rename); return true; }
+    if (on("data-hud-edit-rename-save") !== null) { saveRename(); return true; }
+    const remove = on("data-hud-edit-delete");
+    if (remove !== null) { askLayout("delete", remove); return true; }
+    const yes = on("data-hud-edit-delete-yes");
+    if (yes !== null) { doAction({ type: "deleteUserLayout", id: yes }); return true; }
+    if (on("data-hud-edit-prompt-close") !== null) {
+      layoutPrompt = null;
+      renderPanes();
+      return true;
+    }
+    if (on("data-hud-edit-duplicate") !== null) {
+      doAction({ type: "duplicateLayout" });
+      return true;
+    }
+    return false;
   }
 
   /** One ribbon button that opens a drawer. `data-hud-edit-drawer` is what the
@@ -2177,34 +2290,32 @@ export function mountHudEditor(options = {}) {
     if (!badgeEl || !layout) return;
     const name = currentLayoutName();
     badgeEl.textContent = `Layout: ${name}`;
-    // The menu is called Presets since 2026-10-27 (it lists the PC's model
-    // presets and personalities too), so the tooltip says that name.
-    badgeEl.title = `HUD layout: ${name}. Open the Presets menu.`;
-    badgeEl.setAttribute("aria-label", `HUD layout: ${name}. Open the Presets menu.`);
+    // Layouts are chosen in Edit HUD (2026-11-30), so the badge says that.
+    const where = shellPresent
+      ? "Change it in Edit HUD." : "Change it in the Jarvis desktop app.";
+    badgeEl.title = `HUD layout: ${name}. ${where}`;
+    badgeEl.setAttribute("aria-label", `HUD layout: ${name}. ${where}`);
   }
 
   function ensureToggle() {
     const bar = doc.querySelector(".stage-bar");
     if (!bar) return;
-    // F1 (2026-10-22): the read-only `Layout: <Preset Name>` badge sits next
-    // to [Edit HUD]. It names the saved HUD layout and opens the Focus
-    // presets card on click (L1) - it never chooses or saves a layout.
+    // F1 (2026-10-22): the `Layout: <name>` badge sits next to [Edit HUD]. It
+    // names the saved HUD layout, and a click opens Edit HUD at its Layouts
+    // drawer (2026-11-30) - the badge itself never chooses or saves a layout.
     badgeEl = doc.createElement("button");
     badgeEl.type = "button";
     badgeEl.className = "ghost hud-layout-badge";
     badgeEl.id = "hud-layout-badge";
     badgeEl.setAttribute("aria-expanded", "false");
-    badgeEl.addEventListener("click", () => {
-      try {
-        globalThis.dispatchEvent(new CustomEvent("jarvis:hud-presets-open"));
-      } catch { /* the badge still names the layout without a menu */ }
-    });
+    badgeEl.disabled = !shellPresent;
+    badgeEl.addEventListener("click", () => openLayouts());
     const button = doc.createElement("button");
     button.type = "button";
     button.className = "ghost hud-edit-toggle";
     button.id = "hud-edit-toggle";
     button.setAttribute("aria-pressed", "false");
-    button.title = "Move, resize, fold or hide the HUD's cards";
+    button.title = "Move, fold or hide cards, or switch layouts";
     button.textContent = "Edit HUD";
     button.setAttribute("aria-label", "Edit HUD layout");
     bar.append(badgeEl, button);
@@ -2213,6 +2324,17 @@ export function mountHudEditor(options = {}) {
       setEditing(!editing);
     });
     updateBadge();
+  }
+
+  /** The badge's door: Edit HUD with the Layouts drawer open, or closed again
+   *  when it already is. */
+  function openLayouts() {
+    if (!shellPresent) return;
+    if (!editing) {
+      setEditing(true);
+      drawerOpen = null;
+    }
+    toggleDrawer("presets");
   }
 
   // ------------------------------------- the main screen's feature cards
@@ -2317,90 +2439,45 @@ export function mountHudEditor(options = {}) {
     }
   }
 
-  function homeRow(card, entry) {
-    const row = doc.createElement("div");
-    row.className = "hud-home-row";
-    const name = doc.createElement("span");
-    name.className = "hud-home-name";
-    name.textContent = card.label;
-    row.appendChild(name);
-    const note = doc.createElement("span");
-    note.className = "hud-home-note";
-    note.textContent = card.apps.includes("phone")
-      ? `Also on the phone. Smallest size ${minSizeOf(card).label}.`
-      : `On the PC only. Smallest size ${minSizeOf(card).label}.`;
-    row.appendChild(note);
-    const button = (command, text, title) => {
-      const b = doc.createElement("button");
-      b.type = "button";
-      b.setAttribute("data-home-command", command);
-      b.setAttribute("data-home-card", card.key);
-      b.textContent = text;
-      b.title = title;
-      b.setAttribute("aria-label", title);
-      return b;
-    };
-    if (entry) {
-      row.appendChild(button("up", "\u2191", `Move ${card.label} earlier on the main screen`));
-      row.appendChild(button("down", "\u2193", `Move ${card.label} later on the main screen`));
-      const onBtn = button("switch", entry.on ? "\u25c9" : "\u25cb",
-        entry.on ? `Fold ${card.label} away without removing it`
-          : `Draw ${card.label} again`);
-      onBtn.setAttribute("aria-pressed", entry.on ? "true" : "false");
-      row.appendChild(onBtn);
-      row.appendChild(button("remove", "\u2715", `Remove ${card.label} from the main screen`));
-    } else {
-      row.appendChild(button("add", "Add", `Add ${card.label} to the main screen`));
+  /** The main-screen feature cards' half of the Cards drawer. A card on the
+   *  screen moves up or down; every card is Shown or Hidden. */
+  function renderHomeRows(pane) {
+    pane.appendChild(subHeading("Main screen cards"));
+    const clean = normalizeHomeCards(homeDoc);
+    const list = cardList();
+    list.id = "hud-home-cards-editor";
+    clean.cards.forEach((entry, index) => {
+      const card = homeCard(entry.key);
+      if (card) list.appendChild(homeRow(card, entry, index, clean.cards.length));
+    });
+    for (const card of missingHomeCards(homeDoc, "desktop")) {
+      list.appendChild(homeRow(card, null, 0, 0));
     }
-    return row;
+    pane.appendChild(list);
+    pane.appendChild(paneButton("Reset to the usual four", {
+      attrs: { "data-home-command": "reset" },
+    }));
   }
 
-  /** The Edit HUD panel: what is on the main screen, and everything that could be. */
-  function homeEditorBlock() {
-    const box = doc.createElement("div");
-    box.className = "hud-home-edit";
-    box.id = "hud-home-cards-editor";
-    const title = doc.createElement("h3");
-    title.textContent = "Main screen cards";
-    box.appendChild(title);
-    const clean = normalizeHomeCards(homeDoc);
-    const on = doc.createElement("h4");
-    on.textContent = `On the main screen (${clean.cards.length})`;
-    box.appendChild(on);
-    if (!clean.cards.length) {
-      const line = doc.createElement("p");
-      line.textContent = "Nothing yet. Add a feature from the list below.";
-      box.appendChild(line);
+  function homeRow(card, entry, index, count) {
+    const row = cardRowEl();
+    row.setAttribute("data-home-row", card.key);
+    const name = doc.createElement("span");
+    name.className = "hud-edit-home-name";
+    name.textContent = card.label;
+    row.appendChild(name);
+    if (entry) {
+      row.appendChild(arrowButton(-1, `Move ${card.label} earlier on the main screen`,
+        { "data-home-command": "up", "data-home-card": card.key }, index === 0));
+      row.appendChild(arrowButton(1, `Move ${card.label} later on the main screen`,
+        { "data-home-command": "down", "data-home-card": card.key }, index === count - 1));
     }
-    for (const entry of clean.cards) {
-      const card = homeCard(entry.key);
-      if (card) box.appendChild(homeRow(card, entry));
-    }
-    const rest = missingHomeCards(homeDoc, "desktop");
-    const off = doc.createElement("h4");
-    off.textContent = `Not on the main screen (${rest.length})`;
-    box.appendChild(off);
-    if (!rest.length) {
-      const line = doc.createElement("p");
-      line.textContent = "Every card is on the main screen already.";
-      box.appendChild(line);
-    }
-    for (const card of rest) box.appendChild(homeRow(card, null));
-    const foot = doc.createElement("div");
-    foot.className = "hud-home-row";
-    const reset = doc.createElement("button");
-    reset.type = "button";
-    reset.setAttribute("data-home-command", "reset");
-    reset.textContent = "Reset to the usual four";
-    foot.appendChild(reset);
-    const status = doc.createElement("span");
-    status.className = "hud-home-edit-status";
-    status.id = "hud-home-cards-status";
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
-    foot.appendChild(status);
-    box.appendChild(foot);
-    return box;
+    const shown = Boolean(entry) && entry.on !== false;
+    row.appendChild(shownChip(`${card.label} on the main screen`, shown, {
+      "data-home-command": entry ? "switch" : "add",
+      "data-home-card": card.key,
+    }));
+    return row;
   }
 
   /** Redraw the strip: the cards the owner chose, then (editing) the panel. */
@@ -2441,30 +2518,27 @@ export function mountHudEditor(options = {}) {
     if (!cards.length) {
       const line = doc.createElement("p");
       line.textContent = editing
-        ? "The main screen has no feature cards. Add one below."
-        : "The main screen has no feature cards. Open Edit HUD to add some.";
+        ? "The main screen has no feature cards. Press Cards above to show some."
+        : "The main screen has no feature cards. Press Edit HUD, then Cards.";
       grid.appendChild(line);
     }
     wrap.appendChild(grid);
-    if (editing) wrap.appendChild(homeEditorBlock());
   }
 
-  /** One writer for the main-screen document - Add, Remove, move, reset. */
+  /** One writer for the main-screen document - show, hide, move, reset. */
   function homeAction(action) {
     const result = applyHomeAction(homeDoc, action);
     if (!result.changed) {
       if (result.note) announce(result.note);
-      const status = byId("hud-home-cards-status");
-      if (status && result.note) status.textContent = result.note;
       return result;
     }
+    if (editing) remember();
     homeDoc = result.doc;
     const answer = writeHomeDoc(homeDoc);
     renderHomeStrip();
-    const status = byId("hud-home-cards-status");
-    const said = answer.saved ? result.note : `Not saved: ${answer.error}.`;
-    if (status) status.textContent = said;
-    if (!answer.saved) announce(said);
+    renderPanes();
+    updateRibbon();
+    announce(answer.saved ? result.note : `Not saved: ${answer.error}.`);
     return result;
   }
 
@@ -2495,10 +2569,6 @@ export function mountHudEditor(options = {}) {
     doc.addEventListener("click", onHomeClick);
     doc.addEventListener("click", onEditCardClick);
     doc.addEventListener("change", onRegionChange);
-    doc.addEventListener("pointerdown", onPointerDown, true);
-    doc.addEventListener("pointermove", onPointerMove, true);
-    doc.addEventListener("pointerup", onPointerUp, true);
-    doc.addEventListener("pointercancel", onPointerUp, true);
     doc.addEventListener("keydown", onKeyDown);
     ensureBar();
     ensureToggle();
@@ -2562,7 +2632,7 @@ export function mountHudEditor(options = {}) {
     render,
     undo,
     flush: flushSave,
-    sizeKeyFor,
+    openLayouts,
   };
   return boot();
 }
