@@ -938,8 +938,8 @@ await check("with nothing up, Send still answers - from sample replies, and says
   assert.doesNotMatch(modelLine, /jarvis serve/, "OpenJarvis is not part of this setup");
   // And it is not the link's words: the PC is answering.
   assert.doesNotMatch(modelLine, /isn't connected/i);
-  const banner = (await page.locator("#banner").textContent()) || "";
-  assert.doesNotMatch(banner, /not connected/i, "the demo banner is up over a live PC");
+  // Hidden, not merely reworded: its markup says "Not connected." even while
+  // nothing shows it, so only the visibility means anything here.
   assert.equal(await page.locator("#banner").isVisible(), false,
     "the same fact was drawn twice: the demo banner is up over the standing line (2026-11-13)");
   const log = await send(page, "hi");
@@ -2792,6 +2792,18 @@ await check("the banner is a pointer with no Keep; the one shape a page POST may
   assert.deepEqual(memoryWrites, [{ path: "/api/memory/decide", body: { id: 41, accept: true } }],
     `the page reached the backend with something else: ${JSON.stringify(memoryWrites)}`);
   assert.deepEqual(direct, []);
+
+  // "Hide" lasts: the next polls do not put the pill straight back, and a card
+  // that was not waiting when it was pressed does.
+  await page.locator("#init-memory button.no").click();
+  const poll = () => page.evaluate(async () => { await window.__hudInitPoll(); await window.__hudInitPoll(); });
+  await poll();
+  assert.equal(await card.count(), 0, "the hidden memory pill came back on the next poll");
+  memory.push({ id: 43, text: "I like rye bread", source: "conversation", replaces: null, replaces_id: null });
+  await poll();
+  assert.equal(await card.count(), 1, "a new card did not bring the memory pill back");
+  assert.match(await card.innerText(), /3 memory cards waiting/);
+  assert.equal(memoryWrites.length, 1, "Hide reached a memory write route");
   await page.close();
   assert.deepEqual(problems, []);
 });
@@ -2854,7 +2866,7 @@ await check("the Memory tab lists the cards with their own kind words; Keep is o
   assert.match(door.keepCards[0], /I like oat milk/);
   assert.doesNotMatch(door.keepCards[0], /Replaces:|Sleep offer/, "Keep was offered on a warned card");
   assert.equal(door.reviews, 4, "not every card offers Review in the Brain");
-  assert.equal(door.dismisses, 4, "not every card offers Dismiss");
+  assert.equal(door.dismisses, 4, "not every card offers Hide");
   assert.ok(memoryReads.some((q) => q.includes("retire_cards=1&sleep_offer=1")),
     `the tab did not use the phone's own queue read: ${JSON.stringify(memoryReads)}`);
 
@@ -2881,7 +2893,7 @@ await check("the Memory tab lists the cards with their own kind words; Keep is o
     .locator(".memory-door-dismiss").click();
   await page.waitForTimeout(200);
   assert.equal(await page.locator("#memory-door .memory-door-card").count(), 2,
-    "Dismiss did not remove the one row locally");
+    "Hide did not remove the one row locally");
   assert.equal(memoryWrites.length, 1, "a Dismiss reached a memory write route");
 
   await page.locator("#memory-door .memory-door-review").first().click();
@@ -4380,7 +4392,7 @@ await check("Cockpit: the Bento inspector mirrors the cards and the turn", async
     modelShown: getComputedStyle(document.getElementById("r-model").parentElement).display !== "none",
   }));
   await page.close();
-  assert.equal(calm.words, "No cards waiting");
+  assert.equal(calm.words, "No approvals waiting");
   assert.equal(calm.badgeHidden, true);
   assert.equal(calm.emptyShown, true, "no 'No turns yet this session' line before any turn");
   assert.equal(calm.modelShown, false, "the dash rows show before any turn in Cockpit");

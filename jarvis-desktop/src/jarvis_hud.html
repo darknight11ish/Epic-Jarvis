@@ -1687,6 +1687,8 @@ html[data-hud-shell="split-stage"] #brain{
   display:none; grid-column:2; grid-row:7; min-width:0; min-height:0;
 }
 html[data-hud-shell="split-stage"][data-hud-tab="galaxy"] #brain{display:flex;}
+/* The Talk word: no inspector, the conversation across both columns. */
+html[data-hud-shell="split-stage"][data-hud-tab="talk"] #talk{grid-column:1 / -1;}
 html[data-hud-shell="split-stage"] .reactor-wrap{
   flex-direction:row; justify-content:flex-start; gap:14px; padding:10px 18px 4px;
 }
@@ -1788,7 +1790,11 @@ html[data-hud-shell="split-stage"][data-hud-tab="galaxy"][data-galaxy-hidden] #r
 html[data-hud-shell="split-stage"] #stage-bar-galaxy-options{display:none;}
 html[data-hud-shell="split-stage"] .appr-badge:not([hidden]){display:inline-flex;}
 html[data-hud-shell="split-stage"] #rail-right{
-  display:none; position:fixed; top:56px; right:0; bottom:0; width:45%; z-index:30;
+  display:none; position:fixed; top:56px; right:0; bottom:0; z-index:30;
+  /* The same 45% the stage's second column is - of the stage, which is the
+     window less the 60px dock. A plain 45% measured the whole window and so
+     reached about 27px into the conversation, over the Send button. */
+  width:calc((100% - 60px) * .45);
   /* L2/FT-2 (2026-10-22): the rail starts BELOW the header band. z-index alone
      was not enough: the rail still visually covered the card toolbars. */
   overflow-y:auto; padding:18px 14px;
@@ -2144,6 +2150,12 @@ html[data-hud-shell="center-core"] .composer{
   html[data-hud-shell="split-stage"] #stage{grid-template-columns:minmax(0,1fr);}
   html[data-hud-shell="split-stage"] #brain{display:none !important;}
   html[data-hud-shell="split-stage"][data-hud-tab="galaxy"] #rail-right{display:none;}
+  /* A side panel is open: keep its column, so it sits beside the
+     conversation instead of on top of the Send button. */
+  html[data-hud-shell="split-stage"][data-hud-tab="telemetry"] #stage,
+  html[data-hud-shell="split-stage"][data-hud-tab="memory"] #stage,
+  html[data-hud-shell="split-stage"][data-hud-tab="today"] #stage{grid-template-columns:minmax(0,1fr) 45%;}
+  html[data-hud-shell="split-stage"] #rail-right{width:calc((100% - 52px) * .45);}
   html[data-hud-shell="center-core"] #reactor{width:calc(240px * var(--face-scale, 1)); height:calc(240px * var(--face-scale, 1));}
   html[data-hud-shell="center-core"] #log{max-height:26vh;}
 }
@@ -3392,7 +3404,7 @@ html[data-hud-shell="split-stage"] .dock-btn{
 }
 html[data-hud-shell="split-stage"] .dock-glyph{font-size:15px; line-height:1;}
 html[data-hud-shell="split-stage"] .dock-label{
-  display:block; max-width:40px; font-size:8.5px; line-height:1.1;
+  display:block; max-width:52px; font-size:8.5px; line-height:1.1;
   letter-spacing:.01em; text-align:center; white-space:normal;
   overflow-wrap:break-word; color:inherit; font-variant-emoji:text;
 }
@@ -3517,7 +3529,7 @@ html[data-hud-shell="split-stage"] .dock-label{
         <span class="dock-glyph" aria-hidden="true">&#9672;</span><span class="dock-label">Memory</span>
       </button>
       <button type="button" class="dock-btn" data-hud-tab-choice="telemetry" title="Telemetry and systems" aria-pressed="false">
-        <span class="dock-glyph" aria-hidden="true">&#9637;</span><span class="dock-label">Speed &amp; GPUs</span>
+        <span class="dock-glyph" aria-hidden="true">&#9637;</span><span class="dock-label">Speed</span>
       </button>
       <!-- The owner's NEW left-column icon (2026-10-27): "have that as a new
            icon on the left column of the jarvis hud". It opens the page's ONE
@@ -3838,8 +3850,8 @@ html[data-hud-shell="split-stage"] .dock-label{
     </div>
 
     <div id="banner">
-      <span id="banner-text"><b>Demo data.</b>
-      Atlas is not answering yet — start <span class="mono">py -3 jarvis_hud.py</span> on your desktop, then reload.</span>
+      <span id="banner-text"><b>Not connected.</b>
+      Atlas on your PC is not answering yet. The map and replies shown are samples until it does.</span>
     </div>
 
     <!-- The PC is answering and its own model is not. Standing, before any
@@ -3923,7 +3935,7 @@ html[data-hud-shell="split-stage"] .dock-label{
            shell there is no gear, so this door stays hidden. -->
       <button class="ghost hud-head-door" id="hud-ai-mode-door" type="button"
               aria-haspopup="menu" aria-expanded="false"
-              title="AI Mode: how Jarvis thinks and talks">AI Mode: <span id="hud-ai-mode-name">General</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
+              title="AI Mode: how Jarvis thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
       <button class="ghost hud-head-door" id="hud-open-brain-door" type="button"
               title="Open the Brain window: memory, models, skills, history">Open Brain</button>
       <button class="ghost hud-head-door" id="hud-settings-door" type="button"
@@ -4008,7 +4020,7 @@ html[data-hud-shell="split-stage"] .dock-label{
     <div id="stage-menu">
       <!-- §2.1 ZONE A - the ONE authoritative centre-stage switcher
            (2026-11-09). Five plain-word tabs with icons: Talk, Memory Map,
-           Waiting for You (N), Today & Reminders, Speed & GPUs. They choose
+           Waiting for You (N), Today & Reminders, Speed. They choose
            what is DRAWN IN THE CENTRE STAGE and nothing else: each press
            goes through the page's own setView()/setTab(), the same two
            routines the shell's F6 navigation calls, so the Galaxy map, the
@@ -4046,9 +4058,9 @@ html[data-hud-shell="split-stage"] .dock-label{
           Today &amp; Reminders
         </button>
         <button type="button" class="hud-nav-tab" data-hud-nav="telemetry"
-                aria-pressed="false" title="Speed &amp; GPUs: last answer speed, the model, and the graphics cards">
+                aria-pressed="false" title="Speed: last answer speed, the model, abilities used and limits">
           <span class="hud-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l3.6-4.6"/><circle cx="12" cy="16" r="1.2"/></svg></span>
-          Speed &amp; GPUs
+          Speed
         </button>
       </nav>
       <!-- RETIRED (Wave 15, 2026-11-09, spec §2.1 "ONE authoritative
@@ -4283,7 +4295,7 @@ html[data-hud-shell="split-stage"] .dock-label{
       <div class="hud-label">Cards waiting</div>
       <p class="waiting-line">
         <span class="wait-check" aria-hidden="true">&#10003;</span>
-        <span id="waiting-words">No cards waiting</span>
+        <span id="waiting-words">No approvals waiting</span>
       </p>
       <span class="wait-badge" id="waiting-badge" hidden>Irreversible - read it first</span>
       <button class="ghost waiting-open" id="waiting-open" type="button">Show the cards</button>
@@ -9085,15 +9097,15 @@ async function boot(){
       $("banner-text").innerHTML = status
         ? '<b>Model not running.</b> The HUD server is answering; the local model is not. '
           + 'Replies below are sample data.'
-        : '<b>Demo data.</b> Atlas is not answering yet — start '
-          + '<span class="mono">py -3 jarvis_hud.py</span> on your desktop, then reload.';
+        : '<b>Not connected.</b> Atlas on your PC is not answering yet. '
+          + 'The map and replies shown are samples until it does.';
     }
     addMessage("system", status
       ? "The PC is up, but its local model is not running yet. Everything below is sample data until it is."
-      : "Running as a preview. On your desktop, start it with py -3 jarvis_hud.py to connect to the real Jarvis.");
+      : "Not connected to Atlas on your PC yet. Check that Atlas is running there. Everything below is sample data until it is.");
   } else {
     paintLaneConnectNow();
-    addMessage("jarvis", "Systems online, sir. Local model loaded and the brain map is current. What are we working on?");
+    addMessage("jarvis", "Ready. What are we working on?");
     if(S.jarvisMemory){
       addMessage("system",
         "Routing is holding everything on the local model. Jarvis is injecting " +
@@ -9152,6 +9164,10 @@ async function readGraph({ atBoot = false } = {}){
     graph = graph && typeof graph === "object" ? graph : {};
     if(!Array.isArray(graph.nodes)) graph.nodes = [];
     if(!Array.isArray(graph.links)) graph.links = [];
+    // The centre dot is the assistant itself. A PC whose backend predates the
+    // 2026-11-18 name ruling still sends the old name for it, so the page
+    // writes the product's name rather than repeating whatever arrived.
+    graph.nodes.forEach(n => { if(n && n.group === "core") n.label = "Atlas"; });
     if(atBoot && graph.nodes.length < 3){
       addMessage("system", graph.nodes.length
         ? "Your brain map is small so far. It fills in as you keep facts Jarvis learns."
@@ -10498,7 +10514,10 @@ apprPoll();
  *  card, and memory proposals waiting for review. Polled with the same
  *  guards as the approval queue.
  * ---------------------------------------------------------------------- */
-const INIT = { inflight:false, shown:new Set() };
+/* memoryHidden: the ids of the cards that were waiting when the owner pressed
+ * the memory pill's "Hide". The pill stays away until an id outside that set
+ * turns up. Held in this page only; nothing is sent or saved. */
+const INIT = { inflight:false, shown:new Set(), memoryHidden:null };
 
 function initCard(html, cls){
   const box = document.getElementById("initiative");
@@ -10552,6 +10571,8 @@ async function initPoll(){
     if(m.ok){
       const j = await m.json();
       const n = (j.pending || []).length;
+      const ids = (j.pending || []).map(r => String(r && r.id));
+      if(INIT.memoryHidden && ids.some(id => !INIT.memoryHidden.has(id))) INIT.memoryHidden = null;
       const old = document.getElementById("init-memory");
       // On the Memory tab the list below is the door, so the floating banner
       // collapses; on every other tab it stays the owner's attention signal.
@@ -10559,7 +10580,7 @@ async function initPoll(){
       if(onMemoryTab){ if(old) old.remove(); }
       else {
         if(old && (n === 0 || old.dataset.n !== String(n))) old.remove();
-        if(n > 0 && !document.getElementById("init-memory")){
+        if(n > 0 && !INIT.memoryHidden && !document.getElementById("init-memory")){
           /* §2.2 (2026-11-09): ONE line, in the notification pill bar, with the
            * same id, the same count, the same Dismiss (memoryDismiss) and no
            * second decision surface. The two-sentence banner whose tail
@@ -10569,11 +10590,12 @@ async function initPoll(){
           const el = initCard(
             `<div class="hdr"><span class="who">\u{1F9E0} ${n} memory card${n === 1 ? "" : "s"} waiting to review</span>`
             + `<span class="kind">Brain</span></div>`
-            + `<div class="btns"><button class="no" type="button" title="Dismiss until something else is waiting">Dismiss</button></div>`);
+            + `<div class="btns"><button class="no" type="button" title="Hides this line until another card arrives. The cards keep waiting for you.">Hide</button></div>`);
           if(el){
             el.id = "init-memory";
             el.classList.add("hud-pill");
             el.dataset.n = String(n);
+            el.dataset.ids = ids.join(" ");
             const pills = document.getElementById("hud-pills");
             if(pills) pills.appendChild(el);
             el.querySelector(".no").onclick = () => memoryDismiss(el);
@@ -10774,9 +10796,14 @@ async function memoryDoorKeep(card, li, button){
 }
 
 /* ONE dismiss for the banner and the list: the banner's button and every
- * list row call this same function. It removes the node; it never decides,
- * never posts, and never touches the PC's queue. */
+ * list row call this same function. It removes the node (and, for the banner,
+ * remembers which cards it was hiding, so the next poll does not put it
+ * straight back); it never decides, never posts, and never touches the PC's
+ * queue. */
 function memoryDismiss(el){
+  if(el && el.id === "init-memory" && el.dataset.ids !== undefined){
+    INIT.memoryHidden = new Set(el.dataset.ids.split(" "));
+  }
   if(el && el.parentNode) el.parentNode.removeChild(el);
 }
 
@@ -10895,7 +10922,8 @@ function memoryDoorCardEl(card){
   var dismiss = document.createElement("button");
   dismiss.type = "button";
   dismiss.className = "memory-door-dismiss no";
-  dismiss.textContent = "Dismiss";
+  dismiss.textContent = "Hide";
+  dismiss.title = "Hides this row here. The card keeps waiting for you in the Brain.";
   dismiss.onclick = function(){
     var id = card.id === undefined ? "" : String(card.id);
     if(id === "sleep_offer") MEMORY_DOOR.offerDismissed = true;
@@ -11299,7 +11327,10 @@ subscribe();
   var body = document.body;
   var $ = function (id) { return document.getElementById(id); };
 
+  /* "talk" is not a dock pane (it has no icon), but it is a real choice: in
+   * the Studio shell it gives the conversation the whole stage. */
   function normalTab(name) {
+    if (name === "talk") return name;
     return TABS.indexOf(name) >= 0 ? name : TABS[0];
   }
 
@@ -11329,7 +11360,7 @@ subscribe();
     body.dataset.hudDensity = density;
     document.documentElement.setAttribute("data-hud-shell", shell);
     document.documentElement.setAttribute("data-hud-density", density);
-    if (shell === "split-stage" && TABS.indexOf(body.dataset.hudTab) < 0) {
+    if (shell === "split-stage" && normalTab(body.dataset.hudTab) !== body.dataset.hudTab) {
       setTab("galaxy");
     }
     if (shell !== "center-core") setHistory(false);
@@ -11558,6 +11589,10 @@ subscribe();
     if (NAV_KEYS.indexOf(key) < 0) return false;
     if (key === "talk") {
       setView("talk");
+      // Studio draws the conversation beside the inspector, so "show me the
+      // conversation" there means giving it the whole stage (2026-11-30: the
+      // press used to change nothing at all).
+      if (body.dataset.hudShell === "split-stage") setTab("talk");
     } else if (key === "galaxy") {
       setView("brain");
       setTab("galaxy");
@@ -11590,13 +11625,14 @@ subscribe();
 
   /** The AI Mode door's words are the PC's chosen focus preset, read from the
    *  ONE #presets group renderPresets() already draws - never a second read,
-   *  never a guess. "General" until the PC names one. */
+   *  never a guess. "Auto" (the PC routes on its own) until a preset
+   *  is chosen. */
   function paintHudAiMode() {
     var name = $("hud-ai-mode-name");
     if (!name) return;
     var chosen = document.querySelector('#presets .preset[aria-pressed="true"]');
     var words = chosen ? String(chosen.textContent || "").trim() : "";
-    name.textContent = words || "General";
+    name.textContent = words || "Auto";
   }
 
   function hudPresetsMenuOpen() {
@@ -11802,7 +11838,7 @@ subscribe();
     if (box) box.classList.toggle("has-cards", n > 0);
     if (line) {
       line.textContent = n === 0
-        ? "No cards waiting"
+        ? "No approvals waiting"
         : (n === 1 ? "1 card waiting for your approval"
                    : n + " cards waiting for your approval");
     }
