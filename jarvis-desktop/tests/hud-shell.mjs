@@ -11,13 +11,14 @@
  *      both directions);
  *   2. the contract carries no colour theme and no spans on the seven fixed
  *      cards (Q5 item 2);
- *   3. the layout library helpers (duplicate / rename / delete / apply /
- *      export / import) are bounded, closed-world and never lose the four
- *      protected cards;
+ *   3. the layout library helpers (duplicate / rename / delete / apply) are
+ *      bounded, closed-world and never lose the four protected cards, and a
+ *      hostile saved document is repaired the same way;
  *   4. the retired things stay retired (LOOKS, lookForPreset, data-hud-layout,
  *      jarvis:hud-look, the legacy localStorage road) - source pins;
- *   5. copy/paste JSON is the only move path: no file input, no blob:, no
- *      object URL, no network, no new capability/command, one write only.
+ *   5. there is no move path for layouts at all (copying them as text was
+ *      removed on 2026-11-30): no export/import, clipboard, file, blob: or
+ *      object URL, no new capability/command, one write only.
  *
  * Pure node; no browser needed.
  */
@@ -198,7 +199,7 @@ const base = () => L.presetLayout("cockpit");
 await check("a first edit of a shipped layout becomes the owner's copy (Ruling 27)", () => {
   const copy = P.ensureCustomCopy(base());
   assert.equal(copy.id.startsWith("custom-"), true, copy.id);
-  assert.equal(copy.name, "Cockpit (Custom)");
+  assert.equal(copy.name, "Just Talk (Custom)");
   assert.equal(copy.user_presets.length, 1);
   assert.equal(copy.user_presets[0].id, copy.id);
   assert.ok(L.isUserLayout(copy));
@@ -252,105 +253,28 @@ await check("the library is capped at 20 and refuses a 21st with plain words", (
   assert.equal(clamped.user_presets.length, 20);
 });
 
-await check("export is explanation-free JSON; import repairs, refuses, and stays closed-world", () => {
+await check("a hostile saved document is repaired, and stays closed-world", () => {
+  // Copying layouts as text is gone (2026-11-30), but a saved document can
+  // still be hand-edited, so the one loader holds the same line.
   const mine = P.ensureCustomCopy(base());
-  const text = P.exportLayoutJson(mine);
-  assert.match(text, /"kind": "jarvis\.hud\.layout"/);
-  assert.doesNotMatch(text, /token|password|chat|memory_/i);
-  const back = P.importLayoutText(text);
-  assert.equal(back.ok, true, back.error);
-  assert.equal(back.doc.user_presets.length, 1);
-  assert.equal(back.doc.name, mine.name);
-
-  // Hostile: unknown card names, hidden protected cards, prototype keys,
-  // 21 layouts, wrong version.
-  const hostile = JSON.parse(text);
-  hostile.cards.push({ id: "jarvis_ghost", region: "left_rail", order: 0 });
-  assert.equal(P.importLayoutText(JSON.stringify(hostile)).ok, false);
-  const hiddenProtected = JSON.parse(text);
-  hiddenProtected.cards.find((card) => card.id === "approvals").visible = false;
-  const repaired = P.importLayoutText(JSON.stringify(hiddenProtected));
-  assert.equal(repaired.ok, true, repaired.error);
-  assert.equal(repaired.doc.cards.find((card) => card.id === "approvals").visible, true,
-    "an imported layout hid the approvals card");
-  const proto = text.replace("}", ", \"__proto__\": {\"polluted\": true}}");
-  assert.equal(P.importLayoutText(proto).ok, false);
+  const known = new Set(base().cards.map((card) => card.id));
+  const hostile = JSON.parse(JSON.stringify(mine));
+  hostile.cards.push({ id: "jarvis_ghost", region: "left_rail", order: 0, visible: true });
+  hostile.cards.find((card) => card.id === "approvals").visible = false;
+  hostile.theme = "neon";
+  const text = JSON.stringify(hostile).replace("{", "{\"__proto__\": {\"polluted\": true},");
+  const repaired = L.normalizeLayout(JSON.parse(text));
+  assert.deepEqual(repaired.cards.filter((card) => !known.has(card.id)), [],
+    "an unknown card name survived the loader");
+  assert.equal(repaired.cards.find((card) => card.id === "approvals").visible, true,
+    "a saved layout hid the approvals card");
   assert.equal({}.polluted, undefined);
-  const wrongVersion = { ...JSON.parse(text), version: 9 };
-  assert.equal(P.importLayoutText(JSON.stringify(wrongVersion)).ok, false);
-  assert.equal(P.importLayoutText("not json").ok, false);
-  assert.equal(P.importLayoutText("{}").ok, false);
-  assert.equal(P.importLayoutText("").ok, false);
-  // Importing makes it active AND keeps it in My layouts.
-  const adopted = P.adoptImportedLayout(back.doc);
-  assert.equal(adopted.refused, "");
-  assert.equal(adopted.doc.id, adopted.doc.user_presets[adopted.doc.user_presets.length - 1].id);
-});
-
-await check("H3-1: an import ADDS to My layouts and never replaces it", () => {
-  // The owner already keeps one custom layout; the imported JSON carries an
-  // empty library (another PC, or a hand-written file).
-  const current = P.ensureCustomCopy(base());
-  const keeper = current.user_presets[0].id;
-  const importedDoc = L.presetLayout("onebox");
-  const imported = P.importLayoutText(P.exportLayoutJson(importedDoc));
-  assert.equal(imported.ok, true, imported.error);
-  const adopted = P.adoptImportedLayout(imported.doc, current);
-  assert.equal(adopted.refused, "");
-  const ids = adopted.doc.user_presets.map((entry) => entry.id);
-  assert.ok(ids.includes(keeper), `import dropped the owner's layout ${keeper}: ${JSON.stringify(ids)}`);
-  assert.equal(ids.length, 2, `import should add one layout, got ${JSON.stringify(ids)}`);
-  assert.equal(adopted.doc.base_preset, "onebox", "the imported layout is not active");
-  // The imported entry is in the library under its own name, not merged away.
-  assert.ok(adopted.doc.user_presets.some((entry) => entry.name === "One box"));
-
-  // Importing the owner's OWN full export must not duplicate the active entry
-  // (which would burn a slot toward the 20 cap - review H3-1).
-  const ownExport = P.importLayoutText(P.exportLayoutJson(current));
-  assert.equal(ownExport.ok, true, ownExport.error);
-  const again = P.adoptImportedLayout(ownExport.doc, current);
-  assert.equal(again.refused, "");
-  assert.equal(again.doc.user_presets.length, 1,
-    `importing the owner's own export duplicated the layout: ${JSON.stringify(again.doc.user_presets.map((e) => e.id))}`);
-  assert.equal(again.doc.id, keeper);
-  assert.equal(again.doc.user_presets[0].id, keeper);
-});
-
-await check("H3-1/H3-2: the 20 cap refuses an import in words, never trims silently", () => {
-  let full = base();
-  for (let n = 1; n <= 20; n += 1) full = P.duplicateLayout(full).doc;
-  assert.equal(full.user_presets.length, 20);
-  const imported = P.importLayoutText(P.exportLayoutJson(L.presetLayout("onebox")));
-  assert.equal(imported.ok, true, imported.error);
-  const adopted = P.adoptImportedLayout(imported.doc, full);
-  assert.equal(adopted.doc.user_presets.length, 20, "a refused import must not change the library");
-  assert.match(adopted.refused, /up to 20/);
-  assert.equal(adopted.doc.user_presets.length, userLayoutsOf(full).length);
-
-  // A JSON that itself carries 21 layouts is refused at validation time, before
-  // the normalizer could clamp it to 20 (review H3-2).
-  const oversize = JSON.parse(P.exportLayoutJson(full));
-  oversize.user_presets = Array.from({ length: 21 }, (_, n) => ({
-    ...oversize.user_presets[0], id: `custom-cockpit-${n + 1}`, name: `Copy ${n + 1}`,
-  }));
-  const refused = P.importLayoutText(JSON.stringify(oversize));
-  assert.equal(refused.ok, false);
-  assert.match(refused.error, /more than 20/);
-});
-
-function userLayoutsOf(doc) {
-  return L.userLayouts(doc);
-}
-
-await check("H3-4: the import size cap counts BYTES, the same unit the store uses", () => {
-  // 40,000 two-byte characters: fewer than 64K UTF-16 units, more than 64K
-  // bytes. The store's cap is bytes, so validation must refuse it here too.
-  const multibyte = `{"pad":"${"é".repeat(40000)}"}`;
-  assert.ok(multibyte.length < 64 * 1024);
-  assert.ok(new TextEncoder().encode(multibyte).length > 64 * 1024);
-  const refused = P.importLayoutText(multibyte);
-  assert.equal(refused.ok, false);
-  assert.match(refused.error, /too long/);
+  assert.equal(repaired.polluted, undefined);
+  assert.equal("theme" in repaired, false);
+  // A wrong version or a non-document means the everyday layout, never a guess.
+  for (const junk of [{ ...mine, version: 9 }, null, "not a layout", []]) {
+    assert.equal(L.normalizeLayout(junk).id, "cockpit", JSON.stringify(junk));
+  }
 });
 
 await check("H3-5: renaming a saved layout does not make it active", () => {
@@ -449,14 +373,16 @@ await check("H3-PM-2: Ambient's left rail is a drawer, not an unreachable hidden
   // in edit mode, and a full-width Ambient stage with a visible Controls pill.
   assert.match(editSrc, /hud-edit-banner/, "the edit bar has no .hud-edit-banner");
   assert.match(editSrc,
-    /Drag a card, or open its options\./,
+    /words\.textContent = "Click a card to move or hide it\.";/,
     "the edit bar is not the single plain sentence");
-  // 2026-10-31: the bar is a slim header plus tabs; the card controls live in
-  // the Cards tab's selected-card editor, so the tab strip must be in the code.
-  for (const tab of ["cards", "presets", "panels", "advanced"]) {
-    assert.match(editSrc, new RegExp(`"${tab}", `),
-      `the ${tab} tab is missing from the edit bar`);
-  }
+  // The ribbon's two drawers (2026-11-09; the second is Layouts since
+  // 2026-11-30), and the retired tab ids still answered by Cards.
+  assert.match(editSrc, /\["cards", "Cards"\], \["presets", "Presets"\],/,
+    "a drawer is missing from the edit bar");
+  assert.match(editSrc, /barButton\("hud-edit-switch-preset", "presets", "Layouts \\u25be"\)/,
+    "the edit bar has no Layouts drawer button");
+  assert.match(editSrc, /\["panels", "cards"\], \["advanced", "cards"\]/,
+    "a retired tab id is no longer answered by Cards");
   assert.match(page,
     /#rail-right \.hud-card\{[^}]*flex-shrink:0/,
     "edit-mode right-rail cards can shrink and overlap");
@@ -514,9 +440,9 @@ await check("H3: the bootstrap renders shell/density/tab and writes the first-pa
   assert.match(page, /localStorage\.getItem\("jarvis\.hud\.preview"\)/);
 });
 
-/* ── 5. Copy/paste only: no file/blob/network, no new capability ────────── */
+/* ── 5. No move path: no file/blob/clipboard, no new capability ─────────── */
 
-await check("copy/paste JSON is the only move path (no file, blob, object URL)", () => {
+await check("layouts have no move path (no export, clipboard, file, blob or object URL)", () => {
   const codeOnly = (source) => source
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\/\/[^\n]*/g, "");
@@ -525,6 +451,14 @@ await check("copy/paste JSON is the only move path (no file, blob, object URL)",
     "download=", "<input"]) {
     assert.equal(presetsCode.includes(forbidden), false,
       `hud-presets.js contains ${forbidden}`);
+  }
+  // Copying layouts as text is gone (the owner's answer 2A): neither module may
+  // export, import or touch the clipboard for a layout again.
+  for (const source of [presetsCode, codeOnly(editSrc)]) {
+    for (const forbidden of ["exportLayoutJson", "importLayoutText", "adoptImportedLayout",
+      "navigator.clipboard"]) {
+      assert.equal(source.includes(forbidden), false, `a layout move path is back: ${forbidden}`);
+    }
   }
   // 2026-10-29 (#979, "a file in a chat"): the HUD's chat gained ONE hidden file
   // input for its attach control. It is NOT the presets move path - the loop
@@ -538,9 +472,7 @@ await check("copy/paste JSON is the only move path (no file, blob, object URL)",
   for (const forbidden of ["showOpenFilePicker", "createObjectURL", "download="]) {
     assert.equal(codeOnly(page).includes(forbidden), false, `the page contains ${forbidden}`);
   }
-  assert.match(presetsSrc, /navigator\.clipboard/);
-  assert.match(presetsSrc, /Press Ctrl\+C/);
-  // The H3 move path adds no network of its own. The ONLY requests in this
+  // The layout editor adds no network of its own. The ONLY requests in the
   // module are the Presets menu's PC calls (2026-10-27): two reads and three
   // writes on the routes the page already uses (the Cloud section's provider
   // apply reuses /api/work/apply and its escalate switch is the ONE new route),

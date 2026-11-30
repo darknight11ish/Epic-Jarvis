@@ -17,10 +17,11 @@
  *      is that document;
  *   b. enters Edit HUD through the real `#hud-edit-toggle` button;
  *   c. CHANGES EVERYTHING a user can change on a card: moves every movable
- *      card to a different region (the toolbar's "Move to" select), reorders
- *      every card that can move down (the arrow buttons), resizes every
- *      movable card - so all four of Small / Medium / Wide / Tall are used -
- *      folds every card, and hides every card that may be hidden. It also
+ *      card to a different region (the toolbar's column buttons), reorders
+ *      every card that can move down (the arrow buttons), folds every card,
+ *      and hides every card that may be hidden. Card sizes were removed from
+ *      the editor on 2026-11-30, so it also checks that a size already saved
+ *      in a layout survives every one of those edits. It also
  *      probes Undo (Ctrl+Z) once, because a field test of "change then revert"
  *      should not leave the app's own undo out;
  *   d. reloads the page and asserts every one of those changes is still there
@@ -31,7 +32,7 @@
  *        A. a fresh install (the saved document is the Cockpit preset): the
  *           edit bar's real "Reset to preset" (`#hud-edit-reset`);
  *        B. the owner's own saved layout (id `custom-cockpit-1`, "Mine"): every
- *           original region, size, fold, visibility and place re-applied
+ *           original region, fold, visibility and place re-applied
  *           through the SAME controls - the fallback the brief names, and the
  *           only path a custom layout's own arrangement has;
  *    f. reloads again and asserts the layout is back to the document captured
@@ -40,8 +41,8 @@
  * WHAT "EVERYTHING" MEANS HERE, HONESTLY. The card registry has 16 cards in
  * Cockpit; 12 are movable in H2 (the twelfth is the owner's Calendar, added
  * 2026-10-29) and 2 of those are protected (`approvals`, `bar_launcher`: they
- * may be resized and folded, never moved or hidden). So "everything" is: 10
- * cards moved to another region, 12 cards reordered / resized / folded, 10
+ * may be folded, never moved or hidden). So "everything" is: 10
+ * cards moved to another region, 12 cards reordered / folded, 10
  * cards hidden. The main stage, the composer, the Galaxy
  * view and the header stay put by design (`FIXED_IDS` in hud-edit.js) and this
  * suite does not pretend to move them.
@@ -86,8 +87,8 @@
  * to `$JARVIS_HUD_FIELD_SHOTS` when that is set; a failed write is reported and
  * does not fail the suite.
  *
- * KEYBOARD, NOT POINTER, FOR THE CARD TOOLBARS. A card resized to Small or
- * Medium inside a 300px rail is narrower than its own toolbar, so the toolbar
+ * KEYBOARD, NOT POINTER, FOR THE CARD TOOLBARS. A card saved at a small size
+ * inside a 300px rail is narrower than its own toolbar, so the toolbar
  * spills into the neighbouring card and a MOUSE click can land on the other
  * card's button (measured; the `note` line counts them when it happens). The
  * edit buttons are real `<button>`s with a focus ring and the module is built
@@ -116,7 +117,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import * as K from "./uikit.mjs";
-import { EDIT_REGIONS, MOVABLE_IDS, SIZES, applyAction } from "../src/hud-edit.js";
+import { EDIT_REGIONS, MOVABLE_IDS, applyAction } from "../src/hud-edit.js";
 import {
   PROTECTED_IDS,
   effectiveCollapsed,
@@ -173,9 +174,8 @@ const cardLines = (doc) => doc.cards.map((card) => `${card.id} ${card.region}/${
   + `${card.col_span}x${card.row_span} ${card.visible ? "shown" : "hidden"} `
   + `${card.collapsed ? "folded" : "open"}`);
 
-/** The size key a card's spans mean, or null when they are not one of the four. */
-const sizeKey = (card) => SIZES.find(
-  (size) => size.col_span === card.col_span && size.row_span === card.row_span)?.key || null;
+/** A card's saved size, which no control changes any more. */
+const spanOf = (card) => `${card.col_span}x${card.row_span}`;
 
 /* ── the page, served and driven as tests/hud.mjs serves it ───────────────── */
 
@@ -342,46 +342,16 @@ async function changeEverything(page, before) {
   }
   const afterReorder = await adopted(page);
 
-  // 3. every movable card resized to a different size, cycling all four
-  const sizesUsed = new Set();
-  for (let i = 0; i < movables.length; i += 1) {
-    const card = movables[i];
-    const current = cardOf(afterReorder, card.id);
-    const now = sizeKey(current);
-    let pick = null;
-    for (let step = 0; step < SIZES.length; step += 1) {
-      const candidate = SIZES[(i + step) % SIZES.length];
-      if (candidate.key !== now) { pick = candidate; break; }
-    }
-    assert.ok(pick, `no size other than ${now} to give ${card.id}`);
-    await press(page, `[data-hud-edit-card="${card.id}"][data-hud-edit-size="${pick.key}"]`);
-    sizesUsed.add(pick.key);
-    await settle(page);
-  }
-  // 3b. a size button the cycle above happened to skip is pressed on a card it
-  //     meaningfully changes - so all four buttons are exercised for real, and
-  //     no card ends on the size it started with.
-  for (const size of SIZES) {
-    if (sizesUsed.has(size.key)) continue;
-    const doc = await adopted(page);
-    const card = movables.find((entry) => sizeKey(cardOf(doc, entry.id)) !== size.key
-      && sizeKey(entry) !== size.key);
-    assert.ok(card, `no card left that ${size.key} would change`);
-    await press(page, `[data-hud-edit-card="${card.id}"][data-hud-edit-size="${size.key}"]`);
-    sizesUsed.add(size.key);
-    await settle(page);
-  }
-
-  // Measured here, while every card is still on screen at its new size: with a
-  // card narrower than its own toolbar, another card can paint over its
-  // buttons. Not a check - this suite drives card controls by keyboard - but
-  // the count is printed so the defect is on the record rather than hidden.
+  // Measured here, while every card is still on screen: with a card narrower
+  // than its own toolbar, another card can paint over its buttons. Not a check
+  // - this suite drives card controls by keyboard - but the count is printed
+  // so the defect is on the record rather than hidden.
   const coveredAtSizes = await page.evaluate(() => {
     const out = [];
     for (const card of document.querySelectorAll("[data-hud-card]")) {
       if (card.hidden) continue;
       for (const control of card.querySelectorAll(
-        "[data-hud-edit-command],[data-hud-edit-size],[data-hud-edit-region]")) {
+        "[data-hud-edit-command],[data-hud-edit-region]")) {
         control.scrollIntoView({ block: "nearest" });
         const box = control.getBoundingClientRect();
         if (box.width < 2 || box.height < 2) continue;
@@ -390,7 +360,7 @@ async function changeEverything(page, before) {
         const owner = at && at.closest ? at.closest("[data-hud-card]") : null;
         if (owner && owner !== card) {
           out.push(`${card.getAttribute("data-hud-card")}.`
-            + `${control.getAttribute("data-hud-edit-command") || "size"}`
+            + `${control.getAttribute("data-hud-edit-command") || "region"}`
             + ` <- ${owner.getAttribute("data-hud-card")}`);
         }
       }
@@ -405,7 +375,7 @@ async function changeEverything(page, before) {
   }
 
   // 5. every card that may be hidden, hidden - last, so every card is still on
-  //    screen at its final size for the measurement above. A hidden card is a
+  //    screen for the measurement above. A hidden card is a
   //    ghost in Edit HUD since the 2026-10-28 fix, so its controls stay usable.
   //    Wave 15 (2026-11-09): the layouts slice's Cockpit composition ships six
   //    right-rail cards hidden, and Hide is a real toggle - so a hidden card's
@@ -424,7 +394,7 @@ async function changeEverything(page, before) {
   }
 
   const changed = await adopted(page);
-  return { changed, afterMoves, afterReorder, movables, hideable, arrowed, sizesUsed, coveredAtSizes };
+  return { changed, afterMoves, afterReorder, movables, hideable, arrowed, coveredAtSizes };
 }
 
 /* ── the owner's "revert back", the two real paths ────────────────────────── */
@@ -470,8 +440,8 @@ async function revertWithReset(page) {
 }
 
 /**
- * B: re-apply every original fact through the same controls - region, size,
- * fold, visibility, then place. The place pass is an insertion sort with the
+ * B: re-apply every original fact through the same controls - region, fold,
+ * visibility, then place. The place pass is an insertion sort with the
  * arrow buttons: walk each region's cards in the original order and move each
  * one up until it sits where it did.
  *
@@ -487,14 +457,6 @@ async function revertByHand(page, original) {
     const now = cardOf(await adopted(page), card.id);
     if (PROTECTED.has(card.id) || now.region === card.region) continue;
     if (!(await chooseRegion(page, card.id, card.region))) unreachable.push(`${card.id} (move)`);
-    await settle(page);
-  }
-  for (const card of want) {
-    const now = cardOf(await adopted(page), card.id);
-    const target = sizeKey(card);
-    assert.ok(target, `${card.id}'s saved size (${card.col_span}x${card.row_span}) is not one of the four buttons`);
-    if (sizeKey(now) === target) continue;
-    await press(page, `[data-hud-edit-card="${card.id}"][data-hud-edit-size="${target}"]`);
     await settle(page);
   }
   for (const card of want) {
@@ -556,8 +518,12 @@ async function fieldTest(label, original, revert) {
     await enterEdit(page);
     assert.equal(await page.locator("#hud-edit-toggle").getAttribute("aria-pressed"), "true",
       "the toggle does not say it is pressed");
-    assert.equal(await page.locator("#hud-edit-toggle").innerText(), "Done",
-      "the toggle does not offer Done while editing");
+    // ONE Done (2026-11-30): the ribbon's own, with the page's button put
+    // away rather than drawn beside it as a second one.
+    assert.equal(await page.locator("#hud-edit-toggle").isVisible(), false,
+      "the Edit HUD button is still drawn beside the ribbon's Done");
+    assert.equal(await page.locator("#hud-edit-done").isVisible(), true,
+      "the ribbon offers no Done while editing");
     assert.equal(await page.locator("#hud-edit-bar").isVisible(), true,
       "the editing banner (with Undo / Reset / Discard) is not on screen");
     assert.equal(await page.locator("#hud-edit-reset").isVisible(), true,
@@ -586,7 +552,7 @@ async function fieldTest(label, original, revert) {
   let summary = null;
   await check(`${label} (c): every control changes the document`, async () => {
     summary = await changeEverything(page, await adopted(page));
-    const { changed, movables, hideable, sizesUsed } = summary;
+    const { changed, movables, hideable } = summary;
 
     assert.equal(movables.length, 12,
       `expected the 12 movable cards Cockpit carries, found ${movables.length}`);
@@ -602,15 +568,8 @@ async function fieldTest(label, original, revert) {
       assert.notEqual(now.collapsed, card.collapsed, `${card.id} was not folded`);
     }
     for (const card of movables) {
-      const now = cardOf(changed, card.id);
-      assert.notEqual(`${now.col_span}x${now.row_span}`, `${card.col_span}x${card.row_span}`,
-        `${card.id} was not resized`);
-    }
-    assert.equal(sizesUsed.size, SIZES.length,
-      `the size buttons were not all exercised: ${[...sizesUsed].join(",")}`);
-    for (const card of movables) {
-      const size = sizeKey(cardOf(changed, card.id));
-      assert.ok(size, `${card.id} ended on a size that is not one of the four buttons`);
+      assert.equal(spanOf(cardOf(changed, card.id)), spanOf(card),
+        `${card.id}'s saved size changed, although no control sets sizes any more`);
     }
     for (const card of movables.filter((entry) => PROTECTED.has(entry.id))) {
       assert.equal(cardOf(changed, card.id).visible, true,
@@ -634,13 +593,13 @@ async function fieldTest(label, original, revert) {
       "the store and the page disagree after the save");
   });
 
-  // A measured note, not a check: with a card resized inside a 300px rail the
-  // card is narrower than its own toolbar, so another card can paint over its
+  // A measured note, not a check: with a card inside a 300px rail the
+  // card can be narrower than its own toolbar, so another card can paint over its
   // buttons. This suite drives card controls by keyboard for that reason; the
   // count is printed so the defect is on the record rather than hidden.
   const covered = summary.coveredAtSizes;
   console.log(`note  ${label}: ${covered.length} edit control(s) had another card's control painted over `
-    + "them once every card was resized (pointer path only; this suite activates card controls by "
+    + "them (pointer path only; this suite activates card controls by "
     + `keyboard, so no check depends on it)${covered.length ? `: ${covered.slice(0, 6).join(", ")}` : ""}`);
   shotsWritten.push(await shot(page, `${label}-2-changed-editing`));
 
@@ -877,16 +836,19 @@ await fieldTest("A", cockpit, {
 
 /**
  * A document the app itself would have produced: Cockpit, edited by this
- * module's own reducer (so every order, span and fold is canonical), then made
- * the owner's own copy by the app's own `ensureCustomCopy`. It is deliberately
- * NOT the preset's arrangement - a region moved, a size changed, a card folded -
+ * module's own reducer (so every order and fold is canonical), with one card at
+ * a size saved by an earlier version, then made the owner's own copy by the
+ * app's own `ensureCustomCopy`. It is deliberately NOT the preset's
+ * arrangement - a region moved, a size kept, a card folded -
  * so that "Reset to preset" could not pass for a revert of it.
  */
 function ownerSavedLayout() {
   let doc = presetLayout("cockpit");
   doc = applyAction(doc, { type: "moveCard", id: "telemetry", region: "left_rail", index: 1 }).layout;
   doc = applyAction(doc, { type: "moveCard", id: "waiting", region: "stage_top", index: 1 }).layout;
-  doc = applyAction(doc, { type: "resizeCard", id: "nav", size: "S" }).layout;
+  // A size saved before sizes left the editor: it must come through untouched.
+  doc = normalizeLayout({ ...doc, cards: doc.cards.map((card) => (card.id === "nav"
+    ? { ...card, col_span: 4, row_span: 1 } : card)) });
   doc = applyAction(doc, { type: "toggleCollapsed", id: "systems" }).layout;
   return ensureCustomCopy(doc);
 }
@@ -898,7 +860,7 @@ assert.notDeepEqual(placeLines(mine), placeLines(cockpit),
   "the owner's saved layout is the preset's own arrangement, so this scenario would prove nothing");
 
 await fieldTest("B", mine, {
-  what: "every region, place, size and fold re-applied through the same controls comes back",
+  what: "every region, place and fold re-applied through the same controls comes back",
   run: (page, original) => revertByHand(page, original),
 
   // What the hand re-apply DID restore, asked before the visibility question:
@@ -969,14 +931,14 @@ if (fails.length) {
  *
  * IT DOES prove, against the real page and the real editor module, that:
  *   - every region move (the plain-words column buttons, Q6 of 2026-11-09),
- *     place move, resize, fold and hide an owner can make in
+ *     place move, fold and hide an owner can make in
  *     Edit HUD is written to the saved document and comes back after a reload -
  *     in the document AND on the page - for a fresh install and for an owner
  *     who already has a saved layout of their own;
  *   - the app's own "Reset to preset" restores every card of a built-in layout
  *     exactly (scenario A);
- *   - every region, place, size and fold of an owner's own layout can be put
- *     back by hand through the same controls (scenario B, which passes);
+ *   - every region, place and fold of an owner's own layout (saved sizes
+ *     untouched) can be put back by hand through the same controls (scenario B, which passes);
  *   - a hidden card can be shown again, in both scenarios: outside Edit HUD it is
  *     not painted, inside it is a dimmed ghost whose own Show control a REAL
  *     pointer click brings back (and the same control hides it again); the
