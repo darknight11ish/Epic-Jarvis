@@ -13,11 +13,15 @@ What this suite has to prove, and why each row exists:
   before the owner's question - the slot shape jarvis_manner.py and
   jarvis_answer_style.py use - and the rules block itself is untouched
   (LANE_SYSTEM stays the Modelfile's block; test_agent.py pins that);
-* the card is built from the REAL 90-tool registry and the chat's own display
-  grouping: every tool is named exactly once, nothing is dropped, ON is
-  `offered_tools` (every per-feature switch applied), OFF is the rest, and the
-  faithful render stays under the 3,200-character ceiling (the owner's
-  2026-11-29 audit raised it from 2,800 so the vault/schedule tools fit);
+* the card is SESSION-INVARIANT (the owner's 2026-11-30 11:00 ruling Q2): its
+  text is a pure function of `[tools].enabled`, the registry and the gate's
+  stable tiers - the per-turn `offered` set never changes a byte or splits the
+  cache, because a card that varied between turn 1 and turn 2 invalidated
+  Ollama's cached prefix and was PR4's measured turn-2 TTFT regression;
+* the card is built from the REAL registry and the chat's own display grouping:
+  every tool is named exactly once, nothing is dropped, ON is the settings set,
+  OFF is the rest, and the faithful render stays under the 3,200-character
+  ceiling (the owner's 2026-11-29 audit raised it from 2,800);
 * every tool is accounted for even when the display mapper is missing (the
   agent's own group table is the fallback), and a mapper that loses a tool is
   refused rather than trusted;
@@ -209,21 +213,38 @@ def t_the_real_registry_fits_under_the_ceiling():
           again["text"] == text)
 
 
-def t_on_off_and_held_back_are_real():
+def t_on_off_are_session_invariant():
+    """ON is the settings set; the per-turn offered set changes nothing.
+
+    The owner's 2026-11-30 11:00 ruling Q2: the card is the cached prompt
+    prefix, so a tool's OFF state is the owner's settings file, never "not
+    offered on this particular turn" - and no held-back (`^`) marker exists,
+    because that marker was a per-turn fact living inside the cached prefix.
+    """
     names = ["calculator", "notes_search", "send_email", "github_merge_pr"]
     rows = [("Everyday", ["calculator"]), ("Notes", ["notes_search"]),
             ("Email", ["send_email"]), ("GitHub", ["github_merge_pr"])]
     fake = _FakeAgent(names, needs=("send_email",), groups=rows)
-    ordered = ["calculator", "notes_search"]
-    got = CARD.build(agent=fake, quick=_FakeQuick(rows), gate=_FakeGate({}),
-                     enabled=names, offered=ordered, markers=None)
-    check("ON is exactly the offered set", got["on"] == 2, repr(got.get("on")))
-    check("OFF is the rest of the built-ins", got["off"] == 2, repr(got.get("off")))
-    check("a tool offered by the settings but held back is reported",
-          got["held_back"] == ("github_merge_pr",) or got["held_back"] == ("send_email", "github_merge_pr"),
-          repr(got["held_back"]))
-    check("... and a held-back tool is not in the OFF legend by guesswork",
-          "switched on in" in got["text"], got["text"][:400])
+    settings_on = ["calculator", "notes_search"]
+    first = CARD.build(agent=fake, quick=_FakeQuick(rows), gate=_FakeGate({}),
+                       enabled=settings_on, offered=["calculator"], markers=None)
+    second = CARD.build(agent=fake, quick=_FakeQuick(rows), gate=_FakeGate({}),
+                        enabled=settings_on,
+                        offered=["calculator", "notes_search", "send_email"],
+                        markers=None)
+    check("ON is the settings set, not the offered set", first["on"] == 2,
+          repr(first.get("on")))
+    check("OFF is the rest of the built-ins", first["off"] == 2,
+          repr(first.get("off")))
+    check("two different offered sets produce IDENTICAL card bytes",
+          first["text"] == second["text"], repr((first["text"][:200],
+                                                 second["text"][:200])))
+    check("no held-back detail is reported by the card", first["held_back"] == (),
+          repr(first.get("held_back")))
+    check("... and no held-back marker or legend is in the text",
+          "^" not in first["text"] and "held back" not in first["text"].lower(),
+          first["text"][:400])
+
 
 
 def t_the_markers_only_say_may_ask():
@@ -269,11 +290,14 @@ def t_honest_unreadable_path():
                       enabled=None, offered=None)
     check("a settings file that cannot be read is unreadable, not a partial card",
           got2["unreadable"] and got2["text"] == CARD.UNREADABLE_TEXT, repr(got2.get("reason")))
-    offered_fail = _FakeAgent(["calculator"], fails=True)
+    offered_fail = _FakeAgent(["calculator"])
+    offered_fail.offered_tools = lambda _enabled: (_ for _ in ()).throw(
+        OSError("offered unreadable"))
     got3 = CARD.build(agent=offered_fail, quick=_FakeQuick([]), markers=None,
                       enabled={"calculator"}, offered=None)
-    check("an offered set that cannot be worked out is unreadable too",
-          got3["unreadable"] and got3["text"] == CARD.UNREADABLE_TEXT, repr(got3.get("reason")))
+    check("an offered read that fails cannot make the card unreadable - the"
+          " card does not read it", got3["ok"] and not got3["unreadable"]
+          and got3["text"].startswith(CARD.HEADER), repr(got3.get("reason")))
 
 
 def t_every_name_survives_a_missing_or_bad_mapper():
@@ -536,6 +560,55 @@ def t_a_disabled_tool_is_off_not_held_back():
           "product_check^" not in got["text"], got["text"][:400])
 
 
+def t_the_card_is_identical_across_per_turn_offered_sets():
+    """The cached-prefix contract: turn 1 and turn 2 send the same card bytes.
+
+    Two turns of one conversation may be offered different tool subsets (grants,
+    private turns, a routed selection) while `[tools].enabled` is unchanged.
+    The card must not notice: same text, same counts, same cache entry - and the
+    per-turn detail lives in the router's telemetry, not here.
+    """
+    import jarvis_agent as AG
+    import jarvis_quick as Q
+    _fresh_card()
+    enabled = list(AG.TOOLS)[:40]
+    full = list(AG.TOOLS)
+    small = list(AG.TOOLS)[:5]
+    turn1 = CARD.build(agent=AG, quick=Q, enabled=enabled, offered=full,
+                       markers=None)
+    turn2 = CARD.build(agent=AG, quick=Q, enabled=enabled, offered=small,
+                       markers=None)
+    check("the two turns build the same readable card",
+          turn1["ok"] and turn2["ok"], repr((turn1.get("reason"),
+                                             turn2.get("reason"))))
+    check("the card bytes are IDENTICAL across the two offered sets",
+          turn1["text"] == turn2["text"], repr((turn1["text"][:160],
+                                                turn2["text"][:160])))
+    check("... and so are the ON/OFF counts",
+          (turn1["on"], turn1["off"]) == (turn2["on"], turn2["off"]),
+          repr((turn1.get("on"), turn2.get("on"))))
+    _fresh_card()
+    cached1 = CARD.cached_build(agent=AG, quick=Q, enabled=enabled,
+                                offered=full, markers=None)
+    cached2 = CARD.cached_build(agent=AG, quick=Q, enabled=enabled,
+                                offered=small, markers=None)
+    check("the cache serves the SAME card for both offered sets",
+          cached1["text"] == cached2["text"] and cached1 is cached2,
+          repr((cached1["text"][:120], cached2["text"][:120])))
+    msg1 = CARD.message(agent=AG, quick=Q, enabled=enabled, offered=full,
+                        gate=None)
+    msg2 = CARD.message(agent=AG, quick=Q, enabled=enabled, offered=small,
+                        gate=None)
+    check("the system message is identical too", msg1 == msg2)
+    text = turn1["text"]
+    check("no per-turn held-back marker survives anywhere in the card",
+          "^" not in text and "held back" not in text.lower(),
+          text[:400])
+    check("no per-turn offered wording survives either",
+          "offered" not in text.lower() or "actually offered to you" in text.lower(),
+          text[:400])
+
+
 def t_the_compact_fallback_is_loud():
     """Over the ceiling the compact render is used - and a warning is logged,
     never a silent empty card."""
@@ -544,7 +617,7 @@ def t_the_compact_fallback_is_loud():
     fake = _FakeAgent(names)
     rows = [("Everyday", ["calculator"]), ("Notes", ["notes_search"]),
             ("Email", ["send_email"])]
-    with mock.patch.object(CARD, "MAX_CHARS", 560):
+    with mock.patch.object(CARD, "MAX_CHARS", 700):
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             got = CARD.build(agent=fake, quick=_FakeQuick(rows), markers=None,
@@ -558,7 +631,7 @@ def main():
     for fn in (t_the_switch_defaults_to_off,
                t_the_switch_reads_the_owner_file,
                t_the_real_registry_fits_under_the_ceiling,
-               t_on_off_and_held_back_are_real,
+               t_on_off_are_session_invariant,
                t_the_markers_only_say_may_ask,
                t_honest_unreadable_path,
                t_every_name_survives_a_missing_or_bad_mapper,
@@ -570,6 +643,7 @@ def main():
                t_the_cache_key_tracks_the_live_settings,
                t_the_cache_never_serves_one_marker_map_for_another,
                t_a_disabled_tool_is_off_not_held_back,
+               t_the_card_is_identical_across_per_turn_offered_sets,
                t_the_compact_fallback_is_loud,
                ):
         fn()
