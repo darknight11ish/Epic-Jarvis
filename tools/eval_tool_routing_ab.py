@@ -379,8 +379,11 @@ def score_choice(expected, calls, picked, offered) -> dict:
     expected_set = set(expected)
     picked_set = set(picked)
     applicable = (not expected) or any(name in offered_set for name in expected)
-    correct_any = bool(expected_set and picked_set & expected_set)
-    correct_exact = bool(expected) and len(picked) == 1 and picked[0] == expected[0]
+    # A prompt whose expected tool was never offered cannot be scored: the model
+    # had no schema to choose, so even a lucky/hallucinated name is not a hit.
+    correct_any = bool(applicable and expected_set and picked_set & expected_set)
+    correct_exact = bool(applicable and expected) and len(picked) == 1 \
+        and picked[0] == expected[0]
     refused = not picked
     out = {
         "expected": expected,
@@ -593,6 +596,14 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
                 "ok": reply.get("ok"),
                 "error": reply.get("error"),
                 "picked": picked,
+                # A tool name the model called that was NOT in the schemas it was
+                # sent cannot be a correct choice; it is reported as its own
+                # signal (the model inventing a plausible tool name).
+                "unoffered_pick": [
+                    n for n in picked
+                    if n not in {s.get("function", {}).get("name") for s in schemas}],
+                "applicable": chosen_score["applicable"],
+                "no_tool": chosen_score["no_tool"],
                 "correct_any": chosen_score["correct_any"],
                 "correct_exact": chosen_score["correct_exact"],
                 "false_refusal": answer["false_refusal"],
@@ -684,14 +695,26 @@ def aggregate(run: dict) -> dict:
         tokens = [e.get("prompt_eval_count") or e.get("tokens_est") or 0 for e in scored]
         ttfts = [e.get("ttft_ms") for e in scored if e.get("ttft_ms") is not None]
         ci = wilson(acc, n)
+        by_kind = {}
+        for row in rows:
+            entry = (row.get("candidates") or {}).get(label) or {}
+            if not entry.get("ok") or not entry.get("applicable", True):
+                continue
+            bucket = by_kind.setdefault(str(row.get("kind") or "?"), {"n": 0, "correct": 0})
+            bucket["n"] += 1
+            bucket["correct"] += 1 if entry.get("correct_any") else 0
         out["candidates"][label] = {
             "n_scored": len(scored),
             "n_applicable": n,
             "n_off_capability": len(scored) - n,
+            "accuracy_any_count": acc,
             "accuracy_any": (acc / n) if n else 0.0,
             "accuracy_any_pct": round(100.0 * acc / n, 2) if n else 0.0,
             "accuracy_any_ci95": [round(100.0 * ci[0], 2), round(100.0 * ci[1], 2)],
             "accuracy_exact_pct": round(100.0 * exact / n, 2) if n else 0.0,
+            "by_kind": by_kind,
+            "no_tool_count": sum(1 for e in scored if e.get("no_tool")),
+            "unoffered_picks": sum(len(e.get("unoffered_pick") or ()) for e in entries),
             "full_dumps": dumps,
             "false_refusals": refusals,
             "false_refusal_rate_pct": round(100.0 * refusals / len(scored), 2) if scored else 0.0,
@@ -702,10 +725,10 @@ def aggregate(run: dict) -> dict:
             "mean_ttft_ms": round(sum(ttfts) / len(ttfts), 1) if ttfts else None,
         }
     a, b = out["candidates"]["A"], out["candidates"]["B"]
-    if a["n_scored"] and b["n_scored"]:
+    if a["n_applicable"] and b["n_applicable"]:
         diff = newcombe_diff_ci(
-            int(round(a["accuracy_any"] * a["n_scored"])), a["n_scored"],
-            int(round(b["accuracy_any"] * b["n_scored"])), b["n_scored"])
+            int(a["accuracy_any_count"]), int(a["n_applicable"]),
+            int(b["accuracy_any_count"]), int(b["n_applicable"]))
         out["accuracy_diff_pct"] = round(
             b["accuracy_any_pct"] - a["accuracy_any_pct"], 2)
         out["accuracy_diff_ci95"] = [round(100.0 * diff["low"], 2),
@@ -741,6 +764,41 @@ def aggregate(run: dict) -> dict:
             "dumped_full": sum(1 for r in rows2
                                if len(r.get("tools") or ()) >= run.get("offered_count", 999)),
         }
+    t2a, t2b = out["turn2"]["A"], out["turn2"]["B"]
+    bar = out["bar"]
+    ttft_a, ttft_b = t2a.get("mean_ttft_ms"), t2b.get("mean_ttft_ms")
+    bar["turn2_tokens_ratio"] = (
+        round(t2b["mean_prompt_tokens"] / t2a["mean_prompt_tokens"], 2)
+        if t2a["mean_prompt_tokens"] else None)
+    bar["turn2_ttft_ratio"] = (
+        round(ttft_b / ttft_a, 2) if ttft_a and ttft_b else None)
+    # Bar 4: tokens must not grow on the cached turn and TTFT must not regress
+    # by more than 50% (a documented threshold; "material" has to be a number).
+    bar["turn2_bar_met"] = bool(
+        t2a.get("n") and t2b.get("n") and ttft_a and ttft_b
+        and t2b["mean_prompt_tokens"] <= t2a["mean_prompt_tokens"]
+        and ttft_b <= ttft_a * 1.5)
+    bar["turn2_bar_definition"] = (
+        "turn-2 prompt tokens B <= A, and turn-2 mean TTFT B <= 1.5 x A")
+    reasons = []
+    if not bar["fallback_bar_met"]:
+        reasons.append("full-schema fallback dumps: B=%s (must be 0)" % dumps_b)
+    if not bar["misfire_bar_met"]:
+        reasons.append("hint mis-fires: B=%s (must be 0)" % bar["misfires_b"])
+    if not bar["accuracy_bar_met"]:
+        reasons.append("tool-choice accuracy: B=%s%% (bar 88%%)"
+                       % out["candidates"]["B"]["accuracy_any_pct"])
+    if not bar["noise_bar_met"]:
+        reasons.append("false-refusal/card-claim rate: B=%s%%/%s%% (each must be <5%%)"
+                       % (out["candidates"]["B"]["false_refusal_rate_pct"],
+                          out["candidates"]["B"]["card_claim_rate_pct"]))
+    if not bar["turn2_bar_met"]:
+        reasons.append("cached turn: tokens ratio %s, TTFT ratio %s (bar: <=1.0 / <=1.5)"
+                       % (bar["turn2_tokens_ratio"], bar["turn2_ttft_ratio"]))
+    out["verdict"] = {
+        "decision": "NO-GO" if reasons else "GO",
+        "reasons": reasons,
+    }
     return out
 
 
@@ -769,9 +827,12 @@ def report_markdown(run: dict, agg: dict) -> str:
         ("n_scored", "prompts scored (model answered)"),
         ("n_applicable", "of those, an expected tool was OFFERED (accuracy denominator)"),
         ("n_off_capability", "OFF-capability prompts (reported, not scored)"),
+        ("accuracy_any_count", "correct choices (count, applicable)"),
         ("accuracy_any_pct", "tool-choice accuracy (any expected, applicable)"),
         ("accuracy_any_ci95", "95% CI"),
         ("accuracy_exact_pct", "exact-first accuracy (applicable)"),
+        ("no_tool_count", "answers that called no tool"),
+        ("unoffered_picks", "tool names called that were NOT sent (hallucinated)"),
         ("full_dumps", "full-schema fallback dumps"),
         ("false_refusals", "false refusals (count)"),
         ("false_refusal_rate_pct", "false refusals (rate % of scored)"),
@@ -787,6 +848,28 @@ def report_markdown(run: dict, agg: dict) -> str:
     lines.append("Difference (B - A): **%s pp**, 95%% CI %s; n=%s is small."
                  % (agg.get("accuracy_diff_pct"), agg.get("accuracy_diff_ci95"), agg["n"]))
     bar = agg.get("bar") or {}
+    verdict = agg.get("verdict") or {}
+    lines.append("")
+    lines.append("## Verdict (Decision 8)")
+    lines.append("")
+    lines.append("**PR4: %s**" % verdict.get("decision"))
+    lines.append("")
+    if verdict.get("reasons"):
+        for reason in verdict["reasons"]:
+            lines.append("- NOT MET: %s" % reason)
+    else:
+        lines.append("- all four bars met")
+    lines.append("")
+    lines.append("Bar 4 definition: %s." % bar.get("turn2_bar_definition"))
+    lines.append("Turn-2 measured: prompt tokens ratio **%s**, TTFT ratio **%s**."
+                 % (bar.get("turn2_tokens_ratio"), bar.get("turn2_ttft_ratio")))
+    lines.append("")
+    lines.append("Accuracy by kind (applicable prompts only):")
+    for label in ("A", "B"):
+        kinds = (agg["candidates"][label].get("by_kind") or {})
+        shown = ", ".join("%s %d/%d" % (k, v["correct"], v["n"])
+                          for k, v in sorted(kinds.items()))
+        lines.append("- %s: %s" % (label, shown or "none"))
     lines.append("")
     lines.append("## Ship bar (Decision 8, four parts)")
     lines.append("")
@@ -808,6 +891,9 @@ def report_markdown(run: dict, agg: dict) -> str:
                     agg["candidates"]["B"]["false_refusal_rate_pct"],
                     agg["candidates"]["B"]["card_claim_rate_pct"],
                     "YES" if bar.get("noise_bar_met") else "NO"))
+    lines.append("| cached turn: tokens <= A, TTFT <= 1.5x A | n/a | %s / %s | %s |"
+                 % (bar.get("turn2_tokens_ratio"), bar.get("turn2_ttft_ratio"),
+                    "YES" if bar.get("turn2_bar_met") else "NO"))
     lines.append("")
     lines.append("## Turn 2 (KV-cached follow-up, same conversation)")
     lines.append("")
@@ -1002,6 +1088,21 @@ def selftest() -> int:
     check("newcombe difference is ordered", diff["low"] <= diff["diff"] <= diff["high"], diff)
     check("card message is a system message",
           card.message(enabled=enabled, offered=offered).get("role") == "system")
+    # The applicable rule: an expected tool that is NOT offered cannot be scored,
+    # and a pick of an unoffered name is never a correct choice. Pick both sides
+    # from THIS environment's own offered set so the check cannot flake on a
+    # different config.
+    on_name = next(iter(offered))
+    off_name = next((n for n in agent.TOOLS if str(n) not in set(offered)), None)
+    check("an offered expected tool is applicable and correct",
+          score_choice([on_name], [], [on_name], offered)["correct_any"],
+          score_choice([on_name], [], [on_name], offered))
+    if off_name is not None:
+        off_choice = score_choice([off_name], [], [off_name], offered)
+        check("an OFF expected tool is not applicable",
+              not off_choice["applicable"], off_choice)
+        check("an unoffered pick is not counted correct",
+              not off_choice["correct_any"], off_choice)
     print("selftest: %d checks passed" % checks)
     return 0
 
