@@ -232,6 +232,9 @@ def enabled() -> bool:
 
 
 _F2_INSTALLED = False
+#: One install at a time (owner audit 2026-11-29 §3.2): two turns racing on
+#: first use must not both run `install_into()` and register the sources twice.
+_F2_LOCK = threading.Lock()
 
 
 def install_f2() -> bool:
@@ -241,22 +244,23 @@ def install_f2() -> bool:
     and an `install_into()` that calls `set_sources()` + `register_alert_renderer()`
     below. The switch is checked by the caller (`enabled()`), so a radar that
     is off never imports the item module; a base without it answers False and
-    carries on with flights only.
-    """
+    carries on with flights only. The check-and-set is under `_F2_LOCK`, so a
+    race cannot install twice."""
     global _F2_INSTALLED
-    if _F2_INSTALLED:
-        return True
-    try:
-        import jarvis_price_sources as price_sources
-    except Exception:
-        return False
-    try:
-        installed = bool(price_sources.install_into())
-    except Exception:
-        installed = False
-    if installed:
-        _F2_INSTALLED = True
-    return installed
+    with _F2_LOCK:
+        if _F2_INSTALLED:
+            return True
+        try:
+            import jarvis_price_sources as price_sources
+        except Exception:
+            return False
+        try:
+            installed = bool(price_sources.install_into())
+        except Exception:
+            installed = False
+        if installed:
+            _F2_INSTALLED = True
+        return installed
 
 
 # ==========================================================================
