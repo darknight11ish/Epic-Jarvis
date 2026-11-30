@@ -14,11 +14,12 @@ click. That road is the `POST /api/work/apply` route alone; the model/chat
 path keeps its card. The boundary and its reasoning sit above
 `apply_preset`.
 
-The ten local presets: the original five (General, General Uncensored, Coding,
-Agentic+Vision, Fast), four capability rows added 2026-10-27 at the owner's
-request - Reflective Coach, Pictures & Screens, Long Documents, Browser & Forms -
-and Medical Expert, appended tenth on 2026-11-09 (medgemma:27b, one of the
-pooled rows). They replace the five "work setups" in jarvis_work.py (decision
+The eight local presets: the original five (General, General Uncensored, Coding,
+Agentic+Vision, Fast), two capability rows from 2026-10-27 at the owner's
+request - Pictures & Screens and Documents & Notes - and Medical Expert, added
+2026-11-09 (medgemma:27b, one of the pooled rows). Reflective Coach and Browser &
+Forms were removed on 2026-11-30 as copies of General and of Documents & Notes
+(`RETIRED_IDS`). They replace the five "work setups" in jarvis_work.py (decision
 2026-10-18).
 
 Each `measured` dict keeps the receipt it was taken from. The decode rate
@@ -35,12 +36,12 @@ and it is why that row no longer runs the 30B vision model.
 
 Lanes (this PC, 2026-11-18):
   main    ONE card (the RTX 2060), port 11436 - the everyday lane and the only
-          always-on lane. It serves the 9B long-window rows (Documents & Notes
-          and Browser & Forms at 196,608 tokens) and the short-window ones
+          always-on lane. It serves the 9B long-window row (Documents & Notes
+          at 196,608 tokens) and the short-window ones
           (Agentic + Vision and Fast at 16,384). A heavy preset pauses it.
   pooled  ALL THREE cards, port 11450 - the heavy presets' own lane, started on
           demand (2026-11-02). Since 2026-11-18 it carries General's 26B, and
-          it also carries Coding, Reflective Coach, Pictures & Screens and
+          it also carries Coding, General Uncensored, Pictures & Screens and
           Medical. It loads ONE model at a time and pauses the everyday lane
           first; bringing the everyday 9B back afterwards costs a reload.
 
@@ -52,7 +53,7 @@ guarantee a spill into system RAM (measured live on 2026-11-18: 15.8 GB resident
 with only 9.1 GB on the card). The pooled lane on 11450 already sees all three
 cards, so General names IT - the owner gets the model he chose with no change to
 his PC. General is therefore `heavy_mode=True, mode="gemma4-26b-a4b"`, the same
-measured pooled mode Reflective Coach uses; that mode's own window is 32,768 and
+measured pooled mode `gemma4-26b-a4b`; that mode's own window is 32,768 and
 its own measured spill allowance is 0.68 GiB, which the apply's lane read-back
 now uses. Measured on this PC on 2026-11-17 ON THAT LANE at 32,768 tokens:
 15.50 GiB loaded with 0.68 GiB (4.4%) spilled into system memory, 25.4 tokens a
@@ -60,9 +61,9 @@ second (the LOW end of two runs that read 25.4-36.5) and a 49.9 s cold load. The
 196,608-token version of the same model was measured at 2.385 GiB spilled and
 21.2 tokens a second, which is why that window is not offered.
 
-The everyday lane is NOT retired, because it is still what serves the two
-presets that need the long window: Documents & Notes and Browser & Forms keep
-`qwen3.5:9b` at 196,608 tokens on the 2060. The 11435 coding lane is RETIRED
+The everyday lane is NOT retired, because it is still what serves the preset
+that needs the long window: Documents & Notes keeps `qwen3.5:9b` at 196,608
+tokens on the 2060. The 11435 coding lane is RETIRED
 (2026-11-18) - the owner's words are "i dont need a separate coding lane on any
 preset. each preset should be dedicated to one preset local ai model." Every
 preset below names exactly one model and exactly one lane, the Fast row moved
@@ -82,8 +83,8 @@ so its lane is ONE Ollama on its own port with all three cards visible
 (`jarvis_model_lanes.start_pooled_lane`), started by the apply and stopped by
 the next apply that is not heavy. The cost is stated in each preset's own words
 and on the card: the everyday model is paused while it runs and comes back when
-it is stopped. 2026-11-18 also added Reflective Coach and Pictures & Screens to
-that road, each naming its own measured pooled mode.
+it is stopped. 2026-11-18 also added Pictures & Screens to that road, naming its
+own measured pooled mode.
 
 PICTURES & SCREENS MOVED AGAIN THE SAME DAY, and the measurement is the reason.
 The 30B vision model it first named does not fit: measured on the real pooled
@@ -198,7 +199,7 @@ class Preset:
     #: The pooled mode this preset starts (`jarvis_model_lanes.
     #: start_pooled_lane(mode=...)`), "" for a preset on a named lane. Four rows
     #: name one: Coding keeps the lane's own default, Medical names `medical`,
-    #: Reflective Coach names `gemma4-26b-a4b`, and Pictures & Screens names
+    #: General names `gemma4-26b-a4b`, and Pictures & Screens names
     #: `gemma4-12b` (the 30B vision mode it named first was measured spilling
     #: 2.24 GiB on this PC and was replaced the same day - see the module
     #: docstring).
@@ -245,7 +246,7 @@ MEDICAL_MEASURED_WORDS = (
 
 #: The measured pooled-mode sentences. Each is the ONE copy `pooled_modes()`
 #: republishes, so the applied card, the lane row and the preset row cannot
-#: drift. Reflective Coach AND General apply `gemma4-26b-a4b` (General is a
+#: drift. General applies `gemma4-26b-a4b` (General is a
 #: heavy row on the pooled lane - see the module docstring); the 26B sentence is
 #: the 2026-11-17 live re-measurement of that load (same model, 32,768 tokens,
 #: all three cards), because that run's 25.4 low end is what the preset rows
@@ -561,9 +562,10 @@ PRESETS = (
                                        "(all thinking, done_reason=length) - a first-token "
                                        "option for simple pages only, not the default"}},
         words=("agent", "agentic", "multi-step", "browser", "phone", "form",
-               "screenshot", "picture", "image", "vision", "steps", "automate"),
-        strong=("multi-step work", "use the browser", "read this screenshot",
-                "look at this picture", "agentic"),
+               "screenshot", "picture", "image", "vision", "steps", "automate",
+               "web page", "website", "fill in"),
+        strong=("multi-step work", "use the browser", "fill in this form",
+                "read this screenshot", "look at this picture", "agentic"),
     ),
     Preset(
         id="fast", title="Fast", focus="the quickest short answers",
@@ -596,53 +598,6 @@ PRESETS = (
         words=("fast", "quick", "quickly", "short answer", "one-off", "hurry",
                "speed", "asap"),
         strong=("quick answer", "as fast as possible", "fast"),
-    ),
-    Preset(
-        id="reflect", title="Reflective Coach",
-        focus="talking a difficult thought through",
-        what="For talking something through: a calm listener that reflects what you "
-             "said first and asks one gentle question at a time. Since 2026-11-18 it "
-             "thinks on all three cards at once, so a difficult thought gets the whole "
-             "machine instead of one card.",
-        cost="HEAVY MODE: it needs all three cards at once as one pooled lane and "
-             "pauses the everyday 9B model while it thinks. Measured on this PC: "
-             "15.5 GiB loaded with 0.68 GiB (4.4%) spilled into system memory, 96% "
-             "in the cards' memory and a 52.0 s cold load (2026-11-09); the "
-             "2026-11-17 re-measurement read 25.4-36.5 tokens a second, and the LOW "
-             "end (25.4) is the figure this row shows. No model on this PC has been "
-             "measured for empathy or reflective quality, and nothing here claims "
-             "it.",
-        worse="A model choice only - it changes no wording by itself. It is not a "
-              "therapist: it gives no diagnosis, keeps no therapy record and the "
-              "crisis help stays exactly where it already is. Applying it pauses the "
-              "everyday model while it loads (about a minute), so it is for a session "
-              "of thinking, not for a quick question.",
-        model="gemma4:26b-a4b-it-qat", lane="pooled", context=32768,
-        heavy_mode=True, mode="gemma4-26b-a4b",
-        prompt="balanced", diet="balanced",
-        measured={"tok_s": 25.4, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "15.50 GiB, 0.68 GiB spill, all three cards, "
-                                "32,768 context; two runs read 25.4-36.5 tok/s, the "
-                                "low end is shown",
-                  "size_gib": 15.5, "spill_gib": 0.68,
-                  "spill_pct": 4.4, "vram_pct": 96, "cold_load_s": 52.0,
-                  "context_measured": 32768,
-                  "source": "model matrix 2026-11-09: gemma4:26b-a4b-it-qat at "
-                            "32,768 tokens loaded 15.5 GiB with 0.68 GiB (4.4%) "
-                            "spilled into system memory (96% in the cards' memory), "
-                            "a 52.0 s cold load and 49.26 tok/s; the 2026-11-17 "
-                            "re-measurement of the same row read 25.4-36.5 tok/s, "
-                            "low end shown. Same row as GEMMA4_26B_MEASURED_WORDS "
-                            "above; no empathy or reflective quality was measured."},
-        heavy_words="This preset needs all three cards at once as one pooled lane. "
-                    "While it runs, the everyday 9B model is paused - it comes back, "
-                    "proved from the model list, when you apply a preset that is not "
-                    "heavy. It loads about 15.5 GiB, spills 0.68 GiB into system "
-                    "memory, takes about 52 s cold and writes about 25 tokens a "
-                    "second (the low end of two 2026-11-17 runs).",
-        words=("reflect", "talk it through", "thinking out loud", "coach",
-               "difficult thought"),
-        strong=("talk something through", "reflective coach"),
     ),
     Preset(
         id="pictures", title="Pictures & Screens",
@@ -708,46 +663,25 @@ PRESETS = (
     Preset(
         id="documents", title="Documents & Notes",
         focus="long reading, notes and study",
-        what="For long documents, notes and study material: the same measured setup as "
-             "General - qwen3.5:9b on the 2060 with the full 196,608-token window - "
-             "named so long reading, note synthesis and study guides are one click "
-             "instead of remembering which preset has the big window.",
-        cost="Same measured setup as General: 44.9 tokens a second, 9.17 of the 12 GB, "
-             "no spill. The window is the point - it is what stops a long document "
-             "being cut before the model sees it.",
-        worse="Not the quickest; fine for reading, not for waiting. Same model as "
-              "General, so this row adds a named choice and the full window, not a "
-              "different model.",
+        what="For long documents, long web pages, notes and study material: "
+             "qwen3.5:9b on the 2060 with the full 196,608-token window - so long "
+             "reading, note synthesis and study guides are one click.",
+        cost="Measured 2026-11-17 on the everyday lane: 38.1 tokens a second, "
+             "9.18 GiB on the one card (RTX 2060), nothing spilled. The window is "
+             "the point - it is what stops a long document being cut before the "
+             "model sees it.",
+        worse="Not the quickest; fine for reading, not for waiting. It is the same "
+              "model on the same lane as Agentic + Vision, so this row adds a named "
+              "choice and the long window, not a different model.",
         model="qwen3.5:9b", lane="main", context=196608,
         prompt="balanced", diet="balanced",
         measured={"tok_s": 38.1, "tok_s_on": "2026-11-17",
                   "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), "
-                                "196,608 context; the same measured row as General",
+                                "196,608 context",
                   "size_gib": 6.10, "vram_gib": 9.17, "spill_gib": 0.0},
         words=("document", "documents", "long read", "summarise", "summarize", "pdf",
                "long text", "notes", "wiki", "study"),
         strong=("read this long document", "summarise this"),
-    ),
-    Preset(
-        id="browser", title="Browser & Forms",
-        focus="long pages and multi-step web work",
-        what="For long web pages and multi-step form work: the long-context model on "
-             "the 12 GB card with the full 196,608-token window, so a whole page plus "
-             "its steps fit. Agentic + Vision stays the short tool-loop setup.",
-        cost="Same measured setup as General: qwen3.5:9b on the 2060 at 196,608 tokens, "
-             "44.9 tokens a second, 9.17 of the 12 GB, no spill.",
-        worse="Browser and form work has not been measured through this row, and no "
-              "tool-success rate is claimed; the model is the same one Agentic + "
-              "Vision already uses.",
-        model="qwen3.5:9b", lane="main", context=196608,
-        prompt="agentic", diet="agentic",
-        measured={"tok_s": 38.1, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), "
-                                "196,608 context; the same measured row as General",
-                  "size_gib": 6.10, "vram_gib": 9.17, "spill_gib": 0.0},
-        tools=("browser", "forms"),
-        words=("browser", "web page", "form", "fill in", "website"),
-        strong=("use the browser", "fill in this form"),
     ),
     Preset(
         id="medical", title="Medical Expert",
@@ -801,6 +735,20 @@ PRESETS = (
 PRESET_IDS = tuple(p.id for p in PRESETS)
 _BY_ID = {p.id: p for p in PRESETS}
 
+#: Rows removed on 2026-11-30 because each did exactly what another row does,
+#: and the row that replaces it. A choice saved under an old id (or an old app
+#: asking for one) means the replacement; nothing is lost and nothing breaks.
+#: Reflective Coach loaded General's model on General's lane - the coaching
+#: WORDS are the personality of the same name, which stays. Browser & Forms
+#: loaded Documents & Notes' model on the same lane at the same window.
+RETIRED_IDS = {"reflect": "general", "browser": "documents"}
+
+
+def current_id(preset_id) -> str:
+    """`preset_id`, or the row that replaced it if it was retired."""
+    text = str(preset_id or "")
+    return RETIRED_IDS.get(text, text)
+
 
 def pooled_modes() -> tuple:
     """The FOUR pooled mode rows the preset layer owns (2026-11-09).
@@ -808,7 +756,7 @@ def pooled_modes() -> tuple:
     `jarvis_big_coder.MODES` owns coding/deep_think/creative. This is the preset
     layer's own extra rows: `medical`, derived from the Medical Preset row so its
     model and window are typed once; the two measured candidates
-    (`gemma4-26b-a4b`, `gemma4-12b`), which Reflective Coach and Pictures &
+    (`gemma4-26b-a4b`, `gemma4-12b`), which General and Pictures &
     Screens apply; and `general-uncensored` (since 2026-11-18, the measured
     uncensored 30B MoE since 2026-11-19), derived from the
     General Uncensored row the same way `medical` is, so that preset's model and
@@ -816,8 +764,8 @@ def pooled_modes() -> tuple:
     the lane both read rather than two numbers that can drift.
     `gemma4:26b-a4b-it-qat` is also the General preset's model since 2026-11-18,
     on this same pooled lane at the same 32,768-token window - `mode
-    "gemma4-26b-a4b"` is shared by General and Reflective Coach, and only one
-    preset's model is loaded at a time, so no two rows ever share a machine.
+    "gemma4-26b-a4b"` is General's, and only one preset's model is loaded at a
+    time, so no two rows ever share a machine.
     The 2026-11-18 measurements replaced the `qwen3-vl-30b-a3b` row: that 30B
     model spilled 2.24 GiB on the real lane (and 1.65 GiB at 16,384), so its
     allowance is not carried here - the 12B row's allowance is ZERO, which is
@@ -915,7 +863,7 @@ def choice() -> Optional[str]:
     try:
         import json
         doc = json.loads(_choice_path().read_text(encoding="utf-8"))
-        return str(doc.get("preset") or "") or None
+        return current_id(doc.get("preset")) or None
     except Exception:
         return None
 
@@ -985,7 +933,7 @@ CLOUD_ESCALATE_PATH = "/api/work/cloud-escalate"
 CLOUD_LANE = "jarvis-escalate"
 #: The card action every loosening in this program uses.
 CLOUD_ACTION = "change_own_config"
-#: The Cloud row's own id - NOT one of PRESET_IDS, so both apps' ten-preset
+#: The Cloud row's own id - NOT one of PRESET_IDS, so both apps' local-preset
 #: list is unchanged and the phone keeps ignoring a key it does not know.
 CLOUD_PRESET_ID = "cloud"
 
@@ -1233,7 +1181,7 @@ def cloud_view() -> dict:
 
     `provider` is the service in use ("" when none is), `providers` every
     connected service (see cloud_providers), `escalate` the PC's own standing
-    switch. Additive: the ten presets are untouched, `version` stays 1, and
+    switch. Additive: the local presets are untouched, `version` stays 1, and
     every reader that does not know this key ignores it.
     """
     return {"provider": cloud_chosen(),
@@ -1345,7 +1293,7 @@ def cloud_preset_view() -> dict:
     """The Cloud row itself, in the SAME shape as a `Preset.view()`.
 
     Its id is "cloud", it is deliberately absent from `PRESETS`/`PRESET_IDS`
-    (both apps' ten-row list stays ten rows), and its `apply` block says the
+    (both apps' local list is unchanged), and its `apply` block says the
     two things that make it different: it is a cloud row, and it needs a
     provider before it can be applied.
     """
@@ -2014,10 +1962,11 @@ def _startup_doc() -> tuple:
     raw = str(doc.get("preset") or "").strip()
     if not raw:
         return "", ""
-    if by_id(raw) is None:
+    row = by_id(raw)
+    if row is None:
         return "", (f"this PC has no preset called {raw!r}, so no preset is loaded "
                     f"at start")
-    return raw, ""
+    return row.id, ""
 
 
 def startup_preset() -> str:
@@ -2408,7 +2357,7 @@ def _active_lane_key(url: str = "") -> Optional[str]:
 
 
 def live_status() -> dict:
-    """GET /api/work's and GET /api/presets' answer: the ten local presets,
+    """GET /api/work's and GET /api/presets' answer: the local presets,
     the Cloud row, the cloud provider list and the PC's own escalation switch,
     the detected cards, the questionnaire, the 1/2/3-GPU recommendations, the
     chosen preset and the active lane.
@@ -2449,8 +2398,8 @@ def live_status() -> dict:
     return {
         "found": f"{len(PRESETS)} focus presets",
         "presets": [p.view() for p in PRESETS],
-        # The Cloud row: an ELEVENTH row in the same shape (ten presets + this
-        # one), deliberately not in `presets` - both apps' ten-row list stays
+        # The Cloud row: one EXTRA row in the same shape as the local presets,
+        # deliberately not in `presets` - both apps' local list stays
         # ten rows (the owner's decision of 2026-10-27: additive keys only, so
         # the phone needs no change at all to keep working).
         "cloud_preset": cloud_preset_view(),
@@ -2899,7 +2848,7 @@ def _preset_spill_allowance(p) -> int:
 
     A HEAVY preset runs on the pooled lane, and a pooled mode's row carries the
     spill that mode was measured with (`pooled_modes()` -> `spill_allowance`:
-    General/Reflective Coach 0.68 GiB; Coding, Medical, Pictures & Screens and
+    General 0.68 GiB; Coding, Medical, Pictures & Screens and
     General Uncensored 0).
     The apply's lane read-back is the only place that number has a say, and it is
     read from the ONE mode row rather than typed again here.
@@ -3051,7 +3000,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
     starts no model and switches nothing) - stated here and in JARVIS-API
     section 145 rather than claiming nothing happens before the card.
 
-    THE HEAVY ROWS ARE General, General Uncensored, Coding, Reflective Coach,
+    THE HEAVY ROWS ARE General, General Uncensored, Coding,
     Pictures & Screens and Medical, and since 2026-11-02 their lane exists. General joined them on
     2026-11-18: its model needs all three cards, and the everyday lane is
     pinned to one 12 GB card, so pointing it there was ruled out. A heavy
@@ -3073,7 +3022,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
     Since 2026-11-09 the same road carries the Medical preset: `p.mode` is
     passed to `start_pooled_lane`, which loads `medgemma:27b` at 32,768 with
     the same one card. General joined that road on 2026-11-18 with its own
-    measured mode `gemma4-26b-a4b` (the same pooled row Reflective Coach uses),
+    measured mode `gemma4-26b-a4b`,
     and `_preset_spill_allowance(p)` passes that mode's measured spill to the
     lane read-back - so General's 0.681 GiB is allowed by its own measurement
     and a worse load still fails.
@@ -4043,18 +3992,12 @@ def recommendations() -> dict:
                     "fast": f"{everyday}: Fast, qwen3.5:4b, {p.context:,} window",
                     "agentic_vision": (f"{everyday}: Agentic+Vision, qwen3.5:9b "
                                        f"with images, {p.context:,} window"),
-                    "reflect": (f"{p.model} on ONE pooled lane (port "
-                                f"{POOLED_PLAN_PORT}) across ALL the cards at "
-                                f"{p.context:,} tokens: HEAVY MODE, it pauses the "
-                                f"everyday model while it runs"),
                     "pictures": (f"{p.model} on ONE pooled lane (port "
                                  f"{POOLED_PLAN_PORT}) across ALL the cards at "
                                  f"{p.context:,} tokens: HEAVY MODE, it pauses the "
                                  f"everyday model while it runs"),
                     "documents": (f"{everyday}: Documents & Notes, qwen3.5:9b, "
                                   f"{p.context:,} window"),
-                    "browser": (f"{everyday}: Browser & Forms, qwen3.5:9b, "
-                                f"{p.context:,} window"),
                     "medical": (f"medgemma:27b on ONE pooled lane (port "
                                 f"{POOLED_PLAN_PORT}) across ALL the cards at "
                                 f"{p.context:,} tokens: HEAVY MODE, it pauses the "
@@ -4066,10 +4009,8 @@ def recommendations() -> dict:
                     "coding": pooled_card,
                     "fast": everyday,
                     "agentic_vision": everyday,
-                    "reflect": pooled_card,
                     "pictures": pooled_card,
                     "documents": everyday,
-                    "browser": everyday,
                     "medical": pooled_card,
                 }[p.id]
                 # `card_index` is the first card of the lane (the everyday
@@ -4099,26 +4040,26 @@ def recommendations() -> dict:
                            "another preset ends the previous one first, so no "
                            "preset has to keep a card free for another. The "
                            "everyday lane (port 11436) is ONE card on this PC and "
-                           "serves the 9B rows - Documents & Notes and Browser & "
-                           "Forms at 196,608 tokens, Fast and Agentic + Vision at "
+                           "serves the 9B rows - Documents & Notes at 196,608 "
+                           "tokens, Fast and Agentic + Vision at "
                            f"16,384. The pooled lane (port {POOLED_PLAN_PORT}) "
                            "sees ALL THREE cards and carries every heavy preset - "
                            "General's 26B at 32,768, General Uncensored's measured "
-                           "30B MoE at 32,768, Coding, Reflective Coach, Pictures & "
-                           "Screens and Medical - and it pauses the everyday model "
+                           "30B MoE at 32,768, Coding, Pictures & Screens and "
+                           "Medical - and it pauses the everyday model "
                            "while it runs, because no preset has to keep a card free "
                            "for another. So any preset may use all three cards "
                            "where its model warrants it. There is no one-lane-per-GPU "
                            "split any more."),
                 "cards": [
                     {"role": ("everyday lane: ONE card (the RTX 2060), port 11436 - "
-                              "the 9B long-window rows at 196,608; Fast and "
+                              "the 9B long-window row at 196,608; Fast and "
                               "Agentic + Vision at 16,384"),
                      "card": _role_words(cards, roles, "main"), "context": 196608},
                     {"role": ("pooled lane, started on demand: all three cards, "
                               f"port {POOLED_PLAN_PORT} - General's 26B at 32,768, "
                               "General Uncensored's measured 30B MoE at 32,768, "
-                              "Coding, Reflective Coach, Pictures & Screens and "
+                              "Coding, Pictures & Screens and "
                               "Medical; it pauses the everyday model while it runs"),
                      "card": f"all three cards (pooled lane, port {POOLED_PLAN_PORT})",
                      "context": 32768},
@@ -4128,8 +4069,7 @@ def recommendations() -> dict:
                                  f"port {POOLED_PLAN_PORT} across all the cards: "
                                  f"General (gemma4:26b-a4b-it-qat at 32,768), Coding "
                                  f"(qwen3-coder-30b-a3b-ud-q3-k-xl at 49,152 tokens), "
-                                 f"Medical (medgemma:27b at 32,768), Reflective Coach "
-                                 f"(gemma4:26b-a4b-it-qat at 32,768), Pictures & "
+                                 f"Medical (medgemma:27b at 32,768), Pictures & "
                                  f"Screens (gemma4:12b-it-qat at 32,768) and "
                                  f"General Uncensored "
                                  f"(huihui_ai/qwen3-abliterated:30b-a3b-instruct-"
@@ -4158,7 +4098,7 @@ def recommendations() -> dict:
 
 
 def by_id(preset_id) -> Optional[Preset]:
-    return _BY_ID.get(str(preset_id or ""))
+    return _BY_ID.get(current_id(preset_id))
 
 
 def view() -> dict:

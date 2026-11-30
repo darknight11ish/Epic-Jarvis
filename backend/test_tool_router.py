@@ -269,7 +269,70 @@ def t_the_union_is_monotonic_and_canonical():
                                   history_shown=[n for n in enabled[:20]],
                                   limit=8, history_cap=A.MAX_STICKY_TOOLS)
     check("the carried list stays capped like the shipped sticky union",
-          len(big["tools"]) <= A.MAX_STICKY_TOOLS + 1, repr(len(big["tools"])))
+          len(big["tools"]) <= A.MAX_STICKY_TOOLS, repr(len(big["tools"])))
+
+
+def t_a_crowding_group_cannot_fill_the_list():
+    """The 2026-11-29 audit: `_diverse()` compared a GROUP name against the
+    NAMED-tool set, and its cap was never below the limit, so one display
+    group could take every slot on a small limit."""
+    docs = {
+        "gh_one": {"group": "GitHub"},
+        "gh_two": {"group": "GitHub"},
+        "gh_three": {"group": "GitHub"},
+        "note_one": {"group": "Notes"},
+    }
+    picked = R._diverse(["gh_one", "gh_two", "gh_three", "note_one"], {}, docs, 3)
+    check("a crowded display group cannot take every slot", "note_one" in picked,
+          repr(picked))
+    check("... and the third member of the crowded group is the one dropped",
+          "gh_three" not in picked, repr(picked))
+    kept = R._diverse(["gh_one", "gh_two", "gh_three", "note_one"], {}, docs, 3,
+                      named={"gh_three"})
+    check("a named tool is never capped by its group", "gh_three" in kept,
+          repr(kept))
+
+
+def t_a_semantic_only_off_match_is_reported():
+    """The audit's fifth router bug: the OFF-tool check ran with
+    `embed_fn=None`, so a semantic-only OFF match fell through to chitchat."""
+    enabled = ["notes_search"]
+    empty = {"tools": [], "scores": {}, "named": [], "embed_used": False,
+             "signals": {}, "matched": 0, "hints": {}}
+
+    def fake_ranked(question, pool, **kwargs):
+        pool = list(pool)
+        if "product_check" in pool:
+            if kwargs.get("embed_fn") is None:
+                return dict(empty)
+            return {"tools": ["product_check"],
+                    "scores": {"product_check": 1.0}, "named": [],
+                    "embed_used": True, "signals": {"embed": 1.0},
+                    "matched": 1, "hints": {}}
+        return dict(empty)
+
+    with mock.patch.object(R, "_ranked", side_effect=fake_ranked):
+        got = R.select_tools_for_turn("quantum flux widget", enabled,
+                                      off_tools=["product_check"],
+                                      escape_tools=["change_setting"],
+                                      embed_fn=lambda texts: [[1.0] for _ in texts])
+    check("a semantic-only OFF match reports fallback off",
+          got["fallback"] == "off", repr(got["fallback"]))
+    check("... and names the OFF tool", got["off_matched"] == ["product_check"],
+          repr(got["off_matched"]))
+
+
+def t_the_escape_name_rides_inside_the_union_cap():
+    """The audit's sixth router bug: an internal escape name (more_tools) was
+    appended AFTER the union, so len(tools) could be history_cap + 1."""
+    enabled = list(A.TOOLS)
+    got = R.select_tools_for_turn("search my notes for workout", enabled, limit=8,
+                                  history_shown=list(enabled[:20]), history_cap=8,
+                                  escape_tools=["more_tools", "change_setting"])
+    check("the union never exceeds the history cap", len(got["tools"]) <= 8,
+          f'{len(got["tools"])}: {got["tools"]}')
+    check("... and the internal escape name still rides", "more_tools" in got["tools"],
+          repr(got["tools"]))
 
 
 # --------------------------------------------------------------------------
@@ -571,6 +634,9 @@ def main():
                t_the_escape_set_is_the_switch_and_more_tools_only,
                t_the_legacy_full_list_dump_is_replaced,
                t_the_union_is_monotonic_and_canonical,
+               t_a_crowding_group_cannot_fill_the_list,
+               t_a_semantic_only_off_match_is_reported,
+               t_the_escape_name_rides_inside_the_union_cap,
                t_telemetry_has_no_pii,
                t_the_embedding_hook_is_optional_and_safe,
                t_off_is_today_byte_identical,

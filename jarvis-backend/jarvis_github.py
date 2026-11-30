@@ -295,6 +295,11 @@ CUT_ANSWER = ("GitHub's answer was longer than Jarvis reads in one go, so "
 #: out, and the model gets the top of it plus a plain note.
 MAX_FILE_CHARS = 40_000
 
+#: The most lines ONE `github_read_file` call returns when a range is asked for.
+#: A call is bounded to a readable slice: the model asks for the next range
+#: (the answer names it) rather than pulling a whole 20,000-line file in one turn.
+MAX_READ_LINES = 400
+
 # --------------------------------------------------------------------------
 #   THE BOUNDED REPOSITORY SCAN (DEF-097, 2026-11-25)
 # --------------------------------------------------------------------------
@@ -1342,6 +1347,10 @@ class Request:
     fix_stage: str = ""           # fix flow: prepare | read | write | check | push
     fix_head: str = ""            # check stage: the copy's HEAD commit the card named
     fix_checks: tuple = ()        # check stage: the exact (name, argv, why, timeout)
+    read_start: int = 0           # github_read_file: first line asked for (1-based, 0 = whole)
+    read_end: int = 0             # github_read_file: last line asked for (0 = to the end)
+    ci_check: str = ""            # github_ci_status: target ONE failing check by name
+    ci_job: str = ""              # github_ci_status: target ONE failing job by id
                                   # commands the card showed, in order
     repo: str = ""
     number: str = ""
@@ -2115,6 +2124,42 @@ def _check_path(path: str) -> str:
     return path
 
 
+def _read_line_range(start_line, end_line) -> tuple:
+    """(first, last) for a bounded file read; (0, 0) means the whole file.
+
+    Both are 1-based and either may be left out: `start_line` alone reads to the
+    end, `end_line` alone starts at line 1, and neither reads the whole file.
+    One call is bounded to `MAX_READ_LINES`, and the answer names the next range
+    to ask for - so a 20,000-line file is read in pieces, never as one wall.
+    """
+    def _one(value, what: str) -> int:
+        if value in (None, ""):
+            return 0
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            raise GitHubError(f"`{what}` must be a whole line number of 1 or "
+                              f"more, so nothing was read.") from None
+        if number < 1:
+            raise GitHubError(f"`{what}` must be a whole line number of 1 or "
+                              f"more, so nothing was read.")
+        return number
+
+    first = _one(start_line, "start_line")
+    last = _one(end_line, "end_line")
+    if last and not first:
+        first = 1
+    if first and last and last < first:
+        raise GitHubError("`end_line` is before `start_line`, so nothing was "
+                          "read.")
+    if first and last and last - first + 1 > MAX_READ_LINES:
+        raise GitHubError(f"One read is bounded to {MAX_READ_LINES} lines; ask "
+                          f"for a smaller range (for example start_line={first} "
+                          f"and end_line={first + MAX_READ_LINES - 1}), so "
+                          f"nothing was read.")
+    return first, last
+
+
 def _check_number(value, what: str) -> str:
     """A GitHub number: a real, positive one. GitHub numbers from 1.
 
@@ -2238,15 +2283,16 @@ def _check_sha(value, what: str = "head commit") -> str:
 
 
 def _check_stage(value) -> str:
-    """Which half of the fix flow this call is: prepare, read, write, check or push.
+    """Which half of the fix flow this call is: prepare, read, write, edit, check or push.
 
-    `read` sends nothing and is answered without a card; `write` is carded under
-    `ACTION_FIX_WRITE`; `check` and `push` are carded under `ACTION_FIX_PUSH`
-    (the check card is raised BEFORE the copy's own code is run). Anything else
-    is refused in words, not guessed at.
+    `read` sends nothing and is answered without a card; `write` and `edit` are
+    carded under `ACTION_FIX_WRITE` (`edit` is the surgical form: it replaces
+    exact text instead of taking the whole file); `check` and `push` are carded
+    under `ACTION_FIX_PUSH` (the check card is raised BEFORE the copy's own code
+    is run). Anything else is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "read", "write", "check", "push"):
+    if stage not in ("prepare", "read", "write", "edit", "check", "push"):
         raise GitHubError('Jarvis fixes a pull request in five stages: "prepare" '
                           '(the default) copies it into a scratch folder here, '
                           '"read" shows one file in that copy, "write" changes '
@@ -2811,20 +2857,69 @@ def _write_arguments(args: dict) -> dict:
                 "delete, rename, move, copy or change the permissions of "
                 f"anything, so a request to {name.replace('_', ' ')} was refused "
                 "and nothing was changed.")
+    edits = args.get("edits")
+    if edits is not None and not isinstance(edits, (list, tuple)):
+        raise GitHubError("Each change needs the exact words to find and the words "
+                          "to put there, so nothing was written.")
+    if edits and "content" in args and args.get("content") is not None:
+        raise GitHubError("Give EITHER the file's whole new text in `content` OR "
+                          "a list of `edits`, not both, so nothing was written.")
     if "content" not in args or args.get("content") is None:
-        raise GitHubError("Jarvis needs the file's new text in `content` - there "
-                          "was none, so nothing was written.")
-    after = _lf(str(args.get("content") or ""))
-    if "\x00" in after:
-        raise GitHubError("That text has a NUL character in it, so it is not "
-                          "plain text and nothing was written.")
-    if len(after) > MAX_WRITE_CHARS:
-        raise GitHubError(f"That text is longer than Jarvis writes in one file "
-                          f"({MAX_WRITE_CHARS} characters), so nothing was "
-                          f"written. Split the fix into smaller writes.")
+        if not edits:
+            raise GitHubError("Jarvis needs the file's new text in `content`, or "
+                              "the exact text to replace in `edits` - there was "
+                              "none, so nothing was written.")
+        after = None                    # computed from `before` + `edits` below
+    else:
+        after = _lf(str(args.get("content") or ""))
+        if "\x00" in after:
+            raise GitHubError("That text has a NUL character in it, so it is not "
+                              "plain text and nothing was written.")
+        if len(after) > MAX_WRITE_CHARS:
+            raise GitHubError(f"That text is longer than Jarvis writes in one "
+                              f"file ({MAX_WRITE_CHARS} characters), so nothing "
+                              f"was written. Split the fix into smaller writes.")
     message = _check_commit_message(args.get("message"))
     exists = os.path.exists(target)
     before = _read_copy_text(target)
+    if after is None:
+        # THE SURGICAL EDIT (2026-11-30): replace exact text instead of taking
+        # the whole file. Each `old_text` must occur EXACTLY ONCE in the file as
+        # it stands after the previous edit, so an ambiguous or missing anchor is
+        # refused here, before a card exists - never guessed at.
+        after = _lf(before)
+        for i, one in enumerate(list(edits), 1):
+            if not isinstance(one, dict):
+                raise GitHubError(f"change {i} does not say which words to find and "
+                                  f"what to put there, so nothing was written.")
+            old = _lf(str(one.get("old_text") or ""))
+            new = _lf(str(one.get("new_text") or ""))
+            if not old:
+                raise GitHubError(f"change {i} does not say which words to find, so "
+                                  f"nothing was written.")
+            if "\x00" in old or "\x00" in new:
+                raise GitHubError(f"edit {i} has a NUL character in it, so it is "
+                                  f"not plain text and nothing was written.")
+            found = after.count(old)
+            if found == 0:
+                raise GitHubError(f"change {i}: those exact words are not in "
+                                  f"{rel}, so nothing was written. Read the file "
+                                  f"first and copy the text exactly as it is.")
+            if found > 1:
+                raise GitHubError(f"change {i}: those words appear {found} "
+                                  f"times in {rel}, so Jarvis will not guess "
+                                  f"which one; give more of the surrounding "
+                                  f"text. Nothing was written.")
+            after = after.replace(old, new, 1)
+        if "\x00" in after:
+            raise GitHubError("That change would put a NUL character in the "
+                              "file, so it is not plain text and nothing was "
+                              "written.")
+        if len(after) > MAX_WRITE_CHARS:
+            raise GitHubError(f"That change would make the file longer than "
+                              f"Jarvis writes ({MAX_WRITE_CHARS} characters), so "
+                              f"nothing was written. Split the fix into smaller "
+                              f"edits.")
     if _lf(before) == after:
         raise GitHubError("That file already contains exactly that text, so "
                           "there is nothing to write.")
@@ -3465,21 +3560,30 @@ def plan_list(args: Optional[dict] = None) -> Request:
 
 
 def plan_read_file(args: Optional[dict] = None) -> Request:
-    """Read ONE file's text, at an optional branch or commit."""
+    """Read ONE file's text, at an optional branch or commit.
+
+    `start_line`/`end_line` (both 1-based, either may be left out) read one
+    bounded range instead of the whole text: the answer names the range and the
+    file's total, and a truncated range says which `start_line` to ask for next.
+    """
     args = args or {}
     repo = _check_repo(args.get("repo"), read=True)
     path = _check_path(args.get("path"))
     ref = _check_ref(args["ref"]) if str(args.get("ref") or "").strip() else ""
+    start, end = _read_line_range(args.get("start_line"), args.get("end_line"))
     query = f"?ref={urllib.parse.quote(ref, safe='')}" if ref else ""
     step = Step("GET", f"{_repo_path(repo)}/contents/"
                         f"{urllib.parse.quote(path, safe='/')}{query}")
     where = f" on {ref}" if ref else ""
+    ranged = (f" (lines {start}-{end or 'the end'})" if (start or end) else "")
     return Request(
         ACTION_INSPECT,
-        f"Jarvis will read the file {path} in {repo}{where}.",
+        f"Jarvis will read the file {path} in {repo}{where}{ranged}.",
         (step,),
         touches="Nothing on GitHub changes; this only reads one file.",
         repo=repo,
+        read_start=start,
+        read_end=end,
     )
 
 
@@ -3757,6 +3861,13 @@ def plan_ci(args: Optional[dict] = None) -> Request:
     branch = str(args.get("branch") or "").strip()
     if pr and branch:
         raise GitHubError("Ask about a branch OR a pull request, not both.")
+    wanted_check = str(args.get("check_name") or "").strip()
+    wanted_job = str(args.get("job_id") or "").strip()
+    if wanted_check:
+        wanted_check = _check_check_name(wanted_check)
+    if wanted_job and not wanted_job.isdigit():
+        raise GitHubError("`job_id` must be GitHub's all-digit job id, so "
+                          "nothing was read.")
     if pr:
         number = _check_number(pr, "pull request")
         return Request(
@@ -3777,6 +3888,8 @@ def plan_ci(args: Optional[dict] = None) -> Request:
             repo=repo,
             number=number,
             ci=True,
+            ci_check=wanted_check,
+            ci_job=wanted_job,
         )
     if branch:
         ref = _check_ref(branch)
@@ -3794,6 +3907,8 @@ def plan_ci(args: Optional[dict] = None) -> Request:
             repo=repo,
             refs=(ref,),
             ci=True,
+            ci_check=wanted_check,
+            ci_job=wanted_job,
         )
     return Request(
         ACTION_INSPECT,
@@ -3806,6 +3921,8 @@ def plan_ci(args: Optional[dict] = None) -> Request:
                  "one log."),
         repo=repo,
         ci=True,
+        ci_check=wanted_check,
+        ci_job=wanted_job,
     )
 
 
@@ -4550,7 +4667,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             fix_head=parts["head"],
             fix_checks=tuple(parts["commands"]),
         )
-    if stage == "write":
+    if stage in ("write", "edit"):
         parts = _write_arguments(args)
         where = (f"New branch in {parts['repo']}: {parts['head_ref']}"
                  if parts.get("open_copy")
@@ -4595,7 +4712,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             (),
             shows="\n".join(shown),
             touches=FIX_WRITE_TOUCHES,
-            fix_stage="write",
+            fix_stage=stage,
             repo=parts["repo"],
             number=parts["number"],
             head_ref=parts["head_ref"],
@@ -8201,7 +8318,7 @@ def _said(r: Request, answers: list) -> str:
     # out as the cut sentence, and `github_list` scope `runs` (273,833
     # characters against a 200,000 cap) could never answer at all.
     if "/contents/" in path:
-        return _file_words(text)
+        return _file_words(text, start=r.read_start, end=r.read_end)
     if r.runs_list:
         return _runs_list_words(text)
     if CUT_MARKER in str(text or ""):
@@ -8517,6 +8634,10 @@ def _ci_failed_lines(headline: str, evidence: dict) -> list:
         lines.append("  " + _check_row_words(item))
     if len(checks) > MAX_DETAIL_ITEMS:
         lines.append(f"  ... and {len(checks) - MAX_DETAIL_ITEMS} more, not shown")
+    if evidence.get("filter_miss"):
+        asked = _clean_github_text(evidence.get("filter_miss"), wrap=False)
+        lines.append(f"  No failing check matched {asked!r}, so the first "
+                     f"failing check's log is shown instead.")
     excerpt = _clean_github_text(evidence.get("excerpt"), limit=MAX_LOG_CHARS)
     if excerpt:
         which = evidence.get("excerpt_name") or "the first failing check"
@@ -9095,7 +9216,8 @@ def _runs_list_words(text: str) -> str:
 
 def _ci_failing_checks(repo: str, newest: dict, fetch: Callable, token: str,
                        headers: dict, *,
-                       log: Optional[Callable] = None) -> Optional[dict]:
+                       log: Optional[Callable] = None,
+                       wanted_check: str = "", wanted_job: str = "") -> Optional[dict]:
     """The failing checks and ONE bounded log excerpt for a run that FAILED.
 
     Returns None when the run did not fail (still going, or green): neither has
@@ -9150,9 +9272,26 @@ def _ci_failing_checks(repo: str, newest: dict, fetch: Callable, token: str,
         return {"checks": [],
                 "why": ("GitHub names no failed job on that run, so there is no "
                         "check to point at")}
+    chosen = checks[0]
+    filter_miss = ""
+    if wanted_check:
+        want = wanted_check.casefold()
+        rows = [c for c in checks if want in str(c.get("name") or "").casefold()]
+        if rows:
+            chosen = rows[0]
+        else:
+            filter_miss = wanted_check
+    if wanted_job:
+        rows = [c for c in checks if str(c.get("id") or "") == wanted_job]
+        if rows:
+            chosen = rows[0]
+        elif not filter_miss:
+            filter_miss = wanted_job
     evidence = {"checks": checks, "excerpt": "",
-                "excerpt_name": checks[0]["name"], "log_error": "", "why": ""}
-    job_id = checks[0]["id"]
+                "excerpt_name": chosen["name"], "log_error": "", "why": ""}
+    if filter_miss:
+        evidence["filter_miss"] = filter_miss
+    job_id = chosen["id"]
     if not job_id.isdigit():
         evidence["log_error"] = "GitHub did not name that job's address"
         return evidence
@@ -9270,7 +9409,8 @@ def _ci_result(r: Request, answers: list, fetch: Callable, token: str,
         newest, _name, _where = _newest_run(runs_doc)
         if newest is not None:
             evidence = _ci_failing_checks(r.repo, newest, fetch, token, headers,
-                                          log=log)
+                                          log=log, wanted_check=r.ci_check,
+                                          wanted_job=r.ci_job)
         checks_doc, statuses_note = _ci_combined_checks(
             r, answers, newest, _payload(checks_text), fetch, token, headers)
         return {"ok": True, "text": _ci_words(
@@ -9284,12 +9424,13 @@ def _ci_result(r: Request, answers: list, fetch: Callable, token: str,
     newest, _name, _where = _newest_run(doc)
     if newest is not None:
         evidence = _ci_failing_checks(r.repo, newest, fetch, token, headers,
-                                      log=log)
+                                      log=log, wanted_check=r.ci_check,
+                                      wanted_job=r.ci_job)
     return {"ok": True, "text": _ci_words(doc, evidence)}
 
 
 
-def _file_words(text: str) -> str:
+def _file_words(text: str, *, start: int = 0, end: int = 0) -> str:
     """The words for ONE file - the file's own text, never GitHub's envelope.
 
     The contents API (`GET /repos/{owner}/{repo}/contents/{path}`, which
@@ -9344,6 +9485,28 @@ def _file_words(text: str) -> str:
             # data delimiters, then the cap applies (so the closing delimiter is
             # never cut off). The model reads a labelled block of data, and a
             # string inside it cannot become an instruction.
+            total_lines = decoded.count("\n") + (
+                1 if decoded and not decoded.endswith("\n") else 0)
+            if start or end:
+                lines = decoded.split("\n")
+                first = max(1, int(start or 1))
+                last = min(max(total_lines, 1), int(end or total_lines))
+                if first > max(total_lines, 1):
+                    return (f"That file has {total_lines} lines; start_line "
+                            f"{first} is past the end of it, so there is "
+                            f"nothing to show.")
+                body = "\n".join(lines[first - 1:last])
+                cleaned = _clean_github_text(body, limit=MAX_FILE_CHARS)
+                header = f"Lines {first}-{last} of {total_lines}:"
+                if last < total_lines:
+                    footer = (f"\n(Ask for start_line={last + 1} for the next "
+                              f"range.)")
+                else:
+                    footer = ""
+                if not cleaned:
+                    return (f"{header}\nThere is no text on those lines."
+                            + footer)
+                return f"{header}\n{cleaned}{footer}"
             cleaned = _clean_github_text(decoded, limit=MAX_FILE_CHARS)
             return cleaned or "That file is empty."
         if encoding == "none" or str(doc.get("type") or "") == "dir":

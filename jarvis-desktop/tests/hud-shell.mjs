@@ -10,7 +10,7 @@
  *      and the page cannot say a token the model does not know (closed-world in
  *      both directions);
  *   2. the contract carries no colour theme and no spans on the seven fixed
- *      cards (Q5 item 2), and the Quiet naming is in place;
+ *      cards (Q5 item 2);
  *   3. the layout library helpers (duplicate / rename / delete / apply /
  *      export / import) are bounded, closed-world and never lose the four
  *      protected cards;
@@ -169,13 +169,12 @@ await check("F8: every registry label that has a page heading matches that headi
   }
 });
 
-/* ── 2. The pruned contract and the Quiet naming ────────────────────────── */
+/* ── 2. The pruned contract ─────────────────────────────────────────────── */
 
 await check("Q5: the contract has no colour theme and no inert fixed-card spans", () => {
-  assert.equal(contract.presets.length, 8);
+  assert.equal(contract.presets.length, 5);
   const ids = contract.presets.map((preset) => preset.id);
-  assert.deepEqual(ids, ["simple", "cockpit", "studio", "ambient", "quiet", "telemetry",
-    "second_brain", "minimal"]);
+  assert.deepEqual(ids, ["simple", "onebox", "cockpit", "studio", "ambient"]);
   for (const preset of contract.presets) {
     assert.equal("theme" in preset, false, `${preset.id} still carries theme`);
     for (const card of preset.cards) {
@@ -293,7 +292,7 @@ await check("H3-1: an import ADDS to My layouts and never replaces it", () => {
   // empty library (another PC, or a hand-written file).
   const current = P.ensureCustomCopy(base());
   const keeper = current.user_presets[0].id;
-  const importedDoc = L.presetLayout("quiet");
+  const importedDoc = L.presetLayout("onebox");
   const imported = P.importLayoutText(P.exportLayoutJson(importedDoc));
   assert.equal(imported.ok, true, imported.error);
   const adopted = P.adoptImportedLayout(imported.doc, current);
@@ -301,9 +300,9 @@ await check("H3-1: an import ADDS to My layouts and never replaces it", () => {
   const ids = adopted.doc.user_presets.map((entry) => entry.id);
   assert.ok(ids.includes(keeper), `import dropped the owner's layout ${keeper}: ${JSON.stringify(ids)}`);
   assert.equal(ids.length, 2, `import should add one layout, got ${JSON.stringify(ids)}`);
-  assert.equal(adopted.doc.base_preset, "quiet", "the imported layout is not active");
+  assert.equal(adopted.doc.base_preset, "onebox", "the imported layout is not active");
   // The imported entry is in the library under its own name, not merged away.
-  assert.ok(adopted.doc.user_presets.some((entry) => entry.name === "Quiet"));
+  assert.ok(adopted.doc.user_presets.some((entry) => entry.name === "One box"));
 
   // Importing the owner's OWN full export must not duplicate the active entry
   // (which would burn a slot toward the 20 cap - review H3-1).
@@ -321,7 +320,7 @@ await check("H3-1/H3-2: the 20 cap refuses an import in words, never trims silen
   let full = base();
   for (let n = 1; n <= 20; n += 1) full = P.duplicateLayout(full).doc;
   assert.equal(full.user_presets.length, 20);
-  const imported = P.importLayoutText(P.exportLayoutJson(L.presetLayout("quiet")));
+  const imported = P.importLayoutText(P.exportLayoutJson(L.presetLayout("onebox")));
   assert.equal(imported.ok, true, imported.error);
   const adopted = P.adoptImportedLayout(imported.doc, full);
   assert.equal(adopted.doc.user_presets.length, 20, "a refused import must not change the library");
@@ -368,13 +367,16 @@ await check("H3-5: renaming a saved layout does not make it active", () => {
   assert.equal(renamed.doc.name, two.doc.name, "the active layout's own name changed");
 });
 
-await check("H3-3: Rust's known-base-preset list matches the JS PRESETS (plus the focus alias)", () => {
+await check("H3-3: Rust's known-base-preset list matches the JS PRESETS and aliases", () => {
   const rust = read("src-tauri/src/hud_layout.rs");
   const block = /pub const BUILT_IN_PRESETS: &\[&str\] = &\[([\s\S]*?)\];/.exec(rust);
   assert.ok(block, "hud_layout.rs no longer declares BUILT_IN_PRESETS");
   const rustIds = [...block[1].matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
   assert.deepEqual(rustIds, L.PRESETS.map((preset) => preset.id));
-  assert.match(rust, /pub const PRESET_ALIASES: &\[&str\] = &\["focus"\]/);
+  const aliasBlock = /pub const PRESET_ALIASES: &\[&str\] = &\[([\s\S]*?)\];/.exec(rust);
+  assert.ok(aliasBlock, "hud_layout.rs no longer declares PRESET_ALIASES");
+  const rustAliases = [...aliasBlock[1].matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(rustAliases.sort(), Object.keys(L.PRESET_ALIASES).sort());
 });
 
 await check("the document shape never carries a colour theme or a stray library id", () => {
@@ -621,7 +623,7 @@ await check("modelPresetRows reads the PC's chosen_preset - and nothing else mar
   // and a measured row shows the number with the PC's note as its tooltip.
   const speedRows = P.modelPresetRows({ presets: [
     { id: "general", title: "General" },
-    { id: "reflect", title: "Reflective Coach", measured: {
+    { id: "medical", title: "Medical Expert", measured: {
       tok_s: 25.4, tok_s_on: "2026-11-17",
       tok_s_note: "15.50 GiB, 0.68 GiB spill, all three cards, 32,768 context" } },
   ] });

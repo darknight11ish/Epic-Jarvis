@@ -153,6 +153,11 @@ _MAX_SNIPPET_CHARS = 400
 #: The folder search's bounds (see the module docstring).
 VAULT_MAX_FILES = 5000
 VAULT_MAX_FILE_BYTES = 256 * 1024
+#: The note files the vault walks may see. `.txt` joined the `.md`
+#: files because the path resolver already accepts both (2026-11-29):
+#: a note Atlas will read and rename must also be a note it will find.
+NOTE_SUFFIXES = (".md", ".txt")
+
 VAULT_MAX_ENTRIES = 50000
 VAULT_MAX_SECONDS = 5.0
 
@@ -560,11 +565,17 @@ def describe(p: Plan) -> str:
         return (f"Jarvis would like to search notes for \"{p.query}\", but "
                 f"{p.reason_empty}. Nothing would be sent.")
     if p.backend == "vault":
+        # A plain folder reads `.txt` too; an Obsidian vault's content search
+        # stays on `.md` (see `_search_vault`'s `plain_folder`).
+        plain = not os.path.isdir(os.path.join(p.folder, ".obsidian"))
+        files_line = (f"It reads the notes and text files (*.md, *.txt) in "
+                      f"{p.folder} on this PC" if plain else
+                      f"It reads the .md files in {p.folder} on this PC")
         return "\n".join([
             f"Jarvis would like to search your Obsidian vault for \"{p.query}\" "
             f"(up to {p.limit} result(s)).",
             "",
-            f"It reads the .md files in {p.folder} on this PC - at most "
+            f"{files_line} - at most "
             f"{VAULT_MAX_FILES} files, and the first {VAULT_MAX_FILE_BYTES // 1024} KB "
             f"of each. Hidden folders (.obsidian, .trash) and links that lead out of "
             f"the vault are skipped.",
@@ -736,7 +747,7 @@ def _inside(root: str, path: str) -> bool:
 #                  the tier that has to answer on Windows, where "Gym.md" and
 #                  "gym.md" are the same file and Obsidian treats them that
 #                  way. Two different folders with that name are NEVER
-#                  guessed: they come back as `ambiguous_section` with a
+#                  guessed: they come back as `ambiguous_note` with a
 #                  `candidates` list.
 #   3. "alias"     a value in the note's own YAML `aliases:` list - the
 #                  registry Obsidian reads natively, so it travels with the
@@ -749,7 +760,7 @@ def _inside(root: str, path: str) -> bool:
 #                  a DESCRIPTION of one, and the flag is the only thing in the
 #                  vault that answers it. One note marked a favourite resolves
 #                  and the answer says which note it picked; two or more are
-#                  `ambiguous_section` with every candidate listed and nothing
+#                  `ambiguous_note` with every candidate listed and nothing
 #                  chosen; none is a plain refusal that names what was looked
 #                  for. This tier only fires when the owner's words ARE a
 #                  favourite word ("favourite"/"favorite"/"favourites", see
@@ -780,7 +791,7 @@ def _inside(root: str, path: str) -> bool:
 #                        duplicate or silently write the wrong note.
 #   content_preexists    the note is already there and has content; a create
 #                        never overwrites it.
-#   ambiguous_section    more than one note answers to the name; `candidates`
+#   ambiguous_note    more than one note answers to the name; `candidates`
 #                        lists them, and nothing is chosen.
 #   not_found           no note answers to the name; `candidates` holds any
 #                        near ones, and nothing is chosen.
@@ -853,7 +864,7 @@ def _norm_name(name) -> str:
 
 def _looks_like_a_path(text: str) -> bool:
     """A slash or a note extension is what makes a name a PATH, not a name."""
-    return "/" in text or text.lower().endswith((".md", ".txt"))
+    return "/" in text or text.lower().endswith(NOTE_SUFFIXES)
 
 
 def _frontmatter_aliases(text: str) -> list:
@@ -991,7 +1002,7 @@ def _vault_notes(root: Path) -> list:
 
     The same rules as the editor's list: never a hidden folder, never anything
     whose real place is outside the vault, never a "Protected from Jarvis"
-    folder or note, `.md` only, and a bound so a huge vault cannot hold up a
+    folder or note, text notes (`.md`/`.txt`) only, and a bound so a huge vault cannot hold up a
     chat turn. Sorted by path, so the same vault always answers the same way.
     """
     _P = _protection()
@@ -1005,7 +1016,7 @@ def _vault_notes(root: Path) -> list:
                 and not (_P is not None
                          and _P.blocked_path(os.path.join(dirpath, d))))
             for name in sorted(filenames):
-                if name.startswith(".") or not name.lower().endswith((".md", ".txt")):
+                if name.startswith(".") or not name.lower().endswith(NOTE_SUFFIXES):
                     continue
                 full = os.path.join(dirpath, name)
                 real = os.path.realpath(full)
@@ -1105,7 +1116,7 @@ def resolve_note(name, *, vault=None) -> dict:
       "favourite"), path (vault-relative), title, full (absolute), aliases,
       candidates, and - for the favourite tier only - `said`, the sentence that
       names the note it picked.
-    A refusal carries `code` (`not_found`, `ambiguous_section`,
+    A refusal carries `code` (`not_found`, `ambiguous_note`,
     `case_variant_exists`, `no_vault`) and a plain `reason`; a two-or-more
     match refusal lists every `candidates` entry, and no note is picked.
     Never falls back to the daily note: no branch below knows what a daily
@@ -1121,7 +1132,7 @@ def resolve_note(name, *, vault=None) -> dict:
     # 1. The exact vault path the owner named.
     if _looks_like_a_path(want):
         rel = want.lstrip("/")
-        if not rel.lower().endswith((".md", ".txt")):
+        if not rel.lower().endswith(NOTE_SUFFIXES):
             rel += ".md"
         for row in notes:
             if row["path"] == rel:
@@ -1134,7 +1145,7 @@ def resolve_note(name, *, vault=None) -> dict:
             return _match(hits[0], "basename")
         if len(hits) > 1:
             return _refusal(
-                "ambiguous_section",
+                "ambiguous_note",
                 (f'"{want}" matches {len(hits)} notes: '
                  + "; ".join(r["path"] for r in hits[:6])
                  + ". Say the folder and the note's name, so one is chosen."),
@@ -1157,7 +1168,7 @@ def resolve_note(name, *, vault=None) -> dict:
             return _match(row, "alias", aliases)
         if len(alias_hits) > 1:
             return _refusal(
-                "ambiguous_section",
+                "ambiguous_note",
                 (f'"{want}" is an alias on {len(alias_hits)} notes: '
                  + "; ".join(r["path"] for r, _a in alias_hits[:6])
                  + ". Say the folder and the note's name, so one is chosen."),
@@ -1178,7 +1189,7 @@ def resolve_note(name, *, vault=None) -> dict:
                                 "vault marked as a favourite."))
         if len(favourites) > 1:
             return _refusal(
-                "ambiguous_section",
+                "ambiguous_note",
                 (f'{len(favourites)} notes in your vault are marked as '
                  f'favourites, so "{want}" could be any of them: '
                  + "; ".join(r["path"] for r in favourites[:6])
@@ -1236,7 +1247,7 @@ def _proposed_rel(name: str) -> str:
     parts = [p for p in text.split("/") if p not in ("", ".")]
     if not parts or any(p == ".." for p in parts):
         return ""
-    if not parts[-1].lower().endswith((".md", ".txt")):
+    if not parts[-1].lower().endswith(NOTE_SUFFIXES):
         parts[-1] += ".md"
     return "/".join(parts)
 
@@ -1351,6 +1362,12 @@ def _vault_snippet(text: str, terms: list) -> str:
 def _search_vault(p: Plan, *, clock: Callable[[], float] = time.monotonic) -> dict:
     """The folder search itself. Reads files; opens no socket; writes nothing."""
     root = os.path.realpath(p.folder)
+    # An Obsidian vault reads its own notes (`.md`); a PLAIN folder is read as
+    # notes too, and there `.txt` counts as a text note (2026-11-30). The
+    # vault's own editor list also admits `.txt` (so a file in the vault can be
+    # found, read and renamed by name), but its content search stays on
+    # Obsidian's notes - that is the result list the owner reads as "my notes".
+    plain_folder = not os.path.isdir(os.path.join(root, ".obsidian"))
     terms = [t.casefold() for t in p.query.split() if t.strip()]
     started = clock()
     hits, scanned, entries, stopped = [], 0, 0, ""
@@ -1373,7 +1390,11 @@ def _search_vault(p: Plan, *, clock: Callable[[], float] = time.monotonic) -> di
             if clock() - started > VAULT_MAX_SECONDS:
                 stopped = f"ran for {VAULT_MAX_SECONDS:g} seconds"
                 break
-            if name.startswith(".") or not name.lower().endswith(".md"):
+            # Obsidian notes are `.md`; a plain folder's text notes include
+            # `.txt` (see the comment on `plain_folder` above).
+            if name.startswith(".") or not (name.lower().endswith(".md")
+                                            or (plain_folder
+                                                and name.lower().endswith(".txt"))):
                 continue
             full = os.path.join(dirpath, name)
             real = os.path.realpath(full)
@@ -1390,7 +1411,7 @@ def _search_vault(p: Plan, *, clock: Callable[[], float] = time.monotonic) -> di
                     text = f.read(VAULT_MAX_FILE_BYTES).decode("utf-8", "replace")
             except OSError:
                 continue
-            title = name[:-3]
+            title = os.path.splitext(name)[0]
             in_title = [t for t in terms if t in title.casefold()]
             body = text.casefold()
             if all(t in in_title or t in body for t in terms):

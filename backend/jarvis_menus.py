@@ -368,7 +368,7 @@ MENUS: tuple = (
     # inside HardwarePlate. It is not a fold of its own on either app, so it
     # is never hideable - hiding Hardware hides the phone's copy.
     _m("settings.focus-presets", "Focus presets",
-       "The ten presets the PC sends, with the model, card, cost and what each is worse at.",
+       "The presets the PC sends, with the model, card, cost and what each is worse at.",
        names=("focus presets", "the focus presets", "presets",
               "the preset selector", "choose a focus preset"),
        hide=False, why="Drawn inside the Hardware card on the phone and above Hardware and models on the PC; neither app has a separate row to hide."),

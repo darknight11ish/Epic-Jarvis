@@ -68,6 +68,10 @@ second card" below); nothing else here has been rewritten from measurement.
 
 ## The live reading: two lanes, and General runs on the pooled one (2026-11-18)
 
+**Since 2026-11-30** the Reflective Coach and Browser & Forms presets are gone
+(each loaded the same model, on the same lane, as another row); this section is
+the record as it stood on 2026-11-18.
+
 **The owner's decision, in their own words:** *"i dont need a separate coding
 lane on any preset. each preset should be dedicated to one preset local ai
 model."* From 2026-11-18 there is **one always-on lane, no second single-card

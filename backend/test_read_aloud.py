@@ -338,7 +338,7 @@ def t_a_private_chat_answers_the_read_but_never_the_change():
 def t_the_live_answers_report_the_real_preset_count():
     real = len(getattr(P, "PRESETS", ()) or ())
     check("jarvis_presets really exposes PRESETS (the tuple /api/presets serves)",
-          real >= 9, real)
+          real >= 8, real)
     check("the helper counts that same collection",
           Q._preset_count() == real, (Q._preset_count(), real))
     chg = _ran("what can you change?")

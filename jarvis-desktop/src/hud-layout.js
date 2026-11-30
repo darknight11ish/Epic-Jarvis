@@ -6,7 +6,7 @@
  * regions (a left rail, a stage top, the stage, a right rail and a header),
  * and every card lives in one region in a chosen order, with a width and a
  * height. This module is the one place that says which cards exist, which
- * arrangement each of the eight built-in presets is, and how an untrusted
+ * arrangement each of the five built-in presets is, and how an untrusted
  * document (a hand-edited one, an imported one, an old one) becomes a safe
  * layout. It changes nothing on screen by itself: H2 is the editor that draws
  * it, and the Settings picker and the HUD bootstrap read it through here.
@@ -30,15 +30,16 @@
  * NO DEPENDENCY, NO BUILD STEP. This file is plain ES module JavaScript, the
  * same as the rest of the pages, and it is imported by the Settings window,
  * by the HUD bootstrap (as a string copy, the bootstrap cannot import) and by
- * tests/hud-layout.mjs. `contract/hud-presets.json` mirrors the eight presets
+ * tests/hud-layout.mjs. `contract/hud-presets.json` mirrors the five presets
  * so Rust and the tests can read the same data; the test compares the two and
  * fails if they drift.
  *
  * WAVE 15 (2026-11-09): every preset now carries the COMPOSITION the redesign
  * spec's section 1.2 table asks for - which cards are the hero, which support
- * it, and which are gone - and the two capped layouts are capped in DATA, not
- * in a screenshot: Cockpit's right column is 2 (one card plus the page's own
- * today panel) and Command Center's is 3. "Gone" means `visible: false` on a
+ * it, and which are gone - and the capped layout is capped in DATA, not in a
+ * screenshot: Cockpit's right column is 2 (one card plus the page's own today
+ * panel). (Four of Wave 15's eight layouts were retired on 2026-11-30; see
+ * PRESET_ALIASES.) "Gone" means `visible: false` on a
  * card the document still NAMES, never a dropped card, because hud-edit.js
  * re-adds a card a document does not name at its visible default. `visibleCards`
  * and `rightColumn` are the two readers of that data, shared by the page and
@@ -46,7 +47,7 @@
  * here so the page and this module cannot disagree about their spelling:
  * `PRESET_ATTR` (the active layout id as an attribute on <html>/<body>, so page
  * CSS can speak about one layout) and `RETURN_PILL` (the always-on way back
- * from Face Only / Mini View).
+ * from Face Only).
  *
  * @module hud-layout
  */
@@ -113,8 +114,7 @@ export const PROTECTED_IDS = Object.freeze([
  * name it. In the shells whose right column is a STATIC column (the page's
  * `three-column` and `two-column-right`) it always fills one slot there, and
  * the spec's caps count it: "right column max 2" for `cockpit` is one layout
- * card (Waiting for You) plus this panel, and "exactly 3" for `second_brain` is
- * two layout cards (Waiting for You, Second Brain Counts) plus this panel.
+ * card (Waiting for You) plus this panel.
  * `rightColumn()` below is the one place that adds them up, and it counts this
  * panel ONLY for those two shells - see `STATIC_RIGHT_RAIL_SHELLS` for why a
  * drawer or a zero-width column does not count it.
@@ -130,10 +130,8 @@ export const PROTECTED_IDS = Object.freeze([
  * `hud-edit.js` would otherwise yank out of its own shell). Until then it is
  * declared here as a FIXED slot rather than quietly ignored.
  *
- * WHICH SPEC CARD IT IS: the spec names the second card of the right column
- * "Next Up Today" in Cockpit and "Today & Reminders" in Command Center. Both
- * are this one panel - Cockpit's column is `waiting` + this panel (2), Command
- * Center's is `waiting` + `brain_stats` + this panel (3). The owner's Calendar
+ * WHICH SPEC CARD IT IS: the spec names the second card of Cockpit's right
+ * column "Next Up Today"; it is this panel. The owner's Calendar
  * card (`calendar`, the next seven days) is OFF in both, because a third
  * surface of the same "what is coming up" would break the cap the spec sets.
  */
@@ -150,8 +148,8 @@ export const FIXED_RAIL_PANELS = Object.freeze([
  * The attribute the page writes on `<html>` and `<body>` to name the ACTIVE
  * layout id, so page CSS can speak about one layout at a time (Wave 15). The
  * model already carries the id; without this attribute the page can only see
- * the shell template, and `cockpit` and `second_brain` share none of their
- * shape with `studio`/`telemetry` in the stylesheet's vocabulary. The page is
+ * the shell template, and `ambient` and `onebox` share one shell but not one
+ * shape. The page is
  * the intended writer (it is the only side that knows the store answered);
  * nothing in this tree writes it yet, so this module only names the attribute
  * for the page and pins the spelling so a later page edit cannot rename it.
@@ -159,23 +157,24 @@ export const FIXED_RAIL_PANELS = Object.freeze([
 export const PRESET_ATTR = "data-hud-preset";
 
 /**
- * THE RETURN PILL (Wave 15, spec section 1.2). `ambient` ("Face Only") and
- * `minimal` ("Mini View") show almost nothing, so each must carry one always-on
- * control back to the owner's everyday layout - `[ ⤢ Back to Command Center ]`
- * - at the top right. The pill is page markup: this declares its id, class,
- * words, glyph and destination so the page, the presets menu and the tests share
- * one spelling (and so a renamed pill fails a test instead of vanishing).
+ * THE RETURN PILL (Wave 15, spec section 1.2). `ambient` ("Face Only") shows
+ * almost nothing, so it carries one always-on control back to the owner's
+ * everyday layout - `[ ⤢ Back to Just Talk ]` - at the top right. (One box is
+ * just as bare, but its Everything menu is its own way out.) The pill is page
+ * markup: this declares its id, class, words, glyph and destination so the
+ * page, the presets menu and the tests share one spelling (and so a renamed
+ * pill fails a test instead of vanishing).
  */
 export const RETURN_PILL = Object.freeze({
   id: "hud-return-pill",
   class: "hud-return-pill",
-  label: "Back to Command Center",
+  label: "Back to Just Talk",
   glyph: "\u2922",
-  target_preset: "second_brain",
+  target_preset: "cockpit",
 });
 
 /** The layouts whose whole stage is the face, and so must show the pill. */
-export const RETURN_PILL_LAYOUTS = Object.freeze(["ambient", "minimal"]);
+export const RETURN_PILL_LAYOUTS = Object.freeze(["ambient"]);
 
 /**
  * The shells that draw the right column as a STATIC column on the glass (the
@@ -504,6 +503,13 @@ const PRESET_NOTE = {
       "The simple mode: the conversation, the ask box, approvals and voice, "
       + "with the side panels, the memory map and the extra controls left out.",
   },
+  onebox: {
+    label: "One box",
+    glyph: "\u25ef",
+    blurb:
+      "One question box and Atlas. What is waiting for you sits above them; "
+      + "everything else is behind one Everything button (Ctrl+K).",
+  },
   cockpit: {
     label: "Cockpit",
     glyph: "\u229e",
@@ -525,32 +531,6 @@ const PRESET_NOTE = {
     blurb:
       "Voice-first: one large core, the latest exchange, floating status pills "
       + "and a centred box - no side rails.",
-  },
-  quiet: {
-    label: "Quiet",
-    glyph: "\u25a2",
-    blurb:
-      "Quiet chat: one centred column for reading and writing, with approvals "
-      + "above it and no side cards.",
-  },
-  telemetry: {
-    label: "Telemetry & Ops",
-    glyph: "\u25a4",
-    blurb:
-      "The engineering view: the speed and GPU board in the right column, "
-      + "beside a compact conversation and no second approval card.",
-  },
-  second_brain: {
-    label: "Second Brain & Planner",
-    glyph: "\u25c8",
-    blurb:
-      "Command center: the conversation and the Galaxy in the middle, with "
-      + "three cards beside it - waiting, today's reminders, memory counts.",
-  },
-  minimal: {
-    label: "Minimal",
-    glyph: "\u25aa",
-    blurb: "One compact column for a corner or a narrow half-monitor.",
   },
 };
 
@@ -574,22 +554,16 @@ const PRESET_NOTE = {
  *                columns from PRESET_ATTR - but the rail's three cards stay
  *                present and visible so its drawer is not empty; they are no
  *                one's DEFAULT navigation any more.
- *   second_brain Command Center (the owner's layout) - Talk + Galaxy on the
- *                stage; the right column is capped at three: waiting,
- *                second-brain counts and the page's today panel. Last-turn
- *                telemetry, abilities, budget, voice meter and the calendar
- *                are OFF.
- *   quiet        Quiet Desk - one centred column; every side-rail card is OFF,
- *                including the waiting count.
- *   telemetry    System Monitor - the speed/GPU board is the only right-rail
- *                card, and the duplicate right-rail approval card, abilities,
- *                budget, memory counts and voice meter are OFF.
  *   studio       Custom Grid - nothing is forced OFF: every card is present
  *                and visible, in the default three-column order, so the owner's
  *                own arrangement is the only thing that hides anything.
- *   ambient      Face Only and minimal Mini View - every ordinary card is OFF;
- *                only the protected cards (and the face/composer the shell
- *                draws) remain, plus the page's return pill.
+ *   ambient      Face Only - every ordinary card is OFF; only the protected
+ *                cards (and the face/composer the shell draws) remain, plus
+ *                the page's return pill.
+ *   onebox       One box - the same bare shape as Face Only, with the page's
+ *                own CSS (PRESET_ATTR) showing only the face, the latest
+ *                exchange, the ask box, anything waiting, Stop and the
+ *                Everything menu.
  *
  * EVERY MOVABLE CARD IS NAMED IN EVERY PRESET, even when it is off, on
  * purpose: a card a document does not name is re-added at its registry
@@ -630,6 +604,32 @@ function cardsFor(presetId) {
       ["brain_stats", { visible: false }],
       ["budget", { visible: false }],
       ["voice_stats", { visible: false }],
+    ],
+    onebox: [
+      // ONE BOX (the owner's pick of 2026-11-30, "as a new layout"): on screen
+      // only the face, the latest exchange, the ask box, anything waiting,
+      // Stop and the [Everything] button. The side cards stay ON because in
+      // this shell they live in closed drawers, and the Everything menu opens
+      // them - switched off, "Today & reminders" would open an empty drawer.
+      ["emergency_stop", {}],
+      ["nav", {}],
+      ["lanes", {}],
+      ["systems", {}],
+      ["bar_launcher", { collapsed: true }],
+      ["approvals", {}],
+      ["voice_controls", {}],
+      ["conversation", { col_span: 12, row_span: 4 }],
+      ["composer", {}],
+      ["galaxy", {}],
+      ["reminders", {}],
+      ["memory", {}],
+      ["calendar", {}],
+      ["waiting", {}],
+      ["telemetry", {}],
+      ["tools", {}],
+      ["brain_stats", {}],
+      ["budget", {}],
+      ["voice_stats", {}],
     ],
     cockpit: [
       ["emergency_stop", {}],
@@ -688,98 +688,20 @@ function cardsFor(presetId) {
       ["lanes", { visible: false }],
       ["systems", { visible: false }],
     ],
-    quiet: [
-      ["emergency_stop", {}],
-      ["bar_launcher", { collapsed: true }],
-      ["approvals", {}],
-      ["voice_controls", {}],
-      ["conversation", { col_span: 12, row_span: 4 }],
-      ["composer", {}],
-      ["calendar", { visible: false }],
-      ["waiting", { visible: false }],
-      ["nav", { visible: false }],
-      ["lanes", { visible: false }],
-      ["systems", { visible: false }],
-      ["telemetry", { visible: false }],
-      ["tools", { visible: false }],
-      ["brain_stats", { visible: false }],
-      ["budget", { visible: false }],
-      ["voice_stats", { visible: false }],
-    ],
-    telemetry: [
-      ["emergency_stop", {}],
-      ["nav", {}],
-      ["lanes", {}],
-      ["systems", {}],
-      ["bar_launcher", {}],
-      ["approvals", {}],
-      ["voice_controls", {}],
-      ["conversation", {}],
-      ["composer", {}],
-      ["calendar", { visible: false }],
-      ["waiting", { visible: false }],
-      ["telemetry", { order: 0, col_span: 12, row_span: 4 }],
-      ["tools", { visible: false }],
-      ["budget", { visible: false }],
-      ["voice_stats", { visible: false }],
-      ["brain_stats", { visible: false }],
-    ],
-    second_brain: [
-      ["emergency_stop", {}],
-      ["nav", {}],
-      ["lanes", {}],
-      ["systems", {}],
-      ["bar_launcher", {}],
-      ["approvals", {}],
-      ["voice_controls", {}],
-      ["conversation", {}],
-      ["composer", {}],
-      ["galaxy", { visible: true, col_span: 12, row_span: 4 }],
-      ["reminders", { visible: true, col_span: 6, row_span: 4 }],
-      ["memory", { visible: true, col_span: 6, row_span: 4 }],
-      ["calendar", { visible: false }],
-      ["waiting", { order: 0 }],
-      ["brain_stats", { order: 1, col_span: 12, row_span: 2 }],
-      ["telemetry", { visible: false }],
-      ["tools", { visible: false }],
-      ["budget", { visible: false }],
-      ["voice_stats", { visible: false }],
-    ],
-    minimal: [
-      ["emergency_stop", {}],
-      ["bar_launcher", { collapsed: true }],
-      ["approvals", { collapsed: true }],
-      ["voice_controls", {}],
-      ["conversation", { col_span: 12, row_span: 4 }],
-      ["composer", {}],
-      ["nav", { visible: false }],
-      ["lanes", { visible: false }],
-      ["systems", { visible: false }],
-      ["calendar", { visible: false }],
-      ["waiting", { visible: false }],
-      ["telemetry", { visible: false }],
-      ["tools", { visible: false }],
-      ["brain_stats", { visible: false }],
-      ["budget", { visible: false }],
-      ["voice_stats", { visible: false }],
-    ],
   }[presetId];
   return rows.map(([id, patch]) => cardRow(id, patch)).filter(Boolean);
 }
 
 const PRESET_FACTS = {
   // SIMPLE (the owner, 2026-11-10): one column, both rails as closed drawers,
-  // and the comfortable density - a normal-size chat window, not Mini View's
-  // compact corner. The shell is the page's own `single-stage-bento`, which is
+  // and the comfortable density - a normal-size chat window. The shell is the page's own `single-stage-bento`, which is
   // already exactly one centred 1080px stage with the two rails off the glass,
   // so this layout needs no new CSS and cannot disturb another preset's shape.
   simple: { shell_template: "single-stage-bento", density: "comfortable", default_stage_tab: "talk" },
   // TWO-COLUMN COCKPIT (Wave 15, spec §1.2 "Just Talk": "Remove Left
-  // Sidebar"). The shell stays `three-column` because Command Center
-  // (`second_brain`) is the SAME shell and keeps its sidebar: the two layouts
-  // are told apart by PAGE CSS through `PRESET_ATTR` (the attribute below),
-  // which the page now writes. For `cockpit` the page draws #shell as two
-  // columns - stage + the 248px right rail - and the left rail is its
+  // Sidebar"). The shell stays `three-column` and the shape is chosen by PAGE
+  // CSS through `PRESET_ATTR` (the attribute below), which the page writes.
+  // For `cockpit` the page draws #shell as two columns - stage + the 248px right rail - and the left rail is its
   // off-canvas drawer, opened by the header's "☰ Controls" toggle (the same
   // drawer, the same Escape, that `center-core`/`single-stage-bento` use).
   // So the wall of rail symbols is not DEFAULT navigation any more, while
@@ -795,13 +717,10 @@ const PRESET_FACTS = {
   // not the page's preset attribute exists. The page's shape is the page's
   // business: the model says what the layout IS, PRESET_ATTR lets the
   // stylesheet speak about one layout.
+  onebox: { shell_template: "center-core", density: "spacious", default_stage_tab: "talk" },
   cockpit: { shell_template: "three-column", density: "comfortable", default_stage_tab: "talk" },
   studio: { shell_template: "split-stage", density: "comfortable", default_stage_tab: "talk" },
   ambient: { shell_template: "center-core", density: "spacious", default_stage_tab: "talk" },
-  quiet: { shell_template: "two-column-left", density: "comfortable", default_stage_tab: "talk" },
-  telemetry: { shell_template: "three-column", density: "compact", default_stage_tab: "telemetry" },
-  second_brain: { shell_template: "three-column", density: "comfortable", default_stage_tab: "galaxy" },
-  minimal: { shell_template: "single-stage-bento", density: "compact", default_stage_tab: "talk" },
 };
 
 /** Build one preset's complete layout document (fresh objects, never shared). */
@@ -828,16 +747,13 @@ function sortCards(cards) {
     || a.order - b.order || a.id.localeCompare(b.id));
 }
 
-/** The eight built-in presets, in the order the pickers draw them. */
+/** The five built-in presets, in the order the pickers draw them. */
 export const PRESETS = Object.freeze([
   buildPreset("simple"),
+  buildPreset("onebox"),
   buildPreset("cockpit"),
   buildPreset("studio"),
   buildPreset("ambient"),
-  buildPreset("quiet"),
-  buildPreset("telemetry"),
-  buildPreset("second_brain"),
-  buildPreset("minimal"),
 ]);
 
 /**
@@ -860,11 +776,22 @@ export const DEFAULT_PRESET_ID = "cockpit";
 const PRESET_BY_ID = new Map(PRESETS.map((preset) => [preset.id, preset]));
 
 /**
- * Old names the store may still hold, and the id each one now means. "focus"
- * was H1's layout name before the 2026-10-22 coherence slice renamed it
- * "quiet"; a saved layout carrying it is migrated silently, never dropped.
+ * Old names the store may still hold, and the built-in each one now means.
+ *
+ * On 2026-11-30 four built-ins that were near-copies of another were retired
+ * (the owner: "make sure each menu preset make sense to have, or if it's
+ * redundant get rid of it"): "quiet" and "minimal" were Simple again,
+ * "telemetry" was Cockpit plus one card the Speed tab already shows, and
+ * "second_brain" overlapped Studio. "focus" was H1's name for "quiet". A saved
+ * document carrying one of these is moved to its replacement, never dropped.
  */
-export const PRESET_ALIASES = Object.freeze({ focus: "quiet" });
+export const PRESET_ALIASES = Object.freeze({
+  focus: "simple",
+  quiet: "simple",
+  minimal: "simple",
+  telemetry: "cockpit",
+  second_brain: "studio",
+});
 
 function canonicalPresetId(presetId) {
   const key = typeof presetId === "string" ? presetId : "";
@@ -991,6 +918,16 @@ export function normalizeLayout(doc) {
   if (doc.version !== LAYOUT_VERSION) {
     return presetLayout(DEFAULT_PRESET_ID);
   }
+  // A saved document that IS a retired built-in becomes its replacement
+  // whole: keeping the old cards would draw the retired layout under the new
+  // name. The owner's saved layouts travel with it.
+  if (Object.hasOwn(PRESET_ALIASES, doc.id)) {
+    return {
+      ...normalizeLayout(buildPreset(PRESET_ALIASES[doc.id])),
+      user_presets: userLayouts(doc),
+      updated_at: intIn(doc.updated_at, 0, 2 ** 52, 0),
+    };
+  }
   const baseKey = canonicalPresetId(doc.base_preset);
   const idKey = canonicalPresetId(doc.id);
   const baseId = PRESET_BY_ID.has(baseKey)
@@ -1006,12 +943,7 @@ export function normalizeLayout(doc) {
     ? library.find((entry) => entry.id === wantedId) || null
     : null;
   const builtInId = PRESET_BY_ID.has(idKey) ? idKey : null;
-  // A saved old name ("Focus") follows its preset to the new name ("Quiet");
-  // a custom layout's own name is never touched.
-  let name = (PRESET_ALIASES[doc.base_preset] || PRESET_ALIASES[doc.id])
-    && String(doc.name || "").trim().toLowerCase() === "focus"
-    ? skeleton.name
-    : textOf(doc.name, USER_NAME_MAX) || skeleton.name;
+  let name = textOf(doc.name, USER_NAME_MAX) || skeleton.name;
   let id = builtInId || wantedId || skeleton.id;
   if (activeUser) {
     id = activeUser.id;
@@ -1092,7 +1024,7 @@ export function visibleCards(layout, region) {
  * The right column as a count: the layout cards on the glass plus the one
  * page-owned panel (`FIXED_RAIL_PANELS`) that fills a slot there when the
  * layout's shell draws the column statically. This is the number the redesign
- * spec's caps are about - `cockpit` 2, `second_brain` 3 - so the page and the
+ * spec's cap is about - `cockpit` 2 - so the page and the
  * tests can assert the SAME arithmetic rather than counting two different
  * things. A drawer shell (or `split-stage`, whose rail is a zero-width overlay)
  * counts no fixed panel, because none of it is on the glass.

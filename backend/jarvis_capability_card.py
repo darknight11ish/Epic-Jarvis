@@ -1,4 +1,4 @@
-"""jarvis_capability_card.py - the Live Capability Truth Card (PR1, shipped OFF).
+"""jarvis_capability_card.py - the Live Capability Truth Card (PR1; card gate OFF).
 
 THE PROBLEM THIS EXISTS FOR. On this PC the local model is offered a changing
 subset of Atlas's 90 built-in tools, but it is told nothing about the rest: not
@@ -21,10 +21,14 @@ slot jarvis_manner.py and jarvis_answer_style.py use), so Ollama's stable prefix
 stays a prefix and nothing volatile is added to it.
 
 THE SWITCH. `[tools] dynamic_tool_routing` in the owner's jarvis-framework.toml:
-`"off"` (the default, and what a missing/unreadable/unknown value means),
-`"shadow"` (accepted for the next stage's telemetry-only mode; behaves exactly
-as "off" here) and `"on"` (the card message is sent). With "off" this module is
-never imported and the request is byte-identical to before it existed.
+`"off"`, `"shadow"` and `"on"`. This module's own reader (`routing_mode` below)
+treats a missing/unreadable/unknown value as **"off"**: that is PR1's shipped
+default, and with "off" the card message is not built, so the request is
+byte-identical to before the module existed. PR2's `jarvis_tool_router.py`
+reads the SAME key with **"shadow"** as its default (it computes and records a
+selection while the legacy schemas are still sent); the two defaults describe
+different jobs - the card is extra prompt text, the router's shadow mode is
+telemetry - and `jarvis_agent` wires them separately. "on" sends the card.
 
 HONEST DEGRADATION. If the tool registry or the owner's enabled list cannot be
 read, ONE line says the card is UNREADABLE - never a partial list dressed up
@@ -32,22 +36,30 @@ as complete (the repository's fail-closed rule). If only the approval gate
 cannot be read, every tool is still listed and the card says the approval
 markers are unavailable; it never guesses one.
 
-SIZE. The faithful render of the real 90-tool registry must stay at or under
-MAX_CHARS (2,800) characters. Every tool is named; nothing is ever dropped to
-fit. The render is deterministic: the same registries and settings always
-produce the same bytes, so the prefix cache stays hot.
+SIZE. The faithful render of the real 90-tool registry measured 2,541 characters
+before the vault/schedule tools were added; the ceiling is MAX_CHARS (3,200), set
+by the owner's 2026-11-29 audit so the faithful render keeps every tool named
+when those tools land. Every tool is named; nothing is ever dropped to fit. If a
+faithful render would still exceed the ceiling the compact render is used and a
+warning is logged (never a silent empty card). The render is deterministic: the
+same registries and settings always produce the same bytes, so the prefix cache
+stays hot.
 """
 from __future__ import annotations
 
 import threading
+import warnings
 from typing import Any, Callable, Optional
 
 #: The values the owner's switch accepts. Anything else reads as "off".
 MODES = ("off", "shadow", "on")
 
-#: The hard ceiling for a faithful render of the real registry. A measured
-#: naive render of this registry was 2,541 chars; the ruling set 2,800.
-MAX_CHARS = 2800
+#: The hard ceiling for a faithful render of the real registry. The measured
+#: naive render of this registry was 2,541 chars; PR1's ruling set 2,800, and the
+#: owner's 2026-11-29 audit raised it to 3,200 so the vault/schedule tools still
+#: fit with every tool named. Over it, the compact render is used and a warning
+#: is logged; it is never a silent empty card.
+MAX_CHARS = 3200
 
 #: The first line, so a reader (and a test) can tell the card at a glance.
 HEADER = "[ATLAS LIVE CAPABILITIES - read from this PC's own tool list]"
@@ -252,7 +264,17 @@ def build(*, agent: Any = None, quick: Any = None, gate: Any = None,
     try:
         if offered is not None:
             offered_set = {str(n) for n in offered}
-            enabled_set = set(names) if enabled is None else {str(n) for n in enabled}
+            # `offered` is the routed/offered subset; the enabled set it must
+            # be compared against is the owner's OWN settings read, never
+            # "every tool in the registry" - otherwise a disabled tool would be
+            # shown as held back (`^`) instead of OFF. A settings file that
+            # cannot be read is the honest UNREADABLE card, not a guess.
+            if enabled is None:
+                try:
+                    enabled = agent.enabled_tools_for_turn()
+                except Exception:              # noqa: BLE001 - fail closed
+                    return _nothing("the settings file could not be read")
+            enabled_set = {str(n) for n in enabled}
         else:
             if enabled is None:
                 try:
@@ -291,10 +313,21 @@ def build(*, agent: Any = None, quick: Any = None, gate: Any = None,
         marker_map = dict(markers)
     text = _render(rows, offered_set, enabled_set, marker_map)
     if len(text) > MAX_CHARS:
+        # Kept as a safety net, but it must never be silent: the faithful render
+        # is the designed card, so a compact fallback means the registry outgrew
+        # the ceiling and somebody has to decide what to compress.
         shorter = _render(rows, offered_set, enabled_set, marker_map, compact=True)
         if len(shorter) < len(text):
+            warnings.warn(
+                "capability card fell back to the compact render: the faithful "
+                "render is %d chars, over the %d ceiling" % (len(text), MAX_CHARS),
+                RuntimeWarning, stacklevel=2)
             text = shorter
     if len(text) > MAX_CHARS:
+        warnings.warn(
+            "capability card is UNREADABLE: even the compact render is %d chars, "
+            "over the %d ceiling" % (len(text), MAX_CHARS),
+            RuntimeWarning, stacklevel=2)
         return _nothing("the faithful render is %d chars, over the %d ceiling"
                         % (len(text), MAX_CHARS))
     may_ask = [n for n in names if marker_map and marker_map.get(n)]
@@ -306,23 +339,62 @@ def build(*, agent: Any = None, quick: Any = None, gate: Any = None,
             "markers": marker_map is not None, "mapping": mapping}
 
 
+def _markers_key(markers) -> tuple:
+    """A hashable, state-complete cache key for the `markers` argument.
+
+    `"auto"`/None are their own keys. A dict is fingerprinted by its sorted
+    (name, may-ask) pairs, so two different marker maps can never collide on a
+    shared "dict" placeholder and be served each other's card.
+    """
+    if isinstance(markers, dict):
+        return ("dict", tuple(sorted((str(k), bool(v)) for k, v in markers.items())))
+    return (markers,)
+
+
 def cached_build(*, agent=None, quick=None, gate=None, enabled=None,
                  offered=None, markers="auto") -> dict:
-    """`build`, cached on the inputs the card depends on.
+    """`build`, cached on the RESOLVED inputs the card depends on.
 
-    The card sits in the model prefix, so it is built once per distinct
-    (enabled, offered) pair and reused: repeated rounds of one turn, and a
-    warm-up followed by the real first turn, must send identical bytes.
+    The card sits in the model prefix, so it is built once per distinct state
+    and reused: repeated rounds of one turn, and a warm-up followed by the real
+    first turn, must send identical bytes.
+
+    The key is taken AFTER resolving `enabled`/`offered` the same way `build`
+    does (from the agent's live reads), because `(None, None, "auto")` used to
+    be one key for every state - a tool toggled at runtime was then served the
+    card built before the toggle. If the live reads fail, `build` produces the
+    honest UNREADABLE card and the "unresolved" key caches that answer, never a
+    stale readable one.
     """
-    key_enabled = None if enabled is None else frozenset(str(n) for n in enabled)
-    key_offered = None if offered is None else frozenset(str(n) for n in offered)
-    key = (key_enabled, key_offered, markers if not isinstance(markers, dict) else "dict")
+    unresolved = "<unresolved>"
+    resolved_enabled = enabled
+    resolved_offered = offered
+    agent_module = agent
+    try:
+        agent_module = agent if agent is not None else _module("jarvis_agent")
+        if resolved_enabled is None:
+            resolved_enabled = set(agent_module.enabled_tools_for_turn())
+        if resolved_offered is None:
+            resolved_offered = set(agent_module.offered_tools(resolved_enabled))
+    except Exception:                              # noqa: BLE001 - build fails closed
+        resolved_enabled = None if resolved_enabled is None else resolved_enabled
+        resolved_offered = None if resolved_offered is None else resolved_offered
+    if resolved_enabled is None:
+        key_enabled = (unresolved,)
+    else:
+        key_enabled = frozenset(str(n) for n in resolved_enabled)
+    if resolved_offered is None:
+        key_offered = (unresolved,)
+    else:
+        key_offered = frozenset(str(n) for n in resolved_offered)
+    key = (key_enabled, key_offered, _markers_key(markers))
     with _LOCK:
         got = _CACHE.get(key)
     if got is not None:
         return got
-    made = build(agent=agent, quick=quick, gate=gate, enabled=enabled,
-                 offered=offered, markers=markers)
+    made = build(agent=agent_module, quick=quick, gate=gate,
+                 enabled=resolved_enabled, offered=resolved_offered,
+                 markers=markers)
     with _LOCK:
         if len(_CACHE) > 8:
             _CACHE.clear()

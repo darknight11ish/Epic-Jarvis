@@ -168,7 +168,7 @@ const WANT_NAV = [
   ["galaxy", "Memory Map"],
   ["today", "Waiting for You"],
   ["reminders", "Today & Reminders"],
-  ["telemetry", "Speed & GPUs"],
+  ["telemetry", "Speed"],
 ];
 
 /** The dock's plain-words labels, by section id (spec §2.1: "if a rail is
@@ -178,7 +178,7 @@ const WANT_DOCK_LABEL = {
   today: "Waiting for You",
   reminders: "Today & Reminders",
   memory: "Memory",
-  telemetry: "Speed & GPUs",
+  telemetry: "Speed",
 };
 
 await check("the three copies of the HUD page are byte-identical", async () => {
@@ -200,7 +200,7 @@ await check("the dock's icons are in the layout script's own tab order", async (
 await check("the five plain-word stage tabs are the design's five, in order, each with an icon", async () => {
   assert.deepEqual(NAV, WANT_NAV.map(([id, word]) => ({ id, word })),
     "the stage header no longer reads Talk / Memory Map / Waiting for You / " +
-    "Today & Reminders / Speed & GPUs, in that order");
+    "Today & Reminders / Speed, in that order");
   const navAt = HUD.indexOf('id="hud-stage-nav"');
   const navBlock = HUD.slice(navAt, HUD.indexOf("</nav>", navAt));
   assert.equal((navBlock.match(/class="hud-nav-icon"/g) || []).length,

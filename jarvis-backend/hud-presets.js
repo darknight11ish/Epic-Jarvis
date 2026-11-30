@@ -30,12 +30,14 @@
  *     one.
  *
  * THE SCREEN LAYOUTS SAY WHAT THEY ARE FOR (2026-11-09, Gemini's UI review
- * §1.2). The eight built-in layouts keep their internal ids exactly as they
- * are - `simple`, `cockpit`, `second_brain`, `quiet`, `telemetry`, `studio`,
- * `ambient`, `minimal` are the layout contract (`contract/hud-presets.json`,
- * `hud_layout.rs`, every saved document) - and only the WORDS a person reads
- * change: "Cockpit" is "Just Talk", "Second Brain & Planner" is "Command
- * Center", and so on, each with one short line saying what the layout is for.
+ * §1.2). The built-in layouts keep their internal ids - `simple`,
+ * `onebox`, `cockpit`, `studio`, `ambient` are the layout contract
+ * (`contract/hud-presets.json`, `hud_layout.rs`, every saved document) - and
+ * only the WORDS a person reads differ: "Cockpit" is "Just Talk" and so on,
+ * each with one short line saying what the layout is for. (Four near-copies -
+ * `second_brain`, `quiet`, `telemetry`, `minimal` - were retired on
+ * 2026-11-30; hud-layout.js's PRESET_ALIASES opens a saved one as its
+ * replacement.)
  * The table is `LAYOUT_CHOICES` below and `layoutDisplayName()` is the one
  * function the menu asks, so an internal id can never be drawn next to its
  * own display name as if they were two different layouts. There is still ONE
@@ -140,8 +142,9 @@ import { call } from "./invoke-budget.js";
 /* ── 1. Pure library helpers (node-tested) ───────────────────────────────── */
 
 /**
- * THE EIGHT LAYOUTS IN PLAIN WORDS (2026-11-09, Gemini's UI review §1.2;
- * Simple added first 2026-11-10).
+ * THE FIVE LAYOUTS IN PLAIN WORDS (2026-11-09, Gemini's UI review §1.2;
+ * Simple added first 2026-11-10; four near-copies retired and One box added
+ * 2026-11-30).
  *
  * The internal ids do NOT move: they are the layout contract, every saved
  * document and what `hud-layout.js` builds, so only the words change. `name`
@@ -151,40 +154,34 @@ import { call } from "./invoke-budget.js";
  * WHY THE NAMES LIVE HERE. `hud-layout.js` still owns what a layout IS (its
  * cards, its shell, its density) and keeps its own internal `label`; the
  * plain-words name a PERSON reads is the menu's copy, and this module draws
- * the menu. `layoutDisplayName()` is the one function that answers it, so
- * "Cockpit" can never be drawn next to "Just Talk" as if they were two
- * layouts.
+ * the menu. `layoutDisplayName()` is the one function that answers it - the
+ * Layout badge uses it too, so "Cockpit" is never drawn next to "Just Talk"
+ * as if they were two layouts.
  */
 export const LAYOUT_CHOICES = Object.freeze([
   { id: "simple", name: "Simple",
     subtitle: "Chat, voice and approvals with no side panels." },
+  { id: "onebox", name: "One box",
+    subtitle: "One question box. Everything else in one menu." },
   { id: "cockpit", name: "Just Talk",
     subtitle: "Chat and voice front and center." },
-  { id: "second_brain", name: "Command Center",
-    subtitle: "Chat, your memory map, and today's plan." },
-  { id: "quiet", name: "Quiet Desk",
-    subtitle: "Clean reading and writing with no side panels." },
-  { id: "telemetry", name: "System Monitor",
-    subtitle: "Graphics cards, model speed, and PC health." },
   { id: "studio", name: "Custom Grid",
-    subtitle: "Three columns you can arrange freely." },
+    subtitle: "Every card, in columns you can arrange." },
   { id: "ambient", name: "Face Only",
-    subtitle: "Just Jarvis's face while you work." },
-  { id: "minimal", name: "Mini View",
-    subtitle: "Compact view with a 1-click return button." },
+    subtitle: "Just Atlas's face while you work." },
 ]);
 
 const LAYOUT_CHOICE_BY_ID = new Map(LAYOUT_CHOICES.map((row) => [row.id, row]));
 
 /** One built-in layout's plain-words row, or null for an id that is not one of
- *  the eight built-ins (the owner's saved copy of a layout is not one). */
+ *  the five built-ins (the owner's saved copy of a layout is not one). */
 export function layoutChoice(id) {
   return LAYOUT_CHOICE_BY_ID.get(String(id || "")) || null;
 }
 
 /**
  * THE ONE NAME FOR A LAYOUT ON SCREEN. A built-in gets its plain-words name
- * ("Command Center", never "Second Brain & Planner"); the owner's own saved
+ * ("Just Talk", never "Cockpit"); the owner's own saved
  * copy keeps the name they gave it, which is the only name it has; an unknown
  * id falls back to `hud-layout.js`'s own label and then to the id itself, so a
  * future layout is never drawn blank or as "undefined".
@@ -194,7 +191,10 @@ export function layoutDisplayName(layout) {
     const choice = layoutChoice(layout);
     if (choice) return choice.name;
     const info = presetInfo(layout);
-    return info ? info.label : layout;
+    // A retired id (hud-layout.js PRESET_ALIASES) reads as its replacement.
+    if (!info) return layout;
+    const replaced = layoutChoice(info.id);
+    return replaced ? replaced.name : info.label;
   }
   if (!layout || typeof layout !== "object") {
     return LAYOUT_CHOICE_BY_ID.get(DEFAULT_PRESET_ID).name;
@@ -850,6 +850,148 @@ function el(doc, tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/**
+ * ONE BOX's [Everything] menu (the owner's pick of 2026-11-30). The One box
+ * layout hides every control but Stop and this one, so this menu is the way to
+ * all of them. It invents nothing: each row PRESSES a control the page already
+ * has (so a row obeys every guard that control has), and a row whose control
+ * is missing or hidden is not drawn. Ctrl+K opens and closes it, in One box
+ * only and never while Edit HUD is on.
+ */
+export const ONEBOX_MENU_ID = "hud-onebox-menu";
+
+/** The menu's rows, in order. `null` is a divider. `drawer` opens the right
+ *  drawer first, where those cards live in this layout. */
+const ONEBOX_ROWS = Object.freeze([
+  { label: "Talk", press: '[data-hud-nav="talk"]' },
+  { label: "Past conversations", press: "#hud-history-open" },
+  { label: "Memory Map", press: '[data-hud-nav="galaxy"]' },
+  { label: "Memory Map options", press: "#stage-bar-galaxy-options", view: "brain" },
+  { label: "Waiting for you", press: '[data-hud-nav="today"]', drawer: true },
+  { label: "Today and reminders", press: '[data-hud-nav="reminders"]', drawer: true },
+  { label: "Speed", press: '[data-hud-nav="telemetry"]', drawer: true },
+  null,
+  { label: "Attach a file", press: "#attach-pick" },
+  { label: "Layouts and AI Mode", presets: true },
+  { label: "Open Brain", press: "#hud-open-brain-door", shell: true },
+  { label: "Settings", press: "#hud-settings-door" },
+  { label: "All controls", press: "#left-toggle" },
+  { label: "Edit this layout", press: "#hud-edit-toggle" },
+]);
+
+export function mountOneBoxMenu(options = {}) {
+  const doc = options.document || globalThis.document;
+  const win = options.window || globalThis.window || globalThis;
+  const shellPresent = typeof options.shellPresent === "boolean"
+    ? options.shellPresent
+    : Boolean(globalThis.__TAURI__ && globalThis.__TAURI__.core);
+  if (!doc || !doc.body || typeof doc.getElementById !== "function") return null;
+  const door = doc.getElementById("hud-onebox-door");
+  if (!door || door.dataset.hudOnebox === "1") return null;
+  door.dataset.hudOnebox = "1";
+
+  const menu = el(doc, "div", "hud-onebox-menu");
+  menu.id = ONEBOX_MENU_ID;
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Everything");
+  menu.hidden = true;
+  doc.body.appendChild(menu);
+
+  const active = () => doc.documentElement.getAttribute("data-hud-preset") === "onebox"
+    && doc.body.getAttribute("data-hud-edit") !== "on";
+
+  function close(giveFocusBack) {
+    if (menu.hidden) return false;
+    menu.hidden = true;
+    door.setAttribute("aria-expanded", "false");
+    if (giveFocusBack) door.focus();
+    return true;
+  }
+
+  function run(row) {
+    close(false);
+    if (row.presets) {
+      win.dispatchEvent(new CustomEvent("jarvis:hud-presets-open", { detail: { anchor: door } }));
+      return;
+    }
+    const target = doc.querySelector(row.press);
+    if (!target) return;
+    target.click();
+    if (row.drawer) {
+      const rail = doc.getElementById("rail-right");
+      const toggle = doc.getElementById("rail-toggle");
+      if (rail && toggle && !rail.classList.contains("open")) toggle.click();
+      // Again, now the drawer is open, so the card is scrolled into view.
+      target.click();
+    }
+  }
+
+  function render() {
+    menu.textContent = "";
+    for (const row of ONEBOX_ROWS) {
+      if (!row) {
+        const rule = el(doc, "div", "");
+        rule.setAttribute("role", "separator");
+        menu.appendChild(rule);
+        continue;
+      }
+      if (row.shell && !shellPresent) continue;
+      if (row.view === "brain" && !doc.getElementById("brain")?.classList.contains("on")) continue;
+      if (row.press) {
+        const target = doc.querySelector(row.press);
+        if (!target || target.hidden) continue;
+      }
+      const item = el(doc, "button", "", row.label);
+      item.type = "button";
+      item.setAttribute("role", "menuitem");
+      item.addEventListener("click", () => run(row));
+      menu.appendChild(item);
+    }
+  }
+
+  function open() {
+    closeHudPopovers(ONEBOX_MENU_ID);
+    render();
+    menu.hidden = false;
+    door.setAttribute("aria-expanded", "true");
+    menu.querySelector('[role="menuitem"]')?.focus();
+  }
+
+  door.addEventListener("click", () => { if (!close(true)) open(); });
+  win.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+        && String(event.key).toLowerCase() === "k" && active()) {
+      event.preventDefault();
+      if (!close(true)) open();
+      return;
+    }
+    if (menu.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
+    if (event.key === "Tab") { close(false); return; }
+    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    if (!items.length) return;
+    const at = items.indexOf(doc.activeElement);
+    let next = null;
+    if (event.key === "ArrowDown") next = items[(at + 1) % items.length];
+    else if (event.key === "ArrowUp") next = items[(at <= 0 ? items.length : at) - 1];
+    else if (event.key === "Home") next = items[0];
+    else if (event.key === "End") next = items[items.length - 1];
+    if (next) { event.preventDefault(); next.focus(); }
+  }, true);
+  doc.addEventListener("pointerdown", (event) => {
+    if (!menu.hidden && !menu.contains(event.target) && !door.contains(event.target)) close(false);
+  }, true);
+  // A layout change takes this layout's menu with it.
+  win.addEventListener("jarvis:hud-shell", () => close(false));
+  registerPopover(ONEBOX_MENU_ID, () => close(false));
+  return { open, close: () => close(false), menu };
 }
 
 /**

@@ -200,7 +200,9 @@ check("there is still exactly ONE Layouts menu, and the page holds none", () => 
 check("a second click on the rail button closes the menu instead of reopening it", () => {
   // The menu dismisses on pointerdown anywhere outside it, and both DOORS have
   // to be exempt or the second click on a door becomes close-then-reopen.
-  const outside = between(PRESETS, "doc.addEventListener(\"pointerdown\"", "}, true)", 900);
+  // The Presets menu's own listener: the One box menu above it has one too.
+  const presetsMount = PRESETS.slice(PRESETS.indexOf("export function mountHudPresets"));
+  const outside = between(presetsMount, "doc.addEventListener(\"pointerdown\"", "}, true)", 900);
   assert.match(outside, /railDoor\.contains\(target\)/,
     "the rail button must be exempt from the menu's outside-click dismiss, as the badge is");
   assert.match(outside, /badge\.contains\(target\)/,
