@@ -49,8 +49,9 @@ SNOOZE, "CANCEL THAT", NAMED LISTS AND "WHAT DID I MISS?" (2026-09-25, the
 creativity audit's everyday quick wins - docs/CREATIVITY-AUDIT-2026-09-25.md
 items 6 and 7):
   * "snooze", "snooze 10 minutes", "remind me again in 5 minutes": the
-    timer, alarm or reminder that went off most recently (the LIST shows a
-    day, but this verb keeps its own hour - SNOOZE_SHOWN, 2026-11-24)
+    timer, alarm or reminder that went off most recently within the day
+    the list shows (SNOOZE_SHOWN is FIRED_KEEP, 2026-11-30 - they used to
+    differ by an hour and a day)
     goes off again after that long (10 minutes when not said). A one-off
     copy (jarvis_schedule.Scheduler.snooze): a repeating one keeps its
     usual times. No card.
@@ -39694,14 +39695,13 @@ def _run_snooze(f: dict, sched, now: float) -> Result:
     if f.get("kind"):
         went = [j for j in went if j.get("kind") == f["kind"]]
     if went:
-        # The LIST now shows a whole day (2026-11-24), but this verb means the
-        # one that JUST went off: keep the hour, so "snooze" never revives
-        # something from this morning as if it had only just rung. The hour is
-        # SNOOZE_SHOWN, deliberately separate from the list's window.
+        # The list and this verb now share the day (2026-11-30): SNOOZE_SHOWN
+        # IS FIRED_KEEP, so a reminder that fired while the phone's link was
+        # down can still be snoozed after it comes back.
         went = [j for j in went
                 if now - float(j.get("fired_at") or 0.0) <= S.SNOOZE_SHOWN]
     if not went:
-        # Already snoozed in the last hour: say until when, change nothing.
+        # Already snoozed in the last day: say until when, change nothing.
         try:
             copies = [j for j in sched.listed() if j.get("snoozed") and j.get("state") == "active"
                       and j.get("due") is not None and now - float(j.get("created") or 0)
@@ -39713,8 +39713,8 @@ def _run_snooze(f: dict, sched, now: float) -> Result:
             return Result(f"The {_snooze_name(j)} is already snoozed until {S.clock(j['due'])}. "
                           f"Delete or pause it under Coming up to change that.", n, [j["id"]])
         what = f"{f['kind']} " if f.get("kind") else ""
-        return Result(f"No {what}went off in the last hour, so there is nothing to snooze."
-                      if what else "Nothing went off in the last hour, so there is nothing "
+        return Result(f"No {what}went off in the last day, so there is nothing to snooze."
+                      if what else "Nothing went off in the last day, so there is nothing "
                                    "to snooze.", n)
     j = went[0]
     code, out = sched.snooze(j["id"], f.get("seconds"))

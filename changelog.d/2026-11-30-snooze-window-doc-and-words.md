@@ -1,0 +1,1 @@
+- **The spoken snooze window now says what the code does:** `SNOOZE_SHOWN` is `FIRED_KEEP` (a day), so the quick lane's own words say "in the last day", the API page's section 21.9 describes the same day, and the API-doc suite pins the three windows to that one day instead of the phrase's old hour.

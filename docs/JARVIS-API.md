@@ -6657,10 +6657,11 @@ was out of reach can still act on it - and **the "Just went off" list shows
 that same day** (`WENT_OFF_SHOWN` is `FIRED_KEEP`; it was one hour until
 2026-11-24, and a reminder that fired while the phone's link was down then
 vanished from the phone an hour later, which is the "I set a reminder and the
-phone shows nothing" report). **The spoken phrase keeps its own hour**
-(`SNOOZE_SHOWN`, 3600, and `jarvis_quick.py`'s own words are "Nothing went off
-in the last hour, so there is nothing to snooze."): "snooze" means the one
-that just went off, not anything from today. **`delete` uses that same day-long reach-back** (the
+phone shows nothing" report). **The spoken phrase now reaches the same day**
+(`SNOOZE_SHOWN` is `FIRED_KEEP`, 24 hours; it was one hour until 2026-11-30,
+so a reminder that fired while the phone's link was down can still be snoozed
+after it comes back, and `jarvis_quick.py`'s own words are "Nothing went off
+in the last day, so there is nothing to snooze."). **`delete` uses that same day-long reach-back** (the
 owner's decision of 2026-10-14, DEF-008): a job that has gone off is one the
 "Just went off" list SHOWS, so it must be one the apps can clear, and `delete`
 is routed before the scheduler's own state gate exactly as `snooze` is. It is
@@ -38726,7 +38727,8 @@ POST /api/upload/finish   {"id": "<the id>", "sha256": "<optional hex>"}
 
 **Several files at once (2026-11-23).** The phone's folder door takes a whole pick - any number of files, of any kinds - and sends them **one after another**: each file is its own `begin`/`chunk`/`finish` and its own card, so "one file, one card" is unchanged and nothing here packs two files into one consent. The phone never has two uploads in flight (the PC's own limit is three), so the routes below see exactly the traffic a single-file send made, repeated. A file the PC refuses does not stop the rest - the phone says "Sent 2 of 5 files to your PC" and repeats the PC's own sentence for the first file that did not go - while a card nobody answers stops the batch, so a queue of unanswered cards cannot pile up. The caps in the table below are **per file**, not per pick.
 
-**A picture attached in CHAT can be saved the same way (2026-11-23).** The owner attached a screenshot and typed *	ransfer these to my PC*; there was no path, and the model improvised a refusal. Now a turn that carries exactly one picture and the words *transfer / save / send / put this picture on my PC* is answered deterministically: jarvis_chat_picture.raw_pictures() takes the picture's own bytes from the request, jarvis_upload.save_chat_picture() stages ONE file and raises the **same** eceive_uploaded_document card this section describes - before a byte is written - and the same inish lands it in From my phone once a person says yes. A denied or timed-out card removes the staging; the chat answers *before* the card is answered (a conversation must not hang for 15 minutes) and says the card is up. The name comes from the picture's own header (.png, .jpg, .webp, .gif, .bmp), never from the phone, so the header check at inish cannot refuse what it just wrote. No new route is added, and the caps are the document caps above.
+**A picture attached in CHAT can be saved the same way (2026-11-23).** The owner attached a screenshot and typed *	ransfer these to my PC*; there was no path, and the model improvised a refusal. Now a turn that carries exactly one picture and the words *transfer / save / send / put this picture on my PC* is answered deterministically: jarvis_chat_picture.raw_pictures() takes the picture's own bytes from the request, jarvis_upload.save_chat_picture() stages ONE file and raises the **same** 
+eceive_uploaded_document card this section describes - before a byte is written - and the same inish lands it in From my phone once a person says yes. A denied or timed-out card removes the staging; the chat answers *before* the card is answered (a conversation must not hang for 15 minutes) and says the card is up. The name comes from the picture's own header (.png, .jpg, .webp, .gif, .bmp), never from the phone, so the header check at inish cannot refuse what it just wrote. No new route is added, and the caps are the document caps above.
 
 **Where it lands.** `<the chosen listed folder>\From my phone\<name>`, created on the first successful upload. A name already taken there is never overwritten: the new file gets a number (`taxes (2).pdf`, `taxes (3).pdf`), the same rule the Notion importer uses. It is inside a folder the owner already granted, so no new grant and no second card for a folder, and the index walks it on the next search with no new code. A photo lands the same way and **unchanged, byte for byte**: it is a file copy, not a converted or re-encoded image.
 
