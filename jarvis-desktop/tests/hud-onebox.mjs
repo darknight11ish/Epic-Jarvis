@@ -191,6 +191,25 @@ await check("editing the layout puts the full header back", async () => {
     "a second Done button is drawn beside the ribbon's own");
   await page.keyboard.press("Control+k");
   assert.equal(await menuOpen(), false, "Ctrl+K opened the menu while editing");
+  // Nothing floats over the editing ribbon. The header of this shell is a
+  // floating pill; while it stayed floating it covered "Layouts" wherever the
+  // fonts were a little wider (seen on CI, 2026-11-30).
+  for (const size of [{ width: 960, height: 640 }, { width: 1920, height: 1080 },
+    { width: 1280, height: 820 }]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(300);
+    const covered = await page.evaluate(() => [...document.querySelectorAll(
+      "#hud-edit-bar button")].filter((node) => {
+        const r = node.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1) return false;
+        return [0.1, 0.5, 0.9].some((x) => [0.2, 0.8].some((y) => {
+          const hit = document.elementFromPoint(r.x + r.width * x, r.y + r.height * y);
+          return hit !== node && !node.contains(hit);
+        }));
+      }).map((node) => node.id || node.textContent.trim()));
+    assert.deepEqual(covered, [],
+      `at ${size.width}x${size.height} something covers ${JSON.stringify(covered)}`);
+  }
   // The way OUT of One box: the other layouts live here now.
   await page.click("#hud-edit-switch-preset");
   assert.equal(await page.getByRole("button", { name: "Use the layout Just Talk" })
