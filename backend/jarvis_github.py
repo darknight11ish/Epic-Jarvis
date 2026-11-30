@@ -909,18 +909,25 @@ CAPABILITIES = (
               "push command, the title and the whole body",
      "card_fields": ("prepare: the repository, the base branch, the new branch "
                      "and the scratch folder it will copy into",
+                     "write or edit: the one file, the exact change and the "
+                     "commit message, in that copy only",
+                     "check: the exact commands and their time limits, run "
+                     "inside that copy",
                      "open: the base branch, the new branch, every commit, every "
-                     "changed file, the exact git push command, the pull "
-                     "request's title and its whole body"),
+                     "changed file, the checks Jarvis ran on that exact commit, "
+                     "whether it opens as a draft, the exact git push command, "
+                     "the pull request's title and its whole body"),
      "limit": "the new branch must not be main/master/release/* or hotfix/*; "
               "never a force-push, never a delete, never another repository, "
               "never a fork; the push goes only to the NEW branch and the pull "
               "request is created from it into the base branch on GitHub; a "
-              "title over 200 characters, a body over 2,000, or a change with "
-              "more than 20 commits or changed files is refused before a card",
+              "title over 200 characters, a body over 2,000, a change with more "
+              "than 20 commits or changed files, or a copy whose checks were "
+              "never run, were run for a different commit, or had a check FAIL "
+              "is refused before the open card",
      "default_state": "off",
      "absolute_bans": ("force_push", "push_to_main", "delete_branch"),
-     "two_stage_kind": "prepare_then_open"},
+     "two_stage_kind": "prepare_edit_check_then_open"},
     {"tool": "github_workflow", "kind": "write", "gate": ACTION_WORKFLOW,
      "short": "cancel one run, or re-run only its failed jobs",
      "words": "cancel ONE in-progress workflow run, or re-run only the FAILED "
@@ -2243,6 +2250,27 @@ def _check_new_repo_name(name: str) -> str:
     return name
 
 
+def _check_draft(value) -> bool:
+    """Whether the pull request is opened as a draft - one plain yes or no.
+
+    GitHub's `draft` field is a boolean, so a value that is not one is refused
+    in words instead of being guessed at: a model sending "maybe" must not
+    silently open a ready-for-review pull request.
+    """
+    if value is None or value is False:
+        return False
+    if value is True:
+        return True
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("true", "yes", "draft"):
+            return True
+        if text in ("false", "no", ""):
+            return False
+    raise GitHubError('A pull request is either opened as a draft or not: give '
+                      'true or false for "draft", or leave it out.')
+
+
 def _check_private(value) -> bool:
     """The `private` flag as a real bool. Absent means a public repository."""
     if value is None or value == "":
@@ -2548,6 +2576,12 @@ def _copy_worktree(args: dict) -> str:
         worktree = os.path.join(scratch_root(),
                                 scratch_folder_name(repo, _check_number(
                                     number, "pull request")))
+    elif str((args or {}).get("branch") or "").strip():
+        # A new-branch copy has no pull request number: its canonical folder is
+        # the one github_open_pr's prepare stage names for that branch, so the
+        # read/write/check stages work without the model repeating the folder.
+        worktree = os.path.join(scratch_root(), open_pr_folder_name(
+            repo, _check_new_branch((args or {}).get("branch"))))
     else:
         raise GitHubError("Jarvis needs the scratch folder the prepare stage "
                           "made, so it can look at it before changing anything.")
@@ -2583,6 +2617,12 @@ def _copy_worktree(args: dict) -> str:
         raise GitHubError("That scratch folder is a NEW BRANCH's copy, made by "
                           "github_open_pr, so it has no pull request number. "
                           "Name the folder alone, without a number.")
+    else:
+        wanted = str((args or {}).get("branch") or "").strip()
+        if wanted and str(marker.get("branch") or "") != _check_new_branch(wanted):
+            raise GitHubError("That scratch folder was prepared for a different "
+                              "NEW branch, so Jarvis will not change anything in "
+                              "it. Prepare this one first.")
     return worktree
 
 
@@ -3147,18 +3187,27 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
     changed. Nothing runs here; the card comes before any code is executed.
     """
     worktree = _copy_worktree(args)
-    marker = _read_marker(worktree)
+    marker = _copy_marker(worktree)
     if not marker:
         raise GitHubError(
-            "Only a PULL REQUEST's prepared copy can be checked: that folder is "
-            "the new-branch copy made by github_open_pr, which has no pull "
-            "request yet. Prepare the pull request with github_fix_and_push "
-            'stage="prepare" first.')
-    base = str(marker.get("head_sha") or "").strip().lower()
-    if not _SHA.match(base):
-        raise GitHubError("That scratch folder's note does not name the pull "
-                          "request's head commit, so Jarvis cannot tell what the "
-                          "fix changed. Prepare it again.")
+            "That folder was not prepared by a GitHub tool in this module, so "
+            "there is nothing to check in it. Run a prepare stage first.")
+    kind = str(marker.get("kind") or "")
+    if kind == "fix":
+        base = str(marker.get("head_sha") or "").strip().lower()
+        if not _SHA.match(base):
+            raise GitHubError("That scratch folder's note does not name the pull "
+                              "request's head commit, so Jarvis cannot tell what "
+                              "the fix changed. Prepare it again.")
+    else:
+        # A new-branch copy has no pull request yet: its base commit is the one
+        # the prepare stage copied from, and the changed files are what the new
+        # branch's commits changed against it.
+        base = str(marker.get("base_sha") or "").strip().lower()
+        if not _SHA.match(base):
+            raise GitHubError("That scratch folder's note does not name the base "
+                              "commit it was copied from, so Jarvis cannot tell "
+                              "what the new branch changes. Prepare it again.")
     code, head_out, err = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
     head = str(head_out or "").strip().lower()
     if code != 0 or not _SHA.match(head):
@@ -3182,7 +3231,7 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
     commands = _check_commands(worktree, changed, base)
     return {"worktree": os.path.normpath(worktree), "head": head, "base": base,
             "changed": changed, "commands": commands, "commits": commits,
-            "marker": marker}
+            "marker": marker, "kind": kind}
 
 
 def _default_runner(argv, *, cwd, env, timeout) -> tuple:
@@ -3229,8 +3278,14 @@ def _check_tail(out: str, err: str) -> str:
 
 
 def _check_table(repo: str, number: str, head: str, results: list,
-                 verdict: str) -> str:
-    """The answer the owner (and the model) reads: one row per check, one verdict."""
+                 verdict: str, *, new_branch: str = "",
+                 then: str = "push") -> str:
+    """The answer the owner (and the model) reads: one row per check, one verdict.
+
+    `new_branch` names a new-branch copy (github_open_pr) instead of a pull
+    request; `then` is the stage this table unblocks ("push" for a fix copy,
+    "open the pull request" for a new-branch one).
+    """
     rows = []
     for row in results:
         status = "PASS" if row["status"] == "pass" else (
@@ -3246,23 +3301,32 @@ def _check_table(repo: str, number: str, head: str, results: list,
     passed = sum(1 for r in results if r["status"] == "pass")
     failed = sum(1 for r in results if r["status"] == "fail")
     not_run = sum(1 for r in results if r["status"] == "not-run")
+    open_stage = then != "push"
     if verdict == "pass":
         said = (f"VERDICT: {passed} passed, {failed} failed, {not_run} did not "
-                f"run. The push is allowed for this commit.")
+                + ("run. The open stage is allowed for this commit."
+                   if open_stage else
+                   "run. The push is allowed for this commit."))
     elif verdict == "fail":
         said = (f"VERDICT: {passed} passed, {failed} FAILED, {not_run} did not "
-                f"run. Jarvis will NOT push this fix until the failure is fixed "
-                f"and the checks are run again.")
+                + ("run. Jarvis will NOT open this pull request until the "
+                   "failure is fixed and the checks are run again." if open_stage
+                   else "run. Jarvis will NOT push this fix until the failure "
+                        "is fixed and the checks are run again."))
     else:
         said = (f"VERDICT: no check actually ran ({passed} passed, {failed} "
                 f"failed, {not_run} did not run), so nothing has verified this "
-                f"fix and the push will refuse.")
-    header = (f"Checks run INSIDE the scratch copy of pull request #{number} in "
-              f"{repo} at commit {head[:12]} (local only - no token was read and "
-              f"nothing was sent to GitHub):")
+                + ("copy and the open stage will refuse." if open_stage
+                   else "fix and the push will refuse."))
+    which = (f'the new branch "{new_branch}" in {repo}' if new_branch
+             else f"pull request #{number} in {repo}")
+    header = (f"Checks run INSIDE the scratch copy of {which} at commit "
+              f"{head[:12]} (local only - no token was read and nothing was "
+              f"sent to GitHub):")
     return "\n".join([header] + rows + ["", said,
-                     "The push refuses a copy with no check result, with a "
-                     "result for another commit, or with any check failed."])
+                     "The stage that sends anything refuses a copy with no "
+                     "check result, with a result for another commit, or with "
+                     "any check failed."])
 
 
 def _run_fix_check(r: Request, git: Callable,
@@ -3282,6 +3346,7 @@ def _run_fix_check(r: Request, git: Callable,
     runner = runner or _default_runner
     try:
         worktree = _copy_worktree({"repo": r.repo, "number": r.number,
+                                   "branch": r.head_ref,
                                    "worktree": r.worktree})
     except GitHubError as exc:
         return no(str(exc))
@@ -3294,11 +3359,17 @@ def _run_fix_check(r: Request, git: Callable,
         return no("That copy's commit changed since the check card was shown, so "
                   "the checks on the card are not the checks that would run now. "
                   "Nothing was run; ask for the check stage again.")
-    marker = _read_marker(worktree)
-    base = str(marker.get("head_sha") or "").strip().lower()
+    marker = _copy_marker(worktree)
+    kind = str(marker.get("kind") or "")
+    if kind == "fix":
+        base = str(marker.get("head_sha") or "").strip().lower()
+        base_why = ("which commit the fix started from")
+    else:
+        base = str(marker.get("base_sha") or "").strip().lower()
+        base_why = ("which base commit the new branch was copied from")
     if not _SHA.match(base):
-        return no("That copy's note no longer says which commit the fix started "
-                  "from. Nothing was run; prepare it again.")
+        return no("That copy's note no longer says " + base_why + ". Nothing "
+                  "was run; prepare it again.")
     code, files_text, err = _git(git, ["diff", "--name-only", base],
                                  cwd=worktree)
     if code != 0:
@@ -3365,9 +3436,16 @@ def _run_fix_check(r: Request, git: Callable,
                           "seconds": row["seconds"], "why": row["why"]}
                          for row in results]}
     note = dict(marker)
+    note.pop("kind", None)              # the marker file's own shape, not a fact
     note["checks"] = record
-    bad = _write_marker(worktree, note)
-    table = _check_table(r.repo, r.number, head, results, verdict)
+    if kind == "fix":
+        bad = _write_marker(worktree, note)
+    else:
+        bad = _write_open_marker(worktree, note)
+    new_branch = str(marker.get("branch") or "") if kind != "fix" else ""
+    then = "open the pull request" if kind != "fix" else "push"
+    table = _check_table(r.repo, r.number, head, results, verdict,
+                         new_branch=new_branch, then=then)
     if bad:
         return no("Jarvis ran the checks, but could not record the result in "
                   "that folder, so the push would refuse. " + bad
@@ -3377,7 +3455,7 @@ def _run_fix_check(r: Request, git: Callable,
 
 
 def _checks_enforcement(marker: dict, current_head: str, *,
-                        tail: bool = True) -> str:
+                        tail: bool = True, then: str = "push") -> str:
     """The push refusal when this copy's checks do not cover the code to push.
 
     "" means the record is for exactly this commit and nothing failed. Any other
@@ -3387,18 +3465,19 @@ def _checks_enforcement(marker: dict, current_head: str, *,
     def done(said: str) -> str:
         return said if not tail else said + " Nothing was pushed."
 
+    open_stage = then != "push"
     local = marker.get("checks") if isinstance(marker, dict) else None
     if not isinstance(local, dict) or not local.get("checks"):
-        return done("nothing has verified this fix on this copy: run the checks "
-                    'on it first (stage="check"), then push.')
+        return done("nothing has verified this copy: run the checks on it first "
+                    f'(stage="check"), then {then}.')
     recorded = str(local.get("head") or "").strip().lower()
     if recorded != str(current_head or "").strip().lower():
         return done("the checks on this copy were run for commit "
                     + (recorded[:12] or "an unknown commit") + " but the folder "
                     "is now at "
                     + (str(current_head or "")[:12] or "an unknown commit")
-                    + ", so they do not describe the code a push would carry. "
-                    "Run the checks again, then push.")
+                    + ", so they do not describe the code that would go. "
+                    f"Run the checks again, then {then}.")
     verdict = str(local.get("verdict") or "")
     if verdict == "fail":
         failed = [str(c.get("name") or "a check")
@@ -3406,11 +3485,13 @@ def _checks_enforcement(marker: dict, current_head: str, *,
                   if str(c.get("status") or "") == "fail"]
         return done("the checks on this copy FAILED ("
                     + (", ".join(failed) or "a check")
-                    + "), so Jarvis will not push it. Fix the failure and run "
-                    "the checks again.")
+                    + "), so Jarvis will not "
+                    + ("open the pull request. Fix the failure and run the "
+                       "checks again." if open_stage else
+                       "push it. Fix the failure and run the checks again."))
     if verdict != "pass":
         return done("no check actually ran on this copy, so nothing has "
-                    "verified the fix. Run the checks again, then push.")
+                    f"verified it. Run the checks again, then {then}.")
     return ""
 
 
@@ -4623,18 +4704,25 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
     if stage == "check":
         parts = _fix_check_arguments(args, git)
         marker = parts["marker"]
+        kind = str(parts.get("kind") or "")
         repo = str(marker.get("repo") or "")
         number = str(marker.get("number") or "")
+        branch = str(marker.get("branch") or "")
         rows = [f"  {i}. {label}  (up to {int(timeout)} s) - {why}"
                 for i, (label, _argv, why, timeout)
                 in enumerate(parts["commands"], 1)]
+        where = (f'New branch in {repo}: {branch or "?"}' if kind == "open"
+                 else f"Pull request: #{number} "
+                      f"(branch {marker.get('head_ref') or '?'})")
         shown = [
             f"Repository: {repo}",
-            f"Pull request: #{number} (branch {marker.get('head_ref') or '?'})",
+            where,
             f"Scratch folder: {parts['worktree']}",
             f"Commit being checked: {parts['head']}",
-            f"The pull request's head commit: {parts['base']}",
-            "Changed files in this fix:",
+            ("The copy's base commit: " if kind == "open"
+             else "The pull request's head commit: ") + str(parts['base']),
+            ("Changed files on this new branch:" if kind == "open"
+             else "Changed files in this fix:"),
         ]
         shown += [f"  {name}" for name in parts["changed"]] or ["  (none)"]
         shown += [
@@ -4662,7 +4750,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             fix_stage="check",
             repo=repo,
             number=number,
-            head_ref=str(marker.get("head_ref") or ""),
+            head_ref=str(marker.get("head_ref") or marker.get("branch") or ""),
             worktree=parts["worktree"],
             fix_head=parts["head"],
             fix_checks=tuple(parts["commands"]),
@@ -4863,13 +4951,26 @@ def plan_workflow(args: Optional[dict] = None) -> Request:
 
 
 def _check_open_stage(value) -> str:
+    """Which stage of opening a pull request this call is.
+
+    `read` sends nothing and raises no card; `write` and `edit` change ONE file
+    in the prepared new-branch copy on their own card; `check` runs the
+    repository's own checks inside that copy on its own card, raised BEFORE any
+    of it runs; `prepare` copies the repository; `open` is the one carded push
+    and pull request, and it refuses until a check result for that exact commit
+    passed. Anything else is refused in words, not guessed at.
+    """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "open"):
+    if stage not in ("prepare", "read", "write", "edit", "check", "open"):
         raise GitHubError(
-            'Jarvis opens a pull request in two stages: "prepare" copies the '
+            'Jarvis opens a pull request in six stages: "prepare" copies the '
             'repository into a scratch folder and makes the new branch there, '
-            'and "open" shows every commit and file on ONE card, then pushes the '
-            "branch and opens the pull request. Nothing else is a stage.")
+            '"read" shows one file from that copy (no card), "write" or "edit" '
+            'changes ONE file in it on its own card, "check" runs the '
+            "repository's own checks inside it on its own card, and \"open\" "
+            "shows every commit, every changed file and that check result on "
+            "ONE card, then pushes the branch and opens the pull request. "
+            "Nothing else is a stage.")
     return stage
 
 
@@ -4928,6 +5029,7 @@ def _open_arguments(args: dict, git: Callable) -> dict:
     branch = _check_new_branch(args.get("branch"))
     title = _check_pr_title(args.get("title"))
     body = _check_pr_body(args.get("body"), required=False)
+    draft = _check_draft(args.get("draft"))
     worktree = _open_worktree(args)
     marker = _read_open_marker(worktree)
     base_sha = str(marker.get("base_sha") or "").strip()
@@ -4997,7 +5099,7 @@ def _open_arguments(args: dict, git: Callable) -> dict:
     command = f"git push origin HEAD:refs/heads/{branch}"
     return {"repo": repo, "base": base, "branch": branch, "worktree":
             os.path.normpath(worktree), "commits": commits, "changes": changes,
-            "head_sha": head_sha, "title": title, "body": body,
+            "head_sha": head_sha, "title": title, "body": body, "draft": draft,
             "command": command}
 
 
@@ -5024,6 +5126,12 @@ def plan_open_pr(args: Optional[dict] = None, *,
     git = git or _default_git
     if stage == "open":
         parts = _open_arguments(args, git)
+        marker = _read_open_marker(parts["worktree"])
+        refusal = _checks_enforcement(marker, parts["head_sha"], tail=False,
+                                      then="open the pull request")
+        if refusal:
+            raise GitHubError(
+                refusal + " Nothing was pushed and no pull request was opened.")
         shown = [
             f"Repository: {parts['repo']}",
             f"Base branch (the pull request merges INTO this): {parts['base']}",
@@ -5036,6 +5144,12 @@ def plan_open_pr(args: Optional[dict] = None, *,
         shown.append(f"Changed files ({len(parts['changes'])}):")
         shown += [f"  {status} {rel}" for status, rel in parts["changes"]]
         shown.append(f"The exact command: {parts['command']}")
+        shown.append("")
+        shown.append("The checks Jarvis ran on this copy, for this exact commit:")
+        shown += ["  " + line for line in
+                  _local_checks_lines(marker.get("checks"))]
+        shown.append(f"Open as a draft pull request: "
+                     f"{'yes' if parts['draft'] else 'no'}")
         shown.append("")
         shown.append(f"Pull request title: {parts['title']}")
         shown.append("Pull request body:")
@@ -5057,7 +5171,8 @@ def plan_open_pr(args: Optional[dict] = None, *,
             f"\"{parts['base']}\", as you:",
             (Step("POST", f"{_repo_path(parts['repo'])}/pulls"),),
             body={"title": parts["title"], "body": parts["body"],
-                  "head": parts["branch"], "base": parts["base"]},
+                  "head": parts["branch"], "base": parts["base"],
+                  "draft": parts["draft"]},
             shows=card,
             touches=OPEN_PR_TOUCHES,
             open_stage="open",
@@ -8009,14 +8124,17 @@ def _run_open_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         f"  {os.path.normpath(target)}",
         f"It starts from base commit {base_sha}.",
         "",
-        "Next steps:",
-        "  1. Make the change in that folder and commit it there (Jarvis only "
-        "pushes commits; the fix tool's own write stage can change ONE file in "
-        "this copy too).",
-        "  2. Run the repository's own checks.",
-        f'  3. Ask again with stage="open", that folder, a title and a body; '
-        f"Jarvis shows every commit, every changed file, the exact command, the "
-        f"title and the whole body before anything is pushed.",
+        "Next steps, all on this PC:",
+        '  * stage="read" shows one file from that folder (no card, nothing '
+        "is sent);",
+        '  * stage="write" or stage="edit" changes ONE file in it and makes ONE '
+        "commit, on its own card showing the exact change;",
+        '  * stage="check" runs the repository\'s own checks inside it, on its '
+        "own card raised BEFORE any of them runs;",
+        f'  * stage="open" then shows every commit, every changed file, that '
+        f"check result, the exact command, the title and the whole body, and "
+        f"pushes the branch and opens ONE pull request. It refuses until those "
+        f"checks passed for the exact commit it would push.",
         "",
         "Nothing has been pushed and no pull request exists.",
     ]
@@ -8042,6 +8160,11 @@ def _run_open_final(r: Request, fetch: Callable, token: str, headers: dict,
         return no("That folder's HEAD commit moved since the card was shown, so "
                   "it is not the commit you approved. Ask again from the current "
                   "folder.")
+    refusal = _checks_enforcement(_read_open_marker(parts["worktree"]),
+                                  parts["head_sha"], tail=False,
+                                  then="open the pull request")
+    if refusal:
+        return no(refusal)
     code, out, err_text = _git(
         git, ["push", "origin", f"HEAD:refs/heads/{r.head_ref}"],
         cwd=parts["worktree"], env=_git_auth_env(token))
@@ -8080,13 +8203,16 @@ def _run_open_final(r: Request, fetch: Callable, token: str, headers: dict,
     if isinstance(answer, dict):
         number = str(answer.get("number") or "")
         url = _clean_github_text(answer.get("html_url"), wrap=False)
+    draft = bool((r.body or {}).get("draft"))
     said = (f"Pushed the new branch \"{r.head_ref}\" to {r.repo} at commit "
             f"{r.expected_sha}, then opened pull request "
             + (f"#{number}" if number else "ONE pull request")
+            + (" as a draft" if draft else "")
             + (f": {url}" if url else " on GitHub") + ".")
     said += (" It was one ordinary push of a new branch - never a force-push, "
              "never main, and nothing was deleted.")
-    return {"ok": True, "text": said}
+    return {"ok": True, "text": said, "number": number, "url": url,
+            "state": str(answer.get("state") or "")}
 
 
 def _run_open_pr(r: Request, fetch: Callable, token: str, headers: dict,
