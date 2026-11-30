@@ -27047,7 +27047,7 @@ def _note_no_match(title: str) -> str:
 
 
 #: The resolver's own sentence for an ambiguous note (jarvis_notes.resolve_note,
-#: the module's ambiguous_section refusals). Repeating it here rather than a
+#: the module's ambiguous_note refusals). Repeating it here rather than a
 #: second "tell me which one" wording is the point: the folder plus the name is
 #: the answer its exact-path tier accepts, and the owner's clarification must
 #: name the thing that actually selects a note. Two notes can lowercase to the
