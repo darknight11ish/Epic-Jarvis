@@ -923,11 +923,11 @@ def t_a_surgical_edit_refuses_a_missing_or_ambiguous_anchor():
     args.pop("content")
     args.update({"stage": "edit",
                  "edits": [{"old_text": "x = 1", "new_text": "x = 9"}]})
-    _refused("ambiguous anchor", args, "appears 2 times", copy)
+    _refused("ambiguous anchor", args, "appear 2 times", copy)
     args["edits"] = [{"old_text": "not in the file", "new_text": "x = 9"}]
-    _refused("missing anchor", args, "is not in", copy)
+    _refused("missing anchor", args, "are not in", copy)
     args["edits"] = [{"old_text": "", "new_text": "x = 9"}]
-    _refused("empty anchor", args, "no `old_text`", copy)
+    _refused("empty anchor", args, "does not say which words to find", copy)
     check("no anchor refusal changed the file",
           copy.read("backend/app.py") == "x = 1\nx = 1\ny = 2\n",
           repr(copy.read("backend/app.py")))
