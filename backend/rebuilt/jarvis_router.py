@@ -1020,6 +1020,9 @@ ESCALATE_PHRASES = (
     "ask the cloud",
     "the bigger model for this",
     "use the bigger model",
+    "use a smarter model",
+    "ask a cloud ai",
+    "use a cloud model",
 )
 
 
@@ -1061,7 +1064,7 @@ def explicit_escalation(query) -> bool:
         return False
     for phrase in ESCALATE_PHRASES:
         tail = _ASK_TAIL + _CLAUSE_END
-        if phrase == "ask the cloud":
+        if phrase in ("ask the cloud", "ask a cloud ai"):
             tail = (r"(?:\s+(?=(?:why|how|what|whether|who|when|where|which|if|"
                     r"about)\b)|" + tail + ")")
         pattern = (_CLAUSE_START + _ASK_LEAD + "(?P<phrase>" + re.escape(phrase)

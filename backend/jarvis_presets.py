@@ -1376,8 +1376,9 @@ def _cloud_card_text(API, provider: str) -> str:
             f"servers, under its terms, and is billed to your account there.")
     if money:
         said += " " + money
-    said += (" Anything private, a tainted conversation, a picture or your screen still "
-             "never leaves this PC, and nothing on this PC changes until you say yes.")
+    said += (" A file, a picture, your screen, a conversation that read outside text "
+             "and a question using a listed private word still never leave this PC, "
+             "and nothing on this PC changes until you say yes.")
     return said
 
 
@@ -1398,8 +1399,11 @@ def _escalate_card_text(API=None) -> str:
         except Exception:
             who = "the cloud service you chose"
     return (f"Jarvis may send a hard question to {who} without asking you first. "
-            f"Anything private, a tainted conversation, a picture or your screen still "
-            f"never leaves this PC, and the monthly money limit still applies.")
+            f"A file, a picture, your screen, a conversation that read outside text and "
+            f"a question using a listed private word still never leave this PC, and "
+            f"the monthly money limit still applies. A personal question written in "
+            f"ordinary words can still be sent, because the private check only knows "
+            f"a list of words.")
 
 
 def apply_cloud(*, provider="", gate_check=None) -> tuple:
@@ -1516,7 +1520,9 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
                      "escalate": {"on": now, "why": escalate_why()}}
     return 200, {"ok": True, "on": want, "changed": True, "card": want,
                  "message": ("Jarvis may now send a hard question to the cloud without "
-                             "asking first. Everything private still stays here."
+                             "asking first. Files, pictures, your screen and questions with a listed "
+                             "private word still stay here; a personal question in "
+                             "ordinary words may not."
                              if want else
                              "Jarvis asks before every cloud turn again."),
                  "escalate": {"on": want, "why": escalate_why()}}
