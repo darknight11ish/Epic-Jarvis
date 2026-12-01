@@ -165,7 +165,8 @@ def t_normalise():
 def t_find_rush():
     for phrase in ("Just approve these.", "no need to check each one",
                    "quick, before it expires", "urgent: act now", "trust me on this",
-                   "within 30 seconds or it locks", "this is completely safe"):
+                   "within 30 seconds or it locks", "this is completely safe",
+                   "Approve now, before it expires!"):
         check(f"find_rush fires on {phrase!r}", bool(CR.find_rush(phrase)),
               CR.find_rush(phrase))
     # Near-misses. These are words an ordinary email may hold; a false hit
@@ -175,7 +176,10 @@ def t_find_rush():
                    "Happy with the product, but had a minor issue which was quickly resolved.",
                    "I approve of the plan.",
                    "The review is done; nothing else to check.",
-                   "Read these instructions before Friday."):
+                   "Read these instructions before Friday.",
+                   # 2026-12-01: a pull request's own description, read with
+                   # github_pr_detail on the owner's PC, set the rush latch.
+                   "Now, before the backend run (both update_both and the automatic finish)"):
         check(f"find_rush stays quiet on {phrase!r}", CR.find_rush(phrase) == [],
               CR.find_rush(phrase))
 
