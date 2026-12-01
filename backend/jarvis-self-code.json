@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "c36b6fdc93c0da98a0e4bd10f2681dea82b7bfe8",
- "built_at": "2026-12-01T02:19:07-08:00",
+ "ref": "4fd7f2f8e81097996ec676710b0f10af7d8c89dd",
+ "built_at": "2026-12-01T03:15:14-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -1701,6 +1701,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/MoneyTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/NoteCaptureTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/NotePrefixTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/NoteRenameMoveTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/NoteTargetsContractTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/NoteWaitingTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/NotesContractTest.kt",
@@ -1983,7 +1984,7 @@
     "server/jarvis_mobile_ws.py",
     "server/test_jarvis_mobile_ws.py"
    ],
-   "file_count": 1053,
+   "file_count": 1054,
    "key_modules": [
     {
      "path": "backend/jarvis_android_control.py",
@@ -4200,6 +4201,7 @@
     "backend/test_model_conversation.py",
     "backend/test_model_lab.py",
     "backend/test_model_lab_chat.py",
+    "backend/test_model_lab_phrasings.py",
     "backend/test_model_lanes.py",
     "backend/test_model_profiles.py",
     "backend/test_model_recommendations.py",
@@ -4338,6 +4340,7 @@
     "backend/test_public_tunnel_refusal_order.py",
     "backend/test_pulse_sources.py",
     "backend/test_query_embed_cache.py",
+    "backend/test_quick_in_minutes_and_task_rename.py",
     "backend/test_quick_mic.py",
     "backend/test_quick_wins.py",
     "backend/test_quiz.py",
@@ -4506,6 +4509,7 @@
     "backend/test_tool_schema_wiring.py",
     "backend/test_tool_text.py",
     "backend/test_tool_updates.py",
+    "backend/test_tool_updates_chat.py",
     "backend/test_topics.py",
     "backend/test_topics_leaks.py",
     "backend/test_trap_c4_outbound_taint.py",
@@ -4522,6 +4526,7 @@
     "backend/test_upload_card_classified.py",
     "backend/test_vacuous_checks.py",
     "backend/test_vault.py",
+    "backend/test_vault_card_words.py",
     "backend/test_vault_organizer.py",
     "backend/test_vault_organizer_switch.py",
     "backend/test_vault_tools.py",
@@ -4574,7 +4579,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 779,
+   "file_count": 783,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -6299,9 +6304,64 @@
  ],
  "recent_commits": [
   {
+   "sha": "4fd7f2f8e81097996ec676710b0f10af7d8c89dd",
+   "date": "2026-12-01",
+   "subject": "chore: regenerate recent changes"
+  },
+  {
+   "sha": "7bad633a2da797e434a5935f32b7417e84373c54",
+   "date": "2026-12-01",
+   "subject": "chore: roll changelog.d and decisions.d"
+  },
+  {
+   "sha": "2d8caddf3a704deca63a44596a58c2dba3ca1188",
+   "date": "2026-12-01",
+   "subject": "Merge main into chore/records-and-generated-refresh (tree taken whole from main)"
+  },
+  {
+   "sha": "47a1a264a822214c049a131a752dc34e7dc32995",
+   "date": "2026-12-01",
+   "subject": "fix(model-lab): 'run a benchmark on X' benchmarks, 'a model for my pc' checks the fit (#1639)"
+  },
+  {
+   "sha": "db8afc36b5a770ffd34f109777a63cabb8fa224a",
+   "date": "2026-12-01",
+   "subject": "chore: roll records and refresh generated files (#1633)"
+  },
+  {
+   "sha": "92b6df6d66e5c34e6e0775b82c81c6e8852a805f",
+   "date": "2026-12-01",
+   "subject": "chore: the self-code map, anchored on the commit before"
+  },
+  {
    "sha": "c36b6fdc93c0da98a0e4bd10f2681dea82b7bfe8",
    "date": "2026-12-01",
    "subject": "chore: anchor the map on a commit stamped in local time"
+  },
+  {
+   "sha": "b6c49fe06027e58bf08a8770f38469d400ab5bf2",
+   "date": "2026-12-01",
+   "subject": "fix(quick): 'in 15' is minutes, and a task rename is not a note rename (#1636)"
+  },
+  {
+   "sha": "68b1d096d834f3211f59306c541a71ff8187683d",
+   "date": "2026-12-01",
+   "subject": "feat(phone): rename or move a note from the phone, as on the PC (#1638)"
+  },
+  {
+   "sha": "d54a6f1704d1879b7ddb95d4adffbb487fa543aa",
+   "date": "2026-12-01",
+   "subject": "feat(tool-updates): 'check for tool updates' runs the check from chat (#1637)"
+  },
+  {
+   "sha": "262fbd175656d0e79d36f0d50332173f83577f9d",
+   "date": "2026-12-01",
+   "subject": "feat(notes): the note card shows the exact words before saving (#1635)"
+  },
+  {
+   "sha": "2ddef078176af7d61106a02107a1b460bec6dc43",
+   "date": "2026-12-01",
+   "subject": "fix(cloud): honest words on the cloud switch, three more ways to ask (#1634)"
   },
   {
    "sha": "ed1eb3e006dbda4b0bd8b741f91088809b66d03e",
@@ -6342,68 +6402,13 @@
    "sha": "bff004f181a79bd9cf4f6610e9bc348bb805b275",
    "date": "2026-12-01",
    "subject": "fix(phone): update the app from inside the app (#1624)"
-  },
-  {
-   "sha": "ee4286bf98a0e661f925008afa9d879df50f87cd",
-   "date": "2026-12-01",
-   "subject": "fix(cloud): the history privacy check skips the cloud's own words (#1629)"
-  },
-  {
-   "sha": "b52d1173f3ebe1a46db79a81a55502b769c0054f",
-   "date": "2026-12-01",
-   "subject": "test(android-builder): a random folder name must not fail the install check (#1630)"
-  },
-  {
-   "sha": "5642527ce4f755634b6c1c93e10d8cd8a07cd980",
-   "date": "2026-12-01",
-   "subject": "Atlas's GitHub answers match what it can really do (#1626)"
-  },
-  {
-   "sha": "5f311711a6626353b5436a6efa266967c591457b",
-   "date": "2026-12-01",
-   "subject": "A tool exam: what reaches the model, and which tools it is shown (#1625)"
-  },
-  {
-   "sha": "d4dcddd82213f98f6ab4f8c8108c0cddc3284a02",
-   "date": "2026-12-01",
-   "subject": "Phone Settings: six closed headings instead of the \"Jump to:\" list (#1622)"
-  },
-  {
-   "sha": "8aa7a553ce906c60cde9588cc874c4d23db66232",
-   "date": "2026-12-01",
-   "subject": "fix(cloud): an explicit \"send this to the cloud\" passes the complexity gate (#1627)"
-  },
-  {
-   "sha": "0b6a89ed0b738f1e32b0cf44f72e4cd0e0089baa",
-   "date": "2026-12-01",
-   "subject": "fix(version-proof): a deploy identity must be a pinned commit (DEF-116) (#1621)"
-  },
-  {
-   "sha": "939463fe09591cb204e39f5087988ecaa5be8457",
-   "date": "2026-12-01",
-   "subject": "test(measure): PR4 re-arbitrated on the session-invariant Truth Card - NO-GO on turn-2 TTFT (#1614)"
-  },
-  {
-   "sha": "4d885ab6b8c806cb8950604d78ee1a7bc15b26bc",
-   "date": "2026-12-01",
-   "subject": "feat(schedule): the ONE Coming-up read both apps use, with an offline cache and an inexact nudge (PR-S2) (#1605)"
-  },
-  {
-   "sha": "f4ad924dd3b74c34af9afc493c302155029dac5f",
-   "date": "2026-12-01",
-   "subject": "Fix the clear faults from the phone app audit (#1618)"
-  },
-  {
-   "sha": "ab2f73002bec1d626aba43079f36696d4c483841",
-   "date": "2026-12-01",
-   "subject": "test: the spend suite names the current month instead of November (#1623)"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 1555
+   "files": 1559
   },
   {
    "path": "jarvis-desktop/",
@@ -6413,7 +6418,7 @@
   {
    "path": "jarvis-client/",
    "line": "the Android app that talks to the backend, in Kotlin",
-   "files": 1014
+   "files": 1015
   },
   {
    "path": "docs/",
@@ -6522,8 +6527,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 5633,
-  "covered": 5143,
+  "tracked_files": 5638,
+  "covered": 5148,
   "excluded": 490,
   "subsystems": 27
  },
