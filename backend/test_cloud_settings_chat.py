@@ -238,10 +238,13 @@ def t_cap_and_spend_are_read_from_the_ledger():
     clean()
     write_json(CHOICE, {"provider": "deepseek_api"})
     month = API.month_key()
+    # The month's own name: a typed-in "November" failed every run from
+    # 2026-12-01.
+    name = API.MONTHS[int(month[5:]) - 1]
     write_json(MONEY, money_doc(cap=10.0, months={
         month: {"deepseek_api": {"dollars": 0.1234, "requests": 2,
                                  "prompt_tokens": 100, "completion_tokens": 50}},
-        "2026-10": {"deepseek_api": {"dollars": 0.0099141, "requests": 4}},
+        "2020-01": {"deepseek_api": {"dollars": 0.0099141, "requests": 4}},
     }))
     r = words("what's my cap?") or ""
     check("'what's my cap?' -> the cap, from chatbot\\api-money.json",
@@ -249,7 +252,7 @@ def t_cap_and_spend_are_read_from_the_ledger():
           and "chatbot\\api-money.json" in r and "saved " in r, r)
     r = words("how much have I spent this month?") or ""
     check("'how much have I spent this month?' -> this month's recorded total",
-          "about $0.12" in r and "2 answers" in r and "November" in r, r)
+          "about $0.12" in r and "2 answers" in r and name in r, r)
     check("... it names the file and when it was saved",
           "chatbot\\api-money.json" in r and "saved " in r, r)
     check("... and it says what the cap leaves (the DeepSeek line)",
