@@ -478,8 +478,12 @@ def t_the_build_command_is_exactly_the_documented_one():
         check("the card says nothing of the owner's is sent", "nothing of yours is sent" in says)
         check("the card says the install is a second card",
               "second card" in says)
+        # The card prints folder paths, and a temporary folder's random name can
+        # happen to hold these three letters (it did, in CI, 2026-12-01). So the
+        # folders are taken out before the card's own words are read.
+        words = says.replace(str(tdir), "").replace(str(_TMP), "")
         check("the install is not part of this card",
-              "install -r" not in says and "adb" not in says)
+              "install -r" not in words and "adb" not in words, words)
 
 
 def t_the_build_refuses_without_a_project_or_a_toolchain():
