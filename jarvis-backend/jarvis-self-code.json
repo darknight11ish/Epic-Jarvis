@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "a3cf4117c5cee5019e41317516d69568f71a7f9b",
- "built_at": "2026-11-29T12:24:43-08:00",
+ "ref": "c36b6fdc93c0da98a0e4bd10f2681dea82b7bfe8",
+ "built_at": "2026-12-01T02:19:07-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -331,6 +331,7 @@
     "backend/jarvis_antislop.py",
     "backend/jarvis_arbiter.py",
     "backend/jarvis_backoff.py",
+    "backend/jarvis_capability_card.py",
     "backend/jarvis_compaction.py",
     "backend/jarvis_decision_lab.py",
     "backend/jarvis_jobs.py",
@@ -344,11 +345,13 @@
     "backend/jarvis_task_lease.py",
     "backend/jarvis_tasks.py",
     "backend/jarvis_tool_profiles.py",
+    "backend/jarvis_tool_router.py",
     "backend/jarvis_tool_schema.py",
+    "backend/jarvis_vault_tools.py",
     "backend/rebuilt/jarvis_initiative.py",
     "backend/rebuilt/jarvis_router.py"
    ],
-   "file_count": 21,
+   "file_count": 24,
    "key_modules": [
     {
      "path": "backend/jarvis_agent.py",
@@ -369,6 +372,8 @@
    ],
    "tests": [
     "backend/test_agent.py",
+    "backend/test_capability_card.py",
+    "backend/test_tool_router.py",
     "backend/test_compaction.py",
     "backend/test_structured.py",
     "backend/test_tool_schema.py",
@@ -870,6 +875,7 @@
     "backend/jarvis_projects.py",
     "backend/jarvis_referee.py",
     "backend/jarvis_schedule.py",
+    "backend/jarvis_schedule_upcoming.py",
     "backend/jarvis_standby_schedule.py",
     "backend/jarvis_tellme.py",
     "backend/jarvis_today.py",
@@ -881,7 +887,7 @@
     "backend/rebuilt/jarvis_power.py",
     "backend/rebuilt/jarvis_sleep.py"
    ],
-   "file_count": 19,
+   "file_count": 20,
    "key_modules": [
     {
      "path": "backend/jarvis_schedule.py",
@@ -902,6 +908,7 @@
    ],
    "tests": [
     "backend/test_schedule.py",
+    "backend/test_schedule_upcoming.py",
     "backend/test_goals.py",
     "backend/test_projects.py",
     "backend/test_briefing.py",
@@ -1067,6 +1074,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/data/Security.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/SettingsBackup.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/TokenStore.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/data/UpcomingCache.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/WakeResume.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/face/AnimalNow.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/face/CoreFaceKit.kt",
@@ -1258,6 +1266,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Today.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Topics.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Tutorials.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/net/Upcoming.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/UpdateCheck.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Upload.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/VoiceModels.kt",
@@ -1306,6 +1315,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/service/ScheduleNotifier.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/service/ScreenWatchService.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/service/StyledNotification.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/service/UpcomingNudge.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/service/WakeResumeNotifier.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/service/WakeWordService.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/BottomReserve.kt",
@@ -1440,6 +1450,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TodoCarryoverPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TopicsPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TutorialsPlate.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/UpcomingPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/UsedMemoriesPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/VoiceCheckScreen.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/VoiceSwitchesPlate.kt",
@@ -1823,6 +1834,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/TouchTargetAndInsetsTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/TutorialsTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/UndoNoticeTimeoutTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/UpcomingTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/UpdateCheckTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/UpdateSecurityTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/UploadTest.kt",
@@ -1971,7 +1983,7 @@
     "server/jarvis_mobile_ws.py",
     "server/test_jarvis_mobile_ws.py"
    ],
-   "file_count": 1048,
+   "file_count": 1053,
    "key_modules": [
     {
      "path": "backend/jarvis_android_control.py",
@@ -2191,6 +2203,7 @@
     "jarvis-desktop/src-tauri/permissions/autogenerated/brain_schedule_add_todo.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/brain_schedule_clear_list.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/brain_schedule_set_unspoken.toml",
+    "jarvis-desktop/src-tauri/permissions/autogenerated/brain_schedule_upcoming.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/brain_task_act.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/brain_topics.toml",
     "jarvis-desktop/src-tauri/permissions/autogenerated/brain_topics_edit.toml",
@@ -3132,7 +3145,9 @@
     "jarvis-desktop/tests/hud-layout.mjs",
     "jarvis-desktop/tests/hud-live-read-aloud.mjs",
     "jarvis-desktop/tests/hud-memory-door.mjs",
+    "jarvis-desktop/tests/hud-memory-map.mjs",
     "jarvis-desktop/tests/hud-nav.mjs",
+    "jarvis-desktop/tests/hud-onebox.mjs",
     "jarvis-desktop/tests/hud-page-redesign.mjs",
     "jarvis-desktop/tests/hud-presets-chosen.mjs",
     "jarvis-desktop/tests/hud-presets-names.mjs",
@@ -3275,6 +3290,7 @@
     "jarvis-desktop/tests/tray-rows.mjs",
     "jarvis-desktop/tests/tutorials.mjs",
     "jarvis-desktop/tests/uikit.mjs",
+    "jarvis-desktop/tests/upcoming.mjs",
     "jarvis-desktop/tests/update-both.mjs",
     "jarvis-desktop/tests/update-chat.mjs",
     "jarvis-desktop/tests/update-window.mjs",
@@ -3305,7 +3321,7 @@
     "jarvis-desktop/tsconfig.bindings.json",
     "tokens/themes.tokens.json"
    ],
-   "file_count": 1291,
+   "file_count": 1295,
    "key_modules": [
     {
      "path": "backend/jarvis_update.py",
@@ -3913,6 +3929,7 @@
     "backend/test_calendar_link.py",
     "backend/test_call_notes.py",
     "backend/test_capability_answers.py",
+    "backend/test_capability_card.py",
     "backend/test_capability_core_subset.py",
     "backend/test_card_claim_guard.py",
     "backend/test_card_mode.py",
@@ -4003,7 +4020,9 @@
     "backend/test_enable_new_tools.py",
     "backend/test_energy.py",
     "backend/test_events_pump.py",
+    "backend/test_expired_notice.py",
     "backend/test_extraction_wiring.py",
+    "backend/test_fabricated_reference.py",
     "backend/test_factual_corpus.json",
     "backend/test_factual_determinism.py",
     "backend/test_failure_detail.py",
@@ -4207,6 +4226,8 @@
     "backend/test_notes_create_find_append.py",
     "backend/test_notes_delete.py",
     "backend/test_notes_edit.py",
+    "backend/test_notes_field_fixes.py",
+    "backend/test_notes_hardening.py",
     "backend/test_notes_read_search.py",
     "backend/test_notes_rename_move.py",
     "backend/test_notes_resolve.py",
@@ -4367,6 +4388,8 @@
     "backend/test_schedule_phase2.py",
     "backend/test_schedule_steps.py",
     "backend/test_schedule_taint.py",
+    "backend/test_schedule_upcoming.py",
+    "backend/test_schedule_v2.py",
     "backend/test_screen.py",
     "backend/test_screen_attach.py",
     "backend/test_screen_clean.py",
@@ -4474,8 +4497,10 @@
     "backend/test_tool_defaults.py",
     "backend/test_tool_diet_named_action.py",
     "backend/test_tool_eval.py",
+    "backend/test_tool_exam.py",
     "backend/test_tool_profiles.py",
     "backend/test_tool_profiles_chat.py",
+    "backend/test_tool_router.py",
     "backend/test_tool_routing_registry.py",
     "backend/test_tool_schema.py",
     "backend/test_tool_schema_wiring.py",
@@ -4494,10 +4519,12 @@
     "backend/test_update_chat.py",
     "backend/test_update_progress_shape.py",
     "backend/test_upload.py",
+    "backend/test_upload_card_classified.py",
     "backend/test_vacuous_checks.py",
     "backend/test_vault.py",
     "backend/test_vault_organizer.py",
     "backend/test_vault_organizer_switch.py",
+    "backend/test_vault_tools.py",
     "backend/test_vendored_three.py",
     "backend/test_version.py",
     "backend/test_vetted_skills.py",
@@ -4547,7 +4574,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 768,
+   "file_count": 779,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -4810,6 +4837,8 @@
     "docs/PLUG-AND-PLAY.md",
     "docs/PM5-HUD-SCHEDULER-TICK.md",
     "docs/POOLED-WINDOW-PRELOAD-DESIGN-2026-11-09.md",
+    "docs/PR4-ARBITRATION-AFTER-INVARIANT-CARD-2026-11-30.md",
+    "docs/PR4-FINAL-ARBITRATION-2026-11-30.md",
     "docs/PREFLIGHT-MODULE-COMPARISON-DECISION.md",
     "docs/PROFESSIONALISM-AUDIT-2026-09-26.md",
     "docs/PROJECTS-DESIGN.md",
@@ -4849,6 +4878,7 @@
     "docs/THE-29-PATCH-REHEARSAL-MEASURED-2026-10-15.md",
     "docs/THEME-VALUE-PARITY-FINDINGS.md",
     "docs/TOPIC-CONTROLS-DESIGN.md",
+    "docs/TURN2-TTFT-CACHE-2026-11-30.md",
     "docs/TUTORIALS-DESIGN.md",
     "docs/UFO-SAFETY-DESIGN.md",
     "docs/UI-AUDIT-2026-09-14.md",
@@ -4981,6 +5011,7 @@
     "docs/feasibility-2026-09-26/rules.md",
     "docs/feasibility-2026-09-26/security.md",
     "docs/feasibility-2026-09-26/upkeep.md",
+    "docs/field-tests/2026-11-29-summary.md",
     "docs/handoff-2026-09-27/HANDOFF.md",
     "docs/handoff-2026-09-27/tools/build-main.sh",
     "docs/handoff-2026-09-27/tools/quickchecks.sh",
@@ -5102,7 +5133,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 514,
+   "file_count": 518,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -5293,6 +5324,7 @@
     "backend/router-strikes.patch",
     "backend/rules-first-relay.patch",
     "backend/sayable.patch",
+    "backend/schedule-upcoming.patch",
     "backend/schedule.patch",
     "backend/screen-attach.patch",
     "backend/screen-picture.patch",
@@ -5371,6 +5403,9 @@
     "scripts/wait-then-cutover.ps1",
     "sitecustomize.py",
     "tools/_voice_temp.py",
+    "tools/ab_r24_probe.py",
+    "tools/ab_turn2_cache_probe.py",
+    "tools/ab_turn2_sequence_probe.py",
     "tools/bench_coding/README.md",
     "tools/bench_coding/cases.py",
     "tools/bench_coding/client.py",
@@ -5439,6 +5474,7 @@
     "tools/clean-worktree-targets.ps1",
     "tools/deploy_hud_whitelist.py",
     "tools/enable_new_tools.py",
+    "tools/eval_tool_routing_ab.py",
     "tools/field_battery.py",
     "tools/fieldtest_run.py",
     "tools/find-flat-regions.ps1",
@@ -5545,6 +5581,8 @@
     "tools/hud-deltas/auto-learn-hud-postcall-old.txt",
     "tools/hud-deltas/cloud-honesty-h2-new.txt",
     "tools/hud-deltas/cloud-honesty-h2-old.txt",
+    "tools/hud-deltas/cloud-own-words-new.txt",
+    "tools/hud-deltas/cloud-own-words-old.txt",
     "tools/hud-deltas/cloud-turn-identity-cut-new.txt",
     "tools/hud-deltas/cloud-turn-identity-cut-old.txt",
     "tools/hud-deltas/cloud-turn-identity-open-new.txt",
@@ -5645,6 +5683,7 @@
     "tools/lane_prompt_probe.py",
     "tools/measure_admem_budget.py",
     "tools/measure_prompt_stack.py",
+    "tools/measure_tool_routing_baseline.py",
     "tools/measure_voicestudio.py",
     "tools/model_tryout/Modelfile.jarvis-qwen35-9b",
     "tools/model_tryout/README.md",
@@ -5682,6 +5721,9 @@
     "tools/tool_eval/jarvis_tools.json",
     "tools/tool_eval/multi_case_table.py",
     "tools/tool_eval/ollama_tool_eval.py",
+    "tools/tool_exam.py",
+    "tools/tool_exam_cases.json",
+    "tools/tool_routing_prompts.json",
     "tools/topic_accuracy.py",
     "tools/train_stopword.py",
     "tools/train_wakeword.py",
@@ -5689,7 +5731,7 @@
     "tools/voicestudio_sidecar.ps1",
     "tools/zero-jargon-allow.txt"
    ],
-   "file_count": 563,
+   "file_count": 574,
    "key_modules": [
     {
      "path": "tools/gen_self_code_map.py",
@@ -5937,6 +5979,7 @@
     "jarvis-backend/jarvis_browser_engine.py",
     "jarvis-backend/jarvis_calendar.py",
     "jarvis-backend/jarvis_call_notes.py",
+    "jarvis-backend/jarvis_capability_card.py",
     "jarvis-backend/jarvis_card_summary.py",
     "jarvis-backend/jarvis_card_words.py",
     "jarvis-backend/jarvis_chat_log.py",
@@ -6124,6 +6167,7 @@
     "jarvis-backend/jarvis_sandbox_exec.py",
     "jarvis-backend/jarvis_sayable.py",
     "jarvis-backend/jarvis_schedule.py",
+    "jarvis-backend/jarvis_schedule_upcoming.py",
     "jarvis-backend/jarvis_screen.py",
     "jarvis-backend/jarvis_screen_attach.py",
     "jarvis-backend/jarvis_screen_picture.py",
@@ -6175,6 +6219,7 @@
     "jarvis-backend/jarvis_today.py",
     "jarvis-backend/jarvis_token_store.py",
     "jarvis-backend/jarvis_tool_profiles.py",
+    "jarvis-backend/jarvis_tool_router.py",
     "jarvis-backend/jarvis_tool_schema.py",
     "jarvis-backend/jarvis_tool_updates.py",
     "jarvis-backend/jarvis_topics.py",
@@ -6187,6 +6232,7 @@
     "jarvis-backend/jarvis_upload.py",
     "jarvis-backend/jarvis_vault.py",
     "jarvis-backend/jarvis_vault_organizer.py",
+    "jarvis-backend/jarvis_vault_tools.py",
     "jarvis-backend/jarvis_voice.py",
     "jarvis-backend/jarvis_voice_enroll.py",
     "jarvis-backend/jarvis_voice_flow.py",
@@ -6223,7 +6269,7 @@
     "jarvis-backend/sw.js",
     "jarvis-backend/theme.css"
    ],
-   "file_count": 352,
+   "file_count": 356,
    "key_modules": [
     {
      "path": "jarvis-backend/jarvis_self_code.py",
@@ -6253,136 +6299,136 @@
  ],
  "recent_commits": [
   {
-   "sha": "a3cf4117c5cee5019e41317516d69568f71a7f9b",
-   "date": "2026-11-29",
-   "subject": "chore(records): roll the changelog and the decisions, refresh the recent changes and the docs (#1580)"
+   "sha": "c36b6fdc93c0da98a0e4bd10f2681dea82b7bfe8",
+   "date": "2026-12-01",
+   "subject": "chore: anchor the map on a commit stamped in local time"
   },
   {
-   "sha": "22bab3815c32724cab16ced7ac0331e49f0cdf36",
-   "date": "2026-11-29",
-   "subject": "records(defects): DEF-112 closed on the measured deploy restart (#1579)"
+   "sha": "ed1eb3e006dbda4b0bd8b741f91088809b66d03e",
+   "date": "2026-12-01",
+   "subject": "chore: rebuild the self-code map with the real commit history"
   },
   {
-   "sha": "96dea12276c4adb40c9549a0546bf5623b748a74",
-   "date": "2026-11-29",
-   "subject": "fix(routing): the owner's natural model search and the broker list's age answer from their own sources (#1578)"
+   "sha": "5494578a208cfd5bdc53faef4c8b1bb904e4348e",
+   "date": "2026-12-01",
+   "subject": "chore: regenerate the self-code map and docs map"
   },
   {
-   "sha": "c1199be1f8d6e6854281e8bdc4ea0a65464c2839",
-   "date": "2026-11-29",
-   "subject": "fix(deploy): release the update lock before the restart waits (#1577)"
+   "sha": "22e80616ece361d66db3a74679e69710a130d285",
+   "date": "2026-12-01",
+   "subject": "chore: regenerate recent changes"
   },
   {
-   "sha": "1ca30170b7353dd75da75386e51932b0d3e2d44d",
-   "date": "2026-11-29",
-   "subject": "feat(github): the fix flow runs the repository's checks before it pushes (#1576)"
+   "sha": "163e8316db2775e41f2370aacd233cefff1eb3f8",
+   "date": "2026-12-01",
+   "subject": "chore: roll changelog.d and decisions.d"
   },
   {
-   "sha": "aef78156dc3b5dd596c7e96a729f10f3e4a347a6",
-   "date": "2026-11-29",
-   "subject": "fix(routing): the owner's natural tool questions answer from the registry, not the model (#1574)"
+   "sha": "7aeb5a90af230cf34826b8d93afc093079890aa5",
+   "date": "2026-12-01",
+   "subject": "fix(notes): five faults found by testing notes on the real PC (#1632)"
   },
   {
-   "sha": "9904460a0c204fe5cff858a7c812cb601df7d44e",
-   "date": "2026-11-29",
-   "subject": "fix(deploy): the restart window is 180 s - three measured latencies, all above 15 s (#1575)"
+   "sha": "0c2344548af122174b3d422881b41cc2c865ae01",
+   "date": "2026-12-01",
+   "subject": "A cloud answer shows progress while the model thinks (#1628)"
   },
   {
-   "sha": "0746ed74375cd0b53cad4934ee154f1b306be91b",
-   "date": "2026-11-29",
-   "subject": "fix(deploy): the restart window is this PC's measured 90 s, not 15 s (#1573)"
+   "sha": "0b77b60b3a4f93f7186708136b7fcd106c5161fd",
+   "date": "2026-12-01",
+   "subject": "Update both halves together: stop the backend update stranding itself (#1631)"
   },
   {
-   "sha": "97f5616b4827f971ef9c152552918092ef1d01c8",
-   "date": "2026-11-29",
-   "subject": "feat(model-lab): the lab answers in chat, and the broker list is pinned and dated (#1572)"
+   "sha": "bff004f181a79bd9cf4f6610e9bc348bb805b275",
+   "date": "2026-12-01",
+   "subject": "fix(phone): update the app from inside the app (#1624)"
   },
   {
-   "sha": "d48754faa802ebdd15427778ef7eddc197df9b75",
-   "date": "2026-11-29",
-   "subject": "fix(routing): the owner's tool questions answer from the registry (#1571)"
+   "sha": "ee4286bf98a0e661f925008afa9d879df50f87cd",
+   "date": "2026-12-01",
+   "subject": "fix(cloud): the history privacy check skips the cloud's own words (#1629)"
   },
   {
-   "sha": "e7efd48fd5a8d4e85fc3ade557f5d7445b494038",
-   "date": "2026-11-28",
-   "subject": "fix(deploy): the update restarts the backend and proves a new process (#1570)"
+   "sha": "b52d1173f3ebe1a46db79a81a55502b769c0054f",
+   "date": "2026-12-01",
+   "subject": "test(android-builder): a random folder name must not fail the install check (#1630)"
   },
   {
-   "sha": "11e549e721e6c78a26faa7927b8ec130e046a6b8",
-   "date": "2026-11-28",
-   "subject": "fix(phone): the waiting-card footer only opens the card, it never approves (#1569)"
+   "sha": "5642527ce4f755634b6c1c93e10d8cd8a07cd980",
+   "date": "2026-12-01",
+   "subject": "Atlas's GitHub answers match what it can really do (#1626)"
   },
   {
-   "sha": "6f605c41f39af93bf2187f840ea39b723f894652",
-   "date": "2026-11-28",
-   "subject": "chore(records): roll the changelog and the decisions, refresh the generated docs (#1568)"
+   "sha": "5f311711a6626353b5436a6efa266967c591457b",
+   "date": "2026-12-01",
+   "subject": "A tool exam: what reaches the model, and which tools it is shown (#1625)"
   },
   {
-   "sha": "84b3aedb7e64fc1c6686ea862385fab382bb2bec",
-   "date": "2026-11-28",
-   "subject": "fix(claims): a card the answer never raised is never claimed (#1567)"
+   "sha": "d4dcddd82213f98f6ab4f8c8108c0cddc3284a02",
+   "date": "2026-12-01",
+   "subject": "Phone Settings: six closed headings instead of the \"Jump to:\" list (#1622)"
   },
   {
-   "sha": "527f7147940588863a201ab85bb403c301d99084",
-   "date": "2026-11-28",
-   "subject": "fix(routing): three measured false refusals answer instead of denying (or inventing) a card (#1566)"
+   "sha": "8aa7a553ce906c60cde9588cc874c4d23db66232",
+   "date": "2026-12-01",
+   "subject": "fix(cloud): an explicit \"send this to the cloud\" passes the complexity gate (#1627)"
   },
   {
-   "sha": "cd250ab63f84435b8ffafe59af70a2bc7bec086b",
-   "date": "2026-11-28",
-   "subject": "chore(map): record the commit main keeps, not the branch tip (#1565)"
+   "sha": "0b6a89ed0b738f1e32b0cf44f72e4cd0e0089baa",
+   "date": "2026-12-01",
+   "subject": "fix(version-proof): a deploy identity must be a pinned commit (DEF-116) (#1621)"
   },
   {
-   "sha": "7daa78f89f19502dd224102da0cedabd2cb641ee",
-   "date": "2026-11-28",
-   "subject": "fix(cards): an expired card leaves one sentence the owner can read (ruling Q3) (#1563)"
+   "sha": "939463fe09591cb204e39f5087988ecaa5be8457",
+   "date": "2026-12-01",
+   "subject": "test(measure): PR4 re-arbitrated on the session-invariant Truth Card - NO-GO on turn-2 TTFT (#1614)"
   },
   {
-   "sha": "2cc0d1afc1432d8d0181a817eec8d7cb2c84981b",
-   "date": "2026-11-28",
-   "subject": "fix(beside): one canonical BESIDE_SHIPPED table for the base and the deploy (#1564)"
+   "sha": "4d885ab6b8c806cb8950604d78ee1a7bc15b26bc",
+   "date": "2026-12-01",
+   "subject": "feat(schedule): the ONE Coming-up read both apps use, with an offline cache and an inexact nudge (PR-S2) (#1605)"
   },
   {
-   "sha": "349fe8cef25426107b54596f866d3623c712e24d",
-   "date": "2026-11-28",
-   "subject": "feat(models): the model lab finds, fits, downloads and benchmarks a Hugging Face model (#1559)"
+   "sha": "f4ad924dd3b74c34af9afc493c302155029dac5f",
+   "date": "2026-12-01",
+   "subject": "Fix the clear faults from the phone app audit (#1618)"
   },
   {
-   "sha": "ed1537280746091de81f6ff82501972fe6f53f21",
-   "date": "2026-11-28",
-   "subject": "fix(cards): a card that shows, and phone control from chat (#1558)"
+   "sha": "ab2f73002bec1d626aba43079f36696d4c483841",
+   "date": "2026-12-01",
+   "subject": "test: the spend suite names the current month instead of November (#1623)"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 1539
+   "files": 1555
   },
   {
    "path": "jarvis-desktop/",
    "line": "the Tauri 2 desktop shell (Rust) and the HUD page (JavaScript)",
-   "files": 1298
+   "files": 1302
   },
   {
    "path": "jarvis-client/",
    "line": "the Android app that talks to the backend, in Kotlin",
-   "files": 1009
+   "files": 1014
   },
   {
    "path": "docs/",
    "line": "the documentation, the audits and the records",
-   "files": 497
+   "files": 501
   },
   {
    "path": "jarvis-backend/",
    "line": "the published base: a complete runnable copy of the backend",
-   "files": 365
+   "files": 369
   },
   {
    "path": "tools/",
    "line": "the generators and checkers that keep the records true",
-   "files": 318
+   "files": 328
   },
   {
    "path": "videos/",
@@ -6476,8 +6522,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 5590,
-  "covered": 5100,
+  "tracked_files": 5633,
+  "covered": 5143,
   "excluded": 490,
   "subsystems": 27
  },

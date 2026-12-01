@@ -1,1 +1,0 @@
-- **A test that could fail by chance is fixed.** The Android app builder's test failed whenever a temporary folder's random name happened to contain the letters "adb". It now reads the card's own words without the folder paths. Nothing in the app changes.

@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'The model can read, change and clear the Obsidian vault through three composite tools',
-    'The Presets menu lists eight presets instead of ten',
-    'The turn-2 TTFT "regression" is not a prompt-cache effect, and PR4\'s last bar is re-measured',
-    'The spoken snooze window now says what the code does',
-    'The Live Capability Truth Card is now session-invariant',
+    'A test that broke on 1 December is fixed',
+    'Updating the PC no longer strands the backend (the part of Jarvis that does the work)',
+    'The tools array is a stable prefix',
+    'A tool exam',
+    'PR4 re-measured after the session-invariant Truth Card — still NO-GO on turn-2 TTFT only',
 )
 
 

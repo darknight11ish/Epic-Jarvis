@@ -1,1 +1,0 @@
-- **The live-version proof is vacuous when the reseal record names a branch:** `tools/check_live_version_identity.py` resolved the live `resealed.ref` (literally `origin/main`) to the current branch and compared main with itself, printing PASS while the live runtime tree was `96dea1227`; filed as DEF-116.
