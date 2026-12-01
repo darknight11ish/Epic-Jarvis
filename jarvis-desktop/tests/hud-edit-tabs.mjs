@@ -10,20 +10,21 @@
  *
  *   - the ribbon is DOCKED into the window grid (`grid-row:1; grid-column:1/-1`
  *     on `#shell`'s first child), not floating over the canvas it edits, and
- *     its hierarchy is the review's: `Editing Layout: <name>`, the two drawers,
- *     the quiet Undo / Reset to Default / Cancel, and ONE loud `✓ Done`;
+ *     its hierarchy is the review's: `Editing Layout: <name>`, the two drawers
+ *     (`Cards` and `Layouts`), the quiet Undo / Reset to Default / Cancel, and
+ *     ONE loud `✓ Done`;
  *   - the four whole-edit controls keep the ids and handlers they always had;
  *   - the Panels and Advanced tabs are RETIRED (Q7): no pane, no builder, no
  *     button - and their state lives in the Cards drawer as plain chips
  *     (`Shown ✓` / `Hidden` / `🔒 Required for Safety`);
  *   - every per-card toolbar is hidden in NORMAL use, and in Edit HUD only the
  *     card that was CLICKED draws its inspector, in plain words: `Move:` the
- *     four column/place buttons, `Size:` Compact / Normal / Wide / Tall (the
- *     stored keys are still S/M/L/T), `Visibility:` Hide this card - or the
- *     locked badge on a safety surface;
- *   - every DOM hook the old toolbar had is still built (`data-hud-edit-command`,
- *     `data-hud-edit-size`, `data-hud-edit-region`, `data-hud-edit-card`), so
- *     `hud.mjs` and the field test keep driving the same buttons;
+ *     four column/place buttons, `Visibility:` Hide this card - or the locked
+ *     badge on a safety surface;
+ *   - the simpler editor of 2026-11-30 (the owner's answers 1A and 2A): no card
+ *     sizes and no dragging, ONE Cards list with up/down arrows covering the
+ *     main-screen cards too, ONE Done button while editing, and a Layouts
+ *     drawer that holds both the built-in layouts and the owner's own;
  *   - the three `hud-edit.js` copies and the three HUD page copies stay
  *     byte-identical.
  */
@@ -31,8 +32,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-import { SIZES } from "../src/hud-edit.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..", "src");
@@ -82,10 +81,10 @@ check("the ribbon is docked in the window grid, not floating over the canvas", (
 check("the ribbon's hierarchy is the review's, and the four ids are unchanged", () => {
   assert.match(JS, /heading\.textContent = "Editing Layout: "/,
     "the ribbon does not say what it is editing");
-  assert.ok(JS.includes('barButton("hud-edit-add-cards", "cards", "+ Add / Show Cards")'),
-    "the Add / Show Cards drawer button is gone");
-  assert.ok(JS.includes('barButton("hud-edit-switch-preset", "presets", "Switch Layout Preset \\u25be")'),
-    "the Switch Layout Preset button is gone");
+  assert.ok(JS.includes('barButton("hud-edit-add-cards", "cards", "Cards")'),
+    "the Cards drawer button is gone");
+  assert.ok(JS.includes('barButton("hud-edit-switch-preset", "presets", "Layouts \\u25be")'),
+    "the Layouts drawer button is gone");
   for (const id of ["hud-edit-undo", "hud-edit-reset", "hud-edit-discard", "hud-edit-done"]) {
     assert.ok(JS.includes("`hud-edit-${what}`") && JS.includes("button.id = `hud-edit-${what}`"),
       "a whole-edit control lost its id");
@@ -99,8 +98,16 @@ check("the ribbon's hierarchy is the review's, and the four ids are unchanged", 
   // The layout's name and the hidden count are live, not hard-coded.
   assert.match(JS, /name\.textContent = currentLayoutName\(\);/,
     "the ribbon's layout name is not read from the document");
-  assert.match(JS, /`\+ Add \/ Show Cards \(\$\{hidden\} hidden\)`/,
-    "the Add / Show Cards button does not say how many cards are hidden");
+  assert.match(JS, /cardsButton\.textContent = hidden \? `Cards \(\$\{hidden\} hidden\)` : "Cards";/,
+    "the Cards button does not say how many cards are hidden");
+  // The count covers BOTH halves of the one list: the panels and the
+  // main-screen cards.
+  assert.match(JS, /const hidden = layout\.cards\.filter\([\s\S]{0,120}?\+ normalizeHomeCards\(homeDoc\)\.cards\.filter\(/,
+    "a hidden main-screen card is not counted on the Cards button");
+  // ONE way out: while editing, the page's own Edit HUD button is put away, so
+  // there is a single Done on screen.
+  assert.match(JS, /button\.hidden = editing \|\| !shellPresent;/,
+    "the Edit HUD button is still drawn beside the ribbon's own Done");
   // The safety strip stays above everything (Q14): the ribbon steps down by the
   // measured overlap instead of painting under it.
   assert.match(JS, /doc\.body\.style\.setProperty\("--hud-edit-band", `\$\{band\}px`\)/,
@@ -124,8 +131,14 @@ check("Panels and Advanced are retired, and their state lives in the Cards drawe
     "setEditTab does not resolve a retired id");
   // The chips: Shown / Hidden / Required for Safety, and the switch is the
   // SAME setVisible action the card's own control sends.
-  assert.match(JS, /paneButton\(card\.visible \? "Shown \\u2713" : "Hidden"/,
+  assert.match(JS, /paneButton\(shown \? "Shown \\u2713" : "Hidden"/,
     "the Cards drawer has no Shown/Hidden chip");
+  // ONE list (2026-11-30): the panels, then the main-screen cards, every row
+  // with its own up and down arrow.
+  assert.match(JS, /function renderCardsPane\(\)[\s\S]*?panelRow\(card, index, cards\.length\)[\s\S]*?renderHomeRows\(pane\);/,
+    "the Cards drawer is no longer one list of panels and main-screen cards");
+  assert.match(JS, /type: "reorderCard",\s*\n\s*id: move\.getAttribute\("data-hud-edit-move"\),/,
+    "the drawer's up and down arrows do not reorder the card");
   assert.match(JS, /"\\uD83D\\uDD12 Required for Safety"/,
     "the Cards drawer does not name a card that is required for safety");
   assert.match(JS, /"data-hud-edit-visible": card\.id/,
@@ -168,8 +181,8 @@ check("in Edit HUD only the CLICKED card draws its inspector (Q6 click-to-select
     "the capture-phase selection handler is gone");
 });
 
-check("the card inspector is plain words: Move, Size, Visibility", () => {
-  for (const word of ["Move:", "Size:", "Visibility:"]) {
+check("the card inspector is plain words: Move, Visibility - and no sizes", () => {
+  for (const word of ["Move:", "Visibility:"]) {
     assert.ok(JS.includes(`word("${word}")`), `the ${word} group label is missing`);
   }
   // Move: the four buttons, each one real.
@@ -180,15 +193,13 @@ check("the card inspector is plain words: Move, Size, Visibility", () => {
   assert.ok(JS.includes('"Right Column \\u25b6"'), "the right column button is not in plain words");
   assert.ok(JS.includes('"\\u25b2 Move Up"') && JS.includes('"\\u25bc Move Down"'),
     "the up/down buttons are not in plain words");
-  // Size: plain words over the SAME four keys a saved layout stores.
-  assert.deepEqual(SIZES.map((size) => size.label), ["Compact", "Normal", "Wide", "Tall"]);
-  assert.deepEqual(SIZES.map((size) => size.key), ["S", "M", "L", "T"]);
-  assert.match(JS, /const b = button\("size", size\.label, /,
-    "the size pills do not use the plain-word label");
-  assert.match(JS, /b\.setAttribute\("data-hud-edit-size", size\.key\);/,
-    "the size pills lost the stored key");
-  assert.match(JS, /pill\.setAttribute\("aria-pressed",\s*\n\s*String\(pill\.getAttribute\("data-hud-edit-size"\) === sizeNow\)\);/,
-    "the size pills do not show which size the card is on");
+  // Card sizes and dragging are gone (2026-11-30, the owner's answer 2A): no
+  // control, no handler and no action for either may come back by accident.
+  for (const gone of [/word\("Size:"\)/, /data-hud-edit-size/, /export const SIZES/,
+    /case "resizeCard"/, /hud-card-drag/, /addEventListener\("pointermove"/,
+    /addEventListener\("dragstart"/]) {
+    assert.doesNotMatch(JS, gone, `a removed size or drag control is back: ${gone}`);
+  }
   // Visibility: one control, both directions, and a locked badge for safety.
   assert.ok(JS.includes('"Hide this card"'), "the Hide control is not in plain words");
   assert.match(JS, /hideBtn\.textContent = locked\s*\n\s*\? "\\uD83D\\uDD12 Always visible for safety"/,
@@ -203,10 +214,9 @@ check("the card inspector is plain words: Move, Size, Visibility", () => {
     "the selected card has no outline");
 });
 
-check("every hook the old toolbar had is still built (the suites drive them)", () => {
-  // hud.mjs counts four size buttons per card, requires a region selector per
-  // card, and the field test clicks the hide/collapse commands by card id.
-  assert.match(JS, /for \(const size of SIZES\) \{/, "the size loop is gone");
+check("every hook the toolbar still has is built (the suites drive them)", () => {
+  // hud.mjs requires a region selector per card, and the field test clicks the
+  // hide/collapse commands by card id.
   assert.match(JS, /select\.setAttribute\("data-hud-edit-region", id\);/, "the region select is gone");
   assert.match(JS, /wrap\.classList\.add\("hud-tool-select hud-tool-under"\);|regionWrap\.className = "hud-tool-select hud-tool-under";/,
     "the region select is not marked as the undrawn legacy control");
@@ -224,22 +234,34 @@ check("every hook the old toolbar had is still built (the suites drive them)", (
   assert.doesNotMatch(JS, /hud-edit-card-controls/, "the retired selected-card editor survives");
 });
 
-check("presets: the chosen row is `Current`, and Apply is the existing resetToPreset", () => {
+check("layouts: the chosen row is `Current`, and Use switches without losing work", () => {
   assert.match(JS, /"hud-edit-preset-name" \+ \(chosen \? " is-chosen" : ""\)/,
-    "the chosen preset is not outlined with is-chosen");
-  assert.match(JS, /data-hud-edit-preset/);
-  assert.match(JS, /doAction\(\{ type: "resetToPreset", id: preset\.getAttribute\("data-hud-edit-preset"\) \}\)/,
-    "Apply is not the existing reset-to-preset action");
-  assert.match(JS, /Applying is one Undo away/);
-  // Q9 (2026-11-09): one state, one word. The shared highlighted rectangle says
-  // which preset is current, and the row says "Current" - not "chosen" beside
-  // "Applied".
+    "the chosen layout is not outlined with is-chosen");
+  // Built-in layouts and the owner's own live in the one drawer.
+  assert.match(JS, /use: \{ "data-hud-edit-preset": preset\.id \}/,
+    "a built-in layout has no Use button");
+  assert.match(JS, /use: \{ "data-hud-edit-use": entry\.id \}/,
+    "a saved layout has no Use button");
+  // Use is `usePreset`/`useUserLayout` - switching - and no longer the
+  // throwing-away `resetToPreset`.
+  assert.match(JS, /if \(preset !== null\) \{ doAction\(\{ type: "usePreset", id: preset \}\); return true; \}/,
+    "Use on a built-in layout is not the switch action");
+  assert.match(JS, /if \(use !== null\) \{ doAction\(\{ type: "useUserLayout", id: use \}\); return true; \}/,
+    "Use on a saved layout is not the switch action");
+  assert.match(JS, /Switching is one Undo away/);
+  // Deleting a saved layout asks first.
+  assert.match(JS, /if \(remove !== null\) \{ askLayout\("delete", remove\); return true; \}/,
+    "Delete does not ask before it deletes");
+  assert.match(JS, /"data-hud-edit-delete-yes": entry\.id/,
+    "the delete question has no yes button");
+  assert.match(JS, /"data-hud-edit-duplicate": ""/, "a copy of this layout cannot be saved");
+  // Q9 (2026-11-09): one state, one word.
   assert.match(JS, /paneWords\("Current", "hud-edit-pane-tag"\)/,
-    "the chosen preset is not named Current");
+    "the chosen layout is not named Current");
   assert.doesNotMatch(JS, /"Applied"/,
-    "the Presets drawer still says `Applied` beside the chosen row");
+    "the Layouts drawer says `Applied` beside the chosen row");
   assert.doesNotMatch(JS, /paneWords\("chosen"/,
-    "the Presets drawer still says `chosen` beside the chosen row");
+    "the Layouts drawer says `chosen` beside the chosen row");
 });
 
 check("behaviour is untouched: no network call here, the normalizer is not edited, Esc still exits", () => {
@@ -253,7 +275,9 @@ check("behaviour is untouched: no network call here, the normalizer is not edite
   // Cancel restores the entry snapshot, Reset is the preset action.
   assert.match(JS, /what === "done"\) \{ setEditing\(false\); announce\("HUD editing finished\."\); \}/,
     "Done no longer leaves edit mode with the same words");
-  assert.match(JS, /what === "discard" && entrySnapshot\) \{\s*\n\s*layout = entrySnapshot;/,
+  // Cancel puts back BOTH halves of what the editor can change: the layout and
+  // the main-screen cards.
+  assert.match(JS, /what === "discard" && entrySnapshot\) \{\s*\n\s*layout = entrySnapshot\.layout;\s*\n\s*const failed = restoreHome\(entrySnapshot\.home\);/,
     "Cancel no longer restores the entry snapshot");
   assert.match(JS, /what === "reset"\) doAction\(\{ type: "resetToPreset", id: layout\.base_preset \}\)/,
     "Reset no longer resets to the base preset");

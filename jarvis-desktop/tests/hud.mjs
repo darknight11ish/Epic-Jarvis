@@ -2153,7 +2153,7 @@ for (const [width, height] of [[960, 640], [1280, 820]]) {
  * the read-only Layout badge (F1) and [Edit HUD] stay inside the CSS viewport
  * and are clickable, and the page still paints at the physical size Windows
  * reports. */
-await check("at 150% DPI (deviceScaleFactor 1.5) the header and the Layout badge fit, and the badge reveals Focus presets", async () => {
+await check("at 150% DPI (deviceScaleFactor 1.5) the header and the Layout badge fit, and the badge opens the Layouts drawer", async () => {
   const { page, problems } = await openHud(browser, { jarvis: false, ollama: true, proxy: false },
     { viewport: { width: 1280, height: 820 }, deviceScaleFactor: 1.5 });
   await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
@@ -2191,13 +2191,14 @@ await check("at 150% DPI (deviceScaleFactor 1.5) the header and the Layout badge
   assert.ok(m.edit && m.edit.visible && m.edit.inView,
     `[Edit HUD] is not inside a 1280-CSS viewport at DPR 1.5 (${JSON.stringify(m.edit)})`);
   assert.match(m.badgeText, /^Layout: /, `the badge does not name the layout: ${m.badgeText}`);
-  // H3: the badge opens the Layouts menu without entering Edit HUD.
+  // Since 2026-11-30 screen layouts live under Edit HUD: the badge starts the
+  // editor with its Layouts drawer open.
   await page.click("#hud-layout-badge");
   await page.waitForTimeout(200);
-  assert.equal((await measure()).expanded, "true", "the layout badge did not reveal the presets");
+  assert.equal((await measure()).expanded, "true", "the layout badge did not open the Layouts drawer");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
-  assert.equal((await measure()).expanded, "false", "the layout badge did not hide the presets again");
+  assert.equal((await measure()).expanded, "false", "the layout badge did not close the Layouts drawer again");
   for (const layout of ["studio", "ambient", "cockpit"]) {
     await setHudLook(page, layout);
     const after = await measure();
@@ -2240,7 +2241,17 @@ await check("at every CSS width a 150%-DPI window can produce, the Layout badge 
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() =>
       document.getElementById("hud-layout-badge").getAttribute("aria-expanded")), "true",
-      `the badge did not reveal the presets at CSS ${w}x${h}`);
+      `the badge did not open the Layouts drawer at CSS ${w}x${h}`);
+    const drawer = await page.evaluate(() => {
+      const pane = document.querySelector('[data-hud-edit-pane="presets"]');
+      const r = pane && !pane.hidden ? pane.getBoundingClientRect() : null;
+      return r ? { left: Math.round(r.left), right: Math.round(r.right),
+                   top: Math.round(r.top), w: Math.round(r.width), vw: innerWidth,
+                   vh: innerHeight } : null;
+    });
+    assert.ok(drawer && drawer.w > 0 && drawer.left >= 0 && drawer.right <= drawer.vw + 1
+      && drawer.top >= 0 && drawer.top < drawer.vh,
+      `the Layouts drawer is outside the CSS ${w}x${h} viewport (${JSON.stringify(drawer)})`);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(120);
   }
@@ -4110,27 +4121,30 @@ await check("F1: the page cannot write a layout - no pill, no storage key, no di
   const { page, problems } = await openHud(browser, { jarvis: false, ollama: true, proxy: false });
   await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
   const start = await layoutOf(page);
-  // Clicking the badge OPENS the Layouts menu (H3); it never changes or saves
-  // the layout by itself.
+  // Clicking the badge OPENS the Layouts drawer in Edit HUD; it never changes
+  // or saves the layout by itself.
   await page.click("#hud-layout-badge");
   await page.waitForTimeout(200);
-  const afterOpen = await page.evaluate(() => ({
-    shell: document.body.dataset.hudShell,
-    menu: Boolean(document.getElementById("hud-presets-menu")),
-    menuShown: (() => {
-      const menu = document.getElementById("hud-presets-menu");
-      return Boolean(menu && !menu.hidden);
-    })(),
-    expanded: (document.getElementById("hud-layout-badge") || {}).getAttribute
-      ? document.getElementById("hud-layout-badge").getAttribute("aria-expanded") : null,
-  }));
+  const afterOpen = await page.evaluate(() => {
+    const pane = document.querySelector('[data-hud-edit-pane="presets"]');
+    const menu = document.getElementById("hud-presets-menu");
+    return {
+      shell: document.body.dataset.hudShell,
+      editing: document.body.getAttribute("data-hud-edit"),
+      drawerShown: Boolean(pane && !pane.hidden && pane.getBoundingClientRect().height > 0),
+      menuShown: Boolean(menu && !menu.hidden),
+      expanded: document.getElementById("hud-layout-badge").getAttribute("aria-expanded"),
+    };
+  });
   const writes = await page.evaluate(() => (window.__hudLayoutWrites || []).slice());
   const stored = await page.evaluate(() => localStorage.getItem("jarvis.hud.layout"));
   await page.close();
   assert.equal(start, "cockpit");
-  assert.equal(afterOpen.shell, "three-column", "opening the menu changed the shell");
-  assert.equal(afterOpen.menuShown, true, "the badge did not open the Layouts menu");
-  assert.equal(afterOpen.expanded, "true", "the badge did not say the menu is open");
+  assert.equal(afterOpen.shell, "three-column", "opening the drawer changed the shell");
+  assert.equal(afterOpen.editing, "on", "the badge did not start Edit HUD");
+  assert.equal(afterOpen.drawerShown, true, "the badge did not open the Layouts drawer");
+  assert.equal(afterOpen.menuShown, false, "the badge opened the Presets menu as well");
+  assert.equal(afterOpen.expanded, "true", "the badge did not say the drawer is open");
   assert.deepEqual(writes, [], "the page wrote a layout document with no edit action");
   assert.equal(stored, null, "the page wrote the retired localStorage layout key");
   assert.deepEqual(problems, []);
@@ -4168,8 +4182,9 @@ await check("every view shape keeps every id, and the Layout badge is reachable 
  *
  * This is the behaviour, on the real page with the shell's real bootstrap
  * injected: ONE Presets button in the left rail that opens the ONE Presets
- * menu (beside the button, not at the far corner; Layouts, the PC's model presets
- * and the personalities since 2026-10-27), and ONE settings gear in
+ * menu (beside the button, not at the far corner; the PC's model presets and
+ * the personalities - screen layouts moved under Edit HUD on 2026-11-30), and
+ * ONE settings gear in
  * that same rail - never on the stage bar any more, never two of them. In
  * Ambient the left rail is a fixed drawer; the check opens it with the page's
  * own [Controls] button, because "in the drawer" is where a control has to be
@@ -4271,8 +4286,8 @@ await check("the owner's two rail controls: Presets opens the one Presets menu, 
     assert.equal(r.gearBox.hit, true, `${r.look}: something is drawn over the settings gear`);
     assert.equal(r.opened.menus, 1, `${r.look}: the page holds ${r.opened.menus} Presets menus, not one`);
     assert.equal(r.opened.shown, true, `${r.look}: the rail Presets button did not open the Presets menu`);
-    assert.equal(r.opened.badgeExpanded, "true",
-      `${r.look}: the Layout badge does not agree that the one menu is open`);
+    assert.equal(r.opened.badgeExpanded, "false",
+      `${r.look}: the Layout badge (the Layouts drawer's door) claims the Presets menu`);
     assert.equal(r.opened.railExpanded, "true", `${r.look}: the rail button does not say the menu is open`);
     assert.equal(r.opened.besideButton, true,
       `${r.look}: the menu opened away from the control that asked for it`);
@@ -5831,6 +5846,8 @@ async function enterEdit(page) {
       region: c.parentElement ? c.parentElement.getAttribute("data-hud-region") : null,
       handle: Boolean(c.querySelector("[data-hud-card-handle]")),
       sizes: c.querySelectorAll("[data-hud-edit-size]").length,
+      commands: [...c.querySelectorAll("[data-hud-edit-command]")]
+        .map((b) => b.getAttribute("data-hud-edit-command")),
       regionSelect: Boolean(c.querySelector("[data-hud-edit-region]")),
       hidden: Boolean(c.hidden),
     })),
@@ -5853,8 +5870,10 @@ await check("H2: [Edit HUD] mounts the editor, draws the region shells and Escap
   const ids = edit.cards.map((c) => c.id);
   for (const id of H2_PANEL_CARDS) assert.ok(ids.includes(id), `${id} has no card shell`);
   for (const card of edit.cards) {
-    assert.equal(card.handle, true, `${card.id} has no drag handle`);
-    assert.equal(card.sizes, 4, `${card.id} does not offer four sizes`);
+    assert.equal(card.handle, false, `${card.id} still draws a drag handle`);
+    assert.equal(card.sizes, 0, `${card.id} still offers card sizes`);
+    assert.deepEqual(card.commands, ["left", "up", "down", "right", "hide", "collapse"],
+      `${card.id} does not offer the move, hide and fold buttons`);
     assert.equal(card.regionSelect, true, `${card.id} has no direct region selector`);
   }
   const rail = await page.evaluate(() => {
@@ -5893,7 +5912,7 @@ await check("H2: [Edit HUD] mounts the editor, draws the region shells and Escap
   });
   assert.equal(rail.bannerCount, 1, "Edit HUD drew more than one banner");
   assert.equal(rail.bannerText,
-    "Drag a card, or open its options.",
+    "Click a card to move or hide it.",
     "the edit bar is not the single plain sentence");
   assert.equal(rail.statusText, "", "the edit bar repeated its banner in the status line");
   assert.deepEqual(rail.overlaps, [],
@@ -5919,6 +5938,15 @@ await check("FT-2/L2: in Studio with the rail open, Edit HUD and the top card to
   await page.evaluate(() => document.querySelector(
     '#hud-stage-nav [data-hud-nav="telemetry"]').click());
   await page.waitForTimeout(250);
+  const wayIn = await page.evaluate(() => {
+    const node = document.getElementById("hud-edit-toggle");
+    const r = node.getBoundingClientRect();
+    const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { hit: Boolean(r.width > 0 && el && (el === node || node.contains(el))),
+             box: { x: Math.round(r.x), y: Math.round(r.y),
+                    w: Math.round(r.width), h: Math.round(r.height) },
+             vw: innerWidth };
+  });
   await page.click("#hud-edit-toggle");
   await page.waitForTimeout(350);
   const hit = await page.evaluate(() => {
@@ -5934,7 +5962,7 @@ await check("FT-2/L2: in Studio with the rail open, Edit HUD and the top card to
       return r ? { x: Math.round(r.x), y: Math.round(r.y),
                    w: Math.round(r.width), h: Math.round(r.height) } : null;
     };
-    const toggle = document.getElementById("hud-edit-toggle");
+    const done = document.getElementById("hud-edit-done");
     const bar = document.querySelector(".stage-bar");
     const rail = document.getElementById("rail-right");
     const shell = document.getElementById("shell");
@@ -5950,12 +5978,8 @@ await check("FT-2/L2: in Studio with the rail open, Edit HUD and the top card to
       const title = top.querySelector(".hud-card-title");
       if (title) title.click(); else top.click();
     }
-    const tool = top
-      ? (top.querySelector('[data-hud-edit-size="S"]')
-        || top.querySelector("[data-hud-card-handle]")
-        || top.querySelector("[data-hud-edit-region]"))
-      : null;
-    const toggleBox = box(toggle);
+    const tool = top ? top.querySelector('[data-hud-edit-command="collapse"]') : null;
+    const doneBox = box(done);
     const barBox = box(bar);
     const railBox = box(rail);
     const stageBox = box(document.getElementById("stage"));
@@ -5963,10 +5987,10 @@ await check("FT-2/L2: in Studio with the rail open, Edit HUD and the top card to
     // columns start below it. It is the thing the rail now follows.
     const ribbonBox = box(document.querySelector("#shell > #hud-edit-bar"));
     return {
-      toggle: atCentre(toggle),
+      done: atCentre(done),
       top: top ? top.getAttribute("data-hud-card") : null,
       tool: atCentre(tool),
-      toggleBox, barBox, railBox, stageBox, ribbonBox,
+      doneBox, barBox, railBox, stageBox, ribbonBox,
       railPosition: rail ? getComputedStyle(rail).position : null,
       railShown: Boolean(rail && getComputedStyle(rail).display !== "none"
         && rail.getBoundingClientRect().width > 0),
@@ -5983,7 +6007,8 @@ await check("FT-2/L2: in Studio with the rail open, Edit HUD and the top card to
   await page.waitForTimeout(200);
   await page.close();
   assert.equal(hit.railShown, true, "the Studio rail was not open for this check");
-  assert.ok(hit.toggle, `the Studio rail covers [Edit HUD] (${JSON.stringify(hit.toggleBox)})`);
+  assert.ok(wayIn.hit, `the Studio rail covers [Edit HUD] (${JSON.stringify(wayIn.box)})`);
+  assert.ok(hit.done, `the Studio rail covers [Done] (${JSON.stringify(hit.doneBox)})`);
   assert.ok(hit.top, "no visible card shell to test the top toolbar");
   assert.ok(hit.tool,
     `the Studio rail covers the top ${hit.top} card's toolbar (${JSON.stringify({ bar: hit.barBox, rail: hit.railBox })})`);
@@ -6006,12 +6031,25 @@ await check("FT-2/L2: in Studio with the rail open, Edit HUD and the top card to
     `the Studio rail starts at x=${hit.railBox.x}, at or left of the stage's right edge ${hit.stageBox && hit.stageBox.x + hit.stageBox.w}`);
   assert.ok(hit.railBox.x + hit.railBox.w <= hit.vw + 1,
     `the Studio rail leaves the window (${hit.railBox.x + hit.railBox.w} > ${hit.vw})`);
-  assert.ok(hit.toggleBox.x >= 0 && hit.toggleBox.x + hit.toggleBox.w <= hit.vw + 1,
-    `[Edit HUD] is outside the window at x=${hit.toggleBox.x}`);
+  assert.ok(wayIn.box.x >= 0 && wayIn.box.x + wayIn.box.w <= wayIn.vw + 1,
+    `[Edit HUD] is outside the window at x=${wayIn.box.x}`);
+  assert.ok(hit.doneBox.x >= 0 && hit.doneBox.x + hit.doneBox.w <= hit.vw + 1,
+    `[Done] is outside the window at x=${hit.doneBox.x}`);
   assert.deepEqual(problems, []);
 });
 
-await check("H2: drag, click-only and keyboard-only produce the SAME saved layout (SC 2.5.7)", async () => {
+/** A card tool pressed with the keyboard alone: open the Cards drawer, pick the
+ *  card there, then press the card's own button. */
+async function pressByKeyboard(page, id, command) {
+  await page.focus("#hud-edit-add-cards");
+  await page.keyboard.press("Enter");
+  await page.focus(`[data-hud-edit-card-pick="${id}"]`);
+  await page.keyboard.press("Enter");
+  await page.focus(`[data-hud-card="${id}"] [data-hud-edit-command="${command}"]`);
+  await page.keyboard.press("Enter");
+}
+
+await check("H2: selector, mouse-only and keyboard-only save the SAME layout, with nothing to drag (SC 2.5.7)", async () => {
   const regionOf = (doc, id) => (doc.cards.find((card) => card.id === id) || {}).region;
   const expected = "stage_top";
 
@@ -6025,40 +6063,45 @@ await check("H2: drag, click-only and keyboard-only produce the SAME saved layou
   await a.page.waitForTimeout(700);
 
   const b = await openH2(browser);
-  await enterEdit(b.page);
-  await b.page.focus('[data-hud-card="waiting"] [data-hud-card-handle]');
-  await b.page.keyboard.press("Alt+ArrowLeft");
+  await b.page.focus("#hud-edit-toggle");
+  await b.page.keyboard.press("Enter");
+  await b.page.waitForTimeout(200);
+  await pressByKeyboard(b.page, "waiting", "left");
   await b.page.waitForTimeout(700);
 
   const c = await openH2(browser);
   await enterEdit(c.page);
-  const drag = await c.page.evaluate(() => {
-    const handle = document.querySelector('[data-hud-card="waiting"] [data-hud-card-handle]');
-    const region = document.querySelector('[data-hud-region="stage_top"]');
-    const h = handle.getBoundingClientRect();
-    const r = region.getBoundingClientRect();
-    return { from: { x: h.x + h.width / 2, y: h.y + h.height / 2 },
-             to: { x: r.x + r.width / 2, y: r.y + 4 } };
-  });
-  await c.page.mouse.move(drag.from.x, drag.from.y);
+  // Dragging was removed: pulling a card's heading across the screen with the
+  // mouse moves nothing and saves nothing.
+  const head = await c.page.locator('[data-hud-card="waiting"] .hud-card-title').boundingBox();
+  const target = await c.page.locator('[data-hud-region="stage_top"]').boundingBox();
+  await c.page.mouse.move(head.x + head.width / 2, head.y + head.height / 2);
   await c.page.mouse.down();
-  await c.page.mouse.move(drag.to.x, drag.to.y, { steps: 8 });
+  await c.page.mouse.move(target.x + target.width / 2, target.y + 4, { steps: 8 });
   await c.page.mouse.up();
   await c.page.waitForTimeout(700);
+  assert.equal((await savedDocs(c.page)).length, 0, "dragging a card saved a layout");
+  assert.equal(await c.page.evaluate(() =>
+    document.querySelector('[data-hud-card="waiting"]').parentElement.getAttribute("data-hud-region")),
+    "right_rail", "dragging moved the card");
+  await c.page.click('[data-hud-card="waiting"] .hud-card-title');
+  await c.page.click('[data-hud-card="waiting"] [data-hud-edit-command="left"]');
+  await c.page.waitForTimeout(700);
 
-  const clicks = (await savedDocs(a.page)).at(-1);
+  const selected = (await savedDocs(a.page)).at(-1);
   const keys = (await savedDocs(b.page)).at(-1);
-  const drags = (await savedDocs(c.page)).at(-1);
-  assert.ok(clicks && keys && drags, `a move did not save: clicks=${!!clicks} keys=${!!keys} drags=${!!drags}`);
-  assert.equal(regionOf(clicks, "waiting"), expected, "the click-only move was not saved");
+  const clicks = (await savedDocs(c.page)).at(-1);
+  assert.ok(selected && keys && clicks,
+    `a move did not save: selector=${!!selected} keys=${!!keys} mouse=${!!clicks}`);
+  assert.equal(regionOf(selected, "waiting"), expected, "the selector move was not saved");
   assert.equal(regionOf(keys, "waiting"), expected, "the keyboard move was not saved");
-  assert.equal(regionOf(drags, "waiting"), expected, "the drag move was not saved");
+  assert.equal(regionOf(clicks, "waiting"), expected, "the mouse move was not saved");
   const shape = (doc) => JSON.stringify(doc.cards.map((card) => ({
     id: card.id, region: card.region, order: card.order,
     col_span: card.col_span, row_span: card.row_span, visible: card.visible,
   })));
-  assert.equal(shape(clicks), shape(keys), "the keyboard move saved a different layout from the click move");
-  assert.equal(shape(clicks), shape(drags), "the drag saved a different layout from the click move");
+  assert.equal(shape(selected), shape(keys), "the keyboard move saved a different layout");
+  assert.equal(shape(selected), shape(clicks), "the mouse move saved a different layout");
   await a.page.close(); await b.page.close(); await c.page.close();
 });
 
@@ -6125,21 +6168,23 @@ await check("H2: rapid actions collapse into one debounced save", async () => {
   const { page } = await openH2(browser);
   await enterEdit(page);
   const before = (await savedDocs(page)).length;
-  for (const key of ["S", "M", "L"]) {
-    await page.evaluate((size) => {
-      const button = document.querySelector(`[data-hud-card="telemetry"] [data-hud-edit-size="${size}"]`);
+  for (const command of ["collapse", "left", "left"]) {
+    await page.evaluate((name) => {
+      const button = document.querySelector(
+        `[data-hud-card="telemetry"] [data-hud-edit-command="${name}"]`);
       button.focus();
       button.click();
-    }, key);
+    }, command);
   }
   await page.waitForTimeout(900);
   const saved = await savedDocs(page);
   const writes = saved.length - before;
-  assert.ok(writes >= 1, "none of the size changes was saved");
+  assert.ok(writes >= 1, "none of the changes was saved");
   assert.ok(writes <= 2, `the debounce did not collapse the writes (${writes})`);
   const last = saved.at(-1);
   const telemetry = last.cards.find((card) => card.id === "telemetry");
-  assert.equal(telemetry.col_span, 12, "the last size change is not in the saved layout");
+  assert.equal(telemetry.region, "left_rail", "the last move is not in the saved layout");
+  assert.equal(telemetry.collapsed, true, "the first change was lost from the saved layout");
   await page.close();
 });
 
@@ -6160,8 +6205,7 @@ await check("H2: the editor works at the owner's 150% DPI and under reduced moti
   const rm = await openH2(browser);
   await rm.page.emulateMedia({ reducedMotion: "reduce" });
   await enterEdit(rm.page);
-  await rm.page.focus('[data-hud-card="budget"] [data-hud-card-handle]');
-  await rm.page.keyboard.press("Alt+ArrowLeft");
+  await pressByKeyboard(rm.page, "budget", "left");
   await rm.page.waitForTimeout(700);
   const rmWrite = (await savedDocs(rm.page)).at(-1);
   assert.ok(rmWrite, "a keyboard move under reduced motion was not saved");
@@ -6171,12 +6215,12 @@ await check("H2: the editor works at the owner's 150% DPI and under reduced moti
 
 
 /* =========================================================================
- * H3 review H3-1/H3-6: the REAL Import dialog adds the pasted layout to My
- * layouts instead of replacing the owner's saved library, and the DOM wiring
- * (badge -> menu -> dialog -> save) works on the page.
+ * H3 review H3-1/H3-6: nothing replaces the owner's saved library, and the DOM
+ * wiring (badge -> Layouts drawer -> action -> save) works on the page. The
+ * Import dialog that used to be the way in was removed on 2026-11-30.
  * ========================================================================= */
 
-await check("H3: the Import dialog adds to My layouts and keeps the owner's existing layout", async () => {
+await check("H3: copying and switching layouts on the page keeps the owner's existing layout", async () => {
   const cockpit = presetLayout("cockpit");
   const existing = normalizeLayout({
     version: 1,
@@ -6193,30 +6237,25 @@ await check("H3: the Import dialog adds to My layouts and keeps the owner's exis
       default_stage_tab: "talk", cards: cockpit.cards,
     }],
   });
-  // An export made while the retired "Quiet" built-in was active: it still
-  // imports, and arrives as its replacement, Simple.
-  const simple = presetLayout("simple");
-  const importText = JSON.stringify({
-    version: 1, kind: "jarvis.hud.layout", id: "quiet", name: "Quiet",
-    base_preset: "quiet", shell_template: "two-column-left",
-    density: "comfortable", default_stage_tab: "talk",
-    cards: simple.cards, user_presets: [],
-  });
   const { page, problems } = await openHud(browser, {
     jarvis: false, ollama: true, proxy: false, hudLayout: existing,
   });
   await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
   await page.waitForTimeout(600);
   await page.click("#hud-layout-badge");
-  await page.waitForSelector("#hud-presets-menu:not([hidden])", { timeout: 5000 });
-  await page.getByRole("menuitem", { name: /Export \/ Import/ }).click();
-  await page.waitForSelector("#hud-presets-import-json", { timeout: 5000 });
-  await page.fill("#hud-presets-import-json", importText);
-  await page.getByRole("button", { name: "Validate & import" }).click();
-  await K.until(page, "the imported layout to be saved", async () =>
-    (await page.evaluate(() => (window.__hudLayoutWrites || []).length)) > 0, { ms: 10000 });
+  await page.waitForSelector('[data-hud-edit-pane="presets"]:not([hidden])', { timeout: 5000 });
+  await page.click("[data-hud-edit-duplicate]");
+  await page.waitForTimeout(200);
+  await page.click('[data-hud-edit-preset="simple"]');
+  await page.waitForTimeout(200);
+  await page.click("#hud-edit-done");
+  await K.until(page, "the switched layout to be saved", async () =>
+    (await page.evaluate(() => {
+      const last = (window.__hudLayoutWrites || []).at(-1);
+      return Boolean(last && last.base_preset === "simple");
+    })), { ms: 10000 });
   const saved = await page.evaluate(() => window.__hudLayoutWrites.at(-1));
-  const importedStop = await page.evaluate(() => {
+  const stop = await page.evaluate(() => {
     const node = document.getElementById("hud-stop");
     if (!node) return null;
     const box = node.getBoundingClientRect();
@@ -6224,25 +6263,20 @@ await check("H3: the Import dialog adds to My layouts and keeps the owner's exis
       inLayout: ((window.__jarvisHudLayout && window.__jarvisHudLayout.cards) || [])
         .some((card) => card.id === "hud-stop") };
   });
-  assert.ok(importedStop && importedStop.visible,
-    "the Import dialog removed/hid the fixed Stop control");
-  assert.equal(importedStop.inLayout, false,
-    "the Import dialog put the Stop control into the layout document");
-  const dialogOpen = await page.evaluate(() => Boolean(document.querySelector("dialog[open]")));
-  const activeName = await page.evaluate(() => {
-    const badge = document.getElementById("hud-layout-badge");
-    return badge ? badge.textContent.trim() : "";
-  });
+  assert.ok(stop && stop.visible, "switching layouts removed/hid the fixed Stop control");
+  assert.equal(stop.inLayout, false, "the fixed Stop control became a layout card");
+  const library = saved.user_presets.map((entry) => entry.id);
+  assert.ok(library.includes("custom-cockpit-1"),
+    `the owner's existing layout was lost from My layouts: ${JSON.stringify(library)}`);
+  assert.equal(library.length, 2,
+    `My layouts should hold the owner's layout and the copy: ${JSON.stringify(library)}`);
+  const kept = saved.user_presets.find((entry) => entry.id === "custom-cockpit-1");
+  assert.equal(kept.name, "My layout", "the owner's existing layout was renamed");
+  assert.deepEqual(kept.cards, existing.user_presets[0].cards,
+    "the owner's existing layout was rewritten");
+  assert.equal(await page.evaluate(() => Boolean(
+    document.querySelector("#hud-presets-import-json"))), false, "an Import box is still drawn");
   await page.close();
-  assert.ok(saved, "the Import dialog saved nothing");
-  const ids = saved.user_presets.map((entry) => entry.id);
-  assert.ok(ids.includes("custom-cockpit-1"),
-    `Import dropped the owner's existing layout: ${JSON.stringify(ids)}`);
-  assert.equal(saved.user_presets.length, 2,
-    `Import should add one layout: ${JSON.stringify(ids)}`);
-  assert.equal(saved.base_preset, "simple", "the imported layout is not the active one");
-  assert.equal(dialogOpen, false, "the Import dialog stayed open after a successful import");
-  assert.match(activeName, /Layout: Simple/, `the badge does not name the imported layout: ${activeName}`);
   assert.deepEqual(problems, []);
 });
 
@@ -6329,7 +6363,7 @@ await check("H3: every preset renders its own shell, density and opening view/ta
   }
 });
 
-await check("H3: the imported two-column-right shell renders, and its left drawer reaches the rail", async () => {
+await check("H3: a saved two-column-right shell renders, and its left drawer reaches the rail", async () => {
   const base = presetLayout("cockpit");
   const entry = { id: "custom-audit-1", name: "Audit layout", base_preset: "cockpit",
     shell_template: "two-column-right", density: "comfortable", default_stage_tab: "talk",
@@ -6339,7 +6373,7 @@ await check("H3: the imported two-column-right shell renders, and its left drawe
   const { page, problems } = await openHud(browser,
     { jarvis: false, ollama: true, proxy: false, hudLayout: doc });
   await page.waitForSelector("#hud-layout-badge", { timeout: 10000 });
-  await K.until(page, "the imported shell to render", async () =>
+  await K.until(page, "the saved shell to render", async () =>
     (await page.evaluate(() => document.body.dataset.hudShell)) === "two-column-right", { ms: 8000 });
   const importedStop = await page.evaluate(() => {
     const node = document.getElementById("hud-stop");

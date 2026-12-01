@@ -9,8 +9,8 @@
  * WHAT IS PROVEN, without needing the desktop shell:
  *
  *   1. Simple is the FIRST built-in row - first in `LAYOUT_CHOICES`, first in
- *      `PRESETS`, first in `contract/hud-presets.json`, and first on the real
- *      page's Built-in layouts list;
+ *      `PRESETS`, first in `contract/hud-presets.json`, and first in the real
+ *      page's Edit HUD -> Layouts drawer (where layouts moved on 2026-11-30);
  *   2. it is the ESSENTIALS ONLY: the four protected cards (Stop everything,
  *      the Atlas bar, approvals, voice controls) plus the conversation and
  *      its ask box. Every rail card, the Galaxy/Memory/Reminders stage tabs and
@@ -22,10 +22,10 @@
  *   4. the real page applies it: the `simple` preset id is on `<html>`, the
  *      one-column shell and the comfortable density are on `<body>`, both side
  *      rails are off the glass, the essential controls are visible, and the
- *      Presets menu marks Simple as `(current)` - no page errors;
+ *      Layouts drawer marks Simple as `Current` - no page errors;
  *   5. SELECTING it changes what it claims, not just an injected document: a
- *      page that boots on Cockpit, with nothing saved, is switched by clicking
- *      Simple (the FIRST row of the ONE Presets menu); the click saves the
+ *      page that boots on Cockpit, with nothing saved, is switched by pressing
+ *      Use on Simple (the FIRST row of the Layouts drawer); that saves the
  *      Simple document through the page's own store, and the next boot is
  *      Simple - one column, no side panels, the six essentials.
  *
@@ -151,6 +151,25 @@ await check("the three repeated copies of the renderer and page agree", () => {
 
 /* ── 4. The real page ─────────────────────────────────────────────────────── */
 
+/** Open Edit HUD's Layouts drawer through the Layout badge, and read its
+ *  built-in rows. */
+async function layoutRows(page) {
+  await page.click("#hud-layout-badge");
+  await page.waitForSelector("#hud-edit-pane-presets:not([hidden])", { timeout: 5000 });
+  return page.evaluate((ids) => [...document.querySelectorAll(
+    "#hud-edit-pane-presets [data-hud-edit-layout-row]")]
+    .filter((row) => ids.includes(row.getAttribute("data-hud-edit-layout-row")))
+    .map((row) => {
+      const label = row.querySelector(".hud-edit-preset-name");
+      return {
+        id: row.getAttribute("data-hud-edit-layout-row"),
+        text: label.firstChild.textContent.trim(),
+        hint: (label.querySelector("small") || { textContent: "" }).textContent,
+        current: Boolean(row.querySelector(".hud-edit-pane-tag")),
+      };
+    }), L.PRESETS.map((preset) => preset.id));
+}
+
 const simpleDoc = L.presetLayout("simple");
 
 /** What the real page is showing: the layout attributes, the essential
@@ -256,22 +275,14 @@ await check("the real page applies Simple and keeps only its essential controls"
       assert.equal(row.hidden, true, `${row.sel} is still on the glass in Simple`);
     }
 
-    // The first row the owner sees in the ONE Presets menu is Simple, and when
-    // Simple is active it is the one marked current.
-    await page.click("#hud-layout-badge");
-    await page.waitForSelector("#hud-presets-menu:not([hidden])", { timeout: 5000 });
-    const rows = await page.evaluate(() => [...document.querySelectorAll(
-      "#hud-presets-menu [data-layout-id]")].map((button) => ({
-      id: button.dataset.layoutId,
-      text: button.textContent.trim(),
-      hint: button.title,
-    })));
+    // The first row the owner sees in the Layouts drawer is Simple, and when
+    // Simple is active it is the one marked Current.
+    const rows = await layoutRows(page);
     assert.equal(rows[0].id, "simple", `the first built-in row is ${rows[0].id}`);
-    assert.match(rows[0].text, /^Simple/, `the first row reads "${rows[0].text}"`);
-    assert.match(rows[0].text, /\(current\)/,
-      `Simple is active but its row does not say so: "${rows[0].text}"`);
-    assert.equal(rows.filter((row) => /\(current\)/.test(row.text)).length, 1,
-      `more than one row claims to be current: ${JSON.stringify(rows.map((r) => r.text))}`);
+    assert.equal(rows[0].text, "Simple", `the first row reads "${rows[0].text}"`);
+    assert.equal(rows[0].current, true, "Simple is active but its row does not say so");
+    assert.equal(rows.filter((row) => row.current).length, 1,
+      `more than one row claims to be current: ${JSON.stringify(rows)}`);
     assert.equal(rows[0].hint, P.layoutSubtitle("simple"),
       "the Simple row does not carry its one-line purpose");
     assert.deepEqual(problems, [], `the page raised: ${JSON.stringify(problems)}`);
@@ -307,7 +318,7 @@ async function openPage(browser, site) {
   return { page, problems };
 }
 
-await check("choosing Simple from the ONE Presets menu really switches the page to it", async () => {
+await check("choosing Simple in the Layouts drawer really switches the page to it", async () => {
   const browser = await launch();
   const site = await serve();
   try {
@@ -325,16 +336,12 @@ await check("choosing Simple from the ONE Presets menu really switches the page 
     assert.equal(await page.evaluate(() => localStorage.getItem("jarvis.web.hud_layout.v1")),
       null, "a fresh browser page already has a saved layout");
 
-    // 2. The owner picks the FIRST row of the ONE Presets menu.
-    await page.click("#hud-layout-badge");
-    await page.waitForSelector("#hud-presets-menu:not([hidden])", { timeout: 5000 });
-    const first = await page.evaluate(() => {
-      const row = document.querySelector("#hud-presets-menu [data-layout-id]");
-      return { id: row.dataset.layoutId, text: row.textContent.trim() };
-    });
+    // 2. The owner picks the FIRST row of the Layouts drawer, then Done.
+    const first = (await layoutRows(page))[0];
     assert.equal(first.id, "simple", `the first built-in row is ${first.id}`);
-    assert.match(first.text, /^Simple/, `the first row reads "${first.text}"`);
-    await page.click('#hud-presets-menu [data-layout-id="simple"]');
+    assert.equal(first.text, "Simple", `the first row reads "${first.text}"`);
+    await page.click('#hud-edit-pane-presets [data-hud-edit-preset="simple"]');
+    await page.click("#hud-edit-done");
 
     // 3. The click SAVED the Simple document - through the page's own store,
     //    not through a hand-made dispatch. This is the layout the picker
@@ -399,18 +406,12 @@ await check("choosing Simple from the ONE Presets menu really switches the page 
     for (const row of after.heavyHidden) {
       assert.equal(row.hidden, true, `${row.sel} is still on the glass in Simple`);
     }
-    // The menu the owner comes back to marks Simple as the one current row.
-    await page.click("#hud-layout-badge");
-    await page.waitForSelector("#hud-presets-menu:not([hidden])", { timeout: 5000 });
-    const rows = await page.evaluate(() => [...document.querySelectorAll(
-      "#hud-presets-menu [data-layout-id]")].map((button) => ({
-      id: button.dataset.layoutId, text: button.textContent.trim(),
-    })));
+    // The drawer the owner comes back to marks Simple as the one current row.
+    const rows = await layoutRows(page);
     assert.equal(rows[0].id, "simple", `the first built-in row is ${rows[0].id}`);
-    assert.match(rows[0].text, /\(current\)/,
-      `Simple is active but its row does not say so: "${rows[0].text}"`);
-    assert.equal(rows.filter((row) => /\(current\)/.test(row.text)).length, 1,
-      `more than one row claims to be current: ${JSON.stringify(rows.map((r) => r.text))}`);
+    assert.equal(rows[0].current, true, "Simple is active but its row does not say so");
+    assert.equal(rows.filter((row) => row.current).length, 1,
+      `more than one row claims to be current: ${JSON.stringify(rows)}`);
     assert.deepEqual(problems, [], `the page raised: ${JSON.stringify(problems)}`);
     await page.close();
   } finally {

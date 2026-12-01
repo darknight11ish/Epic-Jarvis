@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
  * and finish". The answers this screen sent are held in this screen's memory
  * until the quiz ends (never a crisis answer, never a file).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun QuizSection(
     canAct: Boolean,
@@ -441,7 +442,9 @@ internal fun QuizSection(
                         } else if (quiz.mode != Quiz.MODE_SPANISH || quiz.keySource != "model") {
                             Text(Quiz.OUTSIDE_TEXT, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Up to four long buttons: they wrap onto more lines instead of being
+                        // squeezed off the side of a phone.
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Quiet(
                                 Quiz.FINISH,
                                 enabled = canAct && !busy,

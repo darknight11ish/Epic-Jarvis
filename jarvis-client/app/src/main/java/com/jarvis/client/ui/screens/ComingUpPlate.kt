@@ -7,6 +7,8 @@ import android.provider.AlarmClock
 import android.provider.CalendarContract
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -517,6 +519,7 @@ internal fun WentOffRow(
  * Brain plate and the dedicated screen cannot say a different thing about the
  * same job or offer a different button for it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ScheduleRow(
     job: Schedule.Job,
@@ -555,7 +558,8 @@ internal fun ScheduleRow(
         if (offer is AlsoOnPhone.Offer.Later) {
             Text(offer.why, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // A timer has four buttons: they wrap rather than squeeze off the screen.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Schedule.actionsOf(job).forEach { action ->
                 Quiet(
                     Schedule.labelOf(action),

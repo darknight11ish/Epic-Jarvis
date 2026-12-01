@@ -2,6 +2,8 @@ package com.jarvis.client.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
@@ -210,6 +212,7 @@ internal fun AutoLearnSwitches(canAct: Boolean, learningOn: Boolean?, refresh: I
  * "Hide memory lists and chat history" (Security) replaces it with
  * [HiddenSection] until Show is confirmed, like Mind's other memory lists.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SavedAutomaticallySection(
     canAct: Boolean,
@@ -485,7 +488,8 @@ internal fun SavedAutomaticallySection(
                             Quiet("Keep it", onClick = { confirmEraseId = null; alsoDeleteChat = false })
                         }
                     } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Up to four buttons: they wrap rather than squeeze off the screen.
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             pinned?.let { ids ->
                                 val on = fact.id in ids
                                 Quiet(

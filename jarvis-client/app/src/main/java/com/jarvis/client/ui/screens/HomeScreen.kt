@@ -116,6 +116,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jarvis.client.Activity
@@ -250,21 +251,6 @@ private const val FACE_TYPE_HINT = "Type a message to Jarvis"
  * described as something it is not.
  */
 private const val LONG_ANSWER_HINT = "Long answer. Drag inside it to read the rest."
-
-/**
- * The Home HUD's key in the conversation list (2026-11-02). It is the list's
- * first item, so it has a key of its own like every other row: the walk that
- * scrolls to an approval card must not count it by position, and a drag cannot
- * mistake it for one of the safety plates below.
- */
-private const val HUD_KEY = "home-hud"
-
-/**
- * The Home HUD's tray height. It is bounded so that the first-run layout - which
- * holds every card the phone has - cannot push the conversation off Home: the
- * tray scrolls inside itself and the list scrolls it away.
- */
-private val HUD_TRAY_MAX = 260.dp
 
 /** Where one paragraph of a reply ends: a blank line, however it is spaced. */
 private val PARAGRAPH_BREAK = Regex("\n\\s*\n")
@@ -1276,7 +1262,7 @@ fun HomeScreen(
 
     // The phone's own Home HUD (2026-11-02): the arrangement the owner saved in
     // the editor, and the hide rules the rest of the screen already reads.
-    // Collected once here rather than inside HomeHud, so the whole screen works
+    // Collected once here rather than inside HomeBar, so the whole screen works
     // from one answer - and so a hidden menu empties its Home card exactly as it
     // empties its settings row.
     val hudLayout by com.jarvis.client.JarvisRuntime.menus.hudLayout.collectAsState()
@@ -1285,17 +1271,6 @@ fun HomeScreen(
     // runs the same `onStopEverything` the Stop plate below already runs.
     val stopScope = rememberCoroutineScope()
 
-    // The one slot both conversation lists draw: the list is built twice (the
-    // face pane and the no-face layout), and the HUD must not be two different
-    // things depending on which one is on screen.
-    val hudSlot: @Composable () -> Unit = {
-        HomeHud(
-            layout = hudLayout,
-            menus = hudMenus,
-            onOpen = actions.onOpenHudCard,
-            onStop = { stopScope.launch { actions.onStopEverything() } },
-        )
-    }
     // Only the navigation row is ever hidden. The status line above it is
     // always on screen - see StatusLine for why that is not negotiable.
     // rememberSaveable, so turning the phone does not snap an open row shut.
@@ -1306,6 +1281,10 @@ fun HomeScreen(
     // bar (the owner's ask of 2026-10-25: one shared menu rather than two that
     // can drift apart). Hoisted here, so both surfaces open the same dialog.
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    // The Home cards, behind the "Cards" button beside the chat box (the
+    // owner's choice 1A, 2026-11-30). Saveable, so turning the phone does not
+    // shut the list the owner is reading.
+    var cardsOpen by rememberSaveable { mutableStateOf(false) }
     // "Coach this" lives in that menu now. Pressing it bumps this counter;
     // the coach bar above the box runs the ask and its advice panel still
     // opens beside the words it is about (see PromptCoachBar's `request`).
@@ -1644,7 +1623,6 @@ fun HomeScreen(
                         openAnswerMenuTick = answerMenuTick,
                         openAnswerMenuServed = answerMenuServed,
                         onAnswerMenuServed = { answerMenuServed = it },
-                        hud = hudSlot,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                 }
@@ -1696,7 +1674,6 @@ fun HomeScreen(
                             openAnswerMenuTick = answerMenuTick,
                             openAnswerMenuServed = answerMenuServed,
                             onAnswerMenuServed = { answerMenuServed = it },
-                            hud = hudSlot,
                             modifier = Modifier.layoutId(PANE_LIST),
                         )
                     },
@@ -1759,6 +1736,16 @@ fun HomeScreen(
                     Quiet("Back to full screen", onClick = { peekChat = false })
                 }
             }
+            // One box (the owner's choice 1A, 2026-11-30): the things that need
+            // the owner in a hurry sit right above the chat box, where a thumb
+            // is, and every other Home card is one tap behind "Cards".
+            HomeBar(
+                layout = hudLayout,
+                menus = hudMenus,
+                onOpen = actions.onOpenHudCard,
+                onStop = { stopScope.launch { actions.onStopEverything() } },
+                onOpenCards = { cardsOpen = true },
+            )
             Composer(
                 state,
                 draft,
@@ -1792,6 +1779,15 @@ fun HomeScreen(
             onCoachThis = { coachTick += 1 },
         )
     }
+    if (cardsOpen) {
+        HomeCardsDialog(
+            layout = hudLayout,
+            menus = hudMenus,
+            onOpen = actions.onOpenHudCard,
+            onStop = { stopScope.launch { actions.onStopEverything() } },
+            onDismiss = { cardsOpen = false },
+        )
+    }
     // The quick-note sheet, drawn once for BOTH layouts and deliberately
     // OUTSIDE the `voiceMode` branch above it: full screen composes no
     // conversation list, so a row in that list could never open for it (the
@@ -1820,14 +1816,6 @@ private fun ConversationList(
     openAnswerMenuServed: Int = 0,
     /** The answer has looked at that request, so it is used up. */
     onAnswerMenuServed: (Int) -> Unit = {},
-    /**
-     * The phone's own editable Home HUD (2026-11-02): the four sections, drawn
-     * as the list's first item so it scrolls away under the conversation
-     * instead of holding a fixed slice of the screen - a first-run layout holds
-     * every card, and a fixed block of them would push the chat off Home.
-     * Empty for a caller that has no HUD to draw (the screen always does).
-     */
-    hud: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -1846,11 +1834,6 @@ private fun ConversationList(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // The owner's own Home cards, first, in the layout they chose
-        // (2026-11-02). Above "Stop everything" on purpose: the safety plates
-        // below are about what is happening NOW, and a card that is merely a
-        // door must not come between the owner and one.
-        item(key = HUD_KEY) { hud() }
         // "Stop everything" (the owner's decision of 2026-09-25; the
         // desktop's Alt+Shift+X). Shown whenever Jarvis is doing anything -
         // on the PC, or talking on this phone - and never held on a stale
@@ -2579,101 +2562,106 @@ internal fun hudCardPlace(id: String): Pair<Screen, String?>? {
 }
 
 /**
- * The owner's own Home cards, drawn from the layout they chose (the Android
- * `A2` slice of the editable-HUD design, 2026-11-02).
+ * The row right above the chat box: the two safety controls, and the "Cards"
+ * button that opens everything else on the owner's Home layout.
  *
- * THE TOP STRIP IS SPLIT (2026-11-10). The owner asked for the room the
- * five-card strip took on Home to come back, so:
- *  - its two SAFETY cards - Waiting for your yes and the emergency stop - stay
- *    here, drawn as ONE compact row at the top ([SafetyChip], from
- *    [HudLayout.homeStrip]). A safety control is never hidden behind a menu, and
- *    it is never a full card's height either;
- *  - its other cards open from the More menu ([HomeMoreMain], from
- *    [HudLayout.moreStrip]), one tap from the composer.
- * The three full-card sections below are [HudLayout.HOME_SECTIONS]. Both
- * surfaces read the SAME saved layout through the SAME [HudLayout.visible]
- * answer, so they cannot disagree about which cards exist or what they say.
+ * THE OWNER'S CHOICE 1A (2026-11-30): the phone's Home is ONE BOX, like the
+ * desktop's - the connection, "Waiting for your yes", Stop and the chat box.
+ * The Home cards used to be a small box of their own that scrolled inside the
+ * conversation; they are one tap behind "Cards" now ([HomeCardsDialog]), drawn
+ * from the same saved layout and the same hide rules.
+ *
+ * The safety controls are never behind that button: [HudLayout.homeStrip] keeps
+ * "Waiting for your yes" and the emergency stop here whatever section the owner
+ * moved them to, and any other safety card he put in the top strip. They are
+ * pinned - this row is outside the conversation list, so scrolling cannot take
+ * Stop off the screen. The top strip's ordinary cards still open from the More
+ * menu ([HomeMoreMain]).
+ *
+ * The three indicators are not cards, so no layout can move them.
+ */
+@Composable
+private fun HomeBar(
+    layout: HudLayout.Layout,
+    menus: MenuView,
+    onOpen: (String) -> Unit,
+    onStop: () -> Unit,
+    onOpenCards: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val safety = HudLayout.homeStrip(layout, menus)
+    // No button at all when every card behind it is hidden or removed.
+    val hasCards = HudLayout.homeCards(layout, menus).values.any { it.isNotEmpty() }
+    if (safety.isEmpty() && !hasCards) return
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (id in safety) {
+            SafetyChip(
+                id = id,
+                onOpen = onOpen,
+                onStop = onStop,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (hasCards) Quiet(HomeBarWords.CARDS, onClick = onOpenCards)
+    }
+}
+
+/**
+ * Every Home card that is not in [HomeBar], in the owner's own sections and
+ * order, opened by the "Cards" button.
  *
  * Each card in its section and in its order, and the body in one column below
  * [HudLayout.TWO_COLUMN_DP] dp and two at or above it - [HudLayout.columnsAt] is
  * the one answer to that, shared with the editor's own note. The layout only
  * decides WHERE and IN WHICH ORDER a card draws: what each card says and where
- * its tap goes is [hudCardPlace]'s, exactly as before.
+ * its tap goes is [hudCardPlace]'s.
  *
- * THE HIDE RULES STILL WIN. [HudLayout.visible] is applied on top of the layout
- * with the same [MenuView] the rest of the screen reads, so a menu hidden by
- * voice or in Settings empties its Home card here too. A protected card ignores
- * hiding altogether - that rule lives in [HudLayout.visible] and is not repeated
- * here - and the three indicators are not cards, so no layout can move them.
- *
- * WHY THE TRAY IS BOUNDED. A first-run layout holds every card the phone has,
- * and a fixed block that tall would push the conversation off Home. The tray is
- * capped at [HUD_TRAY_MAX] and scrolls inside itself, and the conversation list
- * scrolls it away like any other row. The safety row is deliberately OUTSIDE
- * that tray, so it is on screen even while the cards are scrolled or hidden. It
- * all draws nothing at all when every card in it is hidden, so a Home with no
- * cards carries no empty frame.
+ * THE HIDE RULES STILL WIN. [HudLayout.homeCards] reads them through
+ * [HudLayout.visible] with the same [MenuView] the rest of the screen reads, so
+ * a menu hidden by voice or in Settings empties its card here too.
  */
 @Composable
-private fun HomeHud(
+private fun HomeCardsDialog(
     layout: HudLayout.Layout,
     menus: MenuView,
     onOpen: (String) -> Unit,
     onStop: () -> Unit,
-    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit,
 ) {
     val chrome = LocalChrome.current
-    val shown = HudLayout.visible(layout, menus)
-    // The strip's safety pair: still on Home, one row (2026-11-10).
-    val safety = HudLayout.homeStrip(layout, menus)
-    // Only the cards Home really draws are counted: the strip's other cards are
-    // in More now, and a header that counted them would be a lie about what is
-    // on the screen.
-    val total = safety.size + HudLayout.HOME_SECTIONS.sumOf { shown.getValue(it).size }
-    if (total == 0) return
+    val cards = HudLayout.homeCards(layout, menus)
     val columns = HudLayout.columnsAt(LocalConfiguration.current.screenWidthDp)
-    Column(modifier.fillMaxWidth()) {
-        Kicker(if (total == 1) "Your Home screen · 1 card" else "Your Home screen · $total cards")
-        // "Rearrange it in Settings, Home screen" used to share one row with the
-        // kicker and was ellipsised into it on a narrow phone ("30 CARDS
-        // Rearrange…", the owner's screenshot of 2026-11-10). It has its own line
-        // now, so neither word can eat the other.
-        Text(
-            "Rearrange it in Settings, Home screen",
-            style = MaterialTheme.typography.labelSmall,
-            color = chrome.textLo,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        // The safety pair, on Home always - never inside the bounded tray, so a
-        // scrolled or hidden card layout can never take it off the screen.
-        if (safety.isNotEmpty()) {
-            Gap(8)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (id in safety) {
-                    SafetyChip(
-                        id = id,
-                        onOpen = onOpen,
-                        onStop = onStop,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
+    Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = HUD_TRAY_MAX)
-                .verticalScroll(rememberScrollState()),
+                .background(chrome.surface0)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
         ) {
+            Text(
+                HomeBarWords.CARDS,
+                style = MaterialTheme.typography.titleMedium,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                HomeBarWords.SUBTITLE,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+            )
+            Gap(8)
+            Rule()
             for (section in HudLayout.HOME_SECTIONS) {
-                val ids = shown.getValue(section)
+                val ids = cards.getValue(section)
                 if (ids.isEmpty()) continue
                 Gap(8)
-                Kicker(HUD_SECTION_WORDS.getValue(section), color = chrome.textLo)
                 // Only the body is a grid; the hero and the composer are columns
                 // of full-width cards in the layout's sense, and a 2-column hero
                 // would be a second, different layout.
@@ -2686,8 +2674,10 @@ private fun HomeHud(
                         for (id in row) {
                             HudCard(
                                 id = id,
-                                onOpen = onOpen,
-                                onStop = onStop,
+                                // Shut the list first, so Back from the card's
+                                // place lands on Home and not on this list.
+                                onOpen = { onDismiss(); onOpen(it) },
+                                onStop = { onDismiss(); onStop() },
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -2698,18 +2688,28 @@ private fun HomeHud(
                     Gap(6)
                 }
             }
+            Gap(4)
+            Quiet("Close", onClick = onDismiss)
         }
     }
 }
 
+/** The words the one-box Home added (the owner's choice 1A, 2026-11-30). */
+internal object HomeBarWords {
+    const val CARDS = "Cards"
+    const val SUBTITLE =
+        "Tap a card to open it. Choose and order them in Settings, Home screen."
+}
+
 /**
- * One of the top strip's safety cards, drawn COMPACT on Home (2026-11-10).
+ * One safety card in [HomeBar], drawn COMPACT on Home (2026-11-10).
  *
  * It is the same card id, the same words, the same place and the same tap the
  * full card had: the approvals card opens the approvals queue and the emergency
- * stop runs the stop. It draws its title on one line and takes the 48dp touch
- * minimum, so the two safety controls cost the Home screen one thin row instead
- * of two full cards - the room the owner asked for back. TalkBack still hears
+ * stop runs the stop. It takes the 48dp touch minimum and may wrap its title
+ * onto a second line, so "Waiting for your yes" is never cut off beside the
+ * Cards button; the safety controls still cost the Home screen one thin row
+ * instead of full cards - the room the owner asked for back. TalkBack still hears
  * the card's own about line, which the visible row no longer has space for.
  */
 @Composable
@@ -2736,13 +2736,13 @@ private fun SafetyChip(
             card.title,
             style = MaterialTheme.typography.labelMedium,
             color = chrome.warnInk,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** One card in the Home HUD: its own words, and one tap. */
+/** One card in the Home cards list: its own words, and one tap. */
 @Composable
 private fun HudCard(
     id: String,
@@ -3978,7 +3978,9 @@ private fun NavItem(
         Gap(2)
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
+            // No letter spacing: six buttons share the width, and the tracked
+            // label cut "Reminders" short on a phone (the 2026-11-30 audit).
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -6286,7 +6288,7 @@ private fun TemporaryChatMarker(empty: Boolean) {
  *   on in a hurry, so one tap from the composer is the right distance.
  * - the two SAFETY cards - Waiting for your yes and the emergency stop - do NOT
  *   come here. They stay on the Home screen as one compact row of their own
- *   (`HomeHud`'s [SafetyChip], from [HudLayout.homeStrip]): a safety control is
+ *   ([HomeBar]'s [SafetyChip], from [HudLayout.homeStrip]): a safety control is
  *   never hidden behind a menu, and the strip's height was the owner's
  *   complaint, not its safety.
  *

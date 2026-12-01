@@ -20,14 +20,15 @@
  *   - `layoutDisplayName()` answers for a built-in, for the owner's saved copy
  *     (its own name), and for an unknown id (never blank, never "undefined");
  *   - the menu is still exactly ONE Presets menu (`#hud-presets-menu`), still
- *     called Presets, and it draws the built-in rows with those names through
- *     that one helper - no second picker, no second way to switch a lane, and
- *     the retired `data-hud-layout` pill key never comes back;
+ *     called Presets, and since 2026-11-30 it holds no screen layouts at all:
+ *     Edit HUD's Layouts drawer draws the built-in rows with those names
+ *     through that one helper - no second picker, and the retired
+ *     `data-hud-layout` pill key never comes back;
  *   - §2.1's one-popover-at-a-time helper exists and this module registers its
  *     three popovers with it;
- *   - the REAL page draws the five plain names (real headless Chromium, the
- *     page's API stubbed), and none of the old internal labels is on
- *     screen;
+ *   - the REAL page draws the five plain names in the Layouts drawer (real
+ *     headless Chromium, the page's API stubbed), none of the old internal
+ *     labels is on screen, and the Presets menu draws no layout row;
  *   - the three served copies of hud-presets.js stay byte-identical.
  *
  * The browser half needs Playwright (the clone has it); the rest needs Node.
@@ -49,6 +50,7 @@ const read = (file) => readFileSync(file);
 const text = (file) => readFileSync(file, "utf8");
 
 const js = text(join(SRC, "hud-presets.js"));
+const editJs = text(join(SRC, "hud-edit.js"));
 const CONTRACT = JSON.parse(text(join(ROOT, "contract", "hud-presets.json")));
 
 let passed = 0;
@@ -158,31 +160,27 @@ await check("layoutDisplayName answers a built-in, a saved copy and an unknown i
     "no layout at all should fall back to the shipped default's name");
 });
 
-await check("there is still exactly ONE Presets menu, and it draws the plain names", () => {
+await check("one Presets menu with no layouts; the Layouts drawer draws the plain names", () => {
   assert.equal((js.match(/menu\.id = MENU_ID/g) || []).length, 1,
     "hud-presets.js no longer creates exactly one menu");
   assert.ok(!js.includes("hud-layout-menu"),
     "a second layout picker menu was added - the owner asked for one menu");
-  assert.ok(!js.includes("data-hud-layout"),
+  assert.ok(!js.includes("data-hud-layout") && !editJs.includes('"data-hud-layout"'),
     "the retired data-hud-layout pill key came back");
   assert.ok(js.includes('menu.setAttribute("aria-label", "Presets")'),
     "the one menu is no longer called Presets");
   assert.ok(js.includes('el(doc, "p", "hud-presets-title", "Presets")'),
     "the one menu's title is no longer Presets");
-  // The built-in rows ask the ONE helper, and the internal id rides along as a
-  // data attribute only (never as the visible label).
-  assert.match(js, /const name = layoutDisplayName\(preset\.id\);/,
-    "the built-in rows do not ask layoutDisplayName");
-  assert.match(js, /const hint = layoutSubtitle\(preset\.id\)/,
-    "the built-in rows do not carry their subtitle");
-  assert.match(js, /row\.dataset\.layoutId = preset\.id;/,
+  // Screen layouts are picked in ONE place now (2026-11-30): the menu builds
+  // none, so there is no second picker.
+  assert.ok(!/presetLayout\(preset\.id\)|data-layout-id|dataset\.layoutId/.test(js),
+    "the Presets menu draws or saves screen layouts again");
+  // The drawer's built-in rows ask the ONE helper, and the internal id rides
+  // along as a data attribute only (never as the visible label).
+  assert.match(editJs, /name: layoutDisplayName\(preset\.id\),\s*\n\s*hint: layoutSubtitle\(preset\.id\),/,
+    "the built-in rows do not ask layoutDisplayName and carry their subtitle");
+  assert.match(editJs, /row\.setAttribute\("data-hud-edit-layout-row", id\);/,
     "the built-in row lost its internal id");
-  // The one write path is unchanged: a click still commits the SAME saved
-  // document through the SAME commit (one layout write, no new mechanism).
-  assert.match(js, /presetLayout\(preset\.id\)[\s\S]{0,120}user_presets: userLayouts\(layout\)/,
-    "a built-in click no longer builds the one saved document");
-  assert.ok(js.includes("`Layout: ${name}.`); },"),
-    "a built-in click no longer saves through the one commit");
 });
 
 await check("one popover at a time is one helper, and this module registers its four", () => {
@@ -249,17 +247,31 @@ await check("the real page draws the five plain names, Simple first, not the int
     await page.waitForFunction(() => Boolean(window.__jarvisHudLayout),
       null, { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(300);
+    // The Presets menu first: AI choices only, so no layout row in it.
     await openRail(page);
     await page.click("#rail-presets");
     await page.waitForSelector("#hud-presets-menu:not([hidden])", { timeout: 5000 });
+    const inMenu = await page.evaluate((names) => [...document.querySelectorAll(
+      "#hud-presets-menu button")].map((button) => button.textContent.trim())
+      .filter((text) => names.includes(text.replace(/\s*\(current\)$/, ""))),
+    Object.values(NAMES));
+    assert.deepEqual(inMenu, [], `the Presets menu still lists layouts: ${JSON.stringify(inMenu)}`);
+    await page.keyboard.press("Escape");
+    // Then the layouts, where they are now: the badge opens the drawer.
+    await page.evaluate(() => document.getElementById("hud-layout-badge").click());
+    await page.waitForSelector("#hud-edit-pane-presets:not([hidden])", { timeout: 5000 });
     const drawn = await page.evaluate(() => [...document.querySelectorAll(
-      "#hud-presets-menu [data-layout-id]")].map((button) => ({
-      id: button.dataset.layoutId,
-      // The row's own state word is appended to its visible label.
-      text: button.textContent.trim().replace(/\s*\(current\)$/, ""),
-      hint: button.title,
-      label: button.getAttribute("aria-label") || "",
-    })));
+      "#hud-edit-pane-presets [data-hud-edit-layout-row]")].map((row) => {
+      const label = row.querySelector(".hud-edit-preset-name");
+      const use = row.querySelector("[data-hud-edit-preset]");
+      return {
+        id: row.getAttribute("data-hud-edit-layout-row"),
+        text: label.firstChild.textContent.trim(),
+        hint: (label.querySelector("small") || { textContent: "" }).textContent,
+        label: use ? use.getAttribute("aria-label") : "",
+        current: Boolean(row.querySelector(".hud-edit-pane-tag")),
+      };
+    }));
     assert.equal(drawn.length, 5, `the page drew ${drawn.length} layouts, not five`);
     assert.deepEqual(drawn.map((row) => row.id),
       L.PRESETS.map((preset) => preset.id),
@@ -277,9 +289,15 @@ await check("the real page draws the five plain names, Simple first, not the int
         `the page still draws the internal label "${row.text}"`);
       assert.equal(row.hint, P.layoutSubtitle(row.id),
         `${row.id}'s subtitle is not the row's hint`);
-      assert.ok(row.label.includes(NAMES[row.id]),
-        `${row.id}'s accessible name does not say its plain name: ${row.label}`);
+      // The current row says "Current"; every other has a Use button whose
+      // accessible name says which layout it switches to.
+      if (!row.current) {
+        assert.equal(row.label, `Use the layout ${NAMES[row.id]}`,
+          `${row.id}'s accessible name does not say its plain name: ${row.label}`);
+      }
     }
+    assert.equal(drawn.filter((row) => row.current).length, 1,
+      "exactly one layout should be marked Current");
     assert.deepEqual(problems, [], `the page raised: ${JSON.stringify(problems)}`);
   } finally {
     await browser.close();

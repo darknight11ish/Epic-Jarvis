@@ -498,7 +498,7 @@ object SettingsSearch {
         Row(
             key = "edit-hud", title = "Home screen",
             label = "Home screen; my home screen; the main screen; edit hud; Edit HUD; " +
-                "the layout; rearrange; reorder; move cards; the top strip; the hero; " +
+                "the layout; rearrange; reorder; move cards; cards button; the top strip; the hero; " +
                 "the body; the composer; the four sections; presets; " +
                 "duplicate a preset; reset the layout; import a layout; export a layout",
             quotes = listOf(
