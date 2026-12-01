@@ -460,6 +460,29 @@ def measure():
     print("----- end measured -----\n")
 
 
+def t_the_routed_path_sends_a_stable_prefix():
+    """The routed turn (owner ruling Q2, 2026-11-30) MUST send a prefix-stable
+    array too. This is the router's own call path, no model involved."""
+    import jarvis_tool_router as R
+    enabled = list(AG.TOOLS)
+    cid = "kv-routed-prefix-test"
+    R.reset_shown_tools()
+    try:
+        first = R.select_tools_for_turn("search my notes for workout", enabled,
+                                        limit=8, conversation_id=cid)
+        second = R.select_tools_for_turn(
+            "explain the difference between TCP and UDP", enabled,
+            limit=8, conversation_id=cid)
+        check("the routed second turn starts with the first turn's exact bytes",
+              second["tools"][:len(first["tools"])] == first["tools"],
+              f'{first["tools"]} vs {second["tools"]}')
+        check("... and only adds names after them",
+              all(n not in first["tools"]
+                  for n in second["tools"][len(first["tools"]):]))
+    finally:
+        R.reset_shown_tools()
+
+
 # --------------------------------------------------------------------------
 
 def main():
@@ -473,7 +496,8 @@ def main():
              t_this_turns_own_diet_is_never_cut_to_reach_the_cap,
              t_a_compacted_prefix_starts_the_tool_list_over,
              t_a_turn_with_no_tools_keeps_the_conversation_carried_list,
-             t_the_system_prefix_is_byte_identical_across_turns)
+             t_the_system_prefix_is_byte_identical_across_turns,
+             t_the_routed_path_sends_a_stable_prefix)
     for fn in tests:
         print(f"\n--- {fn.__name__} ---")
         try:
