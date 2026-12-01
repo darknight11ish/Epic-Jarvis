@@ -3148,6 +3148,13 @@ _MODEL_LAB_PATTERNS = tuple(
          "bench_compare"),
         (r"(?:benchmark|bench|measure|time)\s+(?:the\s+)?(?:speed\s+of\s+)?"
          r"(?P<ref>" + _LAB_SUBJECT + r")\b" + _LAB_CTX + r"?\s*", "bench"),
+        # "run a benchmark on llama3.1" (2026-12-01, found by an offline probe
+        # and named in the handoff): it opened an app called "benchmark on
+        # llama3.1". The same bench, in the "run a ... on X" shape.
+        (r"(?:please\s+)?(?:run|do|start)\s+(?:a\s+|the\s+)?(?:speed\s+)?"
+         r"(?:benchmark|bench|speed\s+test)\s+(?:on|of|for|with)\s+(?:the\s+)?"
+         r"(?:model\s+)?(?P<ref>" + _LAB_SUBJECT + r")\b" + _LAB_CTX + r"?\s*",
+         "bench"),
         (r"(?:how\s+fast\s+is|how\s+fast\s+does)\s+(?P<ref>" + _LAB_SUBJECT + r")"
          r"(?:\s+run)?\b" + _LAB_CTX + r"?\s*", "bench"),
         (r"(?:benchmark|measure|time)\s+(?P<ref>" + _LAB_SUBJECT + r")\s+and\s+"
@@ -3256,6 +3263,12 @@ def _model_lab_intent(raw: str) -> Optional[Intent]:
         ctx = _lab_context(groups)
         if kind in ("search", "search_ask"):
             query = _lab_clean_query(groups.get("query") or "")
+            # "recommend a model for my pc" (2026-12-01) searched the catalogue
+            # for a model NAMED "my pc". A query that is only this machine is
+            # the "which models fit my cards" question.
+            if re.fullmatch(r"(?:my|this)\s+(?:pc|computer|gpu|graphics\s+cards?|"
+                            r"machine|hardware|cards?|rig|setup)", query, re.I):
+                return Intent("model_lab_fit", {"context": ctx, "cards_only": True})
             # An empty query is a real answer request ("find me a model on
             # hugging face"): claim it and let the runner ask which words -
             # never hand a catalogue question to the model.
@@ -31149,6 +31162,12 @@ def _open(s: str) -> Optional[Intent]:
     # request" is a GitHub object, never a program on this PC, so the sentence
     # belongs to the model, which can actually open one.
     if _GITHUB_REQUEST_SHAPE.search(str(s or "")):
+        return None
+    # "RUN A BENCHMARK ON X" IS NOT "RUN AN APP" (2026-12-01): "run" is an
+    # open verb, so "run a benchmark on llama3.1" opened a program called
+    # "benchmark on llama3.1". A benchmark or speed test is the model lab's.
+    if re.match(r"\s*(?:please\s+)?(?:run|do|start)\s+(?:a\s+|the\s+)?(?:speed\s+)?"
+                r"(?:benchmark|bench|speed\s+test)\b", str(s or ""), re.I):
         return None
     got = OPEN.parse(s)
     if got is None:
