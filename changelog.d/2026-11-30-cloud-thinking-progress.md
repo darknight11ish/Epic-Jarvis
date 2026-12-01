@@ -1,0 +1,1 @@
+- **A cloud answer no longer looks stuck while the model thinks.** Atlas now tells the apps it is thinking and keeps the connection alive during a long cloud answer. Before, nothing at all arrived until the first words, and the phone could give up after two minutes of silence. The model's private working-out is still never shown.

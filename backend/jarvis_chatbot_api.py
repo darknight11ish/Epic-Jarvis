@@ -2034,6 +2034,18 @@ def _only_reasoning(event: bytes) -> bool:
     return bool(saw_data and saw_reasoning)
 
 
+#: What is written while the working-out is withheld (2026-11-30). A thinking
+#: model sends nothing else for a long time, and withholding it left the stream
+#: silent: the app could show no progress, and the phone gives up on a stream
+#: that is silent for 120 seconds. Both are SSE comments, which every reader
+#: skips or, for the status word, shows as its own "Thinking..." line - the
+#: same two lines a local turn sends (jarvis_agent.py). Never the words.
+CLOUD_THINKING_STATUS = b": jarvis-status thinking\n\n"
+CLOUD_KEEPALIVE = b": keepalive\n\n"
+#: At most one keepalive in this many seconds, however fast the chunks arrive.
+CLOUD_KEEPALIVE_SECONDS = 10.0
+
+
 class CloudAnswer:
     """Reads a cloud service's reply and makes sure a blank one is not what
     the owner sees when the model wrote its working-out instead.
@@ -2046,7 +2058,9 @@ class CloudAnswer:
         latency it had before this existed;
       * a reply whose only text is the working-out is NEVER shown as the
         answer (2026-11-03): the PC answers instead under `CLOUD_USED_BUDGET`,
-        and the working-out is withheld;
+        and the working-out is withheld. While it is being withheld the
+        client is told "thinking" once, then sent a keepalive now and then
+        (2026-11-30), so a long wait never looks like a dead connection;
       * a reply with neither is given `NO_ANSWER_AT_ALL` (or
         `NO_CLOUD_ANSWER_HERE` when it carried working-out), because an empty
         card is not a report;
@@ -2100,6 +2114,8 @@ class CloudAnswer:
         self._visible = False    # has anything that counts as an answer been seen?
         self._ended = False      # has the stream said it is finished?
         self._shown: list = []   # the answer text, in the order it arrived
+        self._progress_at = None  # when a status or keepalive was last written
+        self.clock = time.monotonic
 
     # ---- the wire --------------------------------------------------------
     def feed(self, chunk: bytes) -> bytes:
@@ -2125,6 +2141,9 @@ class CloudAnswer:
                 # would otherwise print. Everything else - the answer, the
                 # finish_reason, the usage - is untouched.
                 self._withheld.append(event)
+                progress = self._progress()
+                if progress:
+                    out.append(progress)
             elif self._ended:
                 # 2026-10-28: held for EVERY reply, not only a blank one, so
                 # `close(tail=...)` can put the caller's own lines after the
@@ -2134,6 +2153,21 @@ class CloudAnswer:
             else:
                 out.append(event)
         return b"".join(out)
+
+    def _progress(self) -> bytes:
+        """The line that stands for a withheld event: "thinking" the first
+        time, a keepalive when one is due, otherwise nothing. Nothing once an
+        answer has started - its own words are the progress."""
+        if self._visible or self._ended:
+            return b""
+        now = self.clock()
+        if self._progress_at is None:
+            self._progress_at = now
+            return CLOUD_THINKING_STATUS
+        if now - self._progress_at >= CLOUD_KEEPALIVE_SECONDS:
+            self._progress_at = now
+            return CLOUD_KEEPALIVE
+        return b""
 
     def answer_text(self) -> str:
         """The answer as the owner will see it, so the caller can check what it

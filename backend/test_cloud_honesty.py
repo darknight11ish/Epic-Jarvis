@@ -324,6 +324,42 @@ def t_the_answer_text_is_what_the_owner_saw():
           r2.answer_text() == "Done - I've turned off the light.", r2.answer_text())
 
 
+def t_a_thinking_model_is_not_silent():
+    """2026-11-30: withholding the working-out left the stream silent for as
+    long as the model thought. The client now gets a status and keepalives."""
+    def piece(**delta):
+        return (b"data: " + json.dumps({"choices": [{
+            "index": 0, "delta": delta, "finish_reason": None}]}).encode() + b"\n\n")
+    now = [100.0]
+    reader = API.CloudAnswer(True)
+    reader.clock = lambda: now[0]
+    first = reader.feed(piece(reasoning_content="secret working-out"))
+    check("the first withheld chunk writes the 'thinking' status, never the words",
+          first == API.CLOUD_THINKING_STATUS, first)
+    now[0] += 1
+    check("... then nothing until a keepalive is due",
+          reader.feed(piece(reasoning_content="more")) == b"")
+    now[0] += API.CLOUD_KEEPALIVE_SECONDS
+    due = reader.feed(piece(reasoning_content="still more"))
+    check("... then one keepalive, well inside the phone's 120 seconds",
+          due == API.CLOUD_KEEPALIVE and API.CLOUD_KEEPALIVE_SECONDS < 60, due)
+    said = reader.feed(piece(content="The answer."))
+    now[0] += 100
+    after = reader.feed(piece(reasoning_content="late"))
+    check("the answer is passed through, and nothing more once it has started",
+          b"The answer." in said and after == b"", (said, after))
+    check("neither line is part of the answer text",
+          reader.answer_text() == "The answer.", reader.answer_text())
+    check("both lines are comments a reader skips, and the status word is a known one",
+          API.CLOUD_THINKING_STATUS.startswith(AG.STATUS_PREFIX.encode())
+          and API.CLOUD_THINKING_STATUS.split()[-1].decode() in AG.STATUS_WORDS
+          and API.CLOUD_KEEPALIVE.startswith(b":"))
+    plain = API.CloudAnswer(True)
+    body = piece(content="Hello.") + b"data: [DONE]\n\n"
+    check("an answer with no working-out gets no extra bytes",
+          plain.feed(body) + plain.close() == body)
+
+
 def t_the_lines_land_before_the_stream_ends():
     tail = [CL.NOTHING_DONE_LINE, "Correction - and one more thing."]
     reader, blob = _drive(ANSWER_STREAM, tail=tail)
@@ -477,6 +513,7 @@ if __name__ == "__main__":
                t_a_cloud_turn_with_nothing_to_correct_says_nothing,
                t_a_spoken_cloud_turn_gets_the_spoken_line,
                t_the_other_corrections_reach_the_cloud_lane_too,
+               t_a_thinking_model_is_not_silent,
                t_the_answer_text_is_what_the_owner_saw,
                t_the_lines_land_before_the_stream_ends,
                t_with_no_tail_nothing_changes,

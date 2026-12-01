@@ -179,7 +179,15 @@ def t_reasoning_only_stream():
 
     # The working-out events are withheld on purpose now. Everything else the
     # service sent must still be there, in order, byte for byte.
-    events = [e + b"\n\n" for e in out.split(b"\n\n") if e]
+    # The progress lines (2026-11-30) are SSE comments, which every reader
+    # skips. They are checked on their own, then set aside.
+    progress = (API.CLOUD_THINKING_STATUS, API.CLOUD_KEEPALIVE)
+    everything = [e + b"\n\n" for e in out.split(b"\n\n") if e]
+    check("the only comment lines added are the progress ones, thinking first",
+          [e for e in everything if e.startswith(b":")][:1] == [progress[0]]
+          and all(e in progress for e in everything if e.startswith(b":")),
+          [e[:80] for e in everything])
+    events = [e for e in everything if not e.startswith(b":")]
     original = [e + b"\n\n" for e in REASONING_ONLY.split(b"\n\n") if e]
     added_events = [e for e in events if e not in original]
     check("exactly one event is added to the stream", len(added_events) == 1,
@@ -228,9 +236,10 @@ def t_a_real_answer_is_untouched():
     check("... and nothing is added to it",
           API.REASONING_NOT_ANSWER.encode() not in run(WITH_ANSWER)
           and API.NO_ANSWER_AT_ALL.encode() not in run(WITH_ANSWER))
-    check("... even when the working-out came FIRST: it is withheld and the "
-          "answer comes out byte for byte",
-          run(chunk(hidden("thinking...")) + WITH_ANSWER) == WITH_ANSWER)
+    check("... even when the working-out came FIRST: it is withheld, the "
+          "thinking line stands in for it, and the answer comes out byte for byte",
+          run(chunk(hidden("thinking...")) + WITH_ANSWER)
+          == API.CLOUD_THINKING_STATUS + WITH_ANSWER)
     reader = API.CloudAnswer(True)
     reader.feed(WITH_ANSWER)
     reader.close()
