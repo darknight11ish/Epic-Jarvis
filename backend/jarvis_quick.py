@@ -19073,10 +19073,10 @@ def _github_connect_receipt_intent(s: str) -> Optional[Intent]:
         return Intent("github_connect_receipt", {"shape": "status"})
     if _GITHUB_CODE_VERB.search(low) and _GITHUB_CODE_CONTEXT.search(low):
         # "can you clone ...", "do you push code?", and a bare "clone my repo"
-        # all get the never-list: there is no clone/push/pull action to run, so
-        # a deterministic answer that says so is right whether it was a question
-        # about ability or a request to do it. A sentence with no GitHub/code
-        # context ("push a notification to my phone") is not claimed here.
+        # all get the one answer about changing code (jarvis_github.CODE_WORDS):
+        # there is no general clone, push or pull to run, and it says what the
+        # careful route is instead. A sentence with no GitHub/code context
+        # ("push a notification to my phone") is not claimed here.
         return Intent("github_connect_receipt", {"shape": "never"})
     return None
 
@@ -19088,6 +19088,22 @@ def _github_module():
         return GH
     except Exception:                       # noqa: BLE001 - absent is a state
         return None
+
+
+def _github_breath(kind: str) -> str:
+    """Every GitHub read's or write's short phrase, or "" when unreadable."""
+    try:
+        return _github_module().capabilities_breath(kind)
+    except Exception:                       # noqa: BLE001 - older PC
+        return ""
+
+
+def _github_code_words() -> str:
+    """What changing code on GitHub really means here (jarvis_github.CODE_WORDS)."""
+    try:
+        return _github_module().CODE_WORDS
+    except Exception:                       # noqa: BLE001 - older PC
+        return GITHUB_WORDS_MISSING
 
 
 def _github_state_words() -> str:
@@ -19418,7 +19434,19 @@ def _self_github(s: str) -> Optional[Intent]:
     if (_GITHUB_ASK_LEAD.match(s) and _GITHUB_CHANGE_VERB.search(s)
             and (_GITHUB_THING.search(s) or "merge" in s)
             and not re.search(r"\b(?:token|account|connection|link)\b", s)):
-        return Intent("github_self", {"shape": "merge"})
+        # Only a merge question gets the merge answer (2026-11-30): "can you
+        # commit code?" is about code, "can you delete a commit?" is a thing on
+        # the never list, and the rest are the carded writes.
+        if "merge" in s:
+            shape = "merge"
+        elif (re.search(r"\b(?:delete|remove)\b", s)
+              and not re.search(r"\blabels?\b", s)):
+            shape = "never"
+        elif re.search(r"\b(?:push|commit)\b", s):
+            shape = "code"
+        else:
+            shape = "action"
+        return Intent("github_self", {"shape": shape})
     if (_GITHUB_ACTION_ASK.search(s) and re.match(
             r"^(?:(?:can|could|would|will|do)\s+(?:you|jarvis)\b|"
             r"(?:please\s+)?(?:comment|open|create|file|re-?run|rerun)\b)", s)):
@@ -32992,45 +33020,13 @@ def _github_create_repo_words(peer=None, local=None) -> str:
             "\"Fitness Band\" has to be typed as \"Fitness-Band\".")
 
 
-#: The same capability words as `jarvis_feature_guide.SELF_FACTS
+#: Used only on a PC whose feature guide has no GitHub row: it promises nothing
+#: it cannot read. The real words are `jarvis_feature_guide.SELF_FACTS
 #: ["github_connect"]` (the digest the model's self_portrait result carries),
-#: kept as a fallback so a PC missing that row still answers honestly rather
-#: than overclaiming. ONE source of truth when the row is there.
-GITHUB_CAPABILITY_FALLBACK = (
-    "A GitHub token saved on the connect card is tested once with one GitHub "
-    "request - that proves the token identifies your GitHub account, nothing more. "
-    "It lets me search GitHub, see private repositories and watch CI. With the "
-    "GitHub tools switched on (all off by default) I can also read your "
-    "repositories, pull requests, issues, CI status, one file and the pull request "
-    "cockpit (whether each open pull request can merge, with its head commit), "
-    "comment, open an issue, re-run a workflow, create one new empty repository on "
-    "your own account, merge ONE pull request with one merge commit pinned to the "
-    "exact head commit on its approval card, and fix-and-push: copy a failing pull "
-    "request into an isolated folder on this PC, then push commits a person made "
-    "there to that pull request's own branch - two stages and two cards, with the "
-    "token sent to api.github.com and nowhere else. It never force-pushes, "
-    "squash-merges, rebases, uses an admin bypass or auto-merge, bypasses required "
-    "checks, pushes to main, deletes or closes a repository or branch, approves a "
-    "pull request, dispatches a workflow or touches gists, and it has no tool that "
-    "edits or commits code. The reads are card-free by default, and the GitHub "
-    "reads switch in Settings, What asks first, can put that card back.")
-GITHUB_NEVER_FALLBACK = (
-    "No - I never copy a repository to this PC, and I have no tool that edits or "
-    "commits code. What a saved token does let me do: search GitHub, see private "
-    "repositories and watch CI; and with the GitHub tools switched on, read your "
-    "repositories, pull requests, issues, CI status, one file and the pull request "
-    "cockpit (whether each open pull request can merge, with its head commit), "
-    "comment, open an issue, re-run a workflow and create one new empty repository "
-    "on your own account - each on its own approval card; and, on its own cards, "
-    "merge ONE pull request with one merge commit pinned to the exact 40-hex head "
-    "commit its card shows, and fix-and-push: copy a failing pull request into an "
-    "isolated folder on this PC, then push commits a person made there to that "
-    "pull request's own branch - two stages and two cards. It never force-pushes, "
-    "squash-merges, rebases, uses an admin bypass or auto-merge, bypasses required "
-    "checks, pushes to main, deletes or closes a repository or branch, approves a "
-    "pull request, dispatches a workflow or touches gists. The reads are card-free "
-    "by default, and the GitHub reads switch in Settings, What asks first, can put "
-    "that card back.")
+#: built from `jarvis_github.CAPABILITIES`.
+GITHUB_WORDS_MISSING = (
+    "This PC's Jarvis cannot list what its GitHub tools do just now, so I will "
+    "not guess. Run apply-patches.ps1 on the PC, then ask again.")
 #: The approve-a-pull-request refusal (2026-11-16). Measured: "approve that
 #: pull request" answered "Yes." because "approve" was one of the GitHub change
 #: verbs and every one of those reached the merge shape. Jarvis can never post
@@ -33163,30 +33159,12 @@ def _github_bulk_close_refused_words() -> str:
     return said
 
 
-GITHUB_SHORT_FALLBACK = (
-    "It lets me search GitHub, see private repositories and watch CI; with the "
-    "GitHub tools switched on - all off by default - it can also read "
-    "your repositories, pull requests, issues, CI status, one file and the pull "
-    "request cockpit (whether each open pull request can merge, with its head "
-    "commit), comment, open an issue, re-run a workflow, create one new empty "
-    "repository on your own account, merge ONE pull request with one merge commit "
-    "pinned to the exact head commit on its own approval card, and fix-and-push: "
-    "copy a failing pull request into an isolated folder on this PC, then push "
-    "commits a person made there to that pull request's own branch - two stages and "
-    "two cards. It never force-pushes, squash-merges, rebases, uses an admin bypass "
-    "or auto-merge, bypasses required checks, pushes to main, deletes or closes a "
-    "repository or branch, approves a pull request, dispatches a workflow or "
-    "touches gists, and there is no tool that edits or commits code. The reads are "
-    "card-free by default, and the GitHub reads switch in Settings, What asks "
-    "first, can put that card back.")
-
-
 def _github_capability_words(which: str = "sentence") -> str:
     """The honest GitHub capability words, from the feature guide's own row.
 
     `which` is "sentence" (the owner-facing capability half) or "never" (the
     clone/push/pull answer). One source with the digest the model reads; the
-    fixed fallback is only for an older PC with no such row.
+    fallback is only for an older PC with no such row.
     """
     try:
         import jarvis_feature_guide as FG
@@ -33194,13 +33172,7 @@ def _github_capability_words(which: str = "sentence") -> str:
         said = str(row.get(which) or row.get("sentence") or "").strip()
     except Exception:                       # noqa: BLE001 - older PC
         said = ""
-    if said:
-        return said
-    if which == "never":
-        return GITHUB_NEVER_FALLBACK
-    if which == "short":
-        return GITHUB_SHORT_FALLBACK
-    return GITHUB_CAPABILITY_FALLBACK
+    return said or GITHUB_WORDS_MISSING
 
 
 def _run_github_connect_receipt(f: dict) -> Result:
@@ -33374,11 +33346,12 @@ def _run_github_self(f: dict, peer=None, local=None) -> Result:
             "request is a draft, it does not merge cleanly, a check is still "
             "running, or a required check did not pass. I can never squash, "
             "rebase, force, use an admin bypass or turn on auto-merge, and a "
-            "merge cannot be undone afterwards. Pushing exists only as the "
-            "fix-and-push flow: one card before the push, and only to a pull "
-            "request's own branch - never main, master, release/* or hotfix/*, "
-            "and never a force-push. " + never + " " + state,
+            "merge cannot be undone afterwards. " + never + " " + state,
             "github_self")
+    if shape == "code":
+        # "Can you commit / push / edit code?" (2026-11-30): these used to get
+        # the merge answer, or a refusal saying no tool edits code.
+        return Result(_github_code_words() + " " + state, "github_self")
     if shape == "tools_state":
         # THE SHORT ANSWER TO "what is enabled" (2026-11-15). The owner's own
         # words, and the answer he needs is the count plus the one sentence that
@@ -33445,18 +33418,14 @@ def _run_github_self(f: dict, peer=None, local=None) -> Result:
                    "Several actions can change something on GitHub")
         reads = (f"{_count_words(counts['reads']).capitalize()} reads exist too"
                  if counts["reads"] else "Reads exist too")
+        listed = _github_breath("write")
         return Result(
             "Yes - each one waits for its own approval card showing exactly what "
-            "will be posted, merged, pushed or re-run, and nothing happens until "
-            "you decide that card. " + actions + ", each with its own card: "
-            "commenting, opening an issue, re-running a workflow, creating a "
-            "repository, merging a pull request with a merge commit pinned to the "
-            "head commit on the card, and pushing a fix to a pull request's own "
-            "branch on a second card. " + reads + ": listing your "
-            "repositories, pull requests, issues or workflow runs, the pull request "
-            "cockpit, reading one file, and checking the newest CI run - a read "
-            "changes nothing on GitHub. " + _github_reads_state_words(
-                counts["reads_ask"]) + " " + state, "github_self")
+            "will happen, and nothing happens until you decide that card. "
+            + actions + (": " + listed if listed else "") + ". " + reads
+            + ", and a read changes nothing on GitHub. "
+            + _github_reads_state_words(counts["reads_ask"]) + " " + state,
+            "github_self")
     return Result(never + " " + state, "github_self")
 
 

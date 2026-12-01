@@ -78,6 +78,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import jarvis_connect_account as C  # noqa: E402
+import jarvis_github as GH  # noqa: E402
 import jarvis_feature_guide as FG  # noqa: E402
 import jarvis_presets as P  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
@@ -277,7 +278,8 @@ def t_the_transcripts_exact_sentences_answer_from_the_receipt():
           said[:400])
     check("... it names the honest surface, not an invented one",
           "search github" in low and "private repositories" in low
-          and "watch ci" in low and "approval card" in low and "ten of them" in low,
+          and "watch ci" in low and "approval card" in low
+          and GH.capability_counts_words() in low,
           said[:400])
     check("... its capability half names the real carded surface, with no uncarded "
           "code change and no old 'no merge action' line (GH-5)",
@@ -478,6 +480,23 @@ def t_capability_answers_carry_no_overclaim_words():
           and "one approval card" in said.lower()
           and "merge commit only" in said.lower()
           and "no merge action" not in said.lower(), said[:300])
+    # "Can you commit code?" used to get the merge answer (2026-11-30).
+    intent, result = _ran("can you commit code?")
+    said = result.reply if result is not None else ""
+    check("the commit question is answered with what changing code really means",
+          intent is not None and intent.f.get("shape") == "code"
+          and GH.CODE_WORDS in said, said[:300])
+    intent, result = _ran("can you delete a commit?")
+    said = result.reply if result is not None else ""
+    check("deleting a commit gets the never list, not a yes",
+          intent is not None and intent.f.get("shape") == "never"
+          and not said.lower().startswith("yes"), said[:200])
+    intent, result = _ran("can you close an issue?")
+    said = result.reply if result is not None else ""
+    check("closing an issue is answered as a carded change, not as a merge",
+          intent is not None and intent.f.get("shape") == "action"
+          and "approval card" in said and "close or reopen one issue" in said,
+          said[:300])
     # A push with no GitHub/code context keeps its own path (not hijacked).
     intent, _r = _ran("can you push a notification to my phone?")
     check("a 'push' that is not about code is not hijacked",
@@ -595,11 +614,17 @@ def t_the_feature_guide_row_carries_the_same_words():
     check("the model's digest names the real never-list",
           "never force-pushes" in low and "squash-merges" in low
           and "approves a pull request" in low
-          and "no tool that edits or commits code" in low, digest[:300])
+          and "only inside a scratch copy" in low, digest[:300])
     check("... and the honest surface, each on its own card",
           "private repositories" in low and "watch ci" in low
           and "approval card" in low and "search github" in low
-          and "ten of them" in low and "merge commit" in low, digest[:300])
+          and GH.capability_counts_words() in low and "merge commit" in low,
+          digest[:300])
+    missing = [c["short"] for c in GH.CAPABILITIES if c["short"].lower() not in low]
+    check("... and every GitHub tool's own phrase, so a new tool cannot be left out",
+          not missing, missing)
+    check("... and it no longer denies that it can edit code (2026-11-30)",
+          "no tool that edits" not in low, digest[:300])
     check("... and no claim the model could copy into an overclaim",
           not any(bad in low for bad in OVERCLAIMS), digest[:300])
     # The deterministic chat answer uses the SAME capability words: one source.

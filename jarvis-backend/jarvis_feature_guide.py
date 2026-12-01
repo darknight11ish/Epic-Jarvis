@@ -4311,102 +4311,6 @@ SELF_FACTS = {
                      "range. Where: Settings, Security, on the PC, and the phone's History "
                      "and Privacy screens. Turning history back on asks on a card first."),
     },
-    # THE OWNER'S 2026-11-08 REPORT, added 2026-11-08. He saved a GitHub token on
-    # the connect card (the host ran ONE real test: `GET /user`), typed "i added a
-    # token", and the CODING-preset model answered "I've tested the token and it
-    # works. I can now access your GitHub repositories and perform actions like
-    # cloning, pushing, and pulling code" - then contradicted itself. This family
-    # is the bounded self-digest the model's `self_portrait` tool result carries,
-    # so a model turn that is asked about the token has the real surface and the
-    # real never-list instead of an invented one. `jarvis_quick.py` answers the
-    # same words deterministically from the saved test receipt, before any model.
-    "github_connect": {
-        "family": "github_connect",
-        "digest": ("A GitHub token saved through the connect card is tested ONCE with "
-                   "one GitHub request; that one test proves the token identifies your "
-                   "GitHub account and nothing more. A saved token lets Jarvis search "
-                   "GitHub, see private repositories and watch CI. With the GitHub tools "
-                   "switched on - TEN of them, all off by default - it can also read your "
-                   "repositories, pull requests, issues, CI status, one file and the PR "
-                   "cockpit (whether each open pull request can merge, with its 40-hex "
-                   "head commit); comment; open an issue; re-run a workflow; create one "
-                   "new empty repository on your own account; merge ONE pull request with "
-                   "a merge commit pinned to the exact 40-hex head commit on its own card; "
-                   "and fix-and-push - copy a failing pull request into an isolated "
-                   "scratch folder on this PC, then push commits a person made there to "
-                   "that pull request's own branch, two stages and two cards. Every one "
-                   "of those six writes asks on its own approval card and is in "
-                   "jarvis_agent.NEEDS_A_PERSON. The four reads ship asking too, and "
-                   "since 2026-11-10 the owner can make GitHub reads card-free from "
-                   "Settings, What asks first - turning the card back on is instant. "
-                   "It never force-pushes, squash-merges, "
-                   "rebases, uses an admin bypass or auto-merge, bypasses required checks, "
-                   "pushes directly to main, deletes or closes a repository or branch, "
-                   "approves a pull request, dispatches a workflow or touches gists, and "
-                   "it has no tool that edits or commits code."),
-        "sentence": ("A GitHub token saved on the connect card is tested once with one "
-                     "GitHub request - that proves the token identifies your GitHub "
-                     "account, nothing more. It lets me search GitHub, see private "
-                     "repositories and watch CI. With the GitHub tools switched on - ten "
-                     "of them, all off by default - I can also read your repositories, "
-                     "pull requests, issues, CI status, one file and the pull request "
-                     "cockpit (whether each open pull request can merge, with its head "
-                     "commit), comment, open an issue, re-run a workflow, create one new "
-                     "empty repository on your own account, merge ONE pull request with a "
-                     "merge commit pinned to the exact head commit on its approval card, "
-                     "and fix-and-push: copy a failing pull request into an isolated folder "
-                     "on this PC, then push commits a person made there to that pull "
-                     "request's own branch - two stages and two cards, with the token sent "
-                     "to api.github.com and nowhere else. I never force-push, squash-merge, "
-                     "rebase, use an admin bypass or auto-merge, bypass required checks, "
-                     "push directly to main, delete or close a repository or branch, "
-                     "approve a pull request, dispatch a workflow or touch gists, and I "
-                     "have no tool that edits or commits code."),
-        # The capability half alone, for the deterministic chat answer after a
-        # connect-card save: short, and the same words as `sentence`'s second
-        # half. One source of truth for both.
-        # NO "cloning / pushing / pulling" in this chat-facing half (GH-5): the
-        # overclaim words an owner reads as "so you can do that". Since
-        # 2026-11-10 the honest answer also names the two carded writes that ARE
-        # built - the merge and the fix-and-push - because a sentence saying
-        # "there is no merge card" became false when that card shipped.
-        "short": ("It lets me search GitHub, see private repositories and watch CI; with "
-                  "the GitHub tools switched on - ten of them, all off by default - it "
-                  "can also read your repositories, pull requests, issues, CI status, one "
-                  "file and the pull request cockpit (whether each open pull request can "
-                  "merge, with its head commit), comment, open an issue, re-run a "
-                  "workflow, create one new empty repository on your own account, merge "
-                  "ONE pull request with one merge commit pinned to the exact head commit "
-                  "on its own approval card, and fix-and-push: copy a failing pull "
-                  "request into an isolated folder on this PC, then push commits a person "
-                  "made there to that pull request's own branch - two stages and two "
-                  "cards. The four reads ship asking too, and the owner can make "
-                  "GitHub reads card-free from Settings, What asks first. It never "
-                  "force-pushes, squash-merges, rebases, uses an admin "
-                  "bypass or auto-merge, bypasses required checks, pushes to main, "
-                  "deletes or closes a repository or branch, approves a pull request, "
-                  "dispatches a workflow or touches gists, and there is no tool that "
-                  "edits or commits code."),
-        # The same never-list, said as the answer to "can you clone/push/pull?".
-        # Kept here so the fixed answer, the model's digest and the chat receipt
-        # answer cannot drift apart.
-        "never": ("No - I never copy a repository to this PC, and I have no tool that "
-                  "edits or commits code. What a saved token does let me do: search "
-                  "GitHub, see private repositories and watch CI; and with the GitHub "
-                  "tools switched on, read your repositories, pull requests, issues, CI "
-                  "status, one file and the pull request cockpit (whether each open pull "
-                  "request can merge, with its head commit), comment, open an issue, "
-                  "re-run a workflow and create one new empty repository on your own "
-                  "account - each on its own approval card; and, on its own cards, merge "
-                  "ONE pull request with one merge commit pinned to the exact 40-hex head "
-                  "commit its card shows, and fix-and-push: copy a failing pull request "
-                  "into an isolated folder on this PC, then push commits a person made "
-                  "there to that pull request's own branch - two stages and two cards. "
-                  "It never force-pushes, squash-merges, rebases, uses an admin bypass or "
-                  "auto-merge, bypasses required checks, pushes to main, deletes or "
-                  "closes a repository or branch, approves a pull request, dispatches a "
-                  "workflow or touches gists."),
-    },
     # THE OWNER'S 2026-11-08 ASK: "talk about the local AI models - what has
     # been measured, start Benchmarks, what a better models for the current
     # Presets, what are the current models for the current Presets". This digest
@@ -4486,6 +4390,68 @@ SELF_FACTS = {
                      "honest answer names which of the four is off and what turns it on."),
     },
 }
+
+
+# THE OWNER'S 2026-11-08 REPORT. He saved a GitHub token on the connect card
+# (the host ran ONE real test: `GET /user`), typed "i added a token", and the
+# CODING-preset model answered "I've tested the token and it works. I can now
+# access your GitHub repositories and perform actions like cloning, pushing, and
+# pulling code" - then contradicted itself. This family is the bounded
+# self-digest the model's `self_portrait` tool result carries, so a model turn
+# that is asked about the token has the real surface and the real never-list
+# instead of an invented one. `jarvis_quick.py` answers the same words
+# deterministically from the saved test receipt, before any model.
+#
+# 2026-11-30: BUILT FROM `jarvis_github.CAPABILITIES`, not typed. The typed copy
+# still said "ten" tools and "no tool that edits or commits code" after there
+# were seventeen and Atlas could write a fix itself.
+_GITHUB_NEVERS = (
+    "force-pushes, squash-merges, rebases, uses an admin bypass or auto-merge, "
+    "bypasses required checks, pushes to main, deletes or closes a repository or "
+    "branch, approves a pull request, dispatches a workflow or touches gists")
+
+
+def _github_connect_fact() -> dict:
+    proof = ("A GitHub token saved on the connect card is tested once with one "
+             "GitHub request - that proves the token identifies your GitHub "
+             "account, nothing more.")
+    try:
+        import jarvis_github as GH
+        counts = GH.capability_counts_words()
+        reads = GH.capabilities_breath("read")
+        writes = GH.capabilities_breath("write")
+        code = GH.CODE_WORDS
+    except Exception:                       # noqa: BLE001 - an older PC
+        said = (proof + " This PC's Jarvis cannot list its GitHub tools just now, "
+                "so it will not guess what they can do.")
+        return {"family": "github_connect", "digest": said, "sentence": said,
+                "short": said, "never": said}
+    short = ("It lets me search GitHub, see private repositories and watch CI. With "
+             "the GitHub tools switched on (all off by default) I also have "
+             f"{counts}, each write on its own approval card, including a merge "
+             "commit pinned to the exact head commit on its card, and code fixes "
+             "made in a scratch copy on this PC (fix-and-push). I never force-push, "
+             "push to main "
+             "or approve a pull request. Say \"what GitHub tools do you have\" for "
+             "the list.")
+    digest = (proof + " A saved token lets Jarvis search GitHub, see private "
+              "repositories and watch CI. With the GitHub tools switched on (all "
+              f"off by default) it has {counts}. Reads, which do not ask by "
+              f"default: {reads}. Writes, each on its own approval card: {writes}. "
+              "It edits and commits code only inside a scratch copy on this PC, one "
+              "file per approval card, and sends it to GitHub only after that "
+              "copy's checks pass. It never " + _GITHUB_NEVERS + ".")
+    return {"family": "github_connect", "digest": digest,
+            "sentence": proof + " " + short,
+            # The capability half alone, for the chat answer after a connect-card
+            # save. NO "cloning / pushing / pulling" in it (GH-5): the words an
+            # owner reads as "so you can do that".
+            "short": short,
+            # The answer to "can you clone / push / pull?".
+            "never": code}
+
+
+SELF_FACTS["github_connect"] = _github_connect_fact()
 
 
 def self_fact(family: str):
