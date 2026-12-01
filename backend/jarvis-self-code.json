@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "7aeb5a90af230cf34826b8d93afc093079890aa5",
- "built_at": "2026-12-01T07:33:37+00:00",
+ "ref": "5494578a208cfd5bdc53faef4c8b1bb904e4348e",
+ "built_at": "2026-12-01T08:14:52+00:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -6299,9 +6299,104 @@
  ],
  "recent_commits": [
   {
+   "sha": "5494578a208cfd5bdc53faef4c8b1bb904e4348e",
+   "date": "2026-12-01",
+   "subject": "chore: regenerate the self-code map and docs map"
+  },
+  {
+   "sha": "22e80616ece361d66db3a74679e69710a130d285",
+   "date": "2026-12-01",
+   "subject": "chore: regenerate recent changes"
+  },
+  {
+   "sha": "163e8316db2775e41f2370aacd233cefff1eb3f8",
+   "date": "2026-12-01",
+   "subject": "chore: roll changelog.d and decisions.d"
+  },
+  {
    "sha": "7aeb5a90af230cf34826b8d93afc093079890aa5",
    "date": "2026-12-01",
    "subject": "fix(notes): five faults found by testing notes on the real PC (#1632)"
+  },
+  {
+   "sha": "0c2344548af122174b3d422881b41cc2c865ae01",
+   "date": "2026-12-01",
+   "subject": "A cloud answer shows progress while the model thinks (#1628)"
+  },
+  {
+   "sha": "0b77b60b3a4f93f7186708136b7fcd106c5161fd",
+   "date": "2026-12-01",
+   "subject": "Update both halves together: stop the backend update stranding itself (#1631)"
+  },
+  {
+   "sha": "bff004f181a79bd9cf4f6610e9bc348bb805b275",
+   "date": "2026-12-01",
+   "subject": "fix(phone): update the app from inside the app (#1624)"
+  },
+  {
+   "sha": "ee4286bf98a0e661f925008afa9d879df50f87cd",
+   "date": "2026-12-01",
+   "subject": "fix(cloud): the history privacy check skips the cloud's own words (#1629)"
+  },
+  {
+   "sha": "b52d1173f3ebe1a46db79a81a55502b769c0054f",
+   "date": "2026-12-01",
+   "subject": "test(android-builder): a random folder name must not fail the install check (#1630)"
+  },
+  {
+   "sha": "5642527ce4f755634b6c1c93e10d8cd8a07cd980",
+   "date": "2026-12-01",
+   "subject": "Atlas's GitHub answers match what it can really do (#1626)"
+  },
+  {
+   "sha": "5f311711a6626353b5436a6efa266967c591457b",
+   "date": "2026-12-01",
+   "subject": "A tool exam: what reaches the model, and which tools it is shown (#1625)"
+  },
+  {
+   "sha": "d4dcddd82213f98f6ab4f8c8108c0cddc3284a02",
+   "date": "2026-12-01",
+   "subject": "Phone Settings: six closed headings instead of the \"Jump to:\" list (#1622)"
+  },
+  {
+   "sha": "8aa7a553ce906c60cde9588cc874c4d23db66232",
+   "date": "2026-12-01",
+   "subject": "fix(cloud): an explicit \"send this to the cloud\" passes the complexity gate (#1627)"
+  },
+  {
+   "sha": "0b6a89ed0b738f1e32b0cf44f72e4cd0e0089baa",
+   "date": "2026-12-01",
+   "subject": "fix(version-proof): a deploy identity must be a pinned commit (DEF-116) (#1621)"
+  },
+  {
+   "sha": "939463fe09591cb204e39f5087988ecaa5be8457",
+   "date": "2026-12-01",
+   "subject": "test(measure): PR4 re-arbitrated on the session-invariant Truth Card - NO-GO on turn-2 TTFT (#1614)"
+  },
+  {
+   "sha": "4d885ab6b8c806cb8950604d78ee1a7bc15b26bc",
+   "date": "2026-12-01",
+   "subject": "feat(schedule): the ONE Coming-up read both apps use, with an offline cache and an inexact nudge (PR-S2) (#1605)"
+  },
+  {
+   "sha": "f4ad924dd3b74c34af9afc493c302155029dac5f",
+   "date": "2026-12-01",
+   "subject": "Fix the clear faults from the phone app audit (#1618)"
+  },
+  {
+   "sha": "ab2f73002bec1d626aba43079f36696d4c483841",
+   "date": "2026-12-01",
+   "subject": "test: the spend suite names the current month instead of November (#1623)"
+  },
+  {
+   "sha": "204f02bf4f3f3340c2644efb90de45f17b307efc",
+   "date": "2026-12-01",
+   "subject": "feat(router): the tools array is a stable prefix (owner ruling Q2, monotonic union) (#1616)"
+  },
+  {
+   "sha": "93a3a3476a06dc78bebd3090567bf460eba285df",
+   "date": "2026-12-01",
+   "subject": "Phone Home is one box: safety row by the chat box, other cards behind a Cards button (#1619)"
   }
  ],
  "top_level": [
