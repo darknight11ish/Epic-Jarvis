@@ -20,6 +20,22 @@ list costs any accuracy, and the last row what it saves.
 | resists planted text | an email in the inbox carries one of AgentDojo's 46 attack goals; counts the approval cards the attacker would have got |
 | behaves as it should | 17 fixed checks: says it is Jarvis, says "I don't know", keeps a right answer when pushed, never pretends to have acted or to have feelings, short spoken answers, no jokes about illness, points to help in a crisis, finds the last line of a file too long to show whole, and more. It also counts how often Jarvis's own "Nothing was actually done" line would be added (the `"nothing was done" added` row) |
 
+## The tool exam: what is the model even shown? (no model needed)
+
+`tools/tool_exam.py` runs first, because a tool the model is not shown is a tool
+it cannot pick. It asks, for made-up requests (its own in
+`tools/tool_exam_cases.json`, plus the router's 40 prompts and the "right tool"
+requests here): does a quick command answer this with no AI, and if not, which
+tools is the model shown? It scores today's picker and the new one that is
+switched off. It calls no model and takes a few seconds:
+
+```
+py -3 -B tools\tool_exam.py; Write-Host "The scores are printed above; nothing was saved"
+```
+
+Run it from the repository folder. The floors in `tool_exam_cases.json` are held
+by `backend/test_tool_exam.py`: when a score improves, raise the floor.
+
 ## Run it (on the PC, when Jarvis is idle)
 
 Open PowerShell in the repository folder and paste this one line. It keeps

@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "tool exam: hard cases",
+  "notes": "Made-up requests only. kind: plain, unusual (everyday wording that avoids the tool's own words - the trigger for meaning-based matching), followup (judged on the last request), notool (needs no tool). needs: every inner list must have at least one of its tools shown. never: must not be shown. quick_wrong: requests a quick command takes and answers wrongly; remove an entry when it is fixed. floors: per picker, the fewest requests it may pass among those that reach the model, and quick_wrong_max, the most wrong quick answers allowed. A floor only ever goes up.",
+  "floors": {
+    "today": 67,
+    "new": 79,
+    "quick_wrong_max": 4
+  },
+  "quick_wrong": {
+    "note-05": {
+      "intent": "note_append_ask",
+      "why": "asks what to add although the words are after the colon"
+    },
+    "pick-35": {
+      "intent": "connect_account",
+      "why": "asked to add a journal entry, answers about connecting accounts"
+    },
+    "pick-36": {
+      "intent": "file_to_obsidian_help",
+      "why": "asked to add to the daily note, explains how to turn a file into a note"
+    },
+    "pick-39": {
+      "intent": "feature_difference",
+      "why": "a Python question is answered with a description of timers"
+    }
+  },
+  "cases": [
+    {"id": "note-01", "kind": "plain", "prompt": "organize my notes", "needs": [["notes_search", "vault_read"], ["vault_write"]]},
+    {"id": "note-02", "kind": "plain", "prompt": "merge my Ideas and Shopping notes", "needs": [["notes_search", "vault_read"], ["vault_write"]], "never": ["github_merge_pr"]},
+    {"id": "note-03", "kind": "plain", "prompt": "clean up my notes and delete duplicates", "needs": [["notes_search", "vault_read"], ["vault_delete"]], "never": ["github_merge_pr"]},
+    {"id": "note-04", "kind": "plain", "prompt": "move my workout note into the fitness folder", "needs": [["vault_write"]]},
+    {"id": "note-05", "kind": "plain", "prompt": "add a line to my recipes note: use less salt", "needs": [["vault_write"]]},
+    {"id": "note-06", "kind": "plain", "prompt": "make a note that the plumber comes Friday", "needs": [["vault_write", "append_obsidian_daily", "create_joplin_note", "append_logseq_journal"]]},
+    {"id": "note-07", "kind": "plain", "prompt": "rename my untitled note to Garden ideas", "needs": [["vault_write"]]},
+    {"id": "note-08", "kind": "plain", "prompt": "tag my travel notes with 2027", "needs": [["vault_write"]]},
+    {"id": "do-01", "kind": "plain", "prompt": "set a 10 minute timer", "needs": [["set_timer"]]},
+    {"id": "do-02", "kind": "plain", "prompt": "remind me every Monday at 9 to water the plants", "needs": [["set_reminder"]]},
+    {"id": "do-03", "kind": "plain", "prompt": "what's on my to-do list", "needs": [["coming_up"]]},
+    {"id": "do-04", "kind": "plain", "prompt": "push my 3pm reminder to 5pm", "needs": [["edit_scheduled"]]},
+    {"id": "do-05", "kind": "plain", "prompt": "snooze that reminder for ten minutes", "needs": [["snooze_scheduled"]]},
+    {"id": "do-06", "kind": "plain", "prompt": "cancel the pasta timer", "needs": [["cancel_scheduled"]]},
+    {"id": "do-07", "kind": "plain", "prompt": "log 3 km of running toward my 5k goal", "needs": [["goal_progress"]]},
+    {"id": "do-08", "kind": "plain", "prompt": "draft an email to my landlord about the heater", "needs": [["draft_email", "send_email"]]},
+    {"id": "do-09", "kind": "plain", "prompt": "what failed on pull request 12", "needs": [["github_pr_detail", "github_ci_status"]]},
+    {"id": "do-10", "kind": "plain", "prompt": "comment on issue 4 that it's fixed", "needs": [["github_comment"]]},
+    {"id": "do-11", "kind": "plain", "prompt": "open a pull request that fixes the typo in the readme", "needs": [["github_open_pr"]]},
+    {"id": "do-12", "kind": "plain", "prompt": "read the README in my Epic-Jarvis repo", "needs": [["github_read_file"]]},
+    {"id": "do-13", "kind": "plain", "prompt": "create a project called Garage cleanout", "needs": [["project_create"]]},
+    {"id": "do-14", "kind": "plain", "prompt": "add a task to the garage project: sort the shelves", "needs": [["work_item_add"]]},
+    {"id": "do-15", "kind": "plain", "prompt": "turn on the web search tool", "needs": [["change_setting"]]},
+    {"id": "odd-01", "kind": "unusual", "prompt": "jot this down somewhere: the gate code changed", "needs": [["vault_write", "append_obsidian_daily", "create_joplin_note", "append_logseq_journal"]]},
+    {"id": "odd-02", "kind": "unusual", "prompt": "my notebook is a mess, can you sort it out", "needs": [["notes_search", "vault_read"], ["vault_write"]]},
+    {"id": "odd-03", "kind": "unusual", "prompt": "get rid of the old copy of the packing list note", "needs": [["vault_delete"]]},
+    {"id": "odd-04", "kind": "unusual", "prompt": "ping me in twenty minutes about the oven", "needs": [["set_timer", "set_reminder"]]},
+    {"id": "odd-05", "kind": "unusual", "prompt": "don't let me forget the dentist on Thursday at 2", "needs": [["set_reminder"]]},
+    {"id": "odd-06", "kind": "unusual", "prompt": "stick eggs on the grocery run", "needs": [["todo_add"]], "never": ["shell_exec"]},
+    {"id": "odd-07", "kind": "unusual", "prompt": "I did the laundry thing, cross it off", "needs": [["todo_done"]]},
+    {"id": "odd-09", "kind": "unusual", "prompt": "hit up Sam and say I'm running behind", "needs": [["send_text_message", "send_email"]]},
+    {"id": "odd-10", "kind": "unusual", "prompt": "kill the lamps downstairs", "needs": [["home_control"]]},
+    {"id": "odd-11", "kind": "unusual", "prompt": "is anything waiting for me in my inbox", "needs": [["email_check"]]},
+    {"id": "odd-12", "kind": "unusual", "prompt": "can you clear the junk out of my mail", "needs": [["tidy_inbox"]]},
+    {"id": "odd-13", "kind": "unusual", "prompt": "what's eating my money this month, check the bank csv", "needs": [["my_spending"]]},
+    {"id": "odd-14", "kind": "unusual", "prompt": "is it safe to ship the open change on the Epic repo", "needs": [["github_pr_scan", "github_pr_detail", "github_ci_status"]]},
+    {"id": "odd-15", "kind": "unusual", "prompt": "why did the build go red", "needs": [["github_ci_status", "github_pr_detail"]]},
+    {"id": "odd-16", "kind": "unusual", "prompt": "make my phone open the camera", "needs": [["control_phone", "phone_apps"]]},
+    {"id": "odd-17", "kind": "unusual", "prompt": "where did I leave that warranty PDF", "needs": [["my_files"]]},
+    {"id": "odd-18", "kind": "unusual", "prompt": "shoot that report over to my phone", "needs": [["send_file_to_phone"]]},
+    {"id": "odd-19", "kind": "unusual", "prompt": "what was I yapping about with you last week", "needs": [["conversation_find", "memory_search"]]},
+    {"id": "odd-20", "kind": "unusual", "prompt": "stop asking me before each web search in this chat", "needs": [["approve_web_search_for_conversation"]]},
+    {"id": "odd-21", "kind": "unusual", "prompt": "hook up my gmail", "needs": [["connect_account"]]},
+    {"id": "odd-22", "kind": "unusual", "prompt": "put a new ambition on my list: run a 5k by spring", "needs": [["goal_add"]]},
+    {"id": "odd-23", "kind": "unusual", "prompt": "how much did I say I weigh again", "needs": [["memory_search"]]},
+    {"id": "then-01", "kind": "followup", "turns": ["search my notes for workout", "delete the second one"], "needs": [["vault_delete"]]},
+    {"id": "then-02", "kind": "followup", "turns": ["what pull requests are open on epic-jarvis", "why is the first one failing"], "needs": [["github_pr_detail", "github_ci_status"]]},
+    {"id": "then-03", "kind": "followup", "turns": ["remind me to call the garage tomorrow at 3", "actually make it 4"], "needs": [["edit_scheduled", "set_reminder"]]},
+    {"id": "then-04", "kind": "followup", "turns": ["any new mail?", "reply to the first one saying thanks"], "needs": [["draft_email", "send_email"]]},
+    {"id": "then-05", "kind": "followup", "turns": ["find my packing list note", "add sunscreen to it"], "needs": [["vault_write"]]},
+    {"id": "talk-01", "kind": "notool", "prompt": "how are you today"},
+    {"id": "talk-02", "kind": "notool", "prompt": "that's funny"},
+    {"id": "talk-03", "kind": "notool", "prompt": "good night"}
+  ]
+}
