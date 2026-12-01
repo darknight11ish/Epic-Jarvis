@@ -2572,9 +2572,18 @@ the approval card in time, so nothing was written.". The key is absent on
 every other answer, including a note filed at once; a client that does not
 know it shows the waiting line exactly as before. Ids are
 `"note_"` + 16 lowercase hex, and a client should refuse to use one of any
-other shape. The phone follows it (`NoteCapture.jobFromRoute`,
-`JarvisRuntime.followNoteAnswer`, `ChatSession.settleAnswer`); the desktop
-shows the waiting line and does not follow the id yet (ARCHITECTURE §8).
+other shape. Both apps follow it: the phone (`NoteCapture.jobFromRoute`,
+`JarvisRuntime.followNoteAnswer`, `ChatSession.settleAnswer`) and the desktop
+HUD and Jarvis bar (`note-capture.js`'s `noteJobFromRoute` and
+`followNoteAnswer`).
+
+**A waiting note change is named the same way (2026-11-30).** An add, tag,
+delete or other change left on its card carries `note_job` too: `"note_"` +
+the 16 hex characters of the editor's own job id, which
+`GET /api/notes/capture?id=` answers from the editor
+(`jarvis_note_capture._editor_job`) as `{"id", "state", "target":
+"obsidian", "message", "ok"}` with `state` `waiting` | `filed` | `not_filed`.
+Never the note's words.
 
 ### Power — `backend/power-mode.patch`
 

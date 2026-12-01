@@ -379,6 +379,25 @@ export function addToThread(thread, question, answer) {
   return [...(Array.isArray(thread) ? thread : []), { question: q, answer: a }].slice(-THREAD_MAX);
 }
 
+/**
+ * One finished answer replaced - the newest pair matching BOTH the question
+ * and the exact words it showed - or the same list untouched. The one way a
+ * shown answer changes: a note's "Waiting for your approval card." becoming
+ * what really happened (note-capture.js `followNoteAnswer`). Same rule as the
+ * phone's `ChatHistory.settle`.
+ */
+export function settleAnswer(list, question, from, to) {
+  if (!Array.isArray(list) || !from || !to || from === to) return list;
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (list[i] && list[i].question === question && list[i].answer === from) {
+      const next = list.slice();
+      next[i] = { ...next[i], answer: to };
+      return next;
+    }
+  }
+  return list;
+}
+
 /** The line drawn in the thread where what Jarvis reads back begins: the
  *  thread shows the whole conversation, but only the newest questions go to
  *  the model with the next one (the second chat audit, 2026-09-28). Both apps. */

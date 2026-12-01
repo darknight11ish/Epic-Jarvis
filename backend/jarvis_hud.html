@@ -7752,6 +7752,49 @@ function paintSpeakButton(bubble){
   }).catch(() => {});
 }
 
+/** A note change still on its approval card (`note_job` in X-Jarvis-Route):
+ * ask the PC how it ended and put its sentence where "Waiting for your
+ * approval card." was - on screen, and in what the next question re-sends.
+ * A screen change only: nothing is spoken and nothing is approved here.
+ * Written out here, not imported from note-capture.js: the PC serves this page
+ * to a browser with a closed list of files, and that module is not on it. The
+ * sentences and timings are the module's; tests/notes.mjs holds them together. */
+function followWaitingNote(route, bubble, message, pollMs = 2000, giveUpMs = 200000){
+  const id = route && typeof route.note_job === "string" ? route.note_job.trim() : "";
+  if(!/^note_[0-9a-f]{8,64}$/.test(id) || !bubble) return;
+  const waiting = message.content;
+  const check = " Check the approval card and your notes app.";
+  const started = Date.now();
+  let failures = 0;
+  const settle = (said) => {
+    if(message.content !== waiting) return;
+    message.content = said;
+    if(bubble.isConnected && bubble.textContent === waiting) bubble.textContent = said;
+  };
+  const ask = async () => {
+    if(Date.now() - started > giveUpMs) return settle("Could not find out how the note ended." + check);
+    let job;
+    try{
+      const r = await jfetch("/api/notes/capture?id=" + encodeURIComponent(id),
+        {cache:"no-store", headers:{"X-Jarvis-Client":"hud"}});
+      if(!r.ok) throw new Error(r.status + " " + r.statusText);
+      job = await r.json();
+    }catch(error){
+      if(++failures < 3) return setTimeout(ask, pollMs);
+      return settle("Lost track of the note (" + ((error && error.message) || error) + ")." + check);
+    }
+    failures = 0;
+    const state = job && job.state;
+    if(state === "waiting") return setTimeout(ask, pollMs);
+    const place = {logseq:"Logseq", joplin:"Joplin", obsidian:"Obsidian"}[(job && job.target) || "obsidian"] || "Logseq";
+    const said = job && typeof job.message === "string" ? job.message.trim() : "";
+    if(state === "filed") return settle(said || "Filed in " + place + ".");
+    if(state === "not_filed" || state === "failed") return settle(said || "Not filed in " + place + ".");
+    settle("The PC answered, but did not say whether the note was filed. Check " + place + ".");
+  };
+  setTimeout(ask, pollMs);
+}
+
 /** Called once per FINISHED answer, with that answer's own route. */
 function offerSpeakButton(bubble, text, route){
   if(!bubble) return;
@@ -8097,7 +8140,8 @@ async function send(){
     attachClear();
   }
 
-  let node = null, full = "";
+  // `shownNode`: the bubble the finished answer is drawn in.
+  let node = null, full = "", shownNode = null;
   try{
     const res = await jfetch("/api/chat", {
       method:"POST",
@@ -8256,6 +8300,7 @@ async function send(){
       // `full` and not `node.textContent`: the bracketed "[answer cut short]"
       // above is the page talking about the answer, not the answer.
       offerSpeakButton(node.parentElement, full, turnRoute);
+      shownNode = node;
     } else {
       const j = await res.json();
       if(j.error){
@@ -8265,6 +8310,7 @@ async function send(){
       full = j.choices?.[0]?.message?.content || "(empty reply)";
       const answered = addMessage("jarvis", full);
       answered.parentElement.dataset.state = "done";
+      shownNode = answered;
       offerSpeakButton(answered.parentElement, full, turnRoute);
       $("r-model").textContent = j.model || "—";
       if(j.usage) $("r-tokens").textContent = j.usage.total_tokens ?? "—";
@@ -8284,6 +8330,9 @@ async function send(){
       if(last && last.role === "user" && last.content === text) S.messages.pop();
     } else {
       S.messages.push({role:"assistant", content:full});
+      // A note change left on its approval card: follow it, so this answer
+      // says what really happened instead of "Waiting…" for ever.
+      followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
     $("r-latency").textContent = Math.round(performance.now()-started) + " ms";

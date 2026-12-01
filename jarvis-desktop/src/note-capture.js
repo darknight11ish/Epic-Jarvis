@@ -167,3 +167,52 @@ export async function fileNote(invoke, target, text, onUpdate, opts = {}) {
   }
   return said;
 }
+
+// ------------------------------------------------ a chat's waiting answer ----
+
+/**
+ * The note job a chat answer left on its approval card (`note_job` in
+ * `X-Jarvis-Route`), or "". Only the PC's own shape is accepted: the id goes
+ * into a query string. The phone reads the same key (`NoteCapture.kt`).
+ */
+export function noteJobFromRoute(route) {
+  const id = route && typeof route.note_job === "string" ? route.note_job.trim() : "";
+  return /^note_[0-9a-f]{8,64}$/.test(id) ? id : "";
+}
+
+/** How many polls in a row may fail before the follow says it lost track. */
+const FOLLOW_FAILURES = 3;
+
+/**
+ * Follows a waiting chat answer's job and resolves with the sentence that
+ * should replace it - the PC's own ("Added to …", "You said no, so nothing
+ * was written."), or an honest "could not find out". `getJob(id)` resolves
+ * with the job object and rejects when the PC cannot be asked. Never claims
+ * the change happened without the PC saying so.
+ */
+export async function followNoteAnswer(getJob, id, opts = {}) {
+  const pollMs = opts.pollMs ?? POLL_MS;
+  const giveUpMs = opts.giveUpMs ?? GIVE_UP_MS;
+  const started = Date.now();
+  let failures = 0;
+  for (;;) {
+    await sleep(pollMs);
+    if (Date.now() - started > giveUpMs) {
+      return "Could not find out how the note ended. " +
+        "Check the approval card and your notes app.";
+    }
+    let job;
+    try {
+      job = await getJob(id);
+    } catch (error) {
+      failures += 1;
+      if (failures < FOLLOW_FAILURES) continue;
+      return `Lost track of the note (${String((error && error.message) || error)}). ` +
+        "Check the approval card and your notes app.";
+    }
+    failures = 0;
+    const said = describeJob(job, (job && job.target) || "obsidian");
+    if (said.final) return said.text;
+  }
+}
+

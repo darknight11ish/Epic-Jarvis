@@ -1209,6 +1209,24 @@ def resolve_note(name, *, vault=None) -> dict:
     return _refusal("not_found", said, near)
 
 
+def named_like_file(name, *, vault=None) -> list:
+    """`{path, title}` for every note whose FILE NAME is `name`, any case.
+
+    A listing only: no note is opened. It is for the second look a caller takes
+    when the sentence's own word "note" may have been part of a title ("my
+    Atlas Practice Note"); `resolve_note` stays the one resolver for the name
+    as said.
+    """
+    key = _basename_key(_norm_name(name))
+    if not key:
+        return []
+    root, _why = _vault_for(vault)
+    if root is None:
+        return []
+    return [{"path": str(r.get("path") or ""), "title": str(r.get("title") or "")}
+            for r in _vault_notes(root) if _basename_key(r["path"]) == key]
+
+
 def case_variant(rel, *, vault=None) -> str:
     """The existing vault path that differs from `rel` only by case, or "".
 
