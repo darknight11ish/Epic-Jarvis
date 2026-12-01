@@ -3925,11 +3925,18 @@ as ONE compact row, because a safety control is never hidden behind a menu, whil
 its other cards (Right now, Attention budget, What Jarvis is doing) open from the
 app's **More menu** in the menu's own "Top strip" section. The section id and the
 saved layout document did not change, so an owner's arrangement keeps its cards;
-`HomeScreen.kt`'s `HomeHud` draws `HudLayout.homeStrip` (the compact safety row)
-plus the full-width `HudLayout.HOME_SECTIONS` (hero, body, composer), and
-`HomeMoreMain` draws `HudLayout.moreStrip` and the new History row. Both read the
-same saved layout through `HudLayout.visible`, so the hide rules and the
-unremovable safety cards are unchanged.
+Since **2026-11-30** (the owner's choice 1A) the phone's Home is **one box**, as
+the desktop's One box layout is: `HomeScreen.kt`'s `HomeBar` draws
+`HudLayout.homeStrip` - the compact safety row, pinned just above the chat box,
+so the approvals queue and the emergency stop stay there whatever section they are
+moved to - and a **Cards** button that opens `HomeCardsDialog`, which draws the
+full-width `HudLayout.homeCards` of `HOME_SECTIONS` (hero, body, composer). The
+conversation list holds no cards any more. `HomeMoreMain` draws
+`HudLayout.moreStrip` and the History row. All of them read the same saved layout
+through `HudLayout.visible`, so the hide rules and the unremovable safety cards are
+unchanged. The Live card is in the Cards list unless it is in the top strip; Live
+is also in the navigation row, and while it runs its own strip with End Live is on
+Home.
 **A new install starts with the Default arrangement** (2026-11-30, the owner's
 choice 4A): 14 cards, with every other card one "Add" away in the editor. A
 phone that already had the app and never saved a layout keeps every card, so an
@@ -4057,6 +4064,23 @@ line-drawn gear on the same 24-unit grid as `#rail-presets`, so the two controls
 are one pair - the owner's asks were "the spacing of the two new buttons is
 uneven" and "i want the settings to be in a similar style of icon to the
 others".
+
+**One simple editor, and the menu holds AI choices only (2026-11-30; the
+owner's answers 1A and 2A after the desktop screen review).** This replaces
+parts of the two paragraphs above, which stay as the dated record. The Presets
+menu now lists only the AI choices (focus presets, Cloud, personalities). Screen
+layouts live in **Edit HUD -> Layouts** (use a built-in, use / rename / delete
+your own, save a copy); the "Layout:" badge opens that drawer. **Edit HUD ->
+Cards** is the one list for showing, hiding and moving cards, with the
+main-screen cards under it, and one **Done**; Undo and Cancel cover both lists.
+Removed: dragging, the S/M/L/Tall sizes, and Export / Import JSON. A saved
+document that holds a size still loads and keeps it. Every change still goes
+through the same pure `applyAction` and the same one `set_hud_layout` write, and
+the protected cards still cannot be hidden. The WCAG 2.5.7 point above no longer
+needs a twin for dragging, because nothing is dragged. **One bug fixed with it:**
+after the first edit of a saved layout, later edits were lost by switching to
+another layout and back; `normalizeLayout` now writes the arrangement on screen
+into the active saved layout. Desktop only: the phone never reads this document.
 
 **Typed "open ..." sentences now open the window they name, in the HUD too
 (2026-10-31).** The owner typed "open settings" and "open the second brain"

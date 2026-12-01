@@ -56,7 +56,7 @@ object MemoryAloud {
      */
     fun describe(on: Boolean): String = if (on) {
         "On by default, on this phone. A voice answer that uses what Jarvis remembers is " +
-            "read out - the mic, \"hey Jarvis\" and Jarvis Live. A typed answer is read " +
+            "read out - the mic, \"Hey Atlas\" and Jarvis Live. A typed answer is read " +
             "only when you tap Read aloud. An extremely sensitive saved fact (health, " +
             "money, passwords, other people's private details), a private tool and an " +
             "answer about your screen still always stay on your screen."

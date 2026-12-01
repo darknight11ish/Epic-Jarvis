@@ -316,6 +316,9 @@ internal fun PicturesSection(
                     Row(Modifier.fillMaxWidth()) {
                         Primary(
                             Pictures.confirmLabel(minutes),
+                            // The label is long: it takes what is left after
+                            // "Not now" and wraps, instead of pushing it off.
+                            modifier = Modifier.weight(1f),
                             enabled = canAct && !busy,
                         ) {
                             // Claimed BEFORE the coroutine starts, so a double

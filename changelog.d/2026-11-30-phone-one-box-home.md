@@ -1,0 +1,1 @@
+- **The phone's Home screen is one box.** Just above the chat box are "Waiting for your yes", "Emergency stop" and a new "Cards" button; your other Home cards open from that button instead of taking a small scrolling box inside the chat. Settings, Home screen still chooses and orders them, and "Reminders" in the top row is no longer cut off.

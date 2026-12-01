@@ -31,10 +31,8 @@
  */
 import assert from "node:assert/strict";
 import * as K from "./uikit.mjs";
-import { SIZES } from "../src/hud-edit.js";
 
 const VIEW = { width: 1600, height: 1000 };
-const COMPACT = SIZES.find((size) => size.key === "S");
 
 const fails = [];
 const check = async (name, fn) => {
@@ -62,7 +60,7 @@ const selectedIds = (page) => page.evaluate(() => [...document.querySelectorAll(
 
 const cardOf = (page, id) => page.evaluate((cardId) => {
   const card = window.__jarvisHudEdit.layout.cards.find((entry) => entry.id === cardId);
-  return card ? { col_span: card.col_span, row_span: card.row_span, visible: card.visible } : null;
+  return card ? { visible: card.visible } : null;
 }, id);
 
 async function openHud() {
@@ -144,7 +142,7 @@ await check("Q6: a click selects exactly that card and draws its ONE inspector",
   }
 });
 
-await check("Q6: the one inspector is real - Compact resizes the selected card", async () => {
+await check("Q6: the one inspector is real - Hide hides the selected card", async () => {
   const page = await openHud();
   try {
     await page.click("#hud-edit-toggle");
@@ -153,21 +151,23 @@ await check("Q6: the one inspector is real - Compact resizes the selected card",
     await page.waitForTimeout(200);
     await page.locator('[data-hud-card="nav"] .hud-card-title').click();
     await page.waitForTimeout(250);
-    const before = await cardOf(page, "nav");
-    assert.notEqual(before.col_span, COMPACT.col_span, "the card is already the size under test");
-    await page.locator('[data-hud-card="nav"] [data-hud-edit-size="S"]').click();
+    assert.equal((await cardOf(page, "nav")).visible, true, "the card is already hidden");
+    assert.equal(await page.locator("[data-hud-edit-size], [data-hud-card-handle]").count(), 0,
+      "a size pill or a drag handle is still drawn (removed by choice 2A)");
+    await page.locator('[data-hud-card="nav"] [data-hud-edit-command="hide"]').click();
     await page.waitForTimeout(300);
-    assert.equal((await cardOf(page, "nav")).col_span, COMPACT.col_span,
-      "the selected card's Compact pill did not resize it");
-    assert.equal(await page.evaluate(() => document.querySelector(
-      '[data-hud-card="nav"] [data-hud-edit-size="S"]').getAttribute("aria-pressed")), "true",
-      "the pressed pill does not say which size the card is on");
+    assert.equal((await cardOf(page, "nav")).visible, false,
+      "the selected card's Hide button did not hide it");
     // Done is still the one loud way out, and normal use is clean again.
+    assert.equal(await page.locator("#hud-edit-toggle").isVisible(), false,
+      "a second Done is showing beside the ribbon's own (choice 2A: one Done)");
     await page.click("#hud-edit-done");
     await page.waitForFunction(() => document.body.getAttribute("data-hud-edit") === "off",
       null, { timeout: 10000 });
     await page.waitForTimeout(200);
     assert.deepEqual(await drawnToolbars(page), [], "a toolbar survived leaving Edit HUD");
+    assert.equal(await page.locator("#hud-edit-toggle").isVisible(), true,
+      "Edit HUD did not come back after Done");
   } finally {
     await page.close();
   }

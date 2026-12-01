@@ -385,32 +385,31 @@ class HudEditScreenTest {
             "Home reads the layout the owner saved",
             src.contains("JarvisRuntime.menus.hudLayout.collectAsState()"),
         )
+        // `homeCards` and `homeStrip` both apply the hide rules through
+        // `HudLayout.visible` (`HudLayoutTest` holds that half).
         assertTrue(
             "and the menu view the rest of the screen uses",
-            src.contains("HudLayout.visible(layout, menus)"),
+            src.contains("HudLayout.homeCards(layout, menus)") &&
+                src.contains("HudLayout.homeStrip(layout, menus)"),
         )
-        // Since 2026-11-10 the Home screen draws the model's three HOME
-        // sections; the fourth (top_strip) is drawn in the More menu, and
-        // `HomeMoreMenuTest` holds that half.
+        // Since 2026-11-10 Home draws the model's three HOME sections (behind
+        // the Cards button since 2026-11-30); the fourth (top_strip) is drawn
+        // in the More menu, and `HomeMoreMenuTest` holds that half.
         assertTrue(
             "the Home sections are the model's own",
             src.contains("for (section in HudLayout.HOME_SECTIONS)"),
         )
         assertFalse(
-            "Home draws every section again, so the strip is back on top of it",
+            "the Cards list draws every section, so the strip is in it too",
             src.contains("for (section in HudLayout.SECTIONS)"),
         )
-        // The HUD is the conversation list's FIRST row: a door must never come
-        // between the owner and a card waiting for a decision.
-        val hudItem = src.indexOf("item(key = HUD_KEY)")
-        val stopItem = src.indexOf("item(key = \"stop-everything\")")
-        assertTrue("the HUD is drawn", hudItem >= 0)
-        assertTrue("stop-everything is drawn", stopItem >= 0)
-        assertTrue("the HUD is above the safety plates", hudItem < stopItem)
-        // Its own key, like every other row of that list.
-        assertTrue(src.contains("private const val HUD_KEY = \"home-hud\""))
-        // Bounded, so a first-run layout cannot push the conversation off Home.
-        assertTrue(src.contains("heightIn(max = HUD_TRAY_MAX)"))
+        // Since 2026-11-30 (the owner's choice 1A) the cards are not part of the
+        // conversation list at all: the safety row is pinned by the chat box and
+        // the rest open from its Cards button, so no card can come between the
+        // owner and one waiting for a decision.
+        assertFalse("the cards are a conversation row again", src.contains("item(key = HUD_KEY)"))
+        assertTrue("the Cards list is drawn", src.contains("HomeCardsDialog("))
+        assertTrue("the button opens it", src.contains("onOpenCards = { cardsOpen = true }"))
     }
 
     @Test

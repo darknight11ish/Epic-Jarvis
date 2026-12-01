@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    "The owner's tool questions answer from the registry, not a word table",
-    "The deploy's restart window now matches this PC's measured start-up: 90 s, not the ruling's 15 s",
-    "The deploy's restart window is 180 s: this PC's supervisor measured three times, all above the ruling's 15 s",
-    "The restart wait happens after the deploy's own update lock is released — the measured cause of the last three false failures",
-    'A GitHub fix is now checked before it is pushed',
+    'The model can read, change and clear the Obsidian vault through three composite tools',
+    'The Presets menu lists eight presets instead of ten',
+    'The turn-2 TTFT "regression" is not a prompt-cache effect, and PR4\'s last bar is re-measured',
+    'The spoken snooze window now says what the code does',
+    'The Live Capability Truth Card is now session-invariant',
 )
 
 

@@ -1,0 +1,1 @@
+- **The Faces window opens with the faces (2026-11-30).** The state, pattern, colour, quality, frame rate and speed controls now sit under one **Fine-tune** line, closed until you open it. Nothing was removed, and a problem loading or saving opens it so the message is seen.

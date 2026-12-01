@@ -542,6 +542,24 @@ class BackgroundJobsTest {
     }
 
     @Test
+    fun `only a job that has not ended can be cancelled`() {
+        for (state in listOf("queued", "running", "waiting_approval", "", "something-new")) {
+            assertTrue(state, Jobs.canCancel(state))
+        }
+        for (state in listOf("done", "failed", "cancelled")) {
+            assertFalse(state, Jobs.canCancel(state))
+        }
+        // The Inbox asks it before drawing the button, and no longer calls a
+        // list that holds finished jobs "running".
+        val inbox = SourceFile.read(
+            "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/InboxScreen.kt",
+        )
+        assertTrue(inbox.contains("if (Jobs.canCancel(job.state))"))
+        assertTrue(inbox.contains("Jobs.HEADING.uppercase()"))
+        assertFalse(inbox.contains("\"RUNNING\""))
+    }
+
+    @Test
     fun `the phone listens for the event, and every link is wired to the next`() {
         // A test of a function is not a test of its wiring - `jarvis_jobs.py`
         // says it in its own docstring, after a feature whose every check

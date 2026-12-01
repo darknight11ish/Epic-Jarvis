@@ -14,7 +14,9 @@ What this suite has to prove, and why each row exists:
   whole offered list; a question whose only match is a switched-OFF tool gets
   the minimal escape set plus the card's honest OFF list; chitchat gets the
   same minimal set; no disabled tool's schema is ever sent;
-* the monotonic union (Decision 5): a chat's tools array is the union of what
+* the monotonic union (Decision 5): a chat's tools array is what it already
+  showed FIRST, in the same order, with this turn's new pick appended - a
+  stable prefix (owner ruling Q2, 2026-11-30), never a re-sorted canonical list;
   it already showed and this turn's pick, in canonical TOOLS order, so
   `test_kv_prefix.py`'s byte-identical array holds;
 * the telemetry (Decision 8) is zero-PII: a question LENGTH, names, groups,
@@ -242,24 +244,31 @@ def t_the_legacy_full_list_dump_is_replaced():
 #   Decision 5: the monotonic union
 # --------------------------------------------------------------------------
 
-def t_the_union_is_monotonic_and_canonical():
+def t_the_union_is_a_stable_prefix():
+    """Owner ruling Q2 (2026-11-30): turn N's `tools` array STARTS WITH turn
+    N-1's exact bytes, in that order, with only new names appended - a
+    re-sorted canonical list invalidates Ollama's KV-cache prefix."""
     enabled = list(A.TOOLS)
-    order = {n: i for i, n in enumerate(A.TOOLS)}
     first = R.select_tools_for_turn("search my notes for workout", enabled, limit=8,
                                     tokens_fn=_tokens)
-    history = [n for n in first["tools"]]
+    history = list(first["tools"])
     second = R.select_tools_for_turn("explain the difference between TCP and UDP",
                                      enabled, limit=8, history_shown=history,
                                      tokens_fn=_tokens)
-    check("the chat's earlier tools are still carried", set(history) <= set(second["tools"]),
+    check("the earlier tools are still carried", set(history) <= set(second["tools"]),
           repr(second["tools"]))
-    check("... in canonical TOOLS order (identical bytes)",
-          second["tools"] == sorted(second["tools"], key=lambda n: order.get(n, 999)),
-          repr(second["tools"]))
+    check("... FIRST and in their shown order: the earlier bytes are a prefix",
+          second["tools"][:len(history)] == history,
+          f'{history} vs {second["tools"]}')
+    check("... and only new names come after them",
+          all(n not in history for n in second["tools"][len(history):]),
+          repr(second["tools"][len(history):]))
     third = R.select_tools_for_turn("explain the difference between TCP and UDP",
-                                    enabled, limit=8, history_shown=history,
+                                    enabled, limit=8, history_shown=second["tools"],
                                     tokens_fn=_tokens)
-    check("... and the same history gives the same bytes", third["tools"] == second["tools"])
+    check("a selection that repeats the earlier tools yields the IDENTICAL array",
+          third["tools"] == second["tools"],
+          f'{second["tools"]} vs {third["tools"]}')
     no_hist = R.select_tools_for_turn("search my notes for workout", enabled, limit=8)
     check("a request with no conversation carries no earlier names",
           set(no_hist["tools"]) == set(R.select_tools_for_turn(
@@ -268,8 +277,66 @@ def t_the_union_is_monotonic_and_canonical():
     big = R.select_tools_for_turn("summarise my week", enabled,
                                   history_shown=[n for n in enabled[:20]],
                                   limit=8, history_cap=A.MAX_STICKY_TOOLS)
-    check("the carried list stays capped like the shipped sticky union",
+    check("a smaller explicit history cap still bounds the array",
           len(big["tools"]) <= A.MAX_STICKY_TOOLS, repr(len(big["tools"])))
+
+
+def t_a_conversation_id_keeps_the_prefix_growing():
+    """The routed turn's per-conversation state (the router's own `_SHOWN`):
+    the same conversation id gets the prefix above; no id gets no carry."""
+    enabled = list(A.TOOLS)
+    cid = "router-prefix-test"
+    R.reset_shown_tools()
+    try:
+        a = R.select_tools_for_turn("search my notes for workout", enabled,
+                                    limit=8, conversation_id=cid)
+        b = R.select_tools_for_turn("explain the difference between TCP and UDP",
+                                    enabled, limit=8, conversation_id=cid)
+        check("a conversation's second turn starts with its first turn's bytes",
+              b["tools"][:len(a["tools"])] == a["tools"],
+              f'{a["tools"]} vs {b["tools"]}')
+        check("... and carries every tool it showed", set(a["tools"]) <= set(b["tools"]))
+        c = R.select_tools_for_turn("explain the difference between TCP and UDP",
+                                    enabled, limit=8, conversation_id=cid)
+        check("... a repeated turn adds nothing and is byte-identical",
+              c["tools"] == b["tools"], f'{b["tools"]} vs {c["tools"]}')
+        d = R.select_tools_for_turn("search my notes for workout", enabled,
+                                    limit=8)
+        check("a request with no conversation id starts clean",
+              d["tools"] == a["tools"], f'{a["tools"]} vs {d["tools"]}')
+    finally:
+        R.reset_shown_tools()
+
+
+def t_the_union_is_bounded_by_the_offered_set():
+    """The bound is the tools the turn may use - the union grows to that, never
+    past it, and it stops changing once every offered tool has been shown."""
+    enabled = list(A.TOOLS)[:12]
+    cid = "router-bound-test"
+    R.reset_shown_tools()
+    try:
+        seen = []
+        questions = ("search my notes for workout", "what is on my calendar today",
+                     "send a message to Alex", "read the page at example.com",
+                     "set a reminder for six", "how much did I spend on food",
+                     "check the weather", "open that app on my phone")
+        for q in questions:
+            got = R.select_tools_for_turn(q, enabled, limit=4, conversation_id=cid)
+            seen.append(list(got["tools"]))
+            check("every turn's array is inside the offered set",
+                  set(got["tools"]) <= set(enabled), repr(got["tools"]))
+            check("... has no duplicates", len(got["tools"]) == len(set(got["tools"])))
+            check("... and is at most the offered set's size",
+                  len(got["tools"]) <= len(enabled), repr(got["tools"]))
+        for earlier, later in zip(seen, seen[1:]):
+            check("each turn keeps the previous one as its prefix",
+                  later[:len(earlier)] == earlier, f"{earlier} vs {later}")
+        again = R.select_tools_for_turn("open that app on my phone", enabled,
+                                        limit=4, conversation_id=cid)
+        check("a settled conversation's array is stable (no churn)",
+              again["tools"] == seen[-1], f'{seen[-1]} vs {again["tools"]}')
+    finally:
+        R.reset_shown_tools()
 
 
 def t_a_crowding_group_cannot_fill_the_list():
@@ -358,7 +425,9 @@ def t_the_field_test_pr_question_selects_a_github_read():
 
 ALLOWED_KEYS = {"mode", "question_len", "selected", "selected_count", "groups",
                 "fallback", "off_matched_count", "tokens_shown", "embed_used",
-                "ms", "sent"}
+                "ms", "sent",
+                # Owner ruling Q2: the carried-tools evidence for the KV prefix.
+                "history_used", "history_cap"}
 
 
 def t_telemetry_has_no_pii():
@@ -651,7 +720,9 @@ def main():
                t_chitchat_gets_the_minimal_set,
                t_the_escape_set_is_the_switch_and_more_tools_only,
                t_the_legacy_full_list_dump_is_replaced,
-               t_the_union_is_monotonic_and_canonical,
+               t_the_union_is_a_stable_prefix,
+               t_a_conversation_id_keeps_the_prefix_growing,
+               t_the_union_is_bounded_by_the_offered_set,
                t_a_crowding_group_cannot_fill_the_list,
                t_a_semantic_only_off_match_is_reported,
                t_the_escape_name_rides_inside_the_union_cap,
