@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "4fd7f2f8e81097996ec676710b0f10af7d8c89dd",
- "built_at": "2026-12-01T03:15:14-08:00",
+ "ref": "4f0d2c18aad10b334371f1393da3f661931718bf",
+ "built_at": "2026-12-01T11:47:20Z",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -6304,19 +6304,9 @@
  ],
  "recent_commits": [
   {
-   "sha": "4fd7f2f8e81097996ec676710b0f10af7d8c89dd",
+   "sha": "4f0d2c18aad10b334371f1393da3f661931718bf",
    "date": "2026-12-01",
-   "subject": "chore: regenerate recent changes"
-  },
-  {
-   "sha": "7bad633a2da797e434a5935f32b7417e84373c54",
-   "date": "2026-12-01",
-   "subject": "chore: roll changelog.d and decisions.d"
-  },
-  {
-   "sha": "2d8caddf3a704deca63a44596a58c2dba3ca1188",
-   "date": "2026-12-01",
-   "subject": "Merge main into chore/records-and-generated-refresh (tree taken whole from main)"
+   "subject": "chore: roll tonight's records and refresh generated files (#1640)"
   },
   {
    "sha": "47a1a264a822214c049a131a752dc34e7dc32995",
@@ -6327,16 +6317,6 @@
    "sha": "db8afc36b5a770ffd34f109777a63cabb8fa224a",
    "date": "2026-12-01",
    "subject": "chore: roll records and refresh generated files (#1633)"
-  },
-  {
-   "sha": "92b6df6d66e5c34e6e0775b82c81c6e8852a805f",
-   "date": "2026-12-01",
-   "subject": "chore: the self-code map, anchored on the commit before"
-  },
-  {
-   "sha": "c36b6fdc93c0da98a0e4bd10f2681dea82b7bfe8",
-   "date": "2026-12-01",
-   "subject": "chore: anchor the map on a commit stamped in local time"
   },
   {
    "sha": "b6c49fe06027e58bf08a8770f38469d400ab5bf2",
@@ -6364,26 +6344,6 @@
    "subject": "fix(cloud): honest words on the cloud switch, three more ways to ask (#1634)"
   },
   {
-   "sha": "ed1eb3e006dbda4b0bd8b741f91088809b66d03e",
-   "date": "2026-12-01",
-   "subject": "chore: rebuild the self-code map with the real commit history"
-  },
-  {
-   "sha": "5494578a208cfd5bdc53faef4c8b1bb904e4348e",
-   "date": "2026-12-01",
-   "subject": "chore: regenerate the self-code map and docs map"
-  },
-  {
-   "sha": "22e80616ece361d66db3a74679e69710a130d285",
-   "date": "2026-12-01",
-   "subject": "chore: regenerate recent changes"
-  },
-  {
-   "sha": "163e8316db2775e41f2370aacd233cefff1eb3f8",
-   "date": "2026-12-01",
-   "subject": "chore: roll changelog.d and decisions.d"
-  },
-  {
    "sha": "7aeb5a90af230cf34826b8d93afc093079890aa5",
    "date": "2026-12-01",
    "subject": "fix(notes): five faults found by testing notes on the real PC (#1632)"
@@ -6402,6 +6362,46 @@
    "sha": "bff004f181a79bd9cf4f6610e9bc348bb805b275",
    "date": "2026-12-01",
    "subject": "fix(phone): update the app from inside the app (#1624)"
+  },
+  {
+   "sha": "ee4286bf98a0e661f925008afa9d879df50f87cd",
+   "date": "2026-12-01",
+   "subject": "fix(cloud): the history privacy check skips the cloud's own words (#1629)"
+  },
+  {
+   "sha": "b52d1173f3ebe1a46db79a81a55502b769c0054f",
+   "date": "2026-12-01",
+   "subject": "test(android-builder): a random folder name must not fail the install check (#1630)"
+  },
+  {
+   "sha": "5642527ce4f755634b6c1c93e10d8cd8a07cd980",
+   "date": "2026-12-01",
+   "subject": "Atlas's GitHub answers match what it can really do (#1626)"
+  },
+  {
+   "sha": "5f311711a6626353b5436a6efa266967c591457b",
+   "date": "2026-12-01",
+   "subject": "A tool exam: what reaches the model, and which tools it is shown (#1625)"
+  },
+  {
+   "sha": "d4dcddd82213f98f6ab4f8c8108c0cddc3284a02",
+   "date": "2026-12-01",
+   "subject": "Phone Settings: six closed headings instead of the \"Jump to:\" list (#1622)"
+  },
+  {
+   "sha": "8aa7a553ce906c60cde9588cc874c4d23db66232",
+   "date": "2026-12-01",
+   "subject": "fix(cloud): an explicit \"send this to the cloud\" passes the complexity gate (#1627)"
+  },
+  {
+   "sha": "0b6a89ed0b738f1e32b0cf44f72e4cd0e0089baa",
+   "date": "2026-12-01",
+   "subject": "fix(version-proof): a deploy identity must be a pinned commit (DEF-116) (#1621)"
+  },
+  {
+   "sha": "939463fe09591cb204e39f5087988ecaa5be8457",
+   "date": "2026-12-01",
+   "subject": "test(measure): PR4 re-arbitrated on the session-invariant Truth Card - NO-GO on turn-2 TTFT (#1614)"
   }
  ],
  "top_level": [
