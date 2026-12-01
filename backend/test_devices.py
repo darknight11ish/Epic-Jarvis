@@ -1039,7 +1039,12 @@ def t_the_hunk_comes_before_every_token_ok():
                                 # it rewrites nothing this patch wrote; it sits immediately before
                                 # plugin-loader.patch, the last entry.
                                 "crisis-route.patch",
-                                "skill-scan-wiring.patch"}
+                                "skill-scan-wiring.patch",
+                     # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk
+                     # in jarvis_hud.py (the GET /api/schedule/upcoming route)
+                     # and no hunk in jarvis_gate.py or jarvis_devices.py, so it
+                     # leaves devices.patch's lines alone.
+                     "schedule-upcoming.patch"}
           and not _stack.later_rewriting("devices.patch", DEVICES_TIER_LINE)
           and not _stack.later_rewriting("devices.patch", DEVICES_RISK_LINE), order[-3:])
     text, log = _stack.stand_in("jarvis_hud.py")

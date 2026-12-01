@@ -2272,6 +2272,15 @@ $PATCHES = @(
     # block, no route, no gate row, no tier line; it sits immediately before
     # plugin-loader.patch (which must stay the last entry).
     'crisis-route.patch'
+    # schedule-upcoming.patch (2026-11-30, PR-S2): ONE read for both
+    # apps' "Coming up" (jarvis_schedule_upcoming.py). The phone and the
+    # desktop both read this ONE grouping - today / tomorrow / this week /
+    # overdue - instead of re-implementing the scheduler's arithmetic in
+    # two languages. Read-only, behind the same origin and token checks
+    # as /api/schedule, no card and no write. ONE hunk in jarvis_hud.py and
+    # no gate row, no tier line; it sits immediately before
+    # plugin-loader.patch (which must stay the last entry).
+    'schedule-upcoming.patch'
     'plugin-loader.patch'
 )
 
@@ -2360,6 +2369,8 @@ $SHIPPED = @(
                                  # WinError 32 "schedule.json is in use" failure, fixed by hand three times)
     'jarvis_schedule.py'         # schedule.patch: the one scheduler - timers, alarms, reminders, the to-do list
     'jarvis_quick.py'            # schedule.patch: timers and reminders answered without the AI model
+    # PR-S2 (2026-11-30): the ONE "Coming up" read (schedule-upcoming.patch)
+    'jarvis_schedule_upcoming.py'
     'jarvis_recent_changes.py'   # "what changed in your last update?" answered from the shipped record (2026-11-07) - generated from CHANGELOG.md + changelog.d/ because the live folder has no CHANGELOG.md; jarvis_quick.py and jarvis_agent.py read it, no patch
     'jarvis_settings_registry.py' # "open"/"adjust" any setting by voice or chat, 2026-09-27; jarvis_quick.py (above) calls it, no patch of its own
     'jarvis_setup.py'            # the owner's setup questionnaire (2026-10-20): a guided path through the settings that already exist, through the registry's own setters; setup.patch adds the three routes, nothing new is on by itself

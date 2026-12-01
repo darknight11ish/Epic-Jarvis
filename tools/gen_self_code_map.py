@@ -458,7 +458,8 @@ SUBSYSTEMS = (
                    "briefings, watchers - plus goals, projects, habits and the Today "
                    "cards that show them.",
         "modules": (
-            "jarvis_schedule", "jarvis_goals", "jarvis_projects", "jarvis_habits",
+            "jarvis_schedule", "jarvis_schedule_upcoming", "jarvis_goals",
+            "jarvis_projects", "jarvis_habits",
             "jarvis_tellme", "jarvis_watch", "jarvis_watch_ci",
             "jarvis_watch_notify", "jarvis_watch_policy", "jarvis_focus",
             "jarvis_today", "jarvis_standby_schedule", "jarvis_next_time",
@@ -469,7 +470,8 @@ SUBSYSTEMS = (
                   "backend/rebuilt/jarvis_sleep.py"),
         "key_modules": ("jarvis_schedule", "jarvis_goals", "jarvis_projects",
                         "jarvis_today"),
-        "tests": ("backend/test_schedule.py", "backend/test_goals.py",
+        "tests": ("backend/test_schedule.py", "backend/test_schedule_upcoming.py",
+                  "backend/test_goals.py",
                   "backend/test_projects.py", "backend/test_briefing.py",
                   "backend/test_today.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/JARVIS-API.md",

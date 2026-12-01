@@ -1961,6 +1961,65 @@ pub(crate) async fn read_job(app: &AppHandle, base: &str, id: &str) -> Option<se
     parsed(&body).and_then(|v| v.get("job").cloned())
 }
 
+/// The PC's ONE "Coming up" grouping (PR-S2, 2026-11-30): today / tomorrow /
+/// this week / overdue, decided on the PC. A read - the Brain draws the PC's
+/// groups rather than re-grouping the list itself.
+#[tauri::command]
+pub async fn brain_schedule_upcoming(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = commands::jarvis_base(&app);
+    let response = commands::jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}/api/schedule/upcoming"))
+        .headers(commands::jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| commands::backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    let answer = upcoming_answer(status, &body)?;
+    Ok(if crate::lock::private_hidden(&app) {
+        redact_upcoming(answer)
+    } else {
+        answer
+    })
+}
+
+/// [`brain_schedule_upcoming`]'s reading: the PC's four groups, or the PC
+/// that has no such route yet. A shape this window does not know is unreadable,
+/// never an empty list.
+pub(crate) fn upcoming_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| {
+                v.get("today").is_some_and(|g| g.is_array())
+                    && v.get("overdue").is_some_and(|g| g.is_array())
+            })
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 || status == 501 {
+        return Ok(serde_json::json!({ "available": false, "why": SCHEDULE_MISSING }));
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// The words out, in Rust, while the private lists are hidden: every row's
+/// `text` is blanked and the row says it is hidden, so no page script can read
+/// a reminder's words round the lock. The groups, kinds and times stay.
+pub(crate) fn redact_upcoming(mut doc: serde_json::Value) -> serde_json::Value {
+    if let Some(obj) = doc.as_object_mut() {
+        for group in ["today", "tomorrow", "this_week", "overdue"] {
+            if let Some(serde_json::Value::Array(rows)) = obj.get_mut(group) {
+                for row in rows.iter_mut() {
+                    if let Some(row) = row.as_object_mut() {
+                        row.insert("text".to_string(), serde_json::Value::String(String::new()));
+                        row.insert("hidden".to_string(), serde_json::Value::Bool(true));
+                    }
+                }
+            }
+        }
+    }
+    doc
+}
+
 /// The timers, alarms, reminders, repeating jobs and the to-do list. A read.
 #[tauri::command]
 pub async fn brain_schedule(app: AppHandle) -> Result<serde_json::Value, String> {

@@ -1124,6 +1124,9 @@ class JarvisApi(
      */
     suspend fun schedule(): ApiResult<JsonObject> = probe(Schedule.PATH)
 
+    /** GET /api/schedule/upcoming: the PC's ONE Coming-up grouping (PR-S2). A read. */
+    suspend fun scheduleUpcoming(): ApiResult<JsonObject> = probe(Upcoming.PATH)
+
     /**
      * `GET /api/schedule?id=`: ONE job, also one that went off in the last
      * day - how a notification gets its words, since the `schedule` event

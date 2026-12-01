@@ -1271,6 +1271,7 @@ pub fn run() {
             brain::shared::brain_memory_shared,
             brain::shared::brain_memory_share,
             brain::schedule::brain_schedule,
+            brain::schedule::brain_schedule_upcoming,
             brain::schedule::brain_schedule_act,
             brain::schedule::brain_schedule_add_todo,
             brain::schedule::brain_schedule_add_standby,

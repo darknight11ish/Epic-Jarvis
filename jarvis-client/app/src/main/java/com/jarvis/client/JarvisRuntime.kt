@@ -7897,6 +7897,10 @@ object JarvisRuntime {
         )
     }
 
+    /** `GET /api/schedule/upcoming`: the PC's ONE Coming-up grouping (PR-S2).
+     * A read, never held; the screen caches a successful answer itself. */
+    suspend fun upcoming(): ApiResult<JsonObject> = api.scheduleUpcoming()
+
     /** `GET /api/schedule`. A read: never held. */
     suspend fun schedule(): ApiResult<JsonObject> {
         val r = api.schedule()

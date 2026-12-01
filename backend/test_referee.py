@@ -993,7 +993,12 @@ def t_the_patch_and_the_lists():
              # it rewrites nothing this patch wrote; it sits immediately before
              # plugin-loader.patch, the last entry.
              "crisis-route.patch",
-             "skill-scan-wiring.patch"}
+             "skill-scan-wiring.patch",
+             # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk in
+             # jarvis_hud.py (GET /api/schedule/upcoming) and no hunk in
+             # jarvis_gate.py at all, so it rewrites nothing this patch wrote.
+             "schedule-upcoming.patch",
+            }
     check("referee.patch is the last patch in apply-patches.ps1's list, bar the ones written after it",
           [n for n in order if n not in later][-1] == "referee.patch", order[-3:])
     gate, log = _stack.stand_in("jarvis_gate.py")

@@ -465,8 +465,9 @@ def t_the_patch_is_well_formed_and_applies_where_it_claims():
           "        use_tools = ((lane == local_model or decision.inject_memory)" in added
           and "                      and _agent_ok)" in text.splitlines(), added[-2:])
     order = [str(p).replace("\\", "/").split("/")[-1] for p in _stack.order()]
-    # router-strikes.patch and crisis-route.patch (both 2026-11-20) are the
-    # newest jarvis_hud.py-only patches, so this one is no longer immediately
+    # router-strikes.patch and crisis-route.patch (both 2026-11-20) and
+    # schedule-upcoming.patch (2026-11-30) are the newer jarvis_hud.py-only
+    # patches, so this one is no longer immediately
     # before the loader. What this patch needs is unchanged: every earlier
     # patch is applied before it, and only jarvis_hud.py-only patches (which
     # rewrite none of its single line) sit between it and the loader, which
@@ -476,7 +477,7 @@ def t_the_patch_is_well_formed_and_applies_where_it_claims():
           "local-model-guard.patch" in order
           and order[-1] == "plugin-loader.patch"
           and all(n in ("router-strikes.patch", "crisis-route.patch",
-                        "plugin-loader.patch")
+                        "schedule-upcoming.patch", "plugin-loader.patch")
                   for n in order[order.index("local-model-guard.patch") + 1:]),
           order[-3:])
     # It reads ONLY lines earlier patches write (chat-stream's use_tools lines

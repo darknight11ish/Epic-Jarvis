@@ -173,6 +173,7 @@ import {
   WAITING,
   WENT_OFF_ACTIONS,
   wentOffMeta,
+  upcomingGroups,
 } from "./coming-up.js";
 /* Phase 2 (2026-10-22): the row editor's words and gate, the ONE shared table
  * with the HUD's Reminders panel (src/hud-actions.js). */
@@ -10058,7 +10059,8 @@ if (dom.supportStart) {
    PC last said.
    ========================================================================== */
 
-const upL = { view: null, error: "", loading: false, again: false, at: 0, readAt: 0 };
+const upL = { view: null, error: "", loading: false, again: false, at: 0,
+  readAt: 0, upcoming: null };
 const SCHEDULE_READ_MS = 15000;
 /** id -> {span, job} for the countdowns the ticker repaints. */
 const ticking = new Map();
@@ -10075,6 +10077,14 @@ async function loadComingUp() {
     upL.view = readSchedule(await invoke("brain_schedule"));
     upL.error = "";
     upL.readAt = Date.now();
+    // The PC's ONE grouping (2026-11-30, PR-S2): one more GET, never a
+    // second copy of the today/tomorrow arithmetic here. A read that fails
+    // leaves the old groups alone rather than inventing an empty day.
+    try {
+      upL.upcoming = await invoke("brain_schedule_upcoming");
+    } catch (error) {
+      upL.upcoming = null;
+    }
   } catch (error) {
     upL.error = errorText(error);
   } finally {
@@ -10539,6 +10549,16 @@ function paintComingUp() {
   const hasStandby = Boolean(standbyOf(v));
   if (dom.standbyForm) dom.standbyForm.hidden = hasStandby;
   if (dom.standbyIsSet) dom.standbyIsSet.hidden = !hasStandby;
+  // The PC's own groups first (PR-S2): overdue / today / tomorrow / this week,
+  // drawn exactly as the PC sent them. No grouping arithmetic lives here.
+  for (const [title, list] of upcomingGroups(upL.upcoming)) {
+    box.append(el("p", "empty", title));
+    for (const r of list) {
+      const line = el("p", r.overdue ? "empty failed" : "empty",
+        (r.text || r.kind) + (r.when ? ` - ${r.when}` : ""));
+      box.append(line);
+    }
+  }
   rows(box, v.jobs, scheduleRow, EMPTY_JOBS);
   if (upL.error) box.prepend(el("p", "empty failed", `Could not read it again: ${upL.error}`));
   // Just went off (the last 24 hours): Snooze and Delete (WENT_OFF_ACTIONS),

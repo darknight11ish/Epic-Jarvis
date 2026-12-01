@@ -1,0 +1,29 @@
+--- a/jarvis_hud.py
++++ b/jarvis_hud.py
+@@ -2310,6 +2310,26 @@
+                 return self._send(code, out)
+             except Exception as exc:
+                 # The exception's NAME only: its message could quote a row.
++                return self._send(503, {"available": False, "error": type(exc).__name__})
++
++        if path == "/api/schedule/upcoming":
++            # schedule-upcoming.patch (PR-S2, 2026-11-30): ONE read for both
++            # apps' "Coming up" (jarvis_schedule_upcoming.py) - today /
++            # tomorrow / this week / overdue, bounded, read-only. The phone
++            # keeps a cached copy of this answer for an offline read; neither
++            # app re-implements the scheduler's grouping. Behind the token like
++            # /api/schedule: a reminder's words are the owner's own.
++            if not _origin_ok(self):
++                return self._send(403, {"error": "cross-origin request refused"})
++            if not _token_ok(self):
++                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
++            try:
++                import jarvis_schedule_upcoming
++                code, out = jarvis_schedule_upcoming.handle_get(
++                    self.path.split("?", 1)[1] if "?" in self.path else "")
++                return self._send(code, out)
++            except Exception as exc:
++                # The exception's NAME only, as for /api/schedule.
+                 return self._send(503, {"available": False, "error": type(exc).__name__})
+ 
+         if path == "/api/briefing":

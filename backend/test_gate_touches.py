@@ -930,7 +930,13 @@ def t_the_patch_is_registered_and_carries_the_change():
              # it rewrites nothing this patch wrote; it sits immediately before
              # plugin-loader.patch, the last entry.
              "crisis-route.patch",
-             "skill-scan-wiring.patch"}
+             "skill-scan-wiring.patch",
+  # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk in
+  # jarvis_hud.py (GET /api/schedule/upcoming) and no hunk in
+  # jarvis_gate.py at all, so it rewrites nothing this patch wrote.
+  "schedule-upcoming.patch",
+
+  }
     others = [n for n in names if n not in later]
     check("it is LAST in the stack, bar the ones written after it, and bar "
           "plugin-loader.patch (which must be last of all)",

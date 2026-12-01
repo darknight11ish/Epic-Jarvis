@@ -603,3 +603,44 @@ export function labelOf(action) {
 export function anyTicking(view) {
   return Boolean(view && view.jobs.some((j) => j.kind === "timer" && j.state === "active"));
 }
+
+
+/* ---- the ONE "Coming up" read (2026-11-30, PR-S2) ---------------------- */
+
+/** The desktop's path for the PC's own grouping - the same read the phone
+ * uses (`Upcoming.PATH` in Kotlin, `jarvis_schedule_upcoming.py` behind it). */
+export const UPCOMING_PATH = "/api/schedule/upcoming";
+
+export const UPCOMING_TITLE = "Coming up, grouped by the PC";
+
+export const UPCOMING_HIDDEN = "(words hidden while the private lists are hidden)";
+
+/**
+ * The PC's four groups, in its own order, with the PC's own words. The
+ * desktop does NOT work out which row is today: it draws the groups the PC
+ * sent, so the two apps cannot disagree about what "today" means. A document
+ * that says it is not available is `[]` - never an invented empty "today".
+ */
+export function upcomingGroups(doc) {
+  if (!doc || doc.available === false) return [];
+  const groups = [
+    ["Overdue", doc.overdue],
+    ["Today", doc.today],
+    ["Tomorrow", doc.tomorrow],
+    ["This week", doc.this_week],
+  ];
+  return groups
+    .filter(([, rows]) => Array.isArray(rows) && rows.length > 0)
+    .map(([title, rows]) => [title, rows.map((row) => ({
+      id: String(row.id || ""),
+      kind: String(row.kind || ""),
+      text: row.hidden ? UPCOMING_HIDDEN : String(row.text || ""),
+      when: String(row.when || row.due_iso || ""),
+      overdue: row.overdue === true,
+    }))]);
+}
+
+/** Every row the PC sent, in its order - overdue first. */
+export function upcomingRows(doc) {
+  return upcomingGroups(doc).flatMap(([, rows]) => rows);
+}
