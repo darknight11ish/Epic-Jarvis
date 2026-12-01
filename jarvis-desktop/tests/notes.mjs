@@ -163,17 +163,54 @@ await check("only the newest matching answer is replaced", async () => {
 
 /* ── The main window (the HUD page) ──────────────────────────────────────── */
 
-/** The page's own followWaitingNote(), cut out and run against the real
- *  filer, with the module import handed in. */
+/** The page's own followWaitingNote(), cut out and run as written, with a
+ *  stand-in for the PC and short waits. */
 function hudFollow(jfetch) {
   const src = readFileSync(new URL("../src/jarvis_hud.html", import.meta.url), "utf8");
   const start = src.indexOf("function followWaitingNote(");
   assert.ok(start >= 0, "the HUD page does not follow a waiting note");
-  const body = src.slice(start, src.indexOf("\n}", start) + 2)
-    .replace('import("./note-capture.js")', "load()");
-  assert.ok(body.includes("load()"), "the page no longer loads note-capture.js");
-  return new Function("load", "jfetch", `return ${body}`)(async () => noteCapture, jfetch);
+  const body = src.slice(start, src.indexOf("\n}", start) + 2);
+  assert.ok(!body.includes("import("), "the backend-served page cannot load a module for this");
+  const run = new Function("jfetch", `return ${body}`)(jfetch);
+  return (route, bubble, message, giveUpMs = 5000) => run(route, bubble, message, 5, giveUpMs);
 }
+
+/** What the page puts on the bubble for one stand-in PC. */
+async function hudSettles(jfetch, giveUpMs) {
+  const bubble = { textContent: WAITING, isConnected: true };
+  const message = { role: "assistant", content: WAITING };
+  hudFollow(jfetch)({ note_job: JOB }, bubble, message, giveUpMs);
+  for (let i = 0; i < 400 && message.content === WAITING; i += 1) {
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  assert.equal(bubble.textContent, message.content);
+  return message.content;
+}
+
+await check("main window: says exactly what the shared filer says, for every ending", async () => {
+  const jobs = [
+    { state: "filed", target: "obsidian", message: "Added to Practice.md." },
+    { state: "filed", target: "joplin" },
+    { state: "filed" },
+    { state: "not_filed", target: "obsidian", message: "You said no, so nothing was written." },
+    { state: "not_filed", target: "logseq" },
+    { state: "failed", target: "something-new" },
+    { state: "surprise", target: "obsidian" },
+    {},
+  ];
+  for (const job of jobs) {
+    const page = await hudSettles(async () => ({ ok: true, json: async () => job }));
+    const shared = await noteCapture.followNoteAnswer(async () => job, JOB, { pollMs: 1 });
+    assert.equal(page, shared, JSON.stringify(job));
+  }
+  const gone = async () => { throw new Error("the PC is off"); };
+  assert.equal(await hudSettles(gone),
+    await noteCapture.followNoteAnswer(gone, JOB, { pollMs: 1 }));
+  assert.equal(
+    await hudSettles(async () => ({ ok: true, json: async () => ({ state: "waiting" }) }), 20),
+    await noteCapture.followNoteAnswer(async () => ({ state: "waiting" }), JOB,
+      { pollMs: 1, giveUpMs: 20 }));
+});
 
 await check("main window: the waiting line becomes the PC's sentence, on screen and re-sent", async () => {
   const asked = [];
