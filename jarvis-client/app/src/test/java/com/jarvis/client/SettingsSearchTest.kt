@@ -618,6 +618,21 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun `a search for updates says where the app updates itself`() {
+        for (query in listOf("update", "updates", "app update")) {
+            assertEquals(
+                "\"$query\" typed into Settings found nothing on the owner's phone (2026-11-30)",
+                listOf("settings.updates"),
+                SettingsSearch.elsewhereMatching(query).map { it.menuId },
+            )
+        }
+        val e = SettingsSearch.elsewhereMatching("update").single()
+        assertEquals("Not in Settings: Updates", SettingsSearch.elsewhereLine(e))
+        assertEquals("It is in Platform checks, under This app.", SettingsSearch.elsewhereWhere(e))
+        assertEquals(Screen.CHECKS to "this-app", SettingsSearch.elsewhereTarget(e))
+    }
+
+    @Test
     fun `a search that is not about presets does not claim them`() {
         for (query in listOf("voice", "security", "zzzz")) {
             assertEquals(
@@ -683,9 +698,23 @@ class SettingsSearchTest {
                 MenuPlaces.SETTINGS.containsValue(e.menuId),
             )
             // It opens a real place: the same screen and section the Find box
-            // uses, and a plate Brain really draws.
+            // uses.
             val target = SettingsSearch.elsewhereTarget(e)
             assertNotNull("${e.menuId} has no place on this phone", target)
+            if (e.menuId == "settings.updates") {
+                val checks = repoFile(client + "ui/screens/ReadinessScreen.kt").readText()
+                assertEquals(Screen.CHECKS, target!!.first)
+                assertEquals("this-app", target.second)
+                assertTrue(
+                    "Platform checks no longer draws an item named \"this-app\"",
+                    checks.contains("item(key = \"this-app\")"),
+                )
+                assertEquals("Platform checks, under This app", e.place)
+                assertTrue(checks.contains("TopBar(\"Platform checks\""))
+                assertTrue(checks.contains("Text(\"This app\""))
+                continue
+            }
+            // The other kind: a plate Brain really draws.
             assertEquals(Screen.BRAIN, target!!.first)
             assertEquals("hardware", target.second)
             assertTrue(

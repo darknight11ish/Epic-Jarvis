@@ -2831,7 +2831,7 @@ private fun UpdateLine(line: String, onOpen: () -> Unit) {
             color = chrome.textMid,
             modifier = Modifier.weight(1f),
         )
-        Quiet("Release page", onClick = onOpen)
+        Quiet("Update", onClick = onOpen)
     }
 }
 

@@ -367,8 +367,7 @@ object UpdateCheck {
      * the Download button needs (the asset's address, its size and the
      * changes). It is deliberately NOT written to the settings file - an
      * address that survived a restart is one more thing that could go stale -
-     * so after a restart the button comes back with the next check, which the
-     * app already runs on start.
+     * so after a restart a press on Download asks GitHub again first.
      */
     data class State(
         val newerLine: String? = null,
@@ -403,6 +402,17 @@ object UpdateCheck {
     }
 
     /**
+     * What a press on Download comes to when there is no file to fetch, even
+     * after asking again: quiet when nothing newer is left to offer,
+     * otherwise the reason, so the button never just does nothing.
+     */
+    fun withoutFile(state: State): Download =
+        if (state.newerLine == null) Download.Idle else Download.Refused(state.problem ?: NO_FILE)
+
+    const val NO_FILE =
+        "GitHub did not give a file to download. Try again in a moment, or open the release page."
+
+    /**
      * What [Download] comes to after a fetch ended. [cert] is the SHA-256
      * Android read out of the downloaded file, or null when it could read
      * none - and null is a refusal, not a warning.
@@ -412,7 +422,7 @@ object UpdateCheck {
 
     /** Plain words for a file the app will not offer: the owner asked why. */
     fun refusal(cert: String?): String =
-        "The downloaded file is not signed by Jarvis's own key, so it was not offered for install. " +
+        "The downloaded file is not signed by Atlas's own key, so it was not offered for install. " +
             "It has been deleted. (Expected ${SIGNER_SHA256.take(16)}…, " +
             (cert?.take(16)?.let { "got $it…" } ?: "and its signature could not be read at all") + ")"
 
