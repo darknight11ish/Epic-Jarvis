@@ -36,10 +36,11 @@ THE HUD PATH IS READ, NOT RE-IMPLEMENTED.  The HUD's own route is the owner's
 `backend/cloud-say-yes.patch` (outside text; the same evidence
 `test_cloud_say_yes.py` uses) and shows that route passes `conversation_tainted`
 and the one-turn `cloud_yes` into the real `choose()`.  The decision authority
-is then exercised with exactly those arguments.  What is NOT proved here: the
-HUD's private `_history_tainted()` body (owner file), and the HUD's own
-memory-injection latch call (owner file) - for both, section 2/section 4 prove the latch or
-boolean they feed into refuses every input it can carry.
+is then exercised with exactly those arguments.  Section 9 runs the published
+base HUD's own `_history_tainted()` body, lifted out of the file.  What is NOT
+proved here: the copy of it on the owner's PC, and the HUD's own
+memory-injection latch call (owner file) - for the latter, section 2/section 4
+prove the latch or boolean it feeds into refuses every input it can carry.
 
 HONEST LIMITS, stated here because the ruling asks for exhaustive on the paths
 that exist, not for claims about paths that do not:
@@ -546,6 +547,116 @@ def t_the_route_decision_contract_cannot_claim_cloud():
 #  main
 # ==========================================================================
 
+# ==========================================================================
+#  The cloud's own words in the history (the owner's decision, 2026-11-30)
+# ==========================================================================
+
+def _real_history_tainted():
+    """`_history_tainted` and `_all_text` exactly as the published base HUD
+    writes them, run alone (importing that file would start the server)."""
+    import ast
+    source = (BASE / "jarvis_hud.py").read_text(encoding="utf-8")
+    wanted = []
+    for node in ast.parse(source).body:
+        names = [t.id for t in getattr(node, "targets", []) if isinstance(t, ast.Name)]
+        if (getattr(node, "name", "") in ("_all_text", "_history_tainted")
+                or "_TEXTY_KEYS" in names):
+            wanted.append(node)
+    space = {"Optional": __import__("typing").Optional, "GATING": False,
+             "jarvis_router": RT, "jarvis_gate": GATE}
+    exec(compile(ast.Module(body=wanted, type_ignores=[]), "jarvis_hud.py", "exec"), space)
+    return space["_history_tainted"]
+
+
+def _relay(text, *, streamed=True, lines=(), auto=False, fallback=None):
+    """One cloud reply through the REAL reader the HUD relays it with."""
+    import json
+    import jarvis_chatbot_api as API
+    reader = API.CloudAnswer(streamed, auto=auto, fallback=fallback)
+    if streamed:
+        half = len(text) // 2
+        for part in (text[:half], text[half:]):
+            if part:
+                reader.feed(b"data: " + json.dumps(
+                    {"choices": [{"delta": {"content": part}}]}).encode() + b"\n\n")
+        reader.feed(b"data: " + json.dumps(
+            {"choices": [{"delta": {}, "finish_reason": "stop"}]}).encode() + b"\n\n")
+        reader.feed(b"data: [DONE]\n\n")
+    else:
+        reader.feed(json.dumps({"choices": [{"message": {"content": text},
+                                             "finish_reason": "stop"}]}).encode())
+    reader.close(tail=lines)
+    return reader
+
+
+def t_the_cloud_own_words_are_not_read_as_private():
+    tainted = _real_history_tainted()
+    word = "Financial planning starts with a budget."
+    check("control: that ordinary word DOES trip the private check on its own",
+          bool(RT._PRIVATE.search(word)))
+
+    def history(answer, **extra):
+        return [{"role": "user", "content": "why is the sky blue"},
+                dict({"role": "assistant", "content": answer}, **extra),
+                {"role": "user", "content": "and at sunset?"}]
+
+    never = word + " Said by nobody."
+    check("an answer the cloud never wrote is still read",
+          tainted(history(never), {}) is True)
+    _relay(word)
+    check("a streamed cloud answer no longer holds the next question here",
+          tainted(history(word), {}) is False)
+    check("... however the app spaced it",
+          tainted(history("  " + word.replace(" ", "\n", 1) + "\n"), {}) is False)
+    check("... but an answer the app changed is read again",
+          tainted(history(word + " Also my password is on the desk."), {}) is True)
+    check("... and the same words from the OWNER are read",
+          tainted([{"role": "user", "content": word}], {}) is True)
+    check("... and from a tool",
+          tainted([{"role": "tool", "content": word}], {}) is True)
+    check("... and anything else riding on that message is still read",
+          tainted(history(word, tool_calls=[{"function": {"arguments": "my password"}}]),
+                  {}) is True)
+    check("a client may still say the chat is private",
+          tainted(history(word), {"tainted": True}) is True)
+    check("another private message beside it still counts",
+          tainted(history(word) + [{"role": "user", "content": "my password is x"}],
+                  {}) is True)
+
+    whole = "Medical advice is not something I can give."
+    _relay(whole, streamed=False)
+    check("a whole (not streamed) cloud answer counts too",
+          tainted(history(whole), {}) is False)
+
+    base, line = "Salary talks go better with notes.", "This PC added this line."
+    for streamed in (True, False):
+        _relay(base, streamed=streamed, lines=[line])
+        check(f"with the PC's added line, streamed={streamed}: either form is known",
+              tainted(history(base + "\n\n" + line), {}) is False
+              and tainted(history(base), {}) is False)
+
+    here = "Your password hint is in the blue folder."
+    stand_in = _relay("", fallback=lambda: here)
+    shown = stand_in.said + "\n\n" + here
+    check("an answer THIS PC wrote in the cloud's place is never passed over",
+          stand_in.answered_here is True and tainted(history(shown), {}) is True
+          and tainted(history(here), {}) is True)
+
+    import jarvis_chatbot_api as API
+    half = API.CloudAnswer(True)
+    half.feed(b'data: {"choices": [{"delta": {"content": "Medical claims"}}]}\n\n')
+    check("a reply cut off before the end is still read (nothing was noted)",
+          tainted(history("Medical claims"), {}) is True)
+
+    original = history(word)
+    API.history_without_cloud_answers(original)
+    check("the list handed in is never changed", original[1]["content"] == word)
+
+    old = (REPO / "tools" / "hud-deltas" / "cloud-own-words-new.txt").read_text(encoding="utf-8")
+    check("the block the update tool installs is the published base's own",
+          (BASE / "jarvis_hud.py").read_text(encoding="utf-8").count(old) == 1)
+
+
 def main():
     print(__doc__.splitlines()[0])
     print()
@@ -559,6 +670,7 @@ def main():
         ("6. degrade never walks local back to cloud", t_degrade_never_walks_local_back_to_cloud),
         ("7. the HUD route that feeds this", t_the_hud_route_passes_taint_and_the_one_turn_yes),
         ("8. the route decision contract", t_the_route_decision_contract_cannot_claim_cloud),
+        ("9. the cloud's own words in the history", t_the_cloud_own_words_are_not_read_as_private),
     )
     for label, fn in tests:
         print(f"-- {label}")

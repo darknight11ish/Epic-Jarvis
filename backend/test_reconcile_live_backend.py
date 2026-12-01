@@ -431,6 +431,16 @@ MINI_HUD += (
 )
 
 
+# cloud-own-words (2026-11-30): the two lines of `_history_tainted` its literal
+# delta replaces. The def wrapper is fixture code, never delta text.
+MINI_HUD += (
+    "\n\n"
+    "def _history_tainted_fixture(messages, body):\n"
+    + "\n".join(R._delta_lines(R.CLOUD_OWN_WORDS_OLD_FILE)) + "\n"
+    "    return bool(body.get(\"tainted\"))\n"
+)
+
+
 #: Ruling 5.1's five literal deltas, in DELTA_TABLE order.
 PHONE_LISTENER_DELTAS = ("hud-phone-listener.patch",
                          "hud-phone-listener-route.patch",

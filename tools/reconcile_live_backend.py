@@ -635,6 +635,19 @@ CLOUD_IDENTITY_CUT_PROBES = (
     'body["messages"] = [cloud_identity] + said[-1:]',
 )
 
+#: cloud-own-words (2026-11-30, the owner's decision): the history privacy check
+#: in `jarvis_hud._history_tainted` passes over the words a cloud lane wrote.
+#: The change is in the published base and in NO `.patch`, so it travels as one
+#: literal delta. The rule that says WHICH words those are is in the shipped
+#: jarvis_chatbot_api.py; without that function the new block reads everything,
+#: as the old one did.
+CLOUD_OWN_WORDS_OLD_FILE = "cloud-own-words-old.txt"
+CLOUD_OWN_WORDS_NEW_FILE = "cloud-own-words-new.txt"
+CLOUD_OWN_WORDS_PROBES = (
+    "scanned = _api.history_without_cloud_answers(messages)",
+    'joined = " ".join(_all_text(scanned))',
+)
+
 #: D12 (2026-10-23): the 0.20 s loopback CONNECT cap. #752 changed the
 #: published base HUD, but NO patch carries this change and no DELTA_TABLE
 #: entry shipped it - so the owner's live `_http_json`/`_reachable` are still
@@ -2313,6 +2326,16 @@ DELTA_TABLE = {
             "probes": CLOUD_IDENTITY_CUT_PROBES,
             "file": CLOUD_IDENTITY_CUT_NEW_FILE,
             "replace_file": CLOUD_IDENTITY_CUT_OLD_FILE,
+        },
+    },
+    # cloud-own-words (2026-11-30): the history privacy check no longer reads the
+    # words a cloud lane wrote. One replace of two untouched lines; ALREADY on a
+    # second deploy, refused if the old lines are not there exactly once.
+    "cloud-own-words.patch": {
+        "jarvis_hud.py": {
+            "probes": CLOUD_OWN_WORDS_PROBES,
+            "file": CLOUD_OWN_WORDS_NEW_FILE,
+            "replace_file": CLOUD_OWN_WORDS_OLD_FILE,
         },
     },
 }

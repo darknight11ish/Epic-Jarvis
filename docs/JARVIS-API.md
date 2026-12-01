@@ -992,6 +992,16 @@ except `"escalate"` as local. A lane this PC does not offer (the names
 and a pick of the local model is answered with memory exactly as before.
 `backend/test_hud_manual_lane_gate.py` is the proof.
 
+**The history check skips the cloud's own words** (2026-11-30, the owner's
+decision; `cloud-own-words.patch`). Before a turn is routed the PC reads every
+message in the request for private words (`_history_tainted`). It now passes
+over an `assistant` message that is, spacing aside, an answer this PC itself
+relayed from a cloud lane since it last started
+(`jarvis_chatbot_api.history_without_cloud_answers`; a SHA-256 fingerprint is
+kept in memory, no text). Everything else is read as before, a client cannot
+mark a message as the cloud's, and `"tainted": true` still counts. A cloud
+request itself is unchanged: it never carried those answers.
+
 **`second_card` in `X-Jarvis-Route`** (`second-card.patch`, 2026-09-24): on a
 turn the second graphics card answered, `where` is still `"local"` (it is
 this PC), `lane` is the model really answering (e.g. `"qwen3:8b"`), and
