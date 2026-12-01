@@ -46,6 +46,19 @@ use tauri::{AppHandle, Manager};
 /// `hud_proxy.rs`'s allowlist so the HUD page may read the same route.
 pub const SELF_PATH: &str = "/api/self";
 
+/// The backend's cheap identity block alone (`jarvis_self_portrait.VERSION_PATH`).
+/// The handshake reads THIS first (2026-12-01): `/api/self` builds the whole
+/// portrait - settings, abilities, tools, plugins, stores - which measured
+/// about 7 s on an empty config and longer on the owner's PC, so the 5-second
+/// read timed out and a healthy backend was reported "unreachable" on the real
+/// PC right after an update. `/api/self/version` answers the same
+/// `version_block()` the portrait embeds, in milliseconds.
+pub const VERSION_PATH: &str = "/api/self/version";
+
+/// The older route's own timeout, used only when the backend has no
+/// `/api/self/version` (a 404): it builds the whole portrait.
+const SELF_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// How long the handshake read may take. Short on purpose: it is a sentence
 /// on a card and a start-up line, not a gate on anything.
 const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -240,6 +253,8 @@ pub fn backend_version(self_doc: &serde_json::Value) -> Option<String> {
     // not change when the desktop half updates.
     for pointer in [
         "/version/app_version",
+        // `/api/self/version` answers `version_block()` itself, flat.
+        "/app_version",
         "/backend/version",
         "/version",
         "/app/version",
@@ -289,12 +304,25 @@ pub async fn read(app: &AppHandle) -> VersionSync {
             }
         }
     };
-    let url = format!("{base}{SELF_PATH}");
-    let request = match crate::commands::jarvis_headers(app) {
-        Ok(headers) => client.get(&url).headers(headers),
-        Err(_) => client.get(&url),
+    let headers = crate::commands::jarvis_headers(app).ok();
+    let get = |path: &str, timeout: std::time::Duration| {
+        let url = format!("{base}{path}");
+        let request = client.get(&url).timeout(timeout);
+        match &headers {
+            Some(h) => request.headers(h.clone()),
+            None => request,
+        }
     };
-    let (backend, reachable) = match request.send().await {
+    // The cheap route first; only a backend that does not have it (a 404)
+    // is asked for the whole portrait, with the longer timeout that needs.
+    let first = get(VERSION_PATH, TIMEOUT).send().await;
+    let answer = match first {
+        Ok(response) if response.status().as_u16() == 404 => {
+            get(SELF_PATH, SELF_TIMEOUT).send().await
+        }
+        other => other,
+    };
+    let (backend, reachable) = match answer {
         Ok(response) if response.status().is_success() => {
             match response.json::<serde_json::Value>().await {
                 // It answered; the version may still be missing (an older
@@ -592,6 +620,15 @@ mod tests {
             }
         });
         assert_eq!(backend_version(&real), Some("0.2.320".to_string()));
+        // `/api/self/version` (2026-12-01): the same block, flat - the route
+        // the handshake reads first because `/api/self` is slow to build.
+        let flat = serde_json::json!({
+            "app_version": "0.2.543",
+            "app_version_source": "deploy",
+            "api_version": 1,
+            "server": "jarvis-hud"
+        });
+        assert_eq!(backend_version(&flat), Some("0.2.543".to_string()));
         let contract = serde_json::json!({"backend": {"version": "0.2.0", "started_at": 1}});
         assert_eq!(backend_version(&contract), Some("0.2.0".to_string()));
         assert_eq!(
@@ -676,5 +713,25 @@ mod tests {
         assert!(sentence.starts_with("MISMATCH"), "{sentence}");
         assert!(sentence.contains("0.2.310"), "{sentence}");
         assert!(sentence.contains("0.2.320"), "{sentence}");
+    }
+
+    #[test]
+    fn the_handshake_reads_the_cheap_version_route_first() {
+        // 2026-12-01, the owner's PC right after an update: `/api/self`
+        // builds the whole portrait and took longer than the 5-second read,
+        // so a healthy backend was called "unreachable". The cheap route is
+        // asked first; the full portrait only when it 404s.
+        let src = include_str!("backend_self.rs");
+        let read = &src[src.find("pub async fn read(").unwrap()..];
+        let read = &read[..read.find("\n}\n").unwrap()];
+        let cheap = read
+            .find("get(VERSION_PATH, TIMEOUT)")
+            .expect("cheap route read");
+        let full = read
+            .find("get(SELF_PATH, SELF_TIMEOUT)")
+            .expect("fallback read");
+        assert!(cheap < full, "the cheap route must be asked first");
+        assert_eq!(VERSION_PATH, "/api/self/version");
+        assert!(SELF_TIMEOUT > TIMEOUT);
     }
 }
