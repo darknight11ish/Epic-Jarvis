@@ -10375,6 +10375,77 @@ def _capability_words(row: dict, *, ask: bool, verdict: str) -> str:
     return " ".join(p for p in parts if p)
 
 
+#: The newest tool-update report is "fresh" for this long: asked again inside
+#: it, chat reads the report instead of starting another check.
+TOOL_UPDATES_FRESH_SECONDS = 3600
+
+
+def _run_tool_updates_chat(f: dict) -> "Result":
+    """"Check for tool updates" typed or said (2026-12-01): run the SAME check
+    the Settings button runs, through the same `request_check` - so the first
+    time ever it raises the same ONE approval card, and Lockdown and the tier
+    rule still apply - or read back the report it left. It never installs
+    anything: the check only reports, as the Settings card does."""
+    try:
+        import jarvis_tool_updates as TU
+    except Exception:
+        return Result("The tool-update check is not installed on this PC yet, so "
+                      "nothing was checked. Updating Atlas brings it back.",
+                      "tool_updates_run")
+    try:
+        view = TU.view() or {}
+    except Exception:
+        view = {}
+    if view.get("checking"):
+        return Result("The tool-update check is running now. Ask me \"check for "
+                      "tool updates\" again in a minute and I will read you the "
+                      "result.", "tool_updates_run")
+    report = view.get("report") or None
+    if report and (time.time() - float(report.get("checked_at") or 0)
+                   < TOOL_UPDATES_FRESH_SECONDS):
+        return Result(_tool_updates_words(report), "tool_updates_run")
+    try:
+        code, out = TU.request_check({})
+    except Exception as exc:
+        return Result(f"The tool-update check could not start "
+                      f"({type(exc).__name__}), so nothing was checked.",
+                      "tool_updates_run")
+    if code >= 400 or not out.get("ok"):
+        return Result("The tool-update check did not start: "
+                      + str(out.get("error") or "it was refused") + ".",
+                      "tool_updates_run")
+    if out.get("waiting"):
+        return Result("Checking for tool updates looks up version numbers online "
+                      "(only package names and versions leave this PC), so I raised "
+                      "one approval card. Once you approve it, this is never asked "
+                      "again. Then ask me \"check for tool updates\" in a minute for "
+                      "the result. Nothing is ever installed by this check.",
+                      "tool_updates_run")
+    return Result("Checking for tool updates now. Ask me \"check for tool "
+                  "updates\" again in a minute and I will read you the result. "
+                  "Nothing is installed; it only reports.", "tool_updates_run")
+
+
+def _tool_updates_words(report: dict) -> str:
+    """The finished report, in a few sentences a person can hear."""
+    words = [str(report.get("summary") or "The tool check finished.").strip()]
+    names = []
+    for group in report.get("groups") or ():
+        for item in group.get("items") or ():
+            name = str(item.get("name") or "").strip()
+            if name and item.get("outdated"):
+                names.append(f"{name} {item.get('current') or '?'} to "
+                             f"{item.get('latest') or '?'}")
+    if names:
+        shown = names[:5]
+        more = len(names) - len(shown)
+        words.append("Newer: " + "; ".join(shown)
+                     + (f"; and {more} more." if more else "."))
+        words.append("Nothing was installed. The exact command for each one is "
+                     "in Settings, Check for tool updates, on the PC.")
+    return " ".join(words)
+
+
 def _run_capability_answer(f: dict) -> "Result":
     """The fixed answer for a catalogue row, or None when the row is gone."""
     index = _cap_index()
@@ -13273,6 +13344,11 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
             # what the false denial hid), and False for the read-only
             # tool-update check, which installs nothing and must not talk about
             # asking for approval.
+            if row_id == "tool-updates":
+                # 2026-12-01, the owner: the tool updater must work "through
+                # chat" too. The sentence now RUNS the check (or reports the
+                # last one) instead of only describing the Settings button.
+                return Intent("tool_updates_run", {})
             return Intent("capability_answer", {"id": row_id, "ask": ask})
     m = _FEAT_EXPLICIT.fullmatch(text)
     if m:
@@ -38806,6 +38882,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_empty_trash(f)
     if n == "note_pinned":
         return _run_note_pinned(f)
+    if n == "tool_updates_run":
+        return _run_tool_updates_chat(f)
     if n == "note_rename":
         return _run_note_rename(f)
     if n == "note_move":
