@@ -1780,6 +1780,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _note_capability_question(text)
     if got is not None:
         return got
+    # Words the AI has to write go to the model, before any literal note lane.
+    got = _note_compose_wanted(s)
+    if got is not None:
+        return got
     if _NOTE_LOCATION_LAST.fullmatch(s):
         return Intent("note_location", {"context": "last"})
     if _NOTE_LOCATION_VAULT.fullmatch(s):
@@ -23271,6 +23275,92 @@ _NOTE_SECTION_DELETE_CAPABILITY = re.compile(
     r"(?:(?:a|one|the)\s+)?sections?\s*\??$")
 
 
+# --------------------------------------------------------------------------
+#   "Summarize our chat into a note": words the AI has to WRITE (2026-11-30)
+# --------------------------------------------------------------------------
+#
+# The note lanes below save the owner's words as said. A request to have words
+# WRITTEN - a summary of this chat, a bullet or check list, "turn this into a
+# note" - used to be saved literally ("summarizing our conversation" became
+# the note). The owner's ruling "1A 2A": the AI may draft such a note, and its
+# card shows the exact words before anything is saved. So these sentences go to
+# the model when a note tool is switched on, and are told how to switch it on
+# when it is not. Only the sentence BEFORE any ":" or "saying" counts: what
+# follows is the owner's own content. "write a note about X" stays dictation,
+# as it always has.
+_COMPOSE_VERB = re.compile(
+    r"(?:please\s+)?(?:write|make|create|add|put|save|take|jot|start|append|turn|"
+    r"summari[sz]e|draft)\b", re.I)
+_COMPOSE_CONTENT = re.compile(r":|\b(?:saying|that says|to say|containing)\b", re.I)
+_COMPOSE_TARGET = re.compile(r"\b(?:note|journal|vault)\b", re.I)
+_COMPOSE_SIGNALS = re.compile(
+    r"\b(?:summar(?:y|ise|ize|ising|izing)|recap(?:ping)?|key points|main points|highlights)\b"
+    r".*\b(?:conversation|chat|discussion|we(?:'ve| have)?\s+(?:just\s+)?(?:been\s+)?"
+    r"(?:talked|talking|discussed|discussing|said|spoke|went over))\b"
+    r"|\bwhat\s+we(?:'ve| have)?\s+(?:just\s+)?(?:been\s+)?"
+    r"(?:talked|talking|discussed|discussing|went over)\b"
+    r"|\b(?:as|into|in)\s+(?:a\s+)?(?:bullet(?:ed)?(?:[\s-]+point)?|numbered)[\s-]+list\b"
+    r"|\b(?:in|as)\s+(?:bullet[\s-]?points|bullets)\b"
+    r"|\bas\s+a\s+check[\s-]?list\b"
+    r"|\bwith\s+an?\s+(?:[\w'-]+\s+){0,3}check[\s-]?list\b", re.I)
+_COMPOSE_THIS = re.compile(
+    r"(?:please\s+)?(?:turn|save|make)\s+(?:this|that)\s+(?:(?:chat|conversation|answer)\s+)?"
+    r"(?:into|as)\s+an?\s+(?:new\s+)?note$", re.I)
+_COMPOSE_DAILY = re.compile(r"\b(?:daily|today'?s)\s+note\b", re.I)
+_COMPOSE_EXISTING = re.compile(
+    r"(?:please\s+)?(?:add|append|put)\b.*\b(?:to|in|into|onto)\s+(?:my|the)\s+"
+    r"(?:[\w'-]+\s+){0,6}note$", re.I)
+
+
+def _note_compose_wanted(s: str) -> Optional[Intent]:
+    """`note_compose` when the sentence asks for words to be written, else None."""
+    text = " ".join(str(s or "").split()).rstrip(" .!?")
+    if not _COMPOSE_VERB.match(text):
+        return None
+    cut = _COMPOSE_CONTENT.search(text)
+    head = text[:cut.start()].rstrip() if cut else text
+    if _COMPOSE_THIS.match(head):
+        return Intent("note_compose", {"where": "new"})
+    if not (_COMPOSE_TARGET.search(head) and _COMPOSE_SIGNALS.search(head)):
+        return None
+    lowered = head.lower()
+    if "joplin" in lowered:
+        where = "joplin"
+    elif "logseq" in lowered:
+        where = "logseq"
+    elif _COMPOSE_DAILY.search(head):
+        where = "daily"
+    elif _COMPOSE_EXISTING.match(head):
+        where = "existing"
+    else:
+        where = "new"
+    return Intent("note_compose", {"where": where})
+
+
+def _run_note_compose(f: dict) -> Optional[Result]:
+    """None (the model writes it) when the right note tool is on; otherwise
+    the one answer that says how to switch it on. Writes nothing either way."""
+    where = str(f.get("where") or "new")
+    tools = _enabled_tools_turn()
+    ways = {"joplin": [("create_joplin_note",)],
+            "logseq": [("append_logseq_journal",)],
+            "daily": [("append_obsidian_daily",), ("vault_read", "vault_write")],
+            "existing": [("vault_read", "vault_write")]}.get(where, [("vault_write",)])
+    if any(all(name in tools for name in way) for way in ways):
+        return None
+    names = " and ".join(f'"{_tool_label(name)}"'
+                         for name in ways[0] if name not in tools)
+    AF = _asks_first_module()
+    switch = str(getattr(AF, "TOOLS_LABEL", "") or "Let the AI use this")
+    return Result(
+        "The AI would have to write that note, and the tool it needs is switched "
+        f"off, so nothing was saved. To switch it on, go to Settings, What asks "
+        f"first, \"{switch}\", and turn on {names}. That takes one approval card "
+        "on this PC, and every note then shows its exact words on a card before it "
+        "is saved. To save your own words as they are, say \"note:\" and then the "
+        "words.", "note_compose_off")
+
+
 def _note_capability_question(raw) -> Optional[Intent]:
     """The bare note-capability questions, read from the RAW sentence.
 
@@ -38761,6 +38851,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # existing change_own_config card.
     if n == "note_make":
         return _run_note_make(f)
+    if n == "note_compose":
+        return _run_note_compose(f)
     if n == "note_create":
         return _run_note_create(f)
     if n == "note_create_ask":
@@ -40237,7 +40329,7 @@ READ_ONLY_INTENTS = frozenset({
     "note_pinned", "note_merge_ask", "note_empty_trash_ask",
     # The card-free create's capability answer and the where-is-my-vault answer
     # (2026-10-31): both only read the vault setting and change nothing.
-    "note_create_capability", "note_location", "note_pasted",
+    "note_create_capability", "note_location", "note_pasted", "note_compose_off",
     # The duplicate scan and the two note-capability answers (DEF-095,
     # 2026-11-25): `note_duplicates` lists and reads the vault and raises no
     # card, and the two capability answers only say what the code does. None of
