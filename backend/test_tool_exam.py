@@ -30,13 +30,14 @@ import jarvis_agent  # noqa: E402
 import jarvis_quick  # noqa: E402
 import tool_exam  # noqa: E402
 
+PASSED: list = []
 FAILED: list = []
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
-    print(("  ok   " if ok else "  FAIL ") + name + ("" if ok or not detail else f": {detail}"))
-    if not ok:
-        FAILED.append(name)
+    # The runner's own shape (run_suites.py counts these lines and the summary).
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok or not detail else f": {detail}"))
+    (PASSED if ok else FAILED).append(name)
 
 
 def main() -> int:
@@ -78,7 +79,9 @@ def main() -> int:
     check("every listed wrong quick answer still happens (remove the fixed ones)",
           listed == result["quick_wrong"], f"listed {listed}, found {result['quick_wrong']}")
 
-    print(f"\n{len(FAILED)} failed")
+    print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
+    if FAILED:
+        print("failed: " + ", ".join(FAILED))
     return 1 if FAILED else 0
 
 
