@@ -27742,10 +27742,17 @@ always was, and is unchanged.
 cloud", "use the cloud for this", "send this to the cloud", "send it to the
 cloud", "ask the cloud", "use the bigger model", "the bigger model for this")
 counts as the owner's yes **for that turn only**. Nothing is stored and the
-next message has to ask again. It is evaluated at gate 6, after every privacy
-gate, so a Lockdown, a tainted conversation, a picture, the words off the
-screen, a private question or a pasted secret all still answer local and name
-the gate that refused - the phrase can only turn `offer` into `escalate`.
+next message has to ask again. **Changed 2026-11-30:** asking also passes the
+complexity gate, so an easy question that was asked to be sent is sent. It
+still comes after every privacy gate, so a Lockdown, a tainted conversation, a
+picture, the words off the screen, a private question, a question about this
+PC's own repository or a pasted secret all still answer local and name the gate
+that refused, and the spending budget still applies. Because asking now sends
+more, the phrase has to be a request of its own: only politeness before it,
+only "for this"-like words after it, and no refusal earlier in its sentence
+("how do I use the cloud for backups" and "please don't send this to the cloud"
+are not requests). A client's `cloud_yes` does **not** pass the complexity
+gate: the HUD sends it with every message while its box is on.
 
 **`X-Jarvis-Route` gains one key: `auto`.** `false` on every local turn and on
 a turn the owner clicked for; `true` when the turn was escalated **with no

@@ -1007,8 +1007,9 @@ def github_shaped_turn(query) -> bool:
 #: Deliberately narrow and fixed: a false positive here would send words the
 #: owner did not choose, so each one has to name the cloud or the escalation
 #: outright. Matched against the NEWEST message only, lower-cased, and only
-#: ever read at gate 6 - after every privacy gate has had its chance to answer
-#: local, so this can never lift a gate that already refused.
+#: when it stands as a request of its own (`explicit_escalation`). It passes
+#: the complexity gate and answers gate 6; every privacy gate has had its
+#: chance to answer local first, so it can never lift a refusal.
 ESCALATE_PHRASES = (
     "escalate this",
     "escalate it",
@@ -1022,19 +1023,61 @@ ESCALATE_PHRASES = (
 )
 
 
+#: What may stand between the start of a clause and one of the phrases above:
+#: politeness and address, nothing that changes the meaning.
+_ASK_LEAD = (r"(?:(?:please|and|so|then|ok|okay|now|just|also|instead|hey atlas|"
+             r"atlas|can you|could you|would you|will you|i want you to|"
+             r"i'd like you to|let's|lets)[\s,]+)*")
+#: What may follow a phrase before its clause ends.
+_ASK_TAIL = (r"(?:\s+(?:for (?:this|it|that)(?: one| question)?|this time|"
+             r"on (?:this|it|that)(?: one)?|one|to the cloud|please|instead|"
+             r"to answer(?: this| it| that)?|if you can))*")
+_CLAUSE_START = r"(?:^|[.?!,;:\n(\"]|\s[-\u2013\u2014]\s)\s*"
+_CLAUSE_END = r"\s*(?=$|[.?!,;:\n)\"]|[-\u2013\u2014]\s)"
+#: A refusal earlier in the same sentence: "please don't, ever, use the cloud".
+_ASK_REFUSED = re.compile(
+    r"\b(?:don'?t|do not|never|stop|without|no need|not to|must not|mustn'?t|"
+    r"should not|shouldn'?t)\b")
+
+
 def explicit_escalation(query) -> bool:
     """Did the owner ask for the cloud in the message itself?
 
     FOR ONE TURN ONLY: nothing is stored, nothing is remembered, and the next
-    message has to ask again. `choose()` reads it at gate 6 and nowhere else,
-    so a Lockdown, a tainted conversation, a picture, the screen's words, a
-    private question or a pasted secret all still answer local - the phrase can
-    only turn "offer" into "escalate", never a refusal into an answer.
+    message has to ask again. `choose()` reads it for two things: it lets an
+    easy question past gate 4 (complexity), and it is a yes at gate 6. Every
+    privacy gate, the self-repository gate and the budget still run, so the
+    phrase can never turn a refusal into an answer.
+
+    A REQUEST, NOT A MENTION (2026-11-30). The phrase has to be its own
+    clause - only politeness before it, only "for this"-like words after it -
+    and nothing earlier in its sentence may refuse. "How do I use the cloud
+    for backups" and "please don't send this to the cloud" are not requests.
+    Because asking now skips the complexity gate, a loose match would send
+    words out that the owner never meant to send.
     """
-    text = str(query or "").lower()
+    text = str(query or "").lower().replace("\u2019", "'")
     if not text:
         return False
-    return any(phrase in text for phrase in ESCALATE_PHRASES)
+    for phrase in ESCALATE_PHRASES:
+        tail = _ASK_TAIL + _CLAUSE_END
+        if phrase == "ask the cloud":
+            tail = (r"(?:\s+(?=(?:why|how|what|whether|who|when|where|which|if|"
+                    r"about)\b)|" + tail + ")")
+        pattern = (_CLAUSE_START + _ASK_LEAD + "(?P<phrase>" + re.escape(phrase)
+                   + ")" + tail)
+        for found in re.finditer(pattern, text):
+            before = re.split(r"[.?!\n]", text[:found.start("phrase")])[-1]
+            if _ASK_REFUSED.search(before):
+                continue
+            # "Can you use the cloud?" asks what Atlas can do. Anything more
+            # specific ("... for this?") is a request.
+            if (phrase in ("use the cloud", "use the bigger model")
+                    and text[found.end("phrase"):found.end()].strip() == ""
+                    and text[found.end():].lstrip().startswith("?")):
+                continue
+            return True
+    return False
 
 
 def complexity(query: str) -> float:
@@ -1285,8 +1328,9 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
       3b. the question is about Atlas's own repository, its PRs, CI, defects
           or the tools it has here   -> local, BEFORE the complexity gate
           (gate "self_repo", 2026-11-22)
-      4. not complex enough          -> local, UNLESS the 2-strike fallback
-                                        below applies to a coding turn
+      4. not complex enough          -> local, UNLESS the owner asked for the
+                                        cloud in the message, or the 2-strike
+                                        fallback below applies to a coding turn
       5. budget spent                -> local
       6. the owner has not said yes  -> local, with the cloud lane OFFERED
          (a yes is the per-question click, the Presets standing switch, full
@@ -1338,6 +1382,8 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
          stay true;
        * the owner asking for the cloud in the message itself
          (`explicit_escalation`), for THAT TURN only - nothing is stored.
+         This one also passes gate 4: an easy question the owner asked to be
+         sent is sent.
      Without any of them the turn is answered here and `offer` names the lane
      that could have answered, so an app can ask. Nothing learned, remembered
      or configured sets the per-question yes.
@@ -1522,11 +1568,16 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # above has already passed, and gates 5 and 6 still run below. It never
     # lifts a refusal, and it never runs for a non-coding turn.
     threshold = float(_cfg("routing", "complexity_threshold", 0.40) or 0.40)
+    # An explicit ask in the message also passes this gate (2026-11-30): the
+    # owner typed "send this to the cloud: why is the sky blue?" and was
+    # answered here, because the question was easy. Complexity decides only
+    # what is worth OFFERING; it is not a privacy rule.
+    asked = explicit_escalation(query)
     strikes = local_failure_strikes(conversation)
     fallback = (c < threshold
                 and strikes >= STRIKES_FOR_FALLBACK
                 and is_coding_turn(query, local_model=local_model, coding=coding))
-    if c < threshold and not fallback:
+    if c < threshold and not fallback and not asked:
         return local_decision("complexity", f"complexity {c} is under the threshold")
 
     b = budget or Budget.load()
@@ -1550,12 +1601,12 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     #     file on THIS machine and from nowhere else); or
     #   * the owner asking for the cloud in the message itself
     #     (`explicit_escalation`), for that one turn.
-    # All three are consulted HERE, after every gate above has had its chance
+    # All of them take effect only after every privacy gate has had its chance
     # to return local, so none of them can lift a refusal: the order is still
-    # the policy. The last two are auto-escalation - the owner did not click -
+    # the policy (`asked` is read at gate 4, below those gates). The last two
+    # are auto-escalation - the owner did not click -
     # so the decision says so (`auto`), and a cloud answer with nothing usable
     # in it is never dressed up as one (jarvis_chatbot_api.CloudAnswer).
-    asked = explicit_escalation(query)
     clicked = owner_said_yes is True
     # A click for THIS question is already the owner's yes, and calling a turn
     # he chose "automatic" would change how a blank cloud answer is shown for
