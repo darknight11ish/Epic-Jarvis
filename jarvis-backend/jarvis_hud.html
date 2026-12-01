@@ -8329,11 +8329,10 @@ async function send(){
       const last = S.messages[S.messages.length - 1];
       if(last && last.role === "user" && last.content === text) S.messages.pop();
     } else {
-      const said = {role:"assistant", content:full};
-      S.messages.push(said);
+      S.messages.push({role:"assistant", content:full});
       // A note change left on its approval card: follow it, so this answer
       // says what really happened instead of "Waiting…" for ever.
-      followWaitingNote(turnRoute, shownNode, said);
+      followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
     $("r-latency").textContent = Math.round(performance.now()-started) + " ms";
