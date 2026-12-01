@@ -7282,12 +7282,12 @@
       },
       "phone": {
         "section": "updates",
-        "location": "Settings > updates",
+        "location": "Settings search > updates (points to Platform checks, under This app)",
         "search": [
           "updates",
           "updates"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
@@ -11440,7 +11440,7 @@
       "app": "both",
       "where": "settings",
       "in_desktop_settings": true,
-      "in_phone_settings": false
+      "in_phone_settings": true
     },
     {
       "id": "tool-updates",
