@@ -395,6 +395,17 @@ class FindAnythingTest {
             // reaches them through the normal path. Only the two phone-only rows
             // below have no menu id at all.
             listOf(
+                // The order is the Settings screen's own, under its headings
+                // (2026-11-30).
+                // "Hands-free" (2026-11-04): the mode that reads each approval
+                // card out, takes a spoken answer and writes a text message.
+                // Phone-only in this slice - the PC's half is the other lane's -
+                // so there is no catalogue menu id for it and the row is always
+                // drawn. Its place is the row itself in Settings; when the PC
+                // lane adds a catalogue menu id, this entry becomes a
+                // `SETTINGS` place in MenuPlaces and both this test and
+                // MenuVisibilityTest say so.
+                "settings-row.handsfree",
                 "settings-row.app-control",
                 // "Phone settings backup" (2026-11-13, the copy-over wave):
                 // the phone backs up its OWN settings, so there is no PC switch
@@ -403,26 +414,16 @@ class FindAnythingTest {
                 // hideable, which is also why MenuVisibilityTest lists it.
                 "settings-row.phone-backup",
                 "settings-row.jarvis-notify",
-                // "The local model" (2026-10-31): the automatic-restart card
-                // moved out of Home; it has no catalogue menu id (it is not a
-                // feature switch), so it is always drawn like the two above.
-                "settings-row.model-lane",
                 // "Home screen" (2026-11-02): the phone's own Edit HUD. A
                 // display preference, not a feature switch, so there is no
-                // catalogue menu id for it and the row is always drawn - the
-                // same shape as the three above. The HUD's own CARDS are menus
-                // and find their places the normal way; it is the EDITOR row
-                // that has none.
+                // catalogue menu id for it and the row is always drawn. The
+                // HUD's own CARDS are menus and find their places the normal
+                // way; it is the EDITOR row that has none.
                 "settings-row.edit-hud",
-                // "Hands-free" (2026-11-04): the mode that reads each approval
-                // card out, takes a spoken answer and writes a text message.
-                // Phone-only in this slice - the PC's half is the other lane's -
-                // so there is no catalogue menu id for it and the row is always
-                // drawn, the same shape as the five above. Its place is the row
-                // itself in Settings; when the PC lane adds a catalogue menu id,
-                // this entry becomes a `SETTINGS` place in MenuPlaces and both
-                // this test and MenuVisibilityTest say so.
-                "settings-row.handsfree",
+                // "The local model" (2026-10-31): the automatic-restart card
+                // moved out of Home; it has no catalogue menu id (it is not a
+                // feature switch), so it is always drawn too.
+                "settings-row.model-lane",
                 "settings-row.on-device-model",
             ),
             FindAnything.ROWS.filter { it.id.startsWith("settings-row.") }.map { it.id },

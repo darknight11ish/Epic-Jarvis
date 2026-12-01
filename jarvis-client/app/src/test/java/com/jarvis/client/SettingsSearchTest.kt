@@ -118,7 +118,7 @@ class SettingsSearchTest {
     }
 
     @Test
-    fun `the search box is a row of its own, above the jump list`() {
+    fun `the search box is a row of its own, above everything else`() {
         val screen = repoFile(
             "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/SettingsScreen.kt"
         ).readText()
@@ -128,10 +128,10 @@ class SettingsSearchTest {
         // ...and it is a control, never a section a search can hide.
         assertFalse(SettingsJump.SEARCH_KEY in SettingsJump.ENTRIES.map { it.key })
         assertFalse(SettingsJump.SEARCH_KEY in SettingsSearch.SECTION_KEYS)
-        // ...and the jump list is not drawn while a search is on, because it
-        // maps a screen that is not whole any more.
+        // ...and the line under it (the hidden menus, and what is in Brain) is
+        // not drawn while a search is on: it is about the whole screen.
         assertTrue(
-            "the jump list must stand down while searching",
+            "the line under the box must stand down while searching",
             screen.contains("if (!searching) item(key = SettingsJump.LIST_KEY)"),
         )
     }

@@ -460,7 +460,9 @@ class HudEditScreenTest {
         // wave) sits right under Backups, above this row, so every number below
         // it moved down by one; SettingsJumpTest holds the map to the order the
         // screen really draws.
-        assertTrue("\"edit-hud\" to 39", settingsSrc.contains("\"edit-hud\" to 39"))
+        // 31, not 39, since 2026-11-30: the rows were reordered under six
+        // headings and this one sits under "How it looks".
+        assertTrue("\"edit-hud\" to 31", settingsSrc.contains("\"edit-hud\" to 31"))
         // The search index can find it by the words on the row.
         val search = source("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsSearch.kt")
         assertTrue("the search index has the row", search.contains("key = \"edit-hud\""))

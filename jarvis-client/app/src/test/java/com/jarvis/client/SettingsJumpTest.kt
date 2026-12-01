@@ -3,6 +3,7 @@ package com.jarvis.client
 import com.jarvis.client.net.MenuLogic
 import com.jarvis.client.net.MenuState
 import com.jarvis.client.net.MenuView
+import com.jarvis.client.ui.MenuPlaces
 import com.jarvis.client.ui.SettingsJump
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,14 +12,16 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The jump list at the top of Settings (settings audit, 2026-09-30) is held to
- * the screen's real rows: every section on the screen is in the list, in the
- * same order, and the list scrolls to the position the screen really has.
+ * Settings' six headings (2026-11-30, the owner's answer 2A) and the row list
+ * behind them are held to the screen's real rows: every section on the screen
+ * is listed, in the same order, under exactly one heading, and a link scrolls
+ * to the row the screen really draws. Until then a "Jump to:" list of every row
+ * stood at the top of the screen (settings audit, 2026-09-30).
  *
- * UI audit 2026-10-05, finding A3: it scrolled by `SETTINGS_ITEM_INDEX`
+ * UI audit 2026-10-05, finding A3: that list scrolled by `SETTINGS_ITEM_INDEX`
  * positions instead, so a row that was not drawn - `settings.voice` is
  * hideable - moved every row below it and the tap landed on a DIFFERENT
- * panel, silently. The tests below hold the jump to the KEY the screen draws
+ * panel, silently. The tests below hold every jump to the KEY the screen draws
  * and compute the position a hidden menu would really give, which is the
  * number the old code used and got wrong.
  */
@@ -67,7 +70,7 @@ class SettingsJumpTest {
     }
 
     @Test
-    fun `every Settings section is in the jump list, in screen order`() {
+    fun `every Settings section is listed in screen order, under exactly one heading`() {
         val real = rows("SettingsScreen.kt")
         assertEquals("jump-list", SettingsJump.LIST_KEY)
         assertTrue("SettingsScreen.kt's rows were not found", real.size > 10)
@@ -80,13 +83,94 @@ class SettingsJumpTest {
         }
         assertEquals(sections, SettingsJump.ENTRIES.map { it.key })
         assertEquals("no label is listed twice", SettingsJump.ENTRIES.size, SettingsJump.ENTRIES.map { it.label }.toSet().size)
+        assertEquals("the headings hold every row once, in order", sections, SettingsJump.GROUPS.flatMap { it.rows })
     }
 
     @Test
-    fun `the jump list is right below the search box, and Voice holds the hey Jarvis switches`() {
+    fun `each heading is drawn right above its own rows`() {
+        val src = repoFile(dir + "SettingsScreen.kt").readText()
+        val marks = Regex("settingsHeading\\(SettingsJump\\.([A-Z]+)\\)|" + ROW_KEY.pattern).findAll(src)
+        // Walk the screen: after a heading, every row belongs to it until the next one.
+        val under = linkedMapOf<String, MutableList<String>>()
+        var heading: String? = null
+        for (m in marks) {
+            val name = m.groupValues[1]
+            if (name.isNotEmpty()) {
+                heading = name
+                assertTrue("$name is drawn twice", name !in under)
+                under[name] = mutableListOf()
+            } else {
+                val key = m.groupValues[2].ifEmpty { constant(m.groupValues[3]) }
+                if (SettingsJump.groupOf(key) != null) {
+                    under[heading ?: error("$key is above the first heading")]!!.add(key)
+                }
+            }
+        }
+        val declared = mapOf(
+            "TALKING" to SettingsJump.TALKING,
+            "ALLOWED" to SettingsJump.ALLOWED,
+            "SAFETY" to SettingsJump.SAFETY,
+            "NOTIFICATIONS" to SettingsJump.NOTIFICATIONS,
+            "LOOKS" to SettingsJump.LOOKS,
+            "REST" to SettingsJump.REST,
+        )
+        assertEquals("the screen draws the headings in GROUPS' order",
+            SettingsJump.GROUPS, under.keys.map { declared.getValue(it) })
+        for ((name, rows) in under) assertEquals(name, declared.getValue(name).rows, rows)
+    }
+
+    @Test
+    fun `six headings, with words of their own, and keys that are no row's key`() {
+        val groups = SettingsJump.GROUPS
+        assertEquals(6, groups.size)
+        assertEquals(6, groups.map { it.id }.toSet().size)
+        assertEquals(6, groups.map { it.title }.toSet().size)
+        val rowKeys = SettingsJump.ENTRIES.map { it.key }.toSet() +
+            setOf(SettingsJump.SEARCH_KEY, SettingsJump.LIST_KEY, SettingsJump.TAIL_KEY)
+        for (g in groups) {
+            assertTrue(g.title, g.title.isNotBlank() && g.hint.isNotBlank() && g.rows.isNotEmpty())
+            assertFalse("a heading key collides with a row: ${g.headingKey}", g.headingKey in rowKeys)
+            // The product's name is Atlas in anything new the owner reads.
+            assertFalse(g.title, g.title.contains("Jarvis"))
+            assertFalse(g.hint, g.hint.contains("Jarvis"))
+            for (row in g.rows) assertEquals(row, g, SettingsJump.groupOf(row))
+        }
+        assertEquals(null, SettingsJump.groupOf(SettingsJump.SEARCH_KEY))
+        assertEquals(null, SettingsJump.groupOf("a-row-this-app-does-not-have"))
+        // Every other name a link may use for a row lands under a heading too.
+        for (key in MenuPlaces.SETTINGS_ALIAS.values) {
+            assertTrue("$key has no heading", SettingsJump.groupOf(key) != null)
+        }
+    }
+
+    @Test
+    fun `headings start shut, one is open at a time, and a row needs its heading open`() {
+        val src = repoFile(dir + "SettingsScreen.kt").readText()
+        // Nothing is open unless a link named a row.
+        assertTrue(src.contains("mutableStateOf(target?.let { SettingsJump.groupOf(it)?.id })"))
+        assertTrue("tapping the open heading shuts it, tapping another moves there",
+            src.contains("openGroup = if (openGroup == group.id) null else group.id"))
+        assertTrue("browsing draws only the open heading's rows",
+            src.contains("SettingsJump.groupOf(key)?.id == openGroup"))
+        // ...so every row has to ask: a row that did not would show with all headings shut.
+        for (key in SettingsJump.ENTRIES.map { it.key }) {
+            val line = src.lines().single { it.contains("item(key = \"$key\")") }
+            assertTrue("$key is drawn whether or not its heading is open", line.contains("drawn(\"$key\")"))
+        }
+        // A search shows its matches with no heading in the way.
+        assertTrue(code(src.substringAfter("fun LazyListScope.settingsHeading").substringBefore("item(key"))
+            .contains("if (searching) return"))
+    }
+
+    @Test
+    fun `no jump list is left, the line under the search box names Brain, and Voice holds the hey Jarvis switches`() {
         val src = repoFile(dir + "SettingsScreen.kt").readText()
         val real = rows("SettingsScreen.kt")
-        assertEquals("the jump list comes second, under the search box", SettingsJump.LIST_KEY, real[1])
+        assertEquals("the line comes second, under the search box", SettingsJump.LIST_KEY, real[1])
+        assertFalse("the jump list is back", src.contains("SettingsJumpList") || src.contains("\"Jump to:\""))
+        assertTrue(src.substringAfter("item(key = SettingsJump.LIST_KEY)").substringBefore("settingsHeading(")
+            .contains("SettingsJump.BRAIN_NOTE"))
+        assertTrue(SettingsJump.BRAIN_NOTE.contains("in Brain, not here"))
         assertTrue("Voice draws the switches slot", src.contains("voiceSwitches?.let"))
         assertTrue("Picture mode gets the Look-switch button", src.contains("onOpenLookSwitch = onOpenLookSwitch"))
     }
@@ -129,7 +213,7 @@ class SettingsJumpTest {
         val drawn = drawnRows(hidden)
         assertEquals("one row fewer, and it is the hidden one", rows("SettingsScreen.kt").size - 1, drawn.size)
         assertFalse("Voice is not drawn", drawn.contains("voice"))
-        assertTrue("the row below it still is", drawn.contains("security"))
+        assertTrue("the row below it still is", drawn.contains("handsfree"))
 
         // Which row really MOVED, and by how much - which is what this test is
         // about: a fixed number handed to `animateScrollToItem` no longer names
@@ -162,8 +246,10 @@ class SettingsJumpTest {
         // The fix: the tap hands over the KEY the screen draws, so what is
         // looked up cannot drift when a row above it disappears.
         val src = repoFile(dir + "SettingsScreen.kt").readText()
-        val handler = code(src.substringAfter("SettingsJumpList { key ->").substringBefore("\n                }"))
-        assertTrue("the tap sets the key itself:\n$handler", handler.contains("jumpTo = key"))
+        // The one tap on this screen that scrolls: "N hidden - Show".
+        val handler = code(src.substringAfter("HiddenMenusLine(menus.hiddenCount) {").substringBefore("\n                        }"))
+        assertTrue("the tap opens the row's heading:\n$handler", handler.contains("openFor(\"menu-visibility\")"))
+        assertTrue("the tap sets the key itself:\n$handler", handler.contains("jumpTo = \"menu-visibility\""))
         assertFalse(
             "the tap must not go through a position any more:\n$handler",
             handler.contains("jumpIndex") || handler.contains("animateScrollToItem"),
@@ -189,7 +275,13 @@ class SettingsJumpTest {
         assertTrue("and the effect re-runs for it", src.contains("LaunchedEffect(key, tick)"))
         val screen = repoFile(dir + "SettingsScreen.kt").readText()
         assertTrue("Settings bumps the tick on every tap", screen.contains("jumpTick += 1"))
-        assertTrue("and hands it over", screen.contains("ScrollToKeyOnce(listState, jumpTo, tick = jumpTick)"))
+        assertTrue("and hands it over, with the way to open the row's heading",
+            screen.contains("ScrollToKeyOnce(listState, jumpTo, tick = jumpTick, onOpen = ::openFor)"))
+        // A link from outside Settings opens the heading too, or its row would not exist.
+        val link = code(screen.substringAfter("if (known) target else null,").substringBefore("onDone = onSectionConsumed"))
+        assertTrue(link, link.contains("onOpen = ::openFor"))
+        assertTrue("a row with no menu of its own is a known place",
+            screen.contains("val known = target != null && SettingsJump.groupOf(target) != null"))
     }
 
     /** Walks up from Gradle's working folder (`jarvis-client/app`) to the repository. */

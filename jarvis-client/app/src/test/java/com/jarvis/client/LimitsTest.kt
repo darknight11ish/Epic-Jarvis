@@ -457,7 +457,10 @@ class LimitsTest {
         // wave) sits right under the PC's Backups card, so every number below
         // it - this one included - moved down by one, and SettingsJumpTest
         // holds the whole map to the row the screen really draws.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 32"))
+        // 39, not 32, since 2026-11-30: the rows were reordered under six headings
+        // (SettingsJump.GROUPS), which puts this one with "AI model, limits and
+        // the rest" near the end. The headings are not counted.
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 39"))
     }
 
     // ------------------------------------------- a time of day, and the PC's

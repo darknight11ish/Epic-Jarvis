@@ -292,7 +292,7 @@ class NotifyRowsTest {
         // The "Notifications from Jarvis" row's own paragraph ends by naming
         // the PC's card; this plate is drawn inside that same row, so the two
         // cannot drift apart into different screens.
-        val item = settings.substringAfter("item(key = \"jarvis-notify\")").substringBefore("item(key = \"screen-look\")")
+        val item = settings.substringAfter("item(key = \"jarvis-notify\")").substringBefore("settingsHeading(SettingsJump.LOOKS)")
         assertTrue(item.contains("NotificationsFromJarvisSection("))
         assertTrue(item.contains("PcNotifySection(canAct = canAct)"))
         assertTrue("the pointer row's own promise moved",

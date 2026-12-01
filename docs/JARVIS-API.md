@@ -13657,6 +13657,17 @@ Checks keeps a status card with a "Settings, Voice" button. Picture mode has a
 button to the Security screen's "Looking at your screen" switch, which the
 Security screen scrolls to.
 
+**The phone's Settings headings (2026-11-30, the phone UI audit; replaces the
+"Jump to:" list above).** The same rows sit under six headings, all closed to
+begin with, one open at a time: "Talking and learning", "What Atlas may do",
+"Security, devices and backups", "Notifications", "How it looks" and "AI model,
+limits and the rest" (`SettingsJump.GROUPS`). The section ids on the wire are
+unchanged. "Open <a settings section>" opens the heading that holds the row and
+scrolls to it by its key; this now also works for rows that have no hideable
+menu (before, those opened Settings at the top). `SETTINGS_ITEM_INDEX` records
+the new order, headings not counted. The search box is unchanged, and nothing
+changed on the PC.
+
 **Added 2026-09-30 (the settings audit):** `SECTIONS` was missing two real
 cards - `devices` (both apps: the desktop's `<section id="devices">`, the
 phone's `item(key = "devices")`) and `crash-notes` (the desktop's "Hang and

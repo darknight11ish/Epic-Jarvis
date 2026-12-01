@@ -154,12 +154,12 @@ internal fun landingOrder(target: String, holder: String?): List<String> =
  * [key], then calls [onDone] - whether or not it was found. Null does nothing.
  *
  * For "open <a place>" by voice or chat ([com.jarvis.client.ui.OpenPlace]),
- * Home's Galaxy button, and Settings' own "Jump to:" list. SettingsScreen keeps
+ * Home's Galaxy button, and Settings' "N hidden - Show". SettingsScreen keeps
  * a fixed index map too, but only as the layout record OpenPlaceTest reads: a
  * hidden menu (2026-09-30) shifts every item below it, so both go by key.
  *
  * [onOpen] is for a screen whose items are inside something that can be shut
- * (Brain's headings, BrainScreen.kt and BrainSections.kt): an item inside a
+ * (Brain's headings, BrainScreen.kt and BrainSections.kt, and Settings'): an item inside a
  * shut heading is not in the list at all, so the walk would never find it. It
  * is called ONCE for the jump, before the walk, with the key being looked for,
  * and the caller opens whatever holds that key. A screen with nothing to open
@@ -396,7 +396,7 @@ fun ScrollToKeyOnce(
  * own id, so the card's key finds it wherever it is.
  *
  * [fromTop] scrolls to the first item before walking. The walk only ever moves
- * down, which is right for a screen that opens at the top (Settings' jump list,
+ * down, which is right for a screen that opens at the top (Settings' deep links,
  * "open a place"), but Home can be opened by a notification with its thread
  * scrolled anywhere, so it asks for the search to start at the top.
  *

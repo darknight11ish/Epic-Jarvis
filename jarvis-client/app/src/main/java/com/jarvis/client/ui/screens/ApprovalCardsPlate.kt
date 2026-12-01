@@ -44,8 +44,8 @@ import kotlinx.coroutines.launch
  *
  * WHERE IT LIVES. On this phone: **Settings, the "Approval cards" row, right
  * under "Appearance"** - the neighbouring display preferences, because what it
- * changes is how much of a card is drawn. Its own row in the jump list, so
- * "Jump to: Approval cards" and a search for "approval" both find it.
+ * changes is how much of a card is drawn. It is under the "How it looks"
+ * heading, and a search for "approval" finds it too.
  *
  * THE VALUE IS THE PC'S, NOT THIS PHONE'S. It is kept in card-prefs.json in the
  * Jarvis settings folder, beside appearance.json and animal.json, and read over
