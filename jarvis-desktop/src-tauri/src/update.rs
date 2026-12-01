@@ -1947,6 +1947,15 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
             .map(|row| (row.label.clone(), row.workers))
             .unwrap_or_else(|| (mode.clone(), 1))
     };
+    // Bring the program folder up to this app's code first (2026-12-01): the
+    // backend half is patched FROM that folder, and nothing else ever moves it.
+    let folder_note = crate::backend_update::bring_repo_up_to_date(
+        here.repo.as_deref(),
+        crate::backend_update::app_commit().as_deref(),
+    );
+    if let Some(note) = &folder_note {
+        crate::logfile::log(&format!("[jarvis] update both: {note}"));
+    }
     // Which source each half is coming from. Read and said, never enforced: an
     // older program folder still patches the backend, and this sentence is what
     // stops "both halves" from meaning only "both ran". `here.repo` is the folder
@@ -1963,9 +1972,13 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
 
     // ---- 1. the backend ------------------------------------------------
     let opening = format!(
-        "Patching the backend folder at the {mode_label} pace ({workers} check(s) at a \
+        "{}Patching the backend folder at the {mode_label} pace ({workers} check(s) at a \
          time). This can take several minutes - it applies every patch and then runs the \
-         test suites. {halves}"
+         test suites. {halves}",
+        folder_note
+            .as_deref()
+            .map(|n| format!("{n} "))
+            .unwrap_or_default()
     );
     // ONE WINDOW, AND IT OPENS BEFORE THE RUN DOES (DEF-098). It is opened from
     // HERE, not from the Settings page or the tray, so every door that reaches
@@ -2464,6 +2477,13 @@ async fn finish_backend_half(
     // fetches and deploys the newest published code whatever the folder has
     // checked out, so what it deployed is checked AFTER the run instead.
     let build = crate::backend_update::app_commit();
+    // The folder may simply be behind (2026-12-01): move it to the newest code
+    // first, when it has no changes of its own, before deciding it is unprovable.
+    if let Some(note) =
+        crate::backend_update::bring_repo_up_to_date(here.repo.as_deref(), build.as_deref())
+    {
+        crate::logfile::log(&format!("[jarvis] automatic backend finish: {note}"));
+    }
     let managed = here
         .backend
         .as_deref()
