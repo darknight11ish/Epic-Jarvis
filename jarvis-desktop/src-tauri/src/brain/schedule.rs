@@ -2008,8 +2008,8 @@ pub(crate) fn redact_upcoming(mut doc: serde_json::Value) -> serde_json::Value {
     if let Some(obj) = doc.as_object_mut() {
         for group in ["today", "tomorrow", "this_week", "overdue"] {
             if let Some(serde_json::Value::Array(rows)) = obj.get_mut(group) {
-                for i in 0..rows.len() {
-                    if let Some(row) = rows[i].as_object_mut() {
+                for row in rows.iter_mut() {
+                    if let Some(row) = row.as_object_mut() {
                         row.insert("text".to_string(), serde_json::Value::String(String::new()));
                         row.insert("hidden".to_string(), serde_json::Value::Bool(true));
                     }

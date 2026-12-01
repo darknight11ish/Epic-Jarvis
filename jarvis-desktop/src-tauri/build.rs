@@ -936,6 +936,9 @@ fn main() {
             // item. No card; every change held on a stale link. Brain only.
             // And the standby schedule: one card on the PC (it repeats).
             "brain_schedule",
+            // The ONE grouped "Coming up" read (schedule-upcoming.patch,
+            // 2026-11-30): a read only, same words hidden as above.
+            "brain_schedule_upcoming",
             "brain_schedule_act",
             "brain_schedule_add_todo",
             "brain_schedule_add_standby",

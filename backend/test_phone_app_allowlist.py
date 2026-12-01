@@ -673,6 +673,9 @@ def t_the_patch_is_registered_and_has_no_gate_hunk():
     # crisis-route.patch (2026-11-20) is the sixth: ONE hunk in jarvis_hud.py
     # (the crisis turn's two route-header keys), appended immediately before
     # the loader, and it touches no gate row and no route.
+    # schedule-upcoming.patch (2026-11-30) is the seventh: ONE hunk in
+    # jarvis_hud.py (the read-only GET /api/schedule/upcoming), appended
+    # immediately before the loader, and it touches no gate row.
     check("... with only the patches written after this one between it and "
           "the loader",
           "phone-apps.patch" in order
@@ -681,8 +684,8 @@ def t_the_patch_is_registered_and_has_no_gate_hunk():
           == ["packs-tamper-on-load.patch", "skill-scan-wiring.patch",
               "activity-turn-guard.patch", "local-model-guard.patch",
               "router-strikes.patch", "crisis-route.patch",
-              "plugin-loader.patch"],
-          order[-4:])
+              "schedule-upcoming.patch", "plugin-loader.patch"],
+          order[-5:])
     # handsfree.patch (2026-11-04, hands-free mode) is NOT appended after this
     # patch. Its three `jarvis_gate.py` rows are ONE end-of-file hunk, and it is
     # applied BEFORE web-search-grant.patch so unknown-risk-approvable.patch

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-schedule-upcoming"
+description = "Enables the brain_schedule_upcoming command without any pre-configured scope."
+commands.allow = ["brain_schedule_upcoming"]
+
+[[permission]]
+identifier = "deny-brain-schedule-upcoming"
+description = "Denies the brain_schedule_upcoming command without any pre-configured scope."
+commands.deny = ["brain_schedule_upcoming"]

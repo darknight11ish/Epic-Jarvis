@@ -151,22 +151,25 @@ def t_the_patch_is_in_the_stack_at_the_right_position() -> None:
           names.index("skill-scan-wiring.patch") + 1 < len(names)
           and all(n in ("activity-turn-guard.patch", "local-model-guard.patch",
                         "router-strikes.patch", "crisis-route.patch",
-                        "plugin-loader.patch")
+                        "schedule-upcoming.patch", "plugin-loader.patch")
                   for n in names[names.index("skill-scan-wiring.patch") + 1:]),
           names[names.index("skill-scan-wiring.patch"):])
     # local-model-guard.patch (2026-11-18) is a jarvis_hud.py-only patch
     # appended after activity-turn-guard.patch; router-strikes.patch
     # (2026-11-20) and crisis-route.patch (2026-11-20) follow it, so the order
     # those four keep is activity-turn-guard -> local-model-guard ->
-    # router-strikes -> crisis-route -> loader.
-    check("crisis-route.patch is the last core patch before the loader",
-          names[-2] == "crisis-route.patch", names[-3:])
-    check("... with router-strikes.patch directly before it",
-          names[-3] == "router-strikes.patch", names[-4:])
+    # router-strikes -> crisis-route -> schedule-upcoming (2026-11-30, also
+    # jarvis_hud.py only) -> loader.
+    check("schedule-upcoming.patch is the last core patch before the loader",
+          names[-2] == "schedule-upcoming.patch", names[-3:])
+    check("... with crisis-route.patch directly before it",
+          names[-3] == "crisis-route.patch", names[-4:])
+    check("... and router-strikes.patch directly before that",
+          names[-4] == "router-strikes.patch", names[-5:])
     check("... and local-model-guard.patch directly before that",
-          names[-4] == "local-model-guard.patch", names[-5:])
+          names[-5] == "local-model-guard.patch", names[-6:])
     check("... and activity-turn-guard.patch directly before that",
-          names[-5] == "activity-turn-guard.patch", names[-6:])
+          names[-6] == "activity-turn-guard.patch", names[-7:])
     check("plugin-loader.patch is still the last entry of all",
           names[-1] == "plugin-loader.patch", names[-3:])
 
