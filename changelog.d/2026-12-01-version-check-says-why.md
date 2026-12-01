@@ -1,0 +1,1 @@
+- **"Backend unreachable" now says why:** when Settings cannot compare the two halves' versions, the line ends with the reason - the backend answered with an error number, it took too long, or nothing answered at its address - so the real cause can be found and fixed.

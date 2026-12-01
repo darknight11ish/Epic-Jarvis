@@ -322,6 +322,21 @@ pub async fn read(app: &AppHandle) -> VersionSync {
         }
         other => other,
     };
+    // Why a read failed, in words (2026-12-01): on the owner's PC 0.2.545 still
+    // said "backend unreachable" with the cheap route in place, and nothing
+    // said whether it was a refusal, a timeout or no answer at all. The reason
+    // is a status number or an error KIND - never a URL, header or token.
+    let why: Option<String> = match &answer {
+        Ok(response) if response.status().is_success() => None,
+        Ok(response) if response.status().as_u16() == 404 => None,
+        Ok(response) => Some(format!(
+            "the backend answered HTTP {}",
+            response.status().as_u16()
+        )),
+        Err(e) if e.is_timeout() => Some("the backend took too long to answer".to_string()),
+        Err(e) if e.is_connect() => Some("nothing answered at the backend's address".to_string()),
+        Err(_) => Some("the request failed before an answer came back".to_string()),
+    };
     let (backend, reachable) = match answer {
         Ok(response) if response.status().is_success() => {
             match response.json::<serde_json::Value>().await {
@@ -348,8 +363,14 @@ pub async fn read(app: &AppHandle) -> VersionSync {
         state
     };
     let backend = backend.filter(|b| !b.is_empty());
+    let mut words = words_for(&desktop, backend.as_deref(), state, running);
+    if state == SyncState::Unreachable {
+        if let Some(why) = why {
+            words.push_str(&format!(" Reason: {why}."));
+        }
+    }
     VersionSync {
-        words: words_for(&desktop, backend.as_deref(), state, running),
+        words,
         desktop,
         backend,
         state,
@@ -731,6 +752,10 @@ mod tests {
             .find("get(SELF_PATH, SELF_TIMEOUT)")
             .expect("fallback read");
         assert!(cheap < full, "the cheap route must be asked first");
+        // 2026-12-01: an unreachable answer says WHY, in words, and never the URL.
+        assert!(read.contains("Reason: {why}."));
+        assert!(read.contains("e.is_timeout()") && read.contains("e.is_connect()"));
+        assert!(!read.contains("Reason: {base}"));
         assert_eq!(VERSION_PATH, "/api/self/version");
         assert!(SELF_TIMEOUT > TIMEOUT);
     }
