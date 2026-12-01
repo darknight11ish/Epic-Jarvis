@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'A test that broke on 1 December is fixed',
-    'Updating the PC no longer strands the backend (the part of Jarvis that does the work)',
-    'The tools array is a stable prefix',
-    'A tool exam',
-    'PR4 re-measured after the session-invariant Truth Card — still NO-GO on turn-2 TTFT only',
+    '"Check for tool updates" now works from chat on both apps',
+    '"Remind me in 15" means 15 minutes, and renaming a task no longer renames a note',
+    'Rename or move a note from the phone',
+    'A note card now shows the exact words before anything is saved',
+    '"Run a benchmark on llama3.1" benchmarks the model, and "recommend a model for my PC" checks what fits',
 )
 
 
