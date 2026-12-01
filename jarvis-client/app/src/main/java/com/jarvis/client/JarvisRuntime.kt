@@ -6575,6 +6575,86 @@ object JarvisRuntime {
         return true
     }
 
+    private val _notesChange =
+        MutableStateFlow<Pair<String, com.jarvis.client.net.Notes.Said>?>(null)
+
+    /**
+     * The note last asked to be renamed or moved (its path BEFORE the change),
+     * and how that is going in the PC's own words. Its own flow, not [notesJob],
+     * so a save line and a rename line can never overwrite each other.
+     */
+    val notesChange: StateFlow<Pair<String, com.jarvis.client.net.Notes.Said>?> =
+        _notesChange.asStateFlow()
+
+    /** Rename ONE note, keeping its links (section 170.10). The same rules as [saveNote]. */
+    suspend fun renameNote(path: String, title: String): Boolean =
+        changeNote(path) { api.notesRename(path, title) }
+
+    /**
+     * Move ONE note into a folder. [createFolder] is true only when the owner
+     * ticked "create the folder"; the PC never makes one otherwise.
+     */
+    suspend fun moveNote(path: String, folder: String, createFolder: Boolean): Boolean =
+        changeNote(path) { api.notesMove(path, folder, createFolder) }
+
+    /**
+     * Ask the PC for one rename/move and follow its ONE card, exactly as
+     * [saveNote] follows a save: held on a stale link (rule 4), never
+     * approved here, and never said to be done before the PC says so.
+     */
+    private suspend fun changeNote(
+        path: String,
+        ask: suspend () -> ApiResult<JsonObject>,
+    ): Boolean {
+        actionBlocker()?.let {
+            _notesChange.value = path to com.jarvis.client.net.Notes.Said(it, final = true, saved = false)
+            return false
+        }
+        val first = when (val r = ask()) {
+            is ApiResult.Failed -> {
+                val why = com.jarvis.client.net.Notes.failure(r.error) ?: describe(r.error)
+                _notesChange.value = path to com.jarvis.client.net.Notes.Said(why, final = true, saved = false)
+                return false
+            }
+            is ApiResult.Ok -> r.value
+        }
+        val said = com.jarvis.client.net.Notes.describeChange(first)
+        _notesChange.value = path to said
+        if (said.final) return said.saved
+        val id = com.jarvis.client.net.Notes.jobId(first) ?: return true
+        scope.launch {
+            val started = SystemClock.elapsedRealtime()
+            val follow = com.jarvis.client.net.JobFollow()
+            while (true) {
+                delay(com.jarvis.client.net.Notes.POLL_MS)
+                if (SystemClock.elapsedRealtime() - started > com.jarvis.client.net.Notes.GIVE_UP_MS) {
+                    _notesChange.value = path to com.jarvis.client.net.Notes.Said(
+                        "Still waiting for your approval. " + com.jarvis.client.net.Approvals.WHERE +
+                            " Nothing changes until you do.",
+                        final = true, saved = false,
+                    )
+                    break
+                }
+                if (!follow.shouldPoll(_link.value == LinkState.CONNECTED)) continue
+                val next = api.notesChangeStatus(id)
+                if (next is ApiResult.Failed) {
+                    if (!follow.failed()) continue
+                    _notesChange.value = path to com.jarvis.client.net.Notes.Said(
+                        "Lost track of it (${describe(next.error)}). Check the approval card " +
+                            "on your PC and the note itself.",
+                        final = true, saved = false,
+                    )
+                    break
+                }
+                follow.answered()
+                val now = com.jarvis.client.net.Notes.describeChange((next as ApiResult.Ok).value)
+                _notesChange.value = path to now
+                if (now.final) break
+            }
+        }
+        return true
+    }
+
     // ------------------------------------------------------------ watch ----
 
     private val _watchTick = MutableStateFlow(0)
