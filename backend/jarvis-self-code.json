@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "5494578a208cfd5bdc53faef4c8b1bb904e4348e",
- "built_at": "2026-12-01T08:14:52+00:00",
+ "ref": "c36b6fdc93c0da98a0e4bd10f2681dea82b7bfe8",
+ "built_at": "2026-12-01T02:19:07-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -6299,6 +6299,16 @@
  ],
  "recent_commits": [
   {
+   "sha": "c36b6fdc93c0da98a0e4bd10f2681dea82b7bfe8",
+   "date": "2026-12-01",
+   "subject": "chore: anchor the map on a commit stamped in local time"
+  },
+  {
+   "sha": "ed1eb3e006dbda4b0bd8b741f91088809b66d03e",
+   "date": "2026-12-01",
+   "subject": "chore: rebuild the self-code map with the real commit history"
+  },
+  {
    "sha": "5494578a208cfd5bdc53faef4c8b1bb904e4348e",
    "date": "2026-12-01",
    "subject": "chore: regenerate the self-code map and docs map"
@@ -6387,16 +6397,6 @@
    "sha": "ab2f73002bec1d626aba43079f36696d4c483841",
    "date": "2026-12-01",
    "subject": "test: the spend suite names the current month instead of November (#1623)"
-  },
-  {
-   "sha": "204f02bf4f3f3340c2644efb90de45f17b307efc",
-   "date": "2026-12-01",
-   "subject": "feat(router): the tools array is a stable prefix (owner ruling Q2, monotonic union) (#1616)"
-  },
-  {
-   "sha": "93a3a3476a06dc78bebd3090567bf460eba285df",
-   "date": "2026-12-01",
-   "subject": "Phone Home is one box: safety row by the chat box, other cards behind a Cards button (#1619)"
   }
  ],
  "top_level": [
