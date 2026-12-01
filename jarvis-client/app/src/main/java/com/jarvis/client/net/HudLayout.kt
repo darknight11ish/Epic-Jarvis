@@ -174,7 +174,7 @@ object HudLayout {
         Card("settings.spending", "Spending", "Spending summaries from a bank file.", BODY, menu = "settings.spending"),
         Card("settings.hardware", "Hardware and models", "Your graphics cards and the three setups.", BODY, menu = "settings.hardware"),
         Card("settings.voice", "Voice", "Talk, read aloud, hands-free and sounds.", COMPOSER, menu = "settings.voice"),
-        Card("settings.security", "Security", "App lock and Windows Hello or the screen lock.", COMPOSER, menu = "settings.security"),
+        Card("settings.security", "Security", "App lock and unlocking with your fingerprint, face or PIN.", COMPOSER, menu = "settings.security"),
     )
 
     private val byId: Map<String, Card> = CARDS.associateBy { it.id }

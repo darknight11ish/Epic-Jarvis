@@ -88,7 +88,10 @@ class AppControlStore(private val context: Context) {
             Settings.Secure.getString(
                 context.contentResolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            )
+            ).orEmpty()
+            // Android stores nothing at all until some accessibility service has
+            // been switched on, so "no value" means none is on. Only a read that
+            // throws is "cannot read".
         } catch (_: Exception) {
             null
         }
