@@ -602,9 +602,9 @@ CLASSIFICATION = {
     # apps, and a phone control goes on the phone when built (ARCHITECTURE
     # section 8). A rename or move is ONE ordinary edit_vault_note card on the
     # PC either way.
-    "/api/notes/rename": ("todo", "Renaming ONE note in the same folder, with its links kept (JARVIS-API section 170.10): the desktop Notes plate asks it (src/notes.js Rename..., commands.rs notes_rename) and follows its ONE card; the phone has no rename control yet. The chat grammar works on both apps, and the phone control goes on the phone when built (ARCHITECTURE section 8)."),
-    "/api/notes/move": ("todo", "Moving ONE note into a folder inside the vault (JARVIS-API section 170.10): the desktop Notes plate asks it (src/notes.js Move..., commands.rs notes_move), offering the folders its note list proves exist and creating one only when the explicit checkbox is ticked; the phone has no move control yet. The chat grammar works on both apps, and the phone control goes on the phone when built (ARCHITECTURE section 8)."),
-    "/api/notes/change": ("todo", "How one rename or move ended (JARVIS-API section 170.10): waiting/saved/denied/failed, the same shape as the save status. The desktop plate follows its rename/move card with it (commands.rs notes_change_status); the phone has no rename/move control yet, so it has nothing to follow (ARCHITECTURE section 8)."),
+    "/api/notes/rename": ("ported", "Renaming ONE note in the same folder, with its links kept (JARVIS-API section 170.10): the desktop Notes plate (src/notes.js Rename..., commands.rs notes_rename) and, since 2026-12-01, the phone's Notes plate (NotesPlate.kt NoteRenameMove, JarvisRuntime.renameNote) each raise its ONE card and follow it."),
+    "/api/notes/move": ("ported", "Moving ONE note into a folder inside the vault (JARVIS-API section 170.10): the desktop Notes plate (src/notes.js Move..., commands.rs notes_move) and, since 2026-12-01, the phone's Notes plate (JarvisRuntime.moveNote) offer only the folders their note list proves exist and create one only when the owner switches that on."),
+    "/api/notes/change": ("ported", "How one rename or move ended (JARVIS-API section 170.10): waiting/saved/denied/failed. Both apps follow their rename/move card with it (commands.rs notes_change_status; the phone's JarvisRuntime.changeNote)."),
     # The vault organizer's own switch (2026-10-31 tiered tool switches):
     # the desktop Settings page toggles it through set_vault_organizer_enabled
     # (asks_first.rs). ONE PC-only change_own_config card + Windows Hello; the

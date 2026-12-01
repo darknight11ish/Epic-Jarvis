@@ -1,0 +1,1 @@
+- **Rename or move a note from the phone:** an open note on the phone's Notes plate now has "Rename or move this note", the same as the PC. Each change raises one approval card, keeps links to the note working, offers the folders your vault already has, and only makes a new folder when you switch that on.

@@ -797,6 +797,24 @@ class JarvisApi(
     suspend fun notesSaveStatus(id: String): ApiResult<JsonObject> =
         getExplained(Notes.statusPath(id))
 
+    /** Rename ONE note (section 170.10): raises the PC's one card, answers `waiting`. */
+    suspend fun notesRename(path: String, title: String): ApiResult<JsonObject> {
+        val body = Notes.renameBody(path, title)
+            ?: return ApiResult.Failed(ApiError.Malformed("no note or no usable name"))
+        return postExplained(Notes.RENAME_PATH, body)
+    }
+
+    /** Move ONE note into a vault folder (section 170.10): one card, `waiting`. */
+    suspend fun notesMove(path: String, folder: String, createFolder: Boolean): ApiResult<JsonObject> {
+        val body = Notes.moveBody(path, folder, createFolder)
+            ?: return ApiResult.Failed(ApiError.Malformed("no note or no folder named"))
+        return postExplained(Notes.MOVE_PATH, body)
+    }
+
+    /** How one rename or move is going: `waiting` / `saved` / `denied` / `failed`. */
+    suspend fun notesChangeStatus(id: String): ApiResult<JsonObject> =
+        getExplained(Notes.changeStatusPath(id))
+
     // ------------------------------------------------------------ watch ----
 
     /** `GET /api/watch` - the topics being watched ([Watch.read]). */

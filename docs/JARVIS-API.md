@@ -33012,7 +33012,11 @@ into the vault's `.trash` - so it is not part of this rename/move contract.
   approves the card, never saves, shows the module's own waiting / denied /
   failed / saved words (including "You can undo it."), and after a `saved`
   change opens the note at its new path. The phone has no rename/move control
-  by this slice; its chat grammar calls the same routes.
+  by this slice; its chat grammar calls the same routes. **Since 2026-12-01 the
+  phone's Notes plate has both** ("Rename or move this note", `NotesPlate.kt`
+  `NoteRenameMove`, `JarvisRuntime.renameNote` / `moveNote`), the same bodies, the
+  same one card, and `create_folder` true only when its switch is on; after a
+  `saved` change it closes the note and reads the list again.
 
 The module's twin `jarvis-backend/jarvis_notes_edit.py` is byte-identical, and
 `backend/test_notes_rename_move.py` proves the temp-vault matrix: rename/move

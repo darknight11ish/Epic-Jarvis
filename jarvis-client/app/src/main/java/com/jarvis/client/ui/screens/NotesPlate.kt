@@ -27,6 +27,7 @@ import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.TextInput
+import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.delay
@@ -45,7 +46,9 @@ import kotlinx.coroutines.launch
  * answer ([Notes.describe]): waiting / saved / denied / conflict, and only
  * `saved` ever says saved.
  *
- * No create, no delete, no rename in this slice (the contract's own limit).
+ * No create and no delete here. Rename and move (2026-12-01, parity with the
+ * desktop's plate) raise the PC's one card each, through [JarvisRuntime.renameNote]
+ * and [JarvisRuntime.moveNote], and keep the note's links working.
  * Hidden lists and App lock keep their existing rules: [BrainScreen] draws
  * this plate only when the lists are shown, exactly as it draws the wiki's
  * plate (`privateHidden`), so nothing here is a new bypass.
@@ -58,6 +61,7 @@ internal fun NotesSection(canAct: Boolean) {
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     val job by JarvisRuntime.notesJob.collectAsState()
+    val change by JarvisRuntime.notesChange.collectAsState()
 
     var query by remember { mutableStateOf("") }
     var reads by remember { mutableIntStateOf(0) }
@@ -111,6 +115,21 @@ internal fun NotesSection(canAct: Boolean) {
             is ApiResult.Failed -> readError = Notes.failure(r.error) ?: JarvisRuntime.noticeFor(r.error)
         }
         saving = false
+    }
+
+    // A rename or move the PC says is DONE moved the note: its old path is gone,
+    // so the editor closes and the list is read again. Denied or failed changed
+    // nothing, so the note stays open with the PC's sentence under it.
+    var changing by remember { mutableStateOf(false) }
+    val changed = change?.takeIf { it.first == open?.path }?.second
+    LaunchedEffect(changed?.final, changed?.saved) {
+        if (changed == null || !changed.final) return@LaunchedEffect
+        changing = false
+        if (changed.saved) {
+            open = null
+            draft = ""
+            reads += 1
+        }
     }
 
     Section("Notes", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
@@ -191,6 +210,28 @@ internal fun NotesSection(canAct: Boolean) {
                         draft = ""
                         readError = null
                         saving = false
+                    },
+                )
+                Gap(12)
+                NoteRenameMove(
+                    note = note,
+                    folders = Notes.foldersOf(view?.notes.orEmpty()),
+                    canAct = canAct,
+                    changing = changing,
+                    said = changed,
+                    onRename = { name ->
+                        if (!changing) {
+                            changing = true
+                            scope.launch { if (!JarvisRuntime.renameNote(note.path, name)) changing = false }
+                        }
+                    },
+                    onMove = { folder, create ->
+                        if (!changing) {
+                            changing = true
+                            scope.launch {
+                                if (!JarvisRuntime.moveNote(note.path, folder, create)) changing = false
+                            }
+                        }
                     },
                 )
             }
@@ -350,4 +391,95 @@ private fun NoteEditor(
         style = MaterialTheme.typography.labelSmall,
         color = chrome.textLo,
     )
+}
+
+/**
+ * Rename or move the open note (2026-12-01, parity with the desktop's Notes
+ * plate). Folded until asked for, so the editor stays the plate's main job.
+ * Each action is ONE card on the PC ([JarvisRuntime.renameNote] /
+ * [JarvisRuntime.moveNote]); links to the note are kept by the PC. Only
+ * folders the note list proves exist are offered; a new folder is made only
+ * when "Create the folder" is switched on, exactly as on the desktop.
+ */
+@Composable
+private fun NoteRenameMove(
+    note: Notes.Text,
+    folders: List<String>,
+    canAct: Boolean,
+    changing: Boolean,
+    said: Notes.Said?,
+    onRename: (String) -> Unit,
+    onMove: (String, Boolean) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    var shown by remember(note.path) { mutableStateOf(false) }
+    var name by remember(note.path) { mutableStateOf(Notes.titleOf(note.path)) }
+    var folder by remember(note.path) { mutableStateOf("") }
+    var create by remember(note.path) { mutableStateOf(false) }
+    if (!shown) {
+        Quiet("Rename or move this note", enabled = canAct, onClick = { shown = true })
+        said?.let {
+            Text(it.text, style = MaterialTheme.typography.bodySmall, color = chrome.textHi,
+                modifier = Modifier.liveStatus())
+        }
+        return
+    }
+    TextInput(value = name, onValueChange = { name = it }, label = "New name")
+    val problem = Notes.nameProblem(name)
+    if (problem != null && name.isNotEmpty()) {
+        Gap(4)
+        Text(problem, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk)
+    }
+    Gap(6)
+    Primary(
+        "Rename",
+        modifier = Modifier.fillMaxWidth(),
+        enabled = canAct && !changing && problem == null && name.trim() != Notes.titleOf(note.path),
+        busy = changing,
+        onClick = { onRename(name.trim()) },
+    )
+    Gap(12)
+    TextInput(
+        value = folder,
+        onValueChange = { folder = it },
+        label = "Move into folder",
+        supportingText = if (folders.isEmpty()) {
+            "Type a folder inside your vault."
+        } else {
+            "Folders in your vault: " + folders.take(8).joinToString(", ") +
+                if (folders.size > 8) " (+${folders.size - 8} more)" else ""
+        },
+    )
+    Gap(6)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Create the folder if it is missing", style = MaterialTheme.typography.bodySmall,
+            color = chrome.textHi, modifier = Modifier.weight(1f))
+        Toggle(checked = create, onCheckedChange = { create = it })
+    }
+    Gap(6)
+    Primary(
+        "Move",
+        modifier = Modifier.fillMaxWidth(),
+        enabled = canAct && !changing && folder.trim().isNotEmpty(),
+        busy = changing,
+        onClick = { onMove(folder.trim(), create) },
+    )
+    said?.let {
+        Gap(6)
+        Text(
+            it.text,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (it.saved) chrome.okInk else if (it.final) chrome.badInk else chrome.textHi,
+            modifier = Modifier.liveStatus(),
+        )
+    }
+    Gap(4)
+    Text(
+        "Each asks you first: one approval card, and nothing changes until you approve it. " +
+            "Links to this note are updated so they keep working.",
+        style = MaterialTheme.typography.labelSmall,
+        color = chrome.textLo,
+    )
+    Quiet("Close", onClick = { shown = false })
 }
