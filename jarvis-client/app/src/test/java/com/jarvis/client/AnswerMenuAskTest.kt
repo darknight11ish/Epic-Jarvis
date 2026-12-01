@@ -56,6 +56,10 @@ class AnswerMenuAskTest {
         assertTrue(AnswerMenuAsk.matches("Hey Jarvis was that right"))
         assertTrue(AnswerMenuAsk.matches("jarvis, was the last answer right?"))
         assertTrue(AnswerMenuAsk.matches("JARVIS was this right"))
+        // The product's own name, the same way.
+        assertTrue(AnswerMenuAsk.matches("Hey Atlas, was that right?"))
+        assertTrue(AnswerMenuAsk.matches("atlas, was this right"))
+        assertFalse(AnswerMenuAsk.matches("hey atlas"))
         // The greeting alone asks for nothing.
         assertFalse(AnswerMenuAsk.matches("hey jarvis"))
         assertFalse(AnswerMenuAsk.matches("jarvis"))

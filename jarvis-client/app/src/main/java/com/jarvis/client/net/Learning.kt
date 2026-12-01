@@ -338,6 +338,24 @@ object MemoryCards {
     /** `{"id": <proposal id>}` - one id, one decision, like /api/memory/decide. */
     fun keepBothBody(id: Long): String = """{"id":$id}"""
 
+    /**
+     * How many waiting cards Brain draws before "Show all". A long queue used
+     * to push everything below it far down the screen (the app audit of
+     * 2026-11-30). Folding changes nothing about the cards: each is still
+     * decided one at a time, and no button answers several.
+     */
+    const val SHOW_FIRST = 3
+
+    fun <T> shown(cards: List<T>, all: Boolean): List<T> =
+        if (all) cards else cards.take(SHOW_FIRST)
+
+    /** The button under the cards, or null when they are all drawn anyway. */
+    fun moreLabel(total: Int, all: Boolean): String? = when {
+        total <= SHOW_FIRST -> null
+        all -> "Show fewer"
+        else -> "Show all $total waiting"
+    }
+
     /** The start of the line under a card that automatic learning left for a yes. */
     const val AUTO_REASON_PREFIX = MemoryWords.REASON_PREFIX
 

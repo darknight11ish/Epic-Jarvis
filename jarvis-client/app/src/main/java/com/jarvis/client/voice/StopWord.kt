@@ -172,14 +172,14 @@ object BargeIn {
     fun describe(enabled: Boolean, echoCancellerAvailable: Boolean): String = when {
         enabled && echoCancellerAvailable ->
             "On: while Jarvis talks, this phone listens through its echo canceller. Say " +
-                "\"stop\" to silence it, or \"hey Jarvis\" to cut in with something new. Or just " +
+                "\"stop\" to silence it, or \"Hey Atlas\" to cut in with something new. Or just " +
                 "start talking: Jarvis pauses, and stops if your PC hears it is you."
         enabled ->
             "On, but this phone has no echo canceller, so it may hear Jarvis's own voice " +
                 "and stop by mistake."
         echoCancellerAvailable ->
             "Off: while Jarvis talks, this phone does not listen. Turn on to interrupt it " +
-                "with \"stop\" or \"hey Jarvis\"."
+                "with \"stop\" or \"Hey Atlas\"."
         else ->
             "Off: this phone has no echo canceller, so it would mostly hear Jarvis's own " +
                 "voice. You can still stop a reply from the screen."

@@ -295,7 +295,7 @@ MENUS: tuple = (
        names=("briefing settings", "morning briefing settings")),
     _m("settings.shortcuts", "Shortcuts", "Keyboard shortcuts.", (DESKTOP,),
        names=("shortcuts", "keyboard shortcuts", "hotkeys")),
-    _m("settings.security", "Security", "App lock and Windows Hello or the screen lock.",
+    _m("settings.security", "Security", "App lock and unlocking with your fingerprint, face or PIN.",
        hide=False, collapse=False, kind="card",
        why="Safety: the lock and fingerprint settings must always be reachable.",
        names=("security", "security settings", "app lock", "windows hello")),
