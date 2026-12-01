@@ -3341,6 +3341,70 @@ def _write_tools_change(change: Callable[[str], str], *,
     return {"ok": True, "changed": True}
 
 
+#: SEVERAL TOOLS, ONE CARD (the owner, 2026-12-01: "can you change the code so
+#: one windows hello can activate as many as I want?"). 49 of 95 tools were off
+#: on his PC and each needed its own card plus Windows Hello. A request may now
+#: name several switchable tools; ONE card names every one of them, and ONE
+#: Windows Hello (or the phone's own signed approval) turns exactly those on.
+#: This is one change approved once, the same shape as the GitHub group switch
+#: and `vault_delete`'s one card naming every note - it is NOT bulk approval of
+#: separate pending cards, which this project never builds. The pending entry's
+#: "tool" is this prefix plus the names, so the existing single-card state
+#: (one card at a time, withdraw, last answer) carries it unchanged.
+TOOLS_MANY_PREFIX = "tools_many:"
+#: More than this in one card stops being readable; the owner can send two.
+TOOLS_MANY_MAX = 60
+TOOLS_MANY_LAST_WORDS = {
+    "enabled": "You approved the card, so the AI model is offered every tool it named.",
+    "denied": "The card was turned down, so none of the tools it named was switched on.",
+    "timed_out": "Nobody answered the card in time, so none of the tools it named was "
+                 "switched on.",
+    "refused": "Your PC's settings do not let this be approved, so none of the tools it "
+              "named was switched on.",
+    "withdrawn": "You turned one of them off while the card waited, so approving it changed "
+                 "nothing.",
+    "failed": "It was approved, but the settings file could not be changed, so none of the "
+             "tools it named was switched on.",
+}
+
+
+def tools_many_names(tool: str) -> tuple:
+    """The real tool names a `tools_many:` id carries; () for any other id."""
+    text = str(tool or "")
+    if not text.startswith(TOOLS_MANY_PREFIX):
+        return ()
+    return tuple(n for n in text[len(TOOLS_MANY_PREFIX):].split(",") if n)
+
+
+def tools_many_card(names, *, on_now: Optional[set] = None) -> str:
+    """The ONE card's words for switching several tools on together: every tool
+    named with its plain label, how many, that it is one change to the settings
+    file, that it approves no USE of them, and what a no means."""
+    names = [real_tool(n) for n in names]
+    lines = [f"Offer these {len(names)} abilities to the AI model?", ""]
+    lines += [f"- {tool_label(n)}" for n in names]
+    lines += [
+        "",
+        f"From now on the AI model may use any of these {len(names)} abilities when it "
+        "decides to. They are switched on together, in ONE change to your settings on "
+        "this PC; nothing else changes.",
+        "",
+        "This is separate from whether they ask you first: that is set in \"Ask me "
+        "first\", and is unchanged by this card. It does not approve any use of them: "
+        "each time the AI uses one, \"Ask me first\" still decides whether you are asked, "
+        "and every ability that raises its own card still does.",
+        "",
+        "Approving it needs a real person's check: Windows Hello on this PC, or your "
+        "phone's own fingerprint or PIN. You can turn any of them off again at any time "
+        "from either app, and that is instant.",
+        "",
+        "If you did not just do this, say no.",
+        "",
+        "If you say no: nothing changes - none of these is switched on.",
+    ]
+    return "\n".join(lines)
+
+
 def set_tools_enabled(tool: str, on: bool, *, path: Optional[Path] = None) -> dict:
     """Add or remove ONE tool from [tools].enabled, atomically - the same
     write discipline as set_tier (parse, change, parse again and compare,
@@ -3352,6 +3416,8 @@ def set_tools_enabled(tool: str, on: bool, *, path: Optional[Path] = None) -> di
     """
     if real_tool(tool) == GITHUB_TOOLS_GROUP:
         return set_tools_enabled_many(GITHUB_TOOLS, on, path=path)
+    if tools_many_names(tool):
+        return set_tools_enabled_many(tools_many_names(tool), on, path=path)
     legacy = tool if tool in LEGACY_TOOL_NAMES else None
     tool = real_tool(tool)
 
@@ -3404,7 +3470,9 @@ _T_SWITCH = threading.Lock()
 
 def _tools_finish(pid: str, tool: str, outcome: str, why: str = "") -> None:
     words = (GITHUB_TOOLS_GROUP_LAST_WORDS
-             if real_tool(tool) == GITHUB_TOOLS_GROUP else TOOL_ENABLE_LAST_WORDS)
+             if real_tool(tool) == GITHUB_TOOLS_GROUP
+             else TOOLS_MANY_LAST_WORDS if tools_many_names(tool)
+             else TOOL_ENABLE_LAST_WORDS)
     with _T_LOCK:
         if _T_STATE["pending"].get("id") == pid:
             _T_STATE["pending"].clear()
@@ -3422,13 +3490,18 @@ def _tool_enable_card(tool: str) -> str:
     own card (it writes twenty names), every other tool the single-tool card."""
     if real_tool(tool) == GITHUB_TOOLS_GROUP:
         return github_tools_group_card(on_now=tools_enabled_set())
+    if tools_many_names(tool):
+        return tools_many_card(tools_many_names(tool))
     return tool_enable_card(tool)
 
 
 def _tools_decide(pid: str, tool: str, gate: Callable, tier_of: Callable,
                   write: Callable) -> None:
     card = _tool_enable_card(tool)
-    detail = {"text": card, "what": f"offer {tool_label(tool).lower()} to the AI model",
+    what = (f"offer {len(tools_many_names(tool))} abilities to the AI model"
+            if tools_many_names(tool)
+            else f"offer {tool_label(tool).lower()} to the AI model")
+    detail = {"text": card, "what": what,
               "setting": tool, "to": True, "leaves_this_pc": False}
     try:
         v = gate(ENABLE_TOOL_ACTION, detail, card)
@@ -3517,6 +3590,10 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
     spawn = spawn or _spawn
     write = write or (lambda t, on: set_tools_enabled(t, on))
     armed = armed or _owner_check_armed
+    if isinstance(body, dict) and isinstance(body.get("tools"), list):
+        return request_tools_enable_many(body, peer=peer, local=local, gate=gate,
+                                         tier_of=tier_of, spawn=spawn, write=write,
+                                         armed=armed, here=here)
     if not isinstance(body, dict) or not isinstance(body.get("enabled"), bool) \
             or not isinstance(body.get("tool"), str):
         return 400, {"ok": False, "error": 'need {"tool": "<name>", "enabled": true|false}'}
@@ -3555,7 +3632,8 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
         with _T_SWITCH:
             with _T_LOCK:
                 p = _T_STATE["pending"]
-                if p and real_tool(str(p.get("tool") or "")) == real:
+                if p and (real_tool(str(p.get("tool") or "")) == real
+                          or real in tools_many_names(str(p.get("tool") or ""))):
                     _T_STATE["withdrawn"].add(p["id"])
                     p.clear()
             if not any_on:
@@ -3622,6 +3700,74 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
                  "message": "Waiting for your approval. Approve the card on this PC (Windows "
                             "Hello) or on your phone (its fingerprint or PIN), and the AI "
                             "model will be offered this tool."}
+
+
+def request_tools_enable_many(body, *, peer=None, local=None, gate: Callable,
+                              tier_of: Callable[[str], str], spawn: Callable,
+                              write: Callable, armed: Callable[[], bool],
+                              here: Optional[bool] = None) -> tuple:
+    """POST /api/asks_first/tools {"tools": ["<name>", ...], "enabled": true}.
+
+    ON only, from the PC, exactly like one tool: every name must be one this page
+    may switch (an unknown name or one with its own switch refuses the WHOLE
+    request and changes nothing - a card must never offer less than it says),
+    names already on are dropped, and ONE card names every remaining tool. OFF of
+    several at once is not offered here: OFF is instant per tool already."""
+    if body.get("enabled") is not True:
+        return 400, {"ok": False, "error": 'several tools at once is for switching ON: '
+                                           'send {"tools": [...], "enabled": true}; turn '
+                                           'each one off with its own switch (instant)'}
+    raw = body.get("tools") or []
+    if not raw or not all(isinstance(n, str) and n.strip() for n in raw):
+        return 400, {"ok": False, "error": "need a list of tool names"}
+    seen, names = set(), []
+    for n in raw:
+        real = real_tool(n.strip())
+        if real not in seen:
+            seen.add(real)
+            names.append(real)
+    if len(names) > TOOLS_MANY_MAX:
+        return 400, {"ok": False, "error": f"at most {TOOLS_MANY_MAX} tools on one card"}
+    for n in names:
+        if n in (GITHUB_TOOLS_GROUP, GITHUB_MODE_ID) or not _app_can_switch(n):
+            note = no_switch_note(n)
+            return 403, {"ok": False, "tool": n,
+                         "error": (note or TOOLS_NOT_ON_LIST)
+                         + " Nothing was switched on."}
+    if not _here(here, peer, local):
+        return 403, {"ok": False, "error": TOOLS_PC_ONLY, "pc_only": True}
+    on_now = tools_enabled_set()
+    names = [n for n in names if n not in on_now]
+    if not names:
+        return 200, {"ok": True, "changed": False, "tools": tools_status(here=True),
+                     "message": "The AI model is already offered every one of these tools."}
+    if not armed():
+        return 503, {"ok": False, "error": TOOLS_NO_OWNER_CHECK}
+    t = tier_of(ENABLE_TOOL_ACTION)
+    if t != "ask":
+        return 503, {"ok": False, "error": (
+            f"{ENABLE_TOOL_ACTION} is tier {t!r} in jarvis-framework.toml; offering a tool "
+            f"needs a person to say yes, so it must be 'ask'")}
+    tool = TOOLS_MANY_PREFIX + ",".join(names)
+    with _T_LOCK:
+        if _T_STATE["pending"]:
+            return 409, {"ok": False, "error": "A card to offer a tool is already waiting - "
+                                               "answer it first."}
+        pid = uuid.uuid4().hex
+        _T_STATE["pending"].update(id=pid, tool=tool, since=time.time())
+        _T_STATE["latest"]["id"] = pid
+    try:
+        spawn(lambda: _tools_decide(pid, tool, gate, tier_of, write))
+    except Exception:
+        with _T_LOCK:
+            _T_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True, "count": len(names), "tools_named": names,
+                 "tools": tools_status(here=True),
+                 "message": (f"Waiting for your approval. ONE card names all {len(names)} "
+                             "tools; approve it on this PC (Windows Hello) or on your phone "
+                             "(its fingerprint or PIN), and the AI model will be offered "
+                             "every one of them.")}
 
 
 def _vault_switch_status(here: bool) -> dict:
@@ -3724,7 +3870,8 @@ def tools_status(*, here: bool = False) -> dict:
     items = []
     for title, tools in SWITCHABLE_GROUPS:
         for tool in tools:
-            waiting = bool(pending) and pending_tool == real_tool(tool)
+            waiting = bool(pending) and (pending_tool == real_tool(tool)
+                                         or real_tool(tool) in tools_many_names(pending_tool))
             last = dict(last_all) if (last_all.get("tool")
                                       and real_tool(str(last_all["tool"])) == real_tool(tool)) else None
             items.append({"id": tool, "title": tool_label(tool), "group": title,

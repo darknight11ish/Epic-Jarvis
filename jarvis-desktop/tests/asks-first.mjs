@@ -66,6 +66,7 @@ import {
   TOOLS_SWITCHABLE,
   toolGroupsView,
   toolSwitchView,
+  pickedToolsView,
   notSwitchableView,
   vaultSwitchView,
   WAITING,
@@ -476,7 +477,12 @@ await check("Settings: every group and row in the PC's words and order", async (
     assert.ok(text.includes(g.title), g.title);
     for (const r of g.rows) assert.ok(text.includes(`${r.title} - ${r.says}`), r.id);
   }
-  assert.deepEqual(boxes.sort(), [...CASES.switchable.map((a) => `af-${a}`),
+  // 2026-12-01: every OFF tool row also has its "Include in the one card"
+  // tick box, and only OFF rows do.
+  const picks = boxes.filter((b) => b.startsWith("af-pick-"));
+  assert.deepEqual(picks.sort(), C.pc_shipped.tools.items.filter((i) => !i.on && !i.waiting)
+    .map((i) => `af-pick-${i.id}`).sort());
+  assert.deepEqual(boxes.filter((b) => !b.startsWith("af-pick-")).sort(), [...CASES.switchable.map((a) => `af-${a}`),
     ...CASES.tools_switchable.map((a) => `af-tool-${a}`), "af-lights",
     "af-vault-organizer", "af-github-group", "af-github-mode"].sort());
   assert.ok(text.includes(LIGHTS_LABEL));
@@ -659,6 +665,26 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   assert.doesNotMatch(rs, /api\/approve/);
   const js = read("src/asks-first-settings.js");
   assert.doesNotMatch(js, /decide_approval|approve/i);
+});
+
+await check("several tools, one card: only ticked OFF rows are sent, PC and live link only", async () => {
+  const shipped = readAsksFirst(C.pc_shipped);
+  const offIds = shipped.tools.items.filter((i) => !i.on).map((i) => i.id).slice(0, 2);
+  const v = pickedToolsView(shipped.tools, new Set([...offIds, "gone_tool"]), true);
+  assert.deepEqual(v.ids, offIds, "a tick on a row that is not drawn is never sent");
+  assert.equal(v.disabled, false);
+  assert.match(v.label, /Turn on the 2 ticked abilities \(one card\)/);
+  assert.equal(pickedToolsView(shipped.tools, new Set(), true).disabled, true, "nothing ticked");
+  assert.equal(pickedToolsView(shipped.tools, new Set(offIds), false).disabled, true,
+    "held on a stale link");
+  const phone = readAsksFirst(C.phone_cards_waiting);
+  const pv = pickedToolsView(phone.tools, new Set(offIds), true);
+  assert.equal(pv.disabled, true, "not from the phone");
+  const rs = read("src-tauri/src/asks_first.rs");
+  assert.match(rs, /pub async fn set_tools_enabled_many/);
+  assert.match(rs, /tool_body\(tool, true\)\?;/, "every name checked like one switch");
+  const js = read("src/asks-first-settings.js");
+  assert.match(js, /invoke\("set_tools_enabled_many", \{ tools: ids \}\)/);
 });
 
 if (fails.length) {

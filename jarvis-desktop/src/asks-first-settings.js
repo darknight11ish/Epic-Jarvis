@@ -31,6 +31,7 @@ import {
   LOCKDOWN_LABEL,
   lockdownView,
   lightsView,
+  pickedToolsView,
   readAsksFirst,
   rowLine,
   STALE,
@@ -67,6 +68,8 @@ const el = {
 
 let view = null;
 let busy = false;
+/** The tool rows ticked for "turn several on with one card"; kept across repaints. */
+const picked = new Set();
 
 function node(tag, className, text) {
   const n = document.createElement(tag);
@@ -184,6 +187,18 @@ function paintTools() {
       tools.newOff.items.map((i) => i.title || i.id).join(", ")));
     parts.push(line);
   }
+  // SEVERAL TOOLS, ONE CARD (2026-12-01): a tick box on every OFF row, and
+  // this one button. The PC raises ONE card naming every ticked tool.
+  const pv = pickedToolsView(tools, picked, live());
+  if (tools.canEnable) {
+    const bar = node("p", "af-pick-many");
+    const btn = node("button", "af-pick-many-go", pv.label);
+    btn.type = "button";
+    btn.disabled = busy || pv.disabled;
+    btn.addEventListener("click", () => changeTools(pv.ids));
+    bar.append(btn, node("span", "note", pv.line));
+    parts.push(bar);
+  }
   // FULL GITHUB MODE (2026-11-25): ONE row, drawn right under the master group
   // switch it sits beside, in the same group. A PC older than it sends no
   // `github_mode` object and the row is simply not drawn - no default, no
@@ -241,6 +256,7 @@ function paintTools() {
           busy || tv.disabled, (want, box2) => changeTool(item.id, want, box2)));
         for (const line of tv.lines) li.append(node("span", "sc-gpu-role", line));
       }
+      if (tools.canEnable && !item.on && !item.waiting) li.append(pickBox(item));
       ul.append(li);
     }
     box.append(ul);
@@ -420,6 +436,46 @@ async function changeTool(tool, enabled, box) {
     const words = String((out && (out.message || out.error)) || "Done.");
     say(words, out && out.ok === false ? "bad" : "ok");
     announce(words);
+  } catch (error) {
+    say(problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await load();
+}
+
+/** One OFF row's "include this one" tick box for the one-card button. */
+function pickBox(item) {
+  const label = node("label", "af-pick");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.id = `af-pick-${item.id}`;
+  box.checked = picked.has(item.id);
+  box.disabled = busy;
+  box.addEventListener("change", () => {
+    if (box.checked) picked.add(item.id);
+    else picked.delete(item.id);
+    paintTools();
+  });
+  label.append(box, document.createTextNode(" Include in the one card"));
+  return label;
+}
+
+/** Several tools ON together: ONE card naming them all (held on a stale link). */
+async function changeTools(ids) {
+  if (busy || !ids.length) return;
+  if (!live()) {
+    say(STALE, "bad");
+    return;
+  }
+  busy = true;
+  say("Asking…");
+  try {
+    const out = await TAURI.core.invoke("set_tools_enabled_many", { tools: ids });
+    const words = String((out && (out.message || out.error)) || "Done.");
+    say(words, out && out.ok === false ? "bad" : "ok");
+    announce(words);
+    if (out && out.ok !== false) picked.clear();
   } catch (error) {
     say(problemWords(error), "bad");
   } finally {
