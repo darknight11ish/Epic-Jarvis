@@ -7964,20 +7964,20 @@ function roleName(role){ return ROLE_NAMES[role] || "system"; }
 // before it adds any markup, so model text can never become page nodes). The
 // stream itself stays plain text; and if the module cannot be loaded, the
 // plain text simply stays - never an empty bubble.
-let formatAnswerRender = null;
+let renderMarkdown = null;
 function formatAnswer(node, text, tail){
   if(!node || typeof text !== "string" || !text.trim()) return;
-  const apply = (render) => {
+  const apply = () => {
     try{
-      node.innerHTML = render(text);
+      node.innerHTML = renderMarkdown(text);
       if(tail){ const note = document.createElement("p"); note.textContent = tail; node.appendChild(note); }
       node.classList.add("md");
     }catch(_){ /* the plain text already there stays */ }
   };
-  if(formatAnswerRender){ apply(formatAnswerRender); return; }
+  if(renderMarkdown){ apply(); return; }
   import("./markdown.js").then((m) => {
-    formatAnswerRender = m.renderMarkdown;
-    if(node.isConnected) apply(formatAnswerRender);
+    renderMarkdown = m.renderMarkdown;
+    if(node.isConnected) apply();
   }).catch(() => {});
 }
 
