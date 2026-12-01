@@ -617,7 +617,8 @@ pub async fn set_thinking(
 }
 
 /// The place an error's fix button opens: "settings", "brain", "history",
-/// "tutorials", "updates" or "personalize-jarvis". Nothing else is accepted.
+/// "tutorials", "work", "updates" or "personalize-jarvis". Nothing else is
+/// accepted.
 ///
 /// `"personalize-jarvis"` (2026-11-03, Wave B) is the HUD's "Finish now" door:
 /// the HUD holds no token and cannot post, so the one thing it may ask for is
@@ -647,6 +648,10 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // Brain, on "Tutorials and the FAQ" - the one Help place, and the same
         // destination the palette's Help row opens. Navigation only.
         "tutorials" => crate::windows::show_brain_at(&app, "tutorials"),
+        // The main screen's "Coming up" card (2026-12-01): when the layout
+        // hides the Reminders panel (Simple does), Open goes to the Brain's
+        // Work view, which carries the same Coming up list. Navigation only.
+        "work" => crate::windows::show_brain_at(&app, "work"),
         // "What's new in Jarvis" (Task-50, Wave 12): Settings, at the Updates
         // card. The same destination and the same App lock as the tray's own
         // door; nothing is checked, installed or changed by opening it.
@@ -974,6 +979,9 @@ mod tests {
             // Updates card. A navigation only, like the rest.
             "updates",
             "personalize-jarvis",
+            // 2026-12-01: the main screen's Coming up card, when the layout
+            // hides the Reminders panel.
+            "work",
         ] {
             assert!(
                 body.contains(&format!("\"{place}\" =>")),

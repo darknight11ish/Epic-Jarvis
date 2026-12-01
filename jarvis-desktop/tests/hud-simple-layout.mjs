@@ -420,5 +420,54 @@ await check("choosing Simple in the Layouts drawer really switches the page to i
   }
 });
 
+/* ── 6. The main screen's Open buttons still OPEN something in Simple ─────── */
+// Found on the owner's PC, 2026-12-01: in Simple, "Coming up" -> Open pressed a
+// stage tab whose panel sits in the closed right drawer, so nothing appeared.
+// Now Open opens that drawer; a panel the layout hides altogether gets a
+// sentence on the card instead of silence.
+await check("in Simple, each main-screen Open shows its panel or says why not", async () => {
+  const browser = await launch();
+  const site = await serve();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(() => {
+      window.__calls = [];
+      window.__TAURI__ = { core: { invoke: (c, a) => { window.__calls.push([c, a]);
+        return Promise.resolve(null); } }, event: { listen: () => Promise.resolve(() => {}) } };
+    });
+    await page.route("**/api/**", (route) => route.fulfill({
+      status: 200, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ok: true, available: false, presets: [], pending: [], history: [],
+        items: [], events: [], nodes: [], links: [], cards: [] }),
+    }));
+    await page.goto(`${site.base}/jarvis_hud.html`);
+    await page.waitForSelector("#hud-layout-badge", { timeout: 20000 });
+    const apply = () => page.evaluate((x) => {
+      window.__jarvisHudLayout = x.doc;
+      window.dispatchEvent(new CustomEvent("jarvis:hud-layout", { detail: x.doc }));
+      window.dispatchEvent(new CustomEvent("jarvis:hud-shell", { detail: x.facts }));
+    }, { doc: simpleDoc, facts: { shell_template: simpleDoc.shell_template,
+      density: simpleDoc.density, default_stage_tab: simpleDoc.default_stage_tab,
+      base_preset: simpleDoc.base_preset, name: simpleDoc.name } });
+    await apply();
+    await page.waitForTimeout(500);
+    const reminderX = () => page.evaluate(() =>
+      document.getElementById("rail-reminders").getBoundingClientRect().left);
+    assert.ok(await reminderX() >= 1440, "the reminders panel should start off the glass in Simple");
+    await page.click('[data-home-command="open"][data-home-card="coming-up"]');
+    await page.waitForTimeout(600);
+    assert.ok(await reminderX() < 1440, "Coming up -> Open did not bring the reminders panel on screen");
+    // "Right now" has no panel in Simple: the card says so, in words.
+    await page.click('[data-home-command="open"][data-home-card="now"]');
+    const note = await page.evaluate(() =>
+      (document.querySelector('[data-home-card-tile="now"] .hud-home-note') || {}).textContent || "");
+    assert.match(note, /hidden in this layout/, `Right now -> Open said nothing: "${note}"`);
+    await page.close();
+  } finally {
+    await browser.close();
+    await site.close();
+  }
+});
+
 console.log(`\n${passed} passed, 0 skipped, ${failed} failed`);
 if (failed) process.exitCode = 1;

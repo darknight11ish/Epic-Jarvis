@@ -191,6 +191,22 @@ function freezeCardRow(card) {
  * `feature`    the feature whose on/off state the card reports, when that is
  *              not the key itself. `null` means "the card is the feature".
  */
+/** The panel each stage tab shows on the main page (the same ids the page's
+ *  own nav flashes), so Open can tell a shown panel from a hidden one. */
+export const HOME_STAGE_PANEL = Object.freeze({
+  reminders: Object.freeze(["rail-reminders"]),
+  telemetry: Object.freeze(["rail-telemetry"]),
+  // Today's tab shows what is waiting; the "Today & Reminders" panel carries
+  // today's plan. Either one on the glass answers "Today".
+  today: Object.freeze(["rail-waiting", "rail-reminders"]),
+});
+
+/** Where Open goes instead when the layout hides that panel: the Brain's
+ *  Work view carries the same Coming up list, with the same controls. */
+export const HOME_FALLBACK_PLACE = Object.freeze({
+  reminders: "work",
+});
+
 export const HOME_CARDS = Object.freeze([
   // ---- the four that are on from the start: the HUD's own main screen
   {
@@ -2412,15 +2428,94 @@ export function mountHudEditor(options = {}) {
     return seen;
   }
 
+  /** True when the panel a stage tab shows is really on screen (not hidden
+   *  by the layout, an ancestor, or display:none). */
+  function panelShown(name) {
+    const ids = HOME_STAGE_PANEL[name];
+    if (!ids) return true;   // nothing to check: trust the tab
+    return ids.some((id) => onGlass(doc.getElementById(id)));
+  }
+
+  function onGlass(panel) {
+    if (!panel) return false;
+    if (typeof panel.getBoundingClientRect !== "function") return !panel.hidden;
+    // On the glass, not merely in the page: Simple keeps the right rail as a
+    // closed drawer just past the window's right edge (measured 2026-12-01).
+    const box = panel.getBoundingClientRect();
+    const view = (doc.defaultView && doc.defaultView.innerWidth) || 0;
+    return box.width > 0 && box.height > 0 && box.right > 0 && (!view || box.left < view);
+  }
+
+  /** Open the right-rail drawer when the panel lives in it (the same press the
+   *  One box menu's drawer rows make). True when it then is on the glass. */
+  function revealInDrawer(name) {
+    const rail = doc.getElementById("rail-right");
+    const toggle = doc.getElementById("rail-toggle");
+    if (!rail || !toggle) return false;
+    // The first of the tab's panels that lives in the drawer and has a size
+    // (a panel the layout hides altogether has none, so the drawer stays shut).
+    const panel = (HOME_STAGE_PANEL[name] || []).map((id) => doc.getElementById(id))
+      .find((el) => el && rail.contains(el) && (typeof el.getBoundingClientRect !== "function"
+        || el.getBoundingClientRect().width > 0));
+    if (!panel) return false;
+    if (!rail.classList.contains("open")) toggle.click();
+    // The drawer slides in, so the panel is not measurably on the glass for a
+    // moment yet: the drawer saying it is open is the answer.
+    if (!rail.classList.contains("open")) return false;
+    const box = typeof panel.getBoundingClientRect === "function"
+      ? panel.getBoundingClientRect() : null;
+    if (box && !(box.width > 0 && box.height > 0)) return false;
+    try { panel.scrollIntoView({ block: "nearest" }); } catch { /* older engine */ }
+    return true;
+  }
+
+  /** One visible sentence on a main-screen card, replacing the last one. */
+  function homeTileNote(key, words) {
+    announce(words);
+    const tile = doc.querySelector(`[data-home-card-tile="${key}"]`);
+    if (!tile) return;
+    let note = tile.querySelector(".hud-home-note");
+    if (!note) {
+      note = doc.createElement("p");
+      note.className = "hud-home-note";
+      note.setAttribute("role", "status");
+      tile.appendChild(note);
+    }
+    note.textContent = words;
+  }
+
   /** Open the place one card stands for: a stage tab, or the Settings window. */
   function openHomeCard(key) {
     const card = homeCard(key);
     if (!card) return;
     const opens = String(card.opens || "");
     if (opens.startsWith("stage:")) {
-      const tab = doc.querySelector(`[data-hud-tab-choice="${opens.slice(6)}"]`);
-      if (tab) { tab.click(); return; }
-      announce(`${card.label} is not on this PC yet.`);
+      const name = opens.slice(6);
+      const tab = doc.querySelector(`[data-hud-tab-choice="${name}"]`);
+      if (!tab) {
+        announce(`${card.label} is not on this PC yet.`);
+        return;
+      }
+      tab.click();
+      // 2026-12-01 (the owner's PC, Simple layout): the tab is always on the
+      // page, but a layout may hide the PANEL it shows - Simple hides the
+      // Reminders and speed panels - and then Open did nothing at all. So
+      // check the panel really is on screen; when it is not, take the owner
+      // to the same thing in the Brain where there is one, and otherwise SAY
+      // on the card why nothing opened and how to show it.
+      if (panelShown(name) || revealInDrawer(name)) return;
+      const place = HOME_FALLBACK_PLACE[name];
+      const invoke = globalThis.__TAURI__ && globalThis.__TAURI__.core
+        ? globalThis.__TAURI__.core.invoke : null;
+      if (place && invoke) {
+        try {
+          invoke("open_fix_place", { place });
+          homeTileNote(card.key, `${card.label} is hidden in this layout, so it opened in the Brain.`);
+          return;
+        } catch { /* fall through to the sentence */ }
+      }
+      homeTileNote(card.key, `${card.label} is hidden in this layout. Press Edit HUD to show it, `
+        + "or choose another layout.");
       return;
     }
     const invoke = globalThis.__TAURI__ && globalThis.__TAURI__.core
