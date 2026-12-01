@@ -1144,7 +1144,7 @@ fun SettingsScreen(
                 Section("Home screen") {
                     Plate {
                         Text(
-                            "Choose which of Jarvis's cards sit on your Home screen, which " +
+                            "Choose which cards open from Home's Cards button, which " +
                                 "of the four sections each one is in, and in what order.",
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textMid,
