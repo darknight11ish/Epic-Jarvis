@@ -217,9 +217,6 @@ ALLOWED = {
     "backend/jarvis_price_sources.py":
         "the price-page reader - NOT wired by this round; listed for the next egress"
         " lane",
-    "backend/jarvis_quick.py":
-        "the update check lives in jarvis_quick.py, which this round must not edit -"
-        " NOT wired; listed for the lane that owns that file",
     "backend/jarvis_research.py":
         "the research reader (GitHub's API) - NOT wired by this round; listed for"
         " the next egress lane",
@@ -298,8 +295,6 @@ ALLOWED = {
         " no socket",
     "backend/jarvis_feature_catalogue.py":
         "names the host in the feature card text it shows; it opens no socket",
-    "backend/jarvis_feature_guide.py":
-        "names the host in the guide text it shows; it opens no socket",
     "backend/jarvis_model_recommendations.py":
         "builds and compares the public listing addresses in code; its own fetch"
         " happens in jarvis_hf_inspect.py, not here, so it opens no socket",
