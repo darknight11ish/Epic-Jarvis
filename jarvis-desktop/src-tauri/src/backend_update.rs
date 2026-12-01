@@ -878,6 +878,17 @@ pub fn repo_is_at_least_build(repo: Option<&str>, build_commit: Option<&str>) ->
     Some(output.status.success())
 }
 
+/// Do the deployed files hold this build's commit (or a later one)?
+/// `Some(true)` only when git proves it; local refs only, never the network.
+pub fn deployed_holds_build(
+    repo: Option<&str>,
+    backend: Option<&str>,
+    build: Option<&str>,
+) -> Option<bool> {
+    let deployed = deployed_commit(Path::new(backend?))?;
+    is_ancestor(repo, build, Some(&deployed))
+}
+
 /// A commit as this module shows it: lower-case hex, twelve characters.
 ///
 /// `None` for anything that is not a commit — an error message, an empty
@@ -1054,13 +1065,81 @@ pub fn halves_line(app: Option<&str>, backend: Option<&str>) -> String {
 // The three paces: the tool's own answer, read back and never re-derived
 // ---------------------------------------------------------------------------
 
-/// The Python program to run the update tool with. `py -3` first (the
-/// documented Windows launcher), then `python` for a PC where only that exists.
-fn python_programs() -> Vec<(String, Vec<String>)> {
-    vec![
-        ("py".to_string(), vec!["-3".to_string()]),
-        ("python".to_string(), Vec::new()),
-    ]
+/// The Python the update runs with: the one this app already starts Jarvis
+/// with when it is one, otherwise whatever "Find it for me" would find. Every
+/// candidate is run, so the Microsoft Store's alias is never chosen. Blocking.
+pub fn update_python(app: &AppHandle) -> Option<PathBuf> {
+    let configured = crate::sidecar::supervisor_status(app.clone())
+        .backend
+        .program;
+    crate::pyfind::interpreter_for_update(Some(&configured))
+}
+
+/// The one way every message here says to bring the program folder up to date.
+/// `git pull` fails on a folder that is not on a branch, so it is not advised.
+pub const NEWEST_CODE_WORDS: &str = "in PowerShell, in the Jarvis program folder, run: \
+     git fetch origin; git checkout --detach origin/main";
+
+// ---------------------------------------------------------------------------
+// A deploy-managed backend: which route may update it, and what it now holds
+// ---------------------------------------------------------------------------
+
+/// The deploy tool's own markers, written beside `VERSION`.
+const SOURCE_COMMIT_NAME: &str = "SOURCE-COMMIT";
+const DEPLOY_MANIFEST_NAME: &str = "DEPLOY-MANIFEST";
+
+/// The commit a deploy marker names: a JSON file with a `commit` field.
+fn marker_commit(path: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let doc: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let commit = doc.get("commit")?.as_str()?.trim();
+    normalise_commit(commit)?;
+    Some(commit.to_ascii_lowercase())
+}
+
+/// Was this backend folder last written by the deploy route of
+/// `tools/update_backend.py`? The same evidence that tool reads
+/// (`deploy_managed_evidence`): a `DEPLOY-MANIFEST` - even an unreadable one,
+/// because the tool refuses such a folder rather than patching it - or a
+/// `SOURCE-COMMIT` naming a commit, beside `VERSION`.
+pub fn deploy_managed(backend: &Path) -> bool {
+    backend.join(DEPLOY_MANIFEST_NAME).is_file()
+        || (backend.join(VERSION_NAME).is_file()
+            && marker_commit(&backend.join(SOURCE_COMMIT_NAME)).is_some())
+}
+
+/// The commit the live files were last deployed from, when a marker says.
+pub fn deployed_commit(backend: &Path) -> Option<String> {
+    marker_commit(&backend.join(DEPLOY_MANIFEST_NAME))
+        .or_else(|| marker_commit(&backend.join(SOURCE_COMMIT_NAME)))
+}
+
+/// Why a deploy-managed backend cannot be updated on this PC, or `None`.
+///
+/// The older patch program refuses such a folder, so it is never the fallback
+/// for one. Asked BEFORE Jarvis is stopped.
+pub fn deploy_refusal(managed: bool, tool_is_file: bool, python: bool) -> Option<String> {
+    if !managed {
+        return None;
+    }
+    if !tool_is_file {
+        return Some(format!(
+            "This backend is updated by {TOOL_REL}, and the Jarvis program folder does \
+             not have that file. To get it, {NEWEST_CODE_WORDS}. Then press Update \
+             again. Nothing was changed, and Jarvis was not stopped."
+        ));
+    }
+    if !python {
+        return Some(
+            "This backend is updated by a Python script, and this app could not start \
+             Python on this PC. In Settings, find \"Let Jarvis Desktop start and stop \
+             Jarvis\", press \"Find it for me\" and then Save, or install Python from \
+             python.org and tick \"Add python.exe to PATH\". Then press Update again. \
+             Nothing was changed, and Jarvis was not stopped."
+                .to_string(),
+        );
+    }
+    None
 }
 
 /// The update tool's command line, relative to the two folders. Public and
@@ -1085,54 +1164,64 @@ pub fn tool_args(repo: &str, backend: &str, mode: &str) -> Vec<String> {
 /// tool; this function is only a read of its answer. A failure is a plain note
 /// (an older clone, no Python) and the card then says the estimate is not
 /// available - it never makes one up.
-pub fn mode_plan_for(repo: &str, backend: &str) -> (Vec<ModeInfo>, Option<String>) {
+pub fn mode_plan_for(
+    repo: &str,
+    backend: &str,
+    python: Option<&Path>,
+) -> (Vec<ModeInfo>, Option<String>) {
     let tool = Path::new(repo).join(TOOL_REL);
     if !tool.is_file() {
         return (
             Vec::new(),
             Some(format!(
                 "This Jarvis program folder has no {TOOL_REL} in it, so the update \
-                 paces cannot be estimated on this PC. Pull the newest programs \
-                 folder first (git pull), then press Update again. Nothing was changed."
+                 paces cannot be estimated on this PC. To get it, {NEWEST_CODE_WORDS}. \
+                 Then press Update again. Nothing was changed."
             )),
         );
     }
-    let mut last = String::new();
-    for (program, leading) in python_programs() {
-        let mut command = std::process::Command::new(&program);
-        command
-            .args(&leading)
-            .arg("-B")
-            .arg(&tool)
-            .arg("--modes-json")
-            .arg("--repo")
-            .arg(repo)
-            .arg("--backend")
-            .arg(backend)
-            .env("PYTHONDONTWRITEBYTECODE", "1");
-        match command.output() {
-            Ok(output) if output.status.success() => {
-                let text = String::from_utf8_lossy(&output.stdout).to_string();
-                if let Some(plan) = parse_mode_plan(&text) {
-                    return (plan.modes, None);
-                }
-                last = "the update tool answered, but not in the shape this app reads".to_string();
-            }
-            Ok(output) => {
-                last = format!("the update tool refused to answer ({})", output.status);
-            }
-            Err(err) => {
-                last = format!("the update tool could not be started: {err}");
+    let not_shown = |why: &str| -> (Vec<ModeInfo>, Option<String>) {
+        (
+            Vec::new(),
+            Some(format!(
+                "The update paces could not be worked out on this PC ({why}), so the \
+                 estimate is not shown."
+            )),
+        )
+    };
+    let Some(python) = python else {
+        return not_shown("this app could not start Python");
+    };
+    let mut command = std::process::Command::new(python);
+    command
+        .arg("-B")
+        .arg(&tool)
+        .arg("--modes-json")
+        .arg("--repo")
+        .arg(repo)
+        .arg("--backend")
+        .arg(backend)
+        .env("PYTHONDONTWRITEBYTECODE", "1");
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    match command.output() {
+        Ok(output) if output.status.success() => {
+            let text = String::from_utf8_lossy(&output.stdout).to_string();
+            match parse_mode_plan(&text) {
+                Some(plan) => (plan.modes, None),
+                None => not_shown("the update tool answered, but not in the shape this app reads"),
             }
         }
-    }
-    (
-        Vec::new(),
-        Some(format!(
-            "The update paces could not be worked out on this PC ({last}), so the \
-             estimate is not shown. The update itself still runs when you press it."
+        Ok(output) => not_shown(&format!(
+            "the update tool refused to answer ({})",
+            output.status
         )),
-    )
+        Err(err) => not_shown(&format!("the update tool could not be started: {err}")),
+    }
 }
 
 /// The tool's `--modes-json` answer, as the three paces. `None` when the text
@@ -1616,6 +1705,26 @@ pub async fn run(
         };
     };
 
+    // Which Python, and whether the route this folder needs can run at all -
+    // both settled BEFORE Jarvis is stopped, so a refusal changes nothing.
+    let probe = app.clone();
+    let python = tauri::async_runtime::spawn_blocking(move || update_python(&probe))
+        .await
+        .ok()
+        .flatten();
+    if let Some(why) = deploy_refusal(
+        deploy_managed(Path::new(&backend)),
+        Path::new(&repo).join(TOOL_REL).is_file(),
+        python.is_some(),
+    ) {
+        return Run {
+            detail: why,
+            mode: mode.to_string(),
+            mode_label: mode_label.to_string(),
+            ..Run::default()
+        };
+    }
+
     // The script refuses to touch a backend whose own `jarvis_hud.py` is still
     // running, and it is right to: a running Python has already imported the
     // modules being rewritten. This app is what started that process, so it is
@@ -1651,6 +1760,7 @@ pub async fn run(
             &mode_owned,
             &label_owned,
             previous_owned.as_deref(),
+            python.as_deref(),
         )
     })
     .await
@@ -1664,26 +1774,6 @@ pub async fn run(
     finished
 }
 
-/// The Python the update tool should be run with, once: `py -3` first (the
-/// documented Windows launcher), then `python`. Checked with `--version` so the
-/// command the run gets is one this PC can actually start; a run that returned
-/// "not found" halfway would look like a failed update.
-fn resolve_python() -> Option<(String, Vec<String>)> {
-    for (program, leading) in python_programs() {
-        let started = std::process::Command::new(&program)
-            .args(&leading)
-            .arg("--version")
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok();
-        if started {
-            return Some((program, leading));
-        }
-    }
-    None
-}
-
 /// The blocking half: spawn, watch, and read back what it printed.
 fn run_script(
     repo: &Path,
@@ -1692,19 +1782,15 @@ fn run_script(
     mode: &str,
     mode_label: &str,
     previous_release: Option<&str>,
+    python: Option<&Path>,
 ) -> Run {
     let log_dir = Some(backend.join(LOG_DIR).to_string_lossy().to_string());
     let tool = repo.join(TOOL_REL);
-    let used_tool = tool.is_file();
-    let python = if used_tool { resolve_python() } else { None };
-    let used_tool = used_tool && python.is_some();
-    if used_tool {
-        // The repo tool is the one that can run the suites at the chosen pace.
-    } else if !tool.is_file() {
-        // An older program folder: the patcher runs its own suites one at a
-        // time, exactly as every update did before this feature. Said on the
-        // card so nobody wonders where the paces went.
-    }
+    // The repo tool, with the Python that runs it. Without either, the older
+    // patcher runs - only ever on a folder it patches itself (see
+    // `deploy_refusal`, which `run` asked first).
+    let python = python.filter(|_| tool.is_file());
+    let used_tool = python.is_some();
 
     // Everything the child prints goes to a file of our own rather than down a
     // pipe: `apply-patches.ps1` prints tens of kilobytes, and a pipe nobody is
@@ -1756,9 +1842,9 @@ fn run_script(
     let desktop_version = app.package_info().version.to_string();
     let version_before = read_version_marker(backend);
 
-    let mut command = if let Some((program, leading)) = python.as_ref() {
+    let mut command = if let Some(program) = python {
         let mut command = std::process::Command::new(program);
-        command.args(leading).args(tool_args(
+        command.args(tool_args(
             &working_dir.to_string_lossy(),
             &backend.to_string_lossy(),
             mode,
@@ -1940,7 +2026,7 @@ fn run_script(
     // restored from the record the tool wrote before them. A normal ending left
     // no record, so this prints nothing. Never fails the update.
     if used_tool {
-        for line in restore_lane_if_recorded(python.as_ref(), &tool, backend) {
+        for line in restore_lane_if_recorded(python, &tool, backend) {
             println!("[jarvis] backend update: {line}");
             notes.push(line);
         }
@@ -1994,17 +2080,17 @@ fn run_script(
     } else if tool.is_file() {
         // The tool is there; this PC would not start Python to run it. Said as
         // what happened rather than as a missing file, so the card does not
-        // send the owner to `git pull` for a problem a pull cannot fix.
+        // send the owner to fetch code for a problem that cannot fix.
         detail.push_str(
             " The quicker paces need Python to run tools\\update_backend.py, and this \
              PC would not start it, so the older one-check-at-a-time update ran.",
         );
     } else {
-        detail.push_str(
+        detail.push_str(&format!(
             " The quicker paces need tools\\update_backend.py in the Jarvis program \
-             folder; this folder does not have it (git pull gets it), so the older \
-             one-check-at-a-time update ran.",
-        );
+             folder; this folder does not have it, so the older one-check-at-a-time \
+             update ran. To get it, {NEWEST_CODE_WORDS}."
+        ));
     }
     if fallback {
         detail.push_str(
@@ -2074,17 +2160,12 @@ fn log_len(path: &Path) -> Option<u64> {
 /// Bounded: the tool bounds its own reads and warm, and this guard only stops a
 /// wedged child from holding up an ending. Never fails the update - a missing
 /// Python or an unreadable answer is an empty list.
-fn restore_lane_if_recorded(
-    python: Option<&(String, Vec<String>)>,
-    tool: &Path,
-    backend: &Path,
-) -> Vec<String> {
-    let Some((program, leading)) = python else {
+fn restore_lane_if_recorded(python: Option<&Path>, tool: &Path, backend: &Path) -> Vec<String> {
+    let Some(program) = python else {
         return Vec::new();
     };
     let mut command = std::process::Command::new(program);
     command
-        .args(leading)
         .arg("-B")
         .arg(tool)
         .arg("--restore-lane")
@@ -2135,7 +2216,7 @@ pub fn backend_update_status(app: AppHandle) -> Where {
         return here;
     }
     if let (Some(repo), Some(backend)) = (here.repo.clone(), here.backend.clone()) {
-        let (modes, note) = mode_plan_for(&repo, &backend);
+        let (modes, note) = mode_plan_for(&repo, &backend, update_python(&app).as_deref());
         here.modes = modes;
         here.modes_note = note;
     }
@@ -2186,15 +2267,16 @@ pub fn set_update_folders(
 #[cfg(test)]
 mod tests {
     use super::{
-        backend_failure_words, backend_folder, beside_lines, bound_ending_words, duration_words,
-        folder_of_hud, halves_line, known_mode, lane_lines, marker_words, normalise_commit,
-        notes_of, parse_mode_plan, parse_update_lock, read_verdict, read_version_marker, refuse,
-        release_marker, repo_commit, repo_is_at_least_build, route_lines, setting_text,
-        start_blocked_words, tail_of, tool_args, tool_defaults_lines, unknown_mode_words,
-        update_lock_is_valid, update_running_words, write_release_marker, MarkerEnding, ModeInfo,
-        Run, RunBound, RunWatch, UpdateLock, Verdict, VersionReadBack, BACKEND_ENV, HUD,
-        LOCK_CEILING_SECONDS, LOCK_CLOCK_SKEW_SECONDS, LOCK_HEARTBEAT_SECONDS, SCRIPT_HARD_CEILING,
-        SCRIPT_SILENCE_LIMIT, VERSION_NAME,
+        backend_failure_words, backend_folder, beside_lines, bound_ending_words, deploy_managed,
+        deploy_refusal, deployed_commit, duration_words, folder_of_hud, halves_line, known_mode,
+        lane_lines, marker_words, normalise_commit, notes_of, parse_mode_plan, parse_update_lock,
+        read_verdict, read_version_marker, refuse, release_marker, repo_commit,
+        repo_is_at_least_build, route_lines, setting_text, start_blocked_words, tail_of, tool_args,
+        tool_defaults_lines, unknown_mode_words, update_lock_is_valid, update_running_words,
+        write_release_marker, MarkerEnding, ModeInfo, Run, RunBound, RunWatch, UpdateLock, Verdict,
+        VersionReadBack, BACKEND_ENV, DEPLOY_MANIFEST_NAME, HUD, LOCK_CEILING_SECONDS,
+        LOCK_CLOCK_SKEW_SECONDS, LOCK_HEARTBEAT_SECONDS, SCRIPT_HARD_CEILING, SCRIPT_SILENCE_LIMIT,
+        SOURCE_COMMIT_NAME, VERSION_NAME,
     };
     use std::time::Duration;
 
@@ -2888,6 +2970,71 @@ mod tests {
         // never reported as "unchanged".
         assert!(lane_lines("ALL DONE - the backend is patched and proven").is_empty());
         assert!(lane_lines("LANE: nothing like a real line").len() == 1);
+    }
+
+    #[test]
+    fn a_deploy_managed_folder_is_read_from_the_deploy_tools_own_markers() {
+        let dir = std::env::temp_dir().join(format!(
+            "jarvis-deploy-markers-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).expect("temp folder");
+        // A patched install: VERSION alone is not evidence.
+        std::fs::write(dir.join("VERSION"), "0.2.1").expect("VERSION");
+        assert!(!deploy_managed(&dir));
+        assert_eq!(deployed_commit(&dir), None);
+        // A SOURCE-COMMIT that names no commit is not evidence either.
+        std::fs::write(dir.join(SOURCE_COMMIT_NAME), "{\"commit\": \"nope\"}").expect("marker");
+        assert!(!deploy_managed(&dir));
+        std::fs::write(
+            dir.join(SOURCE_COMMIT_NAME),
+            "{\"commit\": \"D7003442E0000000\"}",
+        )
+        .expect("marker");
+        assert!(deploy_managed(&dir));
+        assert_eq!(deployed_commit(&dir).as_deref(), Some("d7003442e0000000"));
+        // The manifest is the stronger record, and even a broken one means the
+        // patch program must not be used.
+        std::fs::write(dir.join(DEPLOY_MANIFEST_NAME), "not json").expect("manifest");
+        assert!(deploy_managed(&dir));
+        assert_eq!(deployed_commit(&dir).as_deref(), Some("d7003442e0000000"));
+        std::fs::write(
+            dir.join(DEPLOY_MANIFEST_NAME),
+            "{\"commit\": \"a1b2c3d4e5f6\"}",
+        )
+        .expect("manifest");
+        assert_eq!(deployed_commit(&dir).as_deref(), Some("a1b2c3d4e5f6"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_deploy_managed_folder_is_never_handed_to_the_patch_program() {
+        assert_eq!(deploy_refusal(false, false, false), None);
+        assert_eq!(deploy_refusal(true, true, true), None);
+        for (tool, python) in [(false, true), (true, false), (false, false)] {
+            let why = deploy_refusal(true, tool, python).expect("a refusal");
+            assert!(
+                why.contains("Nothing was changed, and Jarvis was not stopped."),
+                "{why}"
+            );
+        }
+        // ...and the run asks that BEFORE it stops Jarvis.
+        let src = include_str!("backend_update.rs");
+        let production = &src[..src.find("#[cfg(test)]").expect("no test module")];
+        let asked = production
+            .find("if let Some(why) = deploy_refusal(")
+            .expect("run never asks whether this folder can be updated");
+        let stops = production
+            .find("crate::sidecar::stop_owned(app")
+            .expect("run no longer stops Jarvis");
+        assert!(
+            asked < stops,
+            "Jarvis is stopped before the refusal is asked"
+        );
     }
 
     #[test]

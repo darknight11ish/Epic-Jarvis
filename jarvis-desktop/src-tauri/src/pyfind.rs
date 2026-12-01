@@ -370,6 +370,45 @@ fn search_installed_pythons() -> Option<FoundPython> {
     search_with(&search_order(), probe_lookup)
 }
 
+/// The configured backend program as a candidate, when it is a Python.
+///
+/// `pythonw.exe` has no console and prints nothing, so the `python.exe` beside
+/// it is asked instead. A frozen backend executable, or nothing at all, is no
+/// candidate: it cannot run a script.
+fn configured_candidate(configured: Option<&str>) -> Option<Candidate> {
+    let program = configured.map(str::trim).filter(|p| !p.is_empty())?;
+    let path = PathBuf::from(program);
+    let name = path.file_name()?.to_str()?.to_ascii_lowercase();
+    if !name.starts_with("python") {
+        return None;
+    }
+    let path = if name == "pythonw.exe" {
+        path.with_file_name("python.exe")
+    } else {
+        path
+    };
+    Some(Candidate {
+        lookup: Lookup::Known(path),
+        source: "the Python this app starts Jarvis with",
+    })
+}
+
+/// Where the backend update looks for Python, in order: the one this app
+/// already starts Jarvis with, then everything "Find it for me" tries.
+fn update_order(configured: Option<&str>) -> Vec<Candidate> {
+    let mut out: Vec<Candidate> = configured_candidate(configured).into_iter().collect();
+    out.extend(search_order());
+    out
+}
+
+/// The Python the backend update runs with, or `None` when no candidate
+/// really answers. Every one is RUN, so the Microsoft Store's `python.exe`
+/// alias - which starts and then does nothing - is never chosen. Blocking:
+/// call it from a worker, not the message loop.
+pub(crate) fn interpreter_for_update(configured: Option<&str>) -> Option<PathBuf> {
+    search_with(&update_order(configured), probe_lookup).map(|found| PathBuf::from(found.path))
+}
+
 // ---------------------------------------------------------------------------
 // Tauri command
 // ---------------------------------------------------------------------------
@@ -413,6 +452,24 @@ pub async fn find_python() -> Result<FindPythonResult, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_update_asks_the_python_that_runs_jarvis_first() {
+        let order = update_order(Some("C:/Jarvis/venv/Scripts/pythonw.exe"));
+        assert_eq!(
+            order[0].lookup,
+            Lookup::Known(PathBuf::from("C:/Jarvis/venv/Scripts/python.exe"))
+        );
+        // The ordinary search still follows it, `py -3` first.
+        assert_eq!(order[1].lookup, search_order()[0].lookup);
+    }
+
+    #[test]
+    fn a_program_that_is_not_python_is_never_asked_to_run_the_update() {
+        for configured in [None, Some(""), Some("   "), Some("C:/Jarvis/jarvis.exe")] {
+            assert_eq!(update_order(configured), search_order(), "{configured:?}");
+        }
+    }
 
     #[test]
     fn keeps_only_python_n_folders_newest_first() {

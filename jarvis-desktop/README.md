@@ -183,7 +183,8 @@ then, and that is true.
 What is already done: the app's updater (`src-tauri/src/update.rs`), and a
 GitHub Actions workflow (`.github/workflows/desktop-release.yml`) that builds
 the Windows installer on GitHub's own Windows machine every time desktop code
-changes on `main` or on the working branch Claude pushes to
+or backend code (the two halves update together) changes on `main` or on the
+working branch Claude pushes to
 (`claude/admiring-ritchie-5urg5h` - the same rule as the phone's app;
 other branches no longer publish, since 2026-09-26). Without a key it builds an unsigned installer, keeps it
 with the run for 14 days, and publishes nothing. With a key it signs the

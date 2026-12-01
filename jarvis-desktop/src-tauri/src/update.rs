@@ -1915,7 +1915,11 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
         return Err(why);
     }
     let (modes, modes_note) = match (here.repo.as_deref(), here.backend.as_deref()) {
-        (Some(repo), Some(backend)) => crate::backend_update::mode_plan_for(repo, backend),
+        (Some(repo), Some(backend)) => crate::backend_update::mode_plan_for(
+            repo,
+            backend,
+            crate::backend_update::update_python(&app).as_deref(),
+        ),
         _ => (Vec::new(), None),
     };
     // A program folder older than this feature has no tool to ask, so there is
@@ -2218,11 +2222,35 @@ pub fn auto_finish_behind_words(desktop: &str, repo: Option<&str>, build: Option
         ),
         _ => "this app cannot read which commit the Jarvis program folder is at".to_string(),
     };
+    let newest = crate::backend_update::NEWEST_CODE_WORDS;
     format!(
         "Jarvis Desktop {desktop} is ahead of the backend, but {named}, so patching the \
          backend from that folder would not make the two halves the same release. Nothing \
-         was changed. Pull the program folder (git pull), then Settings, then Updates, and \
-         press Update everything."
+         was changed. To get the newest code, {newest}. Then open Settings, then Updates, \
+         and press Update everything."
+    )
+}
+
+/// The line for a deploy-managed run that finished and proved its tests, but
+/// whose deployed commit cannot be shown to hold this build's code - so the
+/// two halves are not claimed to match.
+pub fn auto_finish_not_shown_words(
+    desktop: &str,
+    deployed: Option<&str>,
+    build: Option<&str>,
+) -> String {
+    let short = |c: Option<&str>| c.map(|c| c.chars().take(12).collect::<String>());
+    let named = match (short(deployed), short(build)) {
+        (Some(deployed), Some(build)) => format!(
+            "the files it installed are from {deployed}, and this app was built from {build}"
+        ),
+        _ => "this app cannot read which commit the installed files came from".to_string(),
+    };
+    let newest = crate::backend_update::NEWEST_CODE_WORDS;
+    format!(
+        "Jarvis Desktop {desktop} is installed and the backend was updated, but {named}, \
+         so the two halves are not claimed to match. To get the newest code, {newest}. \
+         Then open Settings, then Updates, and press Update everything."
     )
 }
 
@@ -2432,11 +2460,20 @@ async fn finish_backend_half(
 ) {
     // The program folder must really hold this build's commit (or a later one).
     // Anything unprovable is a single honest line, never a run the HUD would
-    // then lie about.
+    // then lie about. A deploy-managed backend is the exception: its update
+    // fetches and deploys the newest published code whatever the folder has
+    // checked out, so what it deployed is checked AFTER the run instead.
     let build = crate::backend_update::app_commit();
+    let managed = here
+        .backend
+        .as_deref()
+        .is_some_and(|dir| crate::backend_update::deploy_managed(Path::new(dir)));
     let proved = matches!((here.repo.as_deref(), build.as_deref()), (Some(_), Some(_)))
-        && crate::backend_update::repo_is_at_least_build(here.repo.as_deref(), build.as_deref())
-            == Some(true);
+        && (managed
+            || crate::backend_update::repo_is_at_least_build(
+                here.repo.as_deref(),
+                build.as_deref(),
+            ) == Some(true));
     if !proved {
         let repo = crate::backend_update::repo_commit(here.repo.as_deref());
         let words = auto_finish_behind_words(&sync.desktop, repo.as_deref(), build.as_deref());
@@ -2470,12 +2507,16 @@ async fn finish_backend_half(
     // own answer when the folder has it; a folder too old for the tool runs the
     // older one-at-a-time patcher, exactly as a press would.
     let label = match (here.repo.as_deref(), here.backend.as_deref()) {
-        (Some(repo), Some(backend)) => crate::backend_update::mode_plan_for(repo, backend)
-            .0
-            .iter()
-            .find(|row| row.id == "responsive")
-            .map(|row| row.label.clone())
-            .unwrap_or_else(|| "Balanced (older one-at-a-time update)".to_string()),
+        (Some(repo), Some(backend)) => crate::backend_update::mode_plan_for(
+            repo,
+            backend,
+            crate::backend_update::update_python(app).as_deref(),
+        )
+        .0
+        .iter()
+        .find(|row| row.id == "responsive")
+        .map(|row| row.label.clone())
+        .unwrap_or_else(|| "Balanced (older one-at-a-time update)".to_string()),
         _ => "Balanced (older one-at-a-time update)".to_string(),
     };
     let opening = auto_finish_opening(&sync.desktop, sync.backend.as_deref());
@@ -2536,11 +2577,28 @@ async fn finish_backend_half(
                 backend.ending().1
             ),
         )
+    } else if managed
+        && crate::backend_update::deployed_holds_build(
+            here.repo.as_deref(),
+            here.backend.as_deref(),
+            build.as_deref(),
+        ) != Some(true)
+    {
+        let deployed = here
+            .backend
+            .as_deref()
+            .and_then(|dir| crate::backend_update::deployed_commit(Path::new(dir)));
+        restart_and_read(app).await;
+        (
+            "partial",
+            auto_finish_not_shown_words(&sync.desktop, deployed.as_deref(), build.as_deref()),
+        )
     } else {
         // The patched backend can be called this release only if the marker the
         // HUD compares moves with it. The value is this app's own version (the
         // one the installer just put here), and it is written only because the
-        // check above proved the program folder holds this build's commit.
+        // check above proved the program folder - or, on a deploy-managed
+        // install, the deployed files - hold this build's commit.
         let backend_dir = Path::new(here.backend.as_deref().unwrap_or_default());
         let marker = crate::backend_update::write_release_marker(backend_dir, &sync.desktop);
         let marker_said = crate::backend_update::marker_words(&marker);
@@ -2858,15 +2916,16 @@ pub fn spawn_startup_check(app: &AppHandle) {
 mod tests {
     use super::{
         auto_finish_behind_words, auto_finish_bound_words, auto_finish_failed_words,
-        auto_finish_ok_words, auto_finish_opening, auto_finish_plan, backend_half_running,
-        both_updated, chat_facts, claim_backend_half_running, claim_update_both, clear_pending,
-        desktop_half_allowed, desktop_half_trace, desktop_install_gate, ending_words, finish,
-        friendly, install_notice_for, is_update_card, local_stamp, mark_launched,
-        previous_desktop_build, read_pending, reconcile, remember_previous_desktop_build,
-        same_version, state_of, step_starting, write_pending, AutoFinish, AutoFinishAttempts,
-        BackendHalf, BeforeInstaller, DesktopEnding, DesktopHalf, PendingDesktopInstall, Status,
-        Step, BEFORE_INSTALLER, DESKTOP_HALF, DESKTOP_SKIPPED_DETAIL, DESKTOP_UNPROVEN_DETAIL,
-        INSTALL_CLOSES_AND_RESTARTS, PAINT_FLUSH, PENDING_FILE, STEP_BACKEND, STEP_DESKTOP,
+        auto_finish_not_shown_words, auto_finish_ok_words, auto_finish_opening, auto_finish_plan,
+        backend_half_running, both_updated, chat_facts, claim_backend_half_running,
+        claim_update_both, clear_pending, desktop_half_allowed, desktop_half_trace,
+        desktop_install_gate, ending_words, finish, friendly, install_notice_for, is_update_card,
+        local_stamp, mark_launched, previous_desktop_build, read_pending, reconcile,
+        remember_previous_desktop_build, same_version, state_of, step_starting, write_pending,
+        AutoFinish, AutoFinishAttempts, BackendHalf, BeforeInstaller, DesktopEnding, DesktopHalf,
+        PendingDesktopInstall, Status, Step, BEFORE_INSTALLER, DESKTOP_HALF,
+        DESKTOP_SKIPPED_DETAIL, DESKTOP_UNPROVEN_DETAIL, INSTALL_CLOSES_AND_RESTARTS, PAINT_FLUSH,
+        PENDING_FILE, STEP_BACKEND, STEP_DESKTOP,
     };
 
     // ---- the four-state truth (Task-50, Wave 12) ---------------------------
@@ -3454,7 +3513,8 @@ mod tests {
         assert!(words.contains("97edfab81"), "{words}");
         assert!(words.contains("Nothing was changed"), "{words}");
         assert!(
-            words.contains("git pull") && words.contains("Update everything"),
+            words.contains("git fetch origin; git checkout --detach origin/main")
+                && words.contains("Update everything"),
             "{words}"
         );
         // It must never read as an update, and never claim the halves are in step.
@@ -3462,6 +3522,13 @@ mod tests {
             assert!(!words.contains(forbidden), "{forbidden:?} in {words}");
         }
         // An unreadable half is still named as unreadable rather than left out.
+        let stale =
+            auto_finish_not_shown_words("0.2.486", Some("c75ee418a0000000"), Some("97edfab81"));
+        assert!(
+            stale.contains("c75ee418a000") && stale.contains("not claimed to match"),
+            "{stale}"
+        );
+        assert!(!stale.contains("git pull"), "{stale}");
         let unknown = auto_finish_behind_words("0.2.486", None, None);
         assert!(unknown.contains("cannot read"), "{unknown}");
         let build_only = auto_finish_behind_words("0.2.486", Some("c75ee418a"), None);
