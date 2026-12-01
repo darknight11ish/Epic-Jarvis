@@ -13044,6 +13044,17 @@ model catalogue stay off the phone (`CLAUDE.md`'s standing rule).
 `backend/jarvis_tool_updates.py`, shipped whole, `tool-updates.patch` adds
 two routes at start-up the same way `news.patch` and `media.patch` do.
 
+**From chat too (2026-12-01, the owner's request that the updater work "through
+chat").** "Check for tool updates", "are my tools up to date" and their
+neighbours, typed or said in either app, are the `tool_updates_run` fast-path
+answer: it calls the same `request_check` the button calls (so the first run
+ever raises the same one card, and Lockdown and the tier rule still apply),
+says when a check is already running, and reads back a report under an hour
+old - the summary and up to five newer versions - instead of starting another.
+It adds no route. The Settings button and its full report stay on the desktop;
+the phone reaches the check only through chat, because it is the same
+report-only check behind the same card.
+
 **Report only, never an update itself** (the house rule the feasibility
 audit's I92 already wrote down for Windows' own `winget` updates, not built
 yet: "Updating stays a line the owner runs; never 'update all'"). This
@@ -33001,7 +33012,11 @@ into the vault's `.trash` - so it is not part of this rename/move contract.
   approves the card, never saves, shows the module's own waiting / denied /
   failed / saved words (including "You can undo it."), and after a `saved`
   change opens the note at its new path. The phone has no rename/move control
-  by this slice; its chat grammar calls the same routes.
+  by this slice; its chat grammar calls the same routes. **Since 2026-12-01 the
+  phone's Notes plate has both** ("Rename or move this note", `NotesPlate.kt`
+  `NoteRenameMove`, `JarvisRuntime.renameNote` / `moveNote`), the same bodies, the
+  same one card, and `create_folder` true only when its switch is on; after a
+  `saved` change it closes the note and reads the list again.
 
 The module's twin `jarvis-backend/jarvis_notes_edit.py` is byte-identical, and
 `backend/test_notes_rename_move.py` proves the temp-vault matrix: rename/move

@@ -551,6 +551,9 @@ def t_a_mention_or_a_refusal_is_not_a_request():
         "can you use the bigger model for this?",
         "this one is hard, please escalate this",
         "I want you to use the cloud for this question: why is the sky blue?",
+        "ask a cloud AI why the sky is blue",
+        "use a smarter model for this",
+        "please use a cloud model for this one",
     ):
         check(f"a request: {said!r}", RT.explicit_escalation(said) is True)
     for said in (
@@ -564,6 +567,8 @@ def t_a_mention_or_a_refusal_is_not_a_request():
         "should I escalate it to my manager?",
         "what happens when you send this to the cloud service?",
         "the weather is nice",
+        "how do I use a cloud model for backups?",
+        "please don't use a smarter model",
         "",
     ):
         check(f"not a request: {said!r}", RT.explicit_escalation(said) is False)

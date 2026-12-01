@@ -1196,6 +1196,14 @@ def parse_when(s: str, now: float, kind: str) -> Optional[When]:
         d = parse_duration(length)
         if d is not None:
             return When(at=now + d)
+        # "remind me to check the oven in 15" (2026-12-01): a bare number after
+        # "in" is minutes, the way people say it. It used to fall through to
+        # the clock reader and set the reminder for 3 pm. A number too big to
+        # be a sensible count of minutes is not guessed at.
+        bare = re.fullmatch(r"in\s+(\d{1,3})", s)
+        if bare:
+            minutes = int(bare.group(1))
+            return When(at=now + minutes * 60) if 1 <= minutes <= 180 else None
         # Not a length of time after all ("in the morning", "in your notes"):
         # the day and clock parsers below still get their turn.
     # "tomorrow at 6", "on friday at 5pm", "tonight at 8", "tomorrow 6am"
@@ -3140,6 +3148,13 @@ _MODEL_LAB_PATTERNS = tuple(
          "bench_compare"),
         (r"(?:benchmark|bench|measure|time)\s+(?:the\s+)?(?:speed\s+of\s+)?"
          r"(?P<ref>" + _LAB_SUBJECT + r")\b" + _LAB_CTX + r"?\s*", "bench"),
+        # "run a benchmark on llama3.1" (2026-12-01, found by an offline probe
+        # and named in the handoff): it opened an app called "benchmark on
+        # llama3.1". The same bench, in the "run a ... on X" shape.
+        (r"(?:please\s+)?(?:run|do|start)\s+(?:a\s+|the\s+)?(?:speed\s+)?"
+         r"(?:benchmark|bench|speed\s+test)\s+(?:on|of|for|with)\s+(?:the\s+)?"
+         r"(?:model\s+)?(?P<ref>" + _LAB_SUBJECT + r")\b" + _LAB_CTX + r"?\s*",
+         "bench"),
         (r"(?:how\s+fast\s+is|how\s+fast\s+does)\s+(?P<ref>" + _LAB_SUBJECT + r")"
          r"(?:\s+run)?\b" + _LAB_CTX + r"?\s*", "bench"),
         (r"(?:benchmark|measure|time)\s+(?P<ref>" + _LAB_SUBJECT + r")\s+and\s+"
@@ -3248,6 +3263,12 @@ def _model_lab_intent(raw: str) -> Optional[Intent]:
         ctx = _lab_context(groups)
         if kind in ("search", "search_ask"):
             query = _lab_clean_query(groups.get("query") or "")
+            # "recommend a model for my pc" (2026-12-01) searched the catalogue
+            # for a model NAMED "my pc". A query that is only this machine is
+            # the "which models fit my cards" question.
+            if re.fullmatch(r"(?:my|this)\s+(?:pc|computer|gpu|graphics\s+cards?|"
+                            r"machine|hardware|cards?|rig|setup)", query, re.I):
+                return Intent("model_lab_fit", {"context": ctx, "cards_only": True})
             # An empty query is a real answer request ("find me a model on
             # hugging face"): claim it and let the runner ask which words -
             # never hand a catalogue question to the model.
@@ -10375,6 +10396,77 @@ def _capability_words(row: dict, *, ask: bool, verdict: str) -> str:
     return " ".join(p for p in parts if p)
 
 
+#: The newest tool-update report is "fresh" for this long: asked again inside
+#: it, chat reads the report instead of starting another check.
+TOOL_UPDATES_FRESH_SECONDS = 3600
+
+
+def _run_tool_updates_chat(f: dict) -> "Result":
+    """"Check for tool updates" typed or said (2026-12-01): run the SAME check
+    the Settings button runs, through the same `request_check` - so the first
+    time ever it raises the same ONE approval card, and Lockdown and the tier
+    rule still apply - or read back the report it left. It never installs
+    anything: the check only reports, as the Settings card does."""
+    try:
+        import jarvis_tool_updates as TU
+    except Exception:
+        return Result("The tool-update check is not installed on this PC yet, so "
+                      "nothing was checked. Updating Atlas brings it back.",
+                      "tool_updates_run")
+    try:
+        view = TU.view() or {}
+    except Exception:
+        view = {}
+    if view.get("checking"):
+        return Result("The tool-update check is running now. Ask me \"check for "
+                      "tool updates\" again in a minute and I will read you the "
+                      "result.", "tool_updates_run")
+    report = view.get("report") or None
+    if report and (time.time() - float(report.get("checked_at") or 0)
+                   < TOOL_UPDATES_FRESH_SECONDS):
+        return Result(_tool_updates_words(report), "tool_updates_run")
+    try:
+        code, out = TU.request_check({})
+    except Exception as exc:
+        return Result(f"The tool-update check could not start "
+                      f"({type(exc).__name__}), so nothing was checked.",
+                      "tool_updates_run")
+    if code >= 400 or not out.get("ok"):
+        return Result("The tool-update check did not start: "
+                      + str(out.get("error") or "it was refused") + ".",
+                      "tool_updates_run")
+    if out.get("waiting"):
+        return Result("Checking for tool updates looks up version numbers online "
+                      "(only package names and versions leave this PC), so I raised "
+                      "one approval card. Once you approve it, this is never asked "
+                      "again. Then ask me \"check for tool updates\" in a minute for "
+                      "the result. Nothing is ever installed by this check.",
+                      "tool_updates_run")
+    return Result("Checking for tool updates now. Ask me \"check for tool "
+                  "updates\" again in a minute and I will read you the result. "
+                  "Nothing is installed; it only reports.", "tool_updates_run")
+
+
+def _tool_updates_words(report: dict) -> str:
+    """The finished report, in a few sentences a person can hear."""
+    words = [str(report.get("summary") or "The tool check finished.").strip()]
+    names = []
+    for group in report.get("groups") or ():
+        for item in group.get("items") or ():
+            name = str(item.get("name") or "").strip()
+            if name and item.get("outdated"):
+                names.append(f"{name} {item.get('current') or '?'} to "
+                             f"{item.get('latest') or '?'}")
+    if names:
+        shown = names[:5]
+        more = len(names) - len(shown)
+        words.append("Newer: " + "; ".join(shown)
+                     + (f"; and {more} more." if more else "."))
+        words.append("Nothing was installed. The exact command for each one is "
+                     "in Settings, Check for tool updates, on the PC.")
+    return " ".join(words)
+
+
 def _run_capability_answer(f: dict) -> "Result":
     """The fixed answer for a catalogue row, or None when the row is gone."""
     index = _cap_index()
@@ -13273,6 +13365,11 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
             # what the false denial hid), and False for the read-only
             # tool-update check, which installs nothing and must not talk about
             # asking for approval.
+            if row_id == "tool-updates":
+                # 2026-12-01, the owner: the tool updater must work "through
+                # chat" too. The sentence now RUNS the check (or reports the
+                # last one) instead of only describing the Settings button.
+                return Intent("tool_updates_run", {})
             return Intent("capability_answer", {"id": row_id, "ask": ask})
     m = _FEAT_EXPLICIT.fullmatch(text)
     if m:
@@ -26075,10 +26172,20 @@ def _note_title_paths(name: str) -> list:
     return found
 
 
-def _rename_move_overcapture(name: str, folder: str = "") -> bool:
-    """True for sentences that belong to the surgical/customization lane."""
+def _rename_move_overcapture(name: str, folder: str = "", sentence: str = "") -> bool:
+    """True for sentences that belong to the surgical/customization lane, or
+    that rename something that is not a note at all."""
     text = (name + " " + folder).lower()
     if re.search(r"\b(heading|section|line|property|tag)s?\b", text):
+        return True
+    # "rename the milk task to oat milk" names a to-do item, a reminder or a
+    # timer, not a note (2026-12-01, found by an offline probe): it used to
+    # raise a NOTE rename for a note called "milk task". Without the word
+    # "note" anywhere in the sentence such a name is left to the model, which
+    # has the to-do and reminder tools.
+    if (re.search(r"\b(task|reminder|to-?do|todo|timer|alarm|goal|routine)s?\b",
+                  name.lower())
+            and not re.search(r"\bnotes?\b", str(sentence or "").lower())):
         return True
     return name.strip().lower().startswith(("in the ", "in my ", "from "))
 
@@ -26097,14 +26204,14 @@ def _note_rename_move_asking(raw: str) -> Optional[Intent]:
     if m:
         name = (m.group("name") or m.group("name2") or "").strip()
         new = (m.group("new") or m.group("new2") or "").strip()
-        if name and new and not _rename_move_overcapture(name):
+        if name and new and not _rename_move_overcapture(name, sentence=s):
             return Intent("note_rename", {"name": name, "new": new})
     m = _NOTE_MOVE.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or m.group("name3") or "").strip()
         folder = (m.group("folder") or m.group("folder2") or m.group("folder3") or "").strip()
         extra = (m.group("extra") or m.group("extra2") or m.group("extra3") or "").lower()
-        if name and folder and not _rename_move_overcapture(name, folder):
+        if name and folder and not _rename_move_overcapture(name, folder, sentence=s):
             return Intent("note_move", {"name": name, "folder": folder,
                                         "create": extra in ("create", "make")})
     return None
@@ -26200,28 +26307,28 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     if m:
         name = (m.group("name") or m.group("name2") or "").strip()
         new = (m.group("new") or m.group("new2") or "").strip()
-        if name and new and not _rename_move_overcapture(name):
+        if name and new and not _rename_move_overcapture(name, sentence=s):
             return Intent("note_rename", {"name": name, "new": new})
     m = _NOTE_MOVE.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or m.group("name3") or "").strip()
         folder = (m.group("folder") or m.group("folder2") or m.group("folder3") or "").strip()
         extra = (m.group("extra") or m.group("extra2") or m.group("extra3") or "").lower()
-        if name and folder and not _rename_move_overcapture(name, folder):
+        if name and folder and not _rename_move_overcapture(name, folder, sentence=s):
             return Intent("note_move", {"name": name, "folder": folder,
                                         "create": extra in ("create", "make")})
     m = _NOTE_RENAME.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or "").strip()
         new = (m.group("new") or m.group("new2") or "").strip()
-        if name and new and not _rename_move_overcapture(name):
+        if name and new and not _rename_move_overcapture(name, sentence=s):
             return Intent("note_rename", {"name": name, "new": new})
     m = _NOTE_MOVE.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or m.group("name3") or "").strip()
         folder = (m.group("folder") or m.group("folder2") or m.group("folder3") or "").strip()
         extra = (m.group("extra") or m.group("extra2") or m.group("extra3") or "").lower()
-        if name and folder and not _rename_move_overcapture(name, folder):
+        if name and folder and not _rename_move_overcapture(name, folder, sentence=s):
             return Intent("note_move", {"name": name, "folder": folder,
                                         "create": extra in ("create", "make")})
     m = _NOTE_LOCATION_LAST.fullmatch(s)
@@ -31055,6 +31162,12 @@ def _open(s: str) -> Optional[Intent]:
     # request" is a GitHub object, never a program on this PC, so the sentence
     # belongs to the model, which can actually open one.
     if _GITHUB_REQUEST_SHAPE.search(str(s or "")):
+        return None
+    # "RUN A BENCHMARK ON X" IS NOT "RUN AN APP" (2026-12-01): "run" is an
+    # open verb, so "run a benchmark on llama3.1" opened a program called
+    # "benchmark on llama3.1". A benchmark or speed test is the model lab's.
+    if re.match(r"\s*(?:please\s+)?(?:run|do|start)\s+(?:a\s+|the\s+)?(?:speed\s+)?"
+                r"(?:benchmark|bench|speed\s+test)\b", str(s or ""), re.I):
         return None
     got = OPEN.parse(s)
     if got is None:
@@ -38806,6 +38919,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_empty_trash(f)
     if n == "note_pinned":
         return _run_note_pinned(f)
+    if n == "tool_updates_run":
+        return _run_tool_updates_chat(f)
     if n == "note_rename":
         return _run_note_rename(f)
     if n == "note_move":

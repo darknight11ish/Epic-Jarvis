@@ -1202,42 +1202,43 @@ def t_the_false_denial_leads_stay_narrow():
 #   (2026-11-29)
 # --------------------------------------------------------------------------
 def t_the_measured_tool_updates_question_is_answered():
-    """The tool-update check answers, read-only, instead of being denied.
+    """The tool-update check RUNS from chat instead of being denied.
 
     Before the `_CAP_CAN_YOU_NAMED` entry existed every sentence in
     TOOL_UPDATE_QUESTIONS returned None from `match()`, so the local model
     answered - and on the owner's live PC it answered "I can't directly check
-    for tool updates myself" about the capability the catalogue's own row has.
-    The check only REPORTS (it installs nothing), so the answer is the row's
-    own what/where with NO `asks` rule and no card.
+    for tool updates myself". On 2026-11-29 the sentence got the row's own
+    description; on 2026-12-01 the owner asked for the updater to work through
+    chat, so it now runs the same check the Settings button runs
+    (`tool_updates_run`, proved in full by test_tool_updates_chat.py). Here a
+    fake checker stands in, so nothing goes online.
     """
-    row = BY_ID["tool-updates"]
-    for sentence in TOOL_UPDATE_QUESTIONS:
-        res, intent = _answer(sentence)
-        check(f"the measured tool-update question reaches its row: {sentence!r}",
-              _row_of(intent) == "tool-updates", _row_of(intent))
-        if res is None:
-            continue
-        check(f"... quoting the row's own what: {sentence!r}",
-              _quote(row, "what") in res.reply, res.reply[:220])
-        check(f"... quoting the row's own where: {sentence!r}",
-              _quote(row, "where") in res.reply, res.reply[:240])
-        low = res.reply.lower()
-        check(f"... never denying it: {sentence!r}",
-              not any(d in low for d in DENIALS), res.reply[:240])
-        check(f"... with no card and no question about approval: {sentence!r}",
-              (intent.f or {}).get("ask") is False
-              and _quote(row, "asks") not in res.reply
-              and "card" not in low, res.reply[:300])
-        # THE REAL ROUTE, not only match(): /api/chat calls `answer_turn`.
-        body = {"messages": [{"role": "user", "content": sentence,
-                              "provenance": "typed"}]}
-        turn = Q.answer_turn(body, sched=Sched())
-        check(f"... and /api/chat's own route answers it without the model: "
-              f"{sentence!r}",
-              turn is not None and turn.intent == "capability_answer"
-              and _quote(row, "what") in turn.reply,
-              None if turn is None else (turn.intent, turn.reply[:160]))
+    import types
+    fake = types.ModuleType("jarvis_tool_updates")
+    fake.view = lambda: {}
+    fake.request_check = lambda body=None: (202, {"ok": True, "checking": True})
+    saved = sys.modules.get("jarvis_tool_updates")
+    sys.modules["jarvis_tool_updates"] = fake
+    try:
+        for sentence in TOOL_UPDATE_QUESTIONS:
+            intent = Q.match(sentence)
+            check(f"the measured tool-update question runs the check: {sentence!r}",
+                  getattr(intent, "name", None) == "tool_updates_run", repr(intent))
+            body = {"messages": [{"role": "user", "content": sentence,
+                                  "provenance": "typed"}]}
+            turn = Q.answer_turn(body, sched=Sched())
+            low = "" if turn is None else turn.reply.lower()
+            check(f"... /api/chat's own route answers it without the model: "
+                  f"{sentence!r}",
+                  turn is not None and turn.intent == "tool_updates_run",
+                  None if turn is None else (turn.intent, turn.reply[:160]))
+            check(f"... never denying it: {sentence!r}",
+                  turn is not None and not any(d in low for d in DENIALS), low[:240])
+    finally:
+        if saved is not None:
+            sys.modules["jarvis_tool_updates"] = saved
+        else:
+            sys.modules.pop("jarvis_tool_updates", None)
     for sentence, expected, field, value in TOOL_UPDATE_NEIGHBOURS:
         intent = Q.match(sentence)
         name = None if intent is None else intent.name

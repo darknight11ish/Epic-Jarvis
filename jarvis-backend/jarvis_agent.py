@@ -2529,6 +2529,12 @@ _VAULT_NEEDS = {
     "copy": ("path",),
 }
 _SHA_RX = re.compile(r"[0-9a-f]{64}")
+#: A note change whose card could not show every word (see _card_would_be_cut).
+VAULT_WRITE_TOO_LONG = (
+    "refused: this note change is too long to show in full on one approval card, "
+    "so nobody was asked and nothing was written. Make it shorter, or save it in "
+    "parts: create the note with the first part, then add the rest with append "
+    "(read the note again for its sha256), one card each.")
 
 
 def _prepare_vault_read(args: dict):
@@ -2560,14 +2566,16 @@ def _prepare_vault_write(args: dict):
         return None, ("Change a note: expected_sha256 must be the 64-character "
                       "sha256 a vault_read returned for that note.")
     path = str(arg.get("path") or "").strip()
-    if op == "create":
-        words = f"Create the note {path} ({len(str(arg.get('text') or ''))} characters)."
-    elif op == "append":
-        words = (f"Add {len(str(arg.get('text') or ''))} characters to {path}."
-                 " The note's sha256 was read first.")
-    elif op == "edit":
-        words = (f"Replace the whole note {path} ({len(str(arg.get('text') or ''))}"
-                 " characters); its old text is copied by the File Guardian first.")
+    if op in ("create", "append", "edit"):
+        # The card shows the words themselves (the AI wrote them): the whole
+        # new text, the added words, or every line an edit changes.
+        module = _vault_tools()
+        if module is None or not hasattr(module, "card_text"):
+            return None, "Change a note: the notes editor is not available on this PC."
+        words, why = module.card_text(arg)
+        if why:
+            return None, "Change a note: " + why
+        words = words[:1].upper() + words[1:]
     elif op == "tag":
         action = str(arg.get("tag_action") or "add").strip().lower()
         words = f"{action.capitalize()} the tag #{str(arg.get('tag')).strip()} on {path}."
@@ -2578,7 +2586,7 @@ def _prepare_vault_write(args: dict):
     else:
         as_title = str(arg.get("as") or "").strip()
         words = (f"Copy {path} as {as_title}." if as_title else f"Copy {path}.")
-    return {"op": op, "args": arg}, "Change the owner's notes vault: " + words
+    return {"op": op, "args": arg}, "Change your Obsidian vault: " + words
 
 
 def _prepare_vault_delete(args: dict):
@@ -3164,6 +3172,9 @@ def _plan_step_dispatch(tools: dict, names: list, checker, watch: "_TurnWatch",
         except Exception as exc:
             return refuse(f"{step.tool} could not accept its arguments: "
                          f"{type(exc).__name__}: {exc}")
+        if step.tool in ("vault_write", "vault_delete") and state is None:
+            return refuse(f"refused: {plan_text} Nothing was changed and nobody "
+                          f"was asked.")
         lookup_name = tool.gate_lookup_name(checked_args) if tool.gate_lookup_name else step.tool
         action_name = lookup_name
         try:
@@ -22887,6 +22898,18 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "unknown"})
         say_step("tool_finished", name, ok=False)
         return
+    if name in ("vault_write", "vault_delete") and state is None:
+        # A note change that cannot be made (a missing argument, a note that
+        # changed since it was read, too many notes): there is nothing to
+        # approve, so no card. The model is told why, in prepare()'s words.
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content({
+                          "ok": False,
+                          "error": f"refused: {plan_text} Nothing was changed and "
+                                   f"nobody was asked."})})
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        return
     if name in PROJECT_TOOLS and isinstance(state, _ProjectNoCard):
         # NOTHING TO APPROVE, so no card (the same rule _GitHubAnswered and
         # _ProtectionListed follow). A plan tool's prepare() returns one of
@@ -23287,6 +23310,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                            "error": SEND_EMAIL_TOO_LONG if name == "send_email" else
                                     DRAFT_EMAIL_TOO_LONG if name == "draft_email" else
                                     TIDY_INBOX_TOO_LONG if name == "tidy_inbox" else
+                                    VAULT_WRITE_TOO_LONG if name == "vault_write" else
                                     (f"refused: the plan for {name} is too long "
                                      f"to show in full on one approval card, so "
                                      f"nobody was asked and nothing ran. Make a "

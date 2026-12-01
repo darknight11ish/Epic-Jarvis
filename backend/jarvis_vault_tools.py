@@ -39,6 +39,7 @@ every tool here follows).
 
 from __future__ import annotations
 
+import difflib
 import urllib.parse
 from typing import Any, Optional
 
@@ -304,6 +305,107 @@ def _write_body(op: str, args: dict) -> dict:
             body["as"] = as_title
         return body
     raise ValueError("The vault change must be one of: " + ", ".join(WRITE_OPS) + ".")
+
+
+# ---------------------------------------------------------------------------
+#   The card's words: what a write will put in the note, shown in full
+# ---------------------------------------------------------------------------
+#
+# The AI composes these words, so the owner has to be able to read them before
+# saying yes (the owner's ruling "1A 2A", 2026-11-30: the AI drafts, the card
+# shows the exact text, then it saves). Until then the card named only a count
+# ("Add 412 characters to X.md"). Nothing here is cut: a card too long to show
+# whole is refused by the agent's own `_card_would_be_cut`, never trimmed.
+# While the owner's hidden lists (or the App lock) hide words, only counts are
+# shown, the same rule the editor's own cards follow.
+
+WORDS_END = "(End of the new words.)"
+CHANGES_END = "(End of the changes.)"
+
+
+def _shown(text: str) -> str:
+    """`text` as a card draws it: one kind of line ending, no blank tail."""
+    return str(text or "").replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
+
+
+def _one_line(value: Any) -> str:
+    """A path or title on one line, so it can never add lines to a card."""
+    return " ".join(str(value or "").split())
+
+
+def _words_hidden() -> bool:
+    try:
+        return bool(_editor()._hidden_lists())
+    except Exception:  # noqa: BLE001 - the editor is missing: nothing is hidden
+        return False
+
+
+def _changes(old: str, new: str) -> tuple:
+    """`(blocks, taken_out, put_in)`: only the lines that differ, in order."""
+    a, b = _shown(old).split("\n"), _shown(new).split("\n")
+    blocks, out_count, in_count = [], 0, 0
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b).get_opcodes():
+        if tag == "equal":
+            continue
+        lines = [f"At line {i1 + 1}:"]
+        lines += ["- " + (line or "(blank line)") for line in a[i1:i2]]
+        lines += ["+ " + (line or "(blank line)") for line in b[j1:j2]]
+        out_count += i2 - i1
+        in_count += j2 - j1
+        blocks.append("\n".join(lines))
+    return blocks, out_count, in_count
+
+
+def card_text(args: dict) -> tuple:
+    """`(words, why)` for a create, append or edit card; `why` means refuse.
+
+    `words` is the whole of what will be written: the new note, the added
+    words, or (edit) every line taken out and put in. An edit reads the note to
+    work that out, and refuses before any card when it cannot, or when the note
+    changed since it was read - the write would refuse it anyway.
+    """
+    op = str(args.get("op") or "").strip().lower()
+    path = _one_line(args.get("path"))
+    text = args.get("text")
+    if not isinstance(text, str):
+        return "", "text must be the words to write, as text."
+    words = _shown(text)
+    hidden = _words_hidden()
+    unseen = "not shown because your lists are hidden"
+    if op in ("create", "append"):
+        if hidden:
+            head = (f"create the note {path}" if op == "create"
+                    else f"add words to the end of {path}")
+            return f"{head}: {len(words)} characters ({unseen}).", ""
+        head = (f"create the note {path} with these words" if op == "create"
+                else f"add these words to the end of {path}")
+        return f"{head}:\n\n{words}\n\n{WORDS_END}", ""
+    if op != "edit":
+        return "", "only create, append and edit have words to show."
+    try:
+        code, note = _read_one(str(args.get("path") or "").strip())
+    except Exception as exc:  # noqa: BLE001
+        return "", f"the note could not be read ({type(exc).__name__}), so nobody was asked."
+    if code != 200:
+        return "", str(note.get("error") or "the note could not be read.")
+    expected = str(args.get("expected_sha256") or "").strip().lower()
+    if str(note.get("sha256") or "").lower() != expected:
+        return "", ("that note changed since it was read; read it again with "
+                    "vault_read and use the new sha256.")
+    old = str(note.get("text") or "")
+    blocks, taken, put = _changes(old, text)
+    keep = "A copy of the old note is kept first."
+    if not blocks:
+        if old == text:
+            return "", "the new text is the same as the note, so there is nothing to change."
+        return (f"change only the line endings or the blank lines at the very end "
+                f"of {path}. {keep}"), ""
+    if hidden:
+        return (f"change the note {path}: {taken} line(s) taken out and {put} put in "
+                f"({unseen}). {keep}"), ""
+    return (f"change the note {path}. {keep} Lines starting with - are taken out; "
+            "lines starting with + are put in.\n\n" + "\n\n".join(blocks)
+            + f"\n\n{CHANGES_END}"), ""
 
 
 def write(args: dict, *, approved: bool = False) -> dict:

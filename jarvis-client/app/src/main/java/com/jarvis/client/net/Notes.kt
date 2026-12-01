@@ -39,6 +39,20 @@ object Notes {
     const val READ_PATH = "/api/notes/read"
     const val SAVE_PATH = "/api/notes/save"
 
+    /**
+     * Rename and move ONE note, with its links kept (JARVIS-API section 170.10,
+     * the PC's `jarvis_notes_edit.py`). Each raises the PC's ONE
+     * `edit_vault_note` card and answers `waiting` with a job id; the change
+     * route says how it ended. Added to the phone on 2026-12-01 (parity: the
+     * desktop's Notes plate had both since 2026-10-31).
+     */
+    const val RENAME_PATH = "/api/notes/rename"
+    const val MOVE_PATH = "/api/notes/move"
+    const val CHANGE_PATH = "/api/notes/change"
+
+    /** The PC's own limit on a new note name (section 170.10). */
+    const val MAX_NAME = 120
+
     /** Ask about a save every two seconds - the note-filing card's own rate. */
     const val POLL_MS = 2_000L
 
@@ -125,6 +139,91 @@ object Notes {
         val shaJson = JarvisApi.quote(expectedSha256.trim())
         return """{"path":$pathJson,"text":$textJson,"expected_sha256":$shaJson}"""
     }
+
+    /** `/api/notes/change` for one rename/move job id. */
+    fun changeStatusPath(id: String): String =
+        CHANGE_PATH + "?id=" + java.net.URLEncoder.encode(id, "UTF-8")
+
+    /**
+     * Why a new name cannot be sent, in words - or null when it may be. The PC
+     * checks all of this again; this only saves a card that would be refused.
+     */
+    fun nameProblem(name: String): String? {
+        val n = name.trim()
+        return when {
+            n.isEmpty() -> "Type the new name first."
+            n.length > MAX_NAME -> "That name is longer than $MAX_NAME characters."
+            n.startsWith(".") -> "A note name cannot start with a dot."
+            n.any { it in "/\\:*?\"<>|" } || n.contains("..") ->
+                "A note name cannot contain / \\ : * ? \" < > | or two dots."
+            else -> null
+        }
+    }
+
+    /** The rename body: the note's path and its new name (no folder, no extension needed). */
+    fun renameBody(path: String, title: String): String? {
+        val p = path.trim()
+        val t = title.trim()
+        if (p.isEmpty() || nameProblem(t) != null) return null
+        return """{"path":${JarvisApi.quote(p)},"title":${JarvisApi.quote(t)}}"""
+    }
+
+    /**
+     * The move body. [createFolder] is sent as exactly true only when the owner
+     * ticked it - the PC never makes a folder otherwise.
+     */
+    fun moveBody(path: String, folder: String, createFolder: Boolean): String? {
+        val p = path.trim()
+        val f = folder.trim().trim('/')
+        if (p.isEmpty() || f.isEmpty() || f.contains("..")) return null
+        val create = if (createFolder) "true" else "false"
+        return "{\"path\":" + JarvisApi.quote(p) + ",\"folder\":" + JarvisApi.quote(f) +
+            ",\"create_folder\":" + create + "}"
+    }
+
+    /**
+     * The folders a list answer PROVES exist: every parent folder of a listed
+     * note, sorted, the vault's top level left out. The phone never invents one.
+     */
+    fun foldersOf(notes: List<Note>): List<String> =
+        notes.mapNotNull { n ->
+            val p = n.path.replace('\\', '/')
+            p.substringBeforeLast('/', "").takeIf { it.isNotEmpty() }
+        }.flatMap { f ->
+            val parts = f.split('/')
+            (1..parts.size).map { parts.take(it).joinToString("/") }
+        }.distinct().sorted()
+
+    /**
+     * What to show for one rename/move answer - the POST's first answer or a
+     * `GET /api/notes/change?id=` poll. The PC's own `message` wins, as in
+     * [describe]; the fixed lines name a rename/move, not a save.
+     */
+    fun describeChange(answer: JsonObject): Said {
+        val said = answer.str("message")
+        val error = answer.str("error")?.let(::asSentence)
+        return when (answer.str("state")) {
+            "waiting" -> Said(
+                said ?: "Waiting for your approval. ${Approvals.WHERE} Nothing changes until you do.",
+                final = false,
+                saved = false,
+            )
+            "saved" -> Said(said ?: "Done. Links to it were kept working.", final = true, saved = true)
+            "denied" -> Said(
+                said ?: "The card was denied, so nothing was renamed or moved.",
+                final = true,
+                saved = false,
+            )
+            else -> Said(
+                error ?: said ?: "Not changed. The note is where it was.",
+                final = true,
+                saved = false,
+            )
+        }
+    }
+
+    /** The new path a finished rename/move answered, when it said one. */
+    fun changedTo(answer: JsonObject): String? = answer.str("target")
 
     /** Reads the list answer. A note without a path is skipped, never invented. */
     fun view(answer: JsonObject): View {

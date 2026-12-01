@@ -3574,6 +3574,14 @@ backend routes, in both directions; the rest are listed here only.
   listed only from the note list the editor already read, and a template is
   inserted into the box exactly like typing - Save is still the only write.
 
+- **Renaming and moving a note has a control on both apps since 2026-12-01.**
+  The desktop's Notes plate gained Rename and Move after the paragraph below was
+  written (JARVIS-API section 170.10), and the phone's Notes plate gained the same
+  pair on 2026-12-01 ("Rename or move this note" under the open note): one card
+  each, the folders the note list proves exist, a folder made only when "Create
+  the folder if it is missing" is switched on, and the PC's own words for how it
+  ended. The paragraph below is the record of the chat-only slice.
+
 - **Renaming and moving a note is chat-only for now** (2026-10-31, wave 4 of the
   notes flexibility slice). The backend routes are on both apps and the one
   `edit_vault_note` card is drawn by both, but neither app has a rename/move
