@@ -851,6 +851,90 @@ pub fn repo_commit(repo: Option<&str>) -> Option<String> {
 /// feature exists to end, so the marker is only moved when the folder really
 /// holds this build's commit or later. Nothing is guessed, and the folder is
 /// not fetched: a read of the refs already on this PC, never the network.
+/// How long fetching the newest code may take before the update goes on
+/// without it. A fetch over a slow line is minutes, not seconds.
+const FETCH_LIMIT: Duration = Duration::from_secs(150);
+
+/// One git command in the program folder, with no console window and a
+/// deadline. `None` when git could not be run or did not finish in time.
+fn git_in(repo: &str, args: &[&str], what: &str, limit: Duration) -> Option<std::process::Output> {
+    let mut command = std::process::Command::new("git");
+    command
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .stdin(std::process::Stdio::null());
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    crate::commands::run_with_deadline(what, command, limit)?.ok()
+}
+
+/// BOTH HALVES FROM THE SAME CODE (the owner, 2026-12-01, found on his PC: the
+/// app was 0.2.545 and the backend stayed 0.2.543, because the backend half is
+/// patched from the Jarvis program folder and nothing ever moved that folder).
+///
+/// Before a backend run: when the folder is a git checkout that is BEHIND this
+/// app's own commit and has NO changes of its own, fetch `main` from GitHub and
+/// move the folder to it (a detached checkout - no branch is moved or deleted).
+/// A folder with uncommitted changes is never touched. Returns the one sentence
+/// the update says about it, or `None` when there was nothing to do.
+pub fn bring_repo_up_to_date(repo: Option<&str>, build_commit: Option<&str>) -> Option<String> {
+    let repo = repo.map(str::trim).filter(|r| !r.is_empty())?;
+    if repo_is_at_least_build(Some(repo), build_commit) == Some(true) {
+        return None;
+    }
+    let status = git_in(
+        repo,
+        &["status", "--porcelain"],
+        "checking the program folder for changes",
+        GIT_LIMIT,
+    )?;
+    if !status.status.success() {
+        return None; // not a git checkout: the older behaviour stands
+    }
+    if !status.stdout.iter().all(|b| b.is_ascii_whitespace()) {
+        return Some(
+            "The Jarvis program folder is older than this app but has changes of its own,              so it was not moved; the backend is patched from it as it is."
+                .to_string(),
+        );
+    }
+    let fetched = git_in(
+        repo,
+        &["fetch", "--quiet", "origin", "main"],
+        "fetching the newest code",
+        FETCH_LIMIT,
+    );
+    if !fetched.is_some_and(|o| o.status.success()) {
+        return Some(
+            "The Jarvis program folder is older than this app, and the newest code could              not be fetched from GitHub, so it stays where it was."
+                .to_string(),
+        );
+    }
+    let moved = git_in(
+        repo,
+        &["checkout", "--quiet", "--detach", "FETCH_HEAD"],
+        "moving the program folder to the newest code",
+        GIT_LIMIT * 20,
+    );
+    if !moved.is_some_and(|o| o.status.success()) {
+        return Some(
+            "The newest code was fetched, but the Jarvis program folder could not be moved              to it, so it stays where it was."
+                .to_string(),
+        );
+    }
+    let now = repo_commit(Some(repo)).map(|c| c.chars().take(9).collect::<String>());
+    Some(match now {
+        Some(short) => format!(
+            "The Jarvis program folder was moved to the newest code on GitHub ({short}) first,              so both halves come from the same or newer code."
+        ),
+        None => "The Jarvis program folder was moved to the newest code on GitHub first.".to_string(),
+    })
+}
+
 pub fn repo_is_at_least_build(repo: Option<&str>, build_commit: Option<&str>) -> Option<bool> {
     let repo = repo.map(str::trim).filter(|r| !r.is_empty())?;
     let build = normalise_commit(build_commit?)?;
@@ -3549,6 +3633,9 @@ mod tests {
         // this build's release. Everything unprovable is `None`, which the
         // callers read as "do not write the marker".
         let commit = Some("1ba56874b3a6");
+        // 2026-12-01: no folder named means nothing to move and nothing said.
+        assert_eq!(super::bring_repo_up_to_date(None, commit), None);
+        assert_eq!(super::bring_repo_up_to_date(Some("  "), commit), None);
         assert_eq!(repo_is_at_least_build(None, commit), None);
         assert_eq!(repo_is_at_least_build(Some("   "), commit), None);
         assert_eq!(repo_is_at_least_build(Some(r"C:\nowhere"), None), None);
