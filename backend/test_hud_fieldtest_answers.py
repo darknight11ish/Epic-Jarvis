@@ -442,7 +442,7 @@ def t_which_voice_speaks_is_read_from_the_pc():
             check(f"... it names the voice the PC really uses ({said!r})",
                   label in r.reply, (label, r.reply))
         check(f"... it names where it is chosen ({said!r})",
-              "Settings, Jarvis's voice" in r.reply, r.reply)
+              "Settings, Atlas's voice" in r.reply, r.reply)
     # The near misses keep their own answer: a writing question is not this.
     for said in ("what voice should I use in my email", "what is a voice",
                  "change your voice louder"):
@@ -463,7 +463,7 @@ def t_pairing_a_phone_names_both_screens():
           ">Pair a phone<" in desktop, "jarvis-desktop/src/settings.html")
     check("the phone's button really is called 'Pair with your PC'",
           'PAIR_BUTTON = "Pair with your PC"' in phone, "Devices.kt")
-    for said in ("how do I pair my phone", "how do I pair my phone with Jarvis",
+    for said in ("how do I pair my phone", "how do I pair my phone with Atlas",
                  "how can I pair a phone", "how do I pair a new phone",
                  "how do I connect my phone to jarvis", "pair my phone",
                  "connect my phone"):

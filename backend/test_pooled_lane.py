@@ -159,7 +159,7 @@ class Engine:
                               for lane in BC.LANES]}
         lane = BC.LANES[0]
         return {"ok": False, "unloaded": [],
-                "why": ("Jarvis did not pause every model it must, so the big "
+                "why": ("Atlas did not pause every model it must, so the big "
                         "coding model was NOT started: still loaded - "
                         f"{lane.model} on port {lane.port}. Nothing was loaded, "
                         "and what was unloaded is being put back."),
@@ -690,7 +690,7 @@ def t_standby_stops_the_pooled_lane_and_leaves_the_lanes_stopped():
     eng = Engine()
     L.start_pooled_lane(engine=eng, gate=lambda *a, **k: Verdict(True))
     eng.calls.clear()
-    said = L.sleep("Jarvis is on standby", engine=eng, probe_fn=listening)
+    said = L.sleep("Atlas is on standby", engine=eng, probe_fn=listening)
     check("sleeping unloads the coding model and stops the server this app started",
           said["stopped"] is True and eng.names()[-2:] == ["unload", "server_stop"],
           (said, eng.calls))
@@ -701,14 +701,14 @@ def t_standby_stops_the_pooled_lane_and_leaves_the_lanes_stopped():
           "11450" in said["sentence"] and "stopped" in said["sentence"], said)
 
     idle = Engine()
-    quiet = L.sleep("Jarvis is on standby", engine=idle, probe_fn=listening)
+    quiet = L.sleep("Atlas is on standby", engine=idle, probe_fn=listening)
     check("a lane that is not holding its model is not touched at all "
           "(one read of /api/ps decides, never a remembered flag)",
           quiet == {"stopped": False, "sentence": ""} and idle.names() == ["ps"],
           (quiet, idle.calls))
 
     silent = Engine()
-    quiet = L.sleep("Jarvis is on standby", engine=silent,
+    quiet = L.sleep("Atlas is on standby", engine=silent,
                     probe_fn=lambda port, timeout=0.0: False)
     check("nothing listening on the port at all: not even /api/ps is read, which "
           "is what keeps standby's answer quick",
@@ -717,7 +717,7 @@ def t_standby_stops_the_pooled_lane_and_leaves_the_lanes_stopped():
 
     stuck = Engine(unload_ok=False)
     L.start_pooled_lane(engine=stuck, gate=lambda *a, **k: Verdict(True))
-    said = L.sleep("Jarvis is on standby", engine=stuck, probe_fn=listening)
+    said = L.sleep("Atlas is on standby", engine=stuck, probe_fn=listening)
     check("a lane that will not unload is reported, never claimed as freed",
           said["stopped"] is False
           and "Could not stop the pooled coding lane on port 11450" in said["sentence"]

@@ -516,17 +516,17 @@ def t_two_windows_of_one_process_is_refused_not_guessed():
 
 
 def t_a_jarvis_window_is_never_inspected():
-    desk = _FakeDesk(windows=[{"window_id": 9, "title": "Jarvis HUD", "class_name": "Tauri",
+    desk = _FakeDesk(windows=[{"window_id": 9, "title": "Atlas HUD", "class_name": "Tauri",
                                "bounds": {}, "process": "jarvis-desktop.exe"}])
     desk2 = _FakeDesk(windows=[{"window_id": 9, "title": "Some other title",
-                                "class_name": "Tauri", "bounds": {}, "process": "Jarvis"}])
+                                "class_name": "Tauri", "bounds": {}, "process": "Atlas"}])
     with NoRealAction():
         hud = U.get_window_state(4242, None, "ax", windows=lambda _p: desk.windows,
                                  tree=desk.tree)
         renamed = U.get_window_state(4242, None, "ax", windows=lambda _p: desk2.windows,
                                      tree=desk2.tree)
     check("the HUD window is refused", hud["code"] == "own_window", repr(hud))
-    check("even a Jarvis window wearing another title, by process name",
+    check("even a Atlas window wearing another title, by process name",
           renamed["code"] == "own_window", repr(renamed))
     check("the refusal is the existing own-window sentence",
           "own windows" in hud["reason"] or "its own windows" in hud["reason"], hud["reason"])
@@ -1065,7 +1065,7 @@ def t_the_desktop_hard_denylist_is_refused_before_a_card():
     # The two existing refusals are unchanged - a denylist must not replace them.
     with NoRealAction():
         try:
-            U.plan("x", "Jarvis HUD", [{"control": "OK", "action": "click"}], read=read)
+            U.plan("x", "Atlas HUD", [{"control": "OK", "action": "click"}], read=read)
         except ValueError as exc:
             own = str(exc)
         else:

@@ -50,10 +50,10 @@ await check("one row per past card: title, outcome, when, device", async () => {
   const page = await workTab();
   const text = await page.locator("#activity").innerText();
   await page.close();
-  assert.match(text, /Jarvis wants your OK for "send email"/);
+  assert.match(text, /Atlas wants your OK for "send email"/);
   assert.match(text, /Approved/);
   assert.match(text, /this PC/);
-  assert.match(text, /Jarvis wants your OK for "run shell on host"/);
+  assert.match(text, /Atlas wants your OK for "run shell on host"/);
   assert.match(text, /Denied/);
   assert.match(text, /another device/);
 });
@@ -101,7 +101,7 @@ await check("a title falls back to the same wording a live card with no notice u
   });
   const text = await page.locator("#activity").innerText();
   await page.close();
-  assert.match(text, /Jarvis wants your OK for "switch model"/);
+  assert.match(text, /Atlas wants your OK for "switch model"/);
 });
 
 await check("never shares a list with a waiting card, even when one is live", async () => {
@@ -118,7 +118,7 @@ await check("never shares a list with a waiting card, even when one is live", as
   assert.ok(!/live1/.test(text) && !/LIVE CARD/.test(text),
     "a waiting card's own words reached the read-only past-approvals pane");
   // Only the fixture's three PAST rows are on screen, never a fourth.
-  assert.equal((text.match(/Jarvis wants your OK for/g) || []).length, 3);
+  assert.equal((text.match(/Atlas wants your OK for/g) || []).length, 3);
 });
 
 await check("a PC without the module says so, with no Retry", async () => {

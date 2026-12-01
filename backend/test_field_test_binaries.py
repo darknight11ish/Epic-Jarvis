@@ -222,8 +222,8 @@ def _desktop_release(version: str, commit: str) -> dict:
 
 
 def _client_release(version: str, commit: str) -> dict:
-    return {"title": f"Jarvis for Android {version} (main @ {commit[:7]})",
-            "body": f"**Jarvis for Android {version}** - from `main`, commit "
+    return {"title": f"Atlas for Android {version} (main @ {commit[:7]})",
+            "body": f"**Atlas for Android {version}** - from `main`, commit "
                     f"`{commit[:7]}`.",
             "assets": [{"name": f"jarvis-client-{commit[:7]}.apk"}],
             "target_commitish": commit}
@@ -306,8 +306,8 @@ def t_the_live_backend_is_recorded_with_its_token_and_never_faked():
     code, out = _run(["--feature-sha", CHAIN["feature"],
                       "--backend-url", "http://127.0.0.1:8765",
                       "--backend-sha", CHAIN["installed"]], http=nonsense_http)
-    check("a backend answering something that is not Jarvis is REFUSED",
-          code == 2 and "not Jarvis's handshake" in out, (code, out))
+    check("a backend answering something that is not Atlas is REFUSED",
+          code == 2 and "not Atlas's handshake" in out, (code, out))
 
 
 def t_a_live_backend_without_the_feature_waits_for_the_update():

@@ -59,7 +59,7 @@ object Money {
 
     /** A PC whose Jarvis has no money page yet: the route answers 404. */
     const val MISSING =
-        "Your PC's Jarvis cannot set chatbot money limits yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot set chatbot money limits yet - run apply-patches.ps1 on the PC."
 
     /** Said when the answer was not a money view this app can read. */
     const val UNREADABLE_ANSWER = "The desktop sent something this app could not read."

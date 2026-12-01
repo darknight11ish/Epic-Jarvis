@@ -645,7 +645,7 @@ await check("a held change says why, and the switch goes back", async () => {
           return { gate: { settings: { memory: "memory_on_screen" }, training: {} } };
         }
         if (command === "set_voice_setting") {
-          throw new Error("Held - the link to Jarvis is stale, so nothing that loosens a setting can change until it reconnects.");
+          throw new Error("Held - the link to Atlas is stale, so nothing that loosens a setting can change until it reconnects.");
         }
         if (command === "get_second_card") return { chat_card: { cards: [], chosen: "", where: { words: "" } } };
         if (command === "supervisor_status") return { supervise: false, backend: {} };

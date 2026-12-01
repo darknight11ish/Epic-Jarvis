@@ -44,7 +44,7 @@ class PairPayloadTest {
     }
 
     @Test
-    fun `anything off the strict shape is not a Jarvis code`() {
+    fun `anything off the strict shape is not a Atlas code`() {
         val cases = listOf(
             "",
             "hello",

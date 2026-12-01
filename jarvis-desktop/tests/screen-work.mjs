@@ -40,7 +40,7 @@ await check("idle: no line, and the PC is not asked at all", async () => {
   const asked = await calls(page, "screen_work");
   await page.close();
   assert.ok(hidden);
-  assert.equal(asked, 0, "an idle Jarvis costs no requests");
+  assert.equal(asked, 0, "an idle Atlas costs no requests");
 });
 
 await check("working on something else (no screen plan): no line", async () => {
@@ -51,7 +51,7 @@ await check("working on something else (no screen plan): no line", async () => {
   const hidden = await strip(page).isHidden();
   const asked = await calls(page, "screen_work");
   await page.close();
-  assert.ok(hidden, "a web search or a chat answer is not Jarvis on the screen");
+  assert.ok(hidden, "a web search or a chat answer is not Atlas on the screen");
   assert.ok(asked >= 1, "working is when the widget asks");
 });
 
@@ -114,12 +114,12 @@ await check("the line goes when the PC says the plan ended", async () => {
   assert.ok(hidden);
 });
 
-await check("Jarvis stops working and the last ask fails: the line goes, no stale clock", async () => {
+await check("Atlas stops working and the last ask fails: the line goes, no stale clock", async () => {
   const page = await widget();
   await setPc(page, RUNNING);
   await report(page, "working");
   await page.waitForTimeout(300);
-  await page.evaluate(() => { window.__screenWorkFails = "could not reach the Jarvis server"; });
+  await page.evaluate(() => { window.__screenWorkFails = "could not reach the Atlas server"; });
   await report(page, "idle");
   await page.waitForTimeout(300);
   const hidden = await strip(page).isHidden();

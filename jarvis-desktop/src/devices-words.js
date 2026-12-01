@@ -34,7 +34,7 @@ export const CODE_GONE = "A pairing is still waiting, but its code is no longer 
 export const NEEDS_ADDRESS = "Type the name your phone reaches this PC at first - it ends " +
   "in .ts.net (Tailscale) or .nord (NordVPN Meshnet).";
 
-export const STALE = "The connection to Jarvis is catching up, so nothing can be sent " +
+export const STALE = "The connection to Atlas is catching up, so nothing can be sent " +
   "until it does.";
 
 /** The two sentences for a request that never answered live in ONE place:
@@ -103,7 +103,7 @@ export function ago(seconds, now = Date.now()) {
 
 /** Remove's "are you sure?" (design 7.1), like Forget's. */
 export function removeQuestion(name) {
-  return `Remove ${name}? It stops reaching Jarvis at once. To use it again, pair it ` +
+  return `Remove ${name}? It stops reaching Atlas at once. To use it again, pair it ` +
     "again with the QR code.";
 }
 
@@ -125,7 +125,7 @@ export function removeQuestion(name) {
 export const LABEL_BUTTON = "Name this device...";
 
 /** What the box asks. */
-export const LABEL_PROMPT = "What should Jarvis call this device? Leave it empty to go " +
+export const LABEL_PROMPT = "What should Atlas call this device? Leave it empty to go " +
   "back to the name it gave itself.";
 
 /** What is said once the PC has taken it: "{name} is what this device is called now." */
@@ -235,7 +235,7 @@ export function sharedView(shared, now = Date.now()) {
       line: `Last used from another device${where} ${ago(seen, now)}. Pair that device first.`,
       retire: true,
       retireQuestion: "Retire the old shared key for other devices? The device" +
-        `${where} that used it ${ago(seen, now)} will stop reaching Jarvis until it is ` +
+        `${where} that used it ${ago(seen, now)} will stop reaching Atlas until it is ` +
         "paired with the QR code. This PC keeps working.",
       bringBack: false,
     };

@@ -242,7 +242,7 @@ def _on_fire(job_id: str) -> None:
 
 try:
     import jarvis_schedule as _S
-    _S.register_kind(KIND, "overnight tidy", "Jarvis: memory tidy.", has_text=False,
+    _S.register_kind(KIND, "overnight tidy", "Atlas: memory tidy.", has_text=False,
                      on_fire=_on_fire, owner_listed=False, notify=False, silent=True,
                      single=True, repeatable=True, plain_repeat=True)
     _S.after_start(lambda: ensure_job())
@@ -355,7 +355,7 @@ def until_card_text(said: str, now: Optional[float] = None) -> str:
 
 def conflict_card_text(newer: str) -> str:
     newer = " ".join(str(newer or "").split())
-    return (f"Which is true now? Jarvis learned something newer that may replace this: "
+    return (f"Which is true now? Atlas learned something newer that may replace this: "
             f"“{newer}”. If the newer fact replaced it, stop using this one - it "
             f"stays in the history. If both are true, keep using it.")
 

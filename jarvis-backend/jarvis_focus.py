@@ -193,12 +193,12 @@ WHY = "the focus session"
 # --------------------------------------------------------------------------
 
 TITLE = "Focus session"
-DETAIL = ("A timer plus Quiet. On the PC, Jarvis watches which app or site is in front "
+DETAIL = ("A timer plus Quiet. On the PC, Atlas watches which app or site is in front "
           "and says so when you drift - out loud, on the PC only. It keeps counts, never "
           "what it saw, and nothing leaves the PC. Off unless you start it.")
 PHONE_NOTE = ("Watching what is in front happens on the PC only; this phone shows the "
               "countdown and the counts.")
-MISSING = "Your PC's Jarvis does not have focus sessions yet - run apply-patches.ps1 on the PC."
+MISSING = "Your PC's Atlas does not have focus sessions yet - run apply-patches.ps1 on the PC."
 
 LOCKED_LINE = "Locked on."
 LOCKED_APP_ONLY_LINE = ("Locked on the browser as a whole - I could not read which site, so "
@@ -503,7 +503,7 @@ def report_from(row: dict, streak: int) -> dict:
         lines.append(f"Research: {_plural(r['excused_min'], 'minute', 'minutes')}, "
                      f"not counted against you.")
     if r["percent"] < 0:
-        lines.append("Jarvis never locked on, so there is no score.")
+        lines.append("Atlas never locked on, so there is no score.")
     else:
         lines.append(f"{r['percent']}% focused.")
     drift_said = "no drifts" if d == 0 else ("one drift" if d == 1 else f"{d} drifts")
@@ -721,7 +721,7 @@ class Engine:
         said = f"Focus for {_plural(mins, 'minute', 'minutes')}"
         said += f", on {intent}." if intent else "."
         if quiet == "set":
-            said += " Jarvis is on Quiet until it ends."
+            said += " Atlas is on Quiet until it ends."
         elif quiet == "asking":
             said += " Your power setting asks first, so a card to go Quiet is on your PC."
         said += (" Go to what you're working on - I'll lock on there once you settle.")
@@ -1243,7 +1243,7 @@ class Engine:
         if self.paused:
             return f"Paused with {left} left."
         if self.deferred:
-            return (f"{left} left. Go to what you're working on - Jarvis locks on once "
+            return (f"{left} left. Go to what you're working on - Atlas locks on once "
                     f"you settle.")
         if self.drifting and self.excused:
             return f"{left} left - research, not counted."
@@ -1373,7 +1373,7 @@ def _on_fire(job_id: str) -> None:
 
 try:
     import jarvis_schedule as _S
-    _S.register_kind(KIND, "focus session", "Jarvis: your focus session is over.",
+    _S.register_kind(KIND, "focus session", "Atlas: your focus session is over.",
                      has_text=False, on_fire=_on_fire, owner_listed=False, notify=False)
 except Exception:  # pragma: no cover - the scheduler ships beside it
     _S = None
@@ -1439,7 +1439,7 @@ def speak_wav(text: str) -> Optional[bytes]:
     """The sound for one line, through the voice Jarvis speaks in
     (jarvis_speech._synthesise - the same path as "One moment.": a custom
     voice first, then Kokoro). Nothing is remembered: unlike say(), no
-    timing row, no "Jarvis just said" note, no question window opened -
+    timing row, no "Atlas just said" note, no question window opened -
     so the microphone is never opened because of a callout."""
     try:
         import jarvis_speech

@@ -9,9 +9,9 @@ So this suite measures the exact sentences, not a paraphrase:
 
     "restrict the folder D:\\Photos from Jarvis"
     "stop Jarvis reading C:\\X"
-    "don't let Jarvis touch the folder with my medical scans"
+    "don't let Atlas touch the folder with my medical scans"
     "unrestrict D:\\Photos"
-    "let Jarvis read that folder again"
+    "let Atlas read that folder again"
     "what folders are restricted?"
     "is Jarvis blocked from C:\\X?"
 
@@ -172,20 +172,20 @@ FOLDER.mkdir(exist_ok=True)
 PATH = str(FOLDER)
 
 CHANGES = (
-    (f"restrict the folder {PATH} from Jarvis", "add", PATH),
+    (f"restrict the folder {PATH} from Atlas", "add", PATH),
     (f"restrict {PATH}", "add", PATH),
     # "stop Jarvis reading X" is a RESTRICTION request (the owner's own list
     # groups it with "restrict"), not a removal.
-    (f"stop Jarvis reading {PATH}", "add", PATH),
-    ("don't let Jarvis touch the folder with my medical scans", "add", ""),
+    (f"stop Atlas reading {PATH}", "add", PATH),
+    ("don't let Atlas touch the folder with my medical scans", "add", ""),
     (f"unrestrict {PATH}", "remove", PATH),
-    ("let Jarvis read that folder again", "remove", ""),
+    ("let Atlas read that folder again", "remove", ""),
     ("protect my taxes folder", "add", ""),
 )
 READS = (
     ("what folders are restricted?", ""),
     ("which files are blocked?", ""),
-    (f"is Jarvis blocked from {PATH}?", PATH),
+    (f"is Atlas blocked from {PATH}?", PATH),
 )
 
 
@@ -261,7 +261,7 @@ def t_the_old_rule_answer_cannot_come_back():
 def t_restrict_and_unrestrict_run_the_real_route():
     print("\n-- 3. restrict / unrestrict are the feature's own routes --")
     reset_store()
-    res, calls = say(f"restrict the folder {PATH} from Jarvis")
+    res, calls = say(f"restrict the folder {PATH} from Atlas")
     check("'restrict <path>' raises exactly ONE card",
           len(calls) == 1, calls)
     check("  ... under the feature's own action, protect_item",
@@ -321,8 +321,8 @@ def t_restrict_and_unrestrict_run_the_real_route():
     # so it also works on a default install where the model tool is not in
     # `[tools].enabled`.
     reset_store()
-    for text in ("don't let Jarvis touch the folder with my medical scans",
-                 "let Jarvis read that folder again",
+    for text in ("don't let Atlas touch the folder with my medical scans",
+                 "let Atlas read that folder again",
                  "protect my taxes folder"):
         res, calls = say(text)
         check(f"{text!r} asks for the whole path, with no card",
@@ -350,15 +350,15 @@ def t_the_list_answers_from_real_state_with_no_card():
           calls == [] and res is not None and PATH.lower() in str(res.reply).lower()
           and "Blocked - no access" in str(res.reply), (calls, res))
 
-    res, calls = say(f"is Jarvis blocked from {PATH}?")
-    check("'is Jarvis blocked from <path>?' answers YES from the store",
+    res, calls = say(f"is Atlas blocked from {PATH}?")
+    check("'is Atlas blocked from <path>?' answers YES from the store",
           calls == [] and res is not None
           and str(res.reply).startswith("Yes") and PATH.lower() in str(res.reply).lower(),
           (calls, res))
 
     other = WORK / "Photos2"
     other.mkdir(exist_ok=True)
-    res, calls = say(f"is Jarvis blocked from {other}?")
+    res, calls = say(f"is Atlas blocked from {other}?")
     check("... and NO for a folder that is not on the list",
           calls == [] and res is not None and str(res.reply).startswith("No"),
           (calls, res))
@@ -475,7 +475,7 @@ def _never_a_card(*_a, **_k):
 def t_a_private_chat_refuses_the_change():
     print("\n-- 6. a private chat refuses a change --")
     reset_store()
-    res, calls = say(f"restrict the folder {PATH} from Jarvis", private=True)
+    res, calls = say(f"restrict the folder {PATH} from Atlas", private=True)
     check("a private chat does not raise a card for a change",
           calls == [], calls)
     check("  ... it answers with the private refusal instead",

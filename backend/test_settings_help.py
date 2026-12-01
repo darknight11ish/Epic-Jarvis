@@ -163,7 +163,7 @@ _MUST_APPEAR = [
     ("weather", "the weather source"),
     ("approval card is shown", "how much of a card is shown"),
     ("speak up", "the interruption budget"),
-    ("how Jarvis talks", "the manner"),
+    ("how Atlas talks", "the manner"),
     ("menu", "menu visibility"),
     ("thinks before answering", "the thinking level"),
     ("Lockdown", "Lockdown"),
@@ -171,7 +171,7 @@ _MUST_APPEAR = [
     # rows. If either stops being counted, the answer understates what can be
     # changed - the exact failure the 13 -> 42 fix above was about.
     ("wake word", "the wake word (\"hey Jarvis\")"),
-    ("which browser Jarvis uses", "which browser Jarvis uses"),
+    ("which browser Atlas uses", "which browser Atlas uses"),
 ]
 for needle, label in _MUST_APPEAR:
     check(f"the answer mentions {label}",
@@ -202,7 +202,7 @@ _REACHABLE_BY = [
     ("switch to exa for search", "the web search provider"),
     # 2026-10-26 - the two that are not table rows.
     ("turn on the wake word", "the wake word"),
-    ("set the browser to headless", "which browser Jarvis uses"),
+    ("set the browser to headless", "which browser Atlas uses"),
 ]
 for phrase, label in _REACHABLE_BY:
     m = Q.match(phrase)

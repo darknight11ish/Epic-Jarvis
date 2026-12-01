@@ -146,7 +146,7 @@ NOT_SIGNED_IN = SITE.not_signed_in
 
 
 def profile_dir() -> Path:
-    """The browser profile used ONLY for Jarvis's ChatGPT window."""
+    """The browser profile used ONLY for Atlas's ChatGPT window."""
     return W.profile_dir(SITE)
 
 

@@ -526,7 +526,7 @@ def t_the_card():
                        ("the owner's never-send words", '"Project Nimbus", "Aunt Rosalind"'),
                        ("the built-in never-send list", "one-time codes and sign-in links"),
                        ("the version", CB.TIER_NAMES[CB.ONE_CARD]),
-                       ("that it knows only the goal", "Jarvis knows only your goal"),
+                       ("that it knows only the goal", "Atlas knows only your goal"),
                        ("that there are no tools", "it has no tools"),
                        ("what saying no costs", "If you say no: nothing is sent"),
                        ("that there is no always-allow", 'There is no "always allow"'),
@@ -1034,7 +1034,7 @@ def t_pages_it_must_not_get_past():
         check(f"{reason}: paused and asks the owner, window left open for them",
               s.state == "paused" and word in s.paused_why and bot.closed == 0
               and len(bot.sent) == 2, (s.state, s.paused_why))
-    check("the captcha words say Jarvis never solves or skips one",
+    check("the captcha words say Atlas never solves or skips one",
           "never solves or skips" in CB.PAUSED["captcha"])
     clean()
     bot = FakeBot(statuses={0: CB.Status("needs_owner", "login")})
@@ -1236,7 +1236,7 @@ def t_outside_text():
     ours = [t for t in s.transcript if t["who"] == "jarvis"]
     check("every chatbot reply is marked outside text, with its own source",
           theirs and all(t["outside_text"] is True and t["source"] == CB.SOURCE for t in theirs))
-    check("Jarvis's own messages are not", ours and all(t["outside_text"] is False for t in ours))
+    check("Atlas's own messages are not", ours and all(t["outside_text"] is False for t in ours))
     sm = s.summary
     check("the summary is outside text, never read aloud, and written on this PC",
           sm["outside_text"] is True and sm["read_aloud"] is False and sm["by_model"] is True
@@ -1296,7 +1296,7 @@ def t_shipped_and_listed():
     import jarvis_card_words as W
     import jarvis_asks_first as AF
     check("the card has a plain title", W.title_for(CB.ACTION)
-          == "Jarvis wants to hold a conversation with an AI chatbot for you")
+          == "Atlas wants to hold a conversation with an AI chatbot for you")
     check("'What asks first' lists it, always asks, never loosened",
           CB.ACTION in AF.HARD_LIMITS and CB.ACTION in AF.MUST_ASK
           and any(CB.ACTION in rows for _, rows in AF.GROUPS)

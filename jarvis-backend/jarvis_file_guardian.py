@@ -240,16 +240,16 @@ _LOCK = threading.Lock()
 #: costs - the one thing a permission request must never leave out. Only the
 #: file's own NAME appears on the card; never its full path, never its words.
 CARD_HEAD = "Put back an earlier version of a file?"
-CARD_NOTE = ("Putting a version back overwrites the file as it is now. Jarvis saves the "
+CARD_NOTE = ("Putting a version back overwrites the file as it is now. Atlas saves the "
              "version that is here now first, so Undo puts it back in one click.")
 CARD_TAIL = "If you say no, nothing changes: the file stays exactly as it is now."
 
 WORDS = {
-    "link": ("That is a link, not the file itself, so Jarvis will not change it: a link "
+    "link": ("That is a link, not the file itself, so Atlas will not change it: a link "
              "can point somewhere else after this check."),
-    "no_roots": ("No folder is on Jarvis's list of folders it may change, so nothing was "
-                 "touched. Add the folder to \"Folders Jarvis may look in\" first."),
-    "outside": ("That file is not inside a folder Jarvis is allowed to change, so nothing "
+    "no_roots": ("No folder is on Atlas's list of folders it may change, so nothing was "
+                 "touched. Add the folder to \"Folders Atlas may look in\" first."),
+    "outside": ("That file is not inside a folder Atlas is allowed to change, so nothing "
                 "was touched."),
     "folder": "That is a folder, not a file, so there is nothing to copy.",
     "missing": "There is no file at that path on this PC.",
@@ -275,7 +275,7 @@ WORDS = {
     "gate_failed": "The approval card could not be raised ({why}), so nothing was written.",
     "read_failed": "The file could not be read ({why}), so nothing was copied.",
     "write_failed": "The file could not be written ({why}), so nothing was changed.",
-    "saved": "Saved a copy of {name} ({size}) before Jarvis changes it.",
+    "saved": "Saved a copy of {name} ({size}) before Atlas changes it.",
     "saved_no_receipt": (" The receipt store is not available, so Undo cannot take this "
                          "copy back - the copy itself is safe."),
     "already_saved": "This exact version of {name} was already saved, so nothing was copied again.",
@@ -398,7 +398,7 @@ def allowed_roots() -> list:
 
     1. `JARVIS_GUARDIAN_FOLDERS` when it is set (tests, and a caller with its
        own list) - it replaces the two lists below rather than adding to them.
-    2. The owner's own "Folders Jarvis may look in" (`jarvis_documents`), and
+    2. The owner's own "Folders Atlas may look in" (`jarvis_documents`), and
     3. the configured Obsidian vault (`jarvis_notes`), links resolved.
 
     A module that cannot be imported simply contributes nothing; it never
@@ -1194,7 +1194,7 @@ def _record_snapshot(real: str, sha: str, size: int, reason: str, copy_id: str) 
     _register_restorers(R)
     before = {"sha256": sha, "copy_id": copy_id, "size": int(size)}
     name = os.path.basename(real)
-    summary = f"Jarvis saved a copy of {name} before changing it"
+    summary = f"Atlas saved a copy of {name} before changing it"
     if reason:
         summary += f" ({reason})"
     try:
@@ -1219,7 +1219,7 @@ def _record_restore(real: str, now_sha: str, put_back_sha: str, reason: str,
     before = {"sha256": now_sha, "copy_id": copy_id}
     after = {"sha256": put_back_sha}
     name = os.path.basename(real)
-    summary = f"Jarvis put back an earlier version of {name}"
+    summary = f"Atlas put back an earlier version of {name}"
     if reason:
         summary += f" ({reason})"
     try:

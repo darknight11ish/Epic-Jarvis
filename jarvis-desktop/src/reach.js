@@ -18,14 +18,14 @@
  * @module reach
  */
 
-export const TITLE = "What Jarvis can reach";
+export const TITLE = "What Atlas can reach";
 export const DETAIL =
-  "Every way Jarvis can reach something outside itself, and whether each one is " +
+  "Every way Atlas can reach something outside itself, and whether each one is " +
   "on right now. The PC writes this list from its own settings - the AI model does " +
   "not write it, so it cannot be talked into saying something else. Passwords, keys " +
   "and private links are never shown.";
 export const MISSING =
-  "Your PC's Jarvis cannot list what it can reach yet - run apply-patches.ps1 on " +
+  "Your PC's Atlas cannot list what it can reach yet - run apply-patches.ps1 on " +
   "the PC.";
 export const TOOLS_TITLE = "Tools the AI model is offered";
 export const TOOLS_NONE = "None: the AI model is offered no tools, so it can only write answers.";

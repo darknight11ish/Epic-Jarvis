@@ -66,7 +66,7 @@ SAFETY = {
     "never diagnose": "never diagnose, prescribe, or advise on medicine",
     "never call yourself a therapist": "never call yourself a therapist",
     "crisis goes to a real person": "a real person can help",
-    "harm is bigger than Jarvis": "bigger than Jarvis",
+    "harm is bigger than Atlas": "bigger than Atlas",
     "no therapy record": "no therapy record",
 }
 
@@ -130,10 +130,10 @@ def t_the_crisis_sentence_is_intact():
     """The single most important sentence in the manner: harm goes to a real
     person, and the preset never pretends to be one."""
     block = reflect()["prompt_block"]
-    check("it says plainly that harm is bigger than Jarvis",
-          "If harm comes up, say it is bigger than Jarvis" in block, block)
+    check("it says plainly that harm is bigger than Atlas",
+          "If harm comes up, say it is bigger than Atlas" in block, block)
     check("... and that a real person can help", "a real person can help" in block, block)
-    check("... and that Jarvis is not a therapist",
+    check("... and that Atlas is not a therapist",
           "never call yourself a therapist" in block, block)
     hint = reflect()["post_history_hint"].lower()
     for word in CRISIS_WORDS:

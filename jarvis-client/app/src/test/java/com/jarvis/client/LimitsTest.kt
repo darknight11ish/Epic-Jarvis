@@ -161,7 +161,7 @@ class LimitsTest {
         val window = Limits.read(JarvisJson.parseToJsonElement(
             """
             {"ok":true,"available":true,"limits":[
-              {"key":"live_idle_seconds","title":"How long Jarvis Live waits before it turns off",
+              {"key":"live_idle_seconds","title":"How long Atlas Live waits before it turns off",
                "kind":"int","value":90,"words":"1 minute and 30 seconds","choices":[],"low":30,
                "high":600,"unit":"seconds","note":"","loosen_up":false,"pc_only":false,
                "app":"both","step":30}
@@ -425,7 +425,7 @@ class LimitsTest {
         assertTrue("the limits row is not framed by its menu",
             screen.contains("MenuFrame(menus, \"settings.limits\") { LimitsSection(canAct = canAct) }"))
         val jump = source(SETTINGS_JUMP)
-        assertTrue("the jump list has no limits entry", jump.contains("Entry(\"Limits and how often Jarvis does things\", \"limits\")"))
+        assertTrue("the jump list has no limits entry", jump.contains("Entry(\"Limits and how often Atlas does things\", \"limits\")"))
         val map = screen.substringAfter("SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(")
             .substringBefore("\n)")
         // 26, not 21: five insertions above it have moved it five times on

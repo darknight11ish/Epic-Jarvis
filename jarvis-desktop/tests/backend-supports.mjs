@@ -73,11 +73,11 @@ await check("nothing reported: \"None reported.\", and no empty \"not on this ba
 });
 
 await check("no answer: a sentence, not a code", async () => {
-  const page = await open({ fails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" });
+  const page = await open({ fails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" });
   const s = await look(page);
   await page.close();
   assert.equal(s.bodyHidden, true);
-  assert.equal(s.state, "Jarvis could not be asked what it supports. Jarvis is not answering at http://127.0.0.1:4719. Is it running?");
+  assert.equal(s.state, "Atlas could not be asked what it supports. Atlas is not answering at http://127.0.0.1:4719. Is it running?");
 });
 
 const fnBody = (src, sig) => {

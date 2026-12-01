@@ -286,7 +286,7 @@ def t_the_whole_vocabulary_is_exactly_the_pinned_two():
         fn = _func(tree, name)
         if fn is not None:
             found |= _vocabulary(fn)
-    check("the capability vocabulary Jarvis recognises is exactly the pinned "
+    check("the capability vocabulary Atlas recognises is exactly the pinned "
           "{'tools', 'vision'}",
           found == {CAPABILITY_TOOLS, CAPABILITY_VISION},
           f"found {sorted(found)}. A new capability is fine - pin it here, in "

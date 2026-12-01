@@ -135,7 +135,7 @@ class ExpiredCardShowsNoButtonsTest {
             .readText()
         assertTrue(
             "CardWords no longer carries the PC's TIMED_OUT fact",
-            words.contains("const val TIMED_OUT = \"Timed out: Jarvis stopped waiting"),
+            words.contains("const val TIMED_OUT = \"Timed out: Atlas stopped waiting"),
         )
         assertTrue(
             "CardWords no longer carries the phone's TIMED_OUT_NEXT advice",

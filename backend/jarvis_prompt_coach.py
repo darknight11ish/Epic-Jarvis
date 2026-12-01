@@ -138,7 +138,7 @@ DETAIL = (
     "leaves the PC and nothing is acted on. Beside this switch are four more: "
     "when it speaks up, how blunt it is, what it coaches on, and whether your "
     "phone behaves the same. It also coaches for the AI you are sending to - the "
-    "model on this PC, or a cloud service - using what Jarvis knows about that "
+    "model on this PC, or a cloud service - using what Atlas knows about that "
     "one; when it does not know an AI it says so instead of guessing.")
 
 HEADING = "Prompt coach"
@@ -470,9 +470,9 @@ DEFAULT_TARGETS: tuple = (
          checked="2026-09-28", source="the shipped adapter's own notes"),
 )
 
-UNKNOWN_TARGET = ("Jarvis does not know this AI yet, so it cannot say what this "
+UNKNOWN_TARGET = ("Atlas does not know this AI yet, so it cannot say what this "
                   "one handles badly or what style suits it. Add it to "
-                  f"{TARGETS_NAME} in the Jarvis settings folder to teach it.")
+                  f"{TARGETS_NAME} in the Atlas settings folder to teach it.")
 
 #: The aliases the API presets' own ids and the website adapters' ids are
 #: matched by. These are the chatbot driver's own names, so nothing here is a
@@ -698,9 +698,9 @@ def advice_for(target: object) -> dict:
     if not row:
         said = UNKNOWN_TARGET
         if str(target or "").strip():
-            said = f"Jarvis does not know \"{str(target).strip()}\" yet, so it " \
+            said = f"Atlas does not know \"{str(target).strip()}\" yet, so it " \
                    "cannot say what that one handles badly or what style suits " \
-                   f"it. Add it to {TARGETS_NAME} in the Jarvis settings folder " \
+                   f"it. Add it to {TARGETS_NAME} in the Atlas settings folder " \
                    "to teach it."
         return {"known": False, "id": "", "name": "", "advice": said,
                 "quirks": (), "style": (), "context": "", "checked": "",
@@ -810,7 +810,7 @@ def _config_dir() -> Path:
 
 
 def settings_path() -> Path:
-    """prompt-coach.json in the Jarvis settings folder."""
+    """prompt-coach.json in the Atlas settings folder."""
     return _config_dir() / SETTINGS_NAME
 
 
@@ -966,7 +966,7 @@ def _local_check(url: str, model: str) -> str:
         import jarvis_auto_learn
         return jarvis_auto_learn.check_local_model(url, model)
     except Exception:
-        return ("Jarvis could not confirm the model is on this PC, so the prompt "
+        return ("Atlas could not confirm the model is on this PC, so the prompt "
                 "coach did not send anything.")
 
 
@@ -1160,7 +1160,7 @@ def prompt_for(text: str, history: object = (), *, choices_in: Optional[dict] = 
             prompt += (f"NOTE: these notes were last checked {advice['checked']} and "
                        "may be out of date. Do not treat them as certain.\n")
     else:
-        prompt += ("Jarvis does NOT know this AI. Do not guess anything about it, "
+        prompt += ("Atlas does NOT know this AI. Do not guess anything about it, "
                    "and do not describe how it behaves. Judge the question only on "
                    "the checks above, and do not invent a claim about that AI.\n")
         prompt += f"({advice['advice']})\n"
@@ -1230,7 +1230,7 @@ def coach(text: str, history: object = (), *,
         url = url or found_url
         model = model or found_model
     if not url or not model:
-        raise Refused("Jarvis could not find the model on this PC, so there is "
+        raise Refused("Atlas could not find the model on this PC, so there is "
                       "nothing to coach with.")
 
     why = _local_check(str(url), str(model))

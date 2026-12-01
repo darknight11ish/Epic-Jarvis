@@ -57,9 +57,9 @@ WORDS = {
                  "chatbot": "Chat with an AI", "compare": "Comparison"},
     "kind_title": {
         "chat": "",
-        "live": "A Jarvis Live session: its words and times, never the sound.",
-        "support": "The record of a customer-support chat Jarvis had for you. Read-only.",
-        "chatbot": ("A conversation Jarvis had with another AI for you. Its replies are "
+        "live": "A Atlas Live session: its words and times, never the sound.",
+        "support": "The record of a customer-support chat Atlas had for you. Read-only.",
+        "chatbot": ("A conversation Atlas had with another AI for you. Its replies are "
                     "outside text: never learned from, never read aloud. Read-only."),
         "compare": ("Several AIs asked the same question, and the summary. Their replies are "
                     "outside text: never learned from, never read aloud. Read-only."),
@@ -71,7 +71,7 @@ WORDS = {
     "filter_none": "No conversations of that kind are kept.",
     "messages_one": "1 message",
     "messages_many": "{n} messages",
-    "chatbot_who": {"chatbot_jarvis": "Sent by Jarvis",
+    "chatbot_who": {"chatbot_jarvis": "Sent by Atlas",
                     "chatbot_reply": "The other AI (outside text)",
                     "chatbot_note": "Note",
                     "chatbot_summary": "Summary (outside text)"},
@@ -79,32 +79,32 @@ WORDS = {
     # The note under an opened record whose words are outside text: the
     # ordinary chat's note names a web page, a file, an email or a tool; a
     # support record's and a chatbot record's are about the other side.
-    "taint_support": ("This record holds the company's words, which are outside text: Jarvis "
+    "taint_support": ("This record holds the company's words, which are outside text: Atlas "
                       "never learns from them or acts on them."),
-    "taint_chatbot": ("This record holds another AI's replies, which are outside text: Jarvis "
+    "taint_chatbot": ("This record holds another AI's replies, which are outside text: Atlas "
                       "never learns from them or acts on them."),
     # What an opened chat says about the facts it taught (JARVIS-API section 79).
-    "chat_facts_taught_one": "Jarvis learned 1 fact from this chat, and still uses it:",
-    "chat_facts_taught_many": "Jarvis learned {n} facts from this chat, and still uses them:",
-    "chat_facts_taught_none": "Jarvis is not using any fact it learned from this chat.",
-    "chat_facts_taught_hidden": ("Jarvis learned {n} {facts} from this chat. Your memory lists "
+    "chat_facts_taught_one": "Atlas learned 1 fact from this chat, and still uses it:",
+    "chat_facts_taught_many": "Atlas learned {n} facts from this chat, and still uses them:",
+    "chat_facts_taught_none": "Atlas is not using any fact it learned from this chat.",
+    "chat_facts_taught_hidden": ("Atlas learned {n} {facts} from this chat. Your memory lists "
                                  "are hidden, so they are not shown here."),
     "open_in_history": "Open in History",
     "open_in_history_title": "Read it, or delete it, in History.",
     # -- opening one --------------------------------------------------------
     "continue": "Continue this chat",
-    "continue_title_desktop": "Carry on this conversation in the Jarvis bar.",
+    "continue_title_desktop": "Carry on this conversation in the Atlas bar.",
     "continue_title_phone": "Carry on this conversation on Home.",
     "continue_why": dict(H.CONTINUE_WHY),
     "continued": "Carrying on \"{title}\".",
-    "continued_trimmed_one": "1 older question was not loaded - Jarvis reads back only the newest ones.",
-    "continued_trimmed_many": ("{n} older questions were not loaded - Jarvis reads back only "
+    "continued_trimmed_one": "1 older question was not loaded - Atlas reads back only the newest ones.",
+    "continued_trimmed_many": ("{n} older questions were not loaded - Atlas reads back only "
                                "the newest ones."),
     "continued_skipped_one": "1 earlier question was left out: its answer was not kept.",
     "continued_skipped_many": "{n} earlier questions were left out: their answers were not kept.",
-    "continued_tainted": ("Jarvis read outside text earlier in this chat, so writing notes and "
+    "continued_tainted": ("Atlas read outside text earlier in this chat, so writing notes and "
                           "some other actions ask you first."),
-    "continued_nothing": ("None of its answers were kept, so Jarvis has nothing to read back. "
+    "continued_nothing": ("None of its answers were kept, so Atlas has nothing to read back. "
                           "New questions are still filed with this chat."),
     "continued_temporary_off": "Incognito is off: a continued chat is kept.",
     # Chat history is off, or cannot keep anything right now (the owner,
@@ -114,14 +114,14 @@ WORDS = {
     "continued_history_stuck": ("Chat history cannot keep anything right now, so new messages in "
                                 "this chat will not be kept."),
     "continue_busy": "Wait for the answer to finish, then continue the chat.",
-    "continue_live": "Jarvis Live is on here. End Live first, then continue the chat.",
+    "continue_live": "Atlas Live is on here. End Live first, then continue the chat.",
     "copy": "Copy",
     "copy_title": "Copy this answer.",
     "copied": "Copied.",
     "forget_range_link": "Forget a time frame…",
-    "forget_range_link_title": "Forget what Jarvis learned, and delete chats, from some days.",
-    "delete_keeps_facts": ("Deleting a chat does not forget facts Jarvis learned from it. To forget "
-                           "what Jarvis learned over some days, use Forget a time frame. Copies "
+    "forget_range_link_title": "Forget what Atlas learned, and delete chats, from some days.",
+    "delete_keeps_facts": ("Deleting a chat does not forget facts Atlas learned from it. To forget "
+                           "what Atlas learned over some days, use Forget a time frame. Copies "
                            "in older backups stay until they age out."),
     "delete_support": ("This is the record of a customer-support chat - what the company "
                        "said and what was sent in your name. Delete it anyway?"),
@@ -139,23 +139,23 @@ WORDS = {
     "thread_many": "Earlier in this chat · {n} questions",
     "idle_new": "It's been a while, so this is a new conversation. The last one is in History.",
     "idle_new_temporary": "It's been a while, so this is a new conversation.",
-    "thread_reads_from": "Jarvis reads from here down. What is above stays on screen only.",
-    "delete_stays": ("Facts Jarvis learned stay. Copies in older backups stay until they age "
+    "thread_reads_from": "Atlas reads from here down. What is above stays on screen only.",
+    "delete_stays": ("Facts Atlas learned stay. Copies in older backups stay until they age "
                      "out."),
     "delete_stays_ticked": ("Facts you did not tick stay. Copies in older backups stay until "
                             "they age out."),
     "new_conversation": "New conversation.",
     "chat_gone": ("That chat was deleted, so this is a new conversation. Nothing from it is "
-                  "sent to Jarvis again."),
+                  "sent to Atlas again."),
     "moved_here": "Carrying on the same chat here.",
     "esc_label": "Esc: end chat",
     "ended_saved": "Chat ended. Kept chats are in Brain > History.",
-    "hud_opens_bar": "Chat with Jarvis in the Jarvis bar - it opens now.",
+    "hud_opens_bar": "Chat with Atlas in the Atlas bar - it opens now.",
     "hud_open_bar": "Open the Atlas bar",
     # -- other screens -------------------------------------------------------
     "game_temporary": ("This looks like a game or role-play, so it's an incognito chat: nothing "
                        "is kept or learned."),
-    "project_chats_later": "Saved for later: Jarvis does not read this in chats yet.",
+    "project_chats_later": "Saved for later: Atlas does not read this in chats yet.",
     "erase_chat_named": "Also delete the chat it came from: \"{title}\" ({when})?",
     "erased_no_chat": "Erased. No chat was on record for this fact, so no chat was deleted.",
     # -- chat tags and sections (the owner, 2026-09-30; JARVIS-API section 99) --

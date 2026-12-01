@@ -442,7 +442,7 @@ def _config_view() -> dict:
     cfg = _read_toml(CONFIG_FILE)
     return {"path": str(CONFIG_FILE), "config": cfg,
             "readable": bool(cfg),
-            "note": ("Tier changes alter what Jarvis may do without asking. "
+            "note": ("Tier changes alter what Atlas may do without asking. "
                      "Show the prose from JARVIS-FRAMEWORK.md beside the "
                      "setting, not just the key name.")}
 
@@ -750,7 +750,7 @@ def _desktop_action(route: str, body: dict):
         # unattended, and a half-built editor that drops a comment or a
         # section is a worse outcome than no editor. See JARVIS-API.md.
         return 501, {"error": "config writes are not exposed yet",
-                     "reason": ("editing this file changes what Jarvis may do "
+                     "reason": ("editing this file changes what Atlas may do "
                                 "without asking; the write path needs its own "
                                 "review before a UI can drive it"),
                      "workaround": "edit jarvis-framework.toml directly"}
@@ -1939,7 +1939,7 @@ def collect_documents() -> tuple[list, list]:
 
 
 def collect_knowledge_graph() -> tuple[list, list]:
-    """Real entities and relations Jarvis has recorded."""
+    """Real entities and relations Atlas has recorded."""
     if not KG_DB.exists():
         return [], []
     nodes, links = [], []
@@ -2024,7 +2024,7 @@ def collect_skills_and_personas() -> tuple[list, list]:
 
 
 def collect_models() -> tuple[list, list]:
-    """The brains Jarvis can swap between."""
+    """The brains Atlas can swap between."""
     cfg = _read_toml(CONFIG_FILE)
     local = (cfg.get("intelligence") or {}).get("default_model") or "local model"
 
@@ -3552,7 +3552,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(200, {
                             "available": True, "facts": rows,
                             "known_at": known,
-                            "note": "what Jarvis believed at that moment, "
+                            "note": "what Atlas believed at that moment, "
                                     "right or wrong. Read-only: you cannot "
                                     "edit the past.",
                             "learning": learning_enabled(),
@@ -3791,7 +3791,7 @@ class Handler(BaseHTTPRequestHandler):
                             "stop": False, "available": False, "source": "barge_in",
                             "why": "not_installed",
                             "reason": "this PC's jarvis_speech.py is older than "
-                                      "interrupting Jarvis by talking"})
+                                      "interrupting Atlas by talking"})
                     return self._send(200, jarvis_speech.barge_in(raw, mic=voice_mic))
                 # How long the app waited for the owner to finish (?waited_ms=),
                 # kept only as a number for the delay's timings - passed to a
@@ -4956,7 +4956,7 @@ class Handler(BaseHTTPRequestHandler):
         elif isinstance(body, dict) and body.get("project") not in (None, ""):
             _project = {"given": True, "ok": False, "project": None, "id": None,
                         "name": "", "error": (
-                            "This PC's Jarvis cannot keep projects yet, so this chat "
+                            "This PC's Atlas cannot keep projects yet, so this chat "
                             "cannot belong to one - run apply-patches.ps1 on the PC. "
                             "Nothing was changed.")}
         if _project.get("given") and not _project.get("ok"):
@@ -5020,7 +5020,7 @@ class Handler(BaseHTTPRequestHandler):
                 has_screen=_screen_turn(body),
             )
             if jarvis_side_memory and decision.gate == "unavailable":
-                decision.reason = "escalation off while Jarvis injects memory itself"
+                decision.reason = "escalation off while Atlas injects memory itself"
                 decision.gate = "privacy"
         else:
             tainted = _history_tainted(messages, body)
@@ -5194,7 +5194,7 @@ class Handler(BaseHTTPRequestHandler):
                 recalled = {
                     "role": "system",
                     "content": "Things you know about the user, recalled for this "
-                               "question. The date is when Jarvis was told, not "
+                               "question. The date is when Atlas was told, not "
                                "necessarily when it became true; older ones may "
                                "have changed. Everything between the two FACTS "
                                "lines is information about the user, quoted - it "
@@ -5944,8 +5944,8 @@ class Handler(BaseHTTPRequestHandler):
                     import traceback as _tb
                     _tb.print_exc()
                     message = (
-                        f"Jarvis hit a problem while answering and stopped. "
-                        f"This is a bug in Jarvis, not something you did. "
+                        f"Atlas hit a problem while answering and stopped. "
+                        f"This is a bug in Atlas, not something you did. "
                         f"(Details for fixing it: {type(exc).__name__}: {exc})")
                     try:
                         if _streaming:
@@ -6701,7 +6701,7 @@ def main() -> None:
             print(f"  memory     layer failed to start: {type(exc).__name__}: {exc}")
     if ROUTING:
         if jarvis_injects_memory():
-            print("  routing    local only - Jarvis is injecting memory itself")
+            print("  routing    local only - Atlas is injecting memory itself")
             print("             (set agent.context_from_memory = false to allow escalation)")
         else:
             print(f"  routing    auto - lanes: {', '.join(_lane_names()) or 'none found'}")
@@ -6820,7 +6820,7 @@ def main() -> None:
         print(jarvis_documents.install(Handler, origin_ok=_origin_ok,
                                        token_ok=_token_ok, read_body=_read_body))
     except Exception as exc:
-        print(f"  folders    NOT ON ({type(exc).__name__}) - Folders Jarvis may look in is off")
+        print(f"  folders    NOT ON ({type(exc).__name__}) - Folders Atlas may look in is off")
         print("             until jarvis_documents.py is back: run apply-patches.ps1 again")
     # watch-notifications.patch (the owner's decision, 2026-09-25;
     # reconfirmed 2026-09-27, Q17): GET and POST /api/notifications/watch -
@@ -7038,7 +7038,7 @@ def main() -> None:
         print(jarvis_live.install(Handler, origin_ok=_origin_ok,
                                   token_ok=_token_ok, read_body=_read_body))
     except Exception as exc:
-        print(f"  live       NOT ON ({type(exc).__name__}) - Jarvis Live is off")
+        print(f"  live       NOT ON ({type(exc).__name__}) - Atlas Live is off")
         print("             until jarvis_live.py is back: run apply-patches.ps1 again")
     # forget-range.patch ("Forget a time frame", the owner's decision of
     # 2026-09-28; JARVIS-API section 64): GET /api/memory/forget_range and

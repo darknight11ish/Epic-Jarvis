@@ -117,7 +117,7 @@ internal fun AutoLearnSwitches(canAct: Boolean, learningOn: Boolean?, refresh: I
 
     if (unsupported) {
         Text(
-            "Your PC's Jarvis does not have automatic learning yet.",
+            "Your PC's Atlas does not have automatic learning yet.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
         )

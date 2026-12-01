@@ -76,7 +76,7 @@ MAX_URI_CHARS = 4 * 1024 * 1024
 TITLE = "Photo to reminder"
 FIND_LABEL = "Find a date in it"
 OUTSIDE_NOTE = ("Read from a picture on your PC, by plain code - not by the AI model. These "
-                "words count as outside text: Jarvis never acts on them, and nothing is kept "
+                "words count as outside text: Atlas never acts on them, and nothing is kept "
                 "once you close this.")
 NOTHING_FOUND = ("No date or time found in the picture. You can still type one in and add "
                  "the reminder yourself.")
@@ -85,11 +85,11 @@ FOUND_ONE = "Found a date. Check it, change anything, then tap to add it."
 FOUND_MANY = "Found {n} dates. Check the first, or pick another, then tap to add it."
 NO_TIME = "No time found - 09:00 is filled in. Change it if you need to."
 PASSED = "That time has already passed - change the date or time."
-ADD_LABEL = "Add a Jarvis reminder"
+ADD_LABEL = "Add a Atlas reminder"
 CLOSE_LABEL = "Close"
-BAD_IMAGE = "That is not a picture Jarvis can read (a JPEG or PNG, sent as a data: address)."
+BAD_IMAGE = "That is not a picture Atlas can read (a JPEG or PNG, sent as a data: address)."
 TOO_BIG = "The picture is too big. Try a smaller screenshot or photo."
-MISSING = ("Your PC's Jarvis cannot read dates in pictures yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot read dates in pictures yet - run apply-patches.ps1 on "
            "the PC.")
 
 # ---- finding -------------------------------------------------------------------

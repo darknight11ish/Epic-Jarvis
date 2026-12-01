@@ -9,7 +9,7 @@
     "search_by_meaning_off": "off - facts are found by keyword",
     "waiting_to_be_indexed": "Waiting to be indexed",
     "overnight": "Overnight tidying",
-    "overnight_on": "on - once a day Jarvis may ask about facts that look out of date (review cards only)",
+    "overnight_on": "on - once a day Atlas may ask about facts that look out of date (review cards only)",
     "overnight_off": "off",
     "reranker": "Answer ordering (re-ranker)",
     "reranker_loading": "still loading - answers keep the old order until it is ready",
@@ -19,7 +19,7 @@
     "said_again_none": "nothing yet",
     "repeats": "Repeated cards dropped",
     "reason_prefix": "Not saved automatically: ",
-    "older_news_start": "It sounds older than what Jarvis knows",
+    "older_news_start": "It sounds older than what Atlas knows",
     "no_longer_used": "no longer used",
     "true_then": "true then",
     "no_longer_true": "no longer true",
@@ -595,7 +595,7 @@
         ],
         [
           "Overnight tidying",
-          "on - once a day Jarvis may ask about facts that look out of date (review cards only)"
+          "on - once a day Atlas may ask about facts that look out of date (review cards only)"
         ]
       ]
     },
@@ -831,35 +831,35 @@
     },
     {
       "row": {
-        "auto_reason": "replaces a fact. It sounds older than what Jarvis knows: your words date it from 2026-01-01, and the fact it would replace is true from 2026-03-01. Keeping it saves it as history - the newer fact stays in use",
+        "auto_reason": "replaces a fact. It sounds older than what Atlas knows: your words date it from 2026-01-01, and the fact it would replace is true from 2026-03-01. Keeping it saves it as history - the newer fact stays in use",
         "older_news": true
       },
       "reason": "Not saved automatically: replaces a fact",
-      "older": "It sounds older than what Jarvis knows: your words date it from 1 January 2026, and the fact it would replace is true from 1 March 2026. Keeping it saves it as history - the newer fact stays in use."
+      "older": "It sounds older than what Atlas knows: your words date it from 1 January 2026, and the fact it would replace is true from 1 March 2026. Keeping it saves it as history - the newer fact stays in use."
     },
     {
       "row": {
-        "auto_reason": "It sounds older than what Jarvis knows: your words date it from 2026-01-01, and the fact it would replace is true from 2026-03-01. Keeping it saves it as history - the newer fact stays in use",
+        "auto_reason": "It sounds older than what Atlas knows: your words date it from 2026-01-01, and the fact it would replace is true from 2026-03-01. Keeping it saves it as history - the newer fact stays in use",
         "older_news": true
       },
       "reason": null,
-      "older": "It sounds older than what Jarvis knows: your words date it from 1 January 2026, and the fact it would replace is true from 1 March 2026. Keeping it saves it as history - the newer fact stays in use."
+      "older": "It sounds older than what Atlas knows: your words date it from 1 January 2026, and the fact it would replace is true from 1 March 2026. Keeping it saves it as history - the newer fact stays in use."
     },
     {
       "row": {
-        "auto_reason": "replaces a fact. It sounds older than what Jarvis knows: your words date it from 2026-01-01, and the fact it would replace is true from 2026-03-01. Keeping it saves it as history - the newer fact stays in use",
+        "auto_reason": "replaces a fact. It sounds older than what Atlas knows: your words date it from 2026-01-01, and the fact it would replace is true from 2026-03-01. Keeping it saves it as history - the newer fact stays in use",
         "older_news": true
       },
       "reason": "Not saved automatically: replaces a fact",
-      "older": "It sounds older than what Jarvis knows: your words date it from 1 January 2026, and the fact it would replace is true from 1 March 2026. Keeping it saves it as history - the newer fact stays in use."
+      "older": "It sounds older than what Atlas knows: your words date it from 1 January 2026, and the fact it would replace is true from 1 March 2026. Keeping it saves it as history - the newer fact stays in use."
     },
     {
       "row": {
-        "auto_reason": "It sounds older than what Jarvis knows: your words date it from 2024-02-29, and the fact it would replace is true from 2025-02-29. Keeping it saves it as history - the newer fact stays in use",
+        "auto_reason": "It sounds older than what Atlas knows: your words date it from 2024-02-29, and the fact it would replace is true from 2025-02-29. Keeping it saves it as history - the newer fact stays in use",
         "older_news": true
       },
       "reason": null,
-      "older": "It sounds older than what Jarvis knows: your words date it from 29 February 2024, and the fact it would replace is true from 2025-02-29. Keeping it saves it as history - the newer fact stays in use."
+      "older": "It sounds older than what Atlas knows: your words date it from 29 February 2024, and the fact it would replace is true from 2025-02-29. Keeping it saves it as history - the newer fact stays in use."
     },
     {
       "row": {

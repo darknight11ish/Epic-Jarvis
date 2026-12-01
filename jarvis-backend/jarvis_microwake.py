@@ -135,13 +135,13 @@ def status() -> dict:
     out = {"available": False, "why": "", "engine": "microWakeWord (pymicro-wakeword)",
            "version": "", "cutoff": CUTOFF, "agree_seconds": AGREE_SECONDS}
     if np is None:
-        out["why"] = "numpy is not installed in the Python that runs Jarvis"
+        out["why"] = "numpy is not installed in the Python that runs Atlas"
         return out
     try:
         _package()
     except Exception:
         out["why"] = ("the pymicro-wakeword package is not installed in the Python that "
-                      "runs Jarvis - backend/README.md, \"Better voice\", has the one line "
+                      "runs Atlas - backend/README.md, \"Better voice\", has the one line "
                       "that installs it")
         return out
     out["version"] = _version()

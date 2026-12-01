@@ -54,9 +54,9 @@ object PlainErrors {
             RETRY,
         ),
         "jarvis_not_running" to Kind(
-            "Jarvis isn't running on your PC.",
+            "Atlas isn't running on your PC.",
             "The PC is on, but Jarvis is not started. On the PC, open Jarvis Desktop's Settings, " +
-                "then More options, and press Start under \"Starting Jarvis for you\" (it needs " +
+                "then More options, and press Start under \"Starting Atlas for you\" (it needs " +
                 "\"Let Jarvis Desktop start and stop Jarvis\" on). Or start it in PowerShell, the " +
                 "way you set it up. Then try again.",
             RETRY,
@@ -99,40 +99,40 @@ object PlainErrors {
             CONNECTION,
         ),
         "backend_too_old" to Kind(
-            "Your PC's Jarvis is too old for this.",
-            "Update it: on the PC, run apply-patches.ps1, then restart Jarvis. The steps are in Help: \"How do I update Jarvis?\"",
+            "Your PC's Atlas is too old for this.",
+            "Update it: on the PC, run apply-patches.ps1, then restart Jarvis. The steps are in Help: \"How do I update Atlas?\"",
             NONE,
         ),
         "feature_off" to Kind(
-            "That part of Jarvis isn't running on your PC right now.",
-            "Restart Jarvis on the PC. If it stays off, update it - the steps are in Help: \"How do I update Jarvis?\"",
+            "That part of Atlas isn't running on your PC right now.",
+            "Restart Atlas on the PC. If it stays off, update it - the steps are in Help: \"How do I update Atlas?\"",
             NONE,
         ),
         "server_error" to Kind(
-            "Jarvis on your PC ran into a problem.",
-            "Try again. If it keeps happening, restart Jarvis on the PC and send the Details with a bug " +
+            "Atlas on your PC ran into a problem.",
+            "Try again. If it keeps happening, restart Atlas on the PC and send the Details with a bug " +
                 "report.",
             RETRY,
         ),
         "unreadable" to Kind(
             "Your PC answered in a way this app can't read.",
-            "Update both: run apply-patches.ps1 on the PC, and install the latest app. The steps are in Help: \"How do I update Jarvis?\"",
+            "Update both: run apply-patches.ps1 on the PC, and install the latest app. The steps are in Help: \"How do I update Atlas?\"",
             NONE,
         ),
         "timeout" to Kind(
-            "Jarvis took too long to answer.",
+            "Atlas took too long to answer.",
             "Try again in a moment. If it keeps happening, restart Ollama on the PC.",
             RETRY,
         ),
         "model_missing" to Kind(
-            "The AI model Jarvis uses isn't installed on your PC.",
+            "The AI model Atlas uses isn't installed on your PC.",
             "Choose a model you have (Models, in the Brain on the PC or the phone), or " +
                 "install this one.",
             MODELS,
         ),
         "model_not_running" to Kind(
             "The AI model isn't running on your PC.",
-            "Open Ollama on the PC (or restart Jarvis), then try again.",
+            "Open Ollama on the PC (or restart Atlas), then try again.",
             RETRY,
         ),
         "model_stuck" to Kind(

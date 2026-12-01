@@ -665,7 +665,7 @@ def t_a_malformed_or_failed_dump_is_reported_not_raised():
 def t_inspect_ui_refuses_inside_the_jarvis_app():
     xml = ui_xml(ui_node(text="Approve", bounds="[0,0][100,100]"))
     ui = ui_of(xml, JARVIS_FOCUS)
-    check("a Jarvis app in front: blocked", ui.get("blocked") is True, repr(ui))
+    check("a Atlas app in front: blocked", ui.get("blocked") is True, repr(ui))
     check("... with the one reason word", ui.get("reason") == "jarvis_in_front", repr(ui))
     check("... and NO nodes at all come back", ui.get("nodes") == [], repr(ui))
 
@@ -788,8 +788,8 @@ def t_open_app_needs_the_owners_allow_list():
     with NoRealProcess():
         p = A.plan("EMULATOR123", "open it",
                    [{"action": "open_app", "app": "com.jarvis.client", "why": "x"}],
-                   apps={"Jarvis": "com.jarvis.client"})
-    check("... and a list that names Jarvis's own app is still refused",
+                   apps={"Atlas": "com.jarvis.client"})
+    check("... and a list that names Atlas's own app is still refused",
           p.steps == [] and "com.jarvis" not in str(p.steps), repr(p.rejected))
     with NoRealProcess():
         p = A.plan("EMULATOR123", "open it", [{"action": "open_app", "app": "Maps"}],
@@ -918,7 +918,7 @@ def t_the_allow_list_is_read_from_the_settings_file_and_bad_lines_are_dropped():
         if name != "phone_apps":
             return real(name)
         return {"YouTube Music": "com.google.android.apps.youtube.music",
-                "Jarvis": "com.jarvis.client",          # refused: Jarvis's own app
+                "Atlas": "com.jarvis.client",          # refused: Jarvis's own app
                 "Broken": "not a package",              # refused: not a name
                 "Empty": "",                            # refused: no package
                 "": "com.example.blank",                # refused: no name
@@ -932,7 +932,7 @@ def t_the_allow_list_is_read_from_the_settings_file_and_bad_lines_are_dropped():
     check("only the one real line is allowed", apps ==
           {"YouTube Music": "com.google.android.apps.youtube.music"}, apps)
     check("... every rejected line is reported rather than forgotten",
-          len(ignored) == 6 and "Jarvis" in ignored and "Broken" in ignored, ignored)
+          len(ignored) == 6 and "Atlas" in ignored and "Broken" in ignored, ignored)
     FW.section = lambda name: {} if name == "phone_apps" else real(name)
     try:
         apps, ignored = A.read_phone_apps()
@@ -993,7 +993,7 @@ def t_opening_and_playing_work_from_the_phone_where_jarvis_is_in_front():
                      "query": "The Weeknd"}], apps=allow)
         out = A.run(p, run_adb=front(JARVIS_FOCUS), approved=True,
                     receipt=lambda *a, **k: "")
-    check("play runs while the Jarvis app is in front - it cannot tap inside it",
+    check("play runs while the Atlas app is in front - it cannot tap inside it",
           out["ok"] is True, repr(out))
     with NoRealProcess():
         p = A.plan("EMULATOR123", "open YouTube Music",
@@ -1005,7 +1005,7 @@ def t_opening_and_playing_work_from_the_phone_where_jarvis_is_in_front():
         p = A.plan("EMULATOR123", "tap", [{"action": "tap", "x": 1, "y": 2}])
         out = A.run(p, run_adb=front(JARVIS_FOCUS), approved=True,
                     receipt=lambda *a, **k: "")
-    check("a TAP is still refused while the Jarvis app is in front",
+    check("a TAP is still refused while the Atlas app is in front",
           out["ok"] is False, repr(out))
     check("... and the refusal is still the Jarvis-in-front one",
           "does not tap inside its own app" in out.get("reason", ""), repr(out))

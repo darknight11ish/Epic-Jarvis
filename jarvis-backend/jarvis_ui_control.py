@@ -480,7 +480,7 @@ DENY_WINDOW_TITLES = (
 #: from: a name, an automation id, a control type, an index and an element
 #: token all end here.
 PASSWORD_REFUSAL = (
-    "Jarvis does not click or type in a password field: it is masked, so no "
+    "Atlas does not click or type in a password field: it is masked, so no "
     "plan may target it by name, id or position. If something there needs "
     "doing, do it yourself.")
 
@@ -508,7 +508,7 @@ BLOCKED_SHELL_PATTERNS = (
 )
 
 #: The one shared refusal sentence, so the two callers cannot drift apart.
-SHELL_REFUSAL = ("Jarvis will not send that: {what}. Ask for the thing you "
+SHELL_REFUSAL = ("Atlas will not send that: {what}. Ask for the thing you "
                  "actually want done instead.")
 
 
@@ -835,12 +835,12 @@ _WINDOW_PROCESS: dict = {}
 
 
 def jarvis_target_refusal(descriptor: dict) -> str:
-    """Why this window of Jarvis's own is never touched, or "" if it is not
+    """Why this window of Atlas's own is never touched, or "" if it is not
     one. Title first (the desktop app's own windows are titled "Jarvis...") and
     the process name as well, so a renamed window does not get in."""
     title = str((descriptor or {}).get("title") or "")
     if is_jarvis_window(title) or _is_jarvis_process((descriptor or {}).get("process")):
-        return own_window_refusal(title or "a Jarvis window")
+        return own_window_refusal(title or "a Atlas window")
     # Protected from Jarvis (2026-10-31): a blocked program is never looked
     # at or acted in; a read-only one may be looked at, never acted in.
     _P = _protection()
@@ -1543,9 +1543,9 @@ def _default_keys(kind: str, payload: str, window_id=None):  # pragma: no cover 
 # --------------------------------------------------------------------------
 
 JARVIS_WINDOWS = (
-    "Jarvis", "Jarvis Desktop Widget", "Jarvis Desktop \u2014 Settings",
-    "Jarvis \u2014 Brain", "Jarvis \u2014 Faces", "Jarvis \u2014 Welcome",
-    "Jarvis HUD", "Jarvis Widget", "Jarvis Faces",
+    "Atlas", "Jarvis Desktop Widget", "Jarvis Desktop \u2014 Settings",
+    "Atlas \u2014 Brain", "Atlas \u2014 Faces", "Atlas \u2014 Welcome",
+    "Atlas HUD", "Atlas Widget", "Atlas Faces",
     "Atlas", "Atlas Desktop Widget", "Atlas Desktop \u2014 Settings",
     "Atlas \u2014 Brain", "Atlas \u2014 Faces", "Atlas \u2014 Welcome",
     "Atlas HUD", "Atlas Widget", "Atlas Faces", "Atlas Live",
@@ -1554,7 +1554,7 @@ JARVIS_WINDOWS = (
 
 
 def is_jarvis_window(window: str) -> bool:
-    """True for a window that belongs to Jarvis itself (see above)."""
+    """True for a window that belongs to Atlas itself (see above)."""
     title = " ".join(str(window or "").split())
     if title in JARVIS_WINDOWS:
         return True
@@ -1562,15 +1562,15 @@ def is_jarvis_window(window: str) -> bool:
 
 
 def own_window_refusal(window: str) -> str:
-    return (f"Jarvis does not click or type in its own windows (\"{window}\"): a "
+    return (f"Atlas does not click or type in its own windows (\"{window}\"): a "
             f"click there could approve a card you never saw. If something in "
-            f"Jarvis needs doing, do it yourself.")
+            f"Atlas needs doing, do it yourself.")
 
 
 def _denied_app_refusal(app: str) -> str:
     """One plain sentence for a program on the desktop hard denylist, naming
     the app - it is never a paragraph and never names a raw executable."""
-    return (f"Jarvis does not click or type in {app}, because it is on the "
+    return (f"Atlas does not click or type in {app}, because it is on the "
             f"desktop hard denylist of programs that hold passwords, sign-in "
             f"and security controls, or the settings that change the machine "
             f"itself - do that yourself.")
@@ -1760,7 +1760,7 @@ def plan(goal: str, window: str, requests: list,
     """Work out the concrete steps. Reads the screen; sends no input.
 
     `requests` is a list of dicts, each naming what the caller wants to
-    happen, in the owner's or Jarvis's own words - not yet bound to anything
+    happen, in the owner's or Atlas's own words - not yet bound to anything
     real:
 
         {"control": "Send", "action": "click", "why": "..."}
@@ -1832,13 +1832,13 @@ def plan(goal: str, window: str, requests: list,
 CARD_WEIGHT_LINE = (
     "weight: heavy - any click can send something or be impossible to undo, "
     "so the whole plan is treated that way. The steps marked below are the "
-    "ones Jarvis flagged itself; an unmarked step is not a promise that it "
+    "ones Atlas flagged itself; an unmarked step is not a promise that it "
     "is safe.")
 
 
 def describe(p: Plan) -> str:
     """The card text. Every step in full, in the order it would run."""
-    lines = [f"Jarvis would like to do this in the window \"{p.window}\": {p.goal}",
+    lines = [f"Atlas would like to do this in the window \"{p.window}\": {p.goal}",
              "",
              f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}",
              ""]
@@ -1848,7 +1848,7 @@ def describe(p: Plan) -> str:
     for i, s in enumerate(p.steps, 1):
         target = s.control + (f" (id: {s.automation_id})" if s.automation_id else "")
         detail = f" = {s.value!r}" if s.value is not None else ""
-        lines += [f"  {i}. {s.action} \"{target}\"{detail}{'  [Jarvis flagged: irreversible or leaves the machine]' if s.heavy else ''}",
+        lines += [f"  {i}. {s.action} \"{target}\"{detail}{'  [Atlas flagged: irreversible or leaves the machine]' if s.heavy else ''}",
                   f"     why: {s.why}", ""]
     if p.unmatched:
         lines.append(f"{len(p.unmatched)} requested step(s) could NOT be "
@@ -1986,7 +1986,7 @@ def run(p: Plan, *, read: Optional[Callable[[str], list]] = None,
             _audit_run(log, p.window, "refused")
             return {"ok": False, "code": "password_control",
                     "reason": (f"step {i} (\"{step.control}\" in {step.window}) "
-                               "targets a password field - Jarvis never targets "
+                               "targets a password field - Atlas never targets "
                                "one, so the run stopped before it"),
                     "done": [s.as_dict() for s in done],
                     "not_run": [s.as_dict() for s in remaining]}
@@ -2621,7 +2621,7 @@ def read_selection(*, front=None, selection=None, never=None, scrubber=None,
     if reason:
         said = jarvis_screen.PAUSE_SAID.get(reason)
         if not said:
-            said = ("That window is not one Jarvis reads ("
+            said = ("That window is not one Atlas reads ("
                     + str(jarvis_screen.PAUSE_WORDS.get(reason) or reason) + "), "
                     "so nothing was read.")
         return _selection_refusal(reason, said, app)

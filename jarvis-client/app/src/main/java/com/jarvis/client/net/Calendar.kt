@@ -87,7 +87,7 @@ object Calendar {
 
     /** A PC without the route at all. */
     const val MISSING =
-        "Your PC's Jarvis does not have its own calendar yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have its own calendar yet - run apply-patches.ps1 on the PC."
 
     /** Nothing on a day, and nothing in the month drawn. */
     const val EMPTY_DAY = "Nothing on this day."
@@ -106,7 +106,7 @@ object Calendar {
      * instruction.
      */
     const val HIDDEN = "Hidden"
-    const val HIDDEN_SUB = "open Jarvis to see it"
+    const val HIDDEN_SUB = "open Atlas to see it"
 
     /**
      * What a title reads while App lock or "Hide memory lists and chat history"
@@ -133,7 +133,7 @@ object Calendar {
 
     /** A link that is down or catching up: never a guess. */
     const val STALE = "Not up to date"
-    const val STALE_SUB = "Tap to open Jarvis and reconnect"
+    const val STALE_SUB = "Tap to open Atlas and reconnect"
 
     /** The widget while the feature is off (design decision D5). */
     const val OFF_WIDGET = "Jarvis Calendar is off"

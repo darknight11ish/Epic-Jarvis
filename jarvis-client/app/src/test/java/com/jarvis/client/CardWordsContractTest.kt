@@ -96,7 +96,7 @@ class CardWordsContractTest {
         // jarvis_card_words.NO_DETAIL / REFRESH this fixture carries.
         assertEquals(text("no_detail"), CardWords.NO_DETAIL)
         assertEquals(text("refresh"), CardWords.REFRESH)
-        assertTrue(CardWords.NO_DETAIL.startsWith("Jarvis did not describe this change."))
+        assertTrue(CardWords.NO_DETAIL.startsWith("Atlas did not describe this change."))
         assertTrue(CardWords.NO_DETAIL.endsWith("."))
         // The card draws those constants, not a second copy typed in the UI.
         assertTrue(source("ui/approval/ApprovalCard.kt").contains("CardDetail.MISSING_LINE"))
@@ -145,13 +145,13 @@ class CardWordsContractTest {
         assertNull(CardWords.waiting(emptyList()))
         val read = decodePendingRows(
             listOf(
-                row("old", "switch_model", "Jarvis wants to switch to a different AI model"),
-                row("new", "learning_auto_enable", "Jarvis wants to turn on automatic learning"),
+                row("old", "switch_model", "Atlas wants to switch to a different AI model"),
+                row("new", "learning_auto_enable", "Atlas wants to turn on automatic learning"),
             ),
         ).items
         val w = CardWords.waiting(read)!!
         assertEquals("new", w.id)
-        assertEquals("Jarvis wants to turn on automatic learning", w.title)
+        assertEquals("Atlas wants to turn on automatic learning", w.title)
         assertEquals("and 1 more waiting", w.more)
         assertEquals("", CardWords.waiting(read.take(1))!!.more)
         assertEquals("Open the card", CardWords.OPEN_CARD)

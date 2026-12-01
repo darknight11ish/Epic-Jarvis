@@ -193,7 +193,7 @@ def the_switch() -> None:
 
     _reset(enabled=False)
     check("a saved OFF is read back", W.enabled() is False)
-    check("the OFF words say Jarvis never touches the choice",
+    check("the OFF words say Atlas never touches the choice",
           "never touches this PC" in W.state_words())
 
     W.state_path().write_text("{not json", encoding="utf-8")
@@ -835,7 +835,7 @@ def the_guardrails() -> None:
     check("no key or password can appear in a receipt",
           not any(word in str(rows).lower()
                   for word in ("key", "password", "passphrase")))
-    check("Jarvis can answer 'did you reconnect my wifi?' from the receipts",
+    check("Atlas can answer 'did you reconnect my wifi?' from the receipts",
           W.did_words().startswith("Yes - my last attempt reconnected"))
 
     _reset(enabled=True)

@@ -27,15 +27,15 @@
  */
 
 export const HANDOFF_FRONT = Object.freeze({
-  title: "When a captcha stops Jarvis",
+  title: "When a captcha stops Atlas",
   detail:
-    "When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
+    "When Atlas is stuck on a captcha or a sign-in page, it can leave that browser window exactly where it is - or bring it to the front so you can type into it. Either way the PC says which window is stuck.",
   leaveInPlace: "Leave it where it is",
   leaveInPlaceDetail:
-    "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Jarvis is stuck on, and you solve it there when you are ready.",
+    "The window is not touched: it keeps its size, its place and whatever is in front of it. The PC says which window Atlas is stuck on, and you solve it there when you are ready.",
   bringToFront: "Bring it to the front",
   bringToFrontDetail:
-    "That one window is raised and activated the moment Jarvis is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
+    "That one window is raised and activated the moment Atlas is stuck, so it is in front and ready to type into. It takes your screen and your keyboard away from whatever you were doing, so turning this on asks for your approval.",
   opensWindowsHello:
     "Turning \"Bring it to the front\" on asks for your approval on the PC.",
   waiting:

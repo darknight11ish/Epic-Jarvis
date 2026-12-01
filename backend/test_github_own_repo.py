@@ -281,7 +281,7 @@ def t_the_owners_own_repository_is_named_in_his_own_words():
           OWN)
     check("OWN_REPO_NAME is its name without the owner",
           GH.OWN_REPO_NAME == "Epic-Jarvis", GH.OWN_REPO_NAME)
-    for said in ("Epic-Jarvis", "epic-jarvis", "EPIC-JARVIS", "Epic Jarvis",
+    for said in ("Epic-Jarvis", "epic-jarvis", "EPIC-JARVIS", "Epic Atlas",
                  "EpicJarvis", "the Epic-Jarvis repo", "the epic jarvis repository",
                  "darknight11ish/Epic-Jarvis", "darknight11ish/epic-jarvis"):
         check(f"the bare name {said!r} is the owner's own repository",
@@ -305,7 +305,7 @@ def t_the_owners_own_repository_is_named_in_his_own_words():
         GH._check_repo("Epic-Jarvis")
     except GH.GitHubError as exc:
         check("... while a WRITE check keeps the strict owner/name rule",
-              str(exc) == ('Jarvis needs a repository named like "owner/name" '
+              str(exc) == ('Atlas needs a repository named like "owner/name" '
                            "(letters, numbers, dot, dash and underscore only)."),
               str(exc))
     else:
@@ -359,7 +359,7 @@ WRITE_PLANS = {
     "github_issue_state": (GH.plan_issue_state,
                            {"number": "7", "action": "close", "title": "T"}),
 }
-_BARE_NEEDS_OWNER = ('Jarvis needs a repository named like "owner/name" '
+_BARE_NEEDS_OWNER = ('Atlas needs a repository named like "owner/name" '
                      "(letters, numbers, dot, dash and underscore only).")
 
 
@@ -545,7 +545,7 @@ def t_a_foreign_repository_is_never_replaced_by_the_owners():
     except GH.GitHubError as exc:
         words = str(exc)
         check("a bare name that is not his own is refused as today",
-              words == ('Jarvis needs a repository named like "owner/name" '
+              words == ('Atlas needs a repository named like "owner/name" '
                         "(letters, numbers, dot, dash and underscore only)."),
               words)
     else:

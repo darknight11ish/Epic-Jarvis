@@ -264,7 +264,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "memory-tab",
     label: "Memory",
-    about: "Everything Jarvis remembers, and where to forget it.",
+    about: "Everything Atlas remembers, and where to forget it.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "M",
@@ -286,7 +286,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "topics",
     label: "Topics",
-    about: "A mode for each topic of what Jarvis learns.",
+    about: "A mode for each topic of what Atlas learns.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "S",
@@ -297,7 +297,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "wiki",
     label: "Wiki",
-    about: "The wiki Jarvis builds from your notes.",
+    about: "The wiki Atlas builds from your notes.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "M",
@@ -308,7 +308,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "galaxy",
     label: "Galaxy",
-    about: "The names Jarvis holds and the links between them.",
+    about: "The names Atlas holds and the links between them.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "T",
@@ -320,7 +320,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "pictures",
     label: "Pictures",
-    about: "What Jarvis has seen on your screen, and the pictures it kept.",
+    about: "What Atlas has seen on your screen, and the pictures it kept.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "M",
@@ -423,7 +423,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "skills",
     label: "Skills",
-    about: "What Jarvis has been taught to do.",
+    about: "What Atlas has been taught to do.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "S",
@@ -471,7 +471,7 @@ export const HOME_CARDS = Object.freeze([
 const BY_KEY = new Map(HOME_CARDS.map((card) => [card.key, card]));
 
 /** What `about` says when a build is asked for a card it does not have. */
-const UNKNOWN_ABOUT = "This build of Jarvis does not have that card.";
+const UNKNOWN_ABOUT = "This build of Atlas does not have that card.";
 
 /** The catalogue entry for one key, or null. */
 export function homeCard(key) {

@@ -320,7 +320,7 @@ def t_what_did_jarvis_believe_uses_known_at():
     dated(st, a, "2025-09-01", "2026-05-15", b)
     dated(st, b, "2026-05-15")
     got = texts(P.recall(st, "What did I tell you about my laptop in January?", k=5, now=NOW))
-    check("belief + January: the Ubuntu fact Jarvis held then comes back, labelled",
+    check("belief + January: the Ubuntu fact Atlas held then comes back, labelled",
           "Owner's laptop runs Ubuntu (no longer true since 2026-05-15)" in got, got)
 
 
@@ -508,7 +508,7 @@ def t_the_self_test_runs_on_a_scratch_store_only():
     check("every past question finds its old fact, labelled, on the golden set alone",
           lv["after"]["past_found"] == lv["after"]["past_questions"]
           == lv["after"]["past_labelled"], lv["after"])
-    check("every as-of question finds what Jarvis believed then, never the later version",
+    check("every as-of question finds what Atlas believed then, never the later version",
           lv["after"]["as_of_found"] == lv["after"]["as_of_questions"]
           and lv["after"]["as_of_wrong_version"] == 0
           and lv["after"]["as_of_before_told_facts"] == 0, lv["after"])

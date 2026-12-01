@@ -17,7 +17,7 @@ SAME words as an ordinary chat message would not have opened anything -
 the exact inconsistency "unify them" was meant to close.
 
 `MATCHES` is every "chat"-wording phrase the phone's own vocabulary uses
-(it has no "Jarvis bar" concept - that is the desktop's window name, so the
+(it has no "Atlas bar" concept - that is the desktop's window name, so the
 backend's "jarvis bar" alternatives are left out here on purpose, not by
 omission) - each one asserted against the REAL `jarvis_quick._OPEN_CHAT`
 regex below, so this script fails loudly the day that regex ever stops

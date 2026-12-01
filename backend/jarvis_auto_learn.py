@@ -198,7 +198,7 @@ REWORDED_MAX_PER_PASS = 5
 #: The card's reason when more facts in Jarvis's own words arrived in one pass
 #: than that ceiling allows. Says the number and that it is a ceiling, never
 #: that the fact is sensitive.
-REWORDED_TOO_MANY = (f"more than {REWORDED_MAX_PER_PASS} facts in Jarvis's own words in "
+REWORDED_TOO_MANY = (f"more than {REWORDED_MAX_PER_PASS} facts in Atlas's own words in "
                      f"one pass - this one waits for your yes")
 
 #: Every "Remember" shape learned automatically, one line, in the same words
@@ -223,7 +223,7 @@ _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 AUTO_CARD = "\n".join([
     "Turn on automatic learning.",
     "",
-    "Jarvis will save facts about you and your projects from what you type or "
+    "Atlas will save facts about you and your projects from what you type or "
     "say to it - never from web pages, emails, documents or notes - without "
     "asking about each one. Every fact it saves is listed under \"Saved "
     "automatically\" in both apps, where you can forget it.",
@@ -238,7 +238,7 @@ SENSITIVE_CARD = "\n".join([
     "Also remember sensitive topics automatically.",
     "",
     "Health, money, and private details about other people, from what you type "
-    "or say to Jarvis, will be saved without asking you first, and listed under "
+    "or say to Atlas, will be saved without asking you first, and listed under "
     "\"Saved automatically\" with Forget.",
     "",
     "Passwords, PINs, account and ID numbers, birthdays, phone numbers and "
@@ -247,21 +247,21 @@ SENSITIVE_CARD = "\n".join([
     "Nothing leaves this PC. You can turn it off at any time from either app, "
     "and that is instant.",
     "",
-    "If you say no: Jarvis keeps asking you first about these.",
+    "If you say no: Atlas keeps asking you first about these.",
 ])
 
 PARAPHRASE_CARD = "\n".join([
-    "Save facts even when Jarvis had to reword them.",
+    "Save facts even when Atlas had to reword them.",
     "",
     "Today, a fact whose words are not all yours waits for your yes. With this "
-    "on, Jarvis saves it anyway, in its own words, from what you type or say "
+    "on, Atlas saves it anyway, in its own words, from what you type or say "
     "to it - never from web pages, emails, documents or notes - without "
     "asking about each one.",
     "",
-    "The catch, plainly: Jarvis may write down something you did not say - it "
+    "The catch, plainly: Atlas may write down something you did not say - it "
     "can leave out a \"not\", or say \"works at\" for \"got a job at\". A wrong "
     "fact can then be recalled in answers. Every one is listed under \"Saved "
-    "automatically\" in both apps, marked \"Jarvis's own words\", where you can "
+    "automatically\" in both apps, marked \"Atlas's own words\", where you can "
     "forget it with one tap.",
     "",
     "Nothing else is relaxed. Health, money and private details about other "
@@ -274,19 +274,19 @@ PARAPHRASE_CARD = "\n".join([
     "Nothing leaves this PC. You can turn it off at any time from either app, "
     "and that is instant.",
     "",
-    "If you say no: a fact in Jarvis's own words keeps waiting for your yes.",
+    "If you say no: a fact in Atlas's own words keeps waiting for your yes.",
 ])
 
-AUTO_TEXT = ("Jarvis saves facts about you and your projects from what you type "
+AUTO_TEXT = ("Atlas saves facts about you and your projects from what you type "
              "or say to it - never from web pages, emails, documents or notes. "
              "You can forget any of them here.")
 SENSITIVE_TEXT = ("Health, money, and private details about other people. When this "
-                  "is off, Jarvis asks you first. Passwords, PINs, account and ID "
+                  "is off, Atlas asks you first. Passwords, PINs, account and ID "
                   "numbers, birthdays, phone numbers and email addresses always wait "
                   "for your yes.")
-PARAPHRASE_TEXT = ("Jarvis saves a fact whose words are its own, not yours, instead of "
+PARAPHRASE_TEXT = ("Atlas saves a fact whose words are its own, not yours, instead of "
                    "asking. It may write down something you did not say, so every one "
-                   "is marked \"Jarvis's own words\" and can be forgotten here. Nothing "
+                   "is marked \"Atlas's own words\" and can be forgotten here. Nothing "
                    "else is relaxed.")
 #: The note under "Learn automatically" while background learning is off -
 #: the desktop's sentence, which both apps now show (fit audit item 10).
@@ -342,7 +342,7 @@ def settings() -> dict:
     ON - the owner's default. A file that cannot be read, is not JSON, or
     holds anything but true/false: OFF, and `why` says so (fail closed).
     "Also remember sensitive topics automatically": off unless the file says
-    exactly true. "Save facts even when Jarvis had to reword them" (2026-11-02):
+    exactly true. "Save facts even when Atlas had to reword them" (2026-11-02):
     off unless the file says exactly true - its own off-by-default switch, so
     a settings file written before it existed leaves it off."""
     try:
@@ -476,7 +476,7 @@ def _what(kind: str) -> str:
         return "turn on automatic learning"
     if kind == "sensitive":
         return "also remember sensitive topics automatically"
-    return "save facts even when Jarvis had to reword them"
+    return "save facts even when Atlas had to reword them"
 
 
 def _setting_on(kind: str) -> bool:
@@ -605,7 +605,7 @@ def request(kind: str, enabled, *, gate: Optional[Callable] = None,
         out.update(ok=True, waiting=False, message={
             "auto": "Learn automatically is off. Every fact waits for your yes.",
             "sensitive": "Sensitive topics wait for your yes.",
-            "paraphrase": "A fact in Jarvis's own words waits for your yes again.",
+            "paraphrase": "A fact in Atlas's own words waits for your yes again.",
         }[kind])
         return 200, out
     with _LOCK:
@@ -948,7 +948,7 @@ def stats() -> dict:
     d = _stats_read()
     out = dict(d)
     if not d.get("passes"):
-        out["note"] = ("No learning pass has run yet, so Jarvis has not had the chance "
+        out["note"] = ("No learning pass has run yet, so Atlas has not had the chance "
                        "to save anything.")
     elif not d.get("saved"):
         out["note"] = (f"{d['passes']} learning pass(es) have run and saved nothing yet; "
@@ -1006,7 +1006,7 @@ RETRY_CLEARED = ("The check works again, so the warning is cleared. Nothing was 
                  "saved or approved by this: your facts are still waiting where "
                  "they were.")
 RETRY_NOT_CLEARED = ("The check works again, but your PC could not clear the "
-                     "warning. Try again, or restart Jarvis on the PC.")
+                     "warning. Try again, or restart Atlas on the PC.")
 RETRY_STILL_FAILS = "The check still fails: {reason}. Nothing was saved or approved."
 RETRY_OFF_BY_CHOICE = ("Learning is off on this PC, so there is no check to run. "
                        "Nothing was saved or approved.")
@@ -1033,7 +1033,7 @@ def _fault_headline(reason: str, count: int) -> str:
         held = f"{n} facts are held back, unsaved"
     else:
         held = "Nothing was saved"
-    return (f"Jarvis could not check the facts it was about to save: {reason}. "
+    return (f"Atlas could not check the facts it was about to save: {reason}. "
             f"{held}, until that check works again. This is the check failing, "
             f"not your facts.")
 
@@ -1386,7 +1386,7 @@ _PROVENANCE_WHY = {
     # in the live-turn registry (a hash, never the words, so the
     # conversation's "read outside text" mark still works) under this
     # provenance, so nothing re-sent from it is ever saved without a card.
-    "temporary": "said in an incognito chat, which Jarvis never learns from",
+    "temporary": "said in an incognito chat, which Atlas never learns from",
     "unknown": "not marked as typed or said by you",
 }
 
@@ -1593,7 +1593,7 @@ def check_outside(text: str, *, seen_typed: bool = False) -> str:
     if sign:
         return "looks like pasted text: " + sign
     if _injection(text):
-        return "reads like an instruction to Jarvis"
+        return "reads like an instruction to Atlas"
     return ""
 
 
@@ -1638,7 +1638,7 @@ def _injection(text: str) -> bool:
 
 def check_instruction(fact: str) -> str:
     if _injection(fact):
-        return "reads like an instruction to Jarvis"
+        return "reads like an instruction to Atlas"
     sign = outside_signs(fact)
     if sign:
         return "looks like pasted text: " + sign
@@ -2086,7 +2086,7 @@ def check_grounded(fact: str, turns: list) -> str:
 
     2026-11-02 (C1): this function - with check_meaning and check_tense, which
     it runs - is the whole of the "not in your own words" family, and it is the
-    ONLY check "Save facts even when Jarvis had to reword them" may relax. The
+    ONLY check "Save facts even when Atlas had to reword them" may relax. The
     switch is read in after_pass, not here, so this check stays one honest
     question with one honest answer."""
     if not _fact_words(fact):

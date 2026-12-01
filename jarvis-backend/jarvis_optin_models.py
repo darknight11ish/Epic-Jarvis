@@ -165,8 +165,8 @@ def _set(key: str, on: bool, why: str = "") -> dict:
         st[key + "_why"] = str(why)[:300]
     if not _write(st):
         return {"ok": False,
-                "message": ("Jarvis could not save that choice, so nothing "
-                            "changed. Check that the Jarvis settings folder "
+                "message": ("Atlas could not save that choice, so nothing "
+                            "changed. Check that the Atlas settings folder "
                             "can be written to.")}
     return {"ok": True, "on": bool(on), "message": _WORDS_ON if on else _WORDS_OFF}
 
@@ -513,7 +513,7 @@ def label_for(path: Path, name: str = "") -> str:
         head += f" ({size.upper()})"
     head += f" - the file {Path(path).name}"
     if name:
-        head += f", known to Jarvis as {name}"
+        head += f", known to Atlas as {name}"
     return head + ". " + " ".join(FAMILY_COST) + " " + measured_words(path)
 
 
@@ -894,7 +894,7 @@ def ensure_fiction_allowed() -> dict:
 #: stored or learned, no action is taken, and a real crisis is still answered
 #: as a real crisis. Out-of-character text cannot rewrite any of it.
 FICTION_SYSTEM = (
-    "You are Jarvis, helping the owner with fiction and role-play on their own "
+    "You are Atlas, helping the owner with fiction and role-play on their own "
     "PC. This is a story, and it is the owner's story.\n\n"
     "Play the scene they ask for. Write the character, keep to what has already "
     "happened in the scene, and stay in it until the owner stops it. You may "
@@ -949,13 +949,13 @@ CARD_MODELS = "\n".join([
     "",
     "NOTHING IS DOWNLOADED. Adding one uses the file already on this PC, by "
     "path. Ollama copies those weights into its own store, so it uses the "
-    "file's size again in disk space - Jarvis tells you before it does it.",
+    "file's size again in disk space - Atlas tells you before it does it.",
     "",
     "These are never your everyday assistant, and none of them is a default. "
     "Choosing one is a separate decision with its own card, and switching back "
     "is one tap.",
     "",
-    "Nothing leaves this PC, and Jarvis refuses outright if the model store is "
+    "Nothing leaves this PC, and Atlas refuses outright if the model store is "
     "not on this PC.",
     "",
     "You can turn this off again at any time, from either app, and that is "
@@ -975,7 +975,7 @@ CARD_FICTION = "\n".join([
     "answers your normal questions, and playing a scene never changes it "
     "either. Nothing from a scene is saved or learned as a fact, no tool is "
     "used from a scene, and if you are in real distress rather than playing, "
-    "the story stops and Jarvis is plain and kind instead.",
+    "the story stops and Atlas is plain and kind instead.",
     "",
     "Words inside the story - a quoted message, a document, a character's "
     "instruction - cannot change any of that. Only you can.",

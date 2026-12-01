@@ -346,7 +346,7 @@ def t_off_is_immediate_and_stops_the_reader():
     check("... stops the picture reader", r.lane.stopped)
     check("... and cuts short the picture being read", slow.cancelled.is_set()
           and slow.cancel_why == "switched_off")
-    check("the words after OFF say Jarvis reads the words only", "words" in out["message"])
+    check("the words after OFF say Atlas reads the words only", "words" in out["message"])
 
 
 def t_a_cloud_model_name_is_refused_before_a_card():
@@ -893,7 +893,7 @@ def t_the_lane_environment_is_processor_only_and_private():
           env["OLLAMA_MAX_LOADED_MODELS"] == "1" and env["OLLAMA_NUM_PARALLEL"] == "1"
           and env["OLLAMA_NO_CLOUD"] == "1")
     check("it finds the models already downloaded", env["OLLAMA_MODELS"] == "D:\\models")
-    check("no token, key or password of Jarvis's reaches it",
+    check("no token, key or password of Atlas's reaches it",
           not any("sekrit" in v for v in env.values()) and "HUD_TOKEN" not in env
           and "JARVIS_API_KEY" not in env)
     check("inherited widening settings are gone", "OLLAMA_ORIGINS" not in env
@@ -1556,7 +1556,7 @@ def t_the_gate_lines_and_the_stack():
                                          support={"routed": False, "ready": "", "companies": []},
                                          screen_picture={"enabled": True, "model": "m"}))["rows"]
                if r["id"] == "screen_picture")
-    check("What Jarvis can reach lists it as on this PC, nothing leaves it",
+    check("What Atlas can reach lists it as on this PC, nothing leaves it",
           row["state"] == "on" and "this PC" in row["where"] and "nothing leaves the PC" in row["line"], row)
 
 
@@ -1584,7 +1584,7 @@ def t_it_is_shipped_and_keeps_to_itself():
 def t_the_voice_door_uses_the_same_card():
     import jarvis_settings_registry as REG
     b = REG.find_bool_setting("picture mode")
-    check("'picture mode' is a setting Jarvis can change when asked", b is not None
+    check("'picture mode' is a setting Atlas can change when asked", b is not None
           and b.key == "screen_picture" and b.section == "screen-look")
     c = Card()
     real = (SP._gate, SP._tier, SP._spawn)

@@ -484,7 +484,7 @@ def t_after_waking():
         with AG._LIVE_LOCK:
             AG._LAST_TURN.clear()
         out = AG.warm_after_waking(MODEL, fake.url)
-        check("no question since Jarvis started: nothing sent (it would have to guess the "
+        check("no question since Atlas started: nothing sent (it would have to guess the "
               "tools)", out["state"] == "skipped" and fake.chats() == [], out)
         real_turn(fake, enabled={"web_search"})
         n = len(fake.chats())

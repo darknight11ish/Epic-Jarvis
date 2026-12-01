@@ -107,7 +107,7 @@ def captured(body, *, tainted=False):
     G.NTFY_SERVER = "https://ntfy.example"
     G.taint_active = lambda: tainted
     try:
-        G._push("Jarvis wants to: send_email", body)
+        G._push("Atlas wants to: send_email", body)
         for t in list(getattr(G, "threading").enumerate()):
             if t.name != "MainThread" and t.is_alive():
                 t.join(timeout=2)
@@ -323,9 +323,9 @@ def t_the_call_site_check_can_actually_fail():
 
     # And the three shapes that are SAFE must still pass, or the check is
     # merely strict rather than correct.
-    for code in ('_push(f"Jarvis did: {action}", risk_for(action)["why"])',
+    for code in ('_push(f"Atlas did: {action}", risk_for(action)["why"])',
                  '_push(_note["title"], _note["body"] + f"(id {rid})")',
-                 '_push(f"Jarvis wants to: {action}", _safe_detail(detail, 400))'):
+                 '_push(f"Atlas wants to: {action}", _safe_detail(detail, 400))'):
         call = ast.parse(code).body[0].value
         args = list(call.args) + [k.value for k in call.keywords]
         body = ast.unparse(call.args[1])

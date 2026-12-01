@@ -174,7 +174,7 @@ class WakePhraseCopyTest {
         ),
         Rule(
             Regex("(?i)\\b(hi|okay|ok) jarvis\\b"),
-            "tells the owner to say \"hi Jarvis\" or \"Okay Jarvis\"; the name is Atlas",
+            "tells the owner to say \"hi Atlas\" or \"Okay Atlas\"; the name is Atlas",
         ),
         // The feature list shipped in assets/ and the table generated from it
         // (FeatureDirectory.kt) still name the old phrase: renaming those rows

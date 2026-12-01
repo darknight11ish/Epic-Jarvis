@@ -121,7 +121,7 @@ No verifier file means the first model decides alone, exactly as before.
 
 "STOP" (added 2026-09-24, spot_stop). A second tiny model on the same 16 x
 96 window, openWakeWord's own head shape (1,536 -> 32 -> 32 -> 1), trained
-here for one word - "stop" (and "Jarvis, stop", "okay, stop") - on
+here for one word - "stop" (and "Atlas, stop", "okay, stop") - on
 synthetic voices (jarvis_stopword.py holds its numbers; the phone ships the
 same numbers in assets/wakeword/stop_head.bin). Like the wake word it hears
 sound and returns one number; it knows no other word. It is used only to
@@ -439,7 +439,7 @@ def verify_model(path, name: str = "") -> tuple:
         return False, (f"{p.name} is not a wake-word file this build knows, so it is "
                        f"not used")
     if not p.is_file():
-        return False, (f"{p.name} is not in {p.parent} - the file that ships with Jarvis "
+        return False, (f"{p.name} is not in {p.parent} - the file that ships with Atlas "
                        f"is missing, so nothing can listen for {PHRASE_TITLES.get(phrase(), phrase())}")
     try:
         got = sha256_file(p)
@@ -463,7 +463,7 @@ def status() -> dict:
             missing = missing or ["wake"]
     if ort is None or np is None:
         why = ("the onnxruntime package is not installed in the Python that "
-               "runs Jarvis (python -m pip install onnxruntime)")
+               "runs Atlas (python -m pip install onnxruntime)")
     elif not paths["wake"]:
         why = (f"there is no model for wake_phrase = {phrase()!r}. This build knows "
                + ", ".join(f'"{k}"' for k in PC_PHRASES)

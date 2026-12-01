@@ -453,7 +453,7 @@ def t_nothing_logs_audio_or_tokens():
     card = json.dumps(detail) + prompt
     check("the card carries no audio", not any(s[:40] in card for s in b64))
     check("the card says how many clips and what it replaces",
-          "5 clips" in prompt and "Replace the voice Jarvis listens for" in prompt, prompt)
+          "5 clips" in prompt and "Replace the voice Atlas listens for" in prompt, prompt)
     check("the card says what refusing costs", "If you say no" in prompt)
     check("no token anywhere", TOKEN not in blob + card + printed)
     st = json.dumps(E.state())
@@ -999,7 +999,7 @@ def t_clear_card_and_approval():
             check("the card says what is NOT deleted",
                   "custom speaking voices" in prompt and "chat history" in prompt
                   and "phone pairing" in prompt, prompt)
-            check("the card says Jarvis will not recognise the voice until trained again",
+            check("the card says Atlas will not recognise the voice until trained again",
                   "will not recognise your voice" in prompt
                   and "again in Settings, Voice" in prompt, prompt)
             check("the card says nothing is deleted until it is approved",

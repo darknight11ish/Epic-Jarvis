@@ -168,10 +168,10 @@ fun VoicesScreen(
     }
 
     Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
-        TopBar("Jarvis's voice", onBack = {
+        TopBar("Atlas's voice", onBack = {
             stopFlag.set(true)
             onBack()
-        }, subtitle = "Which voice Jarvis speaks in")
+        }, subtitle = "Which voice Atlas speaks in")
 
         Column(
             Modifier
@@ -392,7 +392,7 @@ fun VoicesScreen(
                     BetterVoicePlate(s, busy, linkBlocker, onSet = { on -> act { setBetter(on) } })
 
                     Plate {
-                        Text("How Jarvis speaks", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+                        Text("How Atlas speaks", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
                         Gap(6)
                         CustomVoices.engineLines(s).forEach { line ->
                             Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
@@ -535,7 +535,7 @@ private fun AddVoicePlate(
         Gap(6)
         Text(
             "Your PC shows an approval card with the words and the length. Nothing is kept until " +
-                "you approve it, and Jarvis does not start speaking in the voice until you switch to it.",
+                "you approve it, and Atlas does not start speaking in the voice until you switch to it.",
             style = MaterialTheme.typography.labelSmall,
             color = chrome.textMid,
         )

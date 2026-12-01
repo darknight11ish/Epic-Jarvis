@@ -318,7 +318,7 @@ def _safe_package(value) -> str:
         raise ValueError(f"not a package name: {pkg!r}")
     if pkg == "com.jarvis" or pkg.startswith(JARVIS_PACKAGE_PREFIX):
         raise ValueError(
-            "Jarvis does not start its own app on the phone: a tap there "
+            "Atlas does not start its own app on the phone: a tap there "
             "could approve a card you never saw")
     return pkg
 
@@ -419,7 +419,7 @@ def _not_listed_line(named: str, table: dict) -> str:
     allowed = ", ".join(sorted(table)) if table else ""
     tail = (f" The apps you have allowed are: {allowed}." if allowed
             else " The list is empty.")
-    return (f"{named!r} is not in your phone's app list, so Jarvis did not open "
+    return (f"{named!r} is not in your phone's app list, so Atlas did not open "
             f"it.{tail} Add another under [phone_apps] in "
             f"jarvis-framework.toml.")
 
@@ -451,7 +451,7 @@ def allowed_package(request: dict, table: Optional[dict] = None) -> tuple:
         if given and given != pkg:
             raise ValueError(
                 f"the app name {named!r} and the package {given!r} do not agree, "
-                f"so Jarvis did not guess which one you meant. Nothing was sent.")
+                f"so Atlas did not guess which one you meant. Nothing was sent.")
     elif given:
         if given not in allow.values():
             raise ValueError(_not_listed_line(given, allow))
@@ -476,7 +476,7 @@ def _search_argv(device: str, name: str, package: str, words: str) -> list:
     link = SEARCH_LINKS.get(package, "")
     if not link:
         raise ValueError(
-            f"Jarvis can open {name!r} on your phone, but it does not know how to "
+            f"Atlas can open {name!r} on your phone, but it does not know how to "
             f"ask it to search, so it did not try. Ask it to open the app "
             f"instead. Nothing was sent.")
     if "{query}" not in link:
@@ -484,7 +484,7 @@ def _search_argv(device: str, name: str, package: str, words: str) -> list:
         # search for nothing and look like it worked. Refused here, where it is
         # one line of code to fix, rather than on the phone.
         raise ValueError(
-            f"the search address Jarvis has for {name!r} has no place for your "
+            f"the search address Atlas has for {name!r} has no place for your "
             f"words, so nothing was sent.")
     text = str(words or "").strip()
     if not text:
@@ -679,7 +679,7 @@ def resolve_device(requested, *, run_adb: Optional[Callable[[list], object]] = N
     try:
         serials = sorted(_current_serials(caller))
     except Exception as exc:
-        return "", (f"Jarvis could not ask adb which phones are connected "
+        return "", (f"Atlas could not ask adb which phones are connected "
                     f"({type(exc).__name__}), so nothing was sent to any phone.")
     if len(serials) == 1:
         return serials[0], ""
@@ -688,7 +688,7 @@ def resolve_device(requested, *, run_adb: Optional[Callable[[list], object]] = N
                     "Connect it (plug it in, or turn on wireless debugging) and ask "
                     "again.")
     return "", (f"more than one device is connected over adb ({', '.join(serials)}), "
-                f"so Jarvis did not guess which one. Name one.")
+                f"so Atlas did not guess which one. Name one.")
 
 
 
@@ -703,14 +703,14 @@ def resolve_device(requested, *, run_adb: Optional[Callable[[list], object]] = N
 CARD_WEIGHT_LINE = (
     "weight: heavy - any tap can send something or be impossible to undo, "
     "so the whole plan is treated that way. The steps marked below are the "
-    "ones Jarvis flagged itself; an unmarked step is not a promise that it "
+    "ones Atlas flagged itself; an unmarked step is not a promise that it "
     "is safe.")
 
 
 def describe(p: Plan) -> str:
     """The card text. Every literal command in full - this is an adb
     command line, and summarising it defeats the point of printing one."""
-    lines = [f"Jarvis would like to do this on device {p.device}: {p.goal}",
+    lines = [f"Atlas would like to do this on device {p.device}: {p.goal}",
              "",
              f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}",
              "Talks to your own paired phone over adb. Nothing goes to a "
@@ -718,7 +718,7 @@ def describe(p: Plan) -> str:
              ""]
     for i, s in enumerate(p.steps, 1):
         lines += [f"  {i}. {s.action}" +
-                  ("  [Jarvis flagged: irreversible or leaves the machine]" if s.heavy else ""),
+                  ("  [Atlas flagged: irreversible or leaves the machine]" if s.heavy else ""),
                   f"     {' '.join(shlex.quote(a) for a in s.argv)}",
                   f"     why: {s.why}", ""]
     if p.rejected:
@@ -773,7 +773,7 @@ def foreground_packages(text: str) -> Optional[list]:
     some other way), or only lines with no package in them
     (`mCurrentFocus=null` while a window opens or the shade is pulled down,
     a popup's window title). None is "could not tell", and nothing is
-    tapped: an empty list used to read as "Jarvis is not in front"
+    tapped: an empty list used to read as "Atlas is not in front"
     (2026-09-26, outside audit finding 5)."""
     lines = _FOCUS_LINE.findall(text or "")
     pkgs = [m for _key, rest in lines for m in _PACKAGE.findall(rest)]
@@ -798,11 +798,11 @@ def jarvis_in_front(device: str, run_adb: Callable) -> str:
     """"" when it is safe to send input to `device`, else why not."""
     pkgs = _focus_packages(device, run_adb)
     if pkgs is None:
-        return ("Jarvis could not tell which app is in front on the phone, so it "
-                "stopped rather than risk tapping inside the Jarvis app")
+        return ("Atlas could not tell which app is in front on the phone, so it "
+                "stopped rather than risk tapping inside the Atlas app")
     for pkg in pkgs:
         if pkg.startswith(JARVIS_PACKAGE_PREFIX):
-            return (f"the Jarvis app ({pkg}) is in front on the phone, and Jarvis "
+            return (f"the Atlas app ({pkg}) is in front on the phone, and Atlas "
                     f"does not tap inside its own app: a tap there could approve a "
                     f"card you never saw")
     return ""

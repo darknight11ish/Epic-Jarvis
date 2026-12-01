@@ -56,7 +56,7 @@ check("the always-visible right/wrong row is gone", () => {
     "hud-link.css still carries the old row's styles");
 });
 
-check("each Jarvis answer gets a small caret labelled Answer options", () => {
+check("each Atlas answer gets a small caret labelled Answer options", () => {
   assert.match(SECTION, /className = "jarvis-answer-tools"/);
   assert.match(SECTION, /className = "jarvis-answer-caret"/);
   assert.match(SECTION, /setAttribute\("aria-label", "Answer options"\)/);

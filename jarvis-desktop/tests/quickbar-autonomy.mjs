@@ -107,7 +107,7 @@ await check("a failed note leaves the gate answerable and does not clear the fie
 
 /* ── §3c: live progress ──────────────────────────────────────────────────── */
 
-await check("progress text shows while Jarvis reports working", async () => {
+await check("progress text shows while Atlas reports working", async () => {
   const page = await quickbar({ pending: [], link: WORKING });
   const text = await page.locator("#progress-line").innerText();
   const hidden = await page.locator("#progress-line").isHidden();
@@ -122,7 +122,7 @@ await check("progress is hidden when idle, even if a stale detail string is stil
   });
   const hidden = await page.locator("#progress-line").isHidden();
   await page.close();
-  assert.ok(hidden, "an idle Jarvis has nothing in progress to narrate");
+  assert.ok(hidden, "an idle Atlas has nothing in progress to narrate");
 });
 
 await check("CONTROL: no activity_detail at all renders exactly as before", async () => {

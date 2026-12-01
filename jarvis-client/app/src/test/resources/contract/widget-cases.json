@@ -395,7 +395,7 @@
       "items": [],
       "label": "Playing on your PC",
       "more": 0,
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "list"
      },
@@ -405,7 +405,7 @@
       "items": [],
       "label": "To do",
       "more": 0,
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "list"
      },
@@ -1070,14 +1070,14 @@
       "items": [],
       "label": "L",
       "more": 0,
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "list"
      },
      {
       "hidden": true,
       "label": "New",
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "number",
       "value": ""
@@ -1346,7 +1346,7 @@
       "items": [],
       "label": "",
       "more": 0,
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "list"
      },
@@ -1489,7 +1489,7 @@
       "fraction": 0.0,
       "hidden": true,
       "label": "",
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "progress",
       "value": ""
@@ -1798,7 +1798,7 @@
       "items": [],
       "label": "Next up",
       "more": 0,
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "list"
      },
@@ -1997,7 +1997,7 @@
      {
       "hidden": true,
       "label": "",
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "number",
       "value": ""
@@ -2412,7 +2412,7 @@
       "items": [],
       "label": "",
       "more": 0,
-      "note": "Hidden - open Jarvis to see it.",
+      "note": "Hidden - open Atlas to see it.",
       "private": true,
       "type": "list"
      }
@@ -3014,7 +3014,7 @@
    "label": "High contrast"
   }
  ],
- "hidden_words": "Hidden - open Jarvis to see it.",
+ "hidden_words": "Hidden - open Atlas to see it.",
  "layouts": [
   "stack",
   "big",

@@ -45,7 +45,7 @@
     "routed": true,
     "session": {
       "chatbot": "gemini_web",
-      "ended": "Gemini asked about you, so Jarvis stopped. Jarvis never answers that; its question is shown for you to decide.",
+      "ended": "Gemini asked about you, so Atlas stopped. Atlas never answers that; its question is shown for you to decide.",
       "goal": "Find out how to keep houseplants alive in a flat that gets very little light.",
       "history": {
         "kept": false,
@@ -78,7 +78,7 @@
             "source_given": false
           }
         ],
-        "ended": "Gemini asked about you, so Jarvis stopped. Jarvis never answers that; its question is shown for you to decide.",
+        "ended": "Gemini asked about you, so Atlas stopped. Atlas never answers that; its question is shown for you to decide.",
         "messages": 2,
         "minutes": 0.1,
         "open": [
@@ -138,7 +138,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -150,7 +150,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "asking": {
@@ -233,7 +233,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -245,7 +245,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "card_denied": {
@@ -328,7 +328,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -340,7 +340,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_asking": {
@@ -532,7 +532,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -544,7 +544,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_card_lists": {
@@ -622,7 +622,7 @@
       "count": 3,
       "current": 2,
       "current_name": "Claude",
-      "ended": "Finished: Jarvis has been through every chatbot on the card.",
+      "ended": "Finished: Atlas has been through every chatbot on the card.",
       "goal": "Find out how to keep houseplants alive in a flat that gets very little light.",
       "history": {
         "kept": false,
@@ -785,7 +785,7 @@
         {
           "chatbot": "claude_web",
           "compare": "cmp_000000000002",
-          "ended": "Claude showed a captcha (a \"prove you are a person\" check). Jarvis never solves or skips those, so Claude was left out and the others carried on.",
+          "ended": "Claude showed a captcha (a \"prove you are a person\" check). Atlas never solves or skips those, so Claude was left out and the others carried on.",
           "goal": "Find out how to keep houseplants alive in a flat that gets very little light.",
           "history": null,
           "id": "chat_00000000000a",
@@ -797,7 +797,7 @@
           "never_send": [
             "Project Nimbus"
           ],
-          "paused": "Claude is showing a captcha (a \"prove you are a person\" check). Jarvis never solves or skips these. If you want to carry on, deal with it yourself in the browser window, then press Resume.",
+          "paused": "Claude is showing a captcha (a \"prove you are a person\" check). Atlas never solves or skips these. If you want to carry on, deal with it yourself in the browser window, then press Resume.",
           "problem": "",
           "question": "",
           "read_aloud": false,
@@ -864,10 +864,10 @@
         "dropped": [
           {
             "who": "Claude",
-            "why": "Claude showed a captcha (a \"prove you are a person\" check). Jarvis never solves or skips those, so Claude was left out and the others carried on."
+            "why": "Claude showed a captcha (a \"prove you are a person\" check). Atlas never solves or skips those, so Claude was left out and the others carried on."
           }
         ],
-        "ended": "Finished: Jarvis has been through every chatbot on the card.",
+        "ended": "Finished: Atlas has been through every chatbot on the card.",
         "messages": 7,
         "open": [
           "Which grow lamp to buy"
@@ -920,7 +920,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -932,7 +932,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_gone": {
@@ -1000,7 +1000,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -1012,7 +1012,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_none": {
@@ -1089,7 +1089,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -1101,7 +1101,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_paused": {
@@ -1287,7 +1287,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -1299,7 +1299,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_running": {
@@ -1565,7 +1565,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -1577,14 +1577,14 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_start_asking": {
     "body": {
       "asking": true,
       "compare": "cmp_000000000002",
-      "message": "Nothing has been sent yet. An approval card lists every chatbot Jarvis would ask, the goal word for word, and every limit; the comparison starts only if you approve it.",
+      "message": "Nothing has been sent yet. An approval card lists every chatbot Atlas would ask, the goal word for word, and every limit; the comparison starts only if you approve it.",
       "ok": true
     },
     "code": 202
@@ -1737,7 +1737,7 @@
         {
           "chatbot": "chatgpt_web",
           "compare": "cmp_000000000003",
-          "ended": "Not asked: the comparison stopped before Jarvis got to ChatGPT.",
+          "ended": "Not asked: the comparison stopped before Atlas got to ChatGPT.",
           "goal": "Find out how to keep houseplants alive in a flat that gets very little light.",
           "history": null,
           "id": "chat_00000000000c",
@@ -1780,7 +1780,7 @@
         "dropped": [
           {
             "who": "ChatGPT",
-            "why": "Not asked: the comparison stopped before Jarvis got to ChatGPT."
+            "why": "Not asked: the comparison stopped before Atlas got to ChatGPT."
           }
         ],
         "ended": "You stopped the comparison. Nothing more is sent to any of the chatbots.",
@@ -1819,7 +1819,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -1831,7 +1831,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "compare_too_few": {
@@ -1851,7 +1851,7 @@
         "id": "chatgpt_web",
         "kind": "website",
         "name": "ChatGPT",
-        "note": "Jarvis's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
+        "note": "Atlas's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
         "ready": false
       },
       {
@@ -1877,7 +1877,7 @@
         "id": "local_ai",
         "kind": "local",
         "name": "A second AI on this PC",
-        "note": "Choose which model on this PC Jarvis should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
+        "note": "Choose which model on this PC Atlas should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
         "ready": false
       },
       {
@@ -1895,7 +1895,7 @@
         "id": "deepseek_api",
         "kind": "api",
         "name": "DeepSeek (API)",
-        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
+        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
         "ready": false
       },
       {
@@ -1904,7 +1904,7 @@
         "id": "perplexity_web",
         "kind": "website",
         "name": "Perplexity",
-        "note": "Jarvis's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
+        "note": "Atlas's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
         "ready": false
       },
       {
@@ -1913,7 +1913,7 @@
         "id": "groq_api",
         "kind": "api",
         "name": "Groq (API)",
-        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
+        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
         "ready": false
       }
     ],
@@ -1949,7 +1949,7 @@
       "count": 2,
       "current": 1,
       "current_name": "ChatGPT (OpenAI API)",
-      "ended": "Finished: Jarvis has been through every chatbot on the card.",
+      "ended": "Finished: Atlas has been through every chatbot on the card.",
       "goal": "Find out how to keep houseplants alive in a flat that gets very little light.",
       "history": {
         "kept": false,
@@ -2150,7 +2150,7 @@
           }
         ],
         "dropped": [],
-        "ended": "Finished: Jarvis has been through every chatbot on the card.",
+        "ended": "Finished: Atlas has been through every chatbot on the card.",
         "messages": 6,
         "open": [
           "Which grow lamp to buy"
@@ -2203,7 +2203,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -2215,7 +2215,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "cut_off": {
@@ -2227,7 +2227,7 @@
         "id": "chatgpt_web",
         "kind": "website",
         "name": "ChatGPT",
-        "note": "Jarvis's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
+        "note": "Atlas's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
         "ready": false
       },
       {
@@ -2253,7 +2253,7 @@
         "id": "local_ai",
         "kind": "local",
         "name": "A second AI on this PC",
-        "note": "Choose which model on this PC Jarvis should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
+        "note": "Choose which model on this PC Atlas should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
         "ready": false
       },
       {
@@ -2271,7 +2271,7 @@
         "id": "deepseek_api",
         "kind": "api",
         "name": "DeepSeek (API)",
-        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
+        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
         "ready": false
       },
       {
@@ -2280,7 +2280,7 @@
         "id": "perplexity_web",
         "kind": "website",
         "name": "Perplexity",
-        "note": "Jarvis's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
+        "note": "Atlas's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
         "ready": false
       },
       {
@@ -2289,7 +2289,7 @@
         "id": "groq_api",
         "kind": "api",
         "name": "Groq (API)",
-        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
+        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
         "ready": false
       }
     ],
@@ -2429,7 +2429,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -2441,7 +2441,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "done_goal_met": {
@@ -2615,7 +2615,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -2627,7 +2627,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "gone": {
@@ -2686,7 +2686,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -2698,7 +2698,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "latest_none": {
@@ -2757,7 +2757,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -2769,7 +2769,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "limits_after_end": {
@@ -2797,7 +2797,7 @@
         "id": "chatgpt_web",
         "kind": "website",
         "name": "ChatGPT",
-        "note": "Jarvis's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
+        "note": "Atlas's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
         "ready": false
       },
       {
@@ -2823,7 +2823,7 @@
         "id": "local_ai",
         "kind": "local",
         "name": "A second AI on this PC",
-        "note": "Choose which model on this PC Jarvis should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
+        "note": "Choose which model on this PC Atlas should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
         "ready": false
       },
       {
@@ -2841,7 +2841,7 @@
         "id": "deepseek_api",
         "kind": "api",
         "name": "DeepSeek (API)",
-        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
+        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
         "ready": false
       },
       {
@@ -2850,7 +2850,7 @@
         "id": "perplexity_web",
         "kind": "website",
         "name": "Perplexity",
-        "note": "Jarvis's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
+        "note": "Atlas's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
         "ready": false
       },
       {
@@ -2859,7 +2859,7 @@
         "id": "groq_api",
         "kind": "api",
         "name": "Groq (API)",
-        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
+        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
         "ready": false
       }
     ],
@@ -2906,7 +2906,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -2918,7 +2918,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "money_reached": {
@@ -2947,7 +2947,7 @@
         "id": "mistral_api",
         "kind": "api",
         "name": "Mistral (API)",
-        "note": "No monthly money limit is set for Mistral AI, so Jarvis will not use Mistral (API) yet. Set one on the PC, in PowerShell in Jarvis's folder - for example $5 a month: py -3 jarvis_chatbot_api.py limit mistral 5",
+        "note": "No monthly money limit is set for Mistral AI, so Atlas will not use Mistral (API) yet. Set one on the PC, in PowerShell in Atlas's folder - for example $5 a month: py -3 jarvis_chatbot_api.py limit mistral 5",
         "ready": false
       },
       {
@@ -3003,7 +3003,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -3015,7 +3015,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "not_ready": {
@@ -3027,7 +3027,7 @@
         "id": "gemini_web",
         "kind": "website",
         "name": "Gemini",
-        "note": "Jarvis's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_gemini.py sign-in",
+        "note": "Atlas's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_gemini.py sign-in",
         "ready": false
       }
     ],
@@ -3074,7 +3074,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -3086,7 +3086,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "paused_captcha": {
@@ -3147,7 +3147,7 @@
       "never_send": [
         "Project Nimbus"
       ],
-      "paused": "Gemini is showing a captcha (a \"prove you are a person\" check). Jarvis never solves or skips these. If you want to carry on, deal with it yourself in the browser window, then press Resume.",
+      "paused": "Gemini is showing a captcha (a \"prove you are a person\" check). Atlas never solves or skips these. If you want to carry on, deal with it yourself in the browser window, then press Resume.",
       "problem": "",
       "question": "",
       "read_aloud": false,
@@ -3202,7 +3202,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -3214,7 +3214,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "running": {
@@ -3322,7 +3322,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -3334,7 +3334,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "start_asking": {
@@ -3364,7 +3364,7 @@
   },
   "start_no_limit": {
     "body": {
-      "error": "No monthly money limit is set for Mistral AI, so Jarvis will not use Mistral (API) yet. Set one on the PC, in PowerShell in Jarvis's folder - for example $5 a month: py -3 jarvis_chatbot_api.py limit mistral 5.",
+      "error": "No monthly money limit is set for Mistral AI, so Atlas will not use Mistral (API) yet. Set one on the PC, in PowerShell in Atlas's folder - for example $5 a month: py -3 jarvis_chatbot_api.py limit mistral 5.",
       "ok": false,
       "session": "chat_000000000012"
     },
@@ -3372,7 +3372,7 @@
   },
   "start_not_ready": {
     "body": {
-      "error": "Jarvis's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_gemini.py sign-in.",
+      "error": "Atlas's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_gemini.py sign-in.",
       "ok": false,
       "session": "chat_000000000001"
     },
@@ -3470,7 +3470,7 @@
       "never_send": [
         "Project Nimbus"
       ],
-      "paused": "Gemini is showing a captcha (a \"prove you are a person\" check). Jarvis never solves or skips these. If you want to carry on, deal with it yourself in the browser window, then press Resume.",
+      "paused": "Gemini is showing a captcha (a \"prove you are a person\" check). Atlas never solves or skips these. If you want to carry on, deal with it yourself in the browser window, then press Resume.",
       "problem": "",
       "question": "",
       "read_aloud": false,
@@ -3537,7 +3537,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -3549,7 +3549,7 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "usage_done": {
@@ -3561,7 +3561,7 @@
         "id": "chatgpt_web",
         "kind": "website",
         "name": "ChatGPT",
-        "note": "Jarvis's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
+        "note": "Atlas's ChatGPT window has never been signed in. Sign in once, by hand, to the spare OpenAI account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_chatgpt.py sign-in",
         "ready": false
       },
       {
@@ -3587,7 +3587,7 @@
         "id": "local_ai",
         "kind": "local",
         "name": "A second AI on this PC",
-        "note": "Choose which model on this PC Jarvis should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
+        "note": "Choose which model on this PC Atlas should talk to: add the line local_model = \"<name>\" under [chatbot] in jarvis-framework.toml, using a name that `ollama list` shows, then restart Jarvis.",
         "ready": false
       },
       {
@@ -3605,7 +3605,7 @@
         "id": "deepseek_api",
         "kind": "api",
         "name": "DeepSeek (API)",
-        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
+        "note": "No DeepSeek API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key deepseek - keys are made at https://platform.deepseek.com/api_keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit deepseek 5",
         "ready": false
       },
       {
@@ -3614,7 +3614,7 @@
         "id": "perplexity_web",
         "kind": "website",
         "name": "Perplexity",
-        "note": "Jarvis's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
+        "note": "Atlas's Perplexity window has never been signed in. Sign in once, by hand, to the spare Perplexity account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_perplexity.py sign-in",
         "ready": false
       },
       {
@@ -3623,7 +3623,7 @@
         "id": "groq_api",
         "kind": "api",
         "name": "Groq (API)",
-        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Jarvis's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
+        "note": "No Groq API key is saved on this PC. To add one, run this one line in PowerShell in Atlas's folder, then paste the key (it will not show): py -3 jarvis_chatbot_api.py key groq - keys are made at https://console.groq.com/keys. Then set a monthly money limit, for example $5: py -3 jarvis_chatbot_api.py limit groq 5",
         "ready": false
       }
     ],
@@ -3778,7 +3778,7 @@
       "queue_default": 45,
       "queue_max": 120,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "basic chats: Jarvis's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Jarvis for its few seconds, so the agent is not kept waiting."
+      "words": "basic chats: Atlas's own model on the card you chat on reads the goal, your details and the last six messages; the offer check is plain code, so a small model cannot miss an offer; and a support reply goes ahead of your own chat with Atlas for its few seconds, so the agent is not kept waiting."
     },
     "tier": {
       "compare_max": 3,
@@ -3790,17 +3790,17 @@
       "turns_default": 5,
       "turns_max": 8,
       "why": "The full version is off until the second graphics card's \"Longer conversations\" lane has been measured ([chatbot] full_version in jarvis-framework.toml).",
-      "words": "shorter conversations; Jarvis's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Jarvis, so your chat always comes first."
+      "words": "shorter conversations; Atlas's own model on the card you chat on writes the follow-ups from short notes and the latest reply, and it waits while you are chatting with Atlas, so your chat always comes first."
     }
   },
   "words": {
     "agree_title": "They agree",
     "change_limits": "Change limits",
     "chatbot_label": "Chatbot",
-    "claim_sourced": "it gave a source (not checked by Jarvis)",
+    "claim_sourced": "it gave a source (not checked by Atlas)",
     "claim_unsourced": "no source given",
-    "compare_detail": "Jarvis asks two or more chatbots the same goal, one after another, each in its own conversation under the same limits. One approval card lists every chatbot it will ask. At the end, one summary shows where they agree, where they disagree, and the sources each gave.",
-    "compare_gone": "That comparison is no longer in memory: Jarvis on the PC restarted. If chat history is on, a comparison that finished is in History.",
+    "compare_detail": "Atlas asks two or more chatbots the same goal, one after another, each in its own conversation under the same limits. One approval card lists every chatbot it will ask. At the end, one summary shows where they agree, where they disagree, and the sources each gave.",
+    "compare_gone": "That comparison is no longer in memory: Atlas on the PC restarted. If chat history is on, a comparison that finished is in History.",
     "compare_limits_note": "Most messages and most minutes apply to each chatbot on its own.",
     "compare_not_enough": "Fewer than two chatbots can be reached from this PC, so there is nothing to compare yet.",
     "compare_pick": "Chatbots to ask (pick {min} to {max})",
@@ -3811,13 +3811,13 @@
     "compare_too_few": "Pick at least {min} chatbots to compare.",
     "compare_too_many": "Pick at most {max} chatbots in this version.",
     "conversations_title": "Each conversation",
-    "cut_off": "Jarvis asked for a short answer so it stays within your limit; the rest was cut off.",
-    "detail": "Jarvis asks an AI chatbot about something for you, and writes its own follow-up questions on this PC, within limits you set. One approval card covers the whole conversation. While it does this, Jarvis knows only your goal - not your memory, email, calendar, notes or files.",
+    "cut_off": "Atlas asked for a short answer so it stays within your limit; the rest was cut off.",
+    "detail": "Atlas asks an AI chatbot about something for you, and writes its own follow-up questions on this PC, within limits you set. One approval card covers the whole conversation. While it does this, Atlas knows only your goal - not your memory, email, calendar, notes or files.",
     "disagree_title": "They disagree",
     "dropped_title": "Dropped out",
-    "goal_label": "What should Jarvis find out?",
+    "goal_label": "What should Atlas find out?",
     "goal_note": "These words will be sent to the chatbot exactly as you type them.",
-    "gone": "That conversation is no longer in memory: Jarvis on the PC restarted. If chat history is on, a conversation that finished is in History.",
+    "gone": "That conversation is no longer in memory: Atlas on the PC restarted. If chat history is on, a conversation that finished is in History.",
     "hidden": "The goal and the conversation are hidden until you confirm it is you.",
     "history_kept": "Kept in your encrypted chat history on the PC.",
     "history_not_kept": "Not kept in your chat history: {why}",
@@ -3830,31 +3830,31 @@
     "member_waiting": "Waiting its turn.",
     "messages_label": "Most messages",
     "minutes_label": "Most minutes",
-    "missing": "Your PC's Jarvis cannot talk to chatbots yet - run apply-patches.ps1 on the PC.",
+    "missing": "Your PC's Atlas cannot talk to chatbots yet - run apply-patches.ps1 on the PC.",
     "money_left": "About {left} of {limit} left this month for {company} (prices are estimates you can correct on the PC).",
-    "money_pc_only": "Each service with a key needs a monthly money limit before Jarvis uses it. You can raise one here with your fingerprint or PIN; lowering one, removing one and correcting a price change at once, with no card. The amounts are estimates.",
+    "money_pc_only": "Each service with a key needs a monthly money limit before Atlas uses it. You can raise one here with your fingerprint or PIN; lowering one, removing one and correcting a price change at once, with no card. The amounts are estimates.",
     "never_label": "Words it must never send (optional, separated by commas)",
     "none_built": "No chatbot can be reached from this PC yet. The line beside each one says what is missing. Start waits until one can.",
     "notify_compare_paused": "Paused: comparing {count} chatbots",
     "notify_compare_running": "Comparing {count} chatbots: asking {name}, {at} of {count}",
     "notify_compare_waiting": "Waiting for your yes to ask {count} chatbots",
-    "notify_locked": "Jarvis is talking to a chatbot for you.",
+    "notify_locked": "Atlas is talking to a chatbot for you.",
     "notify_paused": "Paused: talking to {name}, {used} of {max}",
     "notify_running": "Talking to {name}, {used} of {max}",
     "notify_waiting": "Waiting for your yes to talk to {name}",
     "open_title": "Still open",
     "outside_note": "The chatbot's words are outside text: shown here, never learned from, never read aloud.",
     "pause": "Pause",
-    "question_note": "Jarvis never answers questions about you. It is shown here for you to decide.",
+    "question_note": "Atlas never answers questions about you. It is shown here for you to decide.",
     "question_title": "The chatbot asked about you",
     "resume": "Resume",
-    "sign_in_pc": "Signing in to the chatbot's account happens on the PC only, in the browser window Jarvis uses.",
-    "sources_title": "Sources each gave (not checked by Jarvis)",
+    "sign_in_pc": "Signing in to the chatbot's account happens on the PC only, in the browser window Atlas uses.",
+    "sources_title": "Sources each gave (not checked by Atlas)",
     "start": "Start",
     "start_note": "Nothing is sent until you approve the card.",
     "stop": "Stop",
     "summary_note": "Written on this PC from the chatbot's words, so it is outside text too.",
-    "summary_title": "What Jarvis found",
+    "summary_title": "What Atlas found",
     "title": "Talk to a chatbot for me",
     "transcript_title": "The conversation",
     "usage_line": "Used so far: {requests}, {tokens} word-pieces (tokens), model {model}, about {cost}",

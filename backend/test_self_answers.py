@@ -6,7 +6,7 @@
 WHAT THIS PROVES (2026-11-04, the self-awareness audit's gap 4):
 
   - THE DOC'S PROMISED QUESTIONS REALLY ANSWER, without the model. The page
-    says "What can you do?", "Where do I change how Jarvis talks?", "What is
+    says "What can you do?", "Where do I change how Atlas talks?", "What is
     connected?", "What tools do you have?", "Which of your tools ask before
     they act?" and "refresh your abilities" already work. Three of those
     answered NOTHING (the sentence went to the local model, which has no state

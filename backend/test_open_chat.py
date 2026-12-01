@@ -7,7 +7,7 @@ only - expands into the real Jarvis bar on this phrase).
 
 What it proves:
   - a real spread of phrasings - "open a chat", "open the chat window",
-    "show me the chat", "bring up the chat", "open the Jarvis bar" and
+    "show me the chat", "bring up the chat", "open the Atlas bar" and
     close variants - are answered by jarvis_quick.py's own grammar with no
     model, end to end (Q.answer_turn), and a near miss ("open a chat about
     my day") is not;
@@ -96,11 +96,11 @@ PHRASINGS = (
     "bring up a chat",
     "bring up the chat",
     "bring up the chat window",
-    "open the Jarvis bar",
-    "open Jarvis bar",
-    "show me the Jarvis bar",
-    "show the Jarvis bar",
-    "bring up the Jarvis bar",
+    "open the Atlas bar",
+    "open Atlas bar",
+    "show me the Atlas bar",
+    "show the Atlas bar",
+    "bring up the Atlas bar",
     "hey Jarvis, open a chat",
 )
 

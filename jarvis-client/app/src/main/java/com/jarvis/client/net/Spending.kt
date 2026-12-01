@@ -49,13 +49,13 @@ object Spending {
     // SpendingTest compares every one with the file.
     const val TITLE = "Spending"
     const val DETAIL =
-        "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example " +
-            "\"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows " +
+        "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example " +
+            "\"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows " +
             "a small table on screen. The table is never read aloud, never remembered and never sent " +
             "anywhere. Account and card numbers in the file are hidden."
     const val PC_ONLY = "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once."
     const val NEEDS_SETUP_ON_PC =
-        "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). " +
+        "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). " +
             "It takes a minute and is remembered."
     const val EMPTY_PROFILES = "No bank layouts saved yet."
     const val STARTER_NOTE = "These are starter categories. Change the words to suit the shops you use."
@@ -63,7 +63,7 @@ object Spending {
     const val TABLE_GONE = "This table is no longer kept. Ask again to see it."
 
     /** Brain's plate on a PC too old to have the route (the phrase Folders uses). */
-    const val MISSING = "Your PC's Jarvis cannot add up spending yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC."
 
     /** Said when the PC's answer was not a table this app can read. */
     const val UNREADABLE = "The desktop sent something this app could not read."

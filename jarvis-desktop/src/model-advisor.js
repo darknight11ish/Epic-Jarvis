@@ -83,7 +83,7 @@ export const NOT_CHECKED_YET =
 
 /** This PC's Jarvis has no advisor (a 404 or 503), which is a fact, not a fault. */
 export const MISSING_MODULE =
-  "This PC's Jarvis does not have the model advisor yet. Update the backend by " +
+  "This PC's Atlas does not have the model advisor yet. Update the backend by " +
   "running apply-patches.ps1, then open this again.";
 
 /** A lookup that worked and found nothing worth suggesting. */
@@ -517,7 +517,7 @@ export function advisorFailureWords(error) {
   if (error && typeof error.message === "string" && error.message.trim()) {
     return error.message.trim();
   }
-  return "Jarvis could not ask the PC about new models, and did not say why.";
+  return "Atlas could not ask the PC about new models, and did not say why.";
 }
 
 /* ── The model filter bar (owner's Q4 ruling, 2026-11-07) ───────────────────

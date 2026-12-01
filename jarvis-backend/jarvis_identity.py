@@ -10,7 +10,7 @@ screen of its own: it only answers a question in chat.
 
 THE OWNER'S DECISION: feasibility idea I131, "Now" - "Instant, honest, no
 model. Fixed text; no romance." (docs/FEASIBILITY-AUDIT-2026-09-26.md).
-Sits beside round 2's "About Jarvis" answers (jarvis_sayable.py,
+Sits beside round 2's "About Atlas" answers (jarvis_sayable.py,
 jarvis_reach.py: "what can you do?" / "what can you reach?" answered from
 the PC's own settings, not guessed by the model) - the model never
 improvises its own nature, what it can reach, or what it was told.
@@ -28,7 +28,7 @@ thing, but this is the one place Jarvis does not have to trust it to hold.
 NO ROMANCE
 The owner's own condition. ANSWER below declines feelings, a body, a past,
 romance and companionship in one plain paragraph, the same shape LANE_SYSTEM
-uses ("What Jarvis never does": claims feelings, plays romance, calls
+uses ("What Atlas never does": claims feelings, plays romance, calls
 itself J.A.R.V.I.S. or says "sir") - so the chat answer and the model's own
 rules never disagree about this.
 
@@ -47,7 +47,7 @@ from __future__ import annotations
 #: that, live, from the PC's own settings - repeating it here would be a
 #: second copy that could drift from the first).
 ANSWER = (
-    "I'm Jarvis - your own assistant, running on this PC. I'm software: no feelings, no body "
+    "I'm Atlas - your own assistant, running on this PC. I'm software: no feelings, no body "
     "and no past, and not the character from the Iron Man films - no old-fashioned titles, no "
     "butler routine. Everything I say comes from the AI model on this machine, under rules I "
     "cannot be talked out of. For what I can actually do or reach right now, ask \"what can "

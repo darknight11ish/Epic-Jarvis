@@ -35,13 +35,13 @@ const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
 const $ = (id) => document.getElementById(id);
 
-const DETAIL = "Jarvis can look up whether the Python packages, the Rust building blocks and " +
+const DETAIL = "Atlas can look up whether the Python packages, the Rust building blocks and " +
   "any pinned GitHub-hosted tool it is built from have a newer version out. It only reports - " +
   "it never installs or changes anything itself; it shows the exact command to run yourself. " +
-  "The first time you press the button, Jarvis asks once, because it means reaching the " +
+  "The first time you press the button, Atlas asks once, because it means reaching the " +
   "websites that publish them (PyPI for Python, crates.io for Rust, and GitHub) over the " +
   "internet; after that one yes it never asks again.";
-const MISSING = "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 " +
+const MISSING = "Your PC's Atlas cannot check for tool updates yet - run apply-patches.ps1 " +
   "on this PC.";
 const WAITING = "Waiting for your approval on the PC or phone.";
 const POLL_MS = 4000;

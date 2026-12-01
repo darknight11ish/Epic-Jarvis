@@ -10,7 +10,7 @@ that it kept every rule the promise was protecting:
 
   1. ONE card per file, raised BEFORE a byte is written, and nothing lands when
      it is denied, times out or is never answered (rule 4, taken at its word);
-  2. a folder that is not on the owner's own "Folders Jarvis may look in" list
+  2. a folder that is not on the owner's own "Folders Atlas may look in" list
      is refused - the phone cannot create a grant;
   3. ANY file type lands as a PLAIN FILE COPY, and the kinds that claim to be a
      document or a photo are still checked by name AND by bytes; a `.docx` that
@@ -454,7 +454,7 @@ def t_the_card_is_raised_before_anything_lands():
           prompt)
     check("the card carries no path and no bytes in its detail",
           str(TMP) not in json.dumps(detail) and "data" not in detail, detail)
-    check("the card does not claim Jarvis opens or runs it",
+    check("the card does not claim Atlas opens or runs it",
           "never opened, run or sent" in prompt and "outside text" in prompt, prompt)
     check("the card shows the ONE cap in words",
           f"Files up to {U._cap_words('document')} can be sent from your phone." in prompt,
@@ -802,7 +802,7 @@ def t_a_photo_lands_as_a_plain_file():
     # The card says what a photo really is: saved, never read, never modelled.
     text = U.card("holiday.png", len(png), str(into))
     check("a photo's card says it is a photo", "It is a photo" in text, text)
-    check("... that Jarvis does not open it or show it to a model on this path",
+    check("... that Atlas does not open it or show it to a model on this path",
           "does not open it" in text and "model" in text, text)
     check("... and it does not claim a photo's words were read as outside text",
           "words\nin it count as outside text" not in text, text)
@@ -991,7 +991,7 @@ def t_a_notion_export_waiting_for_the_import():
           U.staging_file("nope") == "" and U.staging_file("") == "", "junk")
 
     code, out = N.phone_import({"upload": uid, "vault": "nope"})
-    check("a vault id Jarvis never offered is refused", code == 400
+    check("a vault id Atlas never offered is refused", code == 400
           and out.get("reason") == N.VAULT_NOT_OFFERED, (code, out))
     code, out = N.phone_import({"upload": "nope", "vault": "nope"})
     check("an unknown upload is refused before anything else", code == 410, (code, out))
@@ -1054,7 +1054,7 @@ def t_the_vault_list_and_the_phone_import():
               and isinstance(plan.get("plan"), dict), (code, plan))
         check("the plan names the vault, never a path",
               plan.get("vault") == "My Vault" and str(TMP) not in json.dumps(plan), plan)
-        check("the plan hides Jarvis's own staging path",
+        check("the plan hides Atlas's own staging path",
               "source" not in (plan.get("plan") or {}), plan.get("plan"))
         check("the dry run writes NOTHING into the vault",
               sorted(p.name for p in vault.iterdir()) == before, list(vault.iterdir()))

@@ -168,7 +168,7 @@ await check("the block is applied on lock, on unlock, and as a window appears", 
   );
 });
 
-/* ── every window Jarvis puts its words in ──────────────────────────────── */
+/* ── every window Atlas puts its words in ──────────────────────────────── */
 
 await check("every window labelled is one this app really builds", async () => {
   // The one Tauri declares...
@@ -183,7 +183,7 @@ await check("every window labelled is one this app really builds", async () => {
     const label = { QUICKBAR_LABEL: "quickbar", HUD_LABEL: "hud", WIDGET_LABEL: "widget",
       FLOATING_LABEL: "floating", BRAIN_LABEL: "brain", SETTINGS_LABEL: "settings",
       FACES_LABEL: "faces", FEATURES_LABEL: "features", ONBOARDING_LABEL: "onboarding" }[name];
-    assert.ok(label, `${name} is not a Jarvis window constant`);
+    assert.ok(label, `${name} is not a Atlas window constant`);
     assert.ok(built.has(label), `${label} is not a window this app builds`);
     assert.ok(
       declared.has(label)
@@ -205,7 +205,7 @@ await check("the windows that stay visible while locked are in the list", async 
   }
 });
 
-await check("the badges that say Jarvis is watching are NOT excluded", async () => {
+await check("the badges that say Atlas is watching are NOT excluded", async () => {
   // Deliberate, and the opposite way round from every other window here: a
   // capture that missed "Jarvis is watching" would hide the notice that Jarvis
   // is looking, which is the one thing those windows exist to say.

@@ -752,7 +752,7 @@ class CallRecordService : Service() {
         // Android 14+ refuses a microphone service started from the
         // background, or the permission is off. Said, never retried.
         Log.w(TAG, "startForeground refused", e)
-        stopWords = "Android did not let call recording run. A microphone service can only start with Jarvis open on screen."
+        stopWords = "Android did not let call recording run. A microphone service can only start with Atlas open on screen."
         running = false
         false
     }
@@ -867,7 +867,7 @@ class CallRecordService : Service() {
             runCatching {
                 manager.createNotificationChannel(
                     NotificationChannel(CHANNEL_ID, "Call recording", NotificationManager.IMPORTANCE_LOW).apply {
-                        description = "The one notification shown while Jarvis records a phone call, with Stop " +
+                        description = "The one notification shown while Atlas records a phone call, with Stop " +
                             "and the reminder to tell the other person."
                         setShowBadge(false)
                     },

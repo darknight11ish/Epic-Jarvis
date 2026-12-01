@@ -149,7 +149,7 @@ await check("a failed chat's tagged facts become the plain words, the detail scr
 
 /* ── The manner words ─────────────────────────────────────────────────── */
 
-await check("How Jarvis talks: the PC's words, word for word", async () => {
+await check("How Atlas talks: the PC's words, word for word", async () => {
   const m = CASES.manner;
   assert.equal(TITLE, m.title);
   assert.equal(DETAIL, m.detail);
@@ -283,7 +283,7 @@ await check("Try again sends the same question, with the same tag", async () => 
   assert.ok(problemHidden, "the old fix button stays after a good answer");
 });
 
-await check("\"Jarvis isn't running\": a second button opens Settings at Starting Jarvis for you", async () => {
+await check("\"Atlas isn't running\": a second button opens Settings at Starting Atlas for you", async () => {
   // Ease-of-use audit 2026-09-27 #2: the fix names the real place, and the
   // desktop opens it - "More options" open, the card scrolled to.
   const line = ERROR_LINE_PREFIX + JSON.stringify({ network: "refused", detail: "x" });
@@ -302,7 +302,7 @@ await check("\"Jarvis isn't running\": a second button opens Settings at Startin
   await page.locator("#prompt").press("Enter");
   await page.waitForTimeout(300);
   const said = await page.locator("#answer").textContent();
-  assert.ok(said.includes("More options") && said.includes("Starting Jarvis for you"), said);
+  assert.ok(said.includes("More options") && said.includes("Starting Atlas for you"), said);
   assert.equal(await page.locator("#problem-action").textContent(), "Try again");
   assert.equal(await page.locator("#problem-where").isVisible(), true);
   await page.locator("#problem-where").click();
@@ -336,7 +336,7 @@ await check("another failure shows no \"Show me where\"", async () => {
   assert.equal(where, false);
 });
 
-/* ── Settings -> How Jarvis talks ─────────────────────────────────────── */
+/* ── Settings -> How Atlas talks ─────────────────────────────────────── */
 
 /** The bridge for the two manner commands, on top of uikit's. */
 function mannerBridge({ m, choices }) {
@@ -346,7 +346,7 @@ function mannerBridge({ m, choices }) {
   core.invoke = async (cmd, args) => {
     if (cmd === "get_manner") {
       return { available: true, manner: window.__manner.manner, default: "warm",
-               title: "How Jarvis talks", detail: "PC detail", spoken: "PC spoken", choices };
+               title: "How Atlas talks", detail: "PC detail", spoken: "PC spoken", choices };
     }
     if (cmd === "set_manner") {
       window.__manner.sets.push(args);

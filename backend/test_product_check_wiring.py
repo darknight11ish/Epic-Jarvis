@@ -6,7 +6,7 @@ one PC-only route, and the report in plain words.
 WHY THIS SUITE EXISTS (2026-11-04). The engine, the read half and the capture
 seam shipped between 2026-10-25 and 2026-10-26 and **nothing imported them**:
 no route, no chat tool, no approval card, no app surface. The owner's choice on
-2026-11-04 was "wire the existing product check into Jarvis", so this suite is
+2026-11-04 was "wire the existing product check into Atlas", so this suite is
 the proof that the door exists and that it cannot act like a different feature:
 
   1. ONE model tool (`product_check`), offered ONLY while the feature's own
@@ -438,11 +438,11 @@ def t_an_owner_login_page_is_refused_in_plain_words():
         raised = exc
     check("a sign-in page is refused, never read", raised is not None)
     check("... with the capture seam's own plain sentence",
-          raised is not None and "sign in to Amazon once in Jarvis's browser window"
+          raised is not None and "sign in to Amazon once in Atlas's browser window"
           in raised.why, getattr(raised, "why", ""))
     check("... the kind says the owner must sign in",
           getattr(raised, "kind", "") == "owner_login_required")
-    check("... and it says Jarvis never sees or types the password, and to try again",
+    check("... and it says Atlas never sees or types the password, and to try again",
           raised is not None and "never sees or types the password" in raised.why
           and "ask for the check again" in raised.why)
 

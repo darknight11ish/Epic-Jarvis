@@ -26,7 +26,7 @@ WHAT THIS PINS
      conversation_find, conversation_open and approval_policy - plus the two
      web-search-grant tools that ride with web search.
   3. my_files IS STILL HIDDEN WITH NO FOLDER. It is in the list, but with no
-     folder in "Folders Jarvis may look in" `offered_tools` omits it, so a
+     folder in "Folders Atlas may look in" `offered_tools` omits it, so a
      fresh PC pays no tokens for it and reads nothing; once a folder is listed
      it is offered.
   4. NO CONTROL, BROWSER OR MAIL TOOL IS TURNED ON by this default list.
@@ -375,7 +375,7 @@ def t_the_docs_say_the_same_as_the_template():
     check("it says the shipped template now lists them",
           "shipped template now lists" in flat)
     check("it still names the folder requirement",
-          "at least one folder in \"Folders Jarvis may look in\"" in flat)
+          "at least one folder in \"Folders Atlas may look in\"" in flat)
     check("it says offered_tools omits my_files with no folder, and why",
           "omits `my_files` entirely" in flat
           and "that omission is on purpose" in flat)

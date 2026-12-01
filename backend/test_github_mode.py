@@ -272,7 +272,7 @@ CARD_FACTS = (
      "the cloud forwarding is said"),
     ("Only a GitHub-shaped one", "the forwarding is limited to GitHub work"),
     ("stops asking you for each file", "the per-file card is replaced"),
-    ("this chat ends, 8 hours pass, or Jarvis restarts",
+    ("this chat ends, 8 hours pass, or Atlas restarts",
      "the per-file approval's four endings are said"),
     ("Merge, push, open a pull request, comment, re-run a workflow, create a "
      "repository, use a workflow, change labels, edit a pull request and post a "

@@ -213,7 +213,7 @@ FREE_FLOOR_BYTES = 1024 ** 3
 #: `free_card: true` before one byte of the chat leaves the card.
 FREE_CARD_WORDS = (
     "Drawing needs the 12 GB card, and your everyday chat is using it. If you "
-    "agree, Jarvis sets the everyday chat aside for a few minutes, draws the "
+    "agree, Atlas sets the everyday chat aside for a few minutes, draws the "
     "picture, then loads the chat back the way it was - the conversation and "
     "its settings are kept. Nothing else changes."
 )
@@ -231,7 +231,7 @@ OPTION_B_WORDS = (
 #: "still being drawn" plainness, and the refused request moves nothing: no
 #: second draw, no second swap, no unload.
 STILL_DRAWING_WORDS = (
-    "Jarvis is still drawing the last picture. Wait for that one to finish, "
+    "Atlas is still drawing the last picture. Wait for that one to finish, "
     "then ask again."
 )
 
@@ -264,7 +264,7 @@ RUNTIMES = {
 #: The one plain sentence when nothing is configured. Never an error, never
 #: empty: the owner is told what to install and where to say so.
 NOT_CONFIGURED = (
-    "Jarvis has no picture-making program set up yet, so it cannot draw one. "
+    "Atlas has no picture-making program set up yet, so it cannot draw one. "
     "Install ComfyUI (https://github.com/comfyanonymous/ComfyUI) or "
     "stable-diffusion.cpp's server (https://github.com/leejet/stable-diffusion.cpp), "
     "then choose which one you installed in Settings, under Pictures."
@@ -273,13 +273,13 @@ NOT_CONFIGURED = (
 #: The sentence when the switch is off. The owner's own rule, said back.
 OFF_WORDS = (
     "Making pictures is switched off. Turn on \"Making pictures\" in Settings, "
-    "under Pictures, when you want Jarvis to use the second card for this."
+    "under Pictures, when you want Atlas to use the second card for this."
 )
 
 #: The sentence when a program is configured but not answering.
 def not_running(runtime: str) -> str:
     which = RUNTIMES.get(runtime, {}).get("plain", runtime or "the drawing program")
-    return ("Jarvis is set to use {0}, but it is not answering. Start it on this "
+    return ("Atlas is set to use {0}, but it is not answering. Start it on this "
             "PC, then ask again.".format(which))
 
 
@@ -288,7 +288,7 @@ def not_running(runtime: str) -> str:
 #: are the labels the screens need.
 WORDS = {
     "title": "Pictures",
-    "under": "Ask for a picture in your own words. Jarvis draws it on this PC and keeps it here.",
+    "under": "Ask for a picture in your own words. Atlas draws it on this PC and keeps it here.",
     "make": "Make a picture",
     "another": "Make another",
     "save_phone": "Save to my phone",
@@ -305,9 +305,9 @@ WORDS = {
     "made_label": "Made",
     "no_folder": "That folder is not there any more. Choose another folder in Settings, under Pictures.",
     "too_long": "That is a very long request for a picture. Keep it under {max} characters.",
-    "no_words": "Say what the picture should show, and Jarvis will draw it.",
+    "no_words": "Say what the picture should show, and Atlas will draw it.",
     "unknown_model": ("That is not one of the picture models on this PC, so "
-                      "Jarvis will not guess at a graph that cannot load it."),
+                      "Atlas will not guess at a graph that cannot load it."),
     "folder_size": "{count} pictures, {size} on disk, in {folder}.",
 }
 
@@ -337,8 +337,8 @@ def default_folder() -> Path:
     no user profile to ask (a test, a container)."""
     home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or ""
     if home:
-        return Path(home) / "Pictures" / "Jarvis"
-    return Path.cwd() / "Jarvis pictures"
+        return Path(home) / "Pictures" / "Atlas"
+    return Path.cwd() / "Atlas pictures"
 
 
 def load_settings(path=None) -> dict:
@@ -744,7 +744,7 @@ class ComfyUI(LocalRuntime):
             time.sleep(0.5)
         if not entry:
             raise DrawingFailed("The picture was still being drawn after a "
-                                "long wait, so Jarvis stopped waiting.")
+                                "long wait, so Atlas stopped waiting.")
         images = []
         for node in (entry.get("outputs") or {}).values():
             for img in (node or {}).get("images") or ():
@@ -1148,7 +1148,7 @@ def status_answer(settings: dict, *, now=None) -> dict:
         "words": words,
         "pictures": items,
         "keep": ("Your pictures are kept until you delete them yourself. "
-                 "Jarvis never tidies them away."),
+                 "Atlas never tidies them away."),
     }
 
 
@@ -1661,7 +1661,7 @@ def settings_answer(body, *, settings=None, path=None) -> tuple:
                 raise NotADirectoryError(folder)
         except Exception:
             return 400, {"ok": False,
-                         "error": ("Jarvis could not use that folder. Pick a "
+                         "error": ("Atlas could not use that folder. Pick a "
                                    "folder on this PC it can write to.")}
         st["folder"] = str(p)
     else:

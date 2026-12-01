@@ -71,7 +71,7 @@ object PhoneNotifications {
         is DesktopWrite.Outcome.Refused -> "Not changed. ${outcome.why}"
         is DesktopWrite.Outcome.Done -> outcome.said
             ?: if (on) "Your phone may now read notifications from apps you choose."
-               else "Jarvis will not read your phone's notifications."
+               else "Atlas will not read your phone's notifications."
     }
 
     fun waitingLine(): String =
@@ -100,8 +100,8 @@ object PhoneNotifications {
     /** The line under the switch when it is neither waiting nor busy. */
     fun stateLine(on: Boolean?): String = when (on) {
         true -> "Your phone may read notifications from apps you choose (none, until you " +
-            "add one below) and offer them to Jarvis only when you ask."
-        false -> "Jarvis never sees a phone notification."
+            "add one below) and offer them to Atlas only when you ask."
+        false -> "Atlas never sees a phone notification."
         null -> "Couldn't tell whether your phone may read notifications."
     }
 
@@ -117,7 +117,7 @@ object PhoneNotifications {
     const val TEST_SENT = "Test notification sent."
 
     const val TEST_BLOCKED =
-        "Nothing was sent: notifications are switched off for Jarvis on this phone, so no " +
+        "Nothing was sent: notifications are switched off for Atlas on this phone, so no " +
             "reminder, timer, alarm or approval alert can appear. Tap \"Android notification " +
             "settings\" above and turn notifications on, then press Send test again."
 

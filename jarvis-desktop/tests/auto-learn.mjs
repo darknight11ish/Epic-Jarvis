@@ -79,7 +79,7 @@ function many(n, extra = () => ({})) {
 const LIST = {
   auto: true, auto_sensitive: false,
   facts: [
-    { id: 12, text: "Is building Jarvis, a local assistant.", saved_at: NOW - 300.5,
+    { id: 12, text: "Is building Atlas, a local assistant.", saved_at: NOW - 300.5,
       provenance: "typed", device: "desktop" },
     { id: 11, text: "Prefers tea to coffee.", saved_at: NOW - 7200,
       provenance: "voice", device: "phone" },
@@ -90,22 +90,22 @@ const LIST = {
 
 await check("the wording is the contract's, word for word (section 5)", async () => {
   assert.equal(AUTO_LABEL, "Learn automatically");
-  assert.equal(AUTO_DETAIL, "Jarvis saves facts about you and your projects from what you type or say " +
+  assert.equal(AUTO_DETAIL, "Atlas saves facts about you and your projects from what you type or say " +
     "to it - never from web pages, emails, documents or notes. You can forget any of them here.");
   assert.equal(SENSITIVE_LABEL, "Also remember sensitive topics automatically");
   assert.equal(SENSITIVE_DETAIL, "Health, money, and private details about other people. When this " +
-    "is off, Jarvis asks you first. Passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses always wait for your yes.");
-  assert.equal(rememberedLine(2), "Jarvis remembered 2 things");
-  assert.equal(rememberedLine(1), "Jarvis remembered 1 thing");
+    "is off, Atlas asks you first. Passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses always wait for your yes.");
+  assert.equal(rememberedLine(2), "Atlas remembered 2 things");
+  assert.equal(rememberedLine(1), "Atlas remembered 1 thing");
   assert.equal(rememberedLine(0), "");
   assert.equal(SWITCHES.auto.action, "learning_auto_enable");
   assert.equal(SWITCHES.sensitive.action, "learning_sensitive_enable");
   // 2026-11-02 (option C1): the third switch, off by default, and the mark a
   // fact saved under it carries.
-  assert.equal(PARAPHRASE_LABEL, "Save facts even when Jarvis had to reword them");
+  assert.equal(PARAPHRASE_LABEL, "Save facts even when Atlas had to reword them");
   assert.equal(SWITCHES.paraphrase.action, "learning_paraphrase_enable");
   assert.equal(SWITCHES.paraphrase.command, "brain_memory_learning_paraphrase");
-  assert.equal(REWORDED_MARK, "Jarvis's own words");
+  assert.equal(REWORDED_MARK, "Atlas's own words");
   assert.match(REWORDED_TITLE, /may not say what you said/);
 });
 
@@ -114,7 +114,7 @@ await check("the list is read as the PC sends it; a switch is on only when the P
   assert.equal(v.available, true);
   assert.equal(v.auto, true);
   assert.equal(v.sensitive, false);
-  assert.deepEqual(v.facts[0], { id: 12, text: "Is building Jarvis, a local assistant.",
+  assert.deepEqual(v.facts[0], { id: 12, text: "Is building Atlas, a local assistant.",
     savedAt: NOW - 300.5, provenance: "typed", device: "desktop", saidAgain: 0, trueFrom: "",
     reworded: false });
   // 2026-11-02: a fact saved in Jarvis's own words carries the mark's flag,
@@ -161,7 +161,7 @@ await check("the switches come from GET /api/memory/learning, else from the list
   const none = readAuto({ available: false }, { available: false });
   assert.equal(none.switches, false);
   assert.equal(none.available, false);
-  assert.equal(none.why, "Your PC's Jarvis does not have automatic learning yet.");
+  assert.equal(none.why, "Your PC's Atlas does not have automatic learning yet.");
   // A list that could not be read, with the route there: switches, no facts.
   const noList = readAuto(null, STATUS);
   assert.equal(noList.switches, true);
@@ -213,7 +213,7 @@ await check("a row says when and where; Forget asks today's question; a card say
   assert.equal(forgetQuestion({ text: "Prefers tea." }),
     "Stop recalling this?\n\nPrefers tea.\n\nJarvis keeps a record that it once knew this, but will not use it " +
     "again. This cannot be undone.");
-  assert.equal(FORGOTTEN, "Forgotten. Jarvis will not use it again.");
+  assert.equal(FORGOTTEN, "Forgotten. Atlas will not use it again.");
   assert.equal(cardReason({ auto_reason: "from pasted text" }), "Not saved automatically: from pasted text");
   assert.equal(cardReason({}), "");
 });
@@ -267,7 +267,7 @@ await check("the Brain shows the learning state and one door to Settings, and ke
   assert.deepEqual(errors, []);
 });
 
-await check("a fact in Jarvis's own words is marked, and Forget stays beside it", async () => {
+await check("a fact in Atlas's own words is marked, and Forget stays beside it", async () => {
   const facts = [{ id: 21, text: "Owner works at Google", saved_at: NOW - 40,
     provenance: "typed", device: "desktop", reworded: true }];
   const page = await memoryTab({ facts });
@@ -320,7 +320,7 @@ await check("Forget asks first with the fact, sends one id, and a no sends nothi
   const left = await page.locator("#memory-auto-list .row-item").allInnerTexts();
   const toast = await page.locator("#toast").innerText();
   await page.close();
-  assert.equal(asked, forgetQuestion({ text: "Is building Jarvis, a local assistant." }));
+  assert.equal(asked, forgetQuestion({ text: "Is building Atlas, a local assistant." }));
   assert.deepEqual(afterNo, [], "dismissing the confirm still forgot");
   assert.deepEqual(afterYes, [{ cmd: "brain_memory_forget", id: 12 }]);
   assert.equal(left.length, 1);
@@ -502,8 +502,8 @@ await check("how the last card ended, in both apps' words, and only where it fit
   assert.equal(lastLine("auto", L("withdrawn")),
     "You turned it off while the card waited, so approving it changed nothing.");
   assert.equal(lastLine("auto", L("refused")), "Your PC's settings do not let this be approved, so it stayed off.");
-  assert.equal(lastLine("auto", L("failed", { message: "Jarvis could not save the setting." })),
-    "Jarvis could not save the setting.");
+  assert.equal(lastLine("auto", L("failed", { message: "Atlas could not save the setting." })),
+    "Atlas could not save the setting.");
   assert.equal(lastLine("auto", L("failed", { why: "OSError" })), "Your PC could not turn it on, so it stayed off.");
   assert.equal(lastLine("auto", L("something new")), "");
   assert.equal(lastLine("auto", null), "");
@@ -593,7 +593,7 @@ await check("while a card waits the switch is greyed; Cancel turns it OFF, withd
 });
 
 await check("OFF says the PC's own sentence, and the app's own only when the PC sent none", async () => {
-  const page = await memoryTab({ offMessage: "Jarvis now waits for your yes.", status: { auto: true } });
+  const page = await memoryTab({ offMessage: "Atlas now waits for your yes.", status: { auto: true } });
   await page.locator("#memory-auto-on").click();
   await page.waitForTimeout(400);
   const said = await page.locator("#toast").innerText();
@@ -603,7 +603,7 @@ await check("OFF says the PC's own sentence, and the app's own only when the PC 
   await older.waitForTimeout(400);
   const own = await older.locator("#toast").innerText();
   await older.close();
-  assert.equal(said, "Jarvis now waits for your yes.");
+  assert.equal(said, "Atlas now waits for your yes.");
   assert.equal(own, SWITCHES.auto.off);
 });
 
@@ -640,8 +640,8 @@ await check("saves while the Brain was closed are counted: Rust hands them over,
   await page.waitForTimeout(250);
   const calls = (await autoState(page)).unseenCalls;
   await page.close();
-  assert.equal(line.trim(), "Jarvis remembered 2 things");
-  assert.equal(line2.trim(), "Jarvis remembered 3 things");
+  assert.equal(line.trim(), "Atlas remembered 2 things");
+  assert.equal(line2.trim(), "Atlas remembered 3 things");
   assert.deepEqual(calls, [false, true], "the count was not read on open, or not cleared when seen");
   // CONTROL: the Rust keeps them from the event stream, ids only.
   const stream = read("src-tauri/src/stream.rs");
@@ -733,14 +733,14 @@ await check("memory_saved: a quiet line with the count, the list read again, no 
   await page.waitForTimeout(250);
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
   await page.close();
-  assert.equal(line.trim(), "Jarvis remembered 2 things");
+  assert.equal(line.trim(), "Atlas remembered 2 things");
   assert.doesNotMatch(line, /dentist|Logseq/);
   assert.ok(readsAfter > readsBefore, "the list was not read again");
   assert.match(rows[0], /Has a dentist on Fridays/);
   assert.equal(rows.length, 4);
   assert.equal(toastShown, false, "a pop-up for a saved fact");
   assert.equal(popped, false);
-  assert.equal(line2.trim(), "Jarvis remembered 3 things");
+  assert.equal(line2.trim(), "Atlas remembered 3 things");
   assert.doesNotMatch(opened, /Jarvis remembered/, "opening the facts left the line");
   assert.deepEqual(asked, [[20, 21, 22]], "the three facts were not read by id");
   assert.equal(facts.length, 2, `22 is not on the PC: ${facts}`);
@@ -763,7 +763,7 @@ await check("a memory_saved on another tab waits for the Memory tab, and the lis
   const line = await page.locator("#memory-saved-line").innerText();
   const rows = await listText(page);
   await page.close();
-  assert.equal(line.trim(), "Jarvis remembered 1 thing");
+  assert.equal(line.trim(), "Atlas remembered 1 thing");
   assert.match(rows, /Drives a blue car/);
 });
 
@@ -834,7 +834,7 @@ await check("a PC without automatic learning at all says so, in the phone's word
   const list = await listText(page);
   const switches = await page.locator("#memory-auto [role=switch]").count();
   await page.close();
-  assert.equal(text.trim(), "Your PC's Jarvis does not have automatic learning yet.");
+  assert.equal(text.trim(), "Your PC's Atlas does not have automatic learning yet.");
   assert.equal(switches, 0);
   assert.doesNotMatch(text + list, /[{}]|undefined|null/);
 });

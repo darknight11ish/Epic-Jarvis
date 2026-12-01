@@ -651,7 +651,7 @@ def project_skills(*, projects=None, quarantine: bool = True) -> dict:
         return {"ok": False, "skills": [], "quarantined": [], "skipped": [],
                 "dirs": [], "reason":
                 "jarvis_projects.py is not beside this file, so no project's "
-                "folder can be checked against \"Folders Jarvis may look in\" "
+                "folder can be checked against \"Folders Atlas may look in\" "
                 "and none is looked in"}
     roots = project_roots(projects=projects)
     out: dict = {"ok": True, "skills": [], "quarantined": [], "skipped": [],

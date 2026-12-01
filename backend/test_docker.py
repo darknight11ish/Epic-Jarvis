@@ -201,7 +201,7 @@ def test_engine_down():
     v = D.view()
     check("docker down: the view says so", v["docker"] is False)
     check("docker down: no services are listed", v["services"] == [])
-    check("docker down: the plain words are Jarvis's own", v["why"] == D.WORDS["no_docker"])
+    check("docker down: the plain words are Atlas's own", v["why"] == D.WORDS["no_docker"])
     check("docker down: both apps get the words table", "title" in v["words"])
 
 
@@ -516,7 +516,7 @@ def test_stop_is_immediate_at_auto():
     check("stop at tier 'auto': not waiting", out.get("waiting") is False)
     check("stop at tier 'auto': docker stop was made", f.ran("stop"), str(f.calls))
     check("stop at tier 'auto': no card was raised", CARDS == [], str(CARDS))
-    check("stop at tier 'auto': the words are Jarvis's own",
+    check("stop at tier 'auto': the words are Atlas's own",
           out.get("message") == D.WORDS["stopped"].format(name="searxng"))
 
 
@@ -562,7 +562,7 @@ def test_never_touches_a_foreign_container():
         check(f"a {why} container: flagged not ours", out.get("not_ours") is True)
         check(f"a {why} container: NO docker start", not f.ran("start"), str(f.calls))
         check(f"a {why} container: NO card", CARDS == [], str(CARDS))
-        check(f"a {why} container: the refusal is Jarvis's own words",
+        check(f"a {why} container: the refusal is Atlas's own words",
               out.get("error", "").startswith("The container called")
               or "not configured" in out.get("error", ""), out.get("error", ""))
 
@@ -586,7 +586,7 @@ def test_bad_input():
     fresh(present=doc_for(SPEC))
     code, out = D.request({"service": "nginx", "action": "start"},
                           gate=_gate, tier_of=lambda a: "ask", spawn=sync)
-    check("a service Jarvis does not manage: 400", code == 400, str(code))
+    check("a service Atlas does not manage: 400", code == 400, str(code))
     check("...and says which ones it does", "searxng" in out.get("error", ""),
           out.get("error", ""))
     code, _ = D.request({"service": "searxng", "action": "rm -rf /"},
@@ -605,7 +605,7 @@ def test_engine_down_refuses_acting():
     code, out = D.request({"service": "searxng", "action": "start"},
                           gate=_gate, tier_of=lambda a: "ask", spawn=sync)
     check("docker down: the route refuses rather than guessing", code == 503, str(code))
-    check("docker down: the plain words are Jarvis's own",
+    check("docker down: the plain words are Atlas's own",
           out.get("error") == D.WORDS["no_docker"])
     check("docker down: nothing was started", not f.ran("start"), str(f.calls))
 

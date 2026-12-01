@@ -113,7 +113,7 @@ class StopWordTest {
      * must still not count as the owner's.
      */
     @Test
-    fun `stop said by Jarvis a sentence ago is still not trusted`() {
+    fun `stop said by Atlas a sentence ago is still not trusted`() {
         fun decide(saying: String?, recent: List<String>) = BargeIn.decide(
             0.9f, 0.2f, stopThreshold = 0.5f, wakeThreshold = 0.5f,
             speakingText = saying, recentlySaid = recent,

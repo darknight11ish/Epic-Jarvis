@@ -331,12 +331,12 @@ def t_two_still_going_runs_are_named_and_counted_as_pending():
     """The deploy #4 count: two runs, both PENDING, neither a failure."""
     fake = _fake(runs=_runs(
         _run(4242, "CI", conclusion=None, status="queued"),
-        _run(4243, "Jarvis client", conclusion=None, status="in_progress")))
+        _run(4243, "Atlas client", conclusion=None, status="in_progress")))
     out = _run_one("pr", "7", fetch=fake)
     text = out.get("text", "")
     check("two still-going runs are counted as two, and both are named",
           "2 ci runs are still going" in text.lower()
-          and "CI" in text and "Jarvis client" in text, text)
+          and "CI" in text and "Atlas client" in text, text)
     check("... and neither is put under a failing-check headline",
           "failing check" not in text.lower(), text)
     check("... and neither is called 'did not finish successfully'",
@@ -426,7 +426,7 @@ def t_failed_and_pending_runs_are_grouped_separately():
     """
     fake = _fake(
         runs=_runs(_run(4242, "CI", conclusion="failure"),
-                   _run(4243, "Jarvis client", conclusion=None,
+                   _run(4243, "Atlas client", conclusion=None,
                         status="in_progress")),
         jobs=_jobs(_job(name="CI", conclusion="failure")))
     out = _run_one("pr", "7", fetch=fake)
@@ -435,7 +435,7 @@ def t_failed_and_pending_runs_are_grouped_separately():
           "one ci run on the head commit failed" in text.lower()
           and "1 failing check(s):" in text and "CI: failure" in text, text)
     check("... and the still-going run is named separately, as still going",
-          "still going" in text.lower() and "Jarvis client" in text, text)
+          "still going" in text.lower() and "Atlas client" in text, text)
     check("... and the still-going run is never listed as a failing check",
           "Jarvis client: pending" not in text
           and "Jarvis client: failure" not in text, text)

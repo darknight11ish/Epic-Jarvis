@@ -23,7 +23,7 @@ object FaceWords {
      * and it must not be read out as "notes saved for later" or "idle": both
      * would be claims about a PC this phone cannot currently hear.
      */
-    const val OFFLINE = "Jarvis isn't connected"
+    const val OFFLINE = "Atlas isn't connected"
 
     /**
      * Said while a focus session has put Jarvis on Quiet and the animal shows
@@ -32,17 +32,17 @@ object FaceWords {
      * line naming a distraction. The desktop says the same
      * (faces.html `FACE_WORDS`).
      */
-    const val FOCUS = "Jarvis is working beside you in your focus session and will not speak, except to name a distraction"
+    const val FOCUS = "Atlas is working beside you in your focus session and will not speak, except to name a distraction"
 
     fun spoken(state: FaceState, offline: Boolean, focusQuiet: Boolean = false): String = if (offline) OFFLINE else when (state) {
-        FaceState.IDLE -> if (focusQuiet) FOCUS else "Jarvis is idle"
-        FaceState.ERROR -> "Jarvis has a problem"
-        FaceState.APPROVAL -> "Jarvis is waiting for your decision"
-        FaceState.LISTENING -> "Jarvis is listening"
-        FaceState.THINKING -> "Jarvis is working"
-        FaceState.SPEAKING -> "Jarvis is speaking"
-        FaceState.BANKED -> "Jarvis has notes saved for later"
-        FaceState.STANDBY -> "Jarvis is on standby and will not speak"
+        FaceState.IDLE -> if (focusQuiet) FOCUS else "Atlas is idle"
+        FaceState.ERROR -> "Atlas has a problem"
+        FaceState.APPROVAL -> "Atlas is waiting for your decision"
+        FaceState.LISTENING -> "Atlas is listening"
+        FaceState.THINKING -> "Atlas is working"
+        FaceState.SPEAKING -> "Atlas is speaking"
+        FaceState.BANKED -> "Atlas has notes saved for later"
+        FaceState.STANDBY -> "Atlas is on standby and will not speak"
     }
 }
 

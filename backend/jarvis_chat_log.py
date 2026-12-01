@@ -270,7 +270,7 @@ TEMPORARY_WHY = "a temporary chat is never kept"
 #: live-turn registry (a hash, in memory) as "temporary", like a temporary
 #: chat's turn, so if an app ever re-sent it, automatic learning would make
 #: it a card, never a saved fact. jarvis_live.was_side_talk skips it anyway.
-SIDE_TALK_WHY = "a side remark in Jarvis Live is never kept"
+SIDE_TALK_WHY = "a side remark in Atlas Live is never kept"
 LIST_DEFAULT, LIST_MAX = 30, 100
 _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")   # used with fullmatch: no trailing newline
 _SWEEP_EVERY = 86400
@@ -284,7 +284,7 @@ _CHECK_AAD = b"check"
 CARD_TEXT = "\n".join([
     "Turn chat history back on?",
     "",
-    "Jarvis will keep your chats, including voice, on this PC, encrypted. "
+    "Atlas will keep your chats, including voice, on this PC, encrypted. "
     "Nothing leaves this PC.",
     "",
     "If you say no: chat history stays off.",
@@ -1424,7 +1424,7 @@ class ChatLog:
                     raise KeyUnavailable(
                         "the key in Credential Manager does not open the chat history "
                         "kept on this PC (it was replaced or deleted), so nothing new is "
-                        "kept. To start again with an empty history, stop Jarvis and "
+                        "kept. To start again with an empty history, stop Atlas and "
                         f"delete {self.db_path}")
         self._aead = aead
         return aead
@@ -3096,7 +3096,7 @@ class ChatLog:
         chat `cid` into a NEW conversation, "Fork of <title>".
 
         * A fork point is a message: `upto` may be any kept turn (the apps
-          offer it on the owner's messages and on Jarvis's answers). Stopping
+          offer it on the owner's messages and on Atlas's answers). Stopping
           at a user message copies that message without its answer; its
           `answer_kept` mark is then cleared, because no answer is kept here.
         * Each turn is opened with its old seal and sealed again under the new

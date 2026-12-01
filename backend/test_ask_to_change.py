@@ -2,7 +2,7 @@
 
     python backend/test_ask_to_change.py
 
-THE SLICE THIS PINS (2026-10-27). "Do anything by asking Jarvis", first
+THE SLICE THIS PINS (2026-10-27). "Do anything by asking Atlas", first
 vertical slice: a VERIFIED setting change through chat. The owner says a
 sentence that states the state they want ("make the prompt coach off", "set web
 search to off", "I want the prompt coach off", "the prompt coach should be
@@ -792,7 +792,7 @@ check("... and still says the tool is off",
 # THE ROUTE'S OWN REFUSAL: quoted, never smoothed into a promise of a card.
 with phone_switch(code=503, out={
         "ok": False,
-        "error": ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no "
+        "error": ("Your PC's Atlas cannot ask Windows Hello itself yet, so no "
                   "tool can be offered to the AI model from the app - run "
                   "apply-patches.ps1 on the PC.")}) as seen:
     _intent, res = phone_say("turn on phone control")
@@ -1029,7 +1029,7 @@ check("a card already waiting is said, and no second card is asked for",
 # THE ROUTE'S REFUSAL: quoted, never smoothed into a promise of a card.
 with notes_switch(code=503, out={
         "ok": False,
-        "error": ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no "
+        "error": ("Your PC's Atlas cannot ask Windows Hello itself yet, so no "
                   "tool can be offered to the AI model from the app - run "
                   "apply-patches.ps1 on the PC.")}) as seen:
     _intent, res = phone_say("Turn on your ability to search my notes.")

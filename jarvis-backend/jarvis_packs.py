@@ -156,10 +156,10 @@ PROVENANCE_ARCHIVE = "unverified-archive"
 PROVENANCE_TIERS = (PROVENANCE_OWNER_LOCAL, PROVENANCE_HERMES, PROVENANCE_ARCHIVE)
 PROVENANCE_WORDS = {
     PROVENANCE_OWNER_LOCAL: ("Came from a folder on this PC. The scan read exactly "
-                             "these files; who wrote them is not something Jarvis "
+                             "these files; who wrote them is not something Atlas "
                              "can prove."),
     PROVENANCE_HERMES: ("Imported from a Hermes (agentskills.io) archive. The "
-                        "archive says where it came from; Jarvis did not write it "
+                        "archive says where it came from; Atlas did not write it "
                         "and cannot prove who did."),
     PROVENANCE_ARCHIVE: ("Came out of a .zip archive. Nothing in the archive says "
                          "who wrote it, so this is an unverified archive - the scan "
@@ -1297,9 +1297,9 @@ def _restart_line(kind: str) -> str:
     the day one lands.
     """
     if kind == "plugin":
-        return ("A plug-in is loaded when Jarvis starts: until Jarvis is "
+        return ("A plug-in is loaded when Atlas starts: until Atlas is "
                 "restarted its code and its routes answer as they did before. I "
-                "cannot restart Jarvis for you.")
+                "cannot restart Atlas for you.")
     return ("Nothing needs restarting for a skill: the model is given the skill "
             "list again on the next turn, so the change is live at once.")
 

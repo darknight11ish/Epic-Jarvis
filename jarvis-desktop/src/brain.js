@@ -1916,14 +1916,14 @@ function advisorFailure(error, action) {
   const message = typeof error === "string" ? error : (error && error.message) || "";
   if (message === LATE_READ || message === LATE_ACTION) {
     if (action === Advisor.ACTION_BENCHMARK) {
-      return "Jarvis has not answered yet. The benchmark may still be running on the PC — " +
+      return "Atlas has not answered yet. The benchmark may still be running on the PC — " +
         "look again in a minute before measuring it twice.";
     }
     if (action === Advisor.ACTION_OPINION) {
-      return "Jarvis has not answered yet, so whether it read your note is not known. " +
+      return "Atlas has not answered yet, so whether it read your note is not known. " +
         "Try again in a moment.";
     }
-    return "Jarvis has not answered yet. Nothing has changed — try again in a moment.";
+    return "Atlas has not answered yet. Nothing has changed — try again in a moment.";
   }
   return Advisor.advisorFailureWords(error);
 }
@@ -1961,7 +1961,7 @@ function installedNow() {
 function benchmarkWhyNot(ref) {
   const installed = installedNow();
   if (!installed.known) {
-    return "Jarvis cannot say which models are installed right now, so there is nothing it could measure.";
+    return "Atlas cannot say which models are installed right now, so there is nothing it could measure.";
   }
   if (!Advisor.isInstalled(ref, installed.refs)) return Advisor.NOT_INSTALLED;
   return "";
@@ -2062,7 +2062,7 @@ async function sendOpinion() {
     advisor.revised = true;
     advisor.presetAsk = null;
     advisor.presetError = "";
-    announce("Jarvis revised its recommendation. Nothing has changed yet.");
+    announce("Atlas revised its recommendation. Nothing has changed yet.");
   }
   if (state.view === "faculties") renderModels();
 }
@@ -2141,7 +2141,7 @@ function advisorCandidateRow(candidate) {
       el(
         "span",
         "row-meta",
-        "Jarvis cannot tell whether this is already installed right now, so Download is the only thing it can offer."
+        "Atlas cannot tell whether this is already installed right now, so Download is the only thing it can offer."
       )
     );
   }
@@ -2464,7 +2464,7 @@ function advisorPanel() {
       el(
         "p",
         "banner models-offline",
-        `Jarvis isn't answering right now, so this is the last answer it gave: ${stored.why || "the read failed"}.`
+        `Atlas isn't answering right now, so this is the last answer it gave: ${stored.why || "the read failed"}.`
       )
     );
   }
@@ -2829,11 +2829,11 @@ function renderResources() {
     }
   }
   if (!plate.lanes.some((lane) => lane.state === "loaded")) {
-    add("Loaded now", "Nothing is loaded into Jarvis right now.");
+    add("Loaded now", "Nothing is loaded into Atlas right now.");
   }
   for (const line of plate.gpus) add("Card", line);
-  for (const line of plate.share) add("Jarvis's models", line);
-  add("Jarvis itself", plate.jarvis);
+  for (const line of plate.share) add("Atlas's models", line);
+  add("Atlas itself", plate.jarvis);
   if (plate.readAt) add("Read at", `${plate.readAt} (this read)`);
   if (dl.childElementCount) dom.resources.append(dl);
   for (const warning of plate.warnings) {
@@ -2946,11 +2946,11 @@ function renderCompute() {
       }
     }
     for (const line of truth.gpus) add("Card", line);
-    for (const line of truth.share) add("Jarvis's models", line);
-    add("Jarvis itself", truth.jarvis);
+    for (const line of truth.share) add("Atlas's models", line);
+    add("Atlas itself", truth.jarvis);
     add("Read at", truth.readAt ? `${truth.readAt} (this read)` : "");
   } else if (truth.available) {
-    add("Loaded now", "Nothing is loaded into Jarvis right now.");
+    add("Loaded now", "Nothing is loaded into Atlas right now.");
     for (const line of truth.gpus) add("Card", line);
     add("Read at", truth.readAt ? `${truth.readAt} (this read)` : "");
   }
@@ -3274,7 +3274,7 @@ let sleepOfferDismissed = false;
 
 /** What turning the overnight tidy on and off says (2026-09-28): the
  *  phone's MemoryWords.OVERNIGHT_ON_SAID / OVERNIGHT_OFF_SAID, word for word. */
-const OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Jarvis may ask about facts that "
+const OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Atlas may ask about facts that "
   + "look out of date, with review cards. Nothing changes without your yes.";
 const OVERNIGHT_OFF_SAID = "Overnight tidying is off. No more cards from it.";
 
@@ -3539,7 +3539,7 @@ function renderLearning() {
               render("memory");
             }
           }, { title: "Never offer this again. (The choice is saved in sleep_time.json "
-                     + "in Jarvis's config folder; deleting that file brings the offer back.)",
+                     + "in Atlas's config folder; deleting that file brings the offer back.)",
                live: true }),
         ],
       })
@@ -3628,7 +3628,7 @@ function renderLearning() {
         // `known_at` - which this screen would then have labelled "what
         // Jarvis believed on" the typed date. Refused instead.
         if (!out || typeof out.known_at !== "number") {
-          toast("Jarvis answered without using that date, so nothing is shown "
+          toast("Atlas answered without using that date, so nothing is shown "
             + "rather than today's facts under the wrong heading.", "bad");
           return;
         }
@@ -9085,7 +9085,7 @@ function chatbotTurn(t, name) {
   const item = el("div", `chatbot-turn${t.outside ? " chatbot-outside" : ""}`);
   item.dataset.who = t.who;
   const head = el("div", "chatbot-turn-head");
-  head.append(el("span", "chatbot-who", t.who === "jarvis" ? `Jarvis, message ${t.n}` : name));
+  head.append(el("span", "chatbot-who", t.who === "jarvis" ? `Atlas, message ${t.n}` : name));
   if (t.outside) head.append(el("span", "history-mark history-mark-taint", "outside text"));
   item.append(head);
   item.append(el("p", "chatbot-text", t.text));
@@ -10811,7 +10811,7 @@ function renderComingUp() {
 /* "Photo to reminder" (photo-reminder.js; JARVIS-API.md section 83): a
    picture file, shrunk here to a screen capture's limits, goes to the PC,
    which reads its words and PROPOSES a reminder. Nothing is set up until
-   "Add a Jarvis reminder" (ONE photo_add_reminder, held on a stale link).
+   "Add a Atlas reminder" (ONE photo_add_reminder, held on a stale link).
    The picture and its words live only in this page's memory, and go when
    the proposal is closed. */
 let photoView = null;
@@ -11572,7 +11572,7 @@ async function startQuiz() {
   }
   const quiz = readQuiz(out.quiz);
   if (!quiz) {
-    qz.error = "Jarvis answered, but not with a quiz this app can read.";
+    qz.error = "Atlas answered, but not with a quiz this app can read.";
     paintQuiz();
     return;
   }
@@ -11624,7 +11624,7 @@ async function checkAnswer(question, box) {
     if (liveBox) liveBox.value = "";
     qz.answers.delete(question.n);
     qz.crisis = quizReadCrisis(out);
-    if (!qz.crisis) qz.error = "Jarvis answered, but not with words this app can read.";
+    if (!qz.crisis) qz.error = "Atlas answered, but not with words this app can read.";
     const open = readQuiz(out.quiz);
     if (open) takeQuiz(open);
     qz.shown = null;
@@ -14397,7 +14397,7 @@ function renderWatchReport() {
   if (findings === null) {
     dom.watchSeen.disabled = true;
     return rows(dom.watchReport, [], null,
-      el("p", "empty failed", "Could not read what is new: your PC's Jarvis sent a " +
+      el("p", "empty failed", "Could not read what is new: your PC's Atlas sent a " +
         "list this window does not recognise."));
   }
 
@@ -14846,7 +14846,7 @@ function renderGraph() {
     return;
   }
   if (!view.available) {
-    graphEmptyWith("This PC's Jarvis cannot list the people and things in its memory yet. " +
+    graphEmptyWith("This PC's Atlas cannot list the people and things in its memory yet. " +
       "Run apply-patches.ps1 on the PC to update it.");
     return;
   }

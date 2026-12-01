@@ -443,7 +443,7 @@ def t_hidden_protected_symlink_and_dotdot_are_refused():
         (VAULT / "Link.md").unlink(missing_ok=True)
     class Protect:
         def path_refusal(self, path, write=False):
-            return "that note is protected from Jarvis" if "Protected" in str(path) else ""
+            return "that note is protected from Atlas" if "Protected" in str(path) else ""
     saved = E._protection
     E._protection = lambda: Protect()
     try:

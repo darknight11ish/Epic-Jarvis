@@ -1,4 +1,4 @@
-"""test_feature_answers.py - Jarvis answers "what can you do with X?" itself.
+"""test_feature_answers.py - Atlas answers "what can you do with X?" itself.
 
     python backend/test_feature_answers.py
 
@@ -221,7 +221,7 @@ def t_the_notes_answer_is_the_notes_editor_row():
 
 
 def t_the_protection_answer_is_the_protected_row_and_invents_nothing():
-    """"can I protect a folder from you?" - the Protected from Jarvis row."""
+    """"can I protect a folder from you?" - the Protected from Atlas row."""
     got = ask("can I protect a folder from you?")
     check("the protection question is the fixed answer", got is not None
           and got.intent == "feature_capabilities", got.intent if got else "the model")
@@ -323,7 +323,7 @@ def t_an_ambiguous_area_asks_which_one_never_guesses():
     check("... it says there is more than one feature",
           "more than one feature" in reply, reply[:400])
     check("... it names the matching feature names in one list",
-          all(name in reply for name in ("The Memory tab", "Facts Jarvis saved by itself")),
+          all(name in reply for name in ("The Memory tab", "Facts Atlas saved by itself")),
           reply[:400])
     check("... and asks which one, never inventing one",
           "Say which one" in reply, reply[:400])
@@ -390,10 +390,10 @@ def t_a_non_feature_question_still_reaches_the_model():
     check("'what can you do?' is the feature OVERVIEW, not only sayable examples",
           got is not None and got.intent == "feature_overview",
           got.intent if got else "the model")
-    check("... naming the list's groups and pointing at Everything Jarvis can do",
+    check("... naming the list's groups and pointing at Everything Atlas can do",
           got is not None and "features in" in (got.reply or "")
           and "groups" in (got.reply or "")
-          and "Everything Jarvis can do" in (got.reply or ""),
+          and "Everything Atlas can do" in (got.reply or ""),
           (got.reply or "")[:220])
 
 
@@ -494,7 +494,7 @@ def t_ruling_d_owner_words_map_to_catalogue_rows():
               FG.CAPABILITY_NOT_A_FEATURE not in out.get("words", ""),
               out.get("words", "")[:220])
         check(f"... and points at the whole feature list",
-              "Everything Jarvis can do" in out.get("words", ""))
+              "Everything Atlas can do" in out.get("words", ""))
     # Through the real fast path: the same mapping must hold, with no model.
     got = ask("what can you do with obsidian?")
     check("the fast path maps 'obsidian' to the notes rows",
@@ -507,9 +507,9 @@ def t_ruling_d_owner_words_map_to_catalogue_rows():
           and "Read your own calendar" in (got.reply or ""),
           got.reply[:200] if got else "the model")
     got = ask("what can you do with permissions?")
-    check("the fast path maps 'permissions' to Protected from Jarvis",
+    check("the fast path maps 'permissions' to Protected from Atlas",
           got is not None and got.intent == "feature_capabilities"
-          and "Protected from Jarvis" in (got.reply or ""),
+          and "Protected from Atlas" in (got.reply or ""),
           got.reply[:200] if got else "the model")
 
 
@@ -522,7 +522,7 @@ def t_ruling_d_hard_sentence_only_on_zero_overlap_or_unsupported():
           and FG.CAPABILITY_NOT_A_FEATURE in zero.get("words", ""),
           zero.get("words", "")[:200])
     check("... and it still points at the whole list",
-          "Everything Jarvis can do" in zero.get("words", ""))
+          "Everything Atlas can do" in zero.get("words", ""))
     for phrase in ("system permissions", "notification history",
                    "calendar invitations"):
         out = FG.capabilities(phrase)
@@ -541,7 +541,7 @@ def t_ruling_d_hard_sentence_only_on_zero_overlap_or_unsupported():
           and FG.CAPABILITY_NOT_A_FEATURE not in partial.get("words", ""),
           (partial.get("kind"), partial.get("words", "")[:220]))
     check("... with the whole-list pointer",
-          "Everything Jarvis can do" in partial.get("words", ""))
+          "Everything Atlas can do" in partial.get("words", ""))
     check("'permissions' maps to protection while 'system permissions' stays "
           "unsupported",
           any(f["id"] == "protected-items"
@@ -593,8 +593,8 @@ def t_discussion_shapes_quote_the_rows_own_fields():
     cases = {
         "what are the limits of Galaxy": ("feature_limits", "Galaxy",
                                           "Drawn from the same memory lists"),
-        "what are the limits of Protected from Jarvis":
-            ("feature_limits", "Protected from Jarvis", "executable name"),
+        "what are the limits of Protected from Atlas":
+            ("feature_limits", "Protected from Atlas", "executable name"),
         "what are the limits of lights, plugs and fans":
             ("feature_limits", "Lights, plugs and fans", "Locks, doors"),
         "what are the limits of Jarvis Calendar":
@@ -625,7 +625,7 @@ def t_discussion_shapes_quote_the_rows_own_fields():
     got, reply = reply_of("why would I use galaxy?")
     check("'why would I use X?' quotes the row's own what/where/limit",
           got is not None and got.intent == "feature_why"
-          and "A map of what Jarvis knows" in reply
+          and "A map of what Atlas knows" in reply
           and "Drawn from the same memory lists" in reply, reply[:320])
     got, reply = reply_of("is quiet hours on or off?")
     check("'is quiet hours on or off?' answers from the Notifications row",
@@ -667,8 +667,8 @@ def t_group_overview_answers_by_group_and_points_at_the_list():
           got.intent if got else "the model")
     check("... naming the group counts", "features in" in reply
           and "groups" in reply and "Talking" in reply, reply[:260])
-    check("... and pointing at Everything Jarvis can do",
-          "Everything Jarvis can do" in reply, reply[:260])
+    check("... and pointing at Everything Atlas can do",
+          "Everything Atlas can do" in reply, reply[:260])
     got = ask("list what you can do")
     check("'list what you can do' is the same overview",
           got is not None and got.intent == "feature_overview"
@@ -680,7 +680,7 @@ def t_group_overview_answers_by_group_and_points_at_the_list():
           and "The Safety group has" in reply, reply[:260])
     check("... capped, with a count and the whole-list pointer",
           "and 6 more" in reply or "and " in reply
-          and "Everything Jarvis can do" in reply, reply[:300])
+          and "Everything Atlas can do" in reply, reply[:300])
 
 
 def t_comparison_quotes_both_rows_side_by_side():
@@ -692,11 +692,11 @@ def t_comparison_quotes_both_rows_side_by_side():
     check("... saying they are the SAME feature row, never inventing a difference",
           "same feature row" in reply
           and "Timers, alarms, reminders and lists" in reply, reply[:320])
-    got = ask("what's the difference between Galaxy and the wiki Jarvis builds?")
+    got = ask("what's the difference between Galaxy and the wiki Atlas builds?")
     reply = got.reply if got is not None else ""
     check("two real rows are quoted side by side",
           got is not None and got.intent == "feature_difference"
-          and "Galaxy" in reply and "The wiki Jarvis builds" in reply,
+          and "Galaxy" in reply and "The wiki Atlas builds" in reply,
           reply[:360])
     check("... each with its own limit",
           "Drawn from the same memory lists" in reply, reply[:500])
@@ -752,8 +752,8 @@ def t_settings_shaped_features_answer_from_their_own_rows():
         "tell me about quiet hours": ("notifications", "Notifications"),
         "tell me about thinking level": ("thinking-levels",
                                          "Thinking levels"),
-        "tell me about memories": ("memory-saved", "Facts Jarvis saved by itself"),
-        "tell me about personality presets": ("manner", "How Jarvis talks"),
+        "tell me about memories": ("memory-saved", "Facts Atlas saved by itself"),
+        "tell me about personality presets": ("manner", "How Atlas talks"),
     }
     for phrase, (fid, title) in cases.items():
         got = ask(phrase)
@@ -795,7 +795,7 @@ def t_the_phone_document_door_is_in_the_list_and_answers_from_it():
           (row.get("group"), row.get("surface")))
     check("... its `where` names the phone's own button and Settings row",
           "Send a file" in row["where"]
-          and "Folders Jarvis may look in" in row["where"], row["where"])
+          and "Folders Atlas may look in" in row["where"], row["where"])
     check("... and says where the file lands",
           "From my phone" in row["where"], row["where"])
     check("... its `limit` names the 2 GB cap and the any-type rule",
@@ -825,7 +825,7 @@ def t_the_phone_document_door_is_in_the_list_and_answers_from_it():
           detail.intent if detail else "the model")
     check("... repeating the phone's own button and folder list",
           detail is not None and "Send a document" in (detail.reply or "")
-          and "Folders Jarvis may look in" in (detail.reply or ""),
+          and "Folders Atlas may look in" in (detail.reply or ""),
           (detail.reply or "")[:300])
 
     # The wave that added the doors is NAMED, and this row does not pretend to
@@ -867,7 +867,7 @@ def t_the_notion_row_is_on_both_apps_and_names_the_phone_door():
           not row.get("surface_reason"), row.get("surface_reason"))
     check("... its `where` names the phone's own door",
           "Bring in a Notion export" in row["where"]
-          and "Folders Jarvis may look in" in row["where"], row["where"])
+          and "Folders Atlas may look in" in row["where"], row["where"])
     check("... keeps Notion's own export steps",
           "Export all workspace content" in row["where"]
           and "Markdown & CSV" in row["where"], row["where"])
@@ -905,7 +905,7 @@ def t_the_owners_own_sentence_finds_the_two_doors():
     capability answer that quotes the phone door rather than a denial.
     """
     said = ("Can I import my Notion notes as a markdown file, process it in "
-            "the Android app and send it to the main Jarvis?")
+            "the Android app and send it to the main Atlas?")
     cases = {
         "send a document from my phone": "document-from-phone",
         "upload a file from my phone": "document-from-phone",
@@ -937,7 +937,7 @@ def t_the_owners_own_sentence_finds_the_two_doors():
     check("... quoting the phone door he can actually use",
           "Bring in a Notion export" in words, words[:400])
     check("... and pointing at the whole feature list",
-          "Everything Jarvis can do" in words, words[-300:])
+          "Everything Atlas can do" in words, words[-300:])
 
 
 def main() -> int:

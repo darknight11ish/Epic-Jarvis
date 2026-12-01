@@ -35,11 +35,11 @@ object SandboxExec {
     const val ACTION = "change_own_config"
 
     const val TITLE = "Data and maths sandbox"
-    const val SWITCH = "Let Jarvis run small Python scripts for sums and averages"
+    const val SWITCH = "Let Atlas run small Python scripts for sums and averages"
     const val DETAIL =
         "Off by default. The AI model may run a small Python script for sums, averages and " +
             "percentages, in its own sandbox: no network, no file writes, only files you have " +
-            "already listed for Jarvis, a hard time limit and an output limit. It refuses " +
+            "already listed for Atlas, a hard time limit and an output limit. It refuses " +
             "dangerous code before it starts anything. Turning it on asks first, with one " +
             "approval card on the PC; turning it off is instant."
     const val OFF_LINE = "Off. The AI model is not offered the data and maths sandbox."
@@ -48,7 +48,7 @@ object SandboxExec {
             "approve the card."
     const val UNREAD = "Could not read this switch."
     const val MISSING =
-        "This PC's Jarvis does not have the data sandbox switch yet. In PowerShell on the PC, " +
+        "This PC's Atlas does not have the data sandbox switch yet. In PowerShell on the PC, " +
             "in the Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart " +
             "Jarvis."
     const val WAITING_LINK = "Waiting for the connection to your PC."

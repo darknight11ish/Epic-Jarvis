@@ -85,10 +85,10 @@ ALREADY_OFF = "Read replies out loud is already off. Nothing was changed."
 #: device connects: a connection is not the owner's permission. The honest
 #: answer says so and points at the REAL control, which is on the phone.
 PHONE_CONNECT_REFUSAL = (
-    "I cannot do that, and nothing was changed. Jarvis never turns a privacy "
+    "I cannot do that, and nothing was changed. Atlas never turns a privacy "
     "setting on when a device connects - a connection is not your permission. "
     "Reading remembered answers aloud is the phone's own choice: on the phone, "
-    "open Settings, Voice, and turn on \"Read out answers that use what Jarvis "
+    "open Settings, Voice, and turn on \"Read out answers that use what Atlas "
     "remembers\". It is off by default and stays the way you set it, whether "
     "the phone is connected or not.")
 
@@ -113,7 +113,7 @@ def _config_dir() -> Path:
 
 
 def state_path() -> Path:
-    """`read_aloud.json` in the Jarvis settings folder."""
+    """`read_aloud.json` in the Atlas settings folder."""
     return _config_dir() / STATE_NAME
 
 

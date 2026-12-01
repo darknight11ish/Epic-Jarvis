@@ -53,8 +53,8 @@ object Pairing {
 
     // ── The owner's words (design §6.2, §7.2, §8.4, §8.5) ────────────────
 
-    const val NOT_A_CODE = "That is not a Jarvis pairing code."
-    const val NEWER_CODE = "This code is from a newer Jarvis - update the app."
+    const val NOT_A_CODE = "That is not a Atlas pairing code."
+    const val NEWER_CODE = "This code is from a newer Atlas - update the app."
     const val BAD_TYPED_CODE = "The code is 8 letters and numbers, like K7QM-4TXD."
     const val BAD_NAME = "Use a shorter name, with letters and numbers only."
     const val NOT_MESH =
@@ -69,7 +69,7 @@ object Pairing {
     const val TIMED_OUT = "The card on your PC ran out of time. Start again on the PC."
     const val CANCELLED = "The pairing was cancelled on your PC. Start again on the PC."
     const val NO_PAIRING_HERE =
-        "Your PC's Jarvis does not have QR pairing yet. Use the old shared key instead."
+        "Your PC's Atlas does not have QR pairing yet. Use the old shared key instead."
     const val BAD_REQUEST = "Your PC did not understand this phone's request. Start again on the PC."
     const val BAD_KEY = "Your PC sent a key this app does not understand. Start again on the PC."
     const val NO_ANSWER =
@@ -79,10 +79,10 @@ object Pairing {
         "Another device already used this code. On your PC, deny the card it raised, then press Pair a phone again."
     const val APPROVE_IF_SAME = "Approve the card on your PC if it shows these same words."
     const val CAMERA_WHY =
-        "Jarvis uses the camera only to read the code on your PC. Nothing is recorded or sent."
+        "Atlas uses the camera only to read the code on your PC. Nothing is recorded or sent."
     const val CAMERA_REFUSED =
-        "Jarvis can't use the camera, so it can't scan the code. Type the code instead, or allow the " +
-            "camera for Jarvis in Android's settings."
+        "Atlas can't use the camera, so it can't scan the code. Type the code instead, or allow the " +
+            "camera for Atlas in Android's settings."
     const val HOST_NOT_MESH =
         "Pairing needs your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name " +
             "(ending in .nord)."

@@ -5,8 +5,8 @@
 WHY THIS EXISTS (2026-10-16)
 
 `jarvis_optin_models.search_roots()` names the folders this PC keeps
-hand-downloaded model files in. It named `D:\Jarvis Models\AI-Models`,
-`D:\Jarvis Models\Ollama\store`, `~\.lmstudio\models` and
+hand-downloaded model files in. It named `D:\Atlas Models\AI-Models`,
+`D:\Atlas Models\Ollama\store`, `~\.lmstudio\models` and
 `~\Documents\AI Models` - and missed `D:\Jarvis Models\HuggingFace\gguf\`,
 where three models already on the disk live and are already imported into
 Ollama (a 27B uncensored, a 30B coder and a Qwen3-VL file). The owner was never
@@ -14,7 +14,7 @@ offered any of them, and a fourth hard-coded path would have missed the next
 folder too.
 
 The fix makes the models home itself the LAST root: `_walk` recurses, so every
-folder under `D:\Jarvis Models\` is seen, now and later - `HuggingFace\gguf\`
+folder under `D:\Atlas Models\` is seen, now and later - `HuggingFace\gguf\`
 today, whatever the owner adds next. The named roots still come first, so which
 copy of a duplicated file wins does not change, and `choices()` still keeps one
 entry per file name.

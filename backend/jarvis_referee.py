@@ -1,4 +1,4 @@
-"""jarvis_referee.py - "Referee suggestions": Jarvis asks "This looks done - tick
+"""jarvis_referee.py - "Referee suggestions": Atlas asks "This looks done - tick
 it?" when a goal step's number reaches its target (the owner's decision of
 2026-09-30; JARVIS-API section 108, docs/STUDY-FROM-TEXT-DESIGN.md section 13).
 
@@ -87,21 +87,21 @@ EVERY_HOURS = 1
 MAX_KEPT = 40
 
 TITLE = "This looks done - tick it?"
-LABEL_NUMBER = ("This is a suggestion from a number, not a check. Jarvis only compared the "
+LABEL_NUMBER = ("This is a suggestion from a number, not a check. Atlas only compared the "
                 "latest number you logged with your target. It did not run a test, and it "
                 "cannot tell whether the work is really finished - only you can say that.")
 PRIVATE_LINE = ("This number is private (health or money): it is shown on this screen only "
                 "and is never read aloud or sent anywhere.")
 YES_LINE = ("If you say yes: this step is ticked, the same as if you had ticked it yourself. "
             "You can untick it at once in Goals.")
-NO_LINE = ("If you say no: nothing changes, and Jarvis will not ask about this step again "
+NO_LINE = ("If you say no: nothing changes, and Atlas will not ask about this step again "
            "for a day, then a week, then a month.")
 #: The `what` the gate keeps: no number, no name - it can be shown anywhere.
 WHAT = "tick one step of one of your goals"
 
 LAST_WORDS = {
     "ticked": "The step was ticked. You can untick it in Goals.",
-    "denied": "You said no, so the step stays open. Jarvis will wait before asking again.",
+    "denied": "You said no, so the step stays open. Atlas will wait before asking again.",
     "timed_out": "Nobody answered the card in time, so the step stays open.",
     "stale": ("The card was about a step that changed while it waited - it is ticked, gone or "
               "no longer at its target - so nothing was ticked."),
@@ -528,7 +528,7 @@ def _on_fire(job_id: str) -> None:
 
 try:
     import jarvis_schedule as _S
-    _S.register_kind(KIND, "referee look", "Jarvis: a goal step may be done.", has_text=False,
+    _S.register_kind(KIND, "referee look", "Atlas: a goal step may be done.", has_text=False,
                      on_fire=_on_fire, owner_listed=False, notify=False, silent=True,
                      single=True, repeatable=True, plain_repeat=True)
     _S.after_start(lambda: ensure_job())

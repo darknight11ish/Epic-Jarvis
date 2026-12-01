@@ -406,7 +406,7 @@ def _refused_path(path: str) -> str:
     lowered = [p.lower() for p in parts]
     for part in lowered:
         if part in _DENY_PARTS:
-            return ("Jarvis does not look at that folder: it is in a place that "
+            return ("Atlas does not look at that folder: it is in a place that "
                     f"holds keys, passwords or another program's private data "
                     f"(\"{part}\").")
     if not resolved.is_dir():
@@ -495,7 +495,7 @@ def _branch_for_pr(root: str, number: str, run: Callable) -> tuple:
                     f"({', '.join(sorted(found))}). Name the branch with \"branch\" "
                     f"instead.")
     return "", (f"Pull request {wanted} is not checked out on this PC, so there is "
-                f"nothing local to review - Jarvis does not fetch. Check it out "
+                f"nothing local to review - Atlas does not fetch. Check it out "
                 f"first (its branch is normally fix/pr-{wanted}) and ask again.")
 
 
@@ -761,7 +761,7 @@ def _resolve_root(args: dict, run: Callable) -> tuple:
     named = str(args.get("path") or "").strip()
     where = named or str(os.environ.get(ENV_REPO) or "").strip()
     if not where:
-        return "", (f"Jarvis needs the repository folder for that. Say \"review the "
+        return "", (f"Atlas needs the repository folder for that. Say \"review the "
                     f"branch in C:\\...\", or set {ENV_REPO} to the checkout's "
                     f"folder on this PC so asking needs no path.")
     why = _refused_path(where)
@@ -770,7 +770,7 @@ def _resolve_root(args: dict, run: Callable) -> tuple:
     got = _git(str(Path(where).resolve()),
                ["rev-parse", "--show-toplevel"], run)
     if not got.started:
-        return "", ("Jarvis could not run git on this PC, so it cannot look at that "
+        return "", ("Atlas could not run git on this PC, so it cannot look at that "
                     "folder. Is git installed and on PATH?")
     top = str(got.out or "").strip().splitlines()
     root = top[-1].strip() if got.ok and top else ""
@@ -803,11 +803,11 @@ def _change_set(args: dict, run: Callable) -> tuple:
                         f"nothing was fetched from GitHub")
     if branch:
         if not _REF.match(branch) or ".." in branch:
-            return None, ("That is not a branch name Jarvis will read. Give a plain "
+            return None, ("That is not a branch name Atlas will read. Give a plain "
                           "branch name such as feat/my-change.")
         if not _ref_exists(root, branch, run):
             return None, (f"There is no branch called {branch} in "
-                          f"{Path(root).name}. Jarvis does not fetch; check the "
+                          f"{Path(root).name}. Atlas does not fetch; check the "
                           f"name, or check the branch out first.")
         local = False
         cs.head_branch = branch
@@ -821,11 +821,11 @@ def _change_set(args: dict, run: Callable) -> tuple:
     base = str(args.get("base") or "").strip()
     if base:
         if not _REF.match(base) or ".." in base:
-            return None, ("That is not a ref Jarvis will compare with. Give a plain "
+            return None, ("That is not a ref Atlas will compare with. Give a plain "
                           "ref such as origin/main.")
         if not _ref_exists(root, base, run):
             return None, (f"There is no ref called {base} in {Path(root).name}. "
-                          f"Jarvis does not fetch; try origin/main or name one.")
+                          f"Atlas does not fetch; try origin/main or name one.")
         cs.base_ref = base
     else:
         for candidate in DEFAULT_BASES:
@@ -833,15 +833,15 @@ def _change_set(args: dict, run: Callable) -> tuple:
                 cs.base_ref = candidate
                 break
         if not cs.base_ref:
-            return None, ("Jarvis could not find a base branch to compare with "
-                          "(it tried origin/main, main and master and Jarvis does "
+            return None, ("Atlas could not find a base branch to compare with "
+                          "(it tried origin/main, main and master and Atlas does "
                           "not fetch). Name one with \"base\".")
     cs.base_sha = _sha_of(root, cs.base_ref, run)
 
     head_ref = cs.head_branch if not local else "HEAD"
     cs.head_sha = _sha_of(root, head_ref or "HEAD", run)
     if not cs.head_sha:
-        return None, "Jarvis could not read the head commit of that change set."
+        return None, "Atlas could not read the head commit of that change set."
 
     # --- the common ancestor, so a branch is compared with where it left main
     cs.merge_base = _merge_base(root, cs.base_ref, head_ref or "HEAD", run)
@@ -855,7 +855,7 @@ def _change_set(args: dict, run: Callable) -> tuple:
     names = _git(root, ["diff", "--name-status", "-z", *revs], run)
     stats = _git(root, ["diff", "--numstat", "-z", *revs], run)
     if not names.started:
-        return None, ("Jarvis could not run git on that folder, so nothing was "
+        return None, ("Atlas could not run git on that folder, so nothing was "
                       "measured.")
     if not names.ok:
         detail = (names.err or names.out or "").strip().splitlines()

@@ -103,7 +103,7 @@ class CardSummaryTest {
         // lines live (jarvis_ui_control.describe, jarvis_calendar, and the rest).
         val n = notice("control_computer")
         val cardText = listOf(
-            "Jarvis would like to do this in the window \"Outlook - Compose\": send the draft",
+            "Atlas would like to do this in the window \"Outlook - Compose\": send the draft",
             "",
             "1 step(s), weight: heavy - any click can send something or be impossible to undo.",
             "",
@@ -130,7 +130,7 @@ class CardSummaryTest {
         assertTrue("the exact line being agreed to", shown.body.contains("click \"Send\""))
         assertTrue(
             "the exact value being agreed to",
-            shown.body.contains("Jarvis would like to do this in the window"),
+            shown.body.contains("Atlas would like to do this in the window"),
         )
         assertTrue("Nothing else in it changes", shown.body.contains("Nothing else in it changes"))
         assertTrue(
@@ -219,7 +219,7 @@ class CardSummaryTest {
         assertFalse(
             "so it is drawn folded",
             CardSummary.shown(
-                CardSummary.START_SHORT, "Jarvis wants to send the email shown.",
+                CardSummary.START_SHORT, "Atlas wants to send the email shown.",
                 "the whole card", expanded = open["card-b"] ?: false,
             ).expanded,
         )
@@ -314,7 +314,7 @@ class CardSummaryTest {
         assertEquals(
             "the first whole sentence, never cut",
             "replaces your memory and notes with an older backup.",
-            CardWords.summaryFallback(whole, "Jarvis wants to restore from a backup."),
+            CardWords.summaryFallback(whole, "Atlas wants to restore from a backup."),
         )
         assertEquals(
             "no full stop at all: the lot, with one added",
@@ -323,7 +323,7 @@ class CardSummaryTest {
         )
         assertEquals(
             "nothing at all: the title, which is never blank",
-            "Jarvis wants your OK for \"frobnicate widget\"",
+            "Atlas wants your OK for \"frobnicate widget\"",
             CardWords.summaryFallback("", CardWords.fallbackTitle("frobnicate_widget")),
         )
         assertEquals(

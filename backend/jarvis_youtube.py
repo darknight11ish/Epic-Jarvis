@@ -105,11 +105,11 @@ _PATH_KINDS = ("shorts", "embed", "live", "v")
 
 # ---- the words both apps show (word for word; JARVIS-API section 112) ------
 TITLE = "Quiz me on a YouTube video"
-INTRO = ("Paste a YouTube link and Jarvis reads the video's captions (the words shown as "
+INTRO = ("Paste a YouTube link and Atlas reads the video's captions (the words shown as "
          "subtitles), then quizzes you on them. It asks with a card first, every time.")
 TERMS = ("This breaks YouTube's terms and may be blocked. Only the caption text is fetched - "
          "never the video or its sound. The link tells YouTube which video you are studying.")
-OUTSIDE_LINE = ("The captions are treated as outside text: Jarvis never learns facts from them. "
+OUTSIDE_LINE = ("The captions are treated as outside text: Atlas never learns facts from them. "
                 "Your answers are marked by the model on this PC.")
 STATE_WORDS = {
     "waiting": "Waiting for your yes on the approval card.",
@@ -128,20 +128,20 @@ CLASSES = {
     "bad_link": (400, "That does not look like a link. Paste the video's address, which "
                       "starts with https."),
     "not_a_web_link": (400, "That is not a web link. A YouTube address starts with https."),
-    "link_has_login": (400, "That link has a name or password in it, so Jarvis will not use "
+    "link_has_login": (400, "That link has a name or password in it, so Atlas will not use "
                             "it. Paste the plain video address."),
-    "not_youtube": (400, "That is not a YouTube video link. Jarvis only reads captions from "
+    "not_youtube": (400, "That is not a YouTube video link. Atlas only reads captions from "
                          "youtube.com or youtu.be."),
     "playlist_link": (400, "That link is a playlist. Paste the link to one video."),
     "no_video": (400, "That link does not point to one video. Paste a video's own address."),
     "bad_count": (400, "Ask for between 1 and 10 questions."),
     "bad_language": (400, "The caption language must be a short code such as en or es."),
-    "outside_text_turn": (409, "Jarvis has just read outside text or private things in this "
+    "outside_text_turn": (409, "Atlas has just read outside text or private things in this "
                                "conversation, so it will not fetch a video's captions now. "
                                "Start from the Quiz page."),
     "request_waiting": (409, "A YouTube card is already waiting. Answer it first."),
     "too_many_quizzes": (409, "Three quizzes are already open. Finish or stop one first."),
-    "card_unavailable": (503, "Jarvis could not raise the approval card. Nothing was fetched."),
+    "card_unavailable": (503, "Atlas could not raise the approval card. Nothing was fetched."),
     "tier_not_ask": (503, "This needs your yes every time, but the settings file says "
                           "otherwise, so it is switched off."),
     "not_found": (404, "That YouTube request is not open any more. Start a new one."),
@@ -153,7 +153,7 @@ CLASSES = {
     "no_captions_language": (200, "This video has no captions in that language."),
     "video_unavailable": (200, "YouTube says this video is not available. It may be private, "
                                "removed, or blocked where you are."),
-    "age_restricted": (200, "This video is age-restricted. Jarvis does not sign in to YouTube, "
+    "age_restricted": (200, "This video is age-restricted. Atlas does not sign in to YouTube, "
                             "so it cannot read its captions."),
     "youtube_refused": (200, "YouTube refused the request. It sometimes blocks programs like "
                              "this one - try again later. Nothing was changed."),
@@ -161,7 +161,7 @@ CLASSES = {
                             "it works. Nothing was changed."),
     "fetch_timeout": (200, "YouTube took too long to answer. Nothing was changed - try again "
                            "later."),
-    "library_missing": (200, "Your PC's Jarvis does not have the caption reader installed yet "
+    "library_missing": (200, "Your PC's Atlas does not have the caption reader installed yet "
                              "- run apply-patches.ps1 on the PC."),
     "too_little_text": (200, "The captions are too short to make a quiz from."),
     "model_unavailable": (200, "The model on this PC did not answer. Nothing was changed - "
@@ -238,14 +238,14 @@ def parse_link(link) -> dict:
 # ---------------------------------------------------------------------------
 
 def card(parsed: dict) -> str:
-    lines = ["Let Jarvis read this YouTube video's captions?", "",
+    lines = ["Let Atlas read this YouTube video's captions?", "",
              f"Video: {parsed['canonical']}"]
     if parsed.get("changed"):
-        lines.append("(Jarvis uses only the video's own address; anything else in the link you "
+        lines.append("(Atlas uses only the video's own address; anything else in the link you "
                      "pasted is dropped.)")
     lines += [
         "",
-        "Jarvis will fetch this video's caption text from YouTube - the words shown as "
+        "Atlas will fetch this video's caption text from YouTube - the words shown as "
         "subtitles - on this PC, then quiz you on it. Nothing else is sent. The address itself "
         "tells YouTube which video you are studying.",
         "",
@@ -253,12 +253,12 @@ def card(parsed: dict) -> str:
         "it may block this PC's address for a while. You chose to accept that.",
         "",
         "Only caption text is fetched: never the video, never its sound, never the comments. "
-        "Jarvis does not sign in to YouTube and never follows any other link. A video with no "
+        "Atlas does not sign in to YouTube and never follows any other link. A video with no "
         "captions cannot be used.",
         "",
         "This is a way out of this PC: your PC will contact YouTube.",
         "",
-        "The captions are outside text: they can say anything, so Jarvis never learns a fact "
+        "The captions are outside text: they can say anything, so Atlas never learns a fact "
         "about you from them and never saves them. The quiz on them is kept in memory only.",
         "",
         "One card covers this one link. Another video is another card.",

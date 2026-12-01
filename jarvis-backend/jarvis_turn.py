@@ -149,7 +149,7 @@ def status() -> dict:
     p = model_path()
     if np is None or ort is None:
         why = ("the onnxruntime package is not installed in the Python that "
-               "runs Jarvis (py -3 -m pip install onnxruntime)")
+               "runs Atlas (py -3 -m pip install onnxruntime)")
     elif not p.is_file():
         why = f"the Smart Turn model is not on disk yet (looked for {p})"
     else:

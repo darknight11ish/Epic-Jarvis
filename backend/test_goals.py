@@ -85,7 +85,7 @@ class World:
         self.g = G.Goals(_TMP / f"goals-{n}.db", clock=self.clock, scheduler=self.sched,
                          bench_reader=self.read_bench)
         S.register_kind(
-            G.KIND, "goal check-in", "Jarvis: a goal check-in is due.",
+            G.KIND, "goal check-in", "Atlas: a goal check-in is due.",
             on_fire=lambda jid: self.g.on_checkin(self.g.goal_id_for_job(jid)),
             note=lambda jid: self.g.checkin_note(self.g.goal_id_for_job(jid)),
             **G.KIND_OPTIONS,

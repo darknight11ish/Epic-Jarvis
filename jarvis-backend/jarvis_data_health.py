@@ -162,13 +162,13 @@ def check(*, config_dir=None, disk_usage=None) -> list:
         usage = disk_usage(str(probe))
         free_gb = int(usage.free) / (1024 ** 3)
         if int(usage.free) < LOW_DISK_BYTES:
-            rows.append((WARN, f"only {free_gb:.1f} GB free where Jarvis writes "
+            rows.append((WARN, f"only {free_gb:.1f} GB free where Atlas writes "
                                f"its data ({probe})",
                          "Chat history, memory and the locked backup file all "
                          "live here. Free up space soon - nothing here does it "
                          "for you."))
         else:
-            rows.append((OK, f"{free_gb:.1f} GB free where Jarvis writes its data", ""))
+            rows.append((OK, f"{free_gb:.1f} GB free where Atlas writes its data", ""))
     except OSError as exc:
         rows.append((WARN, "could not read free disk space",
                      f"{type(exc).__name__}: {exc}"))

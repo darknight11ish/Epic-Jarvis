@@ -767,7 +767,7 @@ def t_the_size_bound_and_the_waiting_limit_refuse_before_any_card():
 
 def t_a_blocked_note_is_hidden_refused_and_never_saved():
     if PROTECTION is None:
-        skip("the vault editor asks the Protected from Jarvis list",
+        skip("the vault editor asks the Protected from Atlas list",
              "backend/jarvis_protection.py is not on this branch yet "
              "(it arrives with the protection PR this hook is cherry-picked into)")
         return
@@ -867,7 +867,7 @@ def t_the_protection_check_is_at_every_door_in_the_source():
     check("the save door asks the WRITE question before the card",
           "path_refusal(str(full), write=True)" in src)
     check("the module docstring says what a protected note means here",
-          "Protected from Jarvis" in src and "raises NO card" in src)
+          "Protected from Atlas" in src and "raises NO card" in src)
 
 
 def t_install_wraps_the_handler_like_receipts_and_vault():

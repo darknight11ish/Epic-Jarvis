@@ -41,9 +41,9 @@ internal fun PipSection(
     Section(PipWords.TITLE) {
         Plate {
             Text(
-                "A small Jarvis window that stays on screen while you use other apps - like the " +
+                "A small Atlas window that stays on screen while you use other apps - like the " +
                     "next-turn box in Google Maps. It can never approve anything. Tapping it brings " +
-                    "Jarvis back.",
+                    "Atlas back.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )
@@ -57,12 +57,12 @@ internal fun PipSection(
             Gap(10)
             when (mode) {
                 PipMode.OFF -> Text(
-                    "Off. Leaving Jarvis just puts it in the background.",
+                    "Off. Leaving Atlas just puts it in the background.",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )
                 PipMode.FACE -> Text(
-                    "The face, one word for what Jarvis is doing, and the first line of the newest " +
+                    "The face, one word for what Atlas is doing, and the first line of the newest " +
                         "answer. Only the first line - a longer answer stays in Jarvis.",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
@@ -74,7 +74,7 @@ internal fun PipSection(
                     color = chrome.textLo,
                 )
                 PipMode.LIVE -> Text(
-                    "Jarvis Live at its smallest: whether it is listening, and Mute and End. If Live " +
+                    "Atlas Live at its smallest: whether it is listening, and Mute and End. If Live " +
                         "is not running the window shows the face with a line saying so - it does not " +
                         "close. While a Live session runs it takes the window whatever is chosen above, " +
                         "and gives it back when Live ends.",
@@ -88,8 +88,8 @@ internal fun PipSection(
             // Settings screen either.
             Text(
                 "It never approves anything and it cannot change a setting: a card still waits for " +
-                    "you in Jarvis, and the notification is unchanged. It also shows nothing while " +
-                    "Jarvis is locked or \"Hide memory lists and chat history\" is on - it says " +
+                    "you in Atlas, and the notification is unchanged. It also shows nothing while " +
+                    "Atlas is locked or \"Hide memory lists and chat history\" is on - it says " +
                     "\"${PipWords.LOCKED}\" instead, so an empty window never looks like a broken one.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textLo,
@@ -98,8 +98,8 @@ internal fun PipSection(
             // §2.2, said plainly (§8's own risk note asks for exactly this):
             // both can be on, and what the owner will actually see.
             Text(
-                "Floating Jarvis and this can both be on. While this window is up, the floating face " +
-                    "hides itself and comes back when the window closes - one Jarvis on screen, and " +
+                "Floating Atlas and this can both be on. While this window is up, the floating face " +
+                    "hides itself and comes back when the window closes - one Atlas on screen, and " +
                     "it is the one showing you something. A bubble lives in Android's own bubble " +
                     "stack, so a bubble may still be there too.",
                 style = MaterialTheme.typography.bodySmall,
@@ -108,7 +108,7 @@ internal fun PipSection(
             Gap(8)
             Text(
                 "Android draws the small window itself: it has its own close button and its own " +
-                    "Expand, and Jarvis cannot change how they look. Everything here is drawn inside " +
+                    "Expand, and Atlas cannot change how they look. Everything here is drawn inside " +
                     "the box Android gives it.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,

@@ -2,7 +2,7 @@
 the PC's real settings, never by the AI model.
 
 NEW MODULE, shipped whole. reach.patch adds `GET /api/reach` (both apps
-show its list: the desktop in Settings, "What Jarvis can reach"; the phone
+show its list: the desktop in Settings, "What Atlas can reach"; the phone
 on Mind), and jarvis_quick.py answers "what can you reach?" / "what can
 Jarvis access?" from sentence() below, without the model.
 
@@ -69,12 +69,12 @@ from typing import Callable, Optional
 PATH = "/api/reach"
 
 #: The words both apps show above the list.
-TITLE = "What Jarvis can reach"
-DETAIL = ("Every way Jarvis can reach something outside itself, and whether each one is "
+TITLE = "What Atlas can reach"
+DETAIL = ("Every way Atlas can reach something outside itself, and whether each one is "
           "on right now. The PC writes this list from its own settings - the AI model does "
           "not write it, so it cannot be talked into saying something else. Passwords, keys "
           "and private links are never shown.")
-MISSING = ("Your PC's Jarvis cannot list what it can reach yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot list what it can reach yet - run apply-patches.ps1 on "
            "the PC.")
 WHERE_LABEL = "Goes to"
 ASKS_LABEL = "Asks you first"
@@ -134,7 +134,7 @@ TOOL_NAMES = {
     # and five more carded writes.
     "github_pr_detail": "Reading one pull request in full: its body, files, "
                         "commits, comments and reviews (one card each)",
-    "github_open_pr": "Opening one pull request for a new branch Jarvis copies "
+    "github_open_pr": "Opening one pull request for a new branch Atlas copies "
                       "and prepares here (one card each)",
     "github_workflow": "Cancelling one running workflow run, or re-running only "
                        "its failed jobs (one card each)",
@@ -147,7 +147,7 @@ TOOL_NAMES = {
                           "(one card each)",
     "web_search": "Web search",
     "read_web_page": "Reading one web page out loud (one card each)",
-    "protect_from_jarvis": "Protecting a folder, file or program from Jarvis (one card each)",
+    "protect_from_jarvis": "Protecting a folder, file or program from Atlas (one card each)",
     "send_email": "Send an email (one card each)",
     "draft_email": "Save an email draft (one card each)",
     "tidy_inbox": "Tidy your inbox (one card lists every email)",
@@ -185,13 +185,13 @@ TOOL_NAMES = {
     # words for the "What can Jarvis reach" page.
     "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's "
                    "own switch; it can only be turned on from the PC)",
-    "change_setting": "Changing one of Jarvis's own settings when you ask (only a "
+    "change_setting": "Changing one of Atlas's own settings when you ask (only a "
                       "loosening, or a switch that reads more, asks first)",
     # FEATURE_GUIDE_TOOL (2026-10-20): read-only, always no card - it lists and
     # explains the entries on the Features page and reads whether a switch is
     # on. Listed here because test_reach.py requires every tool to have plain
     # words for the "What can Jarvis reach" page.
-    "feature_guide": "Explaining and checking one of Jarvis's own features (read-only)",
+    "feature_guide": "Explaining and checking one of Atlas's own features (read-only)",
     # Send one file to the phone (2026-10-31, the owner's ask; Gemini Q7): the
     # reach page lists every tool the model can offer, so this one has plain
     # words too. It SENDS (outbound) - one file, one card, up to 2 GB, fetched
@@ -238,7 +238,7 @@ TOOL_NAMES = {
     # file and changes nothing; `add` and `remove` write ONE line of it after an
     # approval card, one app per call. Listed here because test_reach.py
     # requires every tool to have plain words for the page.
-    "phone_apps": "Managing the apps Jarvis may open on your phone (one card per "
+    "phone_apps": "Managing the apps Atlas may open on your phone (one card per "
                   "app; the list itself stays in your settings file)",
     # The conversation-scoped web-search approval (jarvis_agent.py, the owner's
     # ask of 2026-11-01). The page lists every tool the model can offer, so both
@@ -255,9 +255,9 @@ TOOL_NAMES = {
     # here because test_reach.py requires every tool to have plain words for the
     # "What can Jarvis reach" page; the card is the existing modify_own_code row,
     # so the page's own asking words come from that action.
-    "plugin_list": "Listing Jarvis's drop-in plugins and why one is off (read-only)",
-    "plugin_switch": "Switching ONE of Jarvis's own drop-in plugins on (one card) "
-                     "or off (instant); it takes effect the next time Jarvis starts",
+    "plugin_list": "Listing Atlas's drop-in plugins and why one is off (read-only)",
+    "plugin_switch": "Switching ONE of Atlas's own drop-in plugins on (one card) "
+                     "or off (instant); it takes effect the next time Atlas starts",
     # Packs (2026-11-05; jarvis_packs.py, JARVIS-API section 197). test_reach.py
     # requires plain words for every tool in jarvis_agent.TOOLS. Two of the four
     # only read; installing is ONE modify_own_code card showing the whole scan,
@@ -300,7 +300,7 @@ TOOL_NAMES = {
     # owner's place and answers, and stages a draft choice; it never applies
     # anything, so it is described read-only here exactly as it is classified
     # read-only in jarvis_claims.py.
-    "setup_quiz": "Explaining your Personalize Jarvis quiz and staging a "
+    "setup_quiz": "Explaining your Personalize Atlas quiz and staging a "
                   "choice in it (read-only; you press Apply on the PC)",
     "review_changes": "The review packet: what changed, and what usually goes wrong",
     "check_records": "The record check before a push: READY, or what is missing",
@@ -663,7 +663,7 @@ def asks(tool: str, ctx: Ctx, *, after_outside: bool = False) -> tuple:
     if _needs_a_person(tool) or tier == "ask":
         return tier, ASK_EVERY
     if after_outside:
-        return tier, ("No - but yes after Jarvis has read an email, a web page, a file "
+        return tier, ("No - but yes after Atlas has read an email, a web page, a file "
                       "or other outside text")
     if tier == "notify":
         return tier, ASK_TOLD
@@ -740,12 +740,12 @@ def _only_in_file(tool: str) -> str:
     try:
         import jarvis_asks_first as AF
     except Exception:                       # noqa: BLE001 - module absent
-        return ("It is not switched on from the app, and this PC's Jarvis cannot say "
+        return ("It is not switched on from the app, and this PC's Atlas cannot say "
                 "which tools an app can switch - run apply-patches.ps1 on the PC.")
     note = AF.no_switch_note(tool)
     if note:
         return note
-    return (f"It is not a tool this PC's Jarvis knows, so adding \"{tool}\" to the "
+    return (f"It is not a tool this PC's Atlas knows, so adding \"{tool}\" to the "
             f"[tools] enabled list in the settings file on this PC "
             f"(jarvis-framework.toml) would not offer anything.")
 
@@ -808,7 +808,7 @@ def _cloud_model(ctx: Ctx) -> dict:
                         "No cloud model is set up, so every answer is written on this PC.")
         where = ", ".join(provs) if provs else "the cloud service named in its settings"
         return _row("cloud_model", name, "on", where, "Yes, every question",
-                    f"Jarvis may offer to send one question to a cloud model ({', '.join(lanes)}). "
+                    f"Atlas may offer to send one question to a cloud model ({', '.join(lanes)}). "
                     f"It goes only after you allow it - a yes for that one question, or the "
                     f"standing escalation switch if it is on - and never with your memory, a "
                     f"picture, or a conversation that has read private or outside text.")
@@ -831,7 +831,7 @@ def _cloud_model(ctx: Ctx) -> dict:
         note = (f" {len(lanes) - len(ready)} other lane(s) cannot be used yet; the line "
                 f"beside each one says why.")
     return _row("cloud_model", name, "on", where, "Yes, every question",
-                f"Jarvis may offer to send one question to a cloud model "
+                f"Atlas may offer to send one question to a cloud model "
                 f"({_join(sorted(str(r.get('lane')) for r in ready))}). "
                 f"Each lane means a real service and model - {_join(models)} - reached through "
                 f"that service's own official API with the key saved on this PC, with the "
@@ -877,7 +877,7 @@ def _web_search(ctx: Ctx) -> dict:
                     "not offered it. Adding it back is done in that file on the PC.")
     if provider is None:
         return _row("web_search", name, "blocked", "", ASK_NA,
-                    "Its settings file is damaged, so Jarvis searches nothing until it is "
+                    "Its settings file is damaged, so Atlas searches nothing until it is "
                     "fixed in Settings, Web search.")
     label = WS.name(provider)
     key = ""
@@ -889,7 +889,7 @@ def _web_search(ctx: Ctx) -> dict:
     if s.get("ask_every_time"):
         ask_words = "Yes, every search (you chose \"Ask before every web search\")"
     else:
-        ask_words = ("Only when private things could slip in - after Jarvis has read email, "
+        ask_words = ("Only when private things could slip in - after Atlas has read email, "
                      "files, notes, saved memories or other outside text")
     return _row("web_search", name, "on", _search_where(provider, s.get("searxng_url") or ""),
                 ask_words,
@@ -977,7 +977,7 @@ def _email_tidy(ctx: Ctx) -> dict:
         on_line=("Archives, stars, marks as read or moves to Trash the emails you name, in "
                  "your own mailbox, only after you approve a card that lists every one of "
                  "them - and for 10 minutes you can undo it with one tap. Nothing is ever "
-                 "deleted for good, and Jarvis never empties Trash."),
+                 "deleted for good, and Atlas never empties Trash."),
         not_set_up="No email account is set up on this PC for tidying.",
         off_line=_enable_line("tidy_inbox"))
 
@@ -1005,7 +1005,7 @@ def _home_control(ctx: Ctx) -> dict:
 
 
 def _notes_where(ctx: Ctx) -> tuple:
-    """(configured, where) for the notes Jarvis can read."""
+    """(configured, where) for the notes Atlas can read."""
     try:
         import jarvis_notes as N
         vault_ok = not N.vault_problem(N.obsidian_vault())
@@ -1095,7 +1095,7 @@ def _youtube(ctx: Ctx) -> dict:
     ready = ctx.youtube.get("ready") if ctx.youtube is not None else _youtube_ready()
     if ready is None:
         return _row("youtube", name, "not_set_up", "", ASK_NA,
-                    "Not set up: this PC's Jarvis does not have the YouTube quiz yet - run "
+                    "Not set up: this PC's Atlas does not have the YouTube quiz yet - run "
                     "apply-patches.ps1.")
     tier = "ask"
     try:
@@ -1104,7 +1104,7 @@ def _youtube(ctx: Ctx) -> dict:
         pass
     if tier == "never":
         return _row("youtube", name, "blocked", "", ASK_NEVER,
-                    "Your settings say never, so Jarvis never reads a video's captions.")
+                    "Your settings say never, so Atlas never reads a video's captions.")
     if not ready:
         return _row("youtube", name, "not_set_up", "", ASK_NA,
                     "Not set up: the caption reader (youtube-transcript-api) is not installed "
@@ -1140,7 +1140,7 @@ def _phone_push(ctx: Ctx) -> dict:
             "JARVIS_NTFY_TOPIC (which channel) and JARVIS_NTFY_SERVER (where that channel "
             "lives) to turn phone notifications on.")
     return _row("phone_push", name, "on", where_words(host_of(server)), ASK_NA,
-                "When a card waits, it pushes \"Jarvis wants to ...\" to your phone - never the "
+                "When a card waits, it pushes \"Atlas wants to ...\" to your phone - never the "
                 "details, and never while the conversation holds private text.")
 
 
@@ -1160,11 +1160,11 @@ def _control(tool: str, id_: str, name: str, where: str, line: str):
 _computer = _control("control_computer", "computer", "Computer control",
                      "other programs on this PC",
                      "Can click and type in other programs on this PC, one approved plan at "
-                     "a time. It never touches Jarvis's own windows.")
+                     "a time. It never touches Atlas's own windows.")
 _phone = _control("control_phone", "phone_control", "Phone control",
                   "your phone, over adb",
                   "Can tap and type on your phone plugged into this PC, one approved plan at "
-                  "a time. It stops while a Jarvis app is in front.")
+                  "a time. It stops while a Atlas app is in front.")
 _shell = _control("shell_exec", "shell", "Commands on this PC",
                   "this PC (a command can reach the internet)",
                   "Can run a command on this PC after you say yes to that exact command.")
@@ -1185,7 +1185,7 @@ def _call_recording(ctx: Ctx) -> dict:
         import jarvis_call_notes as C
     except Exception:                                       # noqa: BLE001
         return _row("call_recording", name, "not_set_up", "", ASK_NA,
-                    "Not set up: this PC's Jarvis does not have call recording yet - run "
+                    "Not set up: this PC's Atlas does not have call recording yet - run "
                     "apply-patches.ps1.")
     try:
         on = C.enabled()
@@ -1239,7 +1239,7 @@ def _browser(ctx: Ctx) -> dict:
                     "Switched on, but your settings say never, so it never runs.")
     if lane_on and headless_on:
         how = ("in a browser window you can see or in a browser with no window (Obscura). "
-               "Jarvis picks for each task and names which on the card")
+               "Atlas picks for each task and names which on the card")
     elif headless_on:
         how = ("in a browser with no window (Obscura), for plain reading "
                "only. A task that needs you to sign in or take over needs the visible browser, "
@@ -1316,15 +1316,15 @@ def _screen_picture(ctx: Ctx) -> dict:
     st = ctx.screen_picture if ctx.screen_picture is not None else _screen_picture_status()
     if st.get("missing"):
         return _row("screen_picture", name, "not_set_up", "", ASK_NA,
-                    "Not set up: this PC's Jarvis is missing this feature. In PowerShell on the PC, in the "
+                    "Not set up: this PC's Atlas is missing this feature. In PowerShell on the PC, in the "
                     "Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.")
     if not st.get("enabled"):
         return _row("screen_picture", name, "off", "", ASK_NA,
-                    "Off: Jarvis reads only the words on your screen. "
+                    "Off: Atlas reads only the words on your screen. "
                     "Switching it on asks you with an approval card.")
     return _row("screen_picture", name, "on", "this PC (its own copy of Ollama, on your main "
                                               "chip, the CPU)", ASK_NA,
-                "Switched on: when you ask Jarvis to look at your screen, a small picture reader "
+                "Switched on: when you ask Atlas to look at your screen, a small picture reader "
                 "also looks at the picture, slowly. Secrets in it are blacked out first, it runs "
                 "on your main chip (the CPU) and nothing leaves the PC or is saved.")
 
@@ -1391,7 +1391,7 @@ def _chatbot(ctx: Ctx) -> dict:
             and str(b.get("kind") or "website") == "website"]
     if st.get("missing") or not bots:
         return _row("chatbot", name, "not_set_up", "", ASK_NA,
-                    "Not set up: no chatbot is built into this PC's Jarvis yet.")
+                    "Not set up: no chatbot is built into this PC's Atlas yet.")
     names = _join([str(b.get("name") or b.get("id")) for b in bots])
     tier = "ask"
     try:
@@ -1400,7 +1400,7 @@ def _chatbot(ctx: Ctx) -> dict:
         pass
     if tier == "never":
         return _row("chatbot", name, "blocked", "", ASK_NEVER,
-                    "Your settings say never, so Jarvis never talks to a chatbot for you.")
+                    "Your settings say never, so Atlas never talks to a chatbot for you.")
     ready = [b for b in bots if b.get("ready")]
     if not ready:
         why = str(bots[0].get("note") or "")
@@ -1443,7 +1443,7 @@ def _support_status() -> dict:
 
 def _support_chat(ctx: Ctx) -> dict:
     """Customer-support chats (jarvis_support.py and jarvis_support_widget.py,
-    the owner's decisions of 2026-09-28): Jarvis chats with a company's
+    the owner's decisions of 2026-09-28): Atlas chats with a company's
     customer support in the owner's name, on the owner's own account, in a
     browser window the owner can see. One named way out: the help page of
     the company the owner picks on the card (Groupon first) and its chat
@@ -1452,7 +1452,7 @@ def _support_chat(ctx: Ctx) -> dict:
     st = ctx.support if ctx.support is not None else _support_status()
     if st.get("missing"):
         return _row("support_chat", name, "not_set_up", "", ASK_NA,
-                    "Not set up: this PC's Jarvis has no customer-support chats yet.")
+                    "Not set up: this PC's Atlas has no customer-support chats yet.")
     tier = "ask"
     try:
         tier = str(ctx.tier("support_chat"))
@@ -1460,7 +1460,7 @@ def _support_chat(ctx: Ctx) -> dict:
         pass
     if tier == "never":
         return _row("support_chat", name, "blocked", "", ASK_NEVER,
-                    "Your settings say never, so Jarvis never chats with customer support "
+                    "Your settings say never, so Atlas never chats with customer support "
                     "for you.")
     why = str(st.get("ready") or "")
     if why:
@@ -1476,7 +1476,7 @@ def _support_chat(ctx: Ctx) -> dict:
                 "help page you type) and its chat window's own host (a browser window you "
                 "can see)", ASK_EVERY,
                 "Chats with a company's customer support for you, in your name, on your own "
-                "account there: one approval card per chat lists every detail Jarvis may "
+                "account there: one approval card per chat lists every detail Atlas may "
                 "give, and every offer (a refund, a credit, a cancellation) gets its own card "
                 "- nothing is accepted without it. Identity checks and \"are you a bot?\" are "
                 "handed to you. The company's words are outside text.")
@@ -1486,7 +1486,7 @@ def _support_chat(ctx: Ctx) -> dict:
 #: no_limit_words() (a key but no monthly money limit yet: not used until
 #: one is set - the owner's decision of 2026-09-28).
 _NO_KEY = re.compile(r"^No .+ API key\b")
-_NO_STORE = re.compile(r"^Jarvis cannot read Windows Credential Manager\b")
+_NO_STORE = re.compile(r"^(?:Atlas|Jarvis) cannot read Windows Credential Manager\b")
 _NO_LIMIT = re.compile(r"^No monthly money limit is set for\b")
 
 
@@ -1502,7 +1502,7 @@ def _chatbot_api(ctx: Ctx) -> dict:
             and str(b.get("kind") or "") == "api"]
     if st.get("missing") or not bots:
         return _row("chatbot_api", name, "not_set_up", "", ASK_NA,
-                    "Not set up: this PC's Jarvis has no chatbot API adapters yet.")
+                    "Not set up: this PC's Atlas has no chatbot API adapters yet.")
     tier = "ask"
     try:
         tier = str(ctx.tier("chatbot_session"))
@@ -1510,7 +1510,7 @@ def _chatbot_api(ctx: Ctx) -> dict:
         pass
     if tier == "never":
         return _row("chatbot_api", name, "blocked", "", ASK_NEVER,
-                    "Your settings say never, so Jarvis never talks to a chatbot for you.")
+                    "Your settings say never, so Atlas never talks to a chatbot for you.")
     ready = [b for b in bots if b.get("ready")]
     if not ready:
         # Say the TRUE reason: "no key" only for the services whose own
@@ -1526,12 +1526,12 @@ def _chatbot_api(ctx: Ctx) -> dict:
         parts = [n for b, n in notes
                  if b not in no_key and b not in no_store and b not in no_limit and n]
         if no_store:
-            parts.append("Jarvis cannot read Windows Credential Manager (the Windows password "
+            parts.append("Atlas cannot read Windows Credential Manager (the Windows password "
                          "store) on this computer, where the key for " + names(no_store)
                          + " would be kept.")
         if no_limit:
             parts.append(("no monthly money limit" if not parts else "No monthly money limit")
-                         + " is set on this PC for " + names(no_limit) + ", so Jarvis does not "
+                         + " is set on this PC for " + names(no_limit) + ", so Atlas does not "
                          "use it yet. A limit comes first, and is set on the PC only.")
         if no_key:
             parts.append(("no key" if not parts else "No key") + " is saved on this PC for "
@@ -1549,7 +1549,7 @@ def _chatbot_api(ctx: Ctx) -> dict:
                 "key saved on this PC, sent only to that service: one approval card per "
                 "conversation shows the service, the model, the goal word for word and the "
                 "most messages and minutes, and about how much of the monthly money limit is "
-                "left. Each message costs a little on that account; Jarvis stops using a "
+                "left. Each message costs a little on that account; Atlas stops using a "
                 "service when the monthly limit you set on the PC is reached (an estimate from "
                 "a price list you can correct there), and asks each service it can to keep "
                 "every answer short enough to stay within it. Nothing private is sent, and "
@@ -1610,7 +1610,7 @@ def _quiz_cloud(ctx: Ctx) -> dict:
     ready = ctx.quiz_cloud.get("ready") if ctx.quiz_cloud is not None else _quiz_cloud_ready()
     if ready is None:
         return _row("quiz_cloud", name, "not_set_up", "", ASK_NA,
-                    "Not set up: this PC's Jarvis does not have \"Grade this better\" yet - "
+                    "Not set up: this PC's Atlas does not have \"Grade this better\" yet - "
                     "run apply-patches.ps1.")
     tier = "ask"
     try:
@@ -1757,8 +1757,8 @@ def sentence(v: Optional[dict] = None) -> str:
             on.append(bit)
         else:
             off.append(r["name"])
-    head = ("Right now Jarvis can reach: " + "; ".join(on) + "." if on else
-            "Right now Jarvis reaches nothing outside this PC.")
+    head = ("Right now Atlas can reach: " + "; ".join(on) + "." if on else
+            "Right now Atlas reaches nothing outside this PC.")
     tail = (" Off or not set up: " + ", ".join(off) + ".") if off else ""
     tools = [str(t.get("name") or t.get("id") or "")
              for t in (v.get("tools") or ()) if isinstance(t, dict)]
@@ -1768,4 +1768,4 @@ def sentence(v: Optional[dict] = None) -> str:
         tool_bit = " " + TOOLS_NONE
     return (head + tail + tool_bit + " " + EVERYTHING_ELSE + " This list is written by the PC from "
             "its settings, not by the AI model - the full list is in Settings, "
-            "\"What Jarvis can reach\" (Brain on the phone).")
+            "\"What Atlas can reach\" (Brain on the phone).")

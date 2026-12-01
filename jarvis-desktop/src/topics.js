@@ -23,15 +23,15 @@ import { COLOURS, ICON_PATHS, ICONS as TAG_ICONS } from "./history-tags.js";
 
 export const WORDS = Object.freeze({
   title: "Topics",
-  intro: "A topic is a folder for things Jarvis knows. Pick what Jarvis may do with each folder. Switching the money topic off, or to \"Learn, but don't use\", also stops spending summaries and the retirement calculator.",
+  intro: "A topic is a folder for things Atlas knows. Pick what Atlas may do with each folder. Switching the money topic off, or to \"Learn, but don't use\", also stops spending summaries and the retirement calculator.",
   sorted_guess:
-    "Jarvis sorted {n} of your {total} facts by guessing from the words. Check them so switching a topic off works as you expect.",
+    "Atlas sorted {n} of your {total} facts by guessing from the words. Check them so switching a topic off works as you expect.",
   sorted_guess_one:
-    "Jarvis sorted 1 fact by guessing from the words. Check it so switching a topic off works as you expect.",
+    "Atlas sorted 1 fact by guessing from the words. Check it so switching a topic off works as you expect.",
   check_button: "Check these ({n})",
   check_right: "These are right",
   check_held: "Held back: might be about {name}",
-  check_guessed: "Jarvis guessed",
+  check_guessed: "Atlas guessed",
   add_button: "Add a topic",
   private_tag: "Private",
   private_asks: "This will ask for your OK first.",
@@ -44,15 +44,15 @@ export const WORDS = Object.freeze({
   skipped_one: "1 new thing not saved this week",
   left_out: "Left out {n} facts because of your topic settings",
   left_out_one: "Left out 1 fact because of your topic settings",
-  preview_left_out: "{n} things Jarvis knows about {name} will be left out of answers.",
-  preview_left_out_one: "1 thing Jarvis knows about {name} will be left out of answers.",
-  preview_none: "Nothing Jarvis knows about {name} will change in answers.",
-  preview_stop_learning: "Jarvis will stop saving new things about {name}.",
+  preview_left_out: "{n} things Atlas knows about {name} will be left out of answers.",
+  preview_left_out_one: "1 thing Atlas knows about {name} will be left out of answers.",
+  preview_none: "Nothing Atlas knows about {name} will change in answers.",
+  preview_stop_learning: "Atlas will stop saving new things about {name}.",
   preview_pinned: "{n} pinned facts about {name} will pause until you switch it back on.",
   preview_pinned_one: "1 pinned fact about {name} will pause until you switch it back on.",
   help_plain:
-    "Topic names and facts are stored in the same plain file on this PC. Jarvis's sorting is a guess from the words, in English only; check it.",
-  model_help: "Let Jarvis's local model help sort",
+    "Topic names and facts are stored in the same plain file on this PC. Atlas's sorting is a guess from the words, in English only; check it.",
+  model_help: "Let Atlas's local model help sort",
   model_help_note:
     "Uses the model on this PC, never a cloud one, on up to 20 facts a night. It only suggests; you check.",
   confirm_delete: "Delete this topic? Its facts are kept; pick where they go.",
@@ -61,14 +61,14 @@ export const WORDS = Object.freeze({
   hidden_row: "Topic {index}, {n} facts, {mode}",
   hidden_row_one: "Topic {index}, 1 fact, {mode}",
   moved_line: "Done: {name} is {mode}. You can change it in Brain.",
-  pick_line: "Pick what Jarvis may do with {name}.",
+  pick_line: "Pick what Atlas may do with {name}.",
   no_such_topic: "I do not have a topic called {name}.",
   topics_are: "Your topics are: {names}.",
   outside:
     "I do not change your topics after I have read outside text, like an email or a web page. Use Brain, then Memory, then Topics.",
-  missing: "Your PC's Jarvis does not have topic controls yet - run apply-patches.ps1 on the PC.",
+  missing: "Your PC's Atlas does not have topic controls yet - run apply-patches.ps1 on the PC.",
   waiting: "Waiting for your approval.",
-  sorting_now: "Jarvis is still sorting {n} of your facts.",
+  sorting_now: "Atlas is still sorting {n} of your facts.",
   pin_paused: "Paused: {name} is off",
   pin_paused_learn: "Paused: {name} is set to Learn, but don't use",
   used_left_out: "A memory from a topic you have since switched off.",
@@ -80,25 +80,25 @@ export const WORDS = Object.freeze({
   words_pc_only: "Keywords are set on your PC.",
   delete_where: "Where should its facts go?",
   delete_looser:
-    "That home is more open than {name}: Jarvis may learn about or use these facts more than it does now.",
+    "That home is more open than {name}: Atlas may learn about or use these facts more than it does now.",
 });
 
 /** The four modes, in the picker's order (contract C6). */
 export const MODES = Object.freeze([
-  { id: "both", name: "Learn and use", sentence: "Jarvis remembers new things about this and uses them in answers." },
-  { id: "use_only", name: "Use, but don't learn", sentence: "Jarvis keeps what it knows and uses it, but saves nothing new." },
-  { id: "learn_only", name: "Learn, but don't use", sentence: "Jarvis keeps learning quietly, but leaves this out of its answers. For the money topic, that also stops spending summaries and the retirement calculator." },
+  { id: "both", name: "Learn and use", sentence: "Atlas remembers new things about this and uses them in answers." },
+  { id: "use_only", name: "Use, but don't learn", sentence: "Atlas keeps what it knows and uses it, but saves nothing new." },
+  { id: "learn_only", name: "Learn, but don't use", sentence: "Atlas keeps learning quietly, but leaves this out of its answers. For the money topic, that also stops spending summaries and the retirement calculator." },
   {
     id: "off",
     name: "Off",
     sentence:
-      "Jarvis neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. For the money topic, Off also stops spending summaries and the retirement calculator.",
+      "Atlas neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. For the money topic, Off also stops spending summaries and the retirement calculator.",
   },
 ]);
 
 /** The PC's sentence for each error code (also what `message` carries). */
 export const ERRORS = Object.freeze({
-  bad_request: "Jarvis could not understand that request.",
+  bad_request: "Atlas could not understand that request.",
   bad_name: "A topic needs a name of 1 to 24 letters or numbers.",
   name_taken: "You already have a topic with that name.",
   too_many_topics: "You can have up to 16 topics of your own. Delete one first.",

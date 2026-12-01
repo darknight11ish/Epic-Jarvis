@@ -124,22 +124,22 @@ TITLES = {
 }
 
 #: Said under the five answers in both apps.
-CHANGES_LATER = ("PC help only reads. Changing Windows settings from Jarvis (Night light, dark "
+CHANGES_LATER = ("PC help only reads. Changing Windows settings from Atlas (Night light, dark "
                  "mode, Do not disturb) is not built yet.")
-PRIVATE_NOTE = ("Program names stay on your PC: Jarvis does not save, log or learn from them.")
+PRIVATE_NOTE = ("Program names stay on your PC: Atlas does not save, log or learn from them.")
 
-COULD_NOT = "Jarvis could not read this on your PC just now."
-NO_NVIDIA = ("Jarvis can only read an NVIDIA graphics card (through its nvidia-smi tool), and "
+COULD_NOT = "Atlas could not read this on your PC just now."
+NO_NVIDIA = ("Atlas can only read an NVIDIA graphics card (through its nvidia-smi tool), and "
              "none answered.")
-NO_TEMP = ("Jarvis could not read the graphics card's temperature - it needs an NVIDIA card "
+NO_TEMP = ("Atlas could not read the graphics card's temperature - it needs an NVIDIA card "
            "and its nvidia-smi tool.")
 FAST_STARTUP = ("With Windows' Fast Startup on, \"Shut down\" does not count as a restart - only "
                 "\"Restart\" does.")
 
 #: Jarvis's own AI model, when it is a program in the list.
-MODEL_WORDS = "Jarvis's AI model"
+MODEL_WORDS = "Atlas's AI model"
 #: This backend itself.
-SELF_WORDS = "Jarvis itself"
+SELF_WORDS = "Atlas itself"
 
 TOP_N = 3
 CACHE_SECONDS = 5.0
@@ -840,7 +840,7 @@ def slow_words(r: Readers) -> tuple:
                    "disk or the internet, which PC help does not measure.")
     if model_top:
         verdict = (verdict + " " if verdict else "") + (
-            "Jarvis's own AI model is one of them - it works hardest while it is answering.")
+            "Atlas's own AI model is one of them - it works hardest while it is answering.")
     if verdict:
         bits.append(verdict)
     # If the processor and memory look calm and a card is hot or nearly full,
@@ -857,11 +857,11 @@ def slow_words(r: Readers) -> tuple:
             if i >= 0:
                 label = _labels(cards)[i]
                 if why == "hot":
-                    bits.append(f"If Jarvis feels slow, its AI model is on the {label}, which "
+                    bits.append(f"If Atlas feels slow, its AI model is on the {label}, which "
                                 f"is running hot - stop the model that is running, or check the "
                                 f"PC's fans and vents, then try again.")
                 else:
-                    bits.append(f"If Jarvis feels slow, its AI model is on the {label}, which "
+                    bits.append(f"If Atlas feels slow, its AI model is on the {label}, which "
                                 f"is nearly full - use a smaller model in Brain > Model, or turn "
                                 f"off a feature you are not using.")
     return " ".join(bits), bool(by_cpu or by_mem)
@@ -872,7 +872,7 @@ def disk_words(r: Readers) -> str:
     if disks is None:
         return COULD_NOT
     if not disks:
-        return "Jarvis found no fixed drives on your PC."
+        return "Atlas found no fixed drives on your PC."
     parts, full = [], []
     for d in disks:
         total, free = d.get("total_bytes") or 0, d.get("free_bytes") or 0
@@ -961,15 +961,15 @@ def gpu_words(r: Readers) -> tuple:
                         "the cards, not its share of one card.")
         if no_amounts:
             bits.append("This PC's driver does not report how much graphics memory each "
-                        "program uses, so Jarvis can only list the programs holding a card.")
+                        "program uses, so Atlas can only list the programs holding a card.")
         loaded = [m for m in (models or []) if m.get("name")]
         on_card = [m for m in loaded if (m.get("vram_bytes") or 0) > 0]
         if on_card:
-            bits.append("Jarvis's AI " + ("model " if len(on_card) == 1 else "models ")
+            bits.append("Atlas's AI " + ("model " if len(on_card) == 1 else "models ")
                         + _join([f"{m['name']} ({_gb(m['vram_bytes'])})" for m in on_card])
                         + (" is" if len(on_card) == 1 else " are") + " loaded.")
         elif models is not None:
-            bits.append("Jarvis's AI model is not loaded on a card right now.")
+            bits.append("Atlas's AI model is not loaded on a card right now.")
     others = []
     if reading:
         rows = [p for p in _programs(reading, r.own_pid)
@@ -1113,7 +1113,7 @@ def _digital_zero_mic(r: Readers) -> Optional[dict]:
     tries = tries if isinstance(tries, int) and tries >= MIC_ZERO_ATTEMPTS else MIC_ZERO_ATTEMPTS
     device = str(status.get("device") or "the microphone")
     return {"id": "digital_zero_mic",
-            "title": "The microphone is giving Jarvis silence",
+            "title": "The microphone is giving Atlas silence",
             "words": (f"Every one of the last {tries} voice attempts from {device} was pure "
                       "digital silence - every sample exactly 0.000 - so a quiet room does "
                       "not explain it. A microphone can go deaf like this after the PC wakes "
@@ -1143,14 +1143,14 @@ def _wal_bloat(r: Readers) -> Optional[dict]:
     shown = _join([f"{_mb(size)} for {name}" for name, size in big[:TOP_N]])
     more = f", and {len(big) - TOP_N} more" if len(big) > TOP_N else ""
     return {"id": "wal_bloat",
-            "title": "Jarvis's database log is very large",
-            "words": ("Jarvis's database write-ahead logs have grown very large: "
-                      f"{shown}{more}. They are the .db-wal files in Jarvis's own folder "
+            "title": "Atlas's database log is very large",
+            "words": ("Atlas's database write-ahead logs have grown very large: "
+                      f"{shown}{more}. They are the .db-wal files in Atlas's own folder "
                       f"({_home_dir()}). The databases are healthy, but recent writes have not "
                       "been folded back into them for a while. A passive checkpoint would fold "
                       f"a log back - that is SQLite's {safe_passive_checkpoint_statement()!r}, a "
                       "safe diagnostic that deletes nothing - and PC help does not run it "
-                      "because it only reads. Restart Jarvis on the PC: a clean shutdown "
+                      "because it only reads. Restart Atlas on the PC: a clean shutdown "
                       "checkpoints these logs, and nothing is deleted.")}
 
 
@@ -1188,8 +1188,8 @@ def _phone_unreachable(r: Readers) -> Optional[dict]:
     return {"id": "phone_unreachable",
             "title": "Your phone has not checked in",
             "words": (f"The phone {name} has not checked in: {since}, so nothing from it has "
-                      "synced since then. Jarvis cannot tell from this PC whether the phone is "
-                      "on your own network. Open Jarvis on the phone, check it is on the same "
+                      "synced since then. Atlas cannot tell from this PC whether the phone is "
+                      "on your own network. Open Atlas on the phone, check it is on the same "
                       "Tailscale or NordVPN Meshnet network as this PC, and use it once; then "
                       "press Check now again.")}
 
@@ -1204,15 +1204,15 @@ def _ollama_wedged(r: Readers) -> Optional[dict]:
     state = str(status.get("state") or "")
     if state == "not_running":
         return {"id": "ollama_wedged",
-                "title": "Jarvis's model service is not running",
-                "words": ("The program that writes Jarvis's answers on this PC (Ollama) is not "
+                "title": "Atlas's model service is not running",
+                "words": ("The program that writes Atlas's answers on this PC (Ollama) is not "
                           "running - its port refused the connection - so no answer can be "
-                          "written until it is. Open Ollama from the Start menu (or let Jarvis "
+                          "written until it is. Open Ollama from the Start menu (or let Atlas "
                           "start it), then press Check now again.")}
     if state == "wedged":
         return {"id": "ollama_wedged",
-                "title": "Jarvis's model service is not answering",
-                "words": ("The program that writes Jarvis's answers on this PC (Ollama) is "
+                "title": "Atlas's model service is not answering",
+                "words": ("The program that writes Atlas's answers on this PC (Ollama) is "
                           "running: its TCP port is open, but /api/ps did not answer within "
                           f"{OLLAMA_TIMEOUT:.0f} seconds. That is why answers seem to never "
                           "arrive. Quit Ollama from its icon by the clock, then open it again "

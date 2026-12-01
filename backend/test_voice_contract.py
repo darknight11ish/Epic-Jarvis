@@ -368,7 +368,7 @@ def t_the_utterance_reply_serves_both_clients():
             "allowed": True, "tier": "ask", "outcome": "approved", "request_id": "r"})(),
             tier_of=lambda a: "ask", spawn=lambda fn: fn())
         with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=False, score=0.01)):
-            cases["wake word, not addressed to Jarvis"] = S.hear(tone(220.0), source="wake_word")
+            cases["wake word, not addressed to Atlas"] = S.hear(tone(220.0), source="wake_word")
         # The two cases written for "hey Jarvis" pin the phrase: since
         # 2026-11-25 the SHIPPED template says `hey_atlas`, and this contract is
         # about the wire shape, not about which phrase the machine's config
@@ -435,7 +435,7 @@ def t_the_utterance_reply_serves_both_clients():
         if w["wake_heard"] and w["owner"]:
             return "ANSWER"
         return "IGNORE"
-    for label, want in (("wake word, not addressed to Jarvis", "IGNORE"),
+    for label, want in (("wake word, not addressed to Atlas", "IGNORE"),
                         ("wake word, the owner", "ANSWER"),
                         ("wake word, awake", "AWAKE"),
                         ("wake word, switched off", "STOP")):

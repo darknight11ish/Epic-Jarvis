@@ -133,7 +133,7 @@ await check("the \"One moment\" switch: on unless saved off, and its words", asy
   assert.equal(F.saveMoment(false, real), true);
   assert.equal(F.loadMoment(real), false);
   assert.equal(F.MOMENT_NAME, "Say \"One moment\" if I'm kept waiting");
-  assert.match(F.describeMoment(true), /^On: when Jarvis has to look something up/);
+  assert.match(F.describeMoment(true), /^On: when Atlas has to look something up/);
   assert.match(F.describeMoment(false), /^Off:/);
 });
 
@@ -157,7 +157,7 @@ await check("the \"I heard you\" switch: off unless saved on, its own key, and i
   assert.match(F.describeHeard(false), /^Off:/);
 });
 
-/* ── The Jarvis bar ─────────────────────────────────────────────────── */
+/* ── The Atlas bar ─────────────────────────────────────────────────── */
 
 const { base, close } = await K.serve();
 const browser = await K.launch();
@@ -328,7 +328,7 @@ await check("no answer from the PC: after 4 s the reply carries on by itself", a
   await done(page);
 });
 
-await check("the first 3 s of a reply are ignored (echo), and only while Jarvis talks", async () => {
+await check("the first 3 s of a reply are ignored (echo), and only while Atlas talks", async () => {
   const page = await bar({ reply: TWO, playMs: 800 });
   await onset(page, 1); // nothing playing
   await talk(page);

@@ -363,7 +363,7 @@ def t_an_on_tool_raises_no_card():
 def t_a_pc_that_cannot_raise_it_says_the_settings_sentence():
     with _carded(request=lambda *a, **k: (503, {
             "ok": False,
-            "error": ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no tool "
+            "error": ("Your PC's Atlas cannot ask Windows Hello itself yet, so no tool "
                       "can be offered to the AI model from the app - run "
                       "apply-patches.ps1 on the PC.")})) as (calls, _seen):
         _intent, reply = _ask("can you create a repository?")

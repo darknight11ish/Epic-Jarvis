@@ -467,12 +467,12 @@ def t_write_like_me_wins_under_r37():
         VP.handle_get = real_off
     reset()
     A.set_enabled(True)
-    sample = "The owner wrote it like this — so Jarvis may too"
+    sample = "The owner wrote it like this — so Atlas may too"
     check("with the exemption passed in, the scrub leaves the dash alone",
           A.post_process_reply(sample, voiceprint_uses_em_dash=True) == sample,
           repr(A.post_process_reply(sample, voiceprint_uses_em_dash=True)))
     check("without it, the same words are scrubbed",
-          A.post_process_reply(sample) == "The owner wrote it like this, so Jarvis may too",
+          A.post_process_reply(sample) == "The owner wrote it like this, so Atlas may too",
           repr(A.post_process_reply(sample)))
     check("and the prompt drops the R-02 line when the exemption is on",
           "R-02" not in A.prompt_block("copy for a note", voiceprint_uses_em_dash=True))

@@ -360,8 +360,8 @@ const TOKEN_SOURCE = {
   "credential-manager": "set here, kept in Windows Credential Manager",
   "settings-file": "set here by an older version, still in the settings file as plain text",
   environment: "from the JARVIS_TOKEN / HUD_TOKEN environment variable",
-  "backend-credential-manager": "Jarvis's own, kept in Windows Credential Manager",
-  "backend-file": "Jarvis's own, still in its old plain-text file - update the backend (apply-patches.ps1) to move it",
+  "backend-credential-manager": "Atlas's own, kept in Windows Credential Manager",
+  "backend-file": "Atlas's own, still in its old plain-text file - update the backend (apply-patches.ps1) to move it",
 };
 
 async function loadConnection() {
@@ -382,9 +382,9 @@ async function loadConnection() {
   // stays offline saying the same sentence.
   const problems = [];
   if (settings.baseProblem) {
-    problems.push(`The Jarvis address above is not being used. ${settings.baseProblem} ` +
+    problems.push(`The Atlas address above is not being used. ${settings.baseProblem} ` +
       "Nothing is sent to it, and nothing is sent to this PC instead: until you change " +
-      "it, Jarvis does nothing over the network - no chat, no reads - and approving is " +
+      "it, Atlas does nothing over the network - no chat, no reads - and approving is " +
       "blocked.");
   }
   if (settings.bindAddressProblem) {
@@ -425,8 +425,8 @@ dom.clearToken.addEventListener("click", () =>
     // Cleared means "forget the one typed here", not "use no token": the
     // app goes back to Jarvis's own, and says so.
     return after.hasToken
-      ? `Token cleared. Now using ${TOKEN_SOURCE[after.tokenSource] || "the token Jarvis made"}.`
-      : "Token cleared. No other token was found, so Jarvis may refuse this app until it has one.";
+      ? `Token cleared. Now using ${TOKEN_SOURCE[after.tokenSource] || "the token Atlas made"}.`
+      : "Token cleared. No other token was found, so Atlas may refuse this app until it has one.";
   })
 );
 
@@ -993,7 +993,7 @@ async function paintShared() {
     appearanceShared.dataset.tone = loaded && loaded.shared ? "ok" : "";
     appearanceShared.textContent = loaded && loaded.shared
       ? "Shared with your phone."
-      : `Not shared yet: ${String((loaded && loaded.note) || "Jarvis could not be asked.")} For now they stay on this computer.`;
+      : `Not shared yet: ${String((loaded && loaded.note) || "Atlas could not be asked.")} For now they stay on this computer.`;
   } catch (error) {
     appearanceShared.textContent =
       `Could not check whether they are shared: ${String((error && error.message) || error)}`;
@@ -1306,7 +1306,7 @@ function crashNoteWhen(seconds) {
   return d.toLocaleString();
 }
 
-const CRASH_NOTE_SOURCE_WORDS = { desktop: "This app", backend: "Jarvis (the backend)" };
+const CRASH_NOTE_SOURCE_WORDS = { desktop: "This app", backend: "Atlas (the backend)" };
 const CRASH_NOTE_KIND_WORDS = { panic: "panicked", crash: "crashed", hang: "stopped answering" };
 
 /** Feasibility I99: the newest hang/crash notes, newest last (the same order
@@ -1376,7 +1376,7 @@ dom.autostart.addEventListener("change", async () => {
     dom.autostart.checked = Boolean(out && out.enabled);
     report(
       dom.logsStatus,
-      out && out.enabled ? "Jarvis will start with Windows." : "Jarvis will not start with Windows.",
+      out && out.enabled ? "Atlas will start with Windows." : "Atlas will not start with Windows.",
       "ok"
     );
   } catch (error) {
@@ -1465,25 +1465,25 @@ let hotkeys = [];
 function altSpaceView(status) {
   if (!status || typeof status !== "object") {
     return {
-      line: "Alt+Space: Jarvis could not check what holds it. You can try claiming it back.",
+      line: "Alt+Space: Atlas could not check what holds it. You can try claiming it back.",
       button: "Re-claim Alt+Space",
       canReclaim: true,
     };
   }
   if (status.registered) {
     return {
-      line: "Alt+Space is working. Jarvis is listening for it from anywhere.",
+      line: "Alt+Space is working. Atlas is listening for it from anywhere.",
       button: "Re-claim Alt+Space",
       canReclaim: false,
     };
   }
   const tries = Number(status.attempts) || 0;
   const retried = tries > 0
-    ? ` Jarvis retried ${tries} time${tries === 1 ? "" : "s"} after logon.`
+    ? ` Atlas retried ${tries} time${tries === 1 ? "" : "s"} after logon.`
     : "";
   return {
     line: "Alt+Space is currently held by another program on this PC."
-      + retried + " The tray still opens the Jarvis bar.",
+      + retried + " The tray still opens the Atlas bar.",
     button: "Re-claim Alt+Space",
     canReclaim: true,
   };
@@ -1770,8 +1770,8 @@ dom.reclaimAltSpace.addEventListener("click", async () => {
     report(
       dom.altSpaceStatus,
       status && status.registered
-        ? "Alt+Space claimed. Jarvis is listening for it from anywhere."
-        : "Still held by another program. The tray still opens the Jarvis bar.",
+        ? "Alt+Space claimed. Atlas is listening for it from anywhere."
+        : "Still held by another program. The tray still opens the Atlas bar.",
       status && status.registered ? "ok" : "bad",
     );
   } catch (error) {
@@ -2034,7 +2034,7 @@ function updateStateWords(status, sync) {
     return `Finishing the update's checks now. Jarvis Desktop ${desktop} and the backend ` +
       `${backend} read the same version, but the run has not finished its own checks, so ` +
       `the two halves are not claimed to match yet. If the check cannot finish, Restart ` +
-      `Jarvis and it will read IN SYNC.`;
+      `Atlas and it will read IN SYNC.`;
   }
   if (!older) {
     // "Up to date." is a claim about BOTH halves and the check: only the equal
@@ -2372,7 +2372,7 @@ dom.updateInstall.addEventListener("click", async () => {
       report(
         dom.updateStatus,
         "Updating both halves. The backend is patched first, then Jarvis Desktop. " +
-          "This can take several minutes; Jarvis closes and starts again when the " +
+          "This can take several minutes; Atlas closes and starts again when the " +
           "desktop half installs.",
         ""
       );
@@ -2452,8 +2452,8 @@ dom.updateAuto.addEventListener("change", async () => {
     report(
       dom.updateStatus,
       dom.updateAuto.checked
-        ? "Jarvis will look once at startup."
-        : "Jarvis will not look on its own.",
+        ? "Atlas will look once at startup."
+        : "Atlas will not look on its own.",
       "ok"
     );
   } catch (error) {
@@ -2971,7 +2971,7 @@ function paintBothOutcome(outcome) {
   const failed = steps.some((s) => s.state === "failed");
   const said = updated
     ? "Both halves are updated, and the backend's own tests proved it. " +
-      "Press Restart now so Jarvis starts again on the new files."
+      "Press Restart now so Atlas starts again on the new files."
     : failed
       ? "NOT fully updated. Read what each half said above before doing anything else."
       : "Patched, but NOT proven — see what the backend half said above. " +
@@ -3017,13 +3017,13 @@ function ubQuestion(where, modeRow) {
         : ".")
     : "";
   return [
-    "Update both halves of Jarvis?",
+    "Update both halves of Atlas?",
     "",
     `1. The backend. ${script} is run against:`,
     `   ${backend}`,
-    "   It writes patches into that folder - the folder Jarvis runs from - and",
+    "   It writes patches into that folder - the folder Atlas runs from - and",
     "   copies every file it is about to change into a _jarvis-backup-<date>",
-    "   folder inside it first, so there is a way back. Jarvis is stopped while",
+    "   folder inside it first, so there is a way back. Atlas is stopped while",
     "   this runs, and it can take several minutes.",
     "2. Jarvis Desktop. The newest signed release is downloaded, checked",
     "   against this copy's signing key, and installed over this one.",
@@ -3268,7 +3268,7 @@ const sc = {
 const SC_WAITING =
   `Waiting for your approval. Approve it ${APPROVE_WHERE} — nothing changes until you do.`;
 const SC_UPDATE =
-  "This PC's Jarvis does not have the second graphics card part yet. Update the backend by running apply-patches.ps1, then open this again.";
+  "This PC's Atlas does not have the second graphics card part yet. Update the backend by running apply-patches.ps1, then open this again.";
 /** The main switch has no row in `features`; these are its words. */
 const SC_MASTER = {
   id: "master",
@@ -3384,9 +3384,9 @@ function cardEndedWords(name, on, last) {
     case "expired":
       return `"${name}" was not turned on: the card ran out of time before anyone answered it.`;
     case "refused":
-      return `"${name}" was not turned on: Jarvis refused it.${because || " It did not say why."}`;
+      return `"${name}" was not turned on: Atlas refused it.${because || " It did not say why."}`;
     case "failed":
-      return `"${name}" was approved, but turning it on failed.${because || " Jarvis did not say why."}`;
+      return `"${name}" was approved, but turning it on failed.${because || " Atlas did not say why."}`;
     case "withdrawn":
       return `"${name}" was not turned on: the card was withdrawn before it was answered.${because}`;
     case "enabled":
@@ -3451,7 +3451,7 @@ function scModelLine(feature, capable) {
       `Model, then Models, type ${model} in the Install box and press Install. ` +
       "Nothing downloads until you approve that card too.";
   }
-  return `Model: ${model}. Jarvis could not check whether it is installed.`;
+  return `Model: ${model}. Atlas could not check whether it is installed.`;
 }
 
 function scMemoryLine(feature) {
@@ -3805,8 +3805,8 @@ async function scSuggestToggle(input) {
   input.disabled = true;
   try {
     await invoke("set_second_card_suggest", { signal, enabled: turnOn });
-    report(sc.suggestStatus, turnOn ? "Jarvis may now offer this on its own." :
-      "Jarvis will not offer this on its own.", "ok");
+    report(sc.suggestStatus, turnOn ? "Atlas may now offer this on its own." :
+      "Atlas will not offer this on its own.", "ok");
   } catch (error) {
     report(sc.suggestStatus, scProblemWords(error), "bad");
     announce(sc.suggestStatus.textContent, "assertive");
@@ -3847,7 +3847,7 @@ function scChatChoices(chat) {
   };
   row("sc-chat-leave", SC_CHAT_LEAVE, "Let Ollama decide",
     typeof chat.leave_words === "string" && chat.leave_words
-      ? chat.leave_words : "Jarvis does not pin a card, and Ollama picks one by itself.",
+      ? chat.leave_words : "Atlas does not pin a card, and Ollama picks one by itself.",
     !chosen);
   for (const card of cards) {
     const size = scGigabytes(card.total_mb);
@@ -3917,7 +3917,7 @@ function scPaintChat(status) {
   if (sc.where) {
     sc.where.textContent = chat.where && typeof chat.where.words === "string"
       ? chat.where.words
-      : "Jarvis could not read where the model is right now.";
+      : "Atlas could not read where the model is right now.";
     sc.where.dataset.tone = chat.where && chat.where.card ? "ok" : "";
   }
   // A pin Jarvis remembers that Ollama is not actually using must never look
@@ -3959,7 +3959,7 @@ async function scChatChoose(value, label) {
     } else {
       const out = await invoke("set_chat_card", { action: "leave" });
       report(sc.status, (out && typeof out.words === "string" && out.words)
-        || "Jarvis leaves the choice to Ollama again.", "ok");
+        || "Atlas leaves the choice to Ollama again.", "ok");
     }
   } catch (error) {
     report(sc.status, scProblemWords(error), "bad");
@@ -4098,7 +4098,7 @@ function scModePaint(status) {
     return;
   }
   sc.modeSection.hidden = false;
-  sc.modeTitle.textContent = mode.title || "How should Jarvis use your two graphics cards?";
+  sc.modeTitle.textContent = mode.title || "How should Atlas use your two graphics cards?";
   sc.modeNote.textContent = typeof mode.note === "string" ? mode.note : "";
   const conflict = typeof mode.conflict_why === "string" ? mode.conflict_why.trim() : "";
   sc.modeConflict.hidden = !conflict;
@@ -4123,14 +4123,14 @@ function scPaint(status) {
   sc.body.hidden = false;
 
   // What was found, in the backend's own words.
-  sc.found.textContent = scSentence(detected.why) || "Jarvis did not say what it found.";
+  sc.found.textContent = scSentence(detected.why) || "Atlas did not say what it found.";
   const cards = Array.isArray(detected.cards) ? detected.cards : [];
   sc.cards.replaceChildren(...cards.map(scCardItem));
   sc.cards.hidden = !cards.length;
 
   sc.blocked.hidden = detected.capable === true;
   sc.blocked.textContent = detected.capable === true ? ""
-    : `Nothing here can be turned on until Jarvis finds a capable second graphics card ` +
+    : `Nothing here can be turned on until Atlas finds a capable second graphics card ` +
       `(an RTX 20 series or newer, with 8 GB or more): ${scClause(detected.why)} ` +
       "The switches are shown so you can see what is coming.";
 
@@ -4190,7 +4190,7 @@ function scPaint(status) {
 
   // Everyday Ollama pinned to the main card.
   sc.pinned.textContent = scSentence(status.pin_note) ||
-    "Jarvis could not tell whether your everyday Ollama is kept on the main card.";
+    "Atlas could not tell whether your everyday Ollama is kept on the main card.";
   sc.pinned.dataset.tone = status.main_ollama_pinned === true ? "ok"
     : status.main_ollama_pinned === false ? "warn" : "";
   const command = typeof status.pin_command === "string" ? status.pin_command.trim() : "";
@@ -4232,7 +4232,7 @@ async function loadSecondCard() {
     answer = await invoke("get_second_card");
   } catch (error) {
     if (seq !== scReadSeq) return;
-    scShowProblem(`Jarvis could not be asked about your graphics cards. ${scProblemWords(error)}`);
+    scShowProblem(`Atlas could not be asked about your graphics cards. ${scProblemWords(error)}`);
     return;
   }
   if (seq !== scReadSeq) return;
@@ -4241,7 +4241,7 @@ async function loadSecondCard() {
     return;
   }
   if (!answer || typeof answer !== "object" || !answer.detected || !Array.isArray(answer.features)) {
-    scShowProblem(`Jarvis's answer about your graphics cards could not be read. ${SC_UPDATE}`);
+    scShowProblem(`Atlas's answer about your graphics cards could not be read. ${SC_UPDATE}`);
     return;
   }
   scPaint(answer);
@@ -4381,7 +4381,7 @@ const bm = {
 };
 
 const BM_UPDATE =
-  "This PC's Jarvis does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again.";
+  "This PC's Atlas does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again.";
 /** The main switch has no row in `switches`; these are its words. */
 const BM_MASTER = {
   id: "master",
@@ -4456,7 +4456,7 @@ function bmParts(detected) {
       { state: colibri.found === true ? "ok" : "missing" }),
     bmItem(`Python 3: ${found(python)}`, [bmSentence(python.why)],
       { state: python.found === true ? "ok" : "missing" }),
-    bmItem("Memory", [memory.length ? `${memory.join(", ")}.` : "Jarvis could not read this PC's memory."]),
+    bmItem("Memory", [memory.length ? `${memory.join(", ")}.` : "Atlas could not read this PC's memory."]),
   ];
 }
 
@@ -4485,7 +4485,7 @@ function bmHeld(sw, status) {
   if (sw.enabled) return "";
   const detected = status.detected || {};
   if (detected.capable !== true) {
-    return `Can't be turned on yet: ${scClause(detected.why) || "Jarvis has not found everything the big model needs."}`;
+    return `Can't be turned on yet: ${scClause(detected.why) || "Atlas has not found everything the big model needs."}`;
   }
   if (sw.id !== "master" && status.enabled !== true) return `Turn on "${BM_MASTER.name}" first.`;
   return "";
@@ -4580,14 +4580,14 @@ function bmPaint(status) {
   delete bm.state.dataset.tone;
   bm.body.hidden = false;
 
-  bm.found.textContent = bmSentence(detected.why) || "Jarvis did not say what it found.";
+  bm.found.textContent = bmSentence(detected.why) || "Atlas did not say what it found.";
   bm.parts.replaceChildren(...bmParts(detected));
   bm.models.replaceChildren(...(models.length ? models.map(bmModelItem)
     : [bmItem("No models set up", ["Add them to jarvis-framework.toml, [big_model] - docs/BIG-MODEL.md, step 3, says how."])]));
 
   bm.blocked.hidden = detected.capable === true;
   bm.blocked.textContent = detected.capable === true ? ""
-    : `Nothing here can be turned on until Jarvis finds colibri, Python 3, a model and enough ` +
+    : `Nothing here can be turned on until Atlas finds colibri, Python 3, a model and enough ` +
       `memory and disk: ${scClause(detected.why)} The switches are shown so you can see what is there.`;
 
   const rows = [bmMasterSwitch(status)].concat(jobs.map((s) => ({
@@ -4611,7 +4611,7 @@ function bmPaint(status) {
   bm.address.hidden = !bm.address.textContent;
 
   const cuda = status.cuda || {};
-  bm.cuda.textContent = bmSentence(cuda.why) || "Jarvis did not say whether a graphics card is used.";
+  bm.cuda.textContent = bmSentence(cuda.why) || "Atlas did not say whether a graphics card is used.";
   bm.cuda.dataset.tone = cuda.setting === "on" && cuda.usable === false ? "bad" : "";
 
   const where = String(status.key_where || "").trim();
@@ -4619,7 +4619,7 @@ function bmPaint(status) {
     "this-run-only": "Kept for this run only: " }[status.key_kept] || "Where it is kept: ";
   bm.key.textContent = where
     ? `${lead}${scClause(where)} The key itself is never shown here, and only colibri on this PC is given it.`
-    : "Jarvis did not say where the key is kept.";
+    : "Atlas did not say where the key is kept.";
 
   const measured = status.measured && typeof status.measured === "object" ? status.measured : {};
   bm.measured.replaceChildren(...jobs.map((sw) => bmMeasuredItem(sw, measured[sw.id], names)));
@@ -4653,7 +4653,7 @@ async function loadBigModel() {
     answer = await invoke("get_big_model");
   } catch (error) {
     if (seq !== bmReadSeq) return;
-    bmShowProblem(`Jarvis could not be asked about the big model. ${scProblemWords(error)}`);
+    bmShowProblem(`Atlas could not be asked about the big model. ${scProblemWords(error)}`);
     return;
   }
   if (seq !== bmReadSeq) return;
@@ -4662,7 +4662,7 @@ async function loadBigModel() {
     return;
   }
   if (!answer || typeof answer !== "object" || !answer.detected || !Array.isArray(answer.switches)) {
-    bmShowProblem(`Jarvis's answer about the big model could not be read. ${BM_UPDATE}`);
+    bmShowProblem(`Atlas's answer about the big model could not be read. ${BM_UPDATE}`);
     return;
   }
   bmPaint(answer);
@@ -4770,7 +4770,7 @@ const vc = {
 };
 
 const VC_UPDATE =
-  "This PC's Jarvis does not report its voice settings yet. Update the backend by running apply-patches.ps1, then open this again.";
+  "This PC's Atlas does not report its voice settings yet. Update the backend by running apply-patches.ps1, then open this again.";
 
 let vcReadSeq = 0;
 let vcBusy = false;
@@ -4865,7 +4865,7 @@ async function loadVoice() {
     answer = await invoke("get_voice_status");
   } catch (error) {
     if (seq !== vcReadSeq) return;
-    vcShowProblem(`Jarvis could not be asked about voice. ${scProblemWords(error)}`);
+    vcShowProblem(`Atlas could not be asked about voice. ${scProblemWords(error)}`);
     return;
   }
   if (seq !== vcReadSeq) return;
@@ -4874,7 +4874,7 @@ async function loadVoice() {
     return;
   }
   if (!answer || typeof answer !== "object" || !answer.gate || !answer.listening) {
-    vcShowProblem(`Jarvis's answer about voice could not be read. ${VC_UPDATE}`);
+    vcShowProblem(`Atlas's answer about voice could not be read. ${VC_UPDATE}`);
     return;
   }
   vcPaint(answer);
@@ -4890,7 +4890,7 @@ async function vcSetWake(enabled) {
   try {
     const out = await invoke("set_wake_word", { enabled });
     if (out && out.ok === false) {
-      report(vc.wakeStatus, scSentence(out.error) || "Jarvis did not change it.", "bad");
+      report(vc.wakeStatus, scSentence(out.error) || "Atlas did not change it.", "bad");
     } else if (enabled && out && out.pending === true) {
       report(vc.wakeStatus, SC_WAITING, "ok");
     } else if (out && typeof out.message === "string" && out.message) {
@@ -4916,8 +4916,8 @@ if (vc.wakeOn) vc.wakeOn.addEventListener("click", () => vcSetWake(true));
 /* "Interrupting Jarvis" - this PC's own setting (live-rules.js), read by the
    Jarvis bar each time the listener hears something while Jarvis is
    talking, in Jarvis Live and out of it. ONE setting since 2026-09-28 (the
-   owner's answer): it replaced "Interrupt Jarvis while it talks" and
-   "Interrupting Jarvis in Live", and an older choice carries over. Not the
+   owner's answer): it replaced "Interrupt Atlas while it talks" and
+   "Interrupting Atlas in Live", and an older choice carries over. Not the
    server's, so it works whatever Jarvis answered above; no card either way,
    since it only changes when this PC listens. */
 const interruptBox = $("voice-interrupt");
@@ -5065,7 +5065,7 @@ async function loadCapabilities() {
     caps.body.hidden = true;
     caps.state.hidden = false;
     caps.state.dataset.tone = "bad";
-    caps.state.textContent = `Jarvis could not be asked what it supports. ${scProblemWords(error)}`;
+    caps.state.textContent = `Atlas could not be asked what it supports. ${scProblemWords(error)}`;
     return;
   }
   if (seq !== capsSeq) return;

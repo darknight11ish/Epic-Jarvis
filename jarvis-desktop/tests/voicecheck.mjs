@@ -195,7 +195,7 @@ check("CONTROL: the reactor consumes the envelope", () => {
 check("CONTROL: something sets the mode from the link", () => {
   const main = readFileSync(join(SRC, "main.js"), "utf8");
   assert.match(main, /setVoiceMode\(faceState\(link\)\)/,
-    "the envelope is never told what Jarvis is doing");
+    "the envelope is never told what Atlas is doing");
   assert.match(main, /startVoice\(/, "the envelope is never started");
 });
 

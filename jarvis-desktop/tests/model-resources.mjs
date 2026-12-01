@@ -139,15 +139,15 @@ ok("a driver that does not report per-program memory is said, not guessed",
   plate.share.some((line) => line.includes("13.5 GiB"))
   && plate.share.some((line) => line.includes("does not report how much of each card")),
   plate.share);
-ok("Jarvis's own RAM/CPU words carry the OS numbers",
+ok("Atlas's own RAM/CPU words carry the OS numbers",
   plate.jarvis.includes("211 MiB of RAM") && plate.jarvis.includes("3.0% of the processor"),
   plate.jarvis);
-ok("Jarvis's model servers' RAM is named too",
+ok("Atlas's model servers' RAM is named too",
   plate.jarvis.includes("4800 MiB more"), plate.jarvis);
 ok("an absent answer says why, and invents no row",
   R.plateModel({ available: false, why: "no resources module" }).available === false
   && R.plateModel({ available: false }).lanes.length === 0);
-ok("an unreadable Jarvis process is said in words",
+ok("an unreadable Atlas process is said in words",
   R.jarvisWords({ available: false }).includes("could not be read"),
   R.jarvisWords({ available: false }));
 ok("a known per-card share is named per card",
@@ -155,7 +155,7 @@ ok("a known per-card share is named per card",
     gpu_share: { known: true, cards: [0] },
     gpus: [{ index: 0, name: "NVIDIA GeForce RTX 2060", total_mb: 12288,
       used_mb: 6064, free_mb: 6224, jarvis_mb: 5700 }] }).share
-      .some((line) => line.includes("Jarvis's models use 5.6 GB")),
+      .some((line) => line.includes("Atlas's models use 5.6 GB")),
   R.plateModel({ ...ZERO_SPILL, gpu_share: { known: true },
     gpus: [{ index: 0, total_mb: 12288, used_mb: 6064, free_mb: 6224,
       jarvis_mb: 5700 }] }).share);

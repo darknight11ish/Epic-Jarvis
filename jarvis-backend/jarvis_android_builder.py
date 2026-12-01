@@ -1248,7 +1248,7 @@ def template_paths(name: str, *, package: str = "", native: bool = False) -> lis
 
 
 def is_template(tdir: Path) -> bool:
-    """Is this task's copy already a Jarvis Android project?"""
+    """Is this task's copy already a Atlas Android project?"""
     return (Path(tdir) / "settings.gradle.kts").is_file() and \
         (Path(tdir) / "app" / "build.gradle.kts").is_file()
 
@@ -1529,7 +1529,7 @@ def plan_build(name: str, task: str) -> CommandPlan:
         plan.refused = NOT_TEMPLATE
         return plan
     if not WINDOWS:
-        plan.refused = "Jarvis builds Android apps on Windows only, where the Android SDK " \
+        plan.refused = "Atlas builds Android apps on Windows only, where the Android SDK " \
                        "and the phone's cable are"
         return plan
     have = toolchain()
@@ -1720,7 +1720,7 @@ def plan_install(name: str, task: str) -> CommandPlan:
         f"  file:    {apk}  ({apk.stat().st_size // 1024} KB)\n\n"
         "This is a SIDELOAD: it replaces the copy already installed, if any, and it never "
         "goes near the Play Store. It needs the phone on this PC's cable with USB "
-        "debugging allowed. Jarvis runs no other adb command, so it cannot read anything "
+        "debugging allowed. Atlas runs no other adb command, so it cannot read anything "
         "on your phone or uninstall anything.\n\n"
         "If the phone says the app could not be installed, the build is probably signed "
         "for a different copy already on it - uninstall that copy yourself and ask again."

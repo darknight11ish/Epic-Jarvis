@@ -178,7 +178,7 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     Thirty-six since 2026-11-03: "Check my voice when my phone is locked" (the
     owner's ask), whose reader is jarvis_live's own voice_check_setting().
 
-    Thirty-seven on the same day: the "Personalize Jarvis" reminder
+    Thirty-seven on the same day: the "Personalize Atlas" reminder
     (`pc_setup_notification`, Wave B), whose reader is `_read_notify
     ("notif_setup")` in this table.
 

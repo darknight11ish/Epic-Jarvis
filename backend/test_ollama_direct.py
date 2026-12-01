@@ -395,7 +395,7 @@ def t_a_lane_that_cannot_be_paid_for_is_answered_locally():
     with no price, the month's money limit reached, a message it cannot pay for
     - nothing is sent to a paid service at all. The lane goes to the LOCAL
     address instead: this PC answers, nothing is spent, and the request keeps
-    the lane's own name and Jarvis's own pairing token, exactly as a local turn
+    the lane's own name and Atlas's own pairing token, exactly as a local turn
     always did."""
     if missing("jarvis_hud.py"):
         return skip(explain())
@@ -426,7 +426,7 @@ def t_the_request_uses_the_lane_key_not_the_pairing_token():
     api = FakeApi()
     auth = _auth(src, api)
     local = auth({"Content-Type": "application/json"})
-    check("a local request still carries Jarvis's own pairing token",
+    check("a local request still carries Atlas's own pairing token",
           local.get("Authorization") == f"Bearer {PAIRING_TOKEN}", local)
     # What a resolved cloud lane leaves behind, a moment earlier in the request.
     _completions(src, api)
@@ -487,7 +487,7 @@ def t_a_local_turn_is_completely_unchanged_by_that():
           sent.url == "http://127.0.0.1:11434/v1/chat/completions", sent.url)
     check("... keeps the local model's own name on the bytes",
           sent.body.get("model") == LOCAL, sent.body)
-    check("... and still carries Jarvis's pairing token",
+    check("... and still carries Atlas's pairing token",
           sent.headers.get("Authorization") == f"Bearer {PAIRING_TOKEN}", sent.headers)
     check("... and nothing was written to do_POST's parsed request",
           outer.get("model") == LOCAL, outer)

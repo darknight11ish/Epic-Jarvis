@@ -293,7 +293,7 @@ SWITCH_ACTION = "price_radar_enable"
 CARD_TEXT = "\n".join([
     "Turn on the price and flight radar.",
     "",
-    "While it is on, Jarvis can read Google Flights' public search page - and, "
+    "While it is on, Atlas can read Google Flights' public search page - and, "
     "when you ask it to, a product page - to check prices, and it keeps a "
     "local price history with target prices.",
     "",
@@ -436,7 +436,7 @@ def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
     on = bool(on)
     p = Path(path) if path is not None else framework_path()
     if not p.is_file():
-        raise SwitchRefused("Jarvis could not find your settings file "
+        raise SwitchRefused("Atlas could not find your settings file "
                             f"({CONFIG_NAME}), so nothing was changed.")
     try:
         raw = p.read_bytes()

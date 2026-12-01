@@ -128,7 +128,7 @@ class PhoneDeadEndsTest {
     fun `Help names the pairing condition before pointing at Train my voice`() {
         val faq = repoFile(FAQ_SCREEN).readText()
         val answer = faq
-            .substringAfter("How do I teach Jarvis my voice? Where is the talk button?")
+            .substringAfter("How do I teach Atlas my voice? Where is the talk button?")
             .substringBefore("    Faq(")
         assertTrue(
             "the answer must still say where the button is",

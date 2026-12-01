@@ -277,7 +277,7 @@ def t_the_registry():
 def t_a_healthy_jarvis_passes_and_says_so():
     live, fake, ollama = _live()
     p, f, w, s, rows, text = _run(live)
-    check("a healthy Jarvis: no FAIL", f == 0,
+    check("a healthy Atlas: no FAIL", f == 0,
           "\n".join(f"{k}: {st} {what} {d}" for k, st, what, d in rows if st == S.FAIL))
     check("the last line is 'N pass, N fail, N warn'",
           text.strip().splitlines()[-1].startswith(f"{p} pass, 0 fail, {w} warn"),
@@ -339,12 +339,12 @@ def t_model_rules_freshness():
     # only={"model"} skips "backend"/"handshake", which is where live.status
     # would normally be filled in from a real /api/status - so it is given
     # directly, the same shape pf_model reads it in.
-    live, fake, ollama = _live(FakeJarvis(), FakeOllama(system="You are Jarvis (an old draft)."))
+    live, fake, ollama = _live(FakeJarvis(), FakeOllama(system="You are Atlas (an old draft)."))
     live.status = {"lane": "local", "model": MODEL}
     _, _, _, _, rows, _ = _run(live, only={"model"})
     model_rows = _rows(rows, "model")
     check("a stale rules block: WARN with the fix line",
-          any(st == S.WARN and "older copy of Jarvis's rules" in what
+          any(st == S.WARN and "older copy of Atlas's rules" in what
               and "ollama create jarvis-primary" in d for st, what, d in model_rows), model_rows)
     check("never a FAIL for this on its own", not any(st == S.FAIL for st, _w, _d in model_rows))
 
@@ -369,7 +369,7 @@ def t_jarvis_down():
     live, _f, _o = _live(fake)
     p, f, w, s, rows, text = _run(live)
     first = _rows(rows, "backend")
-    check("Jarvis down: the first check FAILs and says how to start it",
+    check("Atlas down: the first check FAILs and says how to start it",
           first and first[0][0] == S.FAIL and "not answering" in first[0][1]
           and "desktop app" in first[0][2], first)
     check("the checks that need it are skipped, not failed",
@@ -597,8 +597,8 @@ def t_modules():
     live, _f, _o = _live(fake, backend=d3)
     _p, _fails, _w, _s, rows, _t = _run(live, only={"backend", "handshake", "modules"})
     mod = _rows(rows, "modules")
-    check("files newer than the running Jarvis: WARN, restart it",
-          any(st == S.WARN and "changed after Jarvis started" in what and "Restart" in d_
+    check("files newer than the running Atlas: WARN, restart it",
+          any(st == S.WARN and "changed after Atlas started" in what and "Restart" in d_
               for st, what, d_ in mod), mod)
 
 
@@ -844,7 +844,7 @@ def t_owner_check_and_stop_all():
     check("owner-check in the files but not switched on: FAIL",
           any(st == S.FAIL and "did not switch it on" in what for st, what, _d in gate), gate)
     stop = _rows(rows, "stop_all")
-    check("Stop everything not reaching Jarvis: a WARN, not a FAIL",
+    check("Stop everything not reaching Atlas: a WARN, not a FAIL",
           stop and stop[0][0] == S.WARN, stop)
     logs = Path(tempfile.mkdtemp(prefix="jarvis-preflight-logs-"))
     (logs / "backend.log").write_text(
@@ -904,7 +904,7 @@ def t_folders_and_instant_email():
     inst = _rows(rows, "instant_email")
     check("an email watch whose connection is down: a WARN with its own line",
           inst[0][0] == S.WARN and "connection dropped" in inst[0][2], inst)
-    job["note"] = "Until Friday. Instant: your mail server tells Jarvis the moment mail arrives."
+    job["note"] = "Until Friday. Instant: your mail server tells Atlas the moment mail arrives."
     live, _f, _o = _live(fake)
     _p, f, _w, _s, rows, _t = _run(live, only={"backend", "instant_email"})
     check("connected: PASS", _rows(rows, "instant_email")[0][0] == S.PASS)
@@ -1236,11 +1236,11 @@ def t_phone_home_network_address_fails():
 def t_phone_all_good():
     live, calls = _phone_live(desktop={"bind_address": "100.101.1.2", "supervise": True})
     rows = S.pf_phone(live)
-    check("address set, mesh on, Jarvis listening, firewall rule: all PASS",
+    check("address set, mesh on, Atlas listening, firewall rule: all PASS",
           _statuses(rows) == [S.PASS] * 4, rows)
-    check("it connected to the mesh address on Jarvis's port, once",
+    check("it connected to the mesh address on Atlas's port, once",
           calls["connects"] == [("100.101.1.2", S.DEFAULT_PORT)], calls)
-    check("the firewall was asked about Jarvis's port", calls["firewall"] == [S.DEFAULT_PORT])
+    check("the firewall was asked about Atlas's port", calls["firewall"] == [S.DEFAULT_PORT])
 
 
 def t_phone_mesh_off_or_moved():
@@ -1260,21 +1260,21 @@ def t_phone_not_listening_gives_the_fix_that_fits():
     live, _c = _phone_live(desktop={"bind_address": "100.101.1.2", "supervise": False},
                            connects=False)
     rows = S.pf_phone(live)
-    check("not listening, desktop not starting Jarvis: FAIL naming the switch",
+    check("not listening, desktop not starting Atlas: FAIL naming the switch",
           rows[2][0] == S.FAIL and "Let Jarvis Desktop start and stop Jarvis" in rows[2][2], rows)
     live, _c = _phone_live(desktop={"bind_address": "100.101.1.2", "supervise": True},
                            connects=False)
     rows = S.pf_phone(live)
-    check("not listening, desktop starts Jarvis: restart it there",
+    check("not listening, desktop starts Atlas: restart it there",
           rows[2][0] == S.FAIL and "Stop, then Start" in rows[2][2], rows)
     live, _c = _phone_live(env={"JARVIS_HUD_BIND": "100.101.1.2"}, connects=False)
     rows = S.pf_phone(live)
     check("an address from JARVIS_HUD_BIND is found, and the fix is a restart",
           "JARVIS_HUD_BIND" in rows[0][1] and rows[2][0] == S.FAIL
-          and rows[2][2] == "Restart Jarvis so it reads the address.", rows)
+          and rows[2][2] == "Restart Atlas so it reads the address.", rows)
     live, calls = _phone_live(desktop={"bind_address": "100.101.1.2"}, up=False)
     rows = S.pf_phone(live)
-    check("Jarvis down: listening is skipped, not failed",
+    check("Atlas down: listening is skipped, not failed",
           rows[2][0] == S.SKIP and not calls["connects"], rows)
 
 

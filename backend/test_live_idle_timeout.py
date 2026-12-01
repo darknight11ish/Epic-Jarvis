@@ -278,7 +278,7 @@ def t_the_spoken_reply_names_the_value_and_the_range():
     _, out = say("make jarvis live wait three minutes before turning off")
     reply = "" if out is None else out.reply
     check("the change is answered in the owner's own shape",
-          reply.startswith("Okay") and "Jarvis Live will now wait 3 minutes "
+          reply.startswith("Okay") and "Atlas Live will now wait 3 minutes "
           "before turning off when it hears nothing" in reply, reply)
     check("...and the reply names the accepted range",
           "from 30 seconds to 10 minutes" in reply, reply)

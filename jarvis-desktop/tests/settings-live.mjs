@@ -137,7 +137,7 @@ test("a read that throws does not stop the rule; the row paints its own failure 
 test("the bridge's 'took too long' is recognised, and a real refusal is not", () => {
   // plain_errors.rs's own words for the 20 s call timing out while its card is
   // still live - the exact case never put on screen as a failed save.
-  assert.equal(looksLikeATimeout(new Error("Jarvis took too long to answer. Try again in a moment.")), true);
+  assert.equal(looksLikeATimeout(new Error("Atlas took too long to answer. Try again in a moment.")), true);
   assert.equal(looksLikeATimeout(new Error("timed out")), true);
   assert.equal(looksLikeATimeout(new Error("timeout while waiting")), true);
   assert.equal(looksLikeATimeout(new Error("The PC refused to save that switch.")), false);

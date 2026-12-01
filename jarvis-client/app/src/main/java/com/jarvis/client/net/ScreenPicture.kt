@@ -39,7 +39,7 @@ object ScreenPicture {
 
     const val TITLE = "Picture mode"
     const val DETAIL =
-        "By default Jarvis reads only the words on your screen. Picture mode also lets a small " +
+        "By default Atlas reads only the words on your screen. Picture mode also lets a small " +
             "picture reader look at the picture itself, so it can tell what a chart, a button " +
             "or a photo shows. It runs on your PC's main chip (the CPU), not your graphics card, " +
             "so your chat model is not slowed down - but it is SLOW, and how slow depends on " +
@@ -50,17 +50,17 @@ object ScreenPicture {
             "this slow reader is only the backup. Off by default. Turning it on asks first, " +
             "because a model has to be downloaded."
     const val SWITCH = "Turn on Picture mode (slow)"
-    const val OFF_LINE = "Picture mode is off. Jarvis reads the words on your screen only."
+    const val OFF_LINE = "Picture mode is off. Atlas reads the words on your screen only."
     const val WAITING_LINE = "Waiting for your yes on the card. Nothing has changed yet."
     const val UNREAD = "Could not read this setting."
     const val MISSING =
-        "This PC's Jarvis is missing this feature. In PowerShell on the PC, in the Jarvis " +
+        "This PC's Atlas is missing this feature. In PowerShell on the PC, in the Atlas " +
             "folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
     const val STEPS_TITLE = "To set it up, paste this one line into PowerShell on your PC:"
     const val STEPS_NOTE =
         "It downloads the picture model from Ollama (ollama.com). We have not checked how big " +
             "the download is, so expect a wait. Then it times one look on your PC and saves the " +
-            "number. Jarvis never downloads the model by itself."
+            "number. Atlas never downloads the model by itself."
     const val COPY = "Copy the line"
 
     fun enabledBody(on: Boolean): String = "{\"enabled\":$on}"
@@ -124,7 +124,7 @@ object ScreenPicture {
         is DesktopWrite.Outcome.Refused -> "Not changed. ${outcome.why}"
         is DesktopWrite.Outcome.Done -> outcome.said
             ?: if (on) "Picture mode is on."
-            else "Picture mode is off. Jarvis reads the words on your screen only."
+            else "Picture mode is off. Atlas reads the words on your screen only."
     }
 
     fun waitingLine(): String =

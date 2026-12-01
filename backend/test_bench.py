@@ -726,7 +726,7 @@ def t_an_answer_streaming_is_refused():
                           body={"confirm": {"may_evict": True}})
     check("an answer streaming right now is a 409", code == 409, code)
     check("... with the table's own sentence",
-          body["error"] == "Jarvis is answering. Measuring now would time the "
+          body["error"] == "Atlas is answering. Measuring now would time the "
                            "queue, not the model.", body)
     # And the real flag, which is what a caller sets.
     B.note_answer_start()
@@ -742,9 +742,9 @@ def t_standby_is_refused():
                           busy=lambda: None, standby=lambda: True,
                           tasks=lambda: [], running=lambda: None,
                           body={"confirm": {"may_evict": True}})
-    check("Jarvis on standby is a 409", code == 409, code)
+    check("Atlas on standby is a 409", code == 409, code)
     check("... with the words copied from the existing refusal",
-          "on standby" in body["error"] and "Wake Jarvis first" in body["error"],
+          "on standby" in body["error"] and "Wake Atlas first" in body["error"],
           body)
 
 

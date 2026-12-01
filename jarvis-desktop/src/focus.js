@@ -22,11 +22,11 @@
 
 export const FOCUS_TITLE = "Focus session";
 export const FOCUS_DETAIL =
-  "A timer plus Quiet. On the PC, Jarvis watches which app or site is in front " +
+  "A timer plus Quiet. On the PC, Atlas watches which app or site is in front " +
   "and says so when you drift - out loud, on the PC only. It keeps counts, never " +
   "what it saw, and nothing leaves the PC. Off unless you start it.";
 export const FOCUS_MISSING =
-  "Your PC's Jarvis does not have focus sessions yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have focus sessions yet - run apply-patches.ps1 on the PC.";
 
 export const DEFAULT_MINUTES = 25;
 export const MIN_MINUTES = 1;
@@ -45,7 +45,7 @@ export const START_LABEL = "Start";
 export const LAST_TITLE = "Last session";
 /** The widget's Lock on: what it does, because the button is IN Jarvis. */
 export const LOCK_TITLE =
-  "Go back to what you are working on - Jarvis locks on where you land. (Or say \"lock on this\" there.)";
+  "Go back to what you are working on - Atlas locks on where you land. (Or say \"lock on this\" there.)";
 
 /** Held on a stale link: they make Jarvis watch, or watch for longer. */
 export const HELD_WHEN_STALE = new Set(["start", "resume", "extend", "lock"]);

@@ -36,7 +36,7 @@ export const FIND_LABEL = "Find a date in it";
 export const CHOOSE_LABEL = "Choose a picture…";
 export const OUTSIDE_NOTE =
   "Read from a picture on your PC, by plain code - not by the AI model. These words count " +
-  "as outside text: Jarvis never acts on them, and nothing is kept once you close this.";
+  "as outside text: Atlas never acts on them, and nothing is kept once you close this.";
 export const NOTHING_FOUND =
   "No date or time found in the picture. You can still type one in and add the reminder yourself.";
 export const NO_WORDS = "No words could be read in the picture.";
@@ -45,7 +45,7 @@ export const foundMany = (n) =>
   `Found ${n} dates. Check the first, or pick another, then tap to add it.`;
 export const NO_TIME = "No time found - 09:00 is filled in. Change it if you need to.";
 export const PASSED = "That time has already passed - change the date or time.";
-export const ADD_LABEL = "Add a Jarvis reminder";
+export const ADD_LABEL = "Add a Atlas reminder";
 export const CLOSE_LABEL = "Close";
 /** On a proposal that has already been added; the same words on the phone. */
 export const ADDED = "(added)";
@@ -58,9 +58,9 @@ export const TIME_LABEL = "Time";
 export const WHAT_PLACEHOLDER = "What is it for?";
 export const CHOOSE_NOTE =
   "Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in " +
-  "it and suggests a reminder; nothing is set up until you tap Add. In the Jarvis bar, " +
+  "it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, " +
   "Alt+Shift+S then \"Find a date in it\" does the same for your screen.";
-export const NOT_A_PICTURE = "That is not a picture Jarvis can read. Choose a JPEG or PNG.";
+export const NOT_A_PICTURE = "That is not a picture Atlas can read. Choose a JPEG or PNG.";
 
 /** The capture's own limits (commands.rs MAX_CAPTURE_WIDTH, JPEG_QUALITY). */
 export const MAX_LONG_EDGE = 1920;
@@ -101,7 +101,7 @@ export function reminderArgs(what, date, time) {
   const text = String(what || "").trim();
   if (!DATE_RE.test(String(date || ""))) return { error: "A date looks like 2026-10-12." };
   if (!TIME_RE.test(String(time || ""))) return { error: "A time looks like 14:00." };
-  if (!text) return { error: "A reminder needs some words: what should Jarvis remind you of?" };
+  if (!text) return { error: "A reminder needs some words: what should Atlas remind you of?" };
   return { args: { date, time: time.length === 4 ? `0${time}` : time, text } };
 }
 

@@ -13,7 +13,7 @@ TWO THINGS.
    handling: a denial is an answer and must not be retried; a timeout is the
    absence of one and is worth asking again later.
 
-2. The claim "there is no approve-all anywhere in Jarvis" is prose about code.
+2. The claim "there is no approve-all anywhere in Atlas" is prose about code.
    docs/PEERS.md records what happens to prose like that: cline's own docs
    still describe three auto-approve toggles their UI stopped rendering in
    June, same repo, both shipped. So the last test here reads the source and
@@ -332,7 +332,7 @@ def t_an_approval_nobody_stamped_is_refused():
     check("an unstamped approval is refused, not run",
           v is not None and v.allowed is False and v.outcome == "refused", f"got {v}")
     check("and the reason says why",
-          v is not None and "not through Jarvis's own approval check" in v.reason, f"got {v}")
+          v is not None and "not through Atlas's own approval check" in v.reason, f"got {v}")
 
 
 def t_approved_written_straight_into_the_database_is_refused():

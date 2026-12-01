@@ -177,7 +177,7 @@ _LOOPBACK = ("127.0.0.1", "localhost", "::1")
 def _protection():
     """jarvis_protection, or None when that module is not on this backend.
 
-    The "Protected from Jarvis" list (2026-10-31) is a separate drop-in module;
+    The "Protected from Atlas" list (2026-10-31) is a separate drop-in module;
     on a backend that has it, `path_refusal` is the ONE keep-out check asked
     before anything is read or written. A missing module means the feature is
     absent (an older install), never a guess. Plain sentence, no card.
@@ -354,7 +354,7 @@ def where() -> Where:
     real = os.path.realpath(str(wiki))
     if not _inside(root, real):
         return Where(vault=root, why=(f'"{WIKI_DIR}" in your vault is a link to somewhere '
-                                     f"outside the vault, so Jarvis will not write there."))
+                                     f"outside the vault, so Atlas will not write there."))
     w = Where(vault=root, wiki=real)
     src = w.sub(SOURCES_DIR)
     if not src.is_dir():
@@ -380,7 +380,7 @@ def page_name_problem(name: str) -> str:
     if name.split(".")[0].lower() in _WINDOWS_DEVICES:
         return f'"{name}" is a name Windows keeps for a device'
     if not _NAME_OK.match(name):
-        return (f'the page name "{name}" has a character Jarvis does not put in a file '
+        return (f'the page name "{name}" has a character Atlas does not put in a file '
                 f"name (letters, digits, spaces and - _ . , ' ( ) & + only)")
     return ""
 
@@ -505,7 +505,7 @@ def read_source(w: Where, name: str, *, num_ctx: int, index_tokens: int,
     ext = os.path.splitext(name)[1].lower()
     if ext not in READABLE:
         s.state = "unreadable"
-        s.why = (f"Jarvis reads only .md and .txt files for now; this is "
+        s.why = (f"Atlas reads only .md and .txt files for now; this is "
                  f"{('a ' + ext) if ext else 'a file with no extension'}.")
         return s
     try:
@@ -901,7 +901,7 @@ def _html_problem(body: str) -> str:
         t = _TAG.match(body, at)
         if not t:
             return ("a page has something that starts like an HTML tag but is not a "
-                    "simple one Jarvis can check")
+                    "simple one Atlas can check")
         name = t.group(1).lower()
         if name not in _ALLOWED_TAGS:
             return (f"a page has a <{name}> tag, and only simple formatting tags are "
@@ -1220,7 +1220,7 @@ def plan(source: str, *, lane=None, call: Optional[Callable] = None) -> Plan:
 def describe(p: Plan) -> str:
     """The approval card. Every word from here."""
     if p.reason_empty:
-        return (f'Jarvis would add "{p.source}" to your wiki, but {p.reason_empty}. '
+        return (f'Atlas would add "{p.source}" to your wiki, but {p.reason_empty}. '
                 f"Nothing would be written.")
     creates = [c for c in p.changes if c.action == "create"]
     updates = [c for c in p.changes if c.action == "update"]
@@ -1361,7 +1361,7 @@ def run(p: Plan, *, approved: bool = False) -> dict:
         add = [f"- [[{c.name}]] - {c.summary}" for c, _, _ in targets
                if c.action == "create" and c.name.casefold() not in have]
         if not idx.exists():
-            _append(idx, f"# {WIKI_DIR}\n\nOne line per page. Written by Jarvis; "
+            _append(idx, f"# {WIKI_DIR}\n\nOne line per page. Written by Atlas; "
                          f"edit freely.\n\n")
         if add:
             _append(idx, "\n".join(add) + "\n")

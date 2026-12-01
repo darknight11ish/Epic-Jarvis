@@ -157,7 +157,7 @@ class World:
         os.environ["JARVIS_REFEREE_FILE"] = str(_TMP / f"r{_N}.json")
         R._reset_for_tests()
         self.before_answer = None
-        S.register_kind(G.KIND, "goal check-in", "Jarvis: a goal check-in is due.",
+        S.register_kind(G.KIND, "goal check-in", "Atlas: a goal check-in is due.",
                         on_fire=lambda jid: None, **G.KIND_OPTIONS)
 
     def read(self, project, b):
@@ -304,12 +304,12 @@ def t_the_card_words():
                    "Step: \"get under 30 minutes\"\n"
                    "Evidence: \"5k time\" is now 29.5 min, and your target is 30 min "
                    "(lower is better).\n\n"
-                   "This is a suggestion from a number, not a check. Jarvis only compared the "
+                   "This is a suggestion from a number, not a check. Atlas only compared the "
                    "latest number you logged with your target. It did not run a test, and it "
                    "cannot tell whether the work is really finished - only you can say that.\n\n"
                    "If you say yes: this step is ticked, the same as if you had ticked it "
                    "yourself. You can untick it at once in Goals.\n"
-                   "If you say no: nothing changes, and Jarvis will not ask about this step "
+                   "If you say no: nothing changes, and Atlas will not ask about this step "
                    "again for a day, then a week, then a month."), text)
     check("an ordinary number does not carry the private line", R.PRIVATE_LINE not in text)
     check("it never claims a model wrote it or checked anything",
@@ -482,7 +482,7 @@ def t_the_limits():
         w2 = World(mode=mode)
         w2.goal()
         w2.benches[(PROJ, "b" * 32)] = bench(29.5)
-        check(f"Jarvis in {mode}: nothing asked (kept for later)",
+        check(f"Atlas in {mode}: nothing asked (kept for later)",
               w2.run() == {"asked": 0, "why": "held"} and not w2.cards)
     w3 = World()
     w3.goal()

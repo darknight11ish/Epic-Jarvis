@@ -91,16 +91,16 @@ FILE_NAME = "handoff-front.json"
 #: What each value is called, and its one line, in BOTH apps, word for word
 #: (tools/gen_handoff_cases.py carries them into both apps' contract file).
 WORDS = {
-    "title": "When a captcha stops Jarvis",
-    "detail": ("When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser "
+    "title": "When a captcha stops Atlas",
+    "detail": ("When Atlas is stuck on a captcha or a sign-in page, it can leave that browser "
                "window exactly where it is - or bring it to the front so you can type into it. "
                "Either way the PC says which window is stuck."),
     "leave_in_place": "Leave it where it is",
     "leave_in_place_detail": ("The window is not touched: it keeps its size, its place and whatever "
-                              "is in front of it. The PC says which window Jarvis is stuck on, and "
+                              "is in front of it. The PC says which window Atlas is stuck on, and "
                               "you solve it there when you are ready."),
     "bring_to_front": "Bring it to the front",
-    "bring_to_front_detail": ("That one window is raised and activated the moment Jarvis is stuck, "
+    "bring_to_front_detail": ("That one window is raised and activated the moment Atlas is stuck, "
                               "so it is in front and ready to type into. It takes your screen and "
                               "your keyboard away from whatever you were doing, so turning this on "
                               "asks for your approval."),
@@ -258,21 +258,21 @@ _SWITCH = threading.Lock()
 
 def card_text() -> str:
     return "\n".join([
-        "Bring that browser window to the front when a captcha stops Jarvis?",
+        "Bring that browser window to the front when a captcha stops Atlas?",
         "",
-        "When Jarvis is stuck on a captcha or a sign-in page in a browser window it is driving, "
+        "When Atlas is stuck on a captcha or a sign-in page in a browser window it is driving, "
         "the window is left exactly where it is today: it keeps its size, its place and whatever "
         "is in front of it, and the PC says plainly which window is stuck so you can solve it "
         "there.",
         "",
-        "With this on, that one window is raised and activated the moment Jarvis is stuck, so it "
+        "With this on, that one window is raised and activated the moment Atlas is stuck, so it "
         "is in front and ready to type into.",
         "",
         "What it costs: it takes your screen and your keyboard away from whatever you are doing, "
         "whenever it happens - possibly in the middle of typing somewhere else, and that window "
         "may be showing your own account details.",
         "",
-        "What it never does: Jarvis still never solves a captcha for you, and no page, picture or "
+        "What it never does: Atlas still never solves a captcha for you, and no page, picture or "
         "typed word is read or kept by this setting. The PC still says which window it is stuck "
         "on either way.",
         "",

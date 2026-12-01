@@ -18,7 +18,7 @@ no code path reaches the model loader, with a stand-in on the module's own
 download. `run_suites.py` also puts HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE into
 every suite's environment, so an accidental download fails fast there too.
 
-"How much Jarvis may interrupt you" is a card in the Brain on the PC. The
+"How much Atlas may interrupt you" is a card in the Brain on the PC. The
 audit of all 117 features (2026-10-08) found the owner could read it and change
 it nowhere; the backend half is `jarvis_arbiter.set_spoken_per_day` /
 `set_digest_hour`, and the route the two screens will use is
@@ -189,7 +189,7 @@ def t_the_brief_hour_is_read_the_way_people_say_it():
               (text, AR._digest_hour()))
         check(f"{why}: and the answer names the time",
               f"{hour:02d}:00" in says(r), says(r))
-    check("moving the brief never touches how often Jarvis speaks",
+    check("moving the brief never touches how often Atlas speaks",
           AR._limit() == 3, AR._limit())
 
 

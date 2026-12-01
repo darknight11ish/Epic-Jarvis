@@ -54,9 +54,9 @@ export const KIND_TAG = Object.freeze({
 });
 export const KIND_TITLE = Object.freeze({
   chat: "",
-  live: "A Jarvis Live session: its words and times, never the sound.",
-  support: "The record of a customer-support chat Jarvis had for you. Read-only.",
-  chatbot: "A conversation Jarvis had with another AI for you. Its replies are outside text: " +
+  live: "A Atlas Live session: its words and times, never the sound.",
+  support: "The record of a customer-support chat Atlas had for you. Read-only.",
+  chatbot: "A conversation Atlas had with another AI for you. Its replies are outside text: " +
     "never learned from, never read aloud. Read-only.",
   compare: "Several AIs asked the same question, and the summary. Their replies are outside " +
     "text: never learned from, never read aloud. Read-only.",
@@ -75,14 +75,14 @@ export const FILTER_NONE = "No conversations of that kind are kept.";
 
 /** Who wrote each line of a kept chatbot conversation or comparison. */
 export const CHATBOT_WHO = Object.freeze({
-  chatbot_jarvis: "Sent by Jarvis",
+  chatbot_jarvis: "Sent by Atlas",
   chatbot_reply: "The other AI (outside text)",
   chatbot_note: "Note",
   chatbot_summary: "Summary (outside text)",
 });
 
 export const CONTINUE = "Continue this chat";
-export const CONTINUE_TITLE = "Carry on this conversation in the Jarvis bar.";
+export const CONTINUE_TITLE = "Carry on this conversation in the Atlas bar.";
 /** Why a kind cannot be continued - jarvis_chat_log.CONTINUE_WHY. The PC
  *  sends its own sentence (`continue_why`); this is for an older PC. */
 export const CONTINUE_WHY = Object.freeze({
@@ -231,7 +231,7 @@ export const COPY = "Copy";
 export const COPY_TITLE = "Copy this answer.";
 export const COPIED = "Copied.";
 export const FORGET_RANGE_LINK = "Forget a time frame…";
-export const FORGET_RANGE_LINK_TITLE = "Forget what Jarvis learned, and delete chats, from some days.";
+export const FORGET_RANGE_LINK_TITLE = "Forget what Atlas learned, and delete chats, from some days.";
 export const DELETE_SUPPORT =
   "This is the record of a customer-support chat - what the company said and what was sent in " +
   "your name. Delete it anyway?";
@@ -244,10 +244,10 @@ export const NO_TITLE = "(no title)";
  *  audit, 2026-09-28: the ordinary note named "a web page, a file, an
  *  email" on a record that is none of those). */
 export const TAINT_SUPPORT =
-  "This record holds the company's words, which are outside text: Jarvis never learns from " +
+  "This record holds the company's words, which are outside text: Atlas never learns from " +
   "them or acts on them.";
 export const TAINT_CHATBOT =
-  "This record holds another AI's replies, which are outside text: Jarvis never learns from " +
+  "This record holds another AI's replies, which are outside text: Atlas never learns from " +
   "them or acts on them.";
 export const OPEN_IN_HISTORY = "Open in History";
 export const OPEN_IN_HISTORY_TITLE = "Read it, or delete it, in History.";
@@ -255,12 +255,12 @@ export const OPEN_IN_HISTORY_TITLE = "Read it, or delete it, in History.";
 /** What an opened chat says about the facts it taught (section 79), read
  *  only: the ticking and forgetting stay with Delete and the Brain's Memory. */
 export function chatFactsTaught(n) {
-  if (!n) return "Jarvis is not using any fact it learned from this chat.";
-  return n === 1 ? "Jarvis learned 1 fact from this chat, and still uses it:"
-    : `Jarvis learned ${n} facts from this chat, and still uses them:`;
+  if (!n) return "Atlas is not using any fact it learned from this chat.";
+  return n === 1 ? "Atlas learned 1 fact from this chat, and still uses it:"
+    : `Atlas learned ${n} facts from this chat, and still uses them:`;
 }
 export function chatFactsTaughtHidden(n) {
-  return `Jarvis learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
+  return `Atlas learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
     + "Your memory lists are hidden, so they are not shown here.";
 }
 
@@ -313,7 +313,7 @@ export function liveLine(started, updated, nowMs = Date.now(), opts = {}) {
 /** Section 5's words. The phone says the same (JARVIS-API.md section 18). */
 export const SWITCH_LABEL = "Keep chat history on this PC";
 export const SWITCH_DETAIL =
-  "Your chats, including what you say to Jarvis by voice, are kept on this PC, " +
+  "Your chats, including what you say to Atlas by voice, are kept on this PC, " +
   "encrypted. Nothing is sent anywhere.";
 export const OFF_REPLY =
   "Chat history is off. Nothing new is kept. What is already kept stays until you delete it.";
@@ -334,7 +334,7 @@ export const PAGE = 30;
 /** Which app a conversation was had in: the row's tag, and its longer
  *  title. The tags are the phone's too (one wording, 2026-09-24). */
 export const DEVICE_TAGS = Object.freeze({
-  desktop: { tag: "PC", words: "Had in the Jarvis bar on this PC." },
+  desktop: { tag: "PC", words: "Had in the Atlas bar on this PC." },
   hud: { tag: "HUD", words: "Had in the HUD window on this PC." },
   phone: { tag: "phone", words: "Had on your phone." },
 });
@@ -368,7 +368,7 @@ export const PROVENANCE_WORDS = Object.freeze({
  */
 export const SUPPORT_WHO = Object.freeze({
   support_company: "The company (outside text)",
-  support_jarvis: "Sent by Jarvis in your name",
+  support_jarvis: "Sent by Atlas in your name",
   support_owner: "You",
   support_note: "Note",
 });
@@ -376,14 +376,14 @@ export const SUPPORT_WHO = Object.freeze({
 /** The tainted line: under an opened conversation that read outside text,
  *  and the title of each "read outside text" mark. The phone's words too. */
 export const TAINT_TITLE =
-  "In this conversation Jarvis read text that did not come from you - a web " +
+  "In this conversation Atlas read text that did not come from you - a web " +
   "page, a file, an email or another tool's output - from the marked message on.";
 
 /** Under a question whose answer the PC did not keep (`answer_kept: false`):
  *  a cloud model's answer, or one that did not finish. The PC does not say
  *  which, so neither does this. The phone's ChatLog.NOT_KEPT_LINE. */
 export const NOT_KEPT_LINE =
-  "Jarvis's answer to this was not kept: it came from a cloud model, or it did not finish.";
+  "Atlas's answer to this was not kept: it came from a cloud model, or it did not finish.";
 
 /* Said with Delete, in both apps (ease-of-use audit 2026-09-27, #7), when
  * there is nothing to offer: the chat taught no fact still in use, or this PC
@@ -406,13 +406,13 @@ export const NOT_KEPT_LINE =
 /** Above the list, with how many facts the chat taught. */
 export function chatFactsIntro(n) {
   return n === 1
-    ? "Jarvis learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
-    : `Jarvis learned ${n} facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain.`;
+    ? "Atlas learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
+    : `Atlas learned ${n} facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain.`;
 }
 
 /** While the memory lists are hidden: the facts are not shown, and kept. */
 export function chatFactsHiddenLine(n) {
-  return `Jarvis learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
+  return `Atlas learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
     + "Your memory lists are hidden, so they are kept. To forget any, show the memory lists first.";
 }
 
@@ -432,7 +432,7 @@ export function deleteAndForgetQuestion(c, facts) {
   const list = facts.map((f) => `- ${f.text}`).join("\n");
   return `Delete this conversation and forget ${n} ${n === 1 ? "fact" : "facts"}?\n\n`
     + `${c.title || "(no title)"}\n\nForget:\n${list}\n\n`
-    + "The chat is removed from this PC and cannot be brought back. A forgotten fact is not used again; it stays in Jarvis's history until you erase its words. "
+    + "The chat is removed from this PC and cannot be brought back. A forgotten fact is not used again; it stays in Atlas's history until you erase its words. "
     + DELETE_STAYS_TICKED;
 }
 
@@ -816,7 +816,7 @@ export const SEARCH_NONE = "No kept conversation has all of those words.";
 /** An older PC: the box narrows the loaded list by title, and says so. The
  *  Rust sends this sentence (brain/history.rs SEARCH_UPDATE). */
 export const TITLES_ONLY =
-  "This PC's Jarvis can only search titles. To search what was said, update it by running " +
+  "This PC's Atlas can only search titles. To search what was said, update it by running " +
   "apply-patches.ps1 on the PC.";
 /** The shortest search sent to the PC; a shorter one filters titles only. */
 export const SEARCH_MIN = 2;

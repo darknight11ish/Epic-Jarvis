@@ -59,7 +59,7 @@ await check("a tool turn's steps appear in Live, in order, in plain words", asyn
     "calculator done",
     "shell_exec not allowed",
     "file_read failed",
-    "the model asked for a tool Jarvis does not have",
+    "the model asked for a tool Atlas does not have",
     "asking the model again (round 2)",
     "writing the answer",
   ]);
@@ -89,7 +89,7 @@ await check("Live no longer says steps are missing, and says why reasoning is no
   assert.match(note, /reaches your phone/);
 });
 
-await check("the tab is called \"Now\" (not confused with Jarvis Live), and a Jarvis Live event reads as one line, not JSON", async () => {
+await check("the tab is called \"Now\" (not confused with Atlas Live), and a Atlas Live event reads as one line, not JSON", async () => {
   const page = await live();
   const label = (await page.textContent("#tab-now .rail-label")).trim();
   const status = { on: true, device: "phone", minutes_left: 24, muted: false, paused: "card",

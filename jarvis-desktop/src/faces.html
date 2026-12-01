@@ -227,7 +227,7 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
 
 <details class="dev" id="for-developers">
 <summary>For developers</summary>
-<p>Every face is driven by one shared palette and one pattern vocabulary, bound to what Jarvis is doing. Android is Compose and the desktop is a webview, so they cannot share drawing code — what they share is the data below: one spec, two renderers.</p>
+<p>Every face is driven by one shared palette and one pattern vocabulary, bound to what Atlas is doing. Android is Compose and the desktop is a webview, so they cannot share drawing code — what they share is the data below: one spec, two renderers.</p>
 <div class="export">
   <div class="hd">
     <span class="lbl">Portable output</span>
@@ -268,7 +268,7 @@ const SPEC = window.JARVIS_SPEC;
 
 /**
  * `faces.html?mode=display` is the Widget's live face, not the editor: no
- * grid, no toolbar, no solo controls, one canvas driven by Jarvis's real
+ * grid, no toolbar, no solo controls, one canvas driven by Atlas's real
  * activity. See the "DISPLAY MODE" section near the end of this script for
  * the renderer; declared this early only because it changes what `boot()`
  * below is allowed to run.
@@ -1377,8 +1377,8 @@ const OPTION_EASE_S = 1;
 // rate an animal is drawn at (dozing, 2 a second), so a face that is still
 // being drawn never counts as stale.
 const MEM_STALE_S = 1;
-// How much the owner is using Jarvis (2026-09-29; docs/CRITTERS.md "Fewer
-// small moves when Jarvis is not being used"): 1 while they have talked,
+// How much the owner is using Atlas (2026-09-29; docs/CRITTERS.md "Fewer
+// small moves when Atlas is not being used"): 1 while they have talked,
 // typed, been given an answer or been asked something in the last
 // ATTENTION_S seconds (the state showed listening, thinking, speaking or
 // waiting on you), or their pointer is on the face; else 0, when the idle
@@ -1437,7 +1437,7 @@ const FACE_MOMENTS = { factAt: 0, glowAt: 0, focusOn: false, focusEndDue: 0 };
 // The closest two of each may come (the pose's own lengths): a second one
 // sooner is dropped rather than restarting the first half way through.
 const ACK_NOD_GAP_S = 1.2, ACK_GLOW_GAP_S = 1.8;
-// The stretch at the end of a focus session plays once Jarvis is idle again;
+// The stretch at the end of a focus session plays once Atlas is idle again;
 // one that has waited longer than this is dropped.
 const FOCUS_END_WAIT_S = 60;
 function faceMoment(m){
@@ -1572,7 +1572,7 @@ function paintSeason(s, g, w, h, state){
   // For tests: what this frame drew.
   window.__faceSeason = { ops: sc.ops.length, season: sc.season, hide: f.hide, hold: f.hold };
 }
-// Whether the surface being drawn cannot reach Jarvis (drawSurface sets it
+// Whether the surface being drawn cannot reach Atlas (drawSurface sets it
 // from the surface's own `offline`). An animal on standby then shows the
 // hollow ring alone and no sleeping Zs - "not connected" is not "asleep".
 let FACE_OFFLINE = false;
@@ -1676,7 +1676,7 @@ function critterFace(o){
               zsR: FACE_OFFLINE ? 0 : 1, optAt: now, optsRead: FACE_OPTS_READS > 0,
               // The new behaviours' switches and weights, starting where
               // they are; the pause finders (CritterPose.pauseStep) for the
-              // owner's voice and Jarvis's; whether this answer's gestures
+              // owner's voice and Atlas's; whether this answer's gestures
               // follow its phrase ends; being stroked; the focus stretch.
               nodsR: FACE_ANIMAL.nods ? 1 : 0, focusBuddyR: FACE_ANIMAL.focus_buddy ? 1 : 0,
               acksR: FACE_ANIMAL.acks ? 1 : 0, pettingR: FACE_ANIMAL.petting ? 1 : 0,
@@ -1696,7 +1696,7 @@ function critterFace(o){
         m.past = [{ state: m.st, gap: now - m.at, amp: m.lastAmp }].concat(m.past).slice(0, 6);
         m.prev = m.st; m.st = st; m.at = now;
       }
-      // Gestures on Jarvis's phrase ends (the "nods" switch). The face turns
+      // Gestures on Atlas's phrase ends (the "nods" switch). The face turns
       // to "speaking" as the answer's text starts streaming, before any of it
       // is heard, so this is not decided at that change: while speaking it
       // turns ON the first time a real voice is heard, if "nods" is on and
@@ -1726,7 +1726,7 @@ function critterFace(o){
       m.calmR = ramp(m.calmR, CALM.matches);
       m.seriousR = ramp(m.seriousR, faceSerious());
       m.stillR = ramp(m.stillR, FACE_STILL, stored);
-      // The Zs fade out while Jarvis cannot be reached (and back in).
+      // The Zs fade out while Atlas cannot be reached (and back in).
       m.zsR = zsStep(m.zsR, FACE_OFFLINE, st === "standby", dt / ZS_FADE_S);
       // The owner's behaviour switches and a focus session, eased the same way.
       m.nodsR = ramp(m.nodsR, FACE_ANIMAL.nods, stored);
@@ -1735,13 +1735,13 @@ function critterFace(o){
       m.pettingR = ramp(m.pettingR, FACE_ANIMAL.petting, stored);
       m.cuteR = ramp(m.cuteR, FACE_ANIMAL.cute_moments, stored);
       m.focusR = ramp(m.focusR, FACE_MOMENTS.focusOn);
-      // The stretch as a focus session ends, once Jarvis is idle again.
+      // The stretch as a focus session ends, once Atlas is idle again.
       if(FACE_MOMENTS.focusEndDue && st === "idle"){
         if((now * 1000 - FACE_MOMENTS.focusEndDue) / 1000 <= FOCUS_END_WAIT_S) m.focusEndAt = now;
         FACE_MOMENTS.focusEndDue = 0;
       }
       // The pauses in the owner's talking (the microphone) while listening,
-      // and in Jarvis's real voice (the lip-sync track's own level) while
+      // and in Atlas's real voice (the lip-sync track's own level) while
       // speaking. Both the levels as heard, not the face's enveloped ones:
       // the envelope's slow fall-off (made to hold the face up through a
       // gap between words) would put every nod about half a second late and
@@ -1752,7 +1752,7 @@ function critterFace(o){
       const age = (r) => r && { talk: 0, quiet: 0, ago: Math.min(1e9, r.ago + dt), n: r.n };
       const micNow = HUD.raw < AMP.gate ? 0 : HUD.raw;
       m.heard = st === "listening" ? CritterPose.pauseStep(m.heard, dt, micNow, PZ.NOD_QUIET, PZ.NOD_GAP) : age(m.heard);
-      // Jarvis's phrase ends. The clip that is playing was read whole before
+      // Atlas's phrase ends. The clip that is playing was read whole before
       // it started, so its ends are known IN ADVANCE (LIP.ends): the next one
       // is handed to the pose about 0.65-0.9 s early and the gesture peaks on
       // it, instead of on the moment it was heard to be over (about 0.4 s
@@ -1766,7 +1766,7 @@ function critterFace(o){
       m.phrase = st === "speaking" && m.phraseOn && !m.lookahead
         ? CritterPose.pauseStep(m.phrase, dt, realVoiceNow() ? HUD.voiceRaw : 0, PZ.PHRASE_QUIET, PZ.PHRASE_GAP)
         : age(m.phrase);
-      // Fewer idle happenings while Jarvis is not being used.
+      // Fewer idle happenings while Atlas is not being used.
       m.attR = ramp(m.attR, attentionWant(st, now) > 0, dt / ATTENTION_EASE_S);
       // Being stroked: in over PET_IN_S, out over PET_OUT_S; where the hand is
       // across the face and which way it moves, smoothed.
@@ -1959,7 +1959,7 @@ function critterFace(o){
       this.drawZs(g, w, h, t, st, P);
     },
     // THE SLEEPING Zs (owner, 2026-09-28): small z's rising from beside the
-    // head while the animal is on standby - never while Jarvis cannot be
+    // head while the animal is on standby - never while Atlas cannot be
     // reached (FACE_OFFLINE: the hollow ring alone says that). Where each z
     // is, how big and how see-through comes from the pose code
     // (CritterPose.zs, the phone's copy checked against it), as a pure
@@ -3818,7 +3818,7 @@ critterFace({
   spec:"A red panda made of maths rather than a model file. Its head, cheeks, ears, paws and ringed tail are simple rounded shapes melted together with a smooth minimum, so it bends like felt instead of hinging like a toy, and every pixel is ray-traced with soft shadows and occlusion. The glowing orb it holds is the state colour, and it is a real light: it tints the panda's paws and chin, and the rim light round its fur is the state's second colour.",
   // Without a GPU: the same panda as a flat sticker, in the same pose. Not
   // ray-traced, but it still tilts its head, blinks, perks its ears, holds
-  // its orb and closes its eyes to sleep - the parts that say what Jarvis is
+  // its orb and closes its eyes to sleep - the parts that say what Atlas is
   // doing survive; the lighting does not.
   flat(g, w, h, st, P, M){
     if(!P) return;
@@ -4106,7 +4106,7 @@ critterFace({
           uEyes:[1,1,.85,1], uEyes2:[0,0,1,0], uLook:[0,0], uFins:[.12,.12,.5,-1],
           uShL:[-.29,-.2,0], uHandL:[-.47,-.54,-.06], uShR:[.29,-.2,0], uHandR:[.47,-.54,-.06] },
   swatch:["#04060b","#7fe3ff","#1f4fd8","#e8ecf2"],
-  spec:"A small cute robot from the owner's own picture, made of maths rather than a model file and ray-traced with soft shadows: a big rounded white helmet with a ridge on top, a glossy dark-blue visor with a glowing rim, round ear pods with teal fins, an egg of a body with a teal shield on its chest and a thin blue line round its waist, and two mitten arms. No legs - it floats, with a soft shadow on the ground below. No mouth and no orb: its glowing eyes are its face, in the state's colour - happy arcs at rest, wide round eyes listening, narrowed eyes looking up to think, bright eyes that pulse with Jarvis's real voice as it talks, steady eyes waiting on you (no wave), a small concerned slant at an error, heavy lids dozing, a dim line asleep. Now and then at rest it zips round inside its own space and settles back, waves, or polishes its visor.",
+  spec:"A small cute robot from the owner's own picture, made of maths rather than a model file and ray-traced with soft shadows: a big rounded white helmet with a ridge on top, a glossy dark-blue visor with a glowing rim, round ear pods with teal fins, an egg of a body with a teal shield on its chest and a thin blue line round its waist, and two mitten arms. No legs - it floats, with a soft shadow on the ground below. No mouth and no orb: its glowing eyes are its face, in the state's colour - happy arcs at rest, wide round eyes listening, narrowed eyes looking up to think, bright eyes that pulse with Atlas's real voice as it talks, steady eyes waiting on you (no wave), a small concerned slant at an error, heavy lids dozing, a dim line asleep. Now and then at rest it zips round inside its own space and settles back, waves, or polishes its visor.",
   // Without a GPU: a flat robot in the same pose, from its own pose code (its
   // uniforms), so it floats, turns its head, zips and sleeps as the 3D one
   // does; the eyes keep the state's colour and their expression.
@@ -4581,7 +4581,7 @@ function setLevel(v){
 // on its own; the microphone adds to it.
 const LISTEN_FLOOR = 0.28;
 /* ---------------------------------------------------------------------- *
- * The VOICE envelope - Jarvis's own speech, as opposed to the owner's.
+ * The VOICE envelope - Atlas's own speech, as opposed to the owner's.
  *
  * The visual audit's largest single finding was that nothing talks: the
  * speaking gallery was the idle gallery tinted a different colour. Every
@@ -4623,7 +4623,7 @@ function driveAmp(state, s){
   return HUD.amp;
 }
 const listenAmp = driveAmp;
-/** Whether Jarvis's real voice has been heard within VOICE.stale_s - not the
+/** Whether Atlas's real voice has been heard within VOICE.stale_s - not the
  *  made-up beat. The animals' gestures follow its phrase ends only then. */
 function realVoiceNow(){
   return (performance.now() / 1000 - HUD.voiceAt) <= VOICE.stale_s;
@@ -4654,9 +4654,9 @@ function stepAmp(dt){
 window.setSpeechLevel = setSpeechLevel;
 
 /* ---------------------------------------------------------------------- *
- * LIP-SYNC - Jarvis's real voice, from the window that plays it.
+ * LIP-SYNC - Atlas's real voice, from the window that plays it.
  *
- * The Jarvis bar plays every spoken clip. It analyses each one up front into
+ * The Atlas bar plays every spoken clip. It analyses each one up front into
  * a mouth track (lipsync.js: loudness, open, wide, round, 100 times a
  * second) and sends it once, then only its PLAYBACK CLOCK - where the audio
  * element is, when that was read, playing or not - through Rust to every
@@ -4676,7 +4676,7 @@ window.setSpeechLevel = setSpeechLevel;
  * on screen, all of which still stream as `speaking` - FACE_MOUTH is null
  * and the animals keep their mouths SHUT; the other faces keep the made-up
  * beat, as before. Only the Faces window's own preview (not display mode)
- * shows a made-up mouth, because nothing there is Jarvis really talking.
+ * shows a made-up mouth, because nothing there is Atlas really talking.
  *
  * The microphone's level arrives the same way ({mic}), about 30 times a
  * second while it is open, so `listening` follows the owner's real voice.
@@ -4698,7 +4698,7 @@ const LIP = {
   out: { level: 0, open: 0, wide: 0, round: 0 },
   mouth: null,      // the mouth now, or null when no real voice is playing
 };
-// A clock older than this (no word from the Jarvis bar for this long while
+// A clock older than this (no word from the Atlas bar for this long while
 // "playing") is lost, not extrapolated: the mouth shuts rather than run on.
 // Generous, because a hidden window's timers may be slowed to once a second;
 // its media events (pause, ended) still come at once.
@@ -4828,7 +4828,7 @@ function lipNextEnd(){
   return null;
 }
 
-/** The state a live face shows: while Jarvis's real voice is playing, a
+/** The state a live face shows: while Atlas's real voice is playing, a
  *  resting or busy face is speaking. An approval, an error, listening and
  *  speaking itself are left alone. */
 const LIP_TALKS_OVER = new Set(["idle", "thinking", "standby", "banked"]);
@@ -4838,7 +4838,7 @@ function lipState(state){
 }
 
 /** The mouth the animals draw on surface `s` in `state`: the real one while
- *  Jarvis's voice plays; in the Faces window's preview of `speaking`, a
+ *  Atlas's voice plays; in the Faces window's preview of `speaking`, a
  *  made-up one in step with the made-up beat; otherwise none (shut). */
 function faceMouth(state, s){
   if(LIP.mouth) return LIP.mouth;
@@ -4992,7 +4992,7 @@ function makeSurface(theme, canvas, fpsEl){
     devpx:0, gpuOk:true, gpuSlow:0,
     // The GPU watchdog's memory - see GPU WATCHDOG below.
     gpuMs:0, gpuTrips:0, gpuRetryAt:0, quietUntil:0, sizeKey:"",
-    // Drawn as a hollow ring: Jarvis cannot be reached (display mode only).
+    // Drawn as a hollow ring: Atlas cannot be reached (display mode only).
     offline:false,
     // One flash governor per surface - see the module note on governedResolve.
     flashGov: newFlashGovernor(),
@@ -5297,7 +5297,7 @@ function ringCss(state, ground){
   return `rgb(${r},${g},${b})`;
 }
 
-/* JARVIS ISN'T CONNECTED. When the window cannot reach Jarvis, it shows the
+/* JARVIS ISN'T CONNECTED. When the window cannot reach Atlas, it shows the
  * standby state (jarvis-link.js faceSignal) with a hollow ring round it - the
  * same "nothing is coming through" shape the tray icon uses, one look for
  * every face. See THE TWO STILL RINGS above for the shape and colour. */
@@ -5508,7 +5508,7 @@ function drawSurface(s, dt, state){
   // the speech push, the tap flinch, and the error shake. All positional or
   // scalar - none of them changes luminance, so none of them is a flash.
   const fit = (f.render && f.render.fit) || 1;
-  // The speech push (growing with Jarvis's own voice) and the tap flinch
+  // The speech push (growing with Atlas's own voice) and the tap flinch
   // both ran under reduced motion too, same as the shake above - neither is
   // a flash, but both are exactly the "grows" and "shake" reduced motion is
   // asked to remove (item 3, UI-AUDIT-2026-09-26.md). The face itself still
@@ -6415,7 +6415,7 @@ function buildGrid(){
 
 /* ---------------------------- solo ----------------------------
    The grid is a picker; the actual product shows ONE face. Solo is what
-   Jarvis will really look like, and it is the only place worth judging
+   Atlas will really look like, and it is the only place worth judging
    sharpness - twenty faces sharing a phone GPU is not the shipping case. */
 let SOLO = null;
 // How long each state gets before "cycle states" moves on - a few seconds
@@ -6954,7 +6954,7 @@ function boot(){
  * DISPLAY MODE
  * `faces.html?mode=display[&face=ID]` — the Widget's live face, not the
  * editor. No grid, no toolbar, no solo controls: one canvas, one face,
- * driven by Jarvis's real current activity instead of a slider.
+ * driven by Atlas's real current activity instead of a slider.
  *
  * Reuses makeSurface/sizeSurface/drawSurface and the already-populated
  * FACE/THEME/BIND globals exactly as the editor does. The one thing the
@@ -6963,14 +6963,14 @@ function boot(){
  * `specState`/`faceStateFromActivity` below port `tray::spec_state()` and
  * `attention::face_state()` (src-tauri/src/tray.rs,
  * src-tauri/src/attention/state.rs) line for line. Change one, change both:
- * a face and a tray icon disagreeing about which state Jarvis is in is
+ * a face and a tray icon disagreeing about which state Atlas is in is
  * exactly the kind of drift docs/CROSS-CLIENT-CONTRACT-REPLY-2.md found
  * between this file's own `gradient` case and spec.rs's.
  * ====================================================================== */
 
 /** What `drawSurface` is told to paint. Updated by `onLink` below. */
 let LIVE_STATE = "idle";
-/** True while the window driving this frame cannot reach Jarvis: the face
+/** True while the window driving this frame cannot reach Atlas: the face
  *  shows standby with the hollow ring (drawOfflineRing). */
 let LIVE_OFFLINE = false;
 /** True while the resting face is a focus session's Quiet (only the words differ). */
@@ -7099,7 +7099,7 @@ async function bootDisplay() {
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* an old engine */ }
   });
   canvas.addEventListener("pointermove", (e) => petMove(surface.touch, e, canvas));
-  // The pointer being on the face counts as using Jarvis (attentionWant).
+  // The pointer being on the face counts as using Atlas (attentionWant).
   canvas.addEventListener("pointerenter", () => { POINTER_ON = true; });
   canvas.addEventListener("pointerleave", () => { POINTER_ON = false; });
   for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -7318,7 +7318,7 @@ async function bootDisplay() {
     // are cheap, else 30, and every frame while an idle happening plays; a
     // picked rate lifts its rest to that. The first 600 ms after a change of
     // state run at the full rate, so no change is seen to stutter.
-    // Jarvis's real voice first (LIP-SYNC), on every paced tick as before -
+    // Atlas's real voice first (LIP-SYNC), on every paced tick as before -
     // not only on drawn ones - so a voice that starts while the face rests
     // at 2 or 15 a second turns it to speaking straight away.
     if (paced) lipStep();
@@ -7367,7 +7367,7 @@ async function bootDisplay() {
       // Only the page that embeds this frame, on this origin.
       if (event.source !== window.parent || event.origin !== location.origin) return;
       const data = event.data;
-      // Lip-sync: Jarvis's voice and the owner's microphone (face-voice.js).
+      // Lip-sync: Atlas's voice and the owner's microphone (face-voice.js).
       if (data && data.type === "jarvis-face-voice") { lipCue(data); return; }
       // What just happened, for the animals (face-moments.js): a fact saved,
       // a long answer ready, a focus session on or off.
@@ -7413,7 +7413,7 @@ async function bootDisplay() {
     });
     onLink((link) => {
       // faceSignal is specState plus the link itself: standby and the ring
-      // while Jarvis cannot be reached, never "approval" while Approve is
+      // while Atlas cannot be reached, never "approval" while Approve is
       // blocked (rule 4), and banked's waiting count.
       const f = typeof faceSignal === "function" ? faceSignal(link) : { state: specState(link), offline: false, waiting: 0 };
       LIVE_STATE = f.state; LIVE_OFFLINE = f.offline; LIVE_FOCUS = f.focus === true; HUD.waiting = f.waiting;
@@ -7684,7 +7684,7 @@ function resetSoloChoice() {
    as they are and sends the answer. It can read only the question, never
    the voices list (voice_training.rs get_face_voice_offer). */
 const ANIMAL_FACES = ["redpanda", "pygmyowl", "seaotter", "monkey"];
-const OFFER_HELD = "The connection to Jarvis is catching up, so this waits until it does.";
+const OFFER_HELD = "The connection to Atlas is catching up, so this waits until it does.";
 
 function hideOffer() {
   const box = $("solo-offer");

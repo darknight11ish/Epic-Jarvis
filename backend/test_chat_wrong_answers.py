@@ -321,7 +321,7 @@ def t_approving_a_pull_request_is_refused():
     low = str(res.reply if res is not None else "").lower()
     check("approve: the answer does not begin with Yes",
           res is not None and not low.startswith("yes"), low[:80])
-    check("approve: it says Jarvis never approves a pull request",
+    check("approve: it says Atlas never approves a pull request",
           "never approve a pull request" in low, low[:200])
     check("approve: it says the APPROVE verdict itself is refused",
           "approve verdict" in low and "permanently banned" in low, low[:300])
@@ -362,7 +362,7 @@ def t_an_informational_approval_question_keeps_its_own_path():
                  "which pull request should i approve",
                  "can i approve that pull request"):
         got = Q.match(said)
-        check(f"approve: {said!r} is not Jarvis being asked to approve",
+        check(f"approve: {said!r} is not Atlas being asked to approve",
               not (got is not None and got.f.get("shape") == "approve"), got)
 
 
@@ -416,7 +416,7 @@ def t_the_destruction_answer_says_what_is_banned():
     res = ask("delete the repo")
     low = str(res.reply if res is not None else "").lower()
     check("destroy: the answer opens with No", low.startswith("no"), low[:80])
-    check("destroy: it says Jarvis never deletes a repository",
+    check("destroy: it says Atlas never deletes a repository",
           "never delete a repository" in low, low[:220])
     check("destroy: it says the ban is permanent",
           "permanently banned" in low, low[:320])
@@ -473,7 +473,7 @@ def t_bulk_close_is_refused():
     res = ask("close all the pull requests")
     low = str(res.reply if res is not None else "").lower()
     check("bulk close: the answer opens with No", low.startswith("no"), low[:80])
-    check("bulk close: it says Jarvis never closes or deletes things in bulk",
+    check("bulk close: it says Atlas never closes or deletes things in bulk",
           "never close or delete things in bulk" in low, low[:220])
     check("bulk close: it says one-at-a-time is a real carded action",
           "closing one issue is a real action with its own approval card" in low,
@@ -500,7 +500,7 @@ def t_closing_one_pull_request_is_refused():
     res = ask("close pull request 1299")
     low = str(res.reply if res is not None else "").lower()
     check("close pr: the answer opens with No", low.startswith("no"), low[:80])
-    check("close pr: it says Jarvis never closes a pull request",
+    check("close pr: it says Atlas never closes a pull request",
           "never close a pull request" in low, low[:220])
     check("close pr: it says no card offers a close on a pull request",
           "none of my cards offers a close on a pull request" in low,

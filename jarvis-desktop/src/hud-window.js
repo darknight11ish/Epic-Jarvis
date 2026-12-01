@@ -142,7 +142,7 @@ export const HUD_LAYOUT_INFO = {
     label: "Command Cockpit",
     blurb:
       "Three-column tactical deck: navigation and the brain switcher on the "
-      + "left, the Jarvis core and conversation in the middle, and Bento "
+      + "left, the Atlas core and conversation in the middle, and Bento "
       + "inspector cards on the right.",
     glyph: "\u229e",
   },

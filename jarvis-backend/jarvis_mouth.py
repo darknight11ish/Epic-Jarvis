@@ -1,4 +1,4 @@
-"""jarvis_mouth.py - the animals' mouths, timed by Jarvis's own voice engine.
+"""jarvis_mouth.py - the animals' mouths, timed by Atlas's own voice engine.
 
 NEW MODULE, shipped whole (like jarvis_speech.py). The owner's choice of
 2026-09-28: "Build it" - take the timing of each speech sound from Kokoro,
@@ -446,7 +446,7 @@ def prepare(paths: Optional[dict] = None, force: bool = False,
                                  "right one - run the apply-patches step first")
             if size != int(pin["bytes"]) or sha != str(pin["sha256"]).lower():
                 raise ValueError(
-                    "this is not the Kokoro v1.0 model file Jarvis's install line puts there "
+                    "this is not the Kokoro v1.0 model file Atlas's install line puts there "
                     f"(its fingerprint starts {sha[:12]}, the expected one starts "
                     f"{str(pin['sha256'])[:12]}), so no timing was made from it. Run the "
                     "\"Upgrade the voice pack to Kokoro v1.0\" line in backend\\README.md "
@@ -474,7 +474,7 @@ def prepare(paths: Optional[dict] = None, force: bool = False,
     out.update(ok=True, did="made",
                why=(f"Done in {time.monotonic() - t0:.1f} s: wrote {dst} "
                     f"({dst.stat().st_size / 1e6:.0f} MB). The voice model itself was not "
-                    "changed. Restart Jarvis and the animals' mouths follow Kokoro's own timing."))
+                    "changed. Restart Atlas and the animals' mouths follow Kokoro's own timing."))
     say(out["why"])
     return out
 

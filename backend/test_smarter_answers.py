@@ -133,7 +133,7 @@ def t_the_eval_sees_the_same_shortening():
     sys.path.insert(0, str(HERE.parent / "tools" / "tool_eval"))
     import ollama_tool_eval as E
     got = json.loads(E.outside({"ok": True, "content": "q" * 30_000 + "ANSWER"}))
-    check("the tool test hands the model the same shortened result Jarvis does",
+    check("the tool test hands the model the same shortened result Atlas does",
           "shortened" in got and got["content"].endswith("ANSWER"), str(got)[:200])
 
 

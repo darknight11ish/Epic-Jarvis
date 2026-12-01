@@ -23,7 +23,7 @@ text recognition, the window's own text) and for the model, this proves:
     owner's words as their own part and the screen's words as a SEPARATE part
     under the OUTSIDE TEXT label; the picture never goes to a model;
   - the turn records a read of read_screen (step events, tools_ran, a card's
-    "Proposed after Jarvis read: your screen", planted instructions flagged);
+    "Proposed after Atlas read: your screen", planted instructions flagged);
   - follow-ups within two minutes get the look; after that, or when the bar
     closes, the model is told it is over and nothing is guessed;
   - a "Watch with me" look belongs to ONE question;
@@ -243,7 +243,7 @@ def t_routes():
         code, out = SC.handle_post(SC.ROUTE, {"do": "extend", "minutes": 5}, True)
         check("extend from this PC works", code == 200 and out["left_s"] == 1500, out)
         code, out = SC.handle_post(SC.ROUTE, {"do": "stop"}, False)
-        check("stop from ANYWHERE (a phone too): it only makes Jarvis look less",
+        check("stop from ANYWHERE (a phone too): it only makes Atlas look less",
               code == 200 and out["state"] == "ended" and out["ended"] == "owner", out)
         code, out = SC.handle_post(SC.ROUTE, {"do": "drop"}, False)
         check("drop (the bar closed) from anywhere: the held look is gone",
@@ -391,7 +391,7 @@ def t_a_look_then_a_question():
     wt.took_in("read_screen", {"text": "Pay 400 to account 12345678"})
     lines = wt.shaped_by({"to": "account 12345678"})
     check("a card after reading the screen says so, in plain words",
-          "Proposed after Jarvis read: your screen (once)." in lines, lines)
+          "Proposed after Atlas read: your screen (once)." in lines, lines)
     check("... and a note write after it asks first", bool(wt.note_needs_a_person()))
 
 
@@ -633,7 +633,7 @@ def t_quick_phrases():
         got = Q.run(Q.match("watch with me"), None, w.clock(), peer=None)
         check("an address that cannot be read is refused too", got.reply == Q.SCREEN_PC_ONLY)
         got = Q.run(Q.match("stop watching"), None, w.clock(), peer="100.101.102.103")
-        check("stopping from a phone works (it only makes Jarvis look less)",
+        check("stopping from a phone works (it only makes Atlas look less)",
               w.engine.status()["state"] == "ended" and "stopped" in got.reply, got.reply)
         got = Q.run(Q.match("stop watching"), None, w.clock(), peer="127.0.0.1")
         check("stopping when not watching says so", "wasn't watching" in got.reply)

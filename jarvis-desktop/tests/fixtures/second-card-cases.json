@@ -45,12 +45,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2060",
-          "words": "Jarvis's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Jarvis cannot say which card is faster: no speed number for these cards has been measured on this PC."
+          "words": "Atlas's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Atlas cannot say which card is faster: no speed number for these cards has been measured on this PC."
         },
         "where": {
           "card": null,
@@ -60,7 +60,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -90,7 +90,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           },
           {
             "compute_cap": 7.5,
@@ -145,7 +145,7 @@
           "model_installed": false,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "Off."
         },
         {
@@ -159,7 +159,7 @@
           "model_installed": true,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Off."
         },
         {
@@ -175,7 +175,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Off. Needs Longer conversations on first."
         },
         {
@@ -217,7 +217,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Off."
         }
       ],
@@ -239,7 +239,7 @@
           {
             "available": true,
             "blocked": "",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -249,7 +249,7 @@
           {
             "available": true,
             "blocked": "",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "Nothing is set up on the second card yet. Turn on the main switch below, then the switches you want the other card to run.",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -258,7 +258,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [],
       "picture_text": {
@@ -270,21 +270,21 @@
       "pin_note": "The everyday Ollama is not pinned: it can see both cards and may put models on the second one. Run the command below once, then restart Ollama.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"
@@ -351,12 +351,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2060",
-          "words": "Jarvis's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Jarvis cannot say which card is faster: no speed number for these cards has been measured on this PC."
+          "words": "Atlas's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Atlas cannot say which card is faster: no speed number for these cards has been measured on this PC."
         },
         "where": {
           "card": null,
@@ -366,7 +366,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -396,7 +396,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           },
           {
             "compute_cap": 7.5,
@@ -451,7 +451,7 @@
           "model_installed": false,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "Off."
         },
         {
@@ -465,7 +465,7 @@
           "model_installed": true,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Off."
         },
         {
@@ -481,7 +481,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Off. Needs Longer conversations on first."
         },
         {
@@ -523,7 +523,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Off."
         }
       ],
@@ -545,7 +545,7 @@
           {
             "available": true,
             "blocked": "",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -555,7 +555,7 @@
           {
             "available": true,
             "blocked": "",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "The main switch is on, but none of the switches below is, so nothing is running on the second card yet.",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -564,7 +564,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [
         "long_context"
@@ -578,21 +578,21 @@
       "pin_note": "Ollama is set to use only the NVIDIA GeForce RTX 2080 SUPER (CUDA_VISIBLE_DEVICES in your user settings). If you set it just now, quit Ollama and start it again.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"
@@ -640,12 +640,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2080 SUPER",
-          "words": "Jarvis's suggestion: there is only one card (NVIDIA GeForce RTX 2080 SUPER), so there is nothing to pin."
+          "words": "Atlas's suggestion: there is only one card (NVIDIA GeForce RTX 2080 SUPER), so there is nothing to pin."
         },
         "where": {
           "card": null,
@@ -655,7 +655,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -685,7 +685,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           }
         ],
         "primary": {
@@ -723,7 +723,7 @@
           "model_installed": null,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "On, but it cannot run: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER). Your choice is kept; it works again once a capable second card is back."
         },
         {
@@ -737,7 +737,7 @@
           "model_installed": null,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -753,7 +753,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -795,7 +795,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         }
       ],
@@ -809,7 +809,7 @@
         "chosen": true,
         "conflict": false,
         "conflict_why": "",
-        "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+        "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
         "mode": "concurrent",
         "name": "Two models at once, one on each card",
         "note": "Two ways to use both cards. They cannot both run at once, because each one wants the whole of at least one card - picking one is the whole decision, so there is nothing to keep in step by hand.",
@@ -817,7 +817,7 @@
           {
             "available": false,
             "blocked": "Not yet - needs two graphics cards; only one is here.",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -827,7 +827,7 @@
           {
             "available": false,
             "blocked": "Not yet - only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -836,7 +836,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [],
       "picture_text": {
@@ -848,21 +848,21 @@
       "pin_note": "Only one graphics card, so there is nothing to keep apart yet.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"
@@ -932,12 +932,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2060",
-          "words": "Jarvis's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Jarvis cannot say which card is faster: no speed number for these cards has been measured on this PC."
+          "words": "Atlas's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Atlas cannot say which card is faster: no speed number for these cards has been measured on this PC."
         },
         "where": {
           "card": null,
@@ -947,7 +947,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -977,7 +977,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           },
           {
             "compute_cap": 7.5,
@@ -1032,7 +1032,7 @@
           "model_installed": false,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "Off."
         },
         {
@@ -1046,7 +1046,7 @@
           "model_installed": true,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Off."
         },
         {
@@ -1062,7 +1062,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Off. Needs Longer conversations on first."
         },
         {
@@ -1104,7 +1104,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Off."
         }
       ],
@@ -1118,7 +1118,7 @@
         "chosen": true,
         "conflict": false,
         "conflict_why": "",
-        "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+        "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
         "mode": "split",
         "name": "One model across both cards",
         "note": "Two ways to use both cards. They cannot both run at once, because each one wants the whole of at least one card - picking one is the whole decision, so there is nothing to keep in step by hand.",
@@ -1126,7 +1126,7 @@
           {
             "available": true,
             "blocked": "",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -1136,7 +1136,7 @@
           {
             "available": true,
             "blocked": "",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -1145,7 +1145,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [],
       "picture_text": {
@@ -1157,21 +1157,21 @@
       "pin_note": "Ollama is set to use only the NVIDIA GeForce RTX 2080 SUPER (CUDA_VISIBLE_DEVICES in your user settings). If you set it just now, quit Ollama and start it again.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"
@@ -1235,12 +1235,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2080 SUPER",
-          "words": "Jarvis's suggestion: the NVIDIA GeForce RTX 2080 SUPER has the most memory (8,192 MiB) and no monitor taking part of it, so it is the roomy one. Jarvis cannot say which is faster - no speed number for these cards has been measured on this PC."
+          "words": "Atlas's suggestion: the NVIDIA GeForce RTX 2080 SUPER has the most memory (8,192 MiB) and no monitor taking part of it, so it is the roomy one. Atlas cannot say which is faster - no speed number for these cards has been measured on this PC."
         },
         "where": {
           "card": null,
@@ -1250,7 +1250,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -1280,7 +1280,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           },
           {
             "compute_cap": 6.1,
@@ -1329,7 +1329,7 @@
           "model_installed": null,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "Needs a capable second graphics card: the NVIDIA GeForce GTX 1080 is older than Turing (the RTX 20 generation, compute capability 7.5), which the second-card features need."
         },
         {
@@ -1343,7 +1343,7 @@
           "model_installed": null,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Needs a capable second graphics card: the NVIDIA GeForce GTX 1080 is older than Turing (the RTX 20 generation, compute capability 7.5), which the second-card features need."
         },
         {
@@ -1359,7 +1359,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Needs a capable second graphics card: the NVIDIA GeForce GTX 1080 is older than Turing (the RTX 20 generation, compute capability 7.5), which the second-card features need."
         },
         {
@@ -1401,7 +1401,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Needs a capable second graphics card: the NVIDIA GeForce GTX 1080 is older than Turing (the RTX 20 generation, compute capability 7.5), which the second-card features need."
         }
       ],
@@ -1423,7 +1423,7 @@
           {
             "available": false,
             "blocked": "Not yet - needs two graphics cards; only one is here.",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -1433,7 +1433,7 @@
           {
             "available": false,
             "blocked": "Not yet - the NVIDIA GeForce GTX 1080 is older than Turing (the RTX 20 generation, compute capability 7.5), which the second-card features need",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -1442,7 +1442,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [],
       "picture_text": {
@@ -1454,21 +1454,21 @@
       "pin_note": "The everyday Ollama is not pinned: it can see both cards and may put models on the second one. Run the command below once, then restart Ollama.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"
@@ -1516,12 +1516,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2080 SUPER",
-          "words": "Jarvis's suggestion: there is only one card (NVIDIA GeForce RTX 2080 SUPER), so there is nothing to pin."
+          "words": "Atlas's suggestion: there is only one card (NVIDIA GeForce RTX 2080 SUPER), so there is nothing to pin."
         },
         "where": {
           "card": null,
@@ -1531,7 +1531,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -1561,7 +1561,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           }
         ],
         "primary": {
@@ -1599,7 +1599,7 @@
           "model_installed": null,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -1613,7 +1613,7 @@
           "model_installed": null,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -1629,7 +1629,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -1671,7 +1671,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         }
       ],
@@ -1693,7 +1693,7 @@
           {
             "available": false,
             "blocked": "Not yet - needs two graphics cards; only one is here.",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -1703,7 +1703,7 @@
           {
             "available": false,
             "blocked": "Not yet - only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -1712,7 +1712,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [],
       "picture_text": {
@@ -1724,21 +1724,21 @@
       "pin_note": "Only one graphics card, so there is nothing to keep apart yet.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"
@@ -1786,12 +1786,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2080 SUPER",
-          "words": "Jarvis's suggestion: there is only one card (NVIDIA GeForce RTX 2080 SUPER), so there is nothing to pin."
+          "words": "Atlas's suggestion: there is only one card (NVIDIA GeForce RTX 2080 SUPER), so there is nothing to pin."
         },
         "where": {
           "card": null,
@@ -1801,7 +1801,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -1831,7 +1831,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           }
         ],
         "primary": {
@@ -1869,7 +1869,7 @@
           "model_installed": null,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -1883,7 +1883,7 @@
           "model_installed": null,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -1899,7 +1899,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         },
         {
@@ -1941,7 +1941,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."
         }
       ],
@@ -1963,7 +1963,7 @@
           {
             "available": false,
             "blocked": "Not yet - needs two graphics cards; only one is here.",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -1973,7 +1973,7 @@
           {
             "available": false,
             "blocked": "Not yet - only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -1982,7 +1982,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [],
       "picture_text": {
@@ -1994,21 +1994,21 @@
       "pin_note": "Only one graphics card, so there is nothing to keep apart yet.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"
@@ -2075,12 +2075,12 @@
         ],
         "chosen": null,
         "chosen_name": null,
-        "leave_words": "Leave it to Ollama: Jarvis does not pin a card, and which card the model lands on is Ollama's own choice.",
+        "leave_words": "Leave it to Ollama: Atlas does not pin a card, and which card the model lands on is Ollama's own choice.",
         "pin_command": null,
         "problem": "",
         "suggestion": {
           "name": "NVIDIA GeForce RTX 2060",
-          "words": "Jarvis's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Jarvis cannot say which card is faster: no speed number for these cards has been measured on this PC."
+          "words": "Atlas's suggestion: the NVIDIA GeForce RTX 2060 is the roomy card (12,288 MiB), and the NVIDIA GeForce RTX 2080 SUPER runs your desktop. Only you can weigh that. Atlas cannot say which card is faster: no speed number for these cards has been measured on this PC."
         },
         "where": {
           "card": null,
@@ -2090,7 +2090,7 @@
           "on_card_percent": null,
           "pinned": null,
           "used_mb": null,
-          "words": "Jarvis leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Jarvis is answering."
+          "words": "Atlas leaves the choice to Ollama. Nothing is loaded right now, so there is nothing to read - ask again while Atlas is answering."
         }
       },
       "combined": {
@@ -2120,7 +2120,7 @@
             "role": "primary",
             "total_mb": 8192,
             "uuid": "GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10",
-            "why": "Jarvis ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Jarvis cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
+            "why": "Atlas ASSUMES everyday chat is here: your settings point at this card (a monitor is plugged into it), but you have not pinned a card and Atlas cannot see which card the model is on, so this is where it plans, not something it read - open \"Everyday chat runs on\" to see what it can read"
           },
           {
             "compute_cap": 7.5,
@@ -2175,7 +2175,7 @@
           "model_installed": false,
           "name": "Pictures",
           "needs": [],
-          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Jarvis can see what you attached.",
+          "what": "A message with a picture goes to a picture-reading model on the second card, on this PC, so Atlas can see what you attached.",
           "why": "Off."
         },
         {
@@ -2189,7 +2189,7 @@
           "model_installed": true,
           "name": "Learning in the background",
           "needs": [],
-          "what": "Jarvis learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
+          "what": "Atlas learns from your conversations on the second card, so it never slows the main card down and does not wait long for a pause.",
           "why": "Off."
         },
         {
@@ -2205,7 +2205,7 @@
           "needs": [
             "long_context"
           ],
-          "what": "Jarvis can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
+          "what": "Atlas can work a web page for you in your browser, one approved step at a time, using the second card's extra room for long pages. The pages are on the internet: what it types or clicks there reaches that website.",
           "why": "Off."
         },
         {
@@ -2247,7 +2247,7 @@
           "model_installed": null,
           "name": "Referee suggestions",
           "needs": [],
-          "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
+          "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.",
           "why": "Off."
         }
       ],
@@ -2261,7 +2261,7 @@
         "chosen": true,
         "conflict": false,
         "conflict_why": "",
-        "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+        "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
         "mode": "concurrent",
         "name": "Two models at once, one on each card",
         "note": "Two ways to use both cards. They cannot both run at once, because each one wants the whole of at least one card - picking one is the whole decision, so there is nothing to keep in step by hand.",
@@ -2269,7 +2269,7 @@
           {
             "available": false,
             "blocked": "Turn \"Longer conversations\" off first: one model across both cards needs both cards to itself.",
-            "detail": "Jarvis loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
+            "detail": "Atlas loads ONE bigger model and spreads it across both cards, so you get a model neither card could hold on its own. The cost is speed: every word has to cross from one card to the other and back, so it runs at roughly the slower card's pace. It needs BOTH cards to itself, so none of the switches below can be on at the same time. Worth knowing: Ollama divides the model by how much memory is free on each card, so if your everyday model is still loaded, that card has less room than this plan expects.",
             "hint": "",
             "id": "split",
             "name": "One model across both cards",
@@ -2279,7 +2279,7 @@
           {
             "available": true,
             "blocked": "",
-            "detail": "Jarvis keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
+            "detail": "Atlas keeps your everyday model on your main card and runs a second, different model on the other card. Each one runs at its own full speed and the two can work at the same time - that is what the switches below set up, and each one needs the main switch on. The cost is size: each model still has to fit on its own card, so neither can be bigger than that card.",
             "hint": "",
             "id": "concurrent",
             "name": "Two models at once, one on each card",
@@ -2288,7 +2288,7 @@
           }
         ],
         "preset": false,
-        "title": "How should Jarvis use your two graphics cards?"
+        "title": "How should Atlas use your two graphics cards?"
       },
       "pending": [],
       "picture_text": {
@@ -2300,21 +2300,21 @@
       "pin_note": "Ollama is set to use only the NVIDIA GeForce RTX 2080 SUPER (CUDA_VISIBLE_DEVICES in your user settings). If you set it just now, quit Ollama and start it again.",
       "suggest": {
         "available": true,
-        "detail": "Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Jarvis waits a while before offering again.",
+        "detail": "Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it notices one of these - never switches it on by itself. Accepting the offer raises the exact same approval card as the switch above; saying no only means \"not now\" - Atlas waits a while before offering again.",
         "signals": [
           {
             "default": true,
             "enabled": true,
             "id": "struggle",
-            "label": "When Jarvis is visibly struggling",
-            "why": "Jarvis had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
+            "label": "When Atlas is visibly struggling",
+            "why": "Atlas had to ask the model to try a tool call again more than a couple of times in one conversation - a sign it is struggling with what you are asking."
           },
           {
             "default": true,
             "enabled": true,
             "id": "correction",
             "label": "When you correct an answer more than once",
-            "why": "You have told Jarvis it got something wrong more than once in the same conversation."
+            "why": "You have told Atlas it got something wrong more than once in the same conversation."
           }
         ],
         "title": "When to suggest the bigger model"

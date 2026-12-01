@@ -94,8 +94,8 @@ LOWER_ACTION = "lower_api_limit"
 
 #: The card's own words for a raise.
 TITLE = "Raise a chatbot's monthly money limit?"
-ABOUT = ("How much Jarvis may spend on this service's account in one calendar month. "
-         "Raising it lets Jarvis spend more of your money than it could before.")
+ABOUT = ("How much Atlas may spend on this service's account in one calendar month. "
+         "Raising it lets Atlas spend more of your money than it could before.")
 
 #: What is STILL the PC's alone on this page. It used to be the limits AND the
 #: prices; the owner opened both to the phone on 2026-10-11 - "Let the phone
@@ -240,7 +240,7 @@ def _price_row(api, pid: str, model: str, data: dict) -> dict:
     if pr is None:
         return {"model": model, "source": "none", "verified": False, "set": "",
                 "in": None, "out": None,
-                "line": (f"No price is known for the model \"{model}\", so Jarvis cannot keep "
+                "line": (f"No price is known for the model \"{model}\", so Atlas cannot keep "
                          f"to your limit. Look one up at {p.price_page or 'the price page'} "
                          f"and set it here."),
                 "price_page": p.price_page}
@@ -343,7 +343,7 @@ def _raise_card(api, pid: str, old, amount: float):
     ((status, body), "") when it did not."""
     p = api.PRESETS[pid]
     was = "no limit" if old is None else _dollars(old)
-    prompt = (f"Let Jarvis spend up to {_dollars(amount)} a month on {p.company}, instead of "
+    prompt = (f"Let Atlas spend up to {_dollars(amount)} a month on {p.company}, instead of "
               f"{was}?")
     detail = {
         "text": prompt,

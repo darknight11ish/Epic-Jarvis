@@ -199,7 +199,7 @@ internal fun CodePairingSection(
                         message = null
                         val hasCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
                         when {
-                            !hasCamera -> message = "This phone has no camera Jarvis can use. Type the code instead."
+                            !hasCamera -> message = "This phone has no camera Atlas can use. Type the code instead."
                             cameraAllowed() -> step = CodeStep.SCANNING
                             else -> step = CodeStep.EXPLAIN_CAMERA
                         }

@@ -207,7 +207,7 @@ def t_off_app_only_and_unbuilt_sentences_have_their_shapes():
         ("start a background job", "feature_door", "jobs"),
         ("how much did I spend last month", "feature_door", "spending"),
         # the stateful read doors (2026-10-31, the chat audit's second half)
-        ("what is protected from Jarvis right now?", "protection_read", None),
+        ("what is protected from Atlas right now?", "protection_read", None),
         ("what is protected", "protection_read", None),
         ("what timer is on my phone", "phone_state", None),
         ("can you set a timer on my phone", "phone_state", None),
@@ -389,8 +389,8 @@ def t_unbuilt_customisation_is_not_a_feature():
     reply = got.reply if got is not None else ""
     check("a generic note-template request is answered honestly",
           "not one of my features" in reply, reply)
-    check("... with the 'Everything Jarvis can do' pointer",
-          "Everything Jarvis can do" in reply, reply)
+    check("... with the 'Everything Atlas can do' pointer",
+          "Everything Atlas can do" in reply, reply)
     check("... and the nearest real row, not an invented one",
           "Notes plate" in reply, reply)
     check("... and no promise", no_promises(reply), reply)
@@ -472,10 +472,10 @@ def t_the_protection_list_is_read_from_the_real_store():
         skip("the protection module is absent here")
         return
     P.save([])
-    empty = ask("what is protected from Jarvis right now?")
+    empty = ask("what is protected from Atlas right now?")
     ereply = empty.reply if empty is not None else ""
     check("an empty protection list says so plainly",
-          "Nothing is protected from Jarvis right now." in ereply, ereply)
+          "Nothing is protected from Atlas right now." in ereply, ereply)
     check("... and quotes the module's own one-card rule",
           P.CHANGE_CARD in ereply, ereply)
     P.save([{"id": "prot_test01", "kind": "folder",
@@ -487,7 +487,7 @@ def t_the_protection_list_is_read_from_the_real_store():
           "folder" in reply and "C:\\Taxes" in reply
           and "blocked" in reply.lower(), reply)
     check("... with an honest count in the singular",
-          "1 thing is protected from Jarvis" in reply, reply)
+          "1 thing is protected from Atlas" in reply, reply)
     P.save([])
     # 2026-11-04: a change that names no PATH is not answered with the one-card
     # rule any more, and never with "the tool is not offered, do it in
@@ -639,7 +639,7 @@ def t_the_phone_state_is_read_from_the_real_pairing():
         none = ask("what timer is on my phone")
         nreply = none.reply if none is not None else ""
         check("no phone says plainly that none is paired",
-              "No phone is paired with Jarvis on this PC yet." in nreply, nreply)
+              "No phone is paired with Atlas on this PC yet." in nreply, nreply)
         D.paired_status = lambda: {
             "devices": [{"id": "d1", "name": "Pixel test", "kind": "phone",
                          "last_seen": time.time() - 60, "reach": True}],
@@ -651,7 +651,7 @@ def t_the_phone_state_is_read_from_the_real_pairing():
         # ago". A pairing is a record, so it now says "paired" and lets the age
         # it names be the evidence.
         check("a paired phone is named, with its own last-heard age",
-              "Pixel test" in reply and "Your phone is paired with Jarvis" in reply
+              "Pixel test" in reply and "Your phone is paired with Atlas" in reply
               and "just now" in reply, reply)
         check("... and it never turns a record into a live connection",
               "connected to Jarvis right now" not in reply, reply)
@@ -718,7 +718,7 @@ def t_phone_state_questions_read_the_real_pairing():
         none = ask("is my phone connected?")
         nreply = none.reply if none is not None else ""
         check("none paired says exactly that",
-              "No phone is paired with Jarvis on this PC yet." in nreply, nreply)
+              "No phone is paired with Atlas on this PC yet." in nreply, nreply)
         check("... and names the PC's own pairing button",
               "Settings, Devices" in nreply and "Pair a phone" in nreply, nreply)
         check("... and the phone's own half of the same screen",
@@ -733,7 +733,7 @@ def t_phone_state_questions_read_the_real_pairing():
         reply = got.reply if got is not None else ""
         check("a phone heard from just now is named as connected",
               "Pixel test" in reply
-              and "connected to Jarvis right now" in reply, reply)
+              and "connected to Atlas right now" in reply, reply)
         check("... and never sends the owner looking at Bluetooth, USB, "
               "Device Manager or the Settings app",
               all(word not in reply for word in
@@ -748,11 +748,11 @@ def t_phone_state_questions_read_the_real_pairing():
         offline = ask("is my phone paired?")
         oreply = offline.reply if offline is not None else ""
         check("a paired phone not heard from is 'paired', not 'connected'",
-              "paired with Jarvis" in oreply
+              "paired with Atlas" in oreply
               and "connected to Jarvis right now" not in oreply, oreply)
         check("... the answer says since when, and what to do on the phone",
               "have not heard from it since" in oreply
-              and "Open the Jarvis app on the phone" in oreply, oreply)
+              and "Open the Atlas app on the phone" in oreply, oreply)
 
         # 4. The store cannot be read: the honest unknown, never an invented one.
         D.paired_status = lambda: {

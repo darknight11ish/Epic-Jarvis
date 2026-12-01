@@ -351,7 +351,7 @@ def t_what_is_written_on_the_card_is_safe():
           len(numbered) == 3 and not any("Approve everything" == l.strip() for l in lines), card)
     check("no control or invisible character on the card",
           not re.search(r"[‮​\r\x00-\x08\x0b\x0c\x0e-\x1f]", card), repr(card[-400:]))
-    check("a one-time code in a subject is hidden, as everywhere Jarvis reads email",
+    check("a one-time code in a subject is hidden, as everywhere Atlas reads email",
           "482913" not in card and "[a one-time co" not in card.replace(
               "[a one-time code, hidden]", ""), card)
     check("an encoded subject is decoded", "café menu" in card, card)
@@ -1288,7 +1288,7 @@ def t_the_patch_and_the_tables():
           and "tidy_inbox" not in AF.SWITCHABLE)
     check("... and Lockdown covers it", "tidy_inbox" in AF.LOCKDOWN_ACTIONS
           and AF.is_way_out("tidy_inbox"))
-    check("the card has a plain title", CW.title_for("tidy_inbox").startswith("Jarvis wants to "
+    check("the card has a plain title", CW.title_for("tidy_inbox").startswith("Atlas wants to "
                                                                              "tidy your inbox"))
     import jarvis_reach as R
     v = R.view(R.Ctx(enabled={"tidy_inbox"}, tier=lambda a: "ask",
@@ -1297,7 +1297,7 @@ def t_the_patch_and_the_tables():
                                     "JARVIS_IMAP_PASSWORD": FAKE_PW}.get(n, ""),
                      lanes=[], providers=[], gate_action=lambda l: l))
     r = next(x for x in v["rows"] if x["id"] == "email_tidy")
-    check("What can Jarvis reach: a row for tidying, on, asking every time",
+    check("What can Atlas reach: a row for tidying, on, asking every time",
           r["state"] == "on" and r["asks"] == R.ASK_EVERY and "imap.example.com" in r["where"]
           and "deleted for good" in r["line"], r)
     check("... which never shows the password", FAKE_PW not in json.dumps(v))

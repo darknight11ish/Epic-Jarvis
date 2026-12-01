@@ -32,7 +32,7 @@ export const CARD_KICKER = "Needs your OK";
 export const CARD_BUTTONS = Object.freeze(["Deny", "Approve"]);
 
 /** The title of a row that names no action at all. */
-export const CARD_NO_ACTION = "Jarvis is asking for your approval";
+export const CARD_NO_ACTION = "Atlas is asking for your approval";
 
 /**
  * What an EXPIRED card says - the one sentence every screen draws, from
@@ -44,7 +44,7 @@ export const CARD_NO_ACTION = "Jarvis is asking for your approval";
  * what explains the empty place they left, and it is one copy so the reason and
  * the dead control cannot drift apart (the DEF-010 lesson).
  */
-export const CARD_TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itself.";
+export const CARD_TIMED_OUT = "Timed out: Atlas stopped waiting and refused it by itself.";
 
 /**
  * The phone adds this second sentence on the same card, and the PC does not:
@@ -67,7 +67,7 @@ export const CARD_TIMED_OUT_NEXT = "Ask the desktop to raise this again.";
  * phone's CardWords.kt carries the same two.
  */
 export const CARD_NO_DETAIL =
-  "Jarvis did not describe this change. Refresh, or deny it and ask again.";
+  "Atlas did not describe this change. Refresh, or deny it and ask again.";
 
 /** The action drawn in Approve's place on that card - the PC's own word. */
 export const CARD_REFRESH = "Refresh";
@@ -140,7 +140,7 @@ export function fallbackTitle(action) {
     .join(" ")
     .slice(0, 60)
     .trim();
-  return words ? `Jarvis wants your OK for "${words}"` : CARD_NO_ACTION;
+  return words ? `Atlas wants your OK for "${words}"` : CARD_NO_ACTION;
 }
 
 /** The title every surface shows: the notice's, else the fallback. */

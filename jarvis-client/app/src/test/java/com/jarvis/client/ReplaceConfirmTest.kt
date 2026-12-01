@@ -64,7 +64,7 @@ class ReplaceConfirmTest {
             replaces = true,
             replacesKind = "overwrites_note",
             replacesHeading = "OVERWRITES EXISTING NOTE",
-            replacesNote = "replaces the note's current text; Jarvis keeps no copy",
+            replacesNote = "replaces the note's current text; Atlas keeps no copy",
         )
         assertTrue(ReplaceConfirm.applies(note))
         assertEquals("OVERWRITES EXISTING NOTE", ReplaceConfirm.heading(note))

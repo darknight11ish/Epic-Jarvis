@@ -17,11 +17,11 @@ export const HIDDEN_LINE =
 
 /** A PC whose backend predates the route (the command raises this). */
 export const MISSING_LINE =
-  "Your PC's Jarvis does not have the person dossier yet. Run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have the person dossier yet. Run apply-patches.ps1 on the PC.";
 
 /** The PC answered, but not in a shape this page can read. */
 export const UNREADABLE_LINE =
-  "Jarvis answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.";
+  "Atlas answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.";
 
 /** Nothing has been opened yet: the card stays hidden. */
 export const NOTHING_LINE = "";
@@ -47,7 +47,7 @@ export function dossierBody(answer) {
   }
   if (typeof answer.text === "string" && answer.text.trim()) return answer.text;
   // A dossier that was allowed but has no words at all still says so plainly.
-  return "Jarvis has no saved facts about them.";
+  return "Atlas has no saved facts about them.";
 }
 
 /** Is this answer the PC's withheld answer? */

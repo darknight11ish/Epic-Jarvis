@@ -74,17 +74,17 @@ CATALOGUE = (
         "id": "intro",
         "version": 1,
         "section": "both",
-        "title": "What Jarvis is",
+        "title": "What Atlas is",
         "why": "Two minutes, and everything else makes more sense afterwards.",
         "minutes": 2,
         "steps": (
             {"title": "It runs on your PC",
              "body": "The assistant itself, the AI model and everything it "
                      "remembers live on this PC. The phone app is a window onto "
-                     "it, not a second Jarvis: it talks to this PC over "
+                     "it, not a second Atlas: it talks to this PC over "
                      "Tailscale or NordVPN Meshnet, both private networks "
                      "between your own devices.",
-             "where": "The tray icon, or the Jarvis bar on the PC",
+             "where": "The tray icon, or the Atlas bar on the PC",
              "point": {"desktop": None, "phone": None}},
             {"title": "Your private things never leave it",
              "body": "Email, files, passwords and saved memory are only ever "
@@ -131,7 +131,7 @@ CATALOGUE = (
             {"title": "The talk button",
              "body": "Press and hold, speak, let go. This is the way that always "
                      "works, and it is trusted by default.",
-             "where": "The talk button on the PC's Jarvis bar, or the phone's Home",
+             "where": "The talk button on the PC's Atlas bar, or the phone's Home",
              "point": {"desktop": "prompt-field", "phone": "talk-button"}},
             {"title": "\"Hey Atlas\"",
              "body": "Hands-free: say the words, then speak. A voice setting can "
@@ -146,7 +146,7 @@ CATALOGUE = (
                      "recording or a copy from the real you, and it says so.",
              "where": "Settings → Voice → Your voice",
              "point": {"desktop": None, "phone": None}},
-            {"title": "Jarvis Live",
+            {"title": "Atlas Live",
              "body": "A back-and-forth conversation with no wake word between "
                      "turns, which you can interrupt. It pauses during a phone "
                      "or video call, and nothing is approved by voice in it "
@@ -158,7 +158,7 @@ CATALOGUE = (
                      "read out. Answers that used email, files, notes, memory or "
                      "the screen stay on screen by default - and a sensitive "
                      "fact always keeps an answer on screen.",
-             "where": "Brain → How Jarvis talks",
+             "where": "Brain → How Atlas talks",
              "point": {"desktop": "hud-talk", "phone": None}},
         ),
     },
@@ -201,7 +201,7 @@ CATALOGUE = (
         "id": "memory",
         "version": 1,
         "section": "both",
-        "title": "What Jarvis remembers",
+        "title": "What Atlas remembers",
         "why": "What it learns, what waits for a yes, and how to take it back.",
         "minutes": 3,
         "steps": (
@@ -264,7 +264,7 @@ CATALOGUE = (
                      "of Undo.",
              "where": "Brain → Memory → Forget a time frame"},
             {"title": "The audit log",
-             "body": "On the PC, a plain log records what Jarvis did and when. It "
+             "body": "On the PC, a plain log records what Atlas did and when. It "
                      "is there so you can check, not so anyone else can.",
              "where": "The log folder in Brain → About"},
         ),
@@ -284,8 +284,8 @@ CATALOGUE = (
                      "and the not-connected ring, so you can tell at a glance "
                      "which of the three you are looking at.",
              "where": "The HUD, or the phone's Home screen"},
-            {"title": "\"Jarvis isn't connected\"",
-             "body": "This means the PC's Jarvis is not answering. Usually the "
+            {"title": "\"Atlas isn't connected\"",
+             "body": "This means the PC's Atlas is not answering. Usually the "
                      "app is closed, the PC is asleep, or the model is still "
                      "loading. The tray icon says the same thing, and the "
                      "phone's connection line says it too.",
@@ -296,14 +296,14 @@ CATALOGUE = (
                      "it. Everything else waits, and says so, rather than "
                      "guessing at an answer.",
              "where": "Nothing to change - just ask for the timer"},
-            {"title": "Stopping Jarvis mid-action",
-             "body": "One key halts anything Jarvis is doing on the screen, "
+            {"title": "Stopping Atlas mid-action",
+             "body": "One key halts anything Atlas is doing on the screen, "
                      "before its next step. Steps already done stay done, so it "
                      "stops rather than undoes. Pick your own key in Settings; "
                      "it is off until you do.",
              "where": "Settings → Shortcuts → Stop everything"},
             {"title": "If you say something about self-harm",
-             "body": "Jarvis answers with the crisis helplines - 988 and 911 in "
+             "body": "Atlas answers with the crisis helplines - 988 and 911 in "
                      "the United States - in its plain voice, not the animal "
                      "voice. It does not learn from that turn, does not count "
                      "it, and does not keep it in the chat thread.",
@@ -323,9 +323,9 @@ CATALOGUE = (
                      "Memory, History, Model, Work, Projects, Tutorials, "
                      "Galaxy, Now, Trust and Watch. Each page is about one "
                      "subject, so nothing is buried under anything else.",
-             "where": "Brain, from the tray or the Jarvis bar"},
+             "where": "Brain, from the tray or the Atlas bar"},
             {"title": "Where your memory lives",
-             "body": "The Memory page holds what Jarvis has learned: the facts "
+             "body": "The Memory page holds what Atlas has learned: the facts "
                      "it saved on its own, the ones pinned to every answer, the "
                      "ones still waiting for your yes, and the wiki it builds "
                      "from your notes. Each one can be forgotten from its own "
@@ -334,13 +334,13 @@ CATALOGUE = (
             {"title": "Where your rules live",
              "body": "\"What asks first\" is the page listing every action and "
                      "whether it asks you first. It is the rulebook: if you "
-                     "wonder why Jarvis asked, or want it to ask more often, "
+                     "wonder why Atlas asked, or want it to ask more often, "
                      "that page is the answer.",
              "where": "Brain → What asks first"},
             {"title": "Where the work lives",
              "body": "The Work page holds focus sessions, timers, reminders and "
                      "alarms, Today's cards, goals, background jobs, the undo "
-                     "shelf, and what Jarvis did lately. Projects has its own "
+                     "shelf, and what Atlas did lately. Projects has its own "
                      "page beside it.",
              "where": "Brain → Work"},
             {"title": "The settings window is separate",
@@ -360,12 +360,12 @@ CATALOGUE = (
         "minutes": 2,
         "steps": (
             {"title": "It is a timer plus Quiet",
-             "body": "A focus session is a countdown while Jarvis stays quiet. "
+             "body": "A focus session is a countdown while Atlas stays quiet. "
                      "It is off until you start one, and it ends when the "
                      "countdown does or when you stop it.",
              "where": "Brain → Work → Focus session"},
             {"title": "What it watches - and what it never stores",
-             "body": "On this PC only, Jarvis notices which app or site is in "
+             "body": "On this PC only, Atlas notices which app or site is in "
                      "front and names a drift out loud - \"Instagram can wait\" "
                      "- on this PC's speakers. It keeps counts, never the name "
                      "of what it saw, and nothing about it leaves the PC.",
@@ -382,7 +382,7 @@ CATALOGUE = (
                      "your voice can start things but never approves anything.",
              "where": "Just say \"start a focus session for 25 minutes\""},
             {"title": "How it ends",
-             "body": "When the countdown finishes, Jarvis shows a report card of "
+             "body": "When the countdown finishes, Atlas shows a report card of "
                      "the session and then goes back to normal. The card is a "
                      "plain summary, not a score, and there is no streak line.",
              "where": "Brain → Work → Focus session, at the end"},
@@ -421,7 +421,7 @@ CATALOGUE = (
                      "ringing as if it were happening now.",
              "where": "The phone's notifications, and the PC's own"},
             {"title": "The standby schedule is not the same as Standby",
-             "body": "The schedule puts Jarvis on standby at a set time and "
+             "body": "The schedule puts Atlas on standby at a set time and "
                      "wakes it in the morning - but only if the schedule was "
                      "what put it there. If you chose Standby yourself, it stays "
                      "on until you choose Active.",
@@ -462,7 +462,7 @@ CATALOGUE = (
              "where": "Brain → Projects → a project → Shareable"},
             {"title": "What is ready, and what is still coming",
              "body": "Projects, goals, benchmarks, charts and running tests all "
-                     "work today. Jarvis writing code by itself is still "
+                     "work today. Atlas writing code by itself is still "
                      "coming: it waits for the second graphics card to be "
                      "measured, so do not expect that half yet.",
              "where": "Brain → Projects, and Settings → Second graphics card"},
@@ -477,16 +477,16 @@ CATALOGUE = (
         "minutes": 2,
         "steps": (
             {"title": "The three note apps",
-             "body": "Jarvis can file a note into Logseq, Joplin or Obsidian - "
+             "body": "Atlas can file a note into Logseq, Joplin or Obsidian - "
                      "whichever you already use. Each one is set up once, and the "
-                     "small note buttons in the Jarvis bar pick between them.",
+                     "small note buttons in the Atlas bar pick between them.",
              "where": "The widget's note buttons, and Settings → Accounts"},
             {"title": "When a note asks first",
-             "body": "In a turn where Jarvis has read an email, a web page, a "
+             "body": "In a turn where Atlas has read an email, a web page, a "
                      "file or other tool output - or the conversation is marked "
                      "as having read outside text - writing a note raises an "
                      "approval card. Otherwise the note is filed straight away.",
-             "where": "The card, in the Jarvis bar"},
+             "where": "The card, in the Atlas bar"},
             {"title": "The wiki reads one folder",
              "body": "Drop .md or .txt files into Jarvis Wiki/Sources inside your "
                      "Obsidian vault. The wiki page lists each one and turns it "
@@ -506,32 +506,32 @@ CATALOGUE = (
         "version": 1,
         "section": "pc",
         "title": "Documents, folders and search",
-        "why": "Which folders Jarvis may read, and what it does with them.",
+        "why": "Which folders Atlas may read, and what it does with them.",
         "minutes": 2,
         "steps": (
             {"title": "You choose the folders",
-             "body": "Jarvis cannot see your disk. It only reads the folders you "
+             "body": "Atlas cannot see your disk. It only reads the folders you "
                      "add here, one at a time, and adding one raises a single "
                      "approval card. Removing a folder is instant.",
-             "where": "Settings → Folders Jarvis may look in"},
+             "where": "Settings → Folders Atlas may look in"},
             {"title": "Asking about a document",
              "body": "Once a folder is added you can ask about what is in it - a "
-                     "PDF, a Word file, a text file - and Jarvis reads it to "
+                     "PDF, a Word file, a text file - and Atlas reads it to "
                      "answer. What it reads is outside text, so it is never "
                      "learned from as a fact.",
-             "where": "Type your question in the Jarvis bar"},
+             "where": "Type your question in the Atlas bar"},
             {"title": "Bringing in a Notion export",
-             "body": "The same page takes the .zip Notion makes. Jarvis unzips "
+             "body": "The same page takes the .zip Notion makes. Atlas unzips "
                      "it into a new folder inside a folder you choose, and the "
                      "pages land as Markdown and CSV you can ask about. No card "
                      "is needed: you picked the file and the folder yourself.",
-             "where": "Settings → Folders Jarvis may look in → the .zip button"},
+             "where": "Settings → Folders Atlas may look in → the .zip button"},
             {"title": "A note written after reading asks first",
-             "body": "Because imported notes are outside text, any note Jarvis "
+             "body": "Because imported notes are outside text, any note Atlas "
                      "writes after reading them waits for your yes on a card. "
                      "That is the same rule as for email and web pages, not a "
                      "fault in the import.",
-             "where": "The card, in the Jarvis bar"},
+             "where": "The card, in the Atlas bar"},
         ),
     },
     {
@@ -539,7 +539,7 @@ CATALOGUE = (
         "version": 2,
         "section": "pc",
         "title": "Screens and pictures",
-        "why": "Two ways to show Jarvis your screen, what is kept, and how to ask for a picture.",
+        "why": "Two ways to show Atlas your screen, what is kept, and how to ask for a picture.",
         "minutes": 4,
         "steps": (
             {"title": "\"Look at this\" is one look",
@@ -550,24 +550,24 @@ CATALOGUE = (
              "where": "Settings → Shortcuts → Look at this"},
             {"title": "\"Watch with me\" is a session",
              "body": "\"Watch with me\" is a live session you start and stop. "
-                     "While it runs, a visible \"Jarvis is watching\" sign sits "
-                     "in the Jarvis bar the whole time, and the sign goes away "
+                     "While it runs, a visible \"Atlas is watching\" sign sits "
+                     "in the Atlas bar the whole time, and the sign goes away "
                      "when you stop.",
-             "where": "The Jarvis bar, and Settings → Look at this and Watch with me"},
+             "where": "The Atlas bar, and Settings → Look at this and Watch with me"},
             {"title": "Where it pauses and what it skips",
              "body": "It pauses on password fields, and it skips the apps you "
                      "have excluded - banking, for instance. You choose that "
                      "list here. Nothing it sees is saved.",
              "where": "Settings → Look at this and Watch with me → the lists"},
             {"title": "What is kept, and what is not",
-             "body": "Your question and Jarvis's answer are kept in your chat "
+             "body": "Your question and Atlas's answer are kept in your chat "
                      "history like any chat. The picture and the screen's own "
                      "words never are. What it sees counts as outside text, so "
                      "it is never learned from as a fact.",
              "where": "History, for the answer; Brain → Memory for the facts"},
             {"title": "Reading pictures, and picture mode",
              "body": "Reading the words on a screenshot works today and needs "
-                     "Windows' own text recognition; if that is missing, Jarvis "
+                     "Windows' own text recognition; if that is missing, Atlas "
                      "says so instead of guessing. Picture mode is a slow "
                      "picture reader on the processor, meant for a PC with one "
                      "graphics card, and it is off by default. The fuller picture "
@@ -575,13 +575,13 @@ CATALOGUE = (
                      "card to be measured.",
              "where": "Settings → Look at this and Watch with me → Picture mode"},
             {"title": "Ask for a picture",
-             "body": "Say what the picture should show and Jarvis draws it on "
+             "body": "Say what the picture should show and Atlas draws it on "
                      "your PC with a program on your own machine - nothing is "
                      "sent anywhere - then keeps it, with a note beside it "
                      "saying what made it. The kept ones are in Brain, "
                      "Projects, Pictures on the PC, and the phone shows them "
                      "under Brain, Pictures too. A draw may first stop and ask, "
-                     "in plain words, whether Jarvis may set the everyday chat "
+                     "in plain words, whether Atlas may set the everyday chat "
                      "aside for about seven minutes; sending the same request "
                      "again is your yes, from either app.",
              "where": "Brain → Projects → Pictures; on the phone, Brain → Pictures"},
@@ -592,11 +592,11 @@ CATALOGUE = (
         "version": 1,
         "section": "pc",
         "title": "Home, calendar and email",
-        "why": "What Jarvis may read for you, and the one thing that always asks.",
+        "why": "What Atlas may read for you, and the one thing that always asks.",
         "minutes": 3,
         "steps": (
             {"title": "Your calendar, read-only",
-             "body": "Jarvis reads Google Calendar through its private link - the "
+             "body": "Atlas reads Google Calendar through its private link - the "
                      "\"Secret address in iCal format\". It is read-only, it is "
                      "set on this PC only, and the link is kept as carefully as "
                      "a password.",
@@ -607,13 +607,13 @@ CATALOGUE = (
                      "your own networks - this PC, your home addresses and "
                      ".local names, Tailscale and NordVPN Meshnet - and refused "
                      "to anything on the open internet.",
-             "where": "Settings → What Jarvis can reach"},
+             "where": "Settings → What Atlas can reach"},
             {"title": "Reading email, and sending it",
              "body": "Reading email is one of the tools you can switch on here, "
                      "each with a card. Sending is separate and always asks: one "
                      "card per email, showing the exact recipients, subject and "
                      "full text, with no \"always allow\".",
-             "where": "Settings → What Jarvis can reach, and Settings → Sending email"},
+             "where": "Settings → What Atlas can reach, and Settings → Sending email"},
             {"title": "The card says when it read something",
              "body": "If a turn has read an email, a page or a file, the approval "
                      "card says so in plain words. That is how you know a "
@@ -633,7 +633,7 @@ CATALOGUE = (
         "version": 2,
         "section": "pc",
         "title": "The faces",
-        "why": "Choosing how Jarvis looks, and what the expressions mean.",
+        "why": "Choosing how Atlas looks, and what the expressions mean.",
         "minutes": 2,
         "steps": (
             {"title": "Four animals and a robot",
@@ -653,7 +653,7 @@ CATALOGUE = (
              "body": "The first time you pick an animal it asks once whether to "
                      "use that animal's own voice. A face never changes your "
                      "voice by itself, and the question is remembered per face.",
-             "where": "Settings → Appearance, and Settings → Jarvis's voice"},
+             "where": "Settings → Appearance, and Settings → Atlas's voice"},
             {"title": "Animal options in one place",
              "body": "Still, sun and moon, weather and its source, and the small "
                      "idle moments all live in Animal options. Look-and-behaviour "
@@ -663,7 +663,7 @@ CATALOGUE = (
             {"title": "Serious moments stay plain",
              "body": "An approval gets an attentive look, not a wave. An error "
                      "gets a still, concerned mark. A crisis-help answer uses a "
-                     "neutral pose and Jarvis's plain voice, never the animal "
+                     "neutral pose and Atlas's plain voice, never the animal "
                      "voice.",
              "where": "Nothing to change - this is how it behaves"},
         ),
@@ -680,12 +680,12 @@ CATALOGUE = (
              "body": "A backup is a single locked file holding your memory and "
                      "chat history. You choose the folder it goes into with "
                      "\"Choose a folder…\", and a cloud-synced folder such as a "
-                     "NordLocker one is fine. Jarvis keeps only the last few.",
+                     "NordLocker one is fine. Atlas keeps only the last few.",
              "where": "Settings → Backups"},
             {"title": "The recovery code is shown once",
-             "body": "When a backup is made, Jarvis shows you a recovery code "
+             "body": "When a backup is made, Atlas shows you a recovery code "
                      "once. Write it down or save it somewhere safe there and "
-                     "then. Jarvis keeps no copy of it.",
+                     "then. Atlas keeps no copy of it.",
              "where": "Settings → Backups, when you make one"},
             {"title": "What a lost code means",
              "body": "If you lose the code, that backup is useless and nobody can "
@@ -715,16 +715,16 @@ CATALOGUE = (
         "minutes": 2,
         "steps": (
             {"title": "The HUD",
-             "body": "The face and the status: whether Jarvis is connected, "
+             "body": "The face and the status: whether Atlas is connected, "
                      "listening, thinking or waiting on you. An error is a still "
                      "mark, not a mood; the Zs mean standby, not a fault.",
              "where": "The HUD window"},
-            {"title": "The Jarvis bar",
+            {"title": "The Atlas bar",
              "body": "The main chat box on the PC: type or talk, see the "
                      "answer, and reach History and the settings. The big HUD "
                      "window has its own box too, with its own conversation, and "
                      "the \"Open the Atlas bar\" button is still there beside it.",
-             "where": "The Jarvis bar"},
+             "where": "The Atlas bar"},
             {"title": "Approval cards and the widget",
              "body": "A card appears over whatever you are doing, and the small "
                      "widget shows the same decision. While App lock is on, the "
@@ -732,7 +732,7 @@ CATALOGUE = (
                      "locked app.",
              "where": "The card, or the widget"},
             {"title": "Stop everything",
-             "body": "One hotkey halts anything Jarvis is doing on the screen. "
+             "body": "One hotkey halts anything Atlas is doing on the screen. "
                      "Choose your own key in Settings; it is off until you do.",
              "where": "Settings → Stop everything"},
             {"title": "Brain",
@@ -793,19 +793,19 @@ CATALOGUE = (
              "where": "Settings \u2192 What this backend supports"},
             {"title": "Skills, and what one is",
              "body": "A Skill is a folder with one file called SKILL.md in it: "
-                     "a page of written instructions Jarvis reads when it is "
+                     "a page of written instructions Atlas reads when it is "
                      "useful, not a program that runs. It cannot run anything "
                      "by itself. The Skills list shows the ones installed on "
                      "this PC, and each one was scanned before it got there.",
              "where": "Brain \u2192 Model \u2192 Skills"},
             {"title": "Which card runs your everyday chat",
              "body": "There is a setting for which graphics card runs the model "
-                     "you chat with, and it is the one the Set up Jarvis card "
+                     "you chat with, and it is the one the Set up Atlas card "
                      "asks about. The second card's own features - the ones "
                      "marked as waiting for it - each have their own switch and "
                      "are off until you turn them on, because they have not been "
                      "measured yet on this PC.",
-             "where": "Settings \u2192 Set up Jarvis"},
+             "where": "Settings \u2192 Set up Atlas"},
         ),
     },
     {
@@ -852,33 +852,33 @@ CATALOGUE = (
         "id": "limits-and-notes",
         "version": 1,
         "section": "pc",
-        "title": "Limits, logs and what Jarvis notices about itself",
+        "title": "Limits, logs and what Atlas notices about itself",
         "why": "Where to look when something is slow, refused or has gone wrong.",
         "minutes": 3,
         "steps": (
             {"title": "Limits and frequency",
-             "body": "Every limit Jarvis works under, in one list: how long an "
+             "body": "Every limit Atlas works under, in one list: how long an "
                      "answer may take, how much it may say, how often it may "
                      "interrupt you, and what the model's own window is. Each "
                      "row shows the number in use now. Reading this is how you "
                      "tell a limit apart from a fault.",
              "where": "Settings \u2192 Limits and frequency"},
-            {"title": "Starting Jarvis for you",
+            {"title": "Starting Atlas for you",
              "body": "Off unless you turn it on. With it on, opening the app "
-                     "starts Jarvis too, and Windows starting it is the other "
+                     "starts Atlas too, and Windows starting it is the other "
                      "half of the same switch. It persists a program path, so it "
                      "sits in Settings rather than anywhere a page could reach "
                      "it by accident.",
-             "where": "Settings \u2192 Starting Jarvis for you"},
+             "where": "Settings \u2192 Starting Atlas for you"},
             {"title": "Startup and logs",
              "body": "The settings file the app reads, the folder the logs are "
                      "written to, and a button to open that folder. The logs are "
                      "plain text on this PC and they never leave it. This is the "
-                     "first place to look when Jarvis starts and then stops, or "
+                     "first place to look when Atlas starts and then stops, or "
                      "when a message says the backend could not be reached.",
              "where": "Settings \u2192 Startup and logs"},
             {"title": "Hang and crash notes",
-             "body": "When Jarvis hangs or closes by itself it writes down what "
+             "body": "When Atlas hangs or closes by itself it writes down what "
                      "it was doing at the time, and this card lists those notes, "
                      "newest first, on this PC only. A crash you can read is a "
                      "crash somebody can fix, and you are the somebody.",
@@ -890,7 +890,7 @@ CATALOGUE = (
         "id": "set-up-jarvis-card",
         "version": 1,
         "section": "pc",
-        "title": "Set up Jarvis: the card a new install meets",
+        "title": "Set up Atlas: the card a new install meets",
         "why": "The first card in Settings, and every switch on it.",
         "minutes": 2,
         "steps": (
@@ -900,11 +900,11 @@ CATALOGUE = (
                      "at the top of Settings until you answer it or finish it, "
                      "and Set up again brings it back afterwards - it never "
                      "reopens by itself.",
-             "where": "Settings \u2192 Set up Jarvis",
+             "where": "Settings \u2192 Set up Atlas",
              "try": {"desktop": "finish-set-up", "phone": None}},
             {"title": "The four switches, and the card each one raises",
              "body": "Which graphics card runs your everyday chat (no card), "
-                     "starting Jarvis for you (no card), letting your phone "
+                     "starting Atlas for you (no card), letting your phone "
                      "reach this PC (a card), and read aloud (a card, because it "
                      "is the looser choice). Each control goes through the same "
                      "command that setting's own card already used, so one code "
@@ -928,17 +928,17 @@ CATALOGUE = (
                "each to clean up a table, JSON or a link.",
         "minutes": 2,
         "steps": (
-            {"title": "A drawer at the Jarvis bar, opened by a key",
+            {"title": "A drawer at the Atlas bar, opened by a key",
              "body": "Press Alt+Shift+C on the PC to open the clipboard history "
-                     "drawer at the Jarvis bar; Tab moves inside it and Esc closes "
+                     "drawer at the Atlas bar; Tab moves inside it and Esc closes "
                      "it. The key only opens the drawer - it captures nothing by "
                      "itself - and it can be changed in Settings, Shortcuts.",
-             "where": "The Jarvis bar on the PC - press Alt+Shift+C"},
+             "where": "The Atlas bar on the PC - press Alt+Shift+C"},
             {"title": "Off on every launch, and only in memory",
              "body": "Nothing is kept until you press Turn on in the drawer, and "
-                     "it is off again the next time Jarvis starts: there is no "
+                     "it is off again the next time Atlas starts: there is no "
                      "saved switch. While it is on, the last 25 copies are held in "
-                     "the Jarvis bar's own memory, newest first, and copying the "
+                     "the Atlas bar's own memory, newest first, and copying the "
                      "same thing again moves it to the top instead of piling up. "
                      "Nothing is written to disk and no copied word is ever "
                      "logged.",
@@ -955,7 +955,7 @@ CATALOGUE = (
              "where": "Table, Pretty JSON and Clean link, on each kept copy"},
             {"title": "What is never kept, and the lock that wipes it",
              "body": "Password managers, one-time codes, private keys, card "
-                     "numbers and empty copies are never kept. When Jarvis is "
+                     "numbers and empty copies are never kept. When Atlas is "
                      "locked, or the Windows lock screen comes up, the whole list "
                      "is wiped at once and capture is turned off; the drawer also "
                      "clears every copied word from the screen when it closes or "
@@ -968,11 +968,11 @@ CATALOGUE = (
         "version": 1,
         "section": "both",
         "title": "Money, health and the sensitive facts",
-        "why": "What Jarvis will work out for you, and what it waits to be told.",
+        "why": "What Atlas will work out for you, and what it waits to be told.",
         "minutes": 3,
         "steps": (
             {"title": "Spending summaries",
-             "body": "Jarvis can add up what you spent over a period and group it "
+             "body": "Atlas can add up what you spent over a period and group it "
                      "into categories, from figures you give it. The categories "
                      "are yours to name and change, and it says which figures it "
                      "used rather than presenting a total from nowhere.",
@@ -985,7 +985,7 @@ CATALOGUE = (
                      "the answer says which numbers it was given.",
              "where": "Brain \u2192 Work \u2192 Retirement what-if"},
             {"title": "A monthly money limit, and the chatbot keys",
-             "body": "If you use a cloud chatbot through Jarvis, this is where "
+             "body": "If you use a cloud chatbot through Atlas, this is where "
                      "its keys live and where a monthly limit in money is set. "
                      "The keys are held like the pairing token: never logged, "
                      "sent only to the service they belong to, and kept out of "
@@ -994,7 +994,7 @@ CATALOGUE = (
                      "fingerprint.",
              "where": "Settings \u2192 Chatbot API keys"},
             {"title": "Health and money facts wait for your yes",
-             "body": "Jarvis learns by itself from your own words, but health, "
+             "body": "Atlas learns by itself from your own words, but health, "
                      "money, passwords, account details and private details "
                      "about other people wait for a card before they are saved - "
                      "unless you turn on the switch Also remember sensitive "
@@ -1003,7 +1003,7 @@ CATALOGUE = (
                      "on raises a card; turning one off is immediate.",
              "where": "Brain \u2192 Memory \u2192 The learning switches"},
             {"title": "Crisis help",
-             "body": "If something you say reads as a crisis, Jarvis answers with "
+             "body": "If something you say reads as a crisis, Atlas answers with "
                      "real help and the numbers to call, and that answer is "
                      "deliberately not something the model makes up. It raises "
                      "no card and saves nothing from it.",
@@ -1015,11 +1015,11 @@ CATALOGUE = (
         "version": 1,
         "section": "both",
         "title": "The house: lights, locks and the weather",
-        "why": "What Jarvis can work in your home, and what always asks.",
+        "why": "What Atlas can work in your home, and what always asks.",
         "minutes": 3,
         "steps": (
             {"title": "Ask how the house is",
-             "body": "Asking is the cheap half: Jarvis reads the state of your "
+             "body": "Asking is the cheap half: Atlas reads the state of your "
                      "home - which lights are on, whether a door is locked, the "
                      "temperature - and answers. A read changes nothing, so it "
                      "never raises a card.",
@@ -1034,7 +1034,7 @@ CATALOGUE = (
              "where": "Settings \u2192 What asks first"},
             {"title": "Locks, doors, alarms and covers",
              "body": "Locks, doors, alarms and covers are in the same list of "
-                     "actions, and they are the ones to leave asking. Jarvis can "
+                     "actions, and they are the ones to leave asking. Atlas can "
                      "unlock a door and open a garage, so the card is the point "
                      "rather than an obstacle - and saying yes out loud never "
                      "approves it.",
@@ -1052,11 +1052,11 @@ CATALOGUE = (
         "id": "memory-lists",
         "version": 1,
         "section": "both",
-        "title": "What Jarvis knows: the memory lists",
+        "title": "What Atlas knows: the memory lists",
         "why": "Five lists, what each one is for, and how to take any of it back.",
         "minutes": 4,
         "steps": (
-            {"title": "What Jarvis knows about you",
+            {"title": "What Atlas knows about you",
              "body": "Every fact it has saved, with when it was learned and "
                      "where it came from. Facts are learned from your own words "
                      "only - never from a web page, an email, a document, a note "
@@ -1079,7 +1079,7 @@ CATALOGUE = (
                      "see. Both are lists you add to and take from yourself.",
              "where": "Brain \u2192 Memory"},
             {"title": "Topics, and deep questions",
-             "body": "A topic is a subject Jarvis has noticed you work on; you "
+             "body": "A topic is a subject Atlas has noticed you work on; you "
                      "can rename one, hide it, or tell it to stop collecting "
                      "that subject. Deep questions are the ones it will not "
                      "guess at while it is busy - it asks them when there is room "
@@ -1089,7 +1089,7 @@ CATALOGUE = (
             {"title": "Bring in old chats, and tags",
              "body": "Bring in old chats reads an export you already have and "
                      "files it into History. Tagging a chat is a label you put "
-                     "on it: the tags are yours, they are searchable, and Jarvis "
+                     "on it: the tags are yours, they are searchable, and Atlas "
                      "can suggest one from the conversation. Galaxy shows the "
                      "same facts as a picture of who and what they connect.",
              "where": "Brain \u2192 History"},
@@ -1099,7 +1099,7 @@ CATALOGUE = (
         "id": "work-and-attention",
         "version": 1,
         "section": "both",
-        "title": "The Work tab, and how much Jarvis may interrupt",
+        "title": "The Work tab, and how much Atlas may interrupt",
         "why": "Everything in flight, and the switch that keeps it quiet.",
         "minutes": 3,
         "steps": (
@@ -1119,19 +1119,19 @@ CATALOGUE = (
                      "it.",
              "where": "Brain \u2192 Work",
              "try": {"desktop": "open-work", "phone": "open-work"}},
-            {"title": "What Jarvis is doing right now",
+            {"title": "What Atlas is doing right now",
              "body": "Now is the live view: the turn running, each tool it "
                      "called, and what it found. It is how you tell a hard "
                      "question apart from a stuck one, and Stop is beside it. "
                      "The whole trace is kept on this PC and is never sent "
                      "anywhere.",
              "where": "Brain \u2192 Now"},
-            {"title": "How much Jarvis may interrupt you",
+            {"title": "How much Atlas may interrupt you",
              "body": "An interruption budget is a number of notices in a period, "
                      "yours to set, and a focus session lowers it without you "
                      "changing anything. An approval card is never counted "
                      "against it and is never held back: the budget is for what "
-                     "Jarvis noticed, not for what it needs an answer to.",
+                     "Atlas noticed, not for what it needs an answer to.",
              "where": "Brain \u2192 Now"},
         ),
     },
@@ -1139,32 +1139,32 @@ CATALOGUE = (
         "id": "how-it-talks",
         "version": 3,
         "section": "both",
-        "title": "How Jarvis talks, and how to change it",
+        "title": "How Atlas talks, and how to change it",
         "why": "Shorter answers, a different voice, and how to stop it talking.",
         "minutes": 3,
         "steps": (
-            {"title": "How Jarvis talks",
+            {"title": "How Atlas talks",
              "body": "The personality decides how it sounds when it answers, "
                      "and the four dials tune the details. Spoken answers stay "
                      "short and easy to listen to either way, and a sensitive "
                      "fact still keeps its answer on screen, whatever this says.",
-             "where": "Settings \u2192 How Jarvis talks"},
+             "where": "Settings \u2192 How Atlas talks"},
             {"title": "Pick a personality, and hear it",
-             "body": "A personality changes how Jarvis sounds - warm, brisk, "
+             "body": "A personality changes how Atlas sounds - warm, brisk, "
                      "dry, or a patient advocate - and there are ten built "
-                     "in. Pick one in Settings, How Jarvis talks; Hear Sample "
+                     "in. Pick one in Settings, How Atlas talks; Hear Sample "
                      "plays its voice, and Use This Personality makes it the "
-                     "one Jarvis uses. My personalities saves your own mix of "
+                     "one Atlas uses. My personalities saves your own mix of "
                      "the four dials. Each chat can have its own, and a "
                      "incognito chat keeps its choice in that chat only.",
-             "where": "Settings \u2192 How Jarvis talks"},
-            {"title": "Jarvis's voice",
+             "where": "Settings \u2192 How Atlas talks"},
+            {"title": "Atlas's voice",
              "body": "The voice it speaks with, chosen from the ones installed "
                      "on this PC, and Custom voices for a voice of your own. "
                      "Each face can have its own voice. Changing the voice is a "
                      "setting like any other; nothing is downloaded without your "
                      "yes.",
-             "where": "Settings \u2192 Jarvis's voice",
+             "where": "Settings \u2192 Atlas's voice",
              "try": {"desktop": "pick-voice", "phone": None}},
             {"title": "Interrupting it, and stopping it",
              "body": "While an answer is being read out, the talk button stops "
@@ -1172,7 +1172,7 @@ CATALOGUE = (
                      "everything - the hotkey on the bar - ends the turn itself. "
                      "Neither one approves anything: they only stop.",
              "where": "Settings \u2192 Shortcuts"},
-            {"title": "Teach Jarvis your voice",
+            {"title": "Teach Atlas your voice",
              "body": "A few sentences are enough for a voice print, which is "
                      "then checked before a clip is used. It is honest about its "
                      "limit: it cannot tell a recording of you from you, and it "
@@ -1203,7 +1203,7 @@ CATALOGUE = (
                      "not make - it gathers, it does not act.",
              "where": "Home"},
             {"title": "Also on my phone, and Ring my phone",
-             "body": "Jarvis knows which devices are paired and which app each "
+             "body": "Atlas knows which devices are paired and which app each "
                      "one runs, and both apps can show that list. Ring my phone "
                      "fires an alarm on it so you can find it; a device can be "
                      "removed from here, which takes its key away at once.",
@@ -1211,17 +1211,17 @@ CATALOGUE = (
              "try": {"desktop": "ring-phone", "phone": "ring-phone"}},
             {"title": "Widgets you describe",
              "body": "A widget is a small block you ask for in words - a line "
-                     "like the three things I keep forgetting - and Jarvis drafts "
+                     "like the three things I keep forgetting - and Atlas drafts "
                      "it for you. You see the draft before it is kept, and you "
                      "can change it or delete it. A widget reads; it does not "
                      "decide anything.",
              "where": "Brain \u2192 Work \u2192 Widgets"},
             {"title": "The floating widget, and Today",
-             "body": "Floating Jarvis is a small always-on-top window for the "
+             "body": "Floating Atlas is a small always-on-top window for the "
                      "phone and the PC, and Today is the one-line summary of the "
                      "day. Both are optional, both can be turned off, and "
                      "neither one approves anything on its own.",
-             "where": "Settings \u2192 Floating Jarvis"},
+             "where": "Settings \u2192 Floating Atlas"},
         ),
     },
     {
@@ -1232,7 +1232,7 @@ CATALOGUE = (
         "why": "Where the line is, so a missing button is not a mystery.",
         "minutes": 2,
         "steps": (
-            {"title": "It is a window, not a second Jarvis",
+            {"title": "It is a window, not a second Atlas",
              "body": "The model, the memory and every file live on the PC. The "
                      "phone holds none of them: it draws what the PC sends and "
                      "records one answer at a time. That is why the app is small "
@@ -1249,7 +1249,7 @@ CATALOGUE = (
                      "the memory graph. Switching or installing a model the PC "
                      "already has IS allowed - you type the name and the PC "
                      "raises a card - but there is no list to scroll and no "
-                     "picture of what Jarvis knows.",
+                     "picture of what Atlas knows.",
              "where": "Nothing to change - this is how it is built"},
             {"title": "Nothing is approved in bulk",
              "body": "There is no approve-everything button on either app, and "
@@ -1272,7 +1272,7 @@ CATALOGUE = (
              "body": "The phone's quick panel can hold a tile for Live and one "
                      "for asking something without opening the app. Where a tile "
                      "goes is Android's own arrangement, so this setting only "
-                     "says whether Jarvis offers them at all.",
+                     "says whether Atlas offers them at all.",
              "where": "Settings \u2192 Quick Settings tiles",
              "try": {"desktop": None, "phone": "add-live-tile"}},
             {"title": "Smartwatch notifications",
@@ -1285,14 +1285,14 @@ CATALOGUE = (
              "body": "The faces are drawn at up to the screen's own rate, and "
                      "this setting is how you spend less battery on them. It "
                      "changes how smooth a face looks and nothing about what "
-                     "Jarvis does.",
+                     "Atlas does.",
              "where": "Settings \u2192 Screen refresh rate"},
-            {"title": "Floating Jarvis",
+            {"title": "Floating Atlas",
              "body": "A small always-on-top window over other apps, for asking "
                      "something without leaving what you were doing. It can be "
                      "turned off, and it never approves anything: a card in it "
                      "still needs its own answer.",
-             "where": "Settings \u2192 Floating Jarvis"},
+             "where": "Settings \u2192 Floating Atlas"},
         ),
     },
     {
@@ -1321,7 +1321,7 @@ CATALOGUE = (
              "body": "Your voice is sent to this PC, where the model makes the "
                      "words. The phone's talk button is not put to the voice "
                      "check - a press on your own phone is your act, like typing "
-                     "- while \"Hey Atlas\" and Jarvis Live still are. The phone "
+                     "- while \"Hey Atlas\" and Atlas Live still are. The phone "
                      "never turns speech "
                      "into text itself, and it never keeps the model or your "
                      "memory.",
@@ -1349,7 +1349,7 @@ CATALOGUE = (
         "minutes": 2,
         "steps": (
             {"title": "The card comes to Home",
-             "body": "When Jarvis needs your yes, the card appears on the phone's "
+             "body": "When Atlas needs your yes, the card appears on the phone's "
                      "Home screen, over the conversation. It names the action, "
                      "what it will touch, and whether the turn had read "
                      "something outside this PC.",
@@ -1365,11 +1365,11 @@ CATALOGUE = (
             {"title": "The fingerprint for risky ones",
              "body": "A risky approval - one that loosens a rule or cannot be "
                      "undone - needs your screen lock as well. On a phone with no "
-                     "screen lock set up, Jarvis refuses it and tells you how to "
+                     "screen lock set up, Atlas refuses it and tells you how to "
                      "set one, rather than letting it through.",
              "where": "Settings → Security"},
             {"title": "Nothing is decided for you",
-             "body": "Jarvis never approves anything by itself, and a card is "
+             "body": "Atlas never approves anything by itself, and a card is "
                      "never approved by voice - a recording of your voice must not "
                      "be able to decide something. If the link to the PC is old, "
                      "acting is blocked until it is fresh again.",
@@ -1391,7 +1391,7 @@ CATALOGUE = (
         "steps": (
             {"title": "An approval arrives as a notification",
              "body": "When a card is raised while you are not looking at the "
-                     "phone, Jarvis sends a notification for it. Tapping the "
+                     "phone, Atlas sends a notification for it. Tapping the "
                      "notification opens the card, so you can decide from there.",
              "where": "The phone's notification shade",
              "point": {"desktop": None, "phone": "notifications"}},
@@ -1413,7 +1413,7 @@ CATALOGUE = (
                      "compatible watch; turning it on raises a card, and turning "
                      "it off is instant.",
              "where": "Settings → Smartwatch notifications"},
-            {"title": "Letting Jarvis read your notifications",
+            {"title": "Letting Atlas read your notifications",
              "body": "This is a separate setting, off by default. You choose "
                      "which apps it may read - never banking - one-time codes are "
                      "hidden before anything reaches the model, and it never "
@@ -1429,7 +1429,7 @@ CATALOGUE = (
         "why": "What the phone deliberately does not do, and why that is the point.",
         "minutes": 2,
         "steps": (
-            {"title": "The phone is a window, not a second Jarvis",
+            {"title": "The phone is a window, not a second Atlas",
              "body": "The assistant, the model and everything it remembers live "
                      "on this PC. The phone shows you them and sends your words "
                      "there. Nothing on the phone keeps a copy of your memory.",
@@ -1469,9 +1469,9 @@ CATALOGUE = (
         "steps": (
             {"title": "What Live is",
              "body": "Live is a back-and-forth voice conversation: you speak, "
-                     "Jarvis answers, and you can talk over it without saying a "
+                     "Atlas answers, and you can talk over it without saying a "
                      "wake word between turns. You start it and you end it. It "
-                     "is not full duplex, so Jarvis listens for a beat after you "
+                     "is not full duplex, so Atlas listens for a beat after you "
                      "stop - about a fifth of a second, or up to three seconds "
                      "when the sentence only paused.",
              "where": "The Live button on the phone's Home screen"},
@@ -1481,7 +1481,7 @@ CATALOGUE = (
                      "this phone's own choice.",
              "where": "Settings → Quick Settings tiles"},
             {"title": "The headset button",
-             "body": "With a Bluetooth headset, pressing its button stops Jarvis "
+             "body": "With a Bluetooth headset, pressing its button stops Atlas "
                      "talking, and holding it turns the microphone off or on. It "
                      "never approves anything. On some phones holding it opens "
                      "the phone's own assistant instead - Mic off is on the Live "
@@ -1498,7 +1498,7 @@ CATALOGUE = (
                      "minutes, so a session ended by accident is one tap away. If "
                      "Incognito is on, the Live screen says plainly that this Live "
                      "session will not be kept in History.",
-             "where": "The notification \"Jarvis Live ended\", and the Live screen"},
+             "where": "The notification \"Atlas Live ended\", and the Live screen"},
         ),
     },
     {
@@ -1540,8 +1540,8 @@ CATALOGUE = (
         "minutes": 3,
         "steps": (
             {"title": "Every note, on either app",
-             "body": "The Notes plate lists every note in your Obsidian vault - its title, size and when it last changed. On the PC it is in the Brain's Memory tab; on the phone it is the Brain screen, under What Jarvis knows about you. Reading a note asks nothing.",
-             "where": "The PC's Brain \u2192 Memory \u2192 Notes; the phone's Brain \u2192 What Jarvis knows about you \u2192 Notes"},
+             "body": "The Notes plate lists every note in your Obsidian vault - its title, size and when it last changed. On the PC it is in the Brain's Memory tab; on the phone it is the Brain screen, under What Atlas knows about you. Reading a note asks nothing.",
+             "where": "The PC's Brain \u2192 Memory \u2192 Notes; the phone's Brain \u2192 What Atlas knows about you \u2192 Notes"},
             {"title": "Search, and open one note",
              "body": "Type in the search box and the list narrows to the notes whose words match. Open any note to read the whole text. Nothing is written by reading or searching.",
              "where": "The search box above the list"},
@@ -1558,7 +1558,7 @@ CATALOGUE = (
              "body": "A save replaces the WHOLE note with the text you leave, so it raises one approval card before anything is written. The app never answers that card for you, and denying it changes nothing.",
              "where": "The card, in the HUD window on the PC or on the phone's Home"},
             {"title": "A copy before the write, and a hash check",
-             "body": "Jarvis keeps a File Guardian copy of the note before it writes. On a yes it re-checks the note's SHA-256 and refuses if the note changed since you opened it; a note bigger than 2 MiB is refused too. The card says so in its own words.",
+             "body": "Atlas keeps a File Guardian copy of the note before it writes. On a yes it re-checks the note's SHA-256 and refuses if the note changed since you opened it; a note bigger than 2 MiB is refused too. The card says so in its own words.",
              "where": "The card's own sentence"},
             {"title": "What the editor still cannot do",
              "body": "It works only with an Obsidian vault and it never deletes a note. The editor's buttons only change the words in the box and insert templates; creating a note and changing just one part are taught in the next lesson, \"Customize a note\". A note change also waits while the chat turn has read outside text - the same rule every note write follows.",
@@ -1574,28 +1574,28 @@ CATALOGUE = (
         "minutes": 6,
         "steps": (
             {"title": "One change, one note, one card",
-             "body": "These abilities work by asking in chat and naming the note in your own words, like \"in my workout log\". Jarvis changes ONE note per request. Creating a brand-new note needs no approval card (it is additive, and one Undo removes exactly the new file); changing an EXISTING note shows you what it will change on ONE approval card and waits for your yes. Saying no changes nothing, and a successful change can be undone from its receipt.",
+             "body": "These abilities work by asking in chat and naming the note in your own words, like \"in my workout log\". Atlas changes ONE note per request. Creating a brand-new note needs no approval card (it is additive, and one Undo removes exactly the new file); changing an EXISTING note shows you what it will change on ONE approval card and waits for your yes. Saying no changes nothing, and a successful change can be undone from its receipt.",
              "where": "Chat, on the PC or the phone"},
             {"title": "Make a note, and add to the end of one",
              "body": "Say \"create a note called Reading list\", or add words after \"with\" to start it filled in. Say \"add milk to my Shopping note\" to put words at the END of an existing note; \"add to my Shopping note: milk\" does the same. A brand-new note you type or say directly needs no approval card (one Undo removes exactly the new file); after a turn that read outside text it keeps its one card, and adding to an existing note always waits for its card. A name already taken is refused instead of overwritten.",
              "where": "The approval card"},
             {"title": "Add under a heading, or before/after a line",
-             "body": "Say \"add stretch under the Warm-up heading in my workout log\" to put a new line at the end of that section. Say \"add a note before Cool-down in my workout log\" (or \"after\") to place it around one exact line. If the heading or line appears zero times or several times, Jarvis says the count and changes nothing rather than guessing.",
+             "body": "Say \"add stretch under the Warm-up heading in my workout log\" to put a new line at the end of that section. Say \"add a note before Cool-down in my workout log\" (or \"after\") to place it around one exact line. If the heading or line appears zero times or several times, Atlas says the count and changes nothing rather than guessing.",
              "where": "The approval card"},
             {"title": "Make one phrase bold or italic",
-             "body": "Say \"make the word 'important' bold in my Reading list\" or \"put 'gentle' in italic in my Reading list\". Jarvis needs ONE exact match and refuses if it finds none or several. It never changes a phrase inside a code block, and the card shows the exact before and after.",
+             "body": "Say \"make the word 'important' bold in my Reading list\" or \"put 'gentle' in italic in my Reading list\". Atlas needs ONE exact match and refuses if it finds none or several. It never changes a phrase inside a code block, and the card shows the exact before and after.",
              "where": "The approval card"},
             {"title": "Tick a checklist item, or set one property",
              "body": "Say \"tick Warm-up in my workout log\" to check that exact line, or \"untick Warm-up in my workout log\" to clear it. Say \"set due to Friday in my project note\" to change one of the short name-and-value lines at the top of a note; a true/false or a number stays as it is, and a value that needs quoting is quoted. Only that one line changes, and a malformed top list is refused rather than repaired.",
              "where": "The approval card"},
             {"title": "Link to another note",
-             "body": "Say \"add a link to Home in my Reading list\". Jarvis adds one link to that note where it belongs and refuses a second identical link. The card shows the line, and one Undo removes it.",
+             "body": "Say \"add a link to Home in my Reading list\". Atlas adds one link to that note where it belongs and refuses a second identical link. The card shows the line, and one Undo removes it.",
              "where": "The approval card"},
             {"title": "Use a template - built-in, or from your vault",
              "body": "In chat, say \"create a meeting notes for Monday\" or \"create a workout log\". The four built-ins are Workout log, Meeting notes, Daily journal and Project note; each makes a new, filled-in note after one card, and an existing name is refused. In the PC editor's Insert template menu, the built-ins and any .md file in your vault's Templates folder put their words into the open note at the cursor; that creates no file and does not save. Say \"save my Weekly Review as a template\" to add one .md file to the Templates folder - an existing template name is refused, never overwritten.",
              "where": "The PC's Brain \u2192 Memory \u2192 Notes"},
             {"title": "What it will not do",
-             "body": "One note at a time: \"all my notes\" and \"every note\" are refused in plain words. Deleting a note or deleting a line is not built, and neither is changing many lines at once. Code blocks are left alone by the formatting controls. While the lists are hidden, Jarvis refuses before any card and says no note title.",
+             "body": "One note at a time: \"all my notes\" and \"every note\" are refused in plain words. Deleting a note or deleting a line is not built, and neither is changing many lines at once. Code blocks are left alone by the formatting controls. While the lists are hidden, Atlas refuses before any card and says no note title.",
              "where": "The approval card"},
         ),
     },
@@ -1611,7 +1611,7 @@ CATALOGUE = (
              "body": "A rename or move first finds every note that links to the old path - links by name, aliases, sections, embeds and relative Markdown links. The ONE card shows the old path, the new path, \"updates N link(s) in M note(s)\" and, while the lists are visible, the first few affected filenames. With the lists hidden it shows the counts only and names no file. Code blocks and inline code are never rewritten.",
              "where": "The approval card"},
             {"title": "Rename a note",
-             "body": "Say \"rename my Welcome note to Home\". Jarvis finds every note that links to the old name and puts the old path, the new path and the link counts on the ONE card. Approving renames the note and rewrites ONLY those links; one Undo restores every byte and path. A name another note already uses is refused instead of overwritten.",
+             "body": "Say \"rename my Welcome note to Home\". Atlas finds every note that links to the old name and puts the old path, the new path and the link counts on the ONE card. Approving renames the note and rewrites ONLY those links; one Undo restores every byte and path. A name another note already uses is refused instead of overwritten.",
              "where": "The approval card"},
             {"title": "Move a note into a folder",
              "body": "Say \"move my Welcome note into Projects\". The folder must be inside your vault and already exist; if it does not, say \"and create the folder\" so the card can make it. The card shows the same link counts and filenames, and approving moves the note and fixes the links that named its old path. A move never deletes and never goes outside the vault; one Undo restores the whole batch, including removing a folder it created.",
@@ -1625,18 +1625,18 @@ CATALOGUE = (
         "id": "protected-items",
         "version": 2,
         "section": "both",
-        "title": "Protected from Jarvis",
-        "why": "A list of folders, files and programs Jarvis may not touch, in one of two modes.",
+        "title": "Protected from Atlas",
+        "why": "A list of folders, files and programs Atlas may not touch, in one of two modes.",
         "minutes": 2,
         "steps": (
             {"title": "Two modes",
-             "body": "Blocked means Jarvis may not read or write it at all. Read-only means it may read it but never write, change or act on it; for a program, Read-only means \"See it, never act\".",
-             "where": "Settings -> Protected from Jarvis"},
+             "body": "Blocked means Atlas may not read or write it at all. Read-only means it may read it but never write, change or act on it; for a program, Read-only means \"See it, never act\".",
+             "where": "Settings -> Protected from Atlas"},
             {"title": "Adding by hand on the PC is immediate",
-             "body": "Use Add a folder, Add a file or Add a program on the PC's Settings row. Adding only tightens what Jarvis may do, so it takes effect at once and raises no card. The phone shows the same list and can remove an entry, but cannot add one.",
-             "where": "The PC's Settings \u2192 Protected from Jarvis"},
+             "body": "Use Add a folder, Add a file or Add a program on the PC's Settings row. Adding only tightens what Atlas may do, so it takes effect at once and raises no card. The phone shows the same list and can remove an entry, but cannot add one.",
+             "where": "The PC's Settings \u2192 Protected from Atlas"},
             {"title": "Adding by asking in chat raises one card",
-             "body": "Ask Jarvis to protect something in chat and it raises one approval card showing the exact path and mode. Nothing is stored until you say yes.",
+             "body": "Ask Atlas to protect something in chat and it raises one approval card showing the exact path and mode. Nothing is stored until you say yes.",
              "where": "The approval card"},
             {"title": "Removing always asks",
              "body": "Removing an entry raises one card, because it loosens the rule. Denying it leaves the entry exactly as it was.",
@@ -1655,13 +1655,13 @@ CATALOGUE = (
         "minutes": 2,
         "steps": (
             {"title": "Ask for one file",
-             "body": "Ask in chat, on either app, to send a file from the folders Jarvis may look in - or, on the PC, use the Send a file to your phone button in Settings. Jarvis searches that list and shows ONE approval card naming the exact filename, its folder and its size.",
-             "where": "Chat on the PC or the phone, or Settings \u2192 Folders Jarvis may look in on the PC"},
+             "body": "Ask in chat, on either app, to send a file from the folders Atlas may look in - or, on the PC, use the Send a file to your phone button in Settings. Atlas searches that list and shows ONE approval card naming the exact filename, its folder and its size.",
+             "where": "Chat on the PC or the phone, or Settings \u2192 Folders Atlas may look in on the PC"},
             {"title": "The phone fetches it in pieces",
              "body": "After you approve, the phone's File from your PC row lists the file. View it or save it to Downloads: it comes across in 1 MiB pieces with a progress line, so a big file is not one long wait. The link stays alive while the pieces keep coming, a piece that drops is asked for again, and one completed transfer uses it up.",
              "where": "The phone's Settings \u2192 File from your PC"},
             {"title": "What it will not do",
-             "body": "It sends one file per card, up to 2 GB, and only from Folders Jarvis may look in; it never takes a path from the phone, and nothing of the file is kept on the phone.",
+             "body": "It sends one file per card, up to 2 GB, and only from Folders Atlas may look in; it never takes a path from the phone, and nothing of the file is kept on the phone.",
              "where": "The approval card"},
         ),
     },
@@ -1687,7 +1687,7 @@ CATALOGUE = (
         "why": "Read a public parking tariff and find free parking near an address, without a model.",
         "minutes": 2,
         "steps": (
-            {"title": "Ask for a cost", "body": "Say \"how much is parking at ...\" and Jarvis reads the public tariff for that stay.", "where": "Chat"},
+            {"title": "Ask for a cost", "body": "Say \"how much is parking at ...\" and Atlas reads the public tariff for that stay.", "where": "Chat"},
             {"title": "Or ask for free parking", "body": "Say \"free parking near ...\" and it looks for free spaces. \"Parking for my next event\" prices the parking around the next calendar event that has a place; it never adds or edits that event.", "where": "The parking answer"},
             {"title": "What it will not do", "body": "It does not pay, book or reserve a space, and a private tariff it cannot read is said plainly.", "where": "The parking answer"},
         ),
@@ -1701,7 +1701,7 @@ CATALOGUE = (
         "minutes": 2,
         "steps": (
             {"title": "Tell it where", "body": "Say \"the spare key is under the blue pot\" - an ordinary place is kept as memory from your words; a sensitive one waits for your yes.", "where": "Chat"},
-            {"title": "Ask it back", "body": "Ask \"where did I put the key?\" and Jarvis answers with your own words.", "where": "Chat"},
+            {"title": "Ask it back", "body": "Ask \"where did I put the key?\" and Atlas answers with your own words.", "where": "Chat"},
             {"title": "What it will not do", "body": "It does not search the house, the files or the web; it only repeats what you told it.", "where": "Memory's own Forget"},
         ),
     },
@@ -1739,7 +1739,7 @@ CATALOGUE = (
         "why": "Open a real program or Windows panel from the owner's words.",
         "minutes": 2,
         "steps": (
-            {"title": "Say open", "body": "Say \"open Notion\", \"open settings\" or \"open Jarvis settings\".", "where": "Chat"},
+            {"title": "Say open", "body": "Say \"open Notion\", \"open settings\" or \"open Atlas settings\".", "where": "Chat"},
             {"title": "The name is looked up", "body": "The app resolves the name on this PC's Start menu or the named panel; an ambiguous name is asked back.", "where": "This PC"},
             {"title": "What it will not do", "body": "It does not guess a program it cannot find and does not type into the opened program.", "where": "The open answer"},
         ),
@@ -1766,7 +1766,7 @@ CATALOGUE = (
         "minutes": 2,
         "steps": (
             {"title": "Switch it on", "body": "In Settings, What asks first, under \"Let the AI use this\", switch on Computer control; it asks for one approval card and Windows Hello, then ask it to click or type.", "where": "Settings, What asks first"},
-            {"title": "Name the control", "body": "Ask Jarvis to click or type in the program's own control names.", "where": "Chat"},
+            {"title": "Name the control", "body": "Ask Atlas to click or type in the program's own control names.", "where": "Chat"},
             {"title": "What it will not do", "body": "It cannot use a control the accessibility tree does not expose and never types a password.", "where": "The settings file"},
         ),
     },
@@ -1817,7 +1817,7 @@ CATALOGUE = (
         "why": "Put a several-step proposal behind one plan card, then a card for each risky step.",
         "minutes": 2,
         "steps": (
-            {"title": "Ask for a plan", "body": "Ask Jarvis to plan a job; the plan itself is one approval card.", "where": "Chat"},
+            {"title": "Ask for a plan", "body": "Ask Atlas to plan a job; the plan itself is one approval card.", "where": "Chat"},
             {"title": "Then the risky steps", "body": "A risky step, or one that uses an earlier step's result, gets its own separate card before it runs.", "where": "The step's approval card"},
             {"title": "What it will not do", "body": "It does not run the plan by itself or propose a step no tool supports.", "where": "The plan card"},
         ),
@@ -1852,11 +1852,11 @@ CATALOGUE = (
         "id": "docker-containers",
         "version": 1,
         "section": "pc",
-        "title": "Docker containers Jarvis ships",
-        "why": "List the containers Jarvis ships and start or stop one, without pulling new images.",
+        "title": "Docker containers Atlas ships",
+        "why": "List the containers Atlas ships and start or stop one, without pulling new images.",
         "minutes": 2,
         "steps": (
-            {"title": "List them", "body": "There is no app page: the Docker plugin's routes list each container Jarvis ships.", "where": "The Docker plugin routes"},
+            {"title": "List them", "body": "There is no app page: the Docker plugin's routes list each container Atlas ships.", "where": "The Docker plugin routes"},
             {"title": "Start or stop one", "body": "Starting asks one card (tier ask); stopping is the give-less direction and is instant unless your settings say ask.", "where": "The approval card"},
             {"title": "What it will not do", "body": "It never pulls a new image and only touches the containers it ships.", "where": "The Docker plugin routes"},
         ),
@@ -1932,7 +1932,7 @@ CATALOGUE = (
 #: "where" line wherever there is something they can change. Kept here so both
 #: apps say the same thing.
 FAQ = (
-    {"q": "Does Jarvis send my things anywhere?",
+    {"q": "Does Atlas send my things anywhere?",
      "a": "Email, files, credentials and saved memory are only ever read by the "
           "model on this PC. Web search, the chatbot driver, online weather, "
           "customer-support chats and a quiz you send to a cloud service can send "
@@ -1963,7 +1963,7 @@ FAQ = (
      "a": "It used a sensitive fact, or a reading tool such as email, files, "
           "notes or memory, or your hands-free setting is strict. A voice setting "
           "lets it read those aloud, and turning that on asks first.",
-     "where": "Brain → How Jarvis talks"},
+     "where": "Brain → How Atlas talks"},
     {"q": "What does it remember about me?",
      "a": "Facts learned from your own words, plus the chat history you have not "
           "turned off. Health, money, passwords and other people's private "
@@ -1983,7 +1983,7 @@ FAQ = (
      "a": "The backup is useless, and nobody can open it - including Jarvis. "
           "That is what the code is for.",
      "where": "Brain → Backup"},
-    {"q": "It says \"Jarvis isn't connected\".",
+    {"q": "It says \"Atlas isn't connected\".",
      "a": "The PC's backend is not answering: usually the app is closed, the PC "
           "is asleep, or the phone is not on the same private network as the PC. "
           "The tray icon says the same thing. If the PC is fine and only the model "
@@ -1998,7 +1998,7 @@ FAQ = (
           "the model, so they keep working while it loads or sleeps.",
      "where": "Nothing to change - just ask for the timer"},
     {"q": "What if I say something about self-harm?",
-     "a": "Jarvis answers with the crisis helplines (988 and 911 in the United "
+     "a": "Atlas answers with the crisis helplines (988 and 911 in the United "
           "States), in its plain voice. That turn is never learned from, never "
           "counted, and not kept in the chat thread.",
      "where": "Nothing to change - this is how it is built"},
@@ -2007,10 +2007,10 @@ FAQ = (
           "Reading the words in a picture needs Windows' own text recognition, "
           "and the words are marked as outside text.",
      "where": "Nothing to change - send it again after a screenshot"},
-    {"q": "How do I update Jarvis?",
+    {"q": "How do I update Atlas?",
      "a": "Run scripts/update-jarvis.ps1 from the folder you downloaded: it stops "
-          "Jarvis, gets the newest files, patches the backend, updates the desktop "
-          "app, starts Jarvis again and runs the live check. It prints the whole "
+          "Atlas, gets the newest files, patches the backend, updates the desktop "
+          "app, starts Atlas again and runs the live check. It prints the whole "
           "plan first with -Print. Then install the newest phone app. Your own "
           "jarvis-framework.toml is left alone.",
      "where": "docs/INSTALL.md, and README.md"},
@@ -2206,7 +2206,7 @@ def faq() -> dict:
     return {"ok": True,
             "questions": [dict(item) for item in FAQ],
             "count": len(FAQ),
-            "note": "Written from how Jarvis behaves today, in plain words."}
+            "note": "Written from how Atlas behaves today, in plain words."}
 
 
 def _query_section(query: str) -> str:

@@ -52,7 +52,7 @@ function emailCard(text = CASES.example_card, id = "e1") {
     risk: { reversible: "no", reach: "outbound", swipe_ok: false, classified: true,
             why: "sends the email shown on the card from your own account, to exactly the people it lists; once sent it cannot be taken back" },
     raised: null,
-    notice: { title: "Jarvis wants to send email",
+    notice: { title: "Atlas wants to send email",
               body: "sends the email shown on the card from your own account, to exactly the people it lists; once sent it cannot be taken back. nothing has happened yet.",
               weight: "heavy", deny_ok: true, approve_ok: false },
   };
@@ -83,12 +83,12 @@ await check("readSending passes the PC's own line on, and a PC without it says s
   assert.equal(approvalPlainText({ detail: { text: "x\ny" } }), "x\ny");
 });
 
-/* ── The Jarvis bar: every character, nothing interpreted ─────────────── */
+/* ── The Atlas bar: every character, nothing interpreted ─────────────── */
 
 const { base, close } = await K.serve();
 const browser = await K.launch();
 
-await check("the Jarvis bar shows the email word for word, never as Markdown", async () => {
+await check("the Atlas bar shows the email word for word, never as Markdown", async () => {
   const page = await K.open(browser, base, "index.html", { pending: [emailCard()] });
   await page.waitForTimeout(600);
   const pre = page.locator("#approval-preview pre.approval-verbatim");
@@ -139,11 +139,11 @@ await check("CONTROL: any other card is still drawn as Markdown", async () => {
   assert.equal(strong, 1);
 });
 
-/* ── The widget: an email is approved in the Jarvis bar ───────────────── */
+/* ── The widget: an email is approved in the Atlas bar ───────────────── */
 
 const widget = (data) => K.open(browser, base, "widget.html", data, { width: 320, height: 520 });
 
-await check("the widget sends an email's Approve to the Jarvis bar, and decides nothing", async () => {
+await check("the widget sends an email's Approve to the Atlas bar, and decides nothing", async () => {
   const page = await widget({ pending: [emailCard()] });
   await page.waitForTimeout(600);
   const detail = await page.locator("#appr-detail").innerText();
@@ -162,7 +162,7 @@ await check("the widget sends an email's Approve to the Jarvis bar, and decides 
   assert.equal(label, EMAIL_APPROVE);
   assert.ok(!card.includes("alex@example.com") && !card.includes("Friday at 7"),
     "the widget's one line never passes for the whole email");
-  assert.equal(opened, 1, "Approve opened the Jarvis bar");
+  assert.equal(opened, 1, "Approve opened the Atlas bar");
   // An email is read through before it is approved, so its redirect keeps
   // the bar (the gate surface) and never asks for the HUD.
   for (const target of targets) {
@@ -178,7 +178,7 @@ await check("App lock on: the widget shows the notice's title only - no recipien
   await page.waitForTimeout(600);
   const card = await page.locator("#approval-card").innerText();
   await page.close();
-  assert.match(card, /Jarvis wants to send email/);
+  assert.match(card, /Atlas wants to send email/);
   for (const secret of ["alex@example.com", "sam@example.org", "Dinner on Friday", "Friday at 7"]) {
     assert.ok(!card.includes(secret), `the locked widget showed ${secret}`);
   }
@@ -243,4 +243,4 @@ if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
   process.exit(1);
 }
-console.log("\nSending email: every word on the card, approved in the Jarvis bar only, the PC's own line in Settings");
+console.log("\nSending email: every word on the card, approved in the Atlas bar only, the PC's own line in Settings");

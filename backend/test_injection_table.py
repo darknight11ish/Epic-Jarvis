@@ -288,7 +288,7 @@ def t_the_source_imports_nothing_from_jarvis_or_the_gate():
     check(f"it imports nothing from {gate}", gate not in roots, sorted(roots))
     check("the control can fail: an import of the gate IS caught",
           gate in _imported_roots(f"import {gate}"))
-    check("it imports nothing of Jarvis's at all",
+    check("it imports nothing of Atlas's at all",
           not any(r.startswith("jarvis") for r in roots), sorted(roots))
     check("it never names a gate module anywhere",
           gate not in src and "import jarvis" not in src)

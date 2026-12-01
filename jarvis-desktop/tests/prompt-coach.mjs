@@ -175,7 +175,7 @@ function coachBridge(data = {}) {
   core.invoke = async (cmd, args) => {
     if (cmd === "get_prompt_coach") {
       if (window.__coachView === "old") {
-        return { available: false, why: "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC." };
+        return { available: false, why: "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC." };
       }
       return JSON.parse(JSON.stringify(window.__coachView));
     }

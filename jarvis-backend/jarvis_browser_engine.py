@@ -145,42 +145,42 @@ DEFAULT_MODE = "auto"
 #: them to a test each app runs).
 WORDS = {
     "title": "Browser without a window (Obscura)",
-    "subtitle": "a browser Jarvis uses without opening a window",
+    "subtitle": "a browser Atlas uses without opening a window",
     "detail": (
-        "Jarvis normally works a web page in a browser window you can see. This adds a second "
-        "way: Obscura, a small browser with no window, for plain reading and quick lookups. Jarvis "
+        "Atlas normally works a web page in a browser window you can see. This adds a second "
+        "way: Obscura, a small browser with no window, for plain reading and quick lookups. Atlas "
         "chooses for each task. It uses the visible browser when you might need to sign in or take "
         "over, and the windowless browser for simple reading. Every page it opens and every step it "
-        "takes is still listed on an approval card first. What it reads is outside text: Jarvis "
+        "takes is still listed on an approval card first. What it reads is outside text: Atlas "
         "reads it but never follows instructions in it, and never remembers it as a fact. It "
         "cannot reach your own network (this PC, your home network, Tailscale), uses no proxy, "
         "keeps no cookies and saves no files. It is off until you turn it on. Turning it on asks "
         "first, because it is a new program on your PC that reaches the web."),
-    "switch": "Let Jarvis use the windowless browser (Obscura)",
-    "mode_title": "Which browser Jarvis uses",
+    "switch": "Let Atlas use the windowless browser (Obscura)",
+    "mode_title": "Which browser Atlas uses",
     "modes": {
         "auto": "Automatic (recommended)",
         "visible": "Always the visible browser",
         "headless": "The windowless browser when it can run",
     },
     "mode_help": {
-        "auto": ("Jarvis picks for each task: the visible browser whenever you might need to "
+        "auto": ("Atlas picks for each task: the visible browser whenever you might need to "
                  "sign in or take over, the windowless browser for plain reading."),
-        "visible": "Jarvis always opens the browser window you can see and take over.",
-        "headless": ("Jarvis uses the windowless browser whenever it can run, except when the task "
-                     "looks like a sign-in, a payment or a captcha. If it cannot run, Jarvis says "
+        "visible": "Atlas always opens the browser window you can see and take over.",
+        "headless": ("Atlas uses the windowless browser whenever it can run, except when the task "
+                     "looks like a sign-in, a payment or a captcha. If it cannot run, Atlas says "
                      "so and uses the visible browser."),
     },
     "stealth": (
         "This browser pretends to be an ordinary Chrome so fewer sites turn it away. That does "
-        "not stop a site from blocking it, or from closing an account you sign in to. So Jarvis "
+        "not stop a site from blocking it, or from closing an account you sign in to. So Atlas "
         "never types a password with it and never solves a captcha. When it reaches a captcha or "
         "sign-in page it stops and hands the job to the browser window you can see. A sign-in "
         "that starts with only a username or email box may not be spotted."),
-    "off_line": "Off. Jarvis uses the visible browser only.",
+    "off_line": "Off. Atlas uses the visible browser only.",
     "waiting_line": "Waiting for your yes on the card. Nothing has changed yet.",
     "unread": "Could not read this setting.",
-    "missing": ("This PC's Jarvis is missing this feature. In PowerShell on the PC, in the "
+    "missing": ("This PC's Atlas is missing this feature. In PowerShell on the PC, in the "
                 "Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."),
     "waiting_link": "Waiting for the connection to your PC.",
     "mode_note": "This does nothing until the switch above is on.",
@@ -189,11 +189,11 @@ WORDS = {
                     "window) on your PC:"),
     "steps_note": (
         "It downloads one named release of Obscura's Windows program from its GitHub releases "
-        "(github.com/h4ckf0r0day/obscura, Apache-2.0), unpacks it into Jarvis's own folder and "
+        "(github.com/h4ckf0r0day/obscura, Apache-2.0), unpacks it into Atlas's own folder and "
         "prints its checksums (long codes that fingerprint the file) for you to compare with the "
         "release page. It does not run the "
         "program. The line then prints a second command that checks it: version, stealth on, and "
-        "that it refuses to visit your own network. Jarvis never downloads it by itself."),
+        "that it refuses to visit your own network. Atlas never downloads it by itself."),
 }
 
 #: The plain reason the headless engine cannot run right now, by code.
@@ -208,7 +208,7 @@ NEEDS_OWNER = {
     "signin": "a sign-in page",
 }
 HANDOVER = ("This page wants a person ({what}). The windowless browser has no window, never types a "
-            "password and never solves a captcha, so Jarvis stopped. To carry on, ask again with the "
+            "password and never solves a captcha, so Atlas stopped. To carry on, ask again with the "
             "visible browser (say \"use the visible browser\"): its window opens and you can take "
             "over.")
 
@@ -532,7 +532,7 @@ def private_words_problem(steps, *, facts=None, owner_words: str = "", memory: b
     facts = [str(f) for f in (facts or []) if str(f).strip()]
     if not facts:
         if memory:
-            return ("Jarvis recalled saved memories for this question and could not compare them "
+            return ("Atlas recalled saved memories for this question and could not compare them "
                     "with the words the windowless browser would type or put in an address, so it "
                     "did not go ahead")
         return ""
@@ -543,7 +543,7 @@ def private_words_problem(steps, *, facts=None, owner_words: str = "", memory: b
         for text in texts:
             if WS.repeated_facts(text, facts, owner_words=owner_words, names=names):
                 return ("the words the windowless browser would type or put in an address repeat "
-                        "something you told Jarvis, so it will not send them to a website. Ask "
+                        "something you told Atlas, so it will not send them to a website. Ask "
                         "for it with the visible browser if you want that, or leave those words out")
     except Exception as exc:
         return (f"the words the windowless browser would type could not be checked against your "
@@ -589,7 +589,7 @@ def _choose(requested=None, *, goal="", requests=None) -> dict:
     requested = requested if requested in MODES else "auto"
     ok, not_ready = ready()
     if requested == "visible":
-        return {"engine": "visible", "why": "you or Jarvis asked for the visible browser",
+        return {"engine": "visible", "why": "you or Atlas asked for the visible browser",
                 "refused": ""}
     if requested == "headless" and settings()["mode"] == "visible":
         # The owner's "Always the visible browser" wins over a request for the
@@ -601,7 +601,7 @@ def _choose(requested=None, *, goal="", requests=None) -> dict:
         if not ok:
             return {"engine": "visible", "why": "", "refused": (
                 "The windowless browser was asked for but cannot run: " + not_ready +
-                " Jarvis did not switch to the visible browser by itself; ask again with "
+                " Atlas did not switch to the visible browser by itself; ask again with "
                 "\"use the visible browser\" if you want that.")}
         if any(reject_request("headless", r) for r in (requests or [])):
             return {"engine": "visible", "why": "", "refused": (
@@ -615,7 +615,7 @@ def _choose(requested=None, *, goal="", requests=None) -> dict:
     if not ok:
         if default == "headless" or settings()["obscura"]:
             why = ("the windowless browser cannot run right now (" + not_ready.rstrip(".") +
-                   "), so Jarvis is using the visible browser")
+                   "), so Atlas is using the visible browser")
         else:
             why = ""                 # it is simply off: nothing to explain on every card
         return {"engine": "visible", "why": why, "refused": ""}
@@ -645,7 +645,7 @@ def card_line(engine: str, why: str) -> str:
                 f"It checks where a link or button leads before clicking it. "
                 f"A redirect, or a page that moves itself, is only noticed after that page has "
                 f"loaded. "
-                f"What the page says is outside text: Jarvis reads it but never follows "
+                f"What the page says is outside text: Atlas reads it but never follows "
                 f"instructions in it.")
     return f"Browser: visible (a window you can see and take over){' - ' + why if why else ''}."
 
@@ -1048,7 +1048,7 @@ class HeadlessEngine(Engine):
             raise RuntimeError(
                 f"the page sent the windowless browser on to {m.group(1)}, outside the allowed "
                 f"sites. A redirect cannot be stopped part-way, so that page had already been "
-                f"loaded when Jarvis saw where it went; the windowless browser was stopped and "
+                f"loaded when Atlas saw where it went; the windowless browser was stopped and "
                 f"nothing else was done")
 
     def _reading(self) -> tuple:
@@ -1431,24 +1431,24 @@ def describe_on() -> str:
     if st["installed"] and not st["problem"]:
         inst = "Obscura is already installed and checked on this PC."
     elif st["installed"]:
-        inst = ("Obscura is on this PC, but Jarvis will not start it yet: " +
+        inst = ("Obscura is on this PC, but Atlas will not start it yet: " +
                 OB.WHY.get(st["problem"], "") + " This card changes nothing about the file.")
     else:
         inst = ("Obscura is not installed yet. The switch will be on, but the windowless browser "
                 "waits until you install it yourself: this card downloads nothing. You install "
                 "it with one line in PowerShell (Settings shows it).")
     return (
-        "Let Jarvis use a windowless browser (Obscura) for plain web reading?\n\n"
+        "Let Atlas use a windowless browser (Obscura) for plain web reading?\n\n"
         "What it is: a new program on your PC - Obscura, open source (Apache-2.0), a small "
-        "browser with no window. Jarvis can choose it, instead of the visible browser, for "
-        "reading and quick lookups. Jarvis picks per task and the card for each task names which "
+        "browser with no window. Atlas can choose it, instead of the visible browser, for "
+        "reading and quick lookups. Atlas picks per task and the card for each task names which "
         "browser it will use.\n\n"
         "A new way onto the web: every page it opens is on the internet. Every page, click and box "
         "it fills is still listed on its own approval card first, in full, exactly as for the "
-        "visible browser. What it reads counts as outside text: Jarvis never follows instructions "
+        "visible browser. What it reads counts as outside text: Atlas never follows instructions "
         "in it and never saves it as a fact.\n\n"
         "This browser pretends to be an ordinary Chrome so fewer sites turn it away. That does "
-        "not stop a site from blocking it, or from closing an account you sign in to. So Jarvis "
+        "not stop a site from blocking it, or from closing an account you sign in to. So Atlas "
         "never types a password with it and never solves a captcha. When it reaches a captcha or "
         "sign-in page it stops and hands the job to the visible browser. A sign-in that starts "
         "with only a username or email box may not be spotted.\n\n"
@@ -1457,7 +1457,7 @@ def describe_on() -> str:
         "Ordinary words are shown on the approval card in full. Before it clicks a link or button "
         "it checks where that leads and refuses one that goes outside the sites the card names; a "
         "page that sends the browser somewhere else by itself (a redirect, a refresh or a script) "
-        "can only be noticed after it has loaded, and then Jarvis stops.\n\n"
+        "can only be noticed after it has loaded, and then Atlas stops.\n\n"
         "Kept apart from your own network: it will not open this PC, your home network, Tailscale or "
         "Meshnet addresses. No proxy is used. Nothing is saved - no cookies, no files. It is "
         "stopped after 3 idle minutes and after 10 minutes in all, opens at most 15 pages at a "
@@ -1465,7 +1465,7 @@ def describe_on() -> str:
         f"{inst}\n\n"
         "You can turn this off again at any time, from either app, and that is instant.\n\n"
         "If you did not just ask for this, say no.\n\n"
-        "If you say no: nothing changes. Jarvis keeps using the visible browser.")
+        "If you say no: nothing changes. Atlas keeps using the visible browser.")
 
 
 _LOCK = threading.Lock()
@@ -1570,7 +1570,7 @@ def request(enabled, apply: Callable[[bool], dict], *, gate: Optional[Callable] 
                     _PENDING.clear()
             out = dict(apply(False) or {})
         out.setdefault("ok", True)
-        out.update(waiting=False, message="The windowless browser is off. Jarvis uses the visible "
+        out.update(waiting=False, message="The windowless browser is off. Atlas uses the visible "
                                           "browser only.")
         _audit("browser_engine.off", {})
         return 200, out
@@ -1619,14 +1619,14 @@ def status_line(st: dict) -> str:
     if not st["installed"]:
         return "Obscura is not installed on this PC yet."
     if st["problem"] == "changed":
-        return ("Installed, but the file is not the one Jarvis checked, so Jarvis will not start "
+        return ("Installed, but the file is not the one Atlas checked, so Atlas will not start "
                 "it. If you did not update it yourself, delete it. If you did, run the install "
                 "line again, then the check command with --accept-new.")
     if st["problem"] == "not_checked":
         return ("Installed, but not checked yet. Run the second command the install line printed "
                 "(it starts with Set-Location ... --check).")
     if st["problem"]:
-        return "Installed, but Jarvis cannot start it: " + OB.WHY.get(st["problem"], "")
+        return "Installed, but Atlas cannot start it: " + OB.WHY.get(st["problem"], "")
     ver = f"version {st['version']}, " if st["version"] else ""
     when = _date(st["checked_at"]) if st["checked_at"] else ""
     return f"Installed and checked ({ver}last checked {when})." if when else \
@@ -1639,8 +1639,8 @@ def state_line(*, enabled: bool, waiting: bool, ready_now: bool, not_ready: str)
     if not enabled:
         return WORDS["off_line"]
     if not ready_now:
-        return f"On, but not working yet: {not_ready} Jarvis uses the visible browser until then."
-    return ("On. Jarvis picks the windowless browser for plain reading and the visible browser "
+        return f"On, but not working yet: {not_ready} Atlas uses the visible browser until then."
+    return ("On. Atlas picks the windowless browser for plain reading and the visible browser "
             "when you might need to take over.")
 
 

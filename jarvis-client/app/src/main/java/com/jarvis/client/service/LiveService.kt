@@ -195,7 +195,7 @@ class LiveService : Service() {
                 try {
                     listen()
                 } catch (t: Throwable) {
-                    Log.w(TAG, "Jarvis Live listening stopped", t)
+                    Log.w(TAG, "Atlas Live listening stopped", t)
                     // WHICH failure it was (the owner's Pixel 9, 2026-10-17):
                     // a permission refusal or a foreground-service refusal has
                     // its own line and its own reason for the PC - it must
@@ -989,10 +989,10 @@ class LiveService : Service() {
             val manager = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
             runCatching {
                 manager.createNotificationChannel(
-                    NotificationChannel(OFFER_CHANNEL_ID, "Jarvis Live offers", NotificationManager.IMPORTANCE_HIGH)
+                    NotificationChannel(OFFER_CHANNEL_ID, "Atlas Live offers", NotificationManager.IMPORTANCE_HIGH)
                         .apply {
                             description = "\"Live is on your PC - move it here?\" when you say \"Hey Atlas\" to " +
-                                "this phone while Jarvis Live is on your PC."
+                                "this phone while Atlas Live is on your PC."
                             setShowBadge(false)
                         },
                 )
@@ -1007,7 +1007,7 @@ class LiveService : Service() {
                     .setLocalOnly(true)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(LiveRules.moveWords(device))
-                    .setContentText("Open Jarvis Live to move it to this phone.")
+                    .setContentText("Open Atlas Live to move it to this phone.")
                     .setAutoCancel(true)
                     .setTimeoutAfter(30_000L)
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -1036,9 +1036,9 @@ class LiveService : Service() {
             val manager = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
             runCatching {
                 manager.createNotificationChannel(
-                    NotificationChannel(RESUME_CHANNEL_ID, "Jarvis Live: Resume", NotificationManager.IMPORTANCE_DEFAULT)
+                    NotificationChannel(RESUME_CHANNEL_ID, "Atlas Live: Resume", NotificationManager.IMPORTANCE_DEFAULT)
                         .apply {
-                            description = "\"Live ended - Resume\" for ten minutes after Jarvis Live ended by " +
+                            description = "\"Live ended - Resume\" for ten minutes after Atlas Live ended by " +
                                 "itself (it was quiet, or the time was up)."
                             setShowBadge(false)
                             setSound(null, null)
@@ -1105,11 +1105,11 @@ class LiveService : Service() {
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Jarvis Live",
+                    "Atlas Live",
                     // Low: a status line for as long as the microphone is open, never a sound.
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {
-                    description = "Shown for as long as a Jarvis Live conversation is on on this phone."
+                    description = "Shown for as long as a Atlas Live conversation is on on this phone."
                     setShowBadge(false)
                 },
             )

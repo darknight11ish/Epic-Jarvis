@@ -99,7 +99,7 @@ internal fun PhoneNotificationsSwitch(canAct: Boolean, refresh: Int) {
 
     if (unsupported) {
         Text(
-            "Your PC's Jarvis does not have the phone notifications setting yet.",
+            "Your PC's Atlas does not have the phone notifications setting yet.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
         )
@@ -112,7 +112,7 @@ internal fun PhoneNotificationsSwitch(canAct: Boolean, refresh: Int) {
     val row = SettingsCatalog.row("phone-notify")
     SwitchRow(
         title = row?.label ?: "Let your phone read notifications",
-        detail = row?.detail ?: "Off by default. Jarvis never sees a phone notification unless you turn " +
+        detail = row?.detail ?: "Off by default. Atlas never sees a phone notification unless you turn " +
             "this on AND add at least one app below.",
         checked = enabled == true || cardWaiting,
         enabled = !busy && when {
@@ -176,7 +176,7 @@ private fun NotificationAccessRow(granted: Boolean, onOpen: () -> Unit) {
     Text(
         "Reading notifications at all needs a phone-wide permission Android calls " +
             "\"Notification access\" - once granted, an app COULD see every notification " +
-            "on the phone. Jarvis's own switch above, and the list below (empty until you " +
+            "on the phone. Atlas's own switch above, and the list below (empty until you " +
             "add an app), are what actually limit it: nothing is read unless BOTH are set.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textMid,
@@ -215,7 +215,7 @@ private fun AllowedAppsList() {
     LaunchedEffect(version) { allowed = store.packages().sorted() }
 
     Gap(12)
-    Text("Apps Jarvis may read", style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
+    Text("Apps Atlas may read", style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
     Gap(4)
     Text(
         "None, until you add one. Never a banking, brokerage or payment app, and never " +
@@ -409,7 +409,7 @@ private fun NotificationPreferencesRow() {
         "Timers, scheduled reminders, and morning briefings go off while connected to your PC's Jarvis. " +
             "Alarms and urgent alerts ring through Do Not Disturb when alarms are allowed on your phone. " +
             "If an alert arrives more than 10 minutes late, it appears as a silent \"Missed\" notice. " +
-            "All of it needs Android's notification permission for Jarvis: switched off, none of these " +
+            "All of it needs Android's notification permission for Atlas: switched off, none of these " +
             "appear, and neither does an approval waiting for your answer.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textMid,

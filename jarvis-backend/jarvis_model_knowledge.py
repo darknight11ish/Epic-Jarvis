@@ -321,7 +321,7 @@ def apply_preset(preset_id) -> tuple:
         return P.apply_from_body({"preset": preset_id})
     except Exception as exc:
         return 503, {"ok": False, "changed": False,
-                     "error": f"this PC's Jarvis cannot apply presets ({type(exc).__name__})."}
+                     "error": f"this PC's Atlas cannot apply presets ({type(exc).__name__})."}
 
 
 def switch_model(model) -> tuple:
@@ -338,11 +338,11 @@ def switch_model(model) -> tuple:
         import jarvis_models as M
     except Exception:
         return 503, {"ok": False, "error":
-                     "This PC's Jarvis cannot switch models from chat. " + WHERE_MODELS}
+                     "This PC's Atlas cannot switch models from chat. " + WHERE_MODELS}
     fn = getattr(M, "switch_to", None)
     if not callable(fn):
         return 503, {"ok": False, "error":
-                     "This PC's Jarvis cannot switch models from chat. " + WHERE_MODELS}
+                     "This PC's Atlas cannot switch models from chat. " + WHERE_MODELS}
     try:
         got = fn(ref, why="chat")
     except Exception as exc:

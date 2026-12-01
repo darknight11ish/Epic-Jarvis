@@ -34,7 +34,7 @@
 export const GONE_LINE = "That card was answered elsewhere, so nothing was sent.";
 /** The same, as the flash line's title: 320px cuts the short version off. */
 export const GONE_DETAIL =
-  "The card you pressed was answered somewhere else first — on the phone, or in the Jarvis bar — "
+  "The card you pressed was answered somewhere else first — on the phone, or in the Atlas bar — "
   + "so nothing was sent from here. The card on screen now is a different one: read it before deciding.";
 
 export class ApprovalTarget {

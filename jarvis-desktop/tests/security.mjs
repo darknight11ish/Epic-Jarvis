@@ -106,10 +106,10 @@ await check("what each lock covers is said plainly, gaps included", async () => 
   const page = await settingsPage();
   const s = await look(page);
   await page.close();
-  assert.match(s.appLockDetail, /Jarvis bar, the Brain, Settings or the HUD window needs Windows Hello/);
+  assert.match(s.appLockDetail, /Atlas bar, the Brain, Settings or the HUD window needs Windows Hello/);
   // The widget is not locked, and says what it does instead (audit M3).
   assert.match(s.appLockDetail, /only a short title for an approval/);
-  assert.match(s.appLockDetail, /Approve opens the Jarvis bar/);
+  assert.match(s.appLockDetail, /Approve opens the Atlas bar/);
   assert.match(s.appLockDetail, /Deny still works from the widget/);
   assert.doesNotMatch(s.appLockDetail, /not locked/);
   assert.match(s.privateDetail, /memory lists/);
@@ -125,7 +125,7 @@ await check("what each lock covers is said plainly, gaps included", async () => 
   assert.ok(m, "the phone's PRIVATE_HIDES is gone");
   const phone = [...m[1].matchAll(/"([^"]*)"/g)].map((x) => x[1]).join("");
   assert.ok(s.privateDetail.startsWith(phone), `the two apps say it differently:\n${phone}\n${s.privateDetail}`);
-  assert.match(s.privateDetail, /Galaxy picture and answers in the Jarvis bar are not hidden/);
+  assert.match(s.privateDetail, /Galaxy picture and answers in the Atlas bar are not hidden/);
   // Named for what it hides (one wording, 2026-09-24), in its status lines too.
   assert.match(s.all, /Windows Hello for memory lists and chat history/);
   assert.doesNotMatch(s.all, /Windows Hello for private answers|private answers is on/);
@@ -184,7 +184,7 @@ await check("a longer \"Lock again after\" is asked for, not assumed", async () 
   await page.close();
   assert.equal(s.changes.at(-1).relockAfterSecs, 900);
   assert.deepEqual(s.relock, ["15 min"]);
-  assert.equal(s.status, "Jarvis locks again after 15 min away.");
+  assert.equal(s.status, "Atlas locks again after 15 min away.");
 });
 
 await check("no Windows Hello: the line says what happens and what to do", async () => {
@@ -358,7 +358,7 @@ await check("CONTROL (Rust): a notification can deny and never approve", () => {
   assert.doesNotMatch(toast.replace(/\/\/.*$/gm, ""), /commands::decide_approval\(/);
 });
 
-await check("CONTROL (Rust): the Jarvis bar, the Brain, Settings and the HUD ask before they open", () => {
+await check("CONTROL (Rust): the Atlas bar, the Brain, Settings and the HUD ask before they open", () => {
   const src = read("src-tauri/src/windows.rs");
   for (const [fn, covered] of [["show_quickbar", "Quickbar"], ["show_brain", "Brain"], ["show_settings", "Settings"], ["show_hud", "Hud"]]) {
     const body = fnBody(src, `pub fn ${fn}(app: &AppHandle)`);
@@ -583,13 +583,13 @@ const widgetCard = (page) => page.evaluate(() => {
   };
 });
 
-await check("App lock: the widget shows the notice title only, and Approve opens the Jarvis bar (M3)", async () => {
+await check("App lock: the widget shows the notice title only, and Approve opens the Atlas bar (M3)", async () => {
   const page = await K.open(browser, base, "widget.html", { pending: [LOCK_GATE], appLock: true }, { width: 320, height: 520 });
   await page.waitForTimeout(400);
   const w = await widgetCard(page);
   assert.ok(w.shown, "no card");
   assert.equal(w.action, "Send an email");
-  assert.equal(w.approve, "Approve in the Jarvis bar");
+  assert.equal(w.approve, "Approve in the Atlas bar");
   assert.equal(w.approveHidden, false, "the one Approve is hidden (options would hide it)");
   assert.ok(w.noteHidden, "the note field is offered while locked");
   for (const secret of ["supplier@example.com", "Order 4471", "send_email", "Send the reply", "invoice", "RAISED"]) {
@@ -604,7 +604,7 @@ await check("App lock: the widget shows the notice title only, and Approve opens
     targets: window.__cardTargets || [],
     decides: window.__decides || [],
   }));
-  assert.equal(after.bar, 1, "Approve did not open the Jarvis bar");
+  assert.equal(after.bar, 1, "Approve did not open the Atlas bar");
   // The widget's redirect keeps the bar ON PURPOSE: the bar is where
   // heavy-approve.js's delay-and-scroll gate lives, so it must never ask for
   // the HUD, which approves at once (commands::card_open_target).
@@ -627,21 +627,21 @@ await check("App lock: a card with no notice gets a plain title, and turning the
   const page = await K.open(browser, base, "widget.html", { pending: [card], appLock: true }, { width: 320, height: 520 });
   await page.waitForTimeout(400);
   const locked = await widgetCard(page);
-  assert.equal(locked.action, "Jarvis is waiting for your approval");
+  assert.equal(locked.action, "Atlas is waiting for your approval");
   assert.ok(!locked.text.includes("supplier@example.com"));
   await page.evaluate(() => window.__emit("security-changed",
     { appLock: false, relockAfterSecs: 60, approvals: "risky", privateAnswers: false }));
   await page.waitForTimeout(250);
   const open = await widgetCard(page);
   // Unlocked, a row with no notice gets the PC's own fallback (card-words.js), not the code name.
-  assert.equal(open.action, "Jarvis wants your OK for \"run shell on host\"");
+  assert.equal(open.action, "Atlas wants your OK for \"run shell on host\"");
   assert.equal(open.noteHidden, false);
   // But this card carries an OUTBOUND, irreversible risk and no notice at all -
   // exactly the card docs/DEEP-AUDITS-2026-10-05.md finding D1 says a 320x44
   // two-line strip must not decide. So its Approve is the bar's, even
   // unlocked, and clicking it sends no decision. The positive control (a card
   // the widget MAY decide) is the last check in this file.
-  assert.equal(open.approve, "Approve in the Jarvis bar");
+  assert.equal(open.approve, "Approve in the Atlas bar");
   await page.locator("#btn-appr-yes").click();
   await page.waitForTimeout(250);
   const sent = await page.evaluate(() => ({ bar: window.__openedInBar || 0, decides: window.__decides || [] }));
@@ -651,10 +651,10 @@ await check("App lock: a card with no notice gets a plain title, and turning the
   await page.waitForTimeout(250);
   const relocked = await widgetCard(page);
   await page.close();
-  assert.equal(sent.bar, 1, "an unclassified outbound card did not open the Jarvis bar");
+  assert.equal(sent.bar, 1, "an unclassified outbound card did not open the Atlas bar");
   assert.deepEqual(sent.decides.map((d) => d.approved), [],
     "the widget decided a card whose text it clamps to two lines");
-  assert.equal(relocked.action, "Jarvis is waiting for your approval");
+  assert.equal(relocked.action, "Atlas is waiting for your approval");
 });
 
 await check("CONTROL: a card that stays local and can be undone IS still decided in the widget (finding D1)", async () => {
@@ -670,7 +670,7 @@ await check("CONTROL: a card that stays local and can be undone IS still decided
   await page.waitForTimeout(250);
   const sent = await page.evaluate(() => ({ bar: window.__openedInBar || 0, decides: window.__decides || [] }));
   await page.close();
-  assert.equal(sent.bar, 0, "a local reversible card should not need the Jarvis bar");
+  assert.equal(sent.bar, 0, "a local reversible card should not need the Atlas bar");
   assert.deepEqual(sent.decides.map((d) => d.approved), [true],
     "the widget no longer decides a card it is allowed to decide");
 });

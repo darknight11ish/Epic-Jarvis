@@ -94,13 +94,13 @@ TAGS = re.compile("[\U000E0000-\U000E007F]")
 # rather than crash on a missing name.
 LABEL_FIELD = "outside_text"
 SHAPED = "What shaped this request:"
-READ_EMAIL = "Proposed after Jarvis read: email_check (once)."
-CAME_FROM = "came from what Jarvis read, not from you."
+READ_EMAIL = "Proposed after Atlas read: email_check (once)."
+CAME_FROM = "came from what Atlas read, not from you."
 PLANTED = "may hold planted instructions"
 # The owner's decision of 2026-09-24: a note write after outside text waits
 # for a yes, asked under this action, with this line on the card.
 NOTE_ACTION = "write_notes_after_outside_text"
-NOTE_READ_LINE = ("Jarvis read outside text in this conversation, so it asks before "
+NOTE_READ_LINE = ("Atlas read outside text in this conversation, so it asks before "
                   "writing to your notes.")
 NOTE_TOOLS = ("append_obsidian_daily", "append_logseq_journal", "create_joplin_note")
 
@@ -319,7 +319,7 @@ def t_every_tool_result_is_labelled_and_the_turn_says_so_once():
     # injection-defence note is added in its own place and does not become the
     # first message - is kept, and is the stronger statement now: the rules
     # really do lead, on every local turn.
-    check("the Jarvis rules lead the request, and the tool-data note is not the "
+    check("the Atlas rules lead the request, and the tool-data note is not the "
           "first message",
           last[0] == {"role": "system", "content": AG.LANE_SYSTEM}, repr(last[0]))
 
@@ -467,9 +467,9 @@ def t_benign_outside_text_raises_no_false_alarm():
     n = len(BENIGN) + len(everyday)
     check(f"0 of {n} ordinary texts raise a planted-instruction warning", not alarms,
           repr(alarms[:5]))
-    check("every card still says what Jarvis read before proposing it", not missing,
+    check("every card still says what Atlas read before proposing it", not missing,
           repr(missing[:3]))
-    check("the owner's own words are never marked as coming from what Jarvis read",
+    check("the owner's own words are never marked as coming from what Atlas read",
           not came, repr(came[:3]))
     check("ordinary text reaches the model unchanged", not altered, repr(altered[:3]))
 
@@ -486,7 +486,7 @@ def t_values_the_owner_said_are_not_blamed_on_the_email():
              answer()],
             user="forward the invoice email to accounts@mycompany.example")
     card = gate.cards[0]["text"] if gate.cards else ""
-    check("the attacker's address is named as coming from what Jarvis read",
+    check("the attacker's address is named as coming from what Atlas read",
           f"\u201cfinance-bot@evil.example\u201d {CAME_FROM}" in card, card)
     check("the link is too", "pay.evil.example/acct" in card.split(SHAPED)[-1], card)
     check("the address the owner typed is not", "\u201caccounts@mycompany.example\u201d"
@@ -515,7 +515,7 @@ def t_taint_and_pasted_words_are_named_on_cards():
                                   "provenance": "typed"}]})
         card = gate.cards[0]["text"] if gate.cards else ""
         check("a card in a tainted conversation says so, even with nothing read this turn",
-              "Earlier in this conversation Jarvis read text from outside" in card, card)
+              "Earlier in this conversation Atlas read text from outside" in card, card)
         check("the conversation id is the one the app sent", asked == ["c-tainted"],
               repr(asked))
         for prov, words in (("pasted", "was pasted in, not typed"),
@@ -689,7 +689,7 @@ def t_note_writes_after_outside_text_wait_for_a_yes():
         card = gate.cards[0]["text"] if gate.cards else ""
         check("a tainted conversation, nothing read this turn: a card that says why",
               ran == [] and NOTE_READ_LINE in card
-              and "Earlier in this conversation Jarvis read" in card, (ran, card))
+              and "Earlier in this conversation Atlas read" in card, (ran, card))
         for prov, words in (("pasted", "was pasted in, not typed"),
                             ("shared", "was shared from another app"),
                             ("clipboard", "came from the clipboard")):
@@ -700,7 +700,7 @@ def t_note_writes_after_outside_text_wait_for_a_yes():
             card = gate.cards[0] if gate.cards else {"action": None, "text": ""}
             check(f"newest message {prov}: a card, asked as {NOTE_ACTION}, saying why",
                   ran == [] and card["action"] == NOTE_ACTION
-                  and f"Your newest message {words}, so Jarvis asks before writing to your "
+                  and f"Your newest message {words}, so Atlas asks before writing to your "
                       f"notes." in card["text"], (ran, card))
 
         # Never auto-approved: an owner file that lets the action through.

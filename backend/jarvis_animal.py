@@ -92,15 +92,15 @@ PATH = "/api/animal"
 # --------------------------------------------------------------------------
 
 TITLE = "Animal options"
-INTRO = ("Everything about the animal and robot faces, in one place. You can also ask Jarvis, "
+INTRO = ("Everything about the animal and robot faces, in one place. You can also ask Atlas, "
          "like \"keep the animal still\" or \"turn off the weather\".")
 SHARED_TITLE = "Shared with your phone"
-SHARED_NOTE = ("Kept on your PC: a change here, on your phone or by asking Jarvis changes both. "
+SHARED_NOTE = ("Kept on your PC: a change here, on your phone or by asking Atlas changes both. "
                "No approval card - these only change how the animal moves.")
 SERIOUS_NOTE = ("\"Keep the animal still\" and serious moments (an approval, an error, a crisis "
                 "answer) switch the behaviours off; calm motion makes them smaller.")
 COMING = "Coming in the next update: saved now, and the animal starts doing it then."
-MISSING = ("Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on "
            "the PC.")
 
 
@@ -136,7 +136,7 @@ SWITCHES: tuple = (
     Switch(
         "nods", "Listening nods",
         "Small nods in your pauses while you talk, and gestures that land at the ends of "
-        "Jarvis's sentences.",
+        "Atlas's sentences.",
         True, True,
         ("listening nods", "nods", "nodding", "the animal's nods", "the animal's nodding",
          "the animal nodding", "animal nods"),
@@ -152,7 +152,7 @@ SWITCHES: tuple = (
         "focus buddy is off, on your PC and phone"),
     Switch(
         "acks", "Small acknowledgements",
-        "A small nod when Jarvis saves a fact (not while App lock or \"Hide memory lists\" is "
+        "A small nod when Atlas saves a fact (not while App lock or \"Hide memory lists\" is "
         "on), and a glow when a long answer is ready.",
         True, True,
         ("small acknowledgements", "small acknowledgments", "acknowledgements",

@@ -235,20 +235,20 @@ def plan(limit: int = 10, *, unread_only: bool = True) -> Plan:
     if not host:
         return Plan(
             host="", port=port, mailbox=mailbox, criterion=criterion, limit=limit,
-            if_refused="nothing is read; the inbox stays unknown to Jarvis",
+            if_refused="nothing is read; the inbox stays unknown to Atlas",
             authenticated=authenticated(),
             reason_empty=f"{HOST_ENV} is not set, and no mail server is saved in "
                           f"Settings, Accounts on this PC - there is no mail server to read")
     return Plan(
         host=host, port=port, mailbox=mailbox, criterion=criterion, limit=limit,
-        if_refused="nothing is read; the inbox stays unknown to Jarvis",
+        if_refused="nothing is read; the inbox stays unknown to Atlas",
         authenticated=authenticated())
 
 
 def describe(p: Plan) -> str:
     """The card text. The literal connection parameters - never a summary."""
     if not p.configured:
-        return (f"Jarvis would like to check the mailbox \"{p.mailbox}\" for "
+        return (f"Atlas would like to check the mailbox \"{p.mailbox}\" for "
                 f"{'unread mail' if p.criterion == 'UNSEEN' else 'mail'}, but "
                 f"{p.reason_empty}. Nothing would be sent.")
     auth_line = (
@@ -261,7 +261,7 @@ def describe(p: Plan) -> str:
     )
     which = "unread messages only" if p.criterion == "UNSEEN" else "all messages"
     lines = [
-        f"Jarvis would like to read up to {p.limit} {which} from the "
+        f"Atlas would like to read up to {p.limit} {which} from the "
         f"\"{p.mailbox}\" mailbox on {p.host}:{p.port}.",
         "",
         f"1 connection, to {p.host}:{p.port}, mailbox \"{p.mailbox}\", "

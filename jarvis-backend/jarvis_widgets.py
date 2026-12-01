@@ -296,7 +296,7 @@ SOURCES = {
                            "how many calendar events today's briefing found (never their titles)"),
     "disk_free": Source("progress", "Disk free", False, "the free space on your PC's main drive"),
     "focus": Source("progress", "Focus session", False, "the time left in a focus session"),
-    "current_task": Source("list", "Current task", True, "the task Jarvis is working on right now",
+    "current_task": Source("list", "Current task", True, "the task Atlas is working on right now",
                            "No task running."),
     "approvals_count": Source("number", "Approvals waiting", False,
                               "how many approval cards are waiting for your decision"),
@@ -322,17 +322,17 @@ ACTIONS = {
 #   The owner's words back, plainly
 # --------------------------------------------------------------------------
 
-NO_CARD = ("No approval card: a widget only shows what Jarvis already shows you, and its "
+NO_CARD = ("No approval card: a widget only shows what Atlas already shows you, and its "
            "buttons are the small one-tap actions (a 10-minute timer, a focus session, Brief "
            "me, Stop everything, play/pause) that never ask. Nothing is added until you tap Add.")
 NOT_OWN_WORDS = ("Widgets are made only from your own typed or spoken words - not from pasted "
                  "or shared text.")
 TAINTED = ("This chat has read outside text (an email, a web page, a file or a pasted "
-           "message), so Jarvis will not make a widget from it. Start a new chat, or describe "
+           "message), so Atlas will not make a widget from it. Start a new chat, or describe "
            "the widget under Brain, Widgets.")
 NO_WORDS = "Say what the widget should show - for example, your next 3 reminders and a timer button."
 TOO_LONG = f"That is too long for a widget. Keep it under {MAX_WORDS} characters."
-COULD_NOT = ("Jarvis could not turn that into a widget. Try naming what it should show, like "
+COULD_NOT = ("Atlas could not turn that into a widget. Try naming what it should show, like "
              "\"my next 3 reminders and a 10-minute timer button\".")
 NO_MODEL = "The AI model on your PC is not available right now, so no widget was made. Try again soon."
 TOO_MANY = (f"You already have {MAX_WIDGETS} widgets. Delete one under Brain, Widgets before "
@@ -341,7 +341,7 @@ DRAFT_GONE = "That preview has expired or was already used. Describe the widget 
 NO_SUCH = "That widget is not there any more."
 PREVIEW_HINT = ("See the preview under Brain, Widgets and tap Add - nothing is added until "
                 "you do.")
-PRIVATE_HIDDEN = "Hidden - open Jarvis to see it."
+PRIVATE_HIDDEN = "Hidden - open Atlas to see it."
 
 # --------------------------------------------------------------------------
 #   Cleaning text: plain words only

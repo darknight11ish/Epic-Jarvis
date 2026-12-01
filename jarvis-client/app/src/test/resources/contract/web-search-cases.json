@@ -2,7 +2,7 @@
  "cases": {
   "brave_no_key": {
    "ask_every_time": false,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -10,7 +10,7 @@
    "enable_last": null,
    "enable_waiting": false,
    "enabled": true,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,
@@ -116,7 +116,7 @@
   },
   "damaged": {
    "ask_every_time": true,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -124,7 +124,7 @@
    "enable_last": null,
    "enable_waiting": false,
    "enabled": true,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,
@@ -226,11 +226,11 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "waiting": false,
-   "why": "the web search settings file is damaged, so Jarvis does not know which search you chose and searches nothing. Choose a search again in Settings, Web search, to rewrite it"
+   "why": "the web search settings file is damaged, so Atlas does not know which search you chose and searches nothing. Choose a search again in Settings, Web search, to rewrite it"
   },
   "default": {
    "ask_every_time": false,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -238,7 +238,7 @@
    "enable_last": null,
    "enable_waiting": false,
    "enabled": true,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,
@@ -344,7 +344,7 @@
   },
   "duckduckgo_not_installed": {
    "ask_every_time": false,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -352,7 +352,7 @@
    "enable_last": null,
    "enable_waiting": false,
    "enabled": true,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,
@@ -458,7 +458,7 @@
   },
   "exa_no_key_ask_every_time": {
    "ask_every_time": true,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -466,7 +466,7 @@
    "enable_last": null,
    "enable_waiting": false,
    "enabled": true,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,
@@ -573,7 +573,7 @@
   "post_address": {
    "body": {
     "ask_every_time": false,
-    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+    "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
     "available": true,
     "default": "searxng",
@@ -581,7 +581,7 @@
     "enable_last": null,
     "enable_waiting": false,
     "enabled": true,
-    "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+    "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
     "enabled_label": "Web search",
     "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
     "last": null,
@@ -692,7 +692,7 @@
   "post_ask_off": {
    "body": {
     "ok": true,
-    "said": "Waiting for your approval. Jarvis keeps asking before every web search until you approve the card, on your PC or phone.",
+    "said": "Waiting for your approval. Atlas keeps asking before every web search until you approve the card, on your PC or phone.",
     "waiting": true
    },
    "status": 202
@@ -700,7 +700,7 @@
   "post_ask_on": {
    "body": {
     "ask_every_time": true,
-    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+    "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
     "available": true,
     "default": "searxng",
@@ -708,7 +708,7 @@
     "enable_last": null,
     "enable_waiting": false,
     "enabled": true,
-    "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+    "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
     "enabled_label": "Web search",
     "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
     "last": null,
@@ -807,7 +807,7 @@
       "why": "DeepSeek's own search service: results written for AI assistants, at $0.75 for 1,000 searches - a search that finds nothing is not charged. Needs an account with some credit on it and a key, and DeepSeek sees what you search, tied to your key."
      }
     ],
-    "said": "Jarvis now asks before every web search.",
+    "said": "Atlas now asks before every web search.",
     "searxng_default": "http://127.0.0.1:8888",
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
@@ -818,7 +818,7 @@
   },
   "post_bad_address": {
    "body": {
-    "error": "That SearXNG address cannot be used: searx.example.com is not this PC or one of your own networks (your home network, Tailscale or NordVPN Meshnet). SearXNG runs on your own machine; Jarvis does not send searches to a SearXNG on the internet.",
+    "error": "That SearXNG address cannot be used: searx.example.com is not this PC or one of your own networks (your home network, Tailscale or NordVPN Meshnet). SearXNG runs on your own machine; Atlas does not send searches to a SearXNG on the internet.",
     "ok": false
    },
    "status": 400
@@ -826,7 +826,7 @@
   "post_enabled_off": {
    "body": {
     "ask_every_time": false,
-    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+    "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
     "available": true,
     "default": "searxng",
@@ -834,7 +834,7 @@
     "enable_last": null,
     "enable_waiting": false,
     "enabled": false,
-    "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+    "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
     "enabled_label": "Web search",
     "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
     "last": null,
@@ -933,7 +933,7 @@
       "why": "DeepSeek's own search service: results written for AI assistants, at $0.75 for 1,000 searches - a search that finds nothing is not charged. Needs an account with some credit on it and a key, and DeepSeek sees what you search, tied to your key."
      }
     ],
-    "said": "Web search is off. Jarvis searches nothing.",
+    "said": "Web search is off. Atlas searches nothing.",
     "searxng_default": "http://127.0.0.1:8888",
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
@@ -953,7 +953,7 @@
   "post_provider": {
    "body": {
     "ask_every_time": false,
-    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+    "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
     "available": true,
     "default": "searxng",
@@ -961,7 +961,7 @@
     "enable_last": null,
     "enable_waiting": false,
     "enabled": true,
-    "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+    "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
     "enabled_label": "Web search",
     "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
     "last": null,
@@ -1071,7 +1071,7 @@
   },
   "switched_off": {
    "ask_every_time": false,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -1079,7 +1079,7 @@
    "enable_last": null,
    "enable_waiting": false,
    "enabled": false,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,
@@ -1185,7 +1185,7 @@
   },
   "switched_off_card_waiting": {
    "ask_every_time": false,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -1193,7 +1193,7 @@
    "enable_last": null,
    "enable_waiting": true,
    "enabled": false,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,
@@ -1299,7 +1299,7 @@
   },
   "tavily_key_saved": {
    "ask_every_time": false,
-   "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
+   "ask_every_time_detail": "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
    "available": true,
    "default": "searxng",
@@ -1307,7 +1307,7 @@
    "enable_last": null,
    "enable_waiting": false,
    "enabled": true,
-   "enabled_detail": "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
+   "enabled_detail": "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.",
    "enabled_label": "Web search",
    "key_entry": "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.",
    "last": null,

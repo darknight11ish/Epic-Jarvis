@@ -425,7 +425,7 @@ def t_the_app_in_a_project():
           [(t["task"], t["older_main"]) for t in tasks] == [(second, True), (third, True)],
           tasks)
     check("the app's latest version is the merge, and there is one more version",
-          s.get(pid)["app"]["main"]["subject"] == "Jarvis: First"
+          s.get(pid)["app"]["main"]["subject"] == "Atlas: First"
           and s.get(pid)["app"]["main"]["versions"] == 3)
 
 
@@ -603,9 +603,9 @@ def t_files_git_keeps_out_do_not_count():
 
 def t_a_paste_makes_the_whole_task_pasted():
     s, pid, app = make()
-    made = W.start_task(app, "Jarvis's own", source="jarvis")["task"]
-    W.apply_change(app, made, [("write", "j.txt", "by jarvis\n")], "Jarvis wrote it")
-    check("a task Jarvis wrote says so", A.handle_get(
+    made = W.start_task(app, "Atlas's own", source="jarvis")["task"]
+    W.apply_change(app, made, [("write", "j.txt", "by jarvis\n")], "Atlas wrote it")
+    check("a task Atlas wrote says so", A.handle_get(
         route(pid, f"/{made}"), store=s)[1]["task"]["source"] == "jarvis")
     paste(s, pid, made, ("p.txt", "typed"))
     t = A.handle_get(route(pid, f"/{made}"), store=s)[1]["task"]
@@ -613,7 +613,7 @@ def t_a_paste_makes_the_whole_task_pasted():
     held = Held()
     (code, body), gate = merge(s, pid, made, Gate(), held)
     held.fns[0]()
-    check("... so its card never claims Jarvis wrote what the owner typed",
+    check("... so its card never claims Atlas wrote what the owner typed",
           W.PASTED_LINE in gate.calls[0][2])
 
 
@@ -785,7 +785,7 @@ def t_a_yes_lands_exactly_what_was_shown():
           and show(app, "src/App.tsx") == "export default 1;\n"
           and show(app, "notes.md") == "# Hi\n")
     check("the merge is one more version, named for the task",
-          s.get(pid)["app"]["main"]["subject"] == "Jarvis: Dark mode"
+          s.get(pid)["app"]["main"]["subject"] == "Atlas: Dark mode"
           and s.get(pid)["app"]["main"]["versions"] == 3)
     check("the task is gone and its copy too",
           not W.task_dir(app, task).exists() and s.get(pid)["app"]["tasks"] == [])
@@ -1301,7 +1301,7 @@ def t_the_contract_file_carries_the_apps_answers():
         check(f"{where}: the contract file's outcome sentences are the module's",
               aw.get("outcomes") == A.OUTCOME_WORDS)
         check(f"{where}: ... with the 'cannot run this yet' line and the pasted line",
-              aw.get("cant_run") == "Jarvis cannot run this yet. Run it yourself and log the "
+              aw.get("cant_run") == "Atlas cannot run this yet. Run it yourself and log the "
                                     "number." and aw.get("pasted_line") == W.PASTED_LINE)
         cases, posts = doc["cases"], doc["posts"]
         check(f"{where}: the app answers are in it",

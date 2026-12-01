@@ -13,7 +13,7 @@
 /** The sentence for an older PC's Jarvis that has the module but not the
  *  drop-in folder - one command adds it. Never an HTTP code on screen. */
 export const MISSING =
-  "This PC's Jarvis does not have the data sandbox switch yet. In PowerShell on the PC, in the " +
+  "This PC's Atlas does not have the data sandbox switch yet. In PowerShell on the PC, in the " +
   "Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart Jarvis.";
 export const UNREAD =
   "Could not read this switch. The switch shows as not known until a read works - it does not " +

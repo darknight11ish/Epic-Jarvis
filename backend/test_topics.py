@@ -955,7 +955,7 @@ def t_counts_preview_and_hidden():
     st.pin(w[0])
     code, p = T.preview(ids["Work"], "off", st)
     check("preview: the number comes from the code, with the line", code == 200
-          and p["affected"] == 4 and "4 things Jarvis knows about Work" in p["line"])
+          and p["affected"] == 4 and "4 things Atlas knows about Work" in p["line"])
     check("... it counts pins that will pause", p["pinned"] == 1 and "pinned fact" in p["line"])
     check("... and carries no fact words", not any("manager" in str(v) for v in p.values()))
     code, p = T.preview(ids["Work"], "use_only", st)

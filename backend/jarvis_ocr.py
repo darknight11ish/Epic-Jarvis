@@ -118,8 +118,8 @@ NO_LANGUAGE = ("Windows has no text recognition for your language installed. In 
 #: answered (and the reverse), and the app has no way to tell which is in use
 #: from this sentence alone - POST /api/second-card says that separately.
 TOO_BIG = "The picture is too big to read the words in."
-FAILED = "Jarvis could not read the words in the picture."
-TOO_SLOW = "Jarvis took too long to read the words in the picture."
+FAILED = "Atlas could not read the words in the picture."
+TOO_SLOW = "Atlas took too long to read the words in the picture."
 
 #: Said when the chosen reader is RapidOCR and it is not installed here. The
 #: one line that puts it there, and where the switch is.

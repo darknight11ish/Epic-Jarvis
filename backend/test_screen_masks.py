@@ -153,8 +153,8 @@ def t_masks():
     check("one wholly outside the picture is nothing",
           W.mask_rects([off], capture_rect=CAP, never=never, front_hwnd=1, address_of=address) == [])
     # 6. things that are hidden whoever asks
-    for exe, title, why in (("jarvis-desktop.exe", "Jarvis", "one of Jarvis's own windows"),
-                            ("something.exe", "Jarvis Bar", "a window titled as Jarvis's"),
+    for exe, title, why in (("jarvis-desktop.exe", "Atlas", "one of Atlas's own windows"),
+                            ("something.exe", "Atlas Bar", "a window titled as Atlas's"),
                             ("LockApp.exe", "", "the lock screen"),
                             ("consent.exe", "User Account Control", "an admin prompt"),
                             ("CredentialUIBroker.exe", "", "the Windows sign-in prompt")):

@@ -74,7 +74,7 @@ function catalogueTries(app) {
 }
 
 const tutorial = (over = {}) => ({
-  id: "memory", section: "both", title: "What Jarvis remembers", why: "…",
+  id: "memory", section: "both", title: "What Atlas remembers", why: "…",
   minutes: 3, steps: [{}, {}, {}, {}, {}], steps_total: 5,
   state: "not_started", step: 0, done: false, resume_at: null, due: true,
   changed_since: false, ...over,
@@ -182,7 +182,7 @@ check("a step writes back exactly what the route wants", () => {
 });
 
 const FAQ = [
-  { q: "Does Jarvis send my things anywhere?", a: "Only the named exceptions.", where: "What asks first" },
+  { q: "Does Atlas send my things anywhere?", a: "Only the named exceptions.", where: "What asks first" },
   { q: "How do I make it forget something?", a: "Erase the words wipes the text.", where: "Brain → Memory" },
 ];
 
@@ -361,7 +361,7 @@ check("a control in another window is answered in words, not faked", () => {
   // nothing and saying so.
   const prompt = T.pointAt({ point: { desktop: "prompt-field" } }, { querySelector: () => null });
   assert.ok(prompt.includes(T.LABELS.otherWindow), prompt);
-  assert.ok(prompt.includes("Jarvis bar"), prompt);
+  assert.ok(prompt.includes("Atlas bar"), prompt);
   const card = T.pointAt({ point: { desktop: "approval-card" } }, { querySelector: () => null });
   assert.ok(card.includes("approval card"), card);
 });

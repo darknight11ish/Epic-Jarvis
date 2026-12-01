@@ -77,12 +77,12 @@ const check = async (name, fn) => {
 
 /** The PC's own words for the weather (jarvis_briefing.WEATHER_OFF, NEWS_LINE). */
 const WEATHER_OFF = "Not included: the weather. It comes only from your own Home Assistant, " +
-  "which is not set up for Jarvis on this PC.";
+  "which is not set up for Atlas on this PC.";
 // The PC's own words since news feeds (I49, 2026-09-27) and the setup/recovery
 // audit's fix (it names the words that add a feed, not a "News feeds" screen
 // neither app has).
 const NEWS_LINE = "News: not available. No news feeds are listed yet (to add one, say " +
-  "\"add this feed:\" and the feed's address), so Jarvis fetches nothing from the internet " +
+  "\"add this feed:\" and the feed's address), so Atlas fetches nothing from the internet " +
   "for this.";
 
 const BRIEFING = {
@@ -108,7 +108,7 @@ const SETUPS = [{ id: "s00000000b1", kind: "briefing", state: "active", repeats:
   repeat: "every weekday (Monday to Friday) at 07:00", when: "07:00 on Monday" }];
 const SOURCES = {
   calendar: { state: "on", said: "Included: your calendar." },
-  email: { state: "off", said: "Not included: how many unread emails you have is not set up for Jarvis on this PC." },
+  email: { state: "off", said: "Not included: how many unread emails you have is not set up for Atlas on this PC." },
   weather: { state: "off", said: WEATHER_OFF },
 };
 const SENDERS_ON = { on: true, waiting: false, last: null, why: "" };

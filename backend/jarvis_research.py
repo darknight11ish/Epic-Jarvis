@@ -248,7 +248,7 @@ def describe(p: Plan) -> str:
         "Public repository search. No account of yours is used and no "
         "credential is sent."
     )
-    lines = [f"Jarvis would like to search GitHub about: {p.idea}",
+    lines = [f"Atlas would like to search GitHub about: {p.idea}",
              "",
              f"{len(p.queries)} request(s), to {', '.join(p.hosts())}.",
              auth_line,

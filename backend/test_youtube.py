@@ -630,7 +630,7 @@ def t_a_poisoned_caption_is_visible_with_its_level():
           st["state"] == "ready" and q, st.get("error"))
     check("the finding rides with the quiz so it is VISIBLE, not only stripped",
           str(q.get("injection") or "").startswith(
-              "This text looks like it is trying to instruct Jarvis"),
+              "This text looks like it is trying to instruct Atlas"),
           q.get("injection"))
     check("...and it names the level the table found", q.get("injection_level") == "high",
           q.get("injection_level"))

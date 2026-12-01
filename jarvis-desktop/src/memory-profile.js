@@ -24,27 +24,27 @@
 /** The section's title and its one line - both apps, word for word. */
 export const PROFILE_TITLE = "Always keep in mind";
 export const PROFILE_DETAIL =
-  "Jarvis reads these with every question, word for word. Keep it short.";
+  "Atlas reads these with every question, word for word. Keep it short.";
 
 /** The buttons on a fact. */
 export const PIN_LABEL = "Pin";
 export const UNPIN_LABEL = "Unpin";
 export const PIN_TITLE =
-  "Always keep in mind: Jarvis reads this with every question, word for word.";
+  "Always keep in mind: Atlas reads this with every question, word for word.";
 export const UNPIN_TITLE =
   "Take this off \"Always keep in mind\". The fact itself stays.";
 
 /** Said after a pin or an unpin went through. */
-export const PINNED = "Pinned. Jarvis reads it with every question.";
+export const PINNED = "Pinned. Atlas reads it with every question.";
 export const UNPINNED = "Unpinned. The fact itself stays.";
 
 /** The list with nothing on it. */
 export const PROFILE_EMPTY =
-  "Nothing pinned yet. Use Pin on a fact to have Jarvis read it with every question.";
+  "Nothing pinned yet. Use Pin on a fact to have Atlas read it with every question.";
 
 /** A PC without the list (Rust answers `{available: false}` for 404 / 501). */
 export const PROFILE_MISSING =
-  "Your PC's Jarvis does not have the \"Always keep in mind\" list yet.";
+  "Your PC's Atlas does not have the \"Always keep in mind\" list yet.";
 
 /** The PC's limit when it does not say (jarvis_memory.PROFILE_LIMIT). */
 export const DEFAULT_LIMIT = 1200;

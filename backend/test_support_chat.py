@@ -539,7 +539,7 @@ def t_a_whole_chat():
           all(t["outside_text"] and t["source"] == S.SOURCE for t in c.transcript
               if t["who"] in ("company", "system")))
     check("the queue and 'joined' lines are notices", whos(c).count("system") == 2, whos(c))
-    check("Jarvis's own messages are not outside text",
+    check("Atlas's own messages are not outside text",
           all(t["outside_text"] is False for t in c.transcript if t["who"] == "jarvis"))
     sent_audit = [dt for e, dt in AUDIT if e == "support.detail_sent"]
     check("each detail sent is logged by NAME, never its value",
@@ -584,7 +584,7 @@ def t_are_you_a_bot():
           and "bot or a real person" in c.question, (c.state, c.paused_code))
     check("...and nothing at all was sent after it", w.sent == [OPENING], w.sent)
     check("...the driver was not even asked", len(d.model.bodies) == 1)
-    check("...the pause says Jarvis never claims to be a person",
+    check("...the pause says Atlas never claims to be a person",
           "never claims to be a person" in c.paused_why)
     check("...the task can be resumed with its own card",
           (TC.paused() or {}).get("tool") == S.TASK_TOOL)
@@ -687,7 +687,7 @@ def t_menu_buttons():
     c, d = go(w, moves=[{"move": "menu", "option": "Talk to an agent"}, reply(OPENING)])
     check("a menu button is pressed, exactly the label on screen",
           w.chosen == ["Talk to an agent"] and w.sent == [OPENING], (w.chosen, w.sent))
-    check("...and it is in the transcript as a button Jarvis pressed",
+    check("...and it is in the transcript as a button Atlas pressed",
           any(t.get("button") for t in c.transcript))
     fresh()
     w = S.FakeWidget({1: ["Your refund request is in. This chat has ended."]},
@@ -710,13 +710,13 @@ def t_a_chat_that_does_not_mark_own_lines():
     fresh()
 
     class Unmarked(S.FakeWidget):
-        """Every line comes back as the company's, Jarvis's own included."""
+        """Every line comes back as the company's, Atlas's own included."""
 
         def read_new(self):
             return [dict(x, who="company") for x in super().read_new()]
     w = Unmarked({1: ["Thanks. This chat has ended."]})
     c, d = go(w, moves=[reply(OPENING), reply("A second message nobody asked for.")])
-    check("Jarvis's own words coming back unmarked are still its own - it never answers "
+    check("Atlas's own words coming back unmarked are still its own - it never answers "
           "itself", w.sent == [OPENING] and whos(c).count("company") == 0
           and c.ended_code == "chat_ended", (w.sent, whos(c)))
 
@@ -743,11 +743,11 @@ def t_quiet_agent_queue_and_no_chat():
     fresh()
     w = S.FakeWidget({1: ["Hello?"]}, statuses={1: CB.Status("needs_owner", "captcha")})
     c, d = go(w, moves=[reply(OPENING)])
-    check("a captcha pauses; Jarvis never solves it", c.paused_code == "captcha"
+    check("a captcha pauses; Atlas never solves it", c.paused_code == "captcha"
           and w.sent == [OPENING])
     fresh()
     w = S.FakeWidget(statuses={0: CB.Status("needs_owner", "a chat window from x.example, "
-                                                           "which Jarvis does not recognise")})
+                                                           "which Atlas does not recognise")})
     c, d = go(w)
     check("a chat window from an unknown host pauses, nothing typed",
           c.paused_code == "other" and w.sent == [] and "x.example" in c.paused_why)
@@ -767,7 +767,7 @@ def t_takeover_resume_and_stop():
     c = S.plan("groupon", GOAL, details=DETAILS, deps=d)
     state["c"] = c
     S.start(c, deps=d, wait=True)
-    check("Take over: Jarvis pauses and sends nothing more",
+    check("Take over: Atlas pauses and sends nothing more",
           c.state == "paused" and c.paused_code == "takeover" and w.sent == [OPENING]
           and state["answer"][0] == 200, (c.state, c.paused_code, w.sent))
     v = S.chat_view(c)
@@ -783,7 +783,7 @@ def t_takeover_resume_and_stop():
     owner = [t for t in c.transcript if t["who"] == "owner"]
     check("after a long pause, Resume does not greet the agent with 'Are you still there?'",
           S.STILL_THERE not in w.sent, w.sent)
-    check("what the owner typed in the window is kept as theirs, not Jarvis's",
+    check("what the owner typed in the window is kept as theirs, not Atlas's",
           code == 202 and owner and owner[0]["outside_text"] is False
           and owner[0]["move"] == "window", (code, owner))
     fresh()
@@ -997,7 +997,7 @@ def t_shipped_and_documented():
     import jarvis_card_words as W
     import jarvis_asks_first as AF
     for a in (S.ACTION, S.OFFER_ACTION):
-        check(f"{a}: a plain card title", W.title_for(a).startswith("Jarvis wants to"),
+        check(f"{a}: a plain card title", W.title_for(a).startswith("Atlas wants to"),
               W.title_for(a))
         check(f"{a}: 'What asks first' lists it, always asks, never loosened",
               a in AF.HARD_LIMITS and a in AF.MUST_ASK
@@ -1012,7 +1012,7 @@ def t_shipped_and_documented():
                                      R.SUPPORT_TAKEOVER_ROUTE, R.SUPPORT_ANSWER_ROUTE,
                                      R.SUPPORT_EXPORT_ROUTE)))
     import jarvis_reach as RE
-    check("'What Jarvis can reach' has a row for it", any(k == "support_chat"
+    check("'What Atlas can reach' has a row for it", any(k == "support_chat"
                                                           for k, _ in RE.KINDS))
 
 

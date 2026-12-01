@@ -90,7 +90,7 @@ from urllib.parse import urlsplit
 
 #: A PC with no Windows Hello: the owner's "no lock, no risky approval".
 #: The desktop's pages add " - nothing was decided. Try again." after it.
-NOT_SET_UP = ("Windows Hello is not set up on this PC, so Jarvis cannot check it is "
+NOT_SET_UP = ("Windows Hello is not set up on this PC, so Atlas cannot check it is "
               "you, and risky approvals are refused until it is. Set up Windows Hello "
               "in Windows Settings (Accounts, Sign-in options) to approve risky "
               "actions - a PIN is enough")
@@ -101,11 +101,11 @@ FAILED = ("The Windows Hello check could not be shown just now, so nothing was "
 #: it was denied meanwhile. A 409, which both apps read as "no longer waiting".
 GONE = ("This request stopped waiting while Windows Hello was open (it ran out of "
         "time or was answered), so it was not approved")
-QUEUE_UNREADABLE = ("The approval queue could not be read, so Jarvis cannot tell "
+QUEUE_UNREADABLE = ("The approval queue could not be read, so Atlas cannot tell "
                     "whether this approval needs Windows Hello. Nothing was approved")
 #: The action has no written words of its own, so a prompt could only quote a
 #: name nobody described: refused before any prompt appears (2026-10-26).
-UNLABELLED = ("Jarvis has no written words for this action yet, so it will not ask "
+UNLABELLED = ("Atlas has no written words for this action yet, so it will not ask "
               "you to confirm it. Nothing was approved")
 
 #: Cards that are approved on THIS PC only, and always with Windows Hello,
@@ -539,7 +539,7 @@ def approval_message(row: Optional[dict]) -> str:
     title = str(notice.get("title") or "").strip()
     if not title:
         action = row.get("action")
-        title = f"Approve: {action}" if isinstance(action, str) else "Approve a Jarvis action"
+        title = f"Approve: {action}" if isinstance(action, str) else "Approve a Atlas action"
     risk = row.get("risk") if isinstance(row.get("risk"), dict) else {}
     why = str(risk.get("why") or "").strip() or "Check the card before you confirm."
     return f"{title}\n{why}"[:300]
@@ -1414,7 +1414,7 @@ def _hello_ask(line: str) -> tuple:
     except (TypeError, ValueError, OverflowError):
         asked = DEFAULT_TIME_LEFT
     seconds = min(max(1.0, asked), _PROMPT_MAX)
-    return str(ask.get("message") or "Approve a Jarvis action"), seconds
+    return str(ask.get("message") or "Approve a Atlas action"), seconds
 
 
 def _hello_child(message: str, timeout: float,
@@ -1543,7 +1543,7 @@ def _hello_child(message: str, timeout: float,
         x = user32.GetSystemMetrics(0) // 2
         y = user32.GetSystemMetrics(1) // 2
         hwnd = user32.CreateWindowExW(0x00000080 | 0x00000008,       # TOOLWINDOW | TOPMOST
-                                      "STATIC", "Jarvis - approval check",
+                                      "STATIC", "Atlas - approval check",
                                       0x80000000 | 0x10000000,        # POPUP | VISIBLE
                                       x, y, 1, 1, None, None,
                                       kernel32.GetModuleHandleW(None), None)
@@ -1607,7 +1607,7 @@ def _hello_child(message: str, timeout: float,
 LATE_APPROVAL = (
     "That card is not waiting for you any more: the request that asked has "
     "finished, so nothing can be approved from it. Nothing was changed - ask "
-    "Jarvis again if you still want it.")
+    "Atlas again if you still want it.")
 
 
 def _no_deadline(row: dict) -> bool:

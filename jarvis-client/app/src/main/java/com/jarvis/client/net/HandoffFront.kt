@@ -49,18 +49,18 @@ object HandoffFront {
     /** The default, and the one that touches no window at all. */
     const val DEFAULT = LEAVE_IN_PLACE
 
-    const val TITLE = "When a captcha stops Jarvis"
+    const val TITLE = "When a captcha stops Atlas"
     const val DETAIL =
-        "When Jarvis is stuck on a captcha or a sign-in page, it can leave that browser window " +
+        "When Atlas is stuck on a captcha or a sign-in page, it can leave that browser window " +
             "exactly where it is - or bring it to the front so you can type into it. Either way " +
             "the PC says which window is stuck."
     const val LEAVE_IN_PLACE_LABEL = "Leave it where it is"
     const val LEAVE_IN_PLACE_DETAIL =
         "The window is not touched: it keeps its size, its place and whatever is in front of it. " +
-            "The PC says which window Jarvis is stuck on, and you solve it there when you are ready."
+            "The PC says which window Atlas is stuck on, and you solve it there when you are ready."
     const val BRING_TO_FRONT_LABEL = "Bring it to the front"
     const val BRING_TO_FRONT_DETAIL =
-        "That one window is raised and activated the moment Jarvis is stuck, so it is in front " +
+        "That one window is raised and activated the moment Atlas is stuck, so it is in front " +
             "and ready to type into. It takes your screen and your keyboard away from whatever " +
             "you were doing, so turning this on asks for your approval."
     const val OPENS_WINDOWS_HELLO =
@@ -79,7 +79,7 @@ object HandoffFront {
     const val WAITING_LINK = "Waiting for the connection to your PC."
     /** The PC has no such setting yet (an older backend). */
     const val MISSING =
-        "This PC's Jarvis is missing this feature. In PowerShell on the PC, in the Jarvis folder, " +
+        "This PC's Atlas is missing this feature. In PowerShell on the PC, in the Atlas folder, " +
             "run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
 
     /** Every sentence this setting shows, under the PC's own keys (`front_words`). */

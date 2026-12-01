@@ -122,7 +122,7 @@ WHAT THIS STEP DOES NOT DO, SAID PLAINLY
     read-only in both apps. A conversation inside a comparison is kept with
     the comparison instead (jarvis_chatbot_compare).
   * No Playwright anywhere in this file: the Gemini adapter
-    (jarvis_chatbot_gemini.py) holds all of it. Its "What Jarvis can reach"
+    (jarvis_chatbot_gemini.py) holds all of it. Its "What Atlas can reach"
     row is jarvis_reach._chatbot; the gate's `_RISK` line is chatbot.patch.
 
 Standard library only. No I/O at import.
@@ -189,11 +189,11 @@ TIER_NAMES = {
     TWO_CARDS: "the full version (an extra graphics card)",
 }
 TIER_WORDS = {
-    ONE_CARD: ("shorter conversations; Jarvis's own model on the card you chat on "
+    ONE_CARD: ("shorter conversations; Atlas's own model on the card you chat on "
                "writes the follow-ups from short notes and the latest reply, and it "
-               "waits while you are chatting with Jarvis, so your chat always comes "
+               "waits while you are chatting with Atlas, so your chat always comes "
                "first."),
-    TWO_CARDS: ("longer conversations; Jarvis's model on the extra graphics card "
+    TWO_CARDS: ("longer conversations; Atlas's model on the extra graphics card "
                 "reads the whole conversation each time, and your own chat is not "
                 "slowed."),
 }
@@ -442,8 +442,8 @@ def register_adapter(info: AdapterInfo) -> None:
 register_adapter(AdapterInfo(
     "gemini_web", "Gemini", "gemini.google.com", _gemini_not_built, built=False,
     how=("through its website, in a browser window you can see, signed in with the "
-         "spare Google account used only by Jarvis"),
-    card_note=("Jarvis types at a person's pace, in a window you can see, and never "
+         "spare Google account used only by Atlas"),
+    card_note=("Atlas types at a person's pace, in a window you can see, and never "
                "solves or skips a captcha. Google's terms forbid automated use of its services, so the "
                "spare account could be closed.")))
 register_adapter(AdapterInfo(
@@ -880,7 +880,7 @@ KIND_WORDS = {
     "address": "it held a street address or a postcode",
     "never_send": "it held a word the owner said must never be sent",
     "private": "it named a private topic (health, money, email, files, notes or passwords)",
-    "saved_fact": "it repeated something Jarvis knows about the owner",
+    "saved_fact": "it repeated something Atlas knows about the owner",
     "unchecked": "it could not be checked",
 }
 
@@ -990,7 +990,7 @@ def last_check(message, session: Optional[Session] = None, *, deps: Optional[Dep
     try:
         facts = list(d.saved_facts(text) or [])
     except Exception as exc:
-        return _block("unchecked", f"Jarvis could not compare it with what it has saved "
+        return _block("unchecked", f"Atlas could not compare it with what it has saved "
                                    f"about you ({type(exc).__name__}), so nothing was sent")
     if facts:
         try:
@@ -1005,7 +1005,7 @@ def last_check(message, session: Optional[Session] = None, *, deps: Optional[Dep
             return _block("unchecked", f"the saved-facts check could not run "
                                        f"({type(exc).__name__}), so nothing was sent")
         if hits:
-            return _block("saved_fact", "it repeats something Jarvis has saved about you")
+            return _block("saved_fact", "it repeats something Atlas has saved about you")
     return Check(True)
 
 
@@ -1084,7 +1084,7 @@ def plan(chatbot, goal, *, max_turns=None, max_minutes=None, never_send=None,
     elif not info.built:
         problem = problem or f"{info.name} {info.how.split(',')[0]} is not built yet"
     elif info.test_only and not d.allow_test_adapters:
-        problem = problem or f"{info.name} is only for Jarvis's own tests"
+        problem = problem or f"{info.name} is only for Atlas's own tests"
     elif info.ready is not None and d.make_adapter is None and not problem:
         # (A test that hands in its own adapter answers for that adapter.)
         try:
@@ -1095,7 +1095,7 @@ def plan(chatbot, goal, *, max_turns=None, max_minutes=None, never_send=None,
     if not problem:
         problem = lockdown_problem([s.chatbot], d)
     if not problem and not g:
-        problem = "there is no goal - say what Jarvis should find out"
+        problem = "there is no goal - say what Atlas should find out"
     if not problem and len(g) > MAX_GOAL_CHARS:
         problem = f"the goal is longer than {MAX_GOAL_CHARS} characters"
     if not problem:
@@ -1126,7 +1126,7 @@ def _never_send_line(s: Session) -> str:
 
 BUILT_IN_NEVER = ("passwords and keys; one-time codes and sign-in links; email addresses, "
                   "phone numbers, street addresses and postcodes; anything that repeats a "
-                  "fact Jarvis has saved about you; and private topics - health, money, "
+                  "fact Atlas has saved about you; and private topics - health, money, "
                   "email, files, your notes, passwords and crisis words")
 
 
@@ -1137,11 +1137,11 @@ def describe(s: Session) -> str:
     kind = info.kind if info else "website"
     leaves = "is sent" if kind == "local" else "leaves this PC"
     if s.problem:
-        return (f"Jarvis would like to hold a conversation with {name} for you, but "
+        return (f"Atlas would like to hold a conversation with {name} for you, but "
                 f"{s.problem}.")
     lim = s.limits
     lines = [
-        f"Let Jarvis hold a conversation with {name} for you? This card covers this one "
+        f"Let Atlas hold a conversation with {name} for you? This card covers this one "
         f"conversation only.",
         "",
         # A second AI on this PC is named "... on this PC" already: no
@@ -1162,13 +1162,13 @@ def describe(s: Session) -> str:
         s.goal,
         "---------- end of the goal ----------",
         "",
-        "Then Jarvis writes its own follow-up questions on this PC and sends them "
+        "Then Atlas writes its own follow-up questions on this PC and sends them "
         "WITHOUT asking you each time, within these limits:",
         f"  - at most {lim.max_turns} message{'s' if lim.max_turns != 1 else ''} to {name}, "
         f"the goal included",
         f"  - at most {lim.max_minutes} minute{'s' if lim.max_minutes != 1 else ''} of "
         f"conversation (time spent paused does not count"
-        + ("; time spent waiting while you chat with Jarvis does)" if s.tier.id == ONE_CARD
+        + ("; time spent waiting while you chat with Atlas does)" if s.tier.id == ONE_CARD
            else ")"),
         f"  - it never sends: {BUILT_IN_NEVER}",
         f"  - and never your own never-send words: {_never_send_line(s)}",
@@ -1177,15 +1177,15 @@ def describe(s: Session) -> str:
         "that fails is rewritten once; if it fails again, the conversation pauses and "
         "asks you.",
         "",
-        "While it does this, Jarvis knows only your goal and this conversation - not your "
+        "While it does this, Atlas knows only your goal and this conversation - not your "
         "memory, email, calendar, notes, files or chat history - and it has no tools, so "
-        f"nothing {name} says can make Jarvis do anything.",
+        f"nothing {name} says can make Atlas do anything.",
         "",
         f"It stops by itself when the goal looks met, a limit is reached, {name} refuses "
         f"twice, the answers go in circles, or {name} asks about you (that question comes "
-        f"back to you; Jarvis never answers it)."
+        f"back to you; Atlas never answers it)."
         + (" It pauses and asks you at a captcha, a sign-in page or an \"unusual activity\" "
-           "page - Jarvis never solves or skips those." if kind == "website" else ""),
+           "page - Atlas never solves or skips those." if kind == "website" else ""),
         "",
         f"Version: {TIER_NAMES[s.tier.id]} - {TIER_WORDS[s.tier.id]}",
         "",
@@ -1207,7 +1207,7 @@ def RESUME_HEADER(s: Session, done: int) -> str:
     info = _info(s) if isinstance(s, Session) else None
     # A second AI on this PC: nothing leaves the PC, so say "is sent".
     leaves = "is sent" if info is not None and info.kind == "local" else "leaves this PC"
-    return (f"Carry on the conversation with {name} that Jarvis paused? {done} message"
+    return (f"Carry on the conversation with {name} that Atlas paused? {done} message"
             f"{'s' if done != 1 else ''} already went and cannot be taken back. At most "
             f"{left} more may be sent, each checked again just before it {leaves}.")
 
@@ -1217,7 +1217,7 @@ def RESUME_HEADER(s: Session, done: int) -> str:
 # ============================================================================
 
 #: Why a conversation does not start while Lockdown is on.
-LOCKDOWN_WORDS = ("Lockdown is on, so Jarvis does not talk to chatbots until you turn Lockdown "
+LOCKDOWN_WORDS = ("Lockdown is on, so Atlas does not talk to chatbots until you turn Lockdown "
                   "off (on the PC, Settings, What asks first).")
 
 
@@ -1366,7 +1366,7 @@ def _plain(text: str) -> str:
 
 
 def _turn_line(t: dict, name: str) -> str:
-    who = "Jarvis" if t.get("who") == "jarvis" else name
+    who = "Atlas" if t.get("who") == "jarvis" else name
     body = _plain(t.get("text")) if t.get("who") == "chatbot" else str(t.get("text") or "")
     tag = "outside text" if t.get("who") == "chatbot" else "sent"
     return f"[{who}, message {t.get('n')}, {tag}]\n{body}"
@@ -1523,33 +1523,33 @@ ENDED = {
     "goal_met": "It stopped because the goal looked met: {reason}",
     "limit_turns": "It used all {turns} messages you allowed.",
     "limit_time": "It reached the {minutes} minutes you allowed.",
-    "refused": "{name} refused twice, so Jarvis stopped.",
-    "circles": "The answers were going in circles, so Jarvis stopped.",
-    "asked_personal": ("{name} asked about you, so Jarvis stopped. Jarvis never answers that; "
+    "refused": "{name} refused twice, so Atlas stopped.",
+    "circles": "The answers were going in circles, so Atlas stopped.",
+    "asked_personal": ("{name} asked about you, so Atlas stopped. Atlas never answers that; "
                        "its question is shown for you to decide."),
     "gone": "The {name} page closed or stopped answering.",
     "no_reply": "{name} did not answer within {seconds} seconds.",
     "stopped": "You stopped it. Nothing more is sent.",
-    "driver_failed": "Jarvis's own model could not decide what to ask next.",
+    "driver_failed": "Atlas's own model could not decide what to ask next.",
     "money_limit": "{name} was stopped before the next message to keep to your money limit.",
-    "lockdown": "Lockdown was turned on, so Jarvis stopped. Nothing more is sent to {name}.",
+    "lockdown": "Lockdown was turned on, so Atlas stopped. Nothing more is sent to {name}.",
     "adapter_failed": "The {name} window could not be worked ({error}).",
 }
 
 PAUSED = {
-    "captcha": ("{name} is showing a captcha (a \"prove you are a person\" check). Jarvis "
+    "captcha": ("{name} is showing a captcha (a \"prove you are a person\" check). Atlas "
                 "never solves or skips these. If you want to carry on, deal with it yourself "
                 "in the browser window, then press Resume."),
-    "login": ("{name} is asking to sign in. Jarvis never signs in for you. If you want to "
+    "login": ("{name} is asking to sign in. Atlas never signs in for you. If you want to "
               "carry on, sign in yourself in the browser window (the spare account), then "
               "press Resume."),
-    "unusual": ("{name} says it noticed unusual activity. Jarvis stopped there and will not "
+    "unusual": ("{name} says it noticed unusual activity. Atlas stopped there and will not "
                 "try to get past it. You can look in the browser window; press Resume only "
                 "if you want to carry on."),
-    "other": ("{name} is showing a page Jarvis does not recognise ({reason}). Jarvis stopped "
+    "other": ("{name} is showing a page Atlas does not recognise ({reason}). Atlas stopped "
               "there; press Resume only if you want to carry on."),
-    "blocked": ("Jarvis's next message was blocked twice by the check that keeps private "
-                "things on this PC ({why}). Nothing was sent. Press Resume to let Jarvis try "
+    "blocked": ("Atlas's next message was blocked twice by the check that keeps private "
+                "things on this PC ({why}). Nothing was sent. Press Resume to let Atlas try "
                 "a different question, or Stop."),
     "paused": "You paused it. Nothing more is sent until you press Resume.",
 }
@@ -1847,7 +1847,7 @@ def _before_send(adapter, text: str) -> str:
     try:
         return str(fn(text) or "")
     except Exception as exc:
-        return (f"Jarvis could not check the money limit before the next message "
+        return (f"Atlas could not check the money limit before the next message "
                 f"({type(exc).__name__}), so nothing more was sent.")
 
 
@@ -1952,7 +1952,7 @@ def history_rows(s: Session, *, name: str = "") -> list:
                          "at": t.get("at")})
         elif t.get("who") == "jarvis":
             rows.append({"provenance": "chatbot_jarvis",
-                         "text": f"Jarvis to {name}: {t.get('text') or ''}", "at": t.get("at")})
+                         "text": f"Atlas to {name}: {t.get('text') or ''}", "at": t.get("at")})
     return rows
 
 

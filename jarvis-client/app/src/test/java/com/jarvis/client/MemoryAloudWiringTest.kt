@@ -185,7 +185,7 @@ class MemoryAloudWiringTest {
         assertFalse(com.jarvis.client.voice.CardVoice.isCardLine(PrivateAloud.ON_SCREEN))
         assertEquals(PrivateAloud.MEMORY_ON_SCREEN, PrivateAloud.refusalLine(PrivateAloud.Refusal.MEMORY))
         assertEquals(PrivateAloud.ON_SCREEN, PrivateAloud.refusalLine(PrivateAloud.Refusal.TOOL))
-        assertEquals(MemoryAloud.NAME, "Read out answers that use what Jarvis remembers")
+        assertEquals(MemoryAloud.NAME, "Read out answers that use what Atlas remembers")
     }
 
     @Test

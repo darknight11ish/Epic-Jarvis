@@ -256,7 +256,7 @@ await check("Settings: a stale link greys every Save, and lets nothing be sent",
 });
 
 await check("Settings: a PC without the addresses route says so, and shows no dead boxes", async () => {
-  const a = { answer: { available: false, why: "Your PC's Jarvis does not have the account addresses yet - run apply-patches.ps1 on the PC." } };
+  const a = { answer: { available: false, why: "Your PC's Atlas does not have the account addresses yet - run apply-patches.ps1 on the PC." } };
   const page = await settings(a);
   const text = await page.locator("#as-addresses-state").innerText();
   const boxes = await page.locator("#as-addresses [data-address]").count();

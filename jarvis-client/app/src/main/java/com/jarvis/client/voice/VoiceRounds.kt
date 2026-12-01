@@ -269,13 +269,13 @@ object VoiceRounds {
             } else {
                 " in $count places, each in a different condition."
             }
-            "Your voice check is very strict, so Jarvis needs to hear you in more than one " +
+            "Your voice check is very strict, so Atlas needs to hear you in more than one " +
                 "place. Read the same ${plan.phrases.size} short sentences $count times$where " +
                 "It takes about ${count * 2} minutes, and you can do the rounds at different " +
                 "times within 15 minutes of each other."
         }
         Kind.MORE ->
-            "Add recordings to the voice Jarvis already knows, in one place it struggles " +
+            "Add recordings to the voice Atlas already knows, in one place it struggles " +
                 "with. Nothing it has now is deleted."
         Kind.REDO ->
             "Your PC left some recordings out because they did not sound like the rest. " +

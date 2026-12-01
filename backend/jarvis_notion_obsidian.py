@@ -1096,7 +1096,7 @@ def _vault_or_refuse(vault) -> Path:
     if not path.is_dir():
         raise _refused(f"there is no folder at {path}")
     if _protected(str(path)):
-        raise _refused("Jarvis does not write in that place")
+        raise _refused("Atlas does not write in that place")
     if not (path / ".obsidian").is_dir():
         raise _refused(f"{path} is not an Obsidian vault - it has no .obsidian folder")
     return path
@@ -1125,7 +1125,7 @@ def plan_import(source: str, vault=None, *, today: Optional[str] = None,
     if not str(source or "").strip() or not os.path.exists(src):
         raise _refused("there is nothing at that path to import")
     if _protected(src):
-        raise _refused("Jarvis does not open files in that place")
+        raise _refused("Atlas does not open files in that place")
     target = _vault_or_refuse(vault)
     name = _name_for_export(src, today)
     staging = tempfile.mkdtemp(prefix="jarvis-notion-plan-")
@@ -1401,8 +1401,8 @@ def _clean_dir(rel_dir: str, taken: dict, stats: dict) -> str:
 def describe(p: Plan) -> str:
     """What the card says, in plain words."""
     if p.refused:
-        return f"Jarvis cannot bring this Notion export in: {p.refused}"
-    return (f"Jarvis would like to bring your Notion export into the vault "
+        return f"Atlas cannot bring this Notion export in: {p.refused}"
+    return (f"Atlas would like to bring your Notion export into the vault "
             f"\"{Path(p.vault).name}\" as a new folder called \"{p.name}\":\n"
             f"  {p.notes:,} note(s), {p.attachments:,} attachment(s), "
             f"{p.databases:,} database(s).\n"
@@ -1847,9 +1847,9 @@ def _person_said_yes(verdict) -> bool:
 VAULTS_SAID = "Choose your Obsidian vault on the PC first - Settings, Notes."
 VAULT_PICK = "Choose the vault to bring the export into."
 NOT_WAITING = "That export is no longer waiting on this PC - send it again."
-VAULT_NOT_OFFERED = ("Choose one of the vaults Jarvis showed you: the vault itself is chosen "
+VAULT_NOT_OFFERED = ("Choose one of the vaults Atlas showed you: the vault itself is chosen "
                      "on the PC, and nothing else is written into.")
-UPLOAD_MISSING = ("The part of Jarvis that takes a file from your phone is not installed on "
+UPLOAD_MISSING = ("The part of Atlas that takes a file from your phone is not installed on "
                   "this PC.")
 
 
@@ -2026,7 +2026,7 @@ def _from_this_pc(peer, local) -> bool:
 
 
 #: What a request from another device is told. It names no path and no folder.
-PC_ONLY_REASON = ("Jarvis brings a Notion export in on the PC only - the export "
+PC_ONLY_REASON = ("Atlas brings a Notion export in on the PC only - the export "
                   "file and the vault are chosen here.")
 
 

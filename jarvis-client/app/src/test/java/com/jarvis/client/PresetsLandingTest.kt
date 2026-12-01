@@ -131,7 +131,7 @@ class PresetsLandingTest {
         // TalkBack is given a name, not the arrow glyph read as punctuation.
         assertTrue(
             "the Presets entry has no read-aloud name",
-            button.contains("contentDescription = \"Jarvis presets\""),
+            button.contains("contentDescription = \"Atlas presets\""),
         )
 
         // Navigation only: no read, no route, no write, no apply button.

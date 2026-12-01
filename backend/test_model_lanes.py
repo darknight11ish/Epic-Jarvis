@@ -825,8 +825,8 @@ def t_a_lane_that_dies_is_started_again_by_itself():
               "no second way for anything to be launched",
               second["action"] == "restart" and "changed" in second, second)
         check("... and the sentence it leaves is the backend's own, naming what "
-              "Jarvis did and when",
-              "Jarvis started the local model again at" in second["note"]
+              "Atlas did and when",
+              "Atlas started the local model again at" in second["note"]
               and "not running" in second["note"], second["note"])
         state = L.status(lane, probe_fn=probe, tasks_fn=lambda: REAL_TASKS)
         check("... and both apps can read that sentence off the route they "
@@ -957,7 +957,7 @@ def t_reaching_the_cap_falls_back_to_the_warning_and_stops():
               "remains", state["state"] == "down", state["state"])
         check("... the owner's own button is still offered to him",
               state["can_start"] is True, state)
-        check("... and the sentence says in plain words that Jarvis has stopped "
+        check("... and the sentence says in plain words that Atlas has stopped "
               "trying, and why",
               "stopped trying" in state["auto_note"]
               and str(L.AUTO_ATTEMPTS) in state["auto_note"], state["auto_note"])
@@ -1058,14 +1058,14 @@ def t_the_owner_can_turn_it_off_and_that_is_immediate():
 def t_the_sentence_the_apps_show_comes_from_here_and_expires():
     """One place writes the words, and a piece of news stops being news."""
     now = 12000.0
-    fresh = {"note": "Jarvis started the local model again at 08:19.",
+    fresh = {"note": "Atlas started the local model again at 08:19.",
              "note_kind": "start", "note_at": now}
     check("a restart that has just happened is shown",
           L._note_of(fresh, now) == fresh["note"], L._note_of(fresh, now))
     check("... and half an hour later it is not - news is not a mark",
           L._note_of(fresh, now + L.NOTE_S + 1) == "",
           L._note_of(fresh, now + L.NOTE_S + 1))
-    gave_up = {"note": "Jarvis started the local model 3 times ...",
+    gave_up = {"note": "Atlas started the local model 3 times ...",
                "note_kind": "gave-up", "note_at": now}
     check("... but a sentence that is still TRUE does not expire: 'it has "
           "stopped trying' stands while it is still so",

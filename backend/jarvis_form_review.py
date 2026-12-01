@@ -14,7 +14,7 @@ the page (`capture`), and calls the hook `make_review()` builds. The hook
 raises a card under the gate action `browser_form_submit` (tier ask, a risky
 approval, never auto or notify, never "always allow", decided by tapping
 only). Its text is the site, every step that was done with every word typed
-or chosen, and "Jarvis will now click <name>. It cannot be undone." The card's
+or chosen, and "Atlas will now click <name>. It cannot be undone." The card's
 `detail` is {"text": <that>, "picture": <id>} - `picture` only when there is
 one. Only on a yes does run() re-check that the page is the one the owner
 looked at (address, the button, every field) and click.
@@ -326,15 +326,15 @@ def card_text(info: dict, *, has_picture: bool) -> str:
     from `info` (jarvis_browser_control's own record) - no model words."""
     site = info.get("site") or "an unknown site"
     fin = info.get("final") or {}
-    lines = [f"Jarvis wants to submit a form on {site}. It goes only if you approve, and "
+    lines = [f"Atlas wants to submit a form on {site}. It goes only if you approve, and "
              "nothing was sent yet.", "",
-             f"Site: {site}", "", "What Jarvis did on the page, in order:"]
+             f"Site: {site}", "", "What Atlas did on the page, in order:"]
     earlier = info.get("earlier") or []
     if earlier:
         lines[-1:] = ["Earlier pages of this same form, already filled in on this site:"]
         for n, st in enumerate(earlier, 1):
             lines.append(f"  E{n}. {_step_words(st)}")
-        lines += ["", "What Jarvis did on the page you are looking at now, in order:"]
+        lines += ["", "What Atlas did on the page you are looking at now, in order:"]
     steps = info.get("steps") or []
     if not steps:
         lines.append("  (nothing - the form was already on the page)")
@@ -349,7 +349,7 @@ def card_text(info: dict, *, has_picture: bool) -> str:
         lines.append(why[:1].upper() + why[1:] + ". Read the words above carefully: they "
                      "are all you have to check.")
     lines += ["",
-              f'Jarvis will now click {_label(fin.get("role", "button"), fin.get("name", ""), fin.get("within", ""))}. '
+              f'Atlas will now click {_label(fin.get("role", "button"), fin.get("name", ""), fin.get("within", ""))}. '
               "It cannot be undone.",
               "",
               "If you say no: nothing is sent, and the filled-in form stays open in the "

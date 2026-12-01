@@ -558,7 +558,7 @@ html[data-face-size="large"]{--face-scale:1.5;}
 }
 @keyframes reactor-orb-spin{to{transform:rotate(360deg);}}
 /* The face's own four states, so the orb is not a dead picture: the pulse
-   speeds up while Jarvis is working and goes quiet while it sleeps. */
+   speeds up while Atlas is working and goes quiet while it sleeps. */
 .reactor-wrap.reactor-builtin[data-reactor-state="listening"] .reactor-orb{animation-duration:3.4s;}
 .reactor-wrap.reactor-builtin[data-reactor-state="thinking"] .reactor-orb{animation-duration:2.4s;}
 .reactor-wrap.reactor-builtin[data-reactor-state="speaking"] .reactor-orb{animation-duration:1.6s;}
@@ -1082,7 +1082,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 #model-warn .lane-start-note{color:var(--dim); font-size:10.5px; opacity:.9;}
 #model-warn .lane-start-note[hidden]{display:none;}
 
-/* ---------- Jarvis Live's refusal popup ------------------------------ *
+/* ---------- Atlas Live's refusal popup ------------------------------ *
  * The owner's field bug of 2026-10-27: clicking Live with no microphone
  * "gives me a message but its in the left column and hard to read. it should
  * be a pop up." The rail's own line (#rail-live-status, in the markup) is the
@@ -1230,7 +1230,7 @@ html.hud-window-hidden *::after{
   border-radius:7px; padding:7px 15px; font-weight:600; cursor:pointer;
   border:1px solid transparent;
 }
-/* Matches the Jarvis bar's and the widget's own Approve/Deny (Q6, Q7,
+/* Matches the Atlas bar's and the widget's own Approve/Deny (Q6, Q7,
    2026-09-27): the same tokens, so all three read as one control. */
 .appr .yes{ background:var(--ok-fill); border-color:var(--ok-edge); color:var(--ok-text); }
 .appr .no { background:transparent; border-color:var(--border-strong);
@@ -1707,7 +1707,7 @@ html[data-hud-shell="split-stage"] .reactor-wrap{
   flex-direction:row; justify-content:flex-start; gap:14px; padding:10px 18px 4px;
 }
 /* 120px, not the 48px this started as (2026-10-29). The owner's own report -
-   "the Jarvis face models are too small on the HUD" - was measured in THIS
+   "the Atlas face models are too small on the HUD" - was measured in THIS
    shell: a 1280x650 Studio window drew the face at 48px, 60px with Large
    chosen, beside a conversation column 671px wide and an Inspector Stage
    549px wide. A face that is 7% of its column is not a face. The row
@@ -3532,7 +3532,7 @@ html[data-hud-shell="split-stage"] .dock-label{
 
     <!-- Studio layout's icon dock. The same five sections the stage's tab bar
          offers (the layout script keeps both in step: one set of tabs, two
-         places to reach them), plus the Jarvis bar. Hidden in the other two
+         places to reach them), plus the Atlas bar. Hidden in the other two
          layouts by CSS; nothing here replaces a view - each button chooses
          what the inspector stage shows.
          THE ORDER IS THE TAB BAR'S ORDER (2026-10-27). It used to read Galaxy,
@@ -3589,7 +3589,7 @@ html[data-hud-shell="split-stage"] .dock-label{
          the `jarvis:hud-presets-open` door, beside this button and never as a
          second menu. That menu holds the AI choices only (the owner's ruling
          1A, 2026-11-30): the local focus presets (GET /api/presets), cloud and
-         Jarvis's personalities (GET /api/manner). A model preset that needs an
+         Atlas's personalities (GET /api/manner). A model preset that needs an
          approval card raises the PC's ONE card and is never marked chosen
          until the PC says so, while a personality is immediate and asks for no
          card. Screen layouts are in Edit HUD's Layouts drawer.
@@ -3617,8 +3617,8 @@ html[data-hud-shell="split-stage"] .dock-label{
         </svg>
         <span class="rt-label">Presets</span>
       </button>
-      <!-- Jarvis Live, from the left column (the owner's ask of 2026-10-27:
-           "a live mode button in the left column of the Jarvis HUD").
+      <!-- Atlas Live, from the left column (the owner's ask of 2026-10-27:
+           "a live mode button in the left column of the Atlas HUD").
 
            It is the SAME control the floating bar has, not a second idea of
            Live: `hudRailLive` below sends the BAR'S commands (`live_start`
@@ -3631,7 +3631,7 @@ html[data-hud-shell="split-stage"] .dock-label{
 
            Hidden until the shell is there: Live is a desktop session, and a
            plain browser has no microphone path from this page - the same
-           reason the "Jarvis bar" pill at the foot of this rail stays hidden. -->
+           reason the "Atlas bar" pill at the foot of this rail stays hidden. -->
       <button type="button" class="rail-toolbar-btn" id="rail-live"
               title="Atlas Live: talk back and forth, no &quot;Hey Atlas&quot; needed"
               aria-label="Atlas Live" aria-pressed="false" hidden>
@@ -3641,7 +3641,7 @@ html[data-hud-shell="split-stage"] .dock-label{
         </svg>
         <span class="rt-label">Live</span>
       </button>
-      <!-- The Jarvis model / face models icon (the owner's ask of 2026-10-28:
+      <!-- The Atlas model / face models icon (the owner's ask of 2026-10-28:
            "add a jarvis model icon to the left column of the jarvis desktop
            that has all of the jarvis models (face models)").
 
@@ -3784,7 +3784,7 @@ html[data-hud-shell="split-stage"] .dock-label{
       </div>
     </div>
 
-    <!-- The footer "Jarvis bar" pill. It calls the SAME thing the button the
+    <!-- The footer "Atlas bar" pill. It calls the SAME thing the button the
          shell injects beside the chat box calls (hud_bootstrap.js's
          `window.__jarvisOpenBar`: hud_open_bar / hide_quickbar), and stays
          hidden when there is no shell to open a bar (a plain browser). -->
@@ -3799,7 +3799,7 @@ html[data-hud-shell="split-stage"] .dock-label{
   <!-- ============ STAGE ============ -->
   <main id="stage">
     <!-- The approval queue. Empty and invisible until something in
-         [autonomy.tiers] is set to "ask" and Jarvis tries to do it. -->
+         [autonomy.tiers] is set to "ask" and Atlas tries to do it. -->
     <div id="approvals" hidden></div>
     <!-- Owner-secret hand-off card: only the host raises it, when an agent's
          plan asks to type into a password-masked control. Box 1 is what THIS
@@ -3882,7 +3882,7 @@ html[data-hud-shell="split-stage"] .dock-label{
     </div>
 
     <!-- The PC is answering and its own model is not. Standing, before any
-         question, and its own state: this is NOT "Jarvis isn't connected" -
+         question, and its own state: this is NOT "Atlas isn't connected" -
          the PC is fine, only answers are. The sentence is filled in by
          lane-warning.js, from `/api/status`'s own `ollama` field on every
          beat, so it clears itself when the lane comes back. The BUTTON beside
@@ -3962,7 +3962,7 @@ html[data-hud-shell="split-stage"] .dock-label{
            shell there is no gear, so this door stays hidden. -->
       <button class="ghost hud-head-door" id="hud-ai-mode-door" type="button"
               aria-haspopup="menu" aria-expanded="false"
-              title="AI Mode: how Jarvis thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
+              title="AI Mode: how Atlas thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
       <button class="ghost hud-head-door" id="hud-open-brain-door" type="button"
               title="Open the Brain window: memory, models, skills, history">Open Brain</button>
       <button class="ghost hud-head-door" id="hud-settings-door" type="button"
@@ -4072,7 +4072,7 @@ html[data-hud-shell="split-stage"] .dock-label{
           Talk
         </button>
         <button type="button" class="hud-nav-tab" data-hud-nav="galaxy"
-                aria-pressed="false" title="Memory Map: the Galaxy picture of what Jarvis remembers">
+                aria-pressed="false" title="Memory Map: the Galaxy picture of what Atlas remembers">
           <span class="hud-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="7" r="1.9"/><circle cx="18" cy="9" r="1.9"/><circle cx="9" cy="17.4" r="1.9"/><path d="M7.8 8.2l7.4 1.1M16.6 10.4l-5.8 5.3"/></svg></span>
           Memory Map
         </button>
@@ -4148,14 +4148,14 @@ html[data-hud-shell="split-stage"] .dock-label{
              halo in the other two. Decorative: aria-hidden, and still under
              `prefers-reduced-motion`'s loop-stop rule. -->
         <div class="reactor-rings" aria-hidden="true"><i></i><i></i><i></i></div>
-        <!-- Jarvis's face: the same kit renderer the Widget shows, in
+        <!-- Atlas's face: the same kit renderer the Widget shows, in
              display mode, driven by this page's own state. No src here -
              the script sets it once it knows which face the owner chose,
              and a plain browser asks the server for the same page. The CSS
              orb below stands in this same box only while that page has not
              loaded (or cannot be served); see "the browser HUD's face" in
              the style. -->
-        <iframe id="reactor" title="Jarvis" tabindex="-1" aria-hidden="true"></iframe>
+        <iframe id="reactor" title="Atlas" tabindex="-1" aria-hidden="true"></iframe>
         <div class="reactor-orb" aria-hidden="true"></div>
         <div class="reactor-state" id="reactor-state">standing by</div>
         <!-- Cockpit layout: the core sits large while the conversation is
@@ -4299,7 +4299,7 @@ html[data-hud-shell="split-stage"] .dock-label{
       </div>
     </section>
 
-    <!-- Jarvis Live's refusal popup. The owner's field bug of 2026-10-27: "if
+    <!-- Atlas Live's refusal popup. The owner's field bug of 2026-10-27: "if
          i click on the left column jarvis live icon, and since no mic is found
          it gives me a message but its in the left column and hard to read. it
          should be a pop up." It lives in the STAGE, not the rail, so the
@@ -4577,7 +4577,7 @@ html[data-hud-shell="split-stage"] .dock-label{
       <!-- Cockpit layout hides the six dash rows until a turn has actually
            run, and says this instead. The rows are always in the document:
            the page's tests read them, and a later turn fills them. -->
-      <p class="bento-empty" id="telemetry-empty">Ask Jarvis a question to see speed stats</p>
+      <p class="bento-empty" id="telemetry-empty">Ask Atlas a question to see speed stats</p>
       <div class="readout"><span class="k">answered by</span><span class="v gold" id="r-model">—</span></div>
       <div class="readout"><span class="k">latency</span><span class="v" id="r-latency">—</span></div>
       <div class="readout"><span class="k">tokens</span><span class="v" id="r-tokens">—</span></div>
@@ -4930,7 +4930,7 @@ const JARVIS = window.JARVIS = (() => {
       // X-Jarvis-Client is NOT authentication - it only forces a preflight.
       // The token is the thing that actually protects the backend.
       // X-Jarvis-Surface only says WHICH app is asking (2026-10-31), so
-      // Jarvis's answers can name this program's routes; it too proves
+      // Atlas's answers can name this program's routes; it too proves
       // nothing and is never a secret.
       if (token) h["X-Jarvis-Token"] = token;
       return h;
@@ -4954,7 +4954,7 @@ function jfetch(path, opts){
  * ================================================================== */
 const S = {
   view: "talk",
-  // The page's own answer to "can I talk to Jarvis", and the one boolean the
+  // The page's own answer to "can I talk to Atlas", and the one boolean the
   // face and Send read. null until a read lands: "the PC has not said" is not
   // "offline", and the page must not say the second before it knows. boot()
   // sets it from its own read; `paintHost` moves it on every landed
@@ -5039,7 +5039,7 @@ function newConversationId(){
  * time. Measured on 2026-10-07 over a twelve-turn exchange, 5,822 of 7,279
  * message tokens - 80% - were re-read for no reason at all.
  *
- * The Jarvis bar and the phone already keep their history in BLOCKS
+ * The Atlas bar and the phone already keep their history in BLOCKS
  * (`chat-history.js`'s MAX_EXCHANGES/MAX_CHARS, and `ChatHistory.kt`): a turn
  * is added, and nothing is dropped until the window is genuinely too big, at
  * which point a whole block goes at once. Between drops the sent prefix is
@@ -5047,7 +5047,7 @@ function newConversationId(){
  * is the same idea for the flat `{role, content}` array this page keeps.
  *
  * Whole EXCHANGES are dropped, never a lone message: an assistant turn with no
- * question before it reads as Jarvis talking to itself. Messages are therefore
+ * question before it reads as Atlas talking to itself. Messages are therefore
  * removed two at a time from the front, after the first system turn if there
  * is one (the caller adds its own system turns, and one here would be the
  * conversation's opening instruction).
@@ -5077,7 +5077,7 @@ function windowForPrompt(messages, drop){
   // question (or the system turn) and never an answer, because the array
   // alternates question, answer, question, answer from index 0. Dropping an
   // odd number would start the window on an answer, which reads to the model
-  // as Jarvis replying to nothing.
+  // as Atlas replying to nothing.
   const boundary = (n) => {
     // Never past the newest message: a remembered count that is somehow bigger
     // than the conversation must not send an EMPTY prompt, which is what
@@ -5201,7 +5201,7 @@ function drawNode(ctx, x, y, r, group, colour){
 const $ = id => document.getElementById(id);
 
 /* ==================================================================
- * Demo brain — what you see when Jarvis is not running yet, so the
+ * Demo brain — what you see when Atlas is not running yet, so the
  * page opens as a working instrument rather than an empty shell.
  * ================================================================== */
 function demoGraph(){
@@ -5326,12 +5326,12 @@ const reactor = (() => {
   if (builtin && wrap) wrap.classList.add("reactor-builtin");
   const words = { idle:"standing by", listening:"listening", thinking:"thinking", speaking:"speaking" };
   // This page's states are a subset of the spec's eight, by the same names.
-  // Offline is not one of them: it is "standby" - Jarvis is not answering,
+  // Offline is not one of them: it is "standby" - Atlas is not answering,
   // so the face goes quiet. Not "error": the page is still usable on sample
   // replies, and a red face for "Ollama is not open yet" would be alarm
   // about an ordinary morning.
   const FACE_STATE = { idle:"idle", listening:"listening", thinking:"thinking", speaking:"speaking" };
-  // Resting while the PC has put Jarvis on standby (or quiet) is "standby"
+  // Resting while the PC has put Atlas on standby (or quiet) is "standby"
   // too - asleep, with its rising Zs on an animal - as every other window
   // shows it (jarvis-link.js surfaceState). `S.power` comes from the status
   // read at boot and the `power` event (see subscribe()).
@@ -5439,7 +5439,7 @@ const reactor = (() => {
   }
   window.addEventListener("jarvis-appearance", e => adopt(e.detail));
 
-  // Lip-sync: Jarvis's voice (played by the Jarvis bar) and the owner's
+  // Lip-sync: Atlas's voice (played by the Atlas bar) and the owner's
   // microphone level, passed into the face - face-voice.js, the same relay
   // the Widget and the floating face use. Tauri delivers an event to this
   // page, never to a frame inside it, so the face cannot listen for itself.
@@ -7195,12 +7195,12 @@ const voice = (() => {
 
   $("r-stt").textContent = webMode ? "not yet" : "unsupported";
   if(webMode && $("mic")){
-    $("mic").title = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Jarvis on your PC.";
+    $("mic").title = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Atlas on your PC.";
     $("mic").setAttribute("aria-label", $("mic").title);
   }
 
   function browserVoiceNote(){
-    const words = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Jarvis on your PC.";
+    const words = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Atlas on your PC.";
     if(window.__jarvisWebBridge && typeof window.__jarvisWebBridge.note === "function"){
       window.__jarvisWebBridge.note(words);
     }
@@ -7227,11 +7227,11 @@ const voice = (() => {
   /* READ OUT LOUD IS NOT IN HERE (TASK-51, 2026-11-09). It used to be a
    * `speechSynthesis.speak` in this very module, choosing a voice by hand -
    * "Match the Kokoro bm_george choice: British, male if one exists" - and
-   * that was never the voice Jarvis speaks in. The browser's list is
+   * that was never the voice Atlas speaks in. The browser's list is
    * Windows' SAPI voices; when no British one was installed the choice fell
    * to the first English one, and the owner's report of 2026-11-08 names that
    * voice on his PC: index 0, `Microsoft David`, a man. A tap now asks THIS
-   * PC for the answer's own sound in the configured Jarvis voice, below
+   * PC for the answer's own sound in the configured Atlas voice, below
    * ("Reading an answer aloud"). A missing voice is said in words; it is
    * never replaced by a different one. */
 
@@ -7239,7 +7239,7 @@ const voice = (() => {
 })();
 
 /* ==================================================================
- * Reading an answer aloud, in Jarvis's OWN voice (TASK-51, 2026-11-09;
+ * Reading an answer aloud, in Atlas's OWN voice (TASK-51, 2026-11-09;
  * the owner's decision of 2026-11-08, Gemini's Q7)
  *
  * THE BUG THIS REPLACES. Until today this page read a tapped answer out
@@ -7250,7 +7250,7 @@ const voice = (() => {
  * installed the choice fell to the first English voice in WebView2's list;
  * the owner's report of 2026-11-08 names it: index 0, `Microsoft David`. The
  * voice the owner configured is Kokoro's (default `af_heart`, a woman), and
- * it is the same voice a spoken answer and Jarvis Live already use.
+ * it is the same voice a spoken answer and Atlas Live already use.
  *
  * WHAT IT DOES NOW. A tap asks THIS PC for the sound of that answer, in the
  * one voice the PC is configured to speak in, through the SAME Rust command a
@@ -7296,7 +7296,7 @@ const READ_PIECE_MIN_CUT = 120;
 /** What the page says when the PC cannot make the sound. Fixed words, never
  *  a guess at the reason (the reason goes to the console and the log). */
 const READ_FAILED_LINE =
-  "Jarvis's voice could not read this aloud, so nothing was spoken.";
+  "Atlas's voice could not read this aloud, so nothing was spoken.";
 
 /** One answer, cut into the pieces one read asks for. Pure: no DOM, no state,
  *  which is why tests/hud-read-aloud-voice.mjs can drive it directly. */
@@ -7501,7 +7501,7 @@ async function speechRun(token){
       uri = await request;
     }catch(error){
       if(readAloudState.token !== token) return;
-      console.info("[jarvis] Jarvis's voice could not make this sentence:", error);
+      console.info("[jarvis] Atlas's voice could not make this sentence:", error);
       speechGiveUp(token);
       return;
     }
@@ -7518,7 +7518,7 @@ async function speechRun(token){
       await speechPlay(uri, token);
     }catch(error){
       if(readAloudState.token !== token) return;
-      console.info("[jarvis] Jarvis's voice could not play this sentence:", error);
+      console.info("[jarvis] Atlas's voice could not play this sentence:", error);
       speechGiveUp(token);
       return;
     }
@@ -7544,7 +7544,7 @@ function speechEnd(){
   clearReadFailed();
 }
 
-/** Read ONE answer aloud, in Jarvis's voice. Returns `{ok, why}` at once -
+/** Read ONE answer aloud, in Atlas's voice. Returns `{ok, why}` at once -
  *  the menu's receipt says "Reading.", and a failure is said under the
  *  answer, not invented into the receipt. */
 function readAnswerAloud(text, bubble){
@@ -7662,7 +7662,7 @@ window.__jarvisSpeech = {
  *
  *  1. Not a second voice path. A click calls `readAnswerAloud` above, whose
  *     one source of sound is the PC's own voice (`speak_reply`, the quickbar's
- *     command) - the same voice, rate and pitch a spoken answer and Jarvis
+ *     command) - the same voice, rate and pitch a spoken answer and Atlas
  *     Live use. The webview's own voice list is not consulted at all.
  *  2. Not a change to automatic read-aloud. The switch is read HERE and
  *     nowhere else; with it off the page behaves exactly as it does today, and
@@ -7827,7 +7827,7 @@ window.__jarvisReadAnswer = function(bubble){
         .then(rule => ({ ok: false, why: (rule && rule.PRIVATE_LINE) || "It's on your screen." }))
         .catch(() => ({ ok: false, why: "It's on your screen." }));
     }
-    // In Jarvis's voice, through the one player above; `bubble` is handed
+    // In Atlas's voice, through the one player above; `bubble` is handed
     // over so the menu's Pause / Resume / Stop items can tell WHICH answer is
     // being read (window.__jarvisSpeech.stateFor).
     return readAnswerAloud(said.text, bubble);
@@ -7940,7 +7940,7 @@ function attachRecall(node, trace){
  * PC's own turns, the `.msg.jarvis` styling and every addMessage() call site
  * still say "jarvis" - and only the `.who` line a person reads changes. The
  * wake phrase is NOT this label: the shipped spotter still hears "Hey
- * Jarvis", so the wake copy moves with the model, not with this map. */
+ * Atlas", so the wake copy moves with the model, not with this map. */
 const ROLE_NAMES = Object.freeze({
   user: "you",
   jarvis: "Atlas",
@@ -8037,7 +8037,7 @@ async function send(){
       return;
     }
     // No finished answer yet (nothing asked, or still streaming): say so in
-    // the page's own "system" voice - never in Jarvis's voice, which would be
+    // the page's own "system" voice - never in Atlas's voice, which would be
     // inventing an answer - and send nothing.
     addMessage("system", "There is no answer on screen yet, so there is nothing to mark.");
     return;
@@ -8148,7 +8148,7 @@ async function send(){
       // X-Jarvis-Client is not decoration: a custom header forces a CORS
       // preflight, which a drive-by page cannot satisfy, so the proxy can
       // tell a real HUD request from one a visited website fired at
-      // 127.0.0.1 while you had Jarvis running.
+      // 127.0.0.1 while you had Atlas running.
       headers:{"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
       body: JSON.stringify(body),
       signal: ctrl.signal
@@ -8182,7 +8182,7 @@ async function send(){
         // "Make the animal sharper" (Animal options, 2026-09-28; JARVIS-API
         // section 60.3): sharpness and frame rate are kept per device, so
         // the PC names the change and THIS computer applies it - the same
-        // rule and the same storage as the Jarvis bar (animal-shared.js
+        // rule and the same storage as the Atlas bar (animal-shared.js
         // stepTuning, face-tuning.js). Only a listed change is acted on.
         if(typeof route.face_tuning === "string"){
           const change = route.face_tuning;
@@ -8223,7 +8223,7 @@ async function send(){
         // paints this chip from /api/status's own default_model and nothing
         // repaints it afterwards, so the false words stayed until a reload.
         // The rail's #r-model above KEEPS the turn's lane, because that row is
-        // what answered this turn; the chip is what Jarvis is using.
+        // what answered this turn; the chip is what Atlas is using.
         const quickTurn = typeof route.quick === "string" && route.quick !== "";
         const laneWords = typeof route.lane === "string" ? route.lane.trim() : "";
         const noModelWords = /^no\s+ai\s+model$/i.test(laneWords);
@@ -8346,7 +8346,7 @@ async function send(){
     // still gets its own speaker (when the owner's speaker switch is on) and
     // the answer menu's "Read out loud"; both are the owner's own tap, one
     // answer at a time, both still ask the private-speech rule first, and both
-    // now read in Jarvis's configured voice (the player above).
+    // now read in Atlas's configured voice (the player above).
     //
     // The chat question is recorded as typed so an answer can never be spoken
     // by a future path that forgets this rule.
@@ -8360,7 +8360,7 @@ async function send(){
     if(last && last.role === "user" && last.content === text) S.messages.pop();
     const why = err && err.name === "AbortError" ? "the request was cancelled or timed out" : (err.message || String(err));
     // The PC's own sentence (Ollama not running, a model not installed) is
-    // not "could not reach": Jarvis was reached and said what is wrong.
+    // not "could not reach": Atlas was reached and said what is wrong.
     addMessage("system", (err && err.fromServer ? "Atlas could not answer: " : "Could not reach Atlas: ") + why);
     reactor.set("idle");
     return;
@@ -8447,7 +8447,7 @@ const ATTACH_KINDS = [".pdf", ".docx", ".xlsx", ".pptx", ".md", ".markdown", ".t
 const ATTACH_READ_ON_PC = "Read on your PC.";
 const ATTACH_OUTSIDE = "The words count as outside text, so a web search in this chat will still ask first.";
 const ATTACH_AGAIN = "Attach it again for another question.";
-const ATTACH_REFUSED_KIND = "Jarvis can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Jarvis reads.";
+const ATTACH_REFUSED_KIND = "Atlas can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Atlas reads.";
 const ATTACH_REFUSED_PICTURE = "A picture goes in as a picture: attach it with the picture button, and this PC will read its words. Nothing was read from it here.";
 
 /** "1.2 MB", "640 KB", "12 bytes" - the backend's own words for a size. */
@@ -8518,7 +8518,7 @@ function attachTake(file, extra){
     attachClear();
     attachShow("That file is " + attachSize(file.size) + ". Files up to "
       + attachSize(ATTACH_MAX_BYTES) + " can be attached; for bigger ones, put it in a "
-      + "folder Jarvis may look in." + attachNone(others + 1), true);
+      + "folder Atlas may look in." + attachNone(others + 1), true);
     return;
   }
   const reader = new FileReader();
@@ -9064,7 +9064,7 @@ async function loadPresets(){
     // A read that did not land is not a "yes": fail closed.
     S.cloudEscalate = false;
     renderPresets();
-    presetWords("This PC's Jarvis did not list its focus presets ("
+    presetWords("This PC's Atlas did not list its focus presets ("
       + ((e && e.message) || "no answer") + "). Update the backend by running "
       + "apply-patches.ps1, then reload this window.");
   }
@@ -9228,13 +9228,13 @@ function publishSafetyFacts(st){
   try{ window.dispatchEvent(new CustomEvent("jarvis-latch-status", { detail: facts })); }catch(e){}
 }
 
-/** The model Jarvis is USING, in plain words: the chosen focus preset's own
+/** The model Atlas is USING, in plain words: the chosen focus preset's own
  *  model when the PC says one is chosen (Coding runs its coder model), else the
  *  PC's default model. Empty until a read lands.
  *
  *  THE OWNER'S FIELD BUG (2026-11-08, 19:05 PT): the chip read Qwen3.5:9b while
  *  its own Current Models panel said the Coding preset's qwen3-coder was
- *  answering. The chip's door promises "what Jarvis is using and has loaded",
+ *  answering. The chip's door promises "what Atlas is using and has loaded",
  *  and boot used to paint it from /api/status's default_model alone, so a
  *  chosen preset could never show. The panel was right; the chip was not. */
 function modelInUse(){
@@ -9323,7 +9323,7 @@ async function boot(){
   renderLanes();
   renderPresets();
   paintCloud();
-  // The chip is what Jarvis is USING, not the PC's default. The preset read is
+  // The chip is what Atlas is USING, not the PC's default. The preset read is
   // its own and async, so paint the honest best answer now and correct it when
   // the PC's chosen preset lands; a lane the owner picked here stays theirs.
   paintModelInUse();
@@ -9357,7 +9357,7 @@ async function boot(){
     addMessage("jarvis", "Ready. What are we working on?");
     if(S.jarvisMemory){
       addMessage("system",
-        "Routing is holding everything on the local model. Jarvis is injecting " +
+        "Routing is holding everything on the local model. Atlas is injecting " +
         "your stored facts server-side into every request, so escalating would " +
         "send them to a free-tier cloud model. Set agent.context_from_memory = " +
         "false in config.toml and the HUD will handle recall itself — relevance " +
@@ -9419,8 +9419,8 @@ async function readGraph({ atBoot = false } = {}){
     graph.nodes.forEach(n => { if(n && n.group === "core") n.label = "Atlas"; });
     if(atBoot && graph.nodes.length < 3){
       addMessage("system", graph.nodes.length
-        ? "Your brain map is small so far. It fills in as you keep facts Jarvis learns."
-        : "Your brain map is empty so far. It fills in as you keep facts Jarvis learns.");
+        ? "Your brain map is small so far. It fills in as you keep facts Atlas learns."
+        : "Your brain map is empty so far. It fills in as you keep facts Atlas learns.");
     }
   }catch(e){
     graph = atBoot ? demoGraph() : null;
@@ -9518,7 +9518,7 @@ boot();
  *  nothing asked again. `apprPoll` (the page's own 30 s beat) now carries a
  *  second read of one field.
  *
- *  It is its own state, not "Jarvis isn't connected". "Jarvis isn't
+ *  It is its own state, not "Atlas isn't connected". "Atlas isn't
  *  connected" is this window unable to reach the PC at all; this is the PC
  *  answering perfectly and its own model server being down. The two are
  *  written differently on purpose (`lane-warning.js`).
@@ -9529,7 +9529,7 @@ boot();
  *  `S.ollama` is the field as the PC reported it - true, false, or null for
  *  "the PC has not said" - and `S.linkUp` is the shell's live stream verdict,
  *  null until it says. `S.online` is this page's own, coarser answer to "can I
- *  talk to Jarvis", read by the face and by Send: null until a read lands,
+ *  talk to Atlas", read by the face and by Send: null until a read lands,
  *  then moved here on every landed read, so the two can no longer drift apart
  *  the way they did until 2026-11-13.
  * ---------------------------------------------------------------------- */
@@ -9560,7 +9560,7 @@ async function paintHost(){
   }catch(e){ /* keep what was last known; never guess "down" from a failure */ }
   hostWarn();
   // The lane's own reading, on the same beat: it is the PC that decides whether
-  // a press would do anything, and a lane started somewhere else (the Jarvis
+  // a press would do anything, and a lane started somewhere else (the Atlas
   // bar, the phone, the logon task) has to take this page's button away too.
   await refreshLane();
 }
@@ -9607,7 +9607,7 @@ function hostWarn(){
     paintLaneWarning(document, S.ollama, S.linkUp);
   }
   // The Connect button follows the same two facts, and is painted again on
-  // every beat, so a lane started from the Jarvis bar, the phone or the logon
+  // every beat, so a lane started from the Atlas bar, the phone or the logon
   // task takes the button (and the offline banner) away here too.
   paintLaneConnectNow();
   const banner = document.getElementById("banner");
@@ -9650,7 +9650,7 @@ function isBrandFallback(){
  *  and its one action (`hud-lane` in permissions/surfaces.toml) and nothing
  *  else of that set - the automatic-restart switch stays off this window.
  *
- *  WHAT THE PRESS REALLY DOES. It sends the SAME command the Jarvis bar sends
+ *  WHAT THE PRESS REALLY DOES. It sends the SAME command the Atlas bar sends
  *  (`start_model_lane`, which the PC answers at POST /api/model-lanes/start),
  *  and that runs the owner's OWN Windows logon task for the lane the chat is
  *  pointed at, looked up on that PC by the half of its name a rename does not
@@ -10074,7 +10074,7 @@ async function apprPoll(){
     const r = await jfetch("/api/pending", {
       cache:"no-store", headers:{"X-Jarvis-Client":"hud"}});
     if(r.status === 401){
-      // The session cookie is gone. Spinning silently here means Jarvis
+      // The session cookie is gone. Spinning silently here means Atlas
       // blocks on approvals nobody can see. Say so, once.
       if(!APPR.warned){
         APPR.warned = true;
@@ -10194,7 +10194,7 @@ function apprCardHtml(p, now){
     + `<div class="who">${apprEscape(apprTitle(p))}</div>`;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
-              || "Tier raised - something Jarvis read tried to rush you")}</b>`
+              || "Tier raised - something Atlas read tried to rush you")}</b>`
       + (raised.quote ? `<div class="quote">\u201c${apprEscape(raised.quote)}\u201d</div>` : "")
       + (raised.source ? `<div class="src">from ${apprEscape(raised.source)}</div>` : "")
       + `<div class="src">Take your time: nothing runs until you decide.</div></div>`;
@@ -10215,7 +10215,7 @@ function apprCardHtml(p, now){
   }
   if(apprCutOff(p)){
     html += `<div class="risk">This request was cut off before it reached this card, `
-      + `so it cannot be approved here. Deny it and ask Jarvis for a shorter plan.</div>`;
+      + `so it cannot be approved here. Deny it and ask Atlas for a shorter plan.</div>`;
   }
   // Deny on the left, Approve on the right: the same order on every screen.
   // A card with no readable detail has NO Approve to press (2026-11-18) - it
@@ -10243,7 +10243,7 @@ function apprTitle(p){
   const w = String(p && typeof p.action === "string" ? p.action : "")
     .replace(/_/g, " ").replace(/[^A-Za-z0-9 ]+/g, " ")
     .split(" ").filter(Boolean).join(" ").slice(0, 60).trim();
-  return w ? `Jarvis wants your OK for "${w}"` : "Jarvis is asking for your approval";
+  return w ? `Atlas wants your OK for "${w}"` : "Atlas is asking for your approval";
 }
 
 /* `raised` in every shape the backend has used - an object, true, or JSON
@@ -10291,7 +10291,7 @@ function apprExpired(deadline, now){
  * `CARD_TIMED_OUT` in card-words.js, letter for letter, and
  * tests/approvals-contract.mjs holds the two together - the same way apprTitle
  * is held to that module's fallbackTitle. */
-const APPR_TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itself.";
+const APPR_TIMED_OUT = "Timed out: Atlas stopped waiting and refused it by itself.";
 
 /* WHAT A CARD WITH NO READABLE DETAIL SAYS, and the action drawn where Approve
  * would be (2026-11-18). Measured on the owner's phone: a waiting
@@ -10307,7 +10307,7 @@ const APPR_TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itse
  * tools/gen_card_words_cases.py writes from backend/jarvis_card_words.py, and
  * tests/card-words.mjs holds the three together, so the PC and the phone say
  * the same words (the phone's `net/CardDetail.kt`). */
-const APPR_NO_DETAIL = "Jarvis did not describe this change. Refresh, or deny it and ask again.";
+const APPR_NO_DETAIL = "Atlas did not describe this change. Refresh, or deny it and ask again.";
 const APPR_REFRESH = "Refresh";
 
 /* The gate keeps json.dumps(detail)[:4000]: text that long that no longer
@@ -11372,7 +11372,7 @@ function setupOfferFinish(){
 /* "Not now": hidden for this launch, and recorded on the PC so the toast is
  * silent for 24 hours. The local hide happens first and stands even if the
  * write fails - the owner pressed the button, and the only effect of a failed
- * write is that Jarvis may mention it again tomorrow. */
+ * write is that Atlas may mention it again tomorrow. */
 function setupOfferDismiss(){
   SETUP_OFFER.dismissed = true;
   paintSetupOffer();
@@ -12169,7 +12169,7 @@ subscribe();
     });
   }
 
-  /* The footer "Jarvis bar" pill, and the Studio dock's own bar icon: the
+  /* The footer "Atlas bar" pill, and the Studio dock's own bar icon: the
    * same two commands the shell's injected button uses (hud_open_bar /
    * hide_quickbar), through the function hud_bootstrap.js publishes. With no
    * shell (the page served in a plain browser) there is no bar to open, so
@@ -12456,7 +12456,7 @@ subscribe();
   var PART_BACK_WORDS = "A routine keeps at least two parts. To go back to a " +
     "plain reminder, delete this one and add it again.";
   var PART_TASK_WORDS = "One of this routine's parts runs a task, so its parts " +
-    "can only be changed by asking Jarvis in chat for now.";
+    "can only be changed by asking Atlas in chat for now.";
   var PART_HELP_WORDS = "Each part comes up on its own. \"At a time\" is a clock " +
     "time, \"Minutes after the start\" counts from the reminder's own time, and " +
     "\"After the part before\" waits until you have pressed the one above it. A " +
@@ -12998,7 +12998,7 @@ subscribe();
     return {
       available: available,
       why: available ? "" : txt(src.why) ||
-        "Your PC's Jarvis does not have timers and reminders yet - run apply-patches.ps1 on the PC.",
+        "Your PC's Atlas does not have timers and reminders yet - run apply-patches.ps1 on the PC.",
       hidden: available && src.hidden === true,
       // Phase 2 is present only when the PC's own read says so: an older
       // backend never gets an Edit/Up/Down control (no fake controls).
@@ -13910,11 +13910,11 @@ subscribe();
       var path = $("rem-then-path").value.trim();
       return (path ? "At its time it names " + path + " and waits for you to press Open."
         : "The whole path of a picture, PDF, text or Office file, in a folder " +
-          "Jarvis may look in (Settings, Folders).")
+          "Atlas may look in (Settings, Folders).")
         + " It opens on this PC, never on the phone, and nothing opens on its own.";
     }
     if (kind === "run-task") {
-      return "At its time Jarvis asks you ONCE on a card before it " +
+      return "At its time Atlas asks you ONCE on a card before it " +
         taskWords($("rem-then-task").value) + ". Nothing happens unless you say yes, " +
         "and if you say no the reminder stays in your list as it was.";
     }
@@ -13985,7 +13985,7 @@ subscribe();
           "C:\\Users\\you\\Pictures\\taxes.png.");
       }
       if (/["<>|]/.test(path)) {
-        return new Error("That is not a file path Jarvis will open.");
+        return new Error("That is not a file path Atlas will open.");
       }
       return { kind: "open-file", path: path };
     }
@@ -14247,14 +14247,14 @@ subscribe();
      * as a calendar that broke. Nothing is deleted by the switch, and every
      * event stays on the PC, so the sentence says both. */
     var OFF_NOTE = "The Jarvis Calendar is off. Nothing was deleted - every event is still on this PC.";
-    var OFF_HINT = "Turn it on in Jarvis Settings, or ask me to turn the Jarvis calendar on.";
+    var OFF_HINT = "Turn it on in Atlas Settings, or ask me to turn the Jarvis calendar on.";
     var OFF_BANNER = "The Jarvis Calendar is off, so there is nothing to draw. "
       + "Nothing was deleted - every event is still on this PC. " + OFF_HINT;
     /** A shape this page does not understand is NEVER drawn as the owner's
      *  real calendar (2026-10-30, the fail-open fix). It says so, and says
      *  where the events still are, so an unreadable answer can never look
      *  like an empty week. */
-    var UNKNOWN_NOTE = "Your PC's Jarvis answered in a shape this window does not "
+    var UNKNOWN_NOTE = "Your PC's Atlas answered in a shape this window does not "
       + "understand, so nothing is drawn from it - not an event, not an empty day. "
       + "Your events are kept on the PC.";
 
@@ -14587,14 +14587,14 @@ subscribe();
       }
       cardActions.hidden = false;
       if (!read.available) {
-        cardError.textContent = read.why || "Your PC's Jarvis does not have the calendar yet.";
+        cardError.textContent = read.why || "Your PC's Atlas does not have the calendar yet.";
         cardError.hidden = false;
         cardList.appendChild(el("p", "cal-empty", "Nothing to show until it answers."));
         return;
       }
       if (read.hidden) {
         cardNote.textContent = read.hiddenCount + (read.hiddenCount === 1 ? " event" : " events")
-          + " \u00b7 Hidden - open Jarvis to see them.";
+          + " \u00b7 Hidden - open Atlas to see them.";
         cardNote.hidden = false;
         return;
       }
@@ -14675,7 +14675,7 @@ subscribe();
         banner.textContent = OFF_BANNER;
       } else if (!read.available) {
         banner.textContent = "The calendar isn't available right now: "
-          + (read.why || "your PC's Jarvis did not answer.") + " Everything else in Jarvis still works.";
+          + (read.why || "your PC's Atlas did not answer.") + " Everything else in Atlas still works.";
       } else if (read.hidden) {
         banner.textContent = "App lock is on: titles, places and notes are hidden. "
           + "The dates, times and counts are still right.";
@@ -14866,7 +14866,7 @@ subscribe();
           box.appendChild(el("p", "cal-day-empty",
             "The Jarvis Calendar is off, so this day is not being read."));
         } else if (before) {
-          box.appendChild(el("p", "cal-day-empty", "Jarvis's calendar starts on "
+          box.appendChild(el("p", "cal-day-empty", "Atlas's calendar starts on "
             + longDay(state.read.window.start) + ", so this day was not read."));
         } else if (state.read && state.read.available === false) {
           box.appendChild(el("p", "cal-day-empty", "The calendar could not be read, so this is not a claim that the day is empty."));
@@ -14951,18 +14951,18 @@ subscribe();
       if (!state.read || !state.read.on) return;
       timer = setTimeout(function () { timer = null; refresh(true); }, READ_MS);
     }
-    /** What a failed read says, in words. A PC whose Jarvis has no calendar yet
+    /** What a failed read says, in words. A PC whose Atlas has no calendar yet
      *  is the common one, so it gets its own sentence rather than an HTTP code:
      *  the code is shown only when nothing better is known. */
     function readFailure(status, why) {
       if (why) return why;
       if (status === 404) {
-        return "Your PC's Jarvis does not have the calendar yet. Update Jarvis on the PC to add it.";
+        return "Your PC's Atlas does not have the calendar yet. Update Atlas on the PC to add it.";
       }
       if (status === 401 || status === 403) {
-        return "Your PC's Jarvis refused the read (HTTP " + status + "). Pair this app again if it keeps saying that.";
+        return "Your PC's Atlas refused the read (HTTP " + status + "). Pair this app again if it keeps saying that.";
       }
-      return "Your PC's Jarvis answered HTTP " + status + ".";
+      return "Your PC's Atlas answered HTTP " + status + ".";
     }
     function refresh(force) {
       if (state.loading) return Promise.resolve();
@@ -14986,7 +14986,7 @@ subscribe();
         })
         .catch(function () {
           state.read = readCalendar({ available: false,
-            error: "Cannot reach your PC's Jarvis right now. Your events are kept on the PC." });
+            error: "Cannot reach your PC's Atlas right now. Your events are kept on the PC." });
         })
         .then(function () {
           state.loading = false;
@@ -15760,8 +15760,8 @@ mountOneBoxMenu();
   write("");
 }());
 
-/* ── Jarvis Live, from the left rail (the owner's ask of 2026-10-27:
- *    "a live mode button in the left column of the Jarvis HUD") ────────────
+/* ── Atlas Live, from the left rail (the owner's ask of 2026-10-27:
+ *    "a live mode button in the left column of the Atlas HUD") ────────────
  *
  * The BAR'S control, in this window - not a second idea of Live. Same two
  * commands with the same arguments (`live_start` with `by: "button"` and the
@@ -15825,8 +15825,8 @@ mountOneBoxMenu();
   const paint = (on) => {
     button.setAttribute("aria-pressed", on ? "true" : "false");
     button.title = on
-      ? "Jarvis Live is on - click to end it"
-      : "Jarvis Live: talk back and forth, no \"Hey Atlas\" needed";
+      ? "Atlas Live is on - click to end it"
+      : "Atlas Live: talk back and forth, no \"Hey Atlas\" needed";
   };
   /** `live-rules.js`'s own rule, one line, kept here for the reason above:
    *  `status.on === true && status.device === me`. Anything else - another
@@ -15854,7 +15854,7 @@ mountOneBoxMenu();
     // Everything else is already a sentence written for a person (live.rs: a
     // stale link, App lock, a non-local server). Repeat it, never soften it,
     // and never claim it started.
-    return why || "This PC did not say why. Check that Jarvis is running, then try again.";
+    return why || "This PC did not say why. Check that Atlas is running, then try again.";
   }
 
   let refusalTimer = 0;
@@ -15933,7 +15933,7 @@ mountOneBoxMenu();
         // A refused STOP keeps the rail's screen-reader line: the popup's
         // words are about a start, and saying "didn't start" there would be
         // a lie about what the owner asked for.
-        say("Jarvis Live could not stop: " + words);
+        say("Atlas Live could not stop: " + words);
       } else {
         // Refused START: the stage popup is the readable surface (the owner's
         // 2026-10-27 field bug). The rail's line is cleared so the same
@@ -16021,7 +16021,7 @@ window.hudHistoryHost = {
     if (record) {
       addMessage(
         "system",
-        "This is a record of a conversation with someone other than Jarvis, kept in History. " +
+        "This is a record of a conversation with someone other than Atlas, kept in History. " +
           "It can be read here, and it cannot be carried on: what you type now starts a new chat."
       );
     }

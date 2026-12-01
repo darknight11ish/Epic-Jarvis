@@ -5,7 +5,7 @@
 Runs anywhere; no model, no network, no database of yours (the arbiter's own
 database is a temporary file, and the settings file is a copy).
 
-Why this file exists: "How much Jarvis may interrupt you" is a card in the
+Why this file exists: "How much Atlas may interrupt you" is a card in the
 Brain on the PC (`jarvis-desktop/src/brain.html`, `div#budget-card`). Until
 2026-10-08 the owner could READ it and change it nowhere - the audit of every
 feature against the real settings surface (`dshwork/reports/

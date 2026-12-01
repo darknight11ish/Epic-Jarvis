@@ -337,7 +337,7 @@ def t_the_hud_never_latches_the_owners_memory_as_outside_text():
     runs = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
             and isinstance(n.func, ast.Attribute) and n.func.attr == "run_local_turn"]
     wants = [k.value for c in runs for k in c.keywords if k.arg == "request"]
-    check("the agent's request is filtered of Jarvis's own system turn",
+    check("the agent's request is filtered of Atlas's own system turn",
           len(wants) == 1 and isinstance(wants[0], ast.Call)
           and getattr(wants[0].func, "id", "") == "_request_for_agent"
           and len(wants[0].args) == 2, wants)

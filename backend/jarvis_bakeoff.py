@@ -1671,7 +1671,7 @@ def main(argv=None) -> int:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     work = results_root() / stamp
     work.mkdir(parents=True, exist_ok=True)
-    out("Jarvis's voice upgrades: the bake-off")
+    out("Atlas's voice upgrades: the bake-off")
     out("Nothing here changes Jarvis. It measures, then says \"replace\" or \"keep what we "
         "have\" by rules written down before it ran.")
     out(f"Results go in {work}")

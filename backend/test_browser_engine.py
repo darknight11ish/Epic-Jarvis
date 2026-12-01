@@ -389,9 +389,9 @@ def t_the_mode_rule():
     OB.exe_path().write_bytes(b"MZ-swapped")
     r = c()
     check("a default 'headless' that cannot run (file changed) falls back to visible AND says so",
-          r["engine"] == "visible" and "cannot run right now" in r["why"] and "not the one Jarvis checked" in r["why"], r)
+          r["engine"] == "visible" and "cannot run right now" in r["why"] and "not the one Atlas checked" in r["why"], r)
     r = c("headless")
-    check("...but an explicit headless ask with a changed file is refused", r["refused"] and "not the one Jarvis checked" in r["refused"])
+    check("...but an explicit headless ask with a changed file is refused", r["refused"] and "not the one Atlas checked" in r["refused"])
     line = E.card_line("visible", r["why"])
     check("the card's first line names the engine and why", line.startswith("Browser: visible")
           and E.card_line("headless", "x").startswith("Browser: no window (Obscura)"))
@@ -622,7 +622,7 @@ def t_a_run_that_cannot_run_stops_in_words_and_never_opens_the_other_browser():
     E.set_obscura(True)
     OB.exe_path().write_bytes(b"MZ-changed")
     out = B.run(p, approved=True)
-    check("a program that changed after the card is not started", out["ok"] is False and "not the one Jarvis checked" in out["reason"], out)
+    check("a program that changed after the card is not started", out["ok"] is False and "not the one Atlas checked" in out["reason"], out)
     check("nothing was started", not d.alive())
 
 
@@ -761,7 +761,7 @@ def t_view_and_panel():
     OB.exe_path().write_bytes(b"changed!")
     v = E.view()
     check("a changed file: on, but not working yet, in words",
-          v["ready"] is False and "not working yet" in v["line"] and "not the one Jarvis checked" in v["status_line"], v)
+          v["ready"] is False and "not working yet" in v["line"] and "not the one Atlas checked" in v["status_line"], v)
     words = json.dumps(v)
     check("the view carries no word from any web page (only state and fixed words)",
           "Welcome to the example" not in words)
@@ -1008,7 +1008,7 @@ def t_wiring_the_gate_lines_the_fixtures_and_the_docs():
     check("the card's own words exist", bool(CW.TITLES.get("obscura_enable")))
     import jarvis_settings_registry as REG
     b = REG.find_bool_setting("the headless browser")
-    check("'the headless browser' is a setting Jarvis can change when asked, through the same card",
+    check("'the headless browser' is a setting Atlas can change when asked, through the same card",
           b is not None and b.key == "headless_browser" and b.section == "browser-engine")
     c = Card()
     real = (E._gate, E._tier, E._spawn)
@@ -1049,7 +1049,7 @@ def t_what_jarvis_can_reach_says_which_browser():
     check("... and that sign-in needs the visible browser, which needs the second card",
           "needs the visible browser" in r["line"] and "second graphics card" in r["line"])
     r = row(card, {"enabled": True, "ready": True})
-    check("both browsers: the row says Jarvis picks per task and names which on the card",
+    check("both browsers: the row says Atlas picks per task and names which on the card",
           r["state"] == "on" and "picks for each task" in r["line"], r)
     r = row(card, {"enabled": False, "ready": False})
     check("only the visible browser: as it always said", r["state"] == "on" and "browser window you can see" in r["line"]
@@ -1479,7 +1479,7 @@ def t_a_big_page_is_counted_and_a_twin_past_the_cap_is_found():
     p = B.plan("click", "s1", [{"role": "link", "name": "Item 5", "action": "click", "why": "x"}],
                allowed_domains=["big.test"], engine="headless", engine_why="x")
     check("the plan says how many boxes and links it did not read (360 on the page, 300 read)", any(
-        "more element(s) than Jarvis reads at once" in n and " 60 " in n for n in p.notices), p.notices)
+        "more element(s) than Atlas reads at once" in n and " 60 " in n for n in p.notices), p.notices)
     check("the click on 'Item 5' became a step (the first 300 hold one)", len(p.steps) == 1)
     out = B.run(p, approved=True)
     check("a box that appears twice, the twin past the plan's cap, is found at click time and the click refused",

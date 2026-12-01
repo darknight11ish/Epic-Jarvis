@@ -132,7 +132,7 @@ def main():
     # person says yes.
     text = U.card("atlas-filesend-test.txt", 25, r"C:\Users\pcadmin\Documents")
     check("the card asks before the save, in the present",
-          "Let Jarvis save this file from your phone?" in text, text[:120])
+          "Let Atlas save this file from your phone?" in text, text[:120])
     check("... it names the landing folder", "From my phone" in text)
     check("... and says nothing is kept on a no",
           "If you say no: nothing is kept." in text)

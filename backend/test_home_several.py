@@ -171,7 +171,7 @@ def t_one_card_lists_every_device():
           and all(q.verify for q in p.queries if q.method == "GET"))
     first = text.splitlines()[0]
     check("the card's FIRST line names every device and the action",
-          first == ("Jarvis would like to call light.turn_off on 3 Home Assistant devices: "
+          first == ("Atlas would like to call light.turn_off on 3 Home Assistant devices: "
                     "light.kitchen, light.hall, light.bedroom."), first)
     check("the card says it is one decision about exactly these, nothing later",
           "One decision about exactly these 3 devices" in text

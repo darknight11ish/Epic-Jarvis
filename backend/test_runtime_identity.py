@@ -95,12 +95,12 @@ def main():
     lines = line.splitlines()
     check("exactly two lines", len(lines) == 2, lines)
     check("line 1 is the runtime with every field",
-          lines[0] == ("Runtime: Jarvis on phone (local model: qwen3.5:9b, "
+          lines[0] == ("Runtime: Atlas on phone (local model: qwen3.5:9b, "
                        "preset: general, cloud escalation: DeepSeek (API), "
                        "vault: configured, devices: 2 (phone, tablet))."), lines[0])
     check("line 2 is the fixed Rule, word for word",
           lines[1] == ('Rule: Never invent features, shortcuts, or settings; if '
-                       'unsure, point to "Everything Jarvis can do" in the Brain.'), lines[1])
+                       'unsure, point to "Everything Atlas can do" in the Brain.'), lines[1])
     check("the whole thing stays short (no static feature list)", len(line) < 600, len(line))
     check("no key-shaped secret, path or user name in the line",
           "sk-" not in line and "C:\\" not in line and "token" not in line.lower(), line)
@@ -135,7 +135,7 @@ def main():
           or len(inserted) == 3, inserted)
     # With no rules first in the input, the note is just before the user.
     check("... and the note is the two-line runtime text",
-          any("Runtime: Jarvis on phone" in str(m.get("content")) for m in inserted if m.get("role") == "system"),
+          any("Runtime: Atlas on phone" in str(m.get("content")) for m in inserted if m.get("role") == "system"),
           inserted)
 
     # dress_messages path: fake a known surface and the live fields, then check
@@ -149,7 +149,7 @@ def main():
     system = [m.get("content") for m in dressed if isinstance(m, dict) and m.get("role") == "system"]
     check("the real prompt path carries the runtime line after the rules",
           len(system) >= 2 and system[0] == AG.LANE_SYSTEM
-          and any("Runtime: Jarvis on phone" in str(s) for s in system[1:]), system)
+          and any("Runtime: Atlas on phone" in str(s) for s in system[1:]), system)
 
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:

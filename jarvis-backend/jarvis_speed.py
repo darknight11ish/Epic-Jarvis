@@ -2,7 +2,7 @@
 
 WHAT IT IS FOR
 
-"Jarvis got slow" has had no answer except a feeling. An Ollama update, a
+"Atlas got slow" has had no answer except a feeling. An Ollama update, a
 game holding video memory, or a model that no longer fits on the graphics
 card can each make every answer take three times as long, and nothing
 records it. The only timings anywhere were one-off measurements written into

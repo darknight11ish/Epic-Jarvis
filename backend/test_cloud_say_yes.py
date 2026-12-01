@@ -176,7 +176,7 @@ _PRE = '''\
                 budget=budget,
             )
             if jarvis_side_memory and decision.gate == "unavailable":
-                decision.reason = "escalation off while Jarvis injects memory itself"
+                decision.reason = "escalation off while Atlas injects memory itself"
                 decision.gate = "privacy"
 '''
 
@@ -243,7 +243,7 @@ _POST = '''\
                 owner_said_yes=bool(body.get("cloud_yes")),
             )
             if jarvis_side_memory and decision.gate == "unavailable":
-                decision.reason = "escalation off while Jarvis injects memory itself"
+                decision.reason = "escalation off while Atlas injects memory itself"
                 decision.gate = "privacy"
 '''
 

@@ -121,7 +121,7 @@ await check("A: the Live button carries the BAR's own name and on/off words", ()
     "the HUD's Live button must use the bar's name for a screen reader");
   assert.match(live, /title="Atlas Live: talk back and forth, no &quot;Hey Atlas&quot; needed"/,
     "the HUD's resting title must be the bar's, word for word");
-  assert.match(HUD, /"Jarvis Live is on - click to end it"/,
+  assert.match(HUD, /"Atlas Live is on - click to end it"/,
     "the HUD must say what the bar says while Live is on");
 });
 
@@ -202,11 +202,11 @@ await check("A: the refusal words are the PC's, in plain language", () => {
     "the no-microphone sentence does not say what to do");
   // A stale link and App lock keep the PC's own sentence, word for word:
   // live.rs already wrote them for a person.
-  const stale = "The connection to Jarvis is catching up, so Jarvis Live is held "
+  const stale = "The connection to Atlas is catching up, so Atlas Live is held "
     + "until it does - try again in a moment.";
   assert.equal(words(stale), stale, "the PC's stale-link sentence was rewritten");
-  const locked = "Jarvis is locked (App lock). Open the Atlas bar and unlock it "
-    + "with Windows Hello, then start Jarvis Live.";
+  const locked = "Atlas is locked (App lock). Open the Atlas bar and unlock it "
+    + "with Windows Hello, then start Atlas Live.";
   assert.equal(words(locked), locked, "the PC's App-lock sentence was rewritten");
   // Never an empty box, and never a claim that Live started.
   assert.match(words(""), /did not say why/, "an empty refusal has no honest fallback");
@@ -601,7 +601,7 @@ if (K) {
       assert.equal(start[1].by, "button", "the start is not the bar's own (by: button)");
       assert.match(String(start[1].conversationId), /^[A-Za-z0-9_-]{8,64}$/,
         "the start carries no conversation id - a Live chat could not be named to the phone");
-      assert.equal(started.title, "Jarvis Live is on - click to end it",
+      assert.equal(started.title, "Atlas Live is on - click to end it",
         "the on-state words are not the bar's");
 
       await page.click("#rail-live");

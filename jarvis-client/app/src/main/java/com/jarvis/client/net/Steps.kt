@@ -35,7 +35,7 @@ object Steps {
         val named = (o["tool"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
             ?.takeIf { it.isNotEmpty() }
         val tool = named ?: "a tool"
-        val shown = if (tool == "unknown") "a tool Jarvis does not have" else tool
+        val shown = if (tool == "unknown") "a tool Atlas does not have" else tool
         val phase = (o["phase"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
         return when (phase) {
             "model" -> {
@@ -46,7 +46,7 @@ object Steps {
             "tool_finished" ->
                 if ((o["ok"] as? JsonPrimitive)?.booleanOrNull == false) "$shown failed" else "$shown done"
             "tool_refused" ->
-                if (tool == "unknown") "the model asked for a tool Jarvis does not have" else "$shown not allowed"
+                if (tool == "unknown") "the model asked for a tool Atlas does not have" else "$shown not allowed"
             "answer" -> "writing the answer"
             else -> "working"
         }
@@ -64,7 +64,7 @@ object Steps {
 
     /** Said under the lines - the desktop's own note, for a phone. */
     const val NOTE =
-        "What Jarvis is doing, newest last: asking the model, each tool it uses and whether it " +
+        "What Atlas is doing, newest last: asking the model, each tool it uses and whether it " +
             "worked, then writing the answer. Tools show here only when they are switched on " +
             "([tools] enabled in the config on your PC). The model's own step-by-step thinking " +
             "is not shown: it can quote your email or files, and it would reach this phone."

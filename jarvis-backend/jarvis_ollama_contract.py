@@ -198,7 +198,7 @@ class Report:
 
     @property
     def usable(self) -> bool:
-        """Did Ollama send a capability list Jarvis can read at all?"""
+        """Did Ollama send a capability list Atlas can read at all?"""
         return self.said is not None
 
     @property
@@ -309,18 +309,18 @@ def _note(verdict: Optional[str], said, missing, unknown) -> str:
     listed = ", ".join(said) if said else "nothing"
     if verdict == MISSING_EXPECTED:
         names = ", ".join(repr(name) for name in missing)
-        return (f"Jarvis is about to under-use this model: Ollama's own answer "
+        return (f"Atlas is about to under-use this model: Ollama's own answer "
                 f"shows this model has {names}, but its {SHOW_FIELD} list "
-                f"({listed}) does not name it, so Jarvis will do without it.")
+                f"({listed}) does not name it, so Atlas will do without it.")
     if verdict == UNKNOWN_CAPABILITIES:
         names = ", ".join(repr(name) for name in unknown)
-        return (f"Ollama lists a capability Jarvis does not know - {names} - "
+        return (f"Ollama lists a capability Atlas does not know - {names} - "
                 f"beside the ones it does ({listed}). This is not an error: "
-                f"Jarvis carries on and uses what it knows.")
+                f"Atlas carries on and uses what it knows.")
     if verdict == UNDERSTOOD:
-        return (f"Ollama says this model can do: {listed}. Jarvis knows every "
+        return (f"Ollama says this model can do: {listed}. Atlas knows every "
                 f"one of those names.")
-    return (f"Ollama sent no usable {SHOW_FIELD} list for this model, so Jarvis "
+    return (f"Ollama sent no usable {SHOW_FIELD} list for this model, so Atlas "
             f"cannot tell what it can do. Nothing is known to be missing, and "
             f"this is NOT a pass.")
 

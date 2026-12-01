@@ -430,7 +430,7 @@ def t_looser_only_on_the_pc_only_from_the_list_only_with_a_card():
           and [a for a, _, _ in asked] == [AF.LOOSEN_ACTION], (code, asked))
     card = asked[0][2] if asked else ""
     check("the card says what, the exact line, Windows Hello, and what no means",
-          card.startswith("Let Jarvis read your calendar without asking you first?")
+          card.startswith("Let Atlas read your calendar without asking you first?")
           and 'calendar_read = "auto"' in card and "Windows Hello" in card
           and "If you say no: nothing changes" in card, card)
     check("approved by a person: the line goes back to the shipped tier",
@@ -497,7 +497,7 @@ def t_a_loosening_card_is_approved_on_the_pc_only_with_windows_hello():
     finally:
         OC.set_verifier(None)
     check("the card has a title in plain words",
-          W.title_for(AF.LOOSEN_ACTION) == "Jarvis wants to loosen what asks first")
+          W.title_for(AF.LOOSEN_ACTION) == "Atlas wants to loosen what asks first")
 
 
 # ======================================================== 6. the lights setting
@@ -920,7 +920,7 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
           (HERE / "tools-enable.patch").read_text(encoding="utf-8"))
     check("its card has a title in plain words",
           W.title_for(AF.ENABLE_TOOL_ACTION)
-          == "Jarvis wants to offer a tool to the AI model")
+          == "Atlas wants to offer a tool to the AI model")
 
 
 def t_off_is_instant_from_either_app():
@@ -1583,10 +1583,10 @@ def t_the_github_master_switch_speaks_for_exactly_the_twenty_tools():
           AF.GITHUB_TOOLS_GROUP not in ids
           and st["github_group"]["id"] == AF.GITHUB_TOOLS_GROUP)
     g = st["github_group"]
-    check("it names the twenty, sits in \"Jarvis's own tools\", and the two "
+    check("it names the twenty, sits in \"Atlas's own tools\", and the two "
           "enabled-by-default local review gates make a fresh page partial",
           g["tools"] == list(AF.GITHUB_TOOLS)
-          and g["group"] == "Jarvis's own tools"
+          and g["group"] == "Atlas's own tools"
           and g["on"] is False and g["partial"] is True
           and g["on_count"] == 2 and g["total"] == 20, g)
     check("it carries the PC's one-sentence honest description",
@@ -1650,7 +1650,7 @@ def t_the_github_action_rows_name_the_tool_switch_not_a_missing_one():
             continue
         check(f"{action}: the note names the tool's own switch and the master switch, "
               f"and where they are",
-              "Let the AI use this" in note and "Jarvis's own tools" in note
+              "Let the AI use this" in note and "Atlas's own tools" in note
               and "master switch" in note and "its own switch" in note, note)
         check(f"{action}: ... and never says there is no switch for it",
               "There is no switch for this one" not in note

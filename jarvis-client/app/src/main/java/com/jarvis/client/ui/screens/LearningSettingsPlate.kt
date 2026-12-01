@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  * words (`ui/SettingsSearch.kt`, the "learning" row) to the screen's words.
  */
 internal const val LEARNING_NOTE =
-    "Jarvis learns facts about you and your projects from your own words only - " +
+    "Atlas learns facts about you and your projects from your own words only - " +
         "never from web pages, emails, documents or notes. These are the same " +
         "switches as the Brain's Memory tab."
 

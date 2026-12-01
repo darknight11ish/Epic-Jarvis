@@ -491,7 +491,7 @@ check("turning fiction off does not turn the uncensored list off",
 
 print("\n-- F. the move to D: is survived --")
 
-_d = _TMP / "Jarvis Models" / "AI-Models"
+_d = _TMP / "Atlas Models" / "AI-Models"
 _old = _TMP / "Documents" / "AI Models"
 os.makedirs(_d, exist_ok=True)
 os.makedirs(_old, exist_ok=True)
@@ -500,7 +500,7 @@ _fake(_old, REAL_NAMES[0])
 
 O._set("uncensored_choices_offered", True)
 _both = O.choices(roots=[_d, _old], names=[])
-check("a model under the D: home is found", any("Jarvis Models" in str(c.file) for c in _both))
+check("a model under the D: home is found", any("Atlas Models" in str(c.file) for c in _both))
 check("a model under the old C: folder is found too",
       any("AI Models" in str(c.file) for c in _both))
 check("both are offered, from the two different roots", len(_both) == 2, str(len(_both)))

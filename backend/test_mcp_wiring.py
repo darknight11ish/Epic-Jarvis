@@ -231,10 +231,10 @@ def t_a_refused_start_adds_nothing():
 def t_the_cards_titles_and_the_two_lists():
     import jarvis_card_words as W
     check("the start card's title names the owner's program",
-          W.title_for("mcp_start__repo") == 'Jarvis wants to start the plug-in program "repo"')
+          W.title_for("mcp_start__repo") == 'Atlas wants to start the plug-in program "repo"')
     check("a call's title names the program, not the tool the program named",
           W.title_for("mcp__repo__git_status")
-          == 'Jarvis wants to use a tool from the plug-in program "repo"')
+          == 'Atlas wants to use a tool from the plug-in program "repo"')
     import jarvis_reach as R
     ctx = R.Ctx(enabled={"calculator"}, tier=lambda a: "ask", env=lambda n: "",
                 lanes=[], providers=[], search={}, key_saved=lambda p: False,

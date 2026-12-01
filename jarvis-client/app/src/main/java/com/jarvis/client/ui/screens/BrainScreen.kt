@@ -971,7 +971,7 @@ fun BrainScreen(
                                         // what is known and points where a held message would
                                         // be, rather than naming a cause (docs/JARVIS-API.md,
                                         // the /api/status row).
-                                        "Jarvis reports something held back. If it is a message " +
+                                        "Atlas reports something held back. If it is a message " +
                                             "waiting in its send window, the Inbox's undo shelf lists " +
                                             "it and Stop sending is there.",
                                         style = MaterialTheme.typography.bodySmall,
@@ -1054,7 +1054,7 @@ fun BrainScreen(
                         Probed(
                             "Findings",
                             brain.initiative,
-                            "What Jarvis noticed on its own",
+                            "What Atlas noticed on its own",
                             brain.initiativeRead,
                             retry,
                             emptyNote = remember(brain.initiative) { initiativeNote(brain.initiative) },
@@ -1793,7 +1793,7 @@ private fun ModelsPlate(
                 onRollback = onRollback,
             )
             ModelsView.NeverConnected -> Text(
-                "There's nothing to show yet - open this once while Jarvis is " +
+                "There's nothing to show yet - open this once while Atlas is " +
                     "running on your PC.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = chrome.textMid,
@@ -1974,14 +1974,14 @@ private fun StaleModelsBody(
     val now = rememberTickingNow(cached.asOfMs)
     val age = ageText((now - cached.asOfMs).coerceAtLeast(0L))
     Text(
-        "Can't reach Jarvis - showing what it last saw, $age.",
+        "Can't reach Atlas - showing what it last saw, $age.",
         style = MaterialTheme.typography.bodyMedium,
         color = chrome.warnInk,
     )
     Gap(4)
     Text(
         "Sizes and names are probably still right. What's actually loaded right " +
-            "now isn't shown, since only a running Jarvis knows that.",
+            "now isn't shown, since only a running Atlas knows that.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textLo,
     )
@@ -2051,7 +2051,7 @@ private fun StaleModelsBody(
     }
     Gap(8)
     Text(
-        "Needs Jarvis running: Use and Roll back stay dimmed until the live link is back.",
+        "Needs Atlas running: Use and Roll back stay dimmed until the live link is back.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textLo,
     )
@@ -2590,7 +2590,7 @@ internal fun initiativeNote(body: JsonObject?): String? {
     val items = (body["items"] as? JsonArray) ?: (body["findings"] as? JsonArray)
     val none = checks == 0 || (checks == null && items.isNullOrEmpty())
     return if (none) {
-        "Jarvis doesn't watch anything on its own yet. No background checks have " +
+        "Atlas doesn't watch anything on its own yet. No background checks have " +
             "been built, so nothing will appear here until one is."
     } else {
         null
@@ -2763,7 +2763,7 @@ private fun MemoryQueue(
             }
             if (items.isEmpty() && !faultLive && faultSaid == null) {
                 Text(
-                    "Nothing is waiting. Either Jarvis has not heard anything " +
+                    "Nothing is waiting. Either Atlas has not heard anything " +
                         "worth keeping, or background learning is off.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = chrome.textMid,

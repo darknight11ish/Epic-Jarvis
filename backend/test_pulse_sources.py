@@ -124,18 +124,18 @@ def t_each_source_contributes_only_its_own_facts():
     got = P.pulse_sources(sources={
         "money": lambda: {"anomalies": ["A bank statement is waiting for you to check it on the PC."]},
         "study": lambda: {"line": "3 cards ready"},
-        "pc": lambda: {"anomalies": ["The microphone is giving Jarvis silence."]},
+        "pc": lambda: {"anomalies": ["The microphone is giving Atlas silence."]},
         "prices": lambda: {"anomalies": ["A flight price you watch changed since the last check."]},
     }, locked=False)
     check("the money source adds its anomaly", got["anomalies"][0].startswith("A bank statement"), got)
     check("the study source adds a one-line summary", got.get("study") == "3 cards ready", got)
     check("the PC source adds only its title",
-          "The microphone is giving Jarvis silence." in got["anomalies"], got)
+          "The microphone is giving Atlas silence." in got["anomalies"], got)
     check("the watched-price source adds its own anomaly",
           any("flight price" in a for a in got["anomalies"]), got)
     check("... and the order is fixed: money, PC, prices (study has no anomaly)",
           got["anomalies"] == ["A bank statement is waiting for you to check it on the PC.",
-                               "The microphone is giving Jarvis silence.",
+                               "The microphone is giving Atlas silence.",
                                "A flight price you watch changed since the last check."], got)
     check("... the watched-price source is not one of the three labels",
           "prices" not in got["checked"], got["checked"])
@@ -249,14 +249,14 @@ def t_the_real_sources_never_copy_private_words():
           and "Secret Deck" not in str(study), study)
 
     finding = {"id": "digital_zero_mic",
-               "title": "The microphone is giving Jarvis silence",
+               "title": "The microphone is giving Atlas silence",
                "words": "private words about the owner's device and room"}
     pc_help = _fake("jarvis_pc_help",
                     {"diagnose_silent_failures": lambda: [finding]})[1]
     with _Swap(("jarvis_pc_help", pc_help)):
         pc = P._pc()
     check("PC: the finding's TITLE is the strip item",
-          pc.get("anomalies") == ["The microphone is giving Jarvis silence."], pc)
+          pc.get("anomalies") == ["The microphone is giving Atlas silence."], pc)
     check("... its long paragraph is never copied", "private words" not in str(pc), pc)
 
     class _Prices:

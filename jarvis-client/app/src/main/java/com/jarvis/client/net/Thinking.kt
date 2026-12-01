@@ -29,13 +29,13 @@ object Thinking {
 
     const val TITLE = "Thinking levels"
     const val DETAIL =
-        "Lets Jarvis think through complex questions before answering. " +
+        "Lets Atlas think through complex questions before answering. " +
             "Thinking spends some of your conversation room."
     const val NOTICE =
-        "Thinking uses conversation room: when Jarvis thinks before answering, " +
+        "Thinking uses conversation room: when Atlas thinks before answering, " +
             "the thinking tokens take up part of the conversation room."
     const val MISSING =
-        "Your PC's Jarvis does not have thinking controls yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have thinking controls yet - run apply-patches.ps1 on the PC."
 
     val LEVEL_LABELS: Map<String, String> = linkedMapOf(
         "off" to "Off",
@@ -67,7 +67,7 @@ object Thinking {
      *  because thinking on is what returns an empty answer. */
     const val WHEN_DEFAULT = WHEN_ASKED
 
-    const val WHEN_TITLE = "When Jarvis thinks"
+    const val WHEN_TITLE = "When Atlas thinks"
     const val WHEN_DETAIL =
         "Thinking is the extra step some models take before answering. " +
             "It spends part of your conversation room."
@@ -80,9 +80,9 @@ object Thinking {
     )
 
     val WHEN_WHY: Map<String, String> = linkedMapOf(
-        WHEN_ASKED to "Ordinary answers are written straight away. Jarvis thinks " +
+        WHEN_ASKED to "Ordinary answers are written straight away. Atlas thinks " +
             "only on the questions you ask him to think about.",
-        ALWAYS to "Jarvis may think before every answer. Answers can take longer, " +
+        ALWAYS to "Atlas may think before every answer. Answers can take longer, " +
             "and thinking uses part of your conversation room.",
     )
 
@@ -250,7 +250,7 @@ object Thinking {
         is ApiResult.Ok -> result.value.text("message")
             ?: result.value.text("said")
             ?: result.value.text("error")
-            ?: "Jarvis thinks ${WHEN_LABELS[mode]?.lowercase() ?: mode}."
+            ?: "Atlas thinks ${WHEN_LABELS[mode]?.lowercase() ?: mode}."
         is ApiResult.Failed ->
             if (missing(result.error)) MISSING else PlainErrors.forApiError(result.error).text
     }

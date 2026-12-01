@@ -70,7 +70,7 @@ object Skills {
                 verdict = verdict,
                 clean = Regex("clean|ok|pass", RegexOption.IGNORE_CASE).containsMatchIn(verdict),
                 lines = listOfNotNull(o.text("description") ?: o.text("summary"), o.text("path")) +
-                    notes.map { "Jarvis's note: “$it”" },
+                    notes.map { "Atlas's note: “$it”" },
             )
         }
     }
@@ -83,7 +83,7 @@ object Skills {
     /** Shown before Remove - the desktop's warning, in plainer words. */
     fun removeWarning(name: String): String =
         "Remove the skill \"$name\"? This cannot be undone from the phone. No app can install " +
-            "a skill - installing runs Jarvis's safety scanner and approval rules on the PC - so " +
+            "a skill - installing runs Atlas's safety scanner and approval rules on the PC - so " +
             "putting it back means putting its file back on the PC."
 
     /** What to say after asking the PC to remove [name]. */
@@ -97,7 +97,7 @@ object Skills {
     /** A failed request, in words. Null means use the generic sentence. */
     fun failure(e: ApiError): String? = when (e) {
         ApiError.NotFound, ApiError.NotAvailable ->
-            "Your PC's Jarvis cannot remove skills (no /api/skills/decide there)."
+            "Your PC's Atlas cannot remove skills (no /api/skills/decide there)."
         else -> null
     }
 }

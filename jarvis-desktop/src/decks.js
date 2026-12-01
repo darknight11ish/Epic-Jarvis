@@ -75,7 +75,7 @@ export const RATINGS = Object.freeze([
 /** The desktop's own words (not in the shared list). */
 export const HIDDEN_NAME = "(hidden)";
 export const DECKS_INTRO =
-  "Questions you keep from a quiz wait here, and Jarvis asks them again when it is time. " +
+  "Questions you keep from a quiz wait here, and Atlas asks them again when it is time. " +
   "You rate each one yourself. Nothing is sent anywhere.";
 export const REVIEW_ENDED = "Back to your decks";
 export const LOADING = "Reading your decks.";
@@ -89,7 +89,7 @@ export const KEEP_INTRO =
   "Only what you see here is saved, on this PC.";
 export const KEEP_SAVING = "Keeping these questions on this PC.";
 export const MISSING =
-  "Your PC's Jarvis does not have study decks yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have study decks yet - run apply-patches.ps1 on the PC.";
 export const RATING_GROUP = "How well did you remember it?";
 export const NO_CARD_ANSWER = "(no answer written)";
 /**
@@ -123,7 +123,7 @@ export function isRefusal(answer) {
  */
 export function refusalWords(refusal) {
   const r = refusal && typeof refusal === "object" ? refusal : {};
-  return (typeof r.message === "string" && r.message.trim()) || "Jarvis could not do that.";
+  return (typeof r.message === "string" && r.message.trim()) || "Atlas could not do that.";
 }
 
 /** The card-hidden answer of Rust: no call was made. */

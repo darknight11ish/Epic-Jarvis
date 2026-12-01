@@ -88,7 +88,7 @@ function render() {
   el.detail.textContent = detail;
   // The whole sign, whatever fits.
   el.badge.title = detail ? `${el.title.textContent}\n${detail}` : el.title.textContent;
-  el.words.title = `${el.badge.title}\n(click to open the Jarvis bar)`;
+  el.words.title = `${el.badge.title}\n(click to open the Atlas bar)`;
   el.stop.hidden = !sign.stop;
   el.stop.textContent = sign.stop || "End Live";
   el.mute.hidden = !sign.mute;

@@ -20,7 +20,7 @@ WHY IT IS NOT ALREADY COVERED. `test_cloud_say_yes.py` tests that the patch wire
 an empty lane list is what keeps the offer from ever being made** - which is the
 single fact that decides whether cloud escalation is reachable at all. Read off
 the owner's PC on 2026-10-13: every route in his log said
-`gate: "privacy"`, `reason: "escalation off while Jarvis injects memory itself"`,
+`gate: "privacy"`, `reason: "escalation off while Atlas injects memory itself"`,
 and the distinct set of gates in a whole day was exactly `{privacy}`.
 
 WHAT IT PROVES, and what it would catch:

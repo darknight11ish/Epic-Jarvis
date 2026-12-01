@@ -923,7 +923,7 @@ def offload_status(timeout: float = 4.0) -> dict:
     fit and silently runs the rest on the CPU. Ollama reports the model as
     loaded and healthy either way; nothing warns, nothing errors, and the only
     symptom is that answers take fifteen seconds instead of two. On a 6.9 GB
-    budget that is the difference between "Jarvis is slow today" and "Jarvis
+    budget that is the difference between "Atlas is slow today" and "Jarvis
     has not touched the GPU since you installed that other model".
 
     /api/ps gives `size` (total resident) and `size_vram` (the part on the
@@ -944,7 +944,7 @@ def offload_status(timeout: float = 4.0) -> dict:
     out = {"available": False, "status": "unknown", "models": [], "note": ""}
     lane = _chat_lane_base()
     if not lane:
-        out["note"] = ("Jarvis could not tell which Ollama lane the chat "
+        out["note"] = ("Atlas could not tell which Ollama lane the chat "
                        "uses, so the model's placement is unknown rather "
                        "than read from a fixed address.")
         return out
@@ -966,7 +966,7 @@ def offload_status(timeout: float = 4.0) -> dict:
         out["status"] = "idle"
         out["note"] = (f"No model is loaded on the chat lane ({lane}) right "
                        "now. Ollama unloads after a few minutes idle; ask "
-                       "Jarvis something and look again.")
+                       "Atlas something and look again.")
         return out
 
     worst = 100

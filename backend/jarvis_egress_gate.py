@@ -101,7 +101,7 @@ CONFIG_UNREADABLE = "config_unreadable"
 NO_MONEY_CAP_CALLERS = frozenset({"jarvis_chatbot_web"})
 
 #: A refusal's plain words when the module itself could not finish the check.
-_CANNOT_READ = ("Nothing was sent: Jarvis could not read the cloud settings on this PC, "
+_CANNOT_READ = ("Nothing was sent: Atlas could not read the cloud settings on this PC, "
                 "and it never sends anything when it cannot check.")
 
 
@@ -228,10 +228,10 @@ def check_egress(caller, target_url, payload, surface,
             host = (parts.hostname or "").lower().rstrip(".")
         except ValueError:
             return _refuse(BAD_TARGET, "Nothing was sent: that address is not a web "
-                                        "address Jarvis can check.", **where)
+                                        "address Atlas can check.", **where)
         if parts.scheme not in ("http", "https") or not host:
             return _refuse(BAD_TARGET, "Nothing was sent: that address is not a web "
-                                        "address Jarvis can check.", **where)
+                                        "address Atlas can check.", **where)
         if _is_loopback(host):
             return Decision(True, LOOPBACK, "", **where)
         if local_only:
@@ -245,7 +245,7 @@ def check_egress(caller, target_url, payload, surface,
         except Exception:
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
         if locked:
-            return _refuse(LOCKDOWN, "Nothing was sent: Lockdown is on, so Jarvis is not "
+            return _refuse(LOCKDOWN, "Nothing was sent: Lockdown is on, so Atlas is not "
                                       "using a cloud service.", **where)
 
         # 4. The standing cloud switch. Absent, unreadable or corrupt is OFF.
@@ -256,7 +256,7 @@ def check_egress(caller, target_url, payload, surface,
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
         if not on:
             return _refuse(ESCALATE_OFF,
-                           "Nothing was sent: Jarvis only uses a cloud service when the "
+                           "Nothing was sent: Atlas only uses a cloud service when the "
                            "standing cloud switch is on, and this PC's switch is off or "
                            "cannot be read. You can turn it on in the Presets menu, under "
                            "Cloud.", **where)
@@ -276,7 +276,7 @@ def check_egress(caller, target_url, payload, surface,
                 where["no_money_cap"] = claim
                 return Decision(True, ALLOWED, "", **where)
             return _refuse(UNKNOWN_SERVICE,
-                           "Nothing was sent: Jarvis has no cloud service settings for "
+                           "Nothing was sent: Atlas has no cloud service settings for "
                            f"{host}, so it cannot check whether this may leave the PC.",
                            **where)
         try:

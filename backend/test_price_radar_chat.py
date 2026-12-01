@@ -21,7 +21,7 @@ import jarvis_quick as Q  # noqa: E402
 
 PASSED, FAILED = [], []
 NOW = 1793505565.0
-DISCLAIMER = "Experimental read-only check; Jarvis cannot book or hold tickets"
+DISCLAIMER = "Experimental read-only check; Atlas cannot book or hold tickets"
 
 
 class Stub:

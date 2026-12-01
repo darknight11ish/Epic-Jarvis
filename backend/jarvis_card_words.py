@@ -3,8 +3,8 @@ its label, its button order, and what Jarvis SAYS about a card during a spoken
 question.
 
     import jarvis_card_words as W
-    W.title_for("switch_model")   # "Jarvis wants to switch to a different AI model"
-    W.summary_for("switch_model") # "Jarvis wants to switch to a different AI model."
+    W.title_for("switch_model")   # "Atlas wants to switch to a different AI model"
+    W.summary_for("switch_model") # "Atlas wants to switch to a different AI model."
 
 THE SHORT SUMMARY AND "EXPLAIN MORE" (the owner, 2026-10-09): "for approval
 cards, there should be a more simple summary, with an explain more button that
@@ -115,13 +115,13 @@ TITLES = {
     # has no action for a card to be worded for. The card says how many times a
     # day Jarvis may speak up, because that is the number the owner is agreeing
     # to, not "interruptions" in the abstract.
-    "raise_attention_budget": "let Jarvis interrupt you more often",
+    "raise_attention_budget": "let Atlas interrupt you more often",
     # jarvis_limits.py (2026-10-08): the limits and frequencies the owner can
     # change, ONE name for every one of them - the card's own words carry which
     # limit and how far. Only the RAISE is named, because turning a number DOWN
     # asks nothing and needs no card; the card itself says the limit and both
     # numbers ("How long you can undo: change it from 24 to 168...").
-    "raise_a_limit": "let Jarvis do more, for longer, or more often",
+    "raise_a_limit": "let Atlas do more, for longer, or more often",
     # The ONE limit whose loosening goes the OTHER way (jarvis_limits.py, the
     # owner's decision of 2026-10-08): LOWERING the voice check's bar means more
     # clips count as the owner's voice, so a lowering is the change that asks.
@@ -237,7 +237,7 @@ TITLES = {
     "enable_reading_tool": "offer a tool to the AI model",
     "check_tool_updates": "check online for tool updates",
     "modify_own_code": "change its own code",
-    "desktop_update": "update Jarvis itself - the backend first, then this app",
+    "desktop_update": "update Atlas itself - the backend first, then this app",
     "power_manage": "change its power mode (Active, Quiet or Standby)",
     "schedule_repeat": "set up something that repeats",
     # --- a reminder's own action (2026-10-27, reminder-actions.patch): the ONE
@@ -255,7 +255,7 @@ TITLES = {
     "learning_sensitive_enable": "also learn sensitive topics automatically",
     # 2026-11-02: "Save facts even when Jarvis had to reword them" - the ONE
     # check it relaxes is "not in your own words", and the card says so.
-    "learning_paraphrase_enable": "save facts in Jarvis's own words",
+    "learning_paraphrase_enable": "save facts in Atlas's own words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     # jarvis_topics.py (2026-09-30): turning a private topic back on, and the
@@ -351,8 +351,8 @@ TITLES = {
     "send_file_to_phone": "send a file from your PC to your phone",
     # "Protected from Jarvis" (jarvis_protection.py, 2026-10-31): adding an
     # entry, and removing one (which is loosening, so it asks too).
-    "protect_item": "protect a folder, file or program from Jarvis",
-    "unprotect_item": "stop protecting something from Jarvis",
+    "protect_item": "protect a folder, file or program from Atlas",
+    "unprotect_item": "stop protecting something from Atlas",
     # The Obsidian notes editor (jarvis_notes_edit.py, 2026-10-31; the owner's
     # "the whole vault, both apps"): one save replaces the WHOLE text of one
     # note in his own vault, so it asks every time.
@@ -384,7 +384,7 @@ TITLES = {
     # path, so the words say only the kind of thing being cleared. #1116 carried
     # a placeholder entry for this same action, which was a second key in this
     # dict; the merge keeps this one (the feature owner's words) and drops it.
-    "storage_cleanup": "clear Jarvis's temporary files",
+    "storage_cleanup": "clear Atlas's temporary files",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -573,7 +573,7 @@ SUMMARY = {
     "learning_enable": "turn on learning",
     "learning_auto_enable": "turn on automatic learning",
     "learning_sensitive_enable": "learn sensitive topics automatically",
-    "learning_paraphrase_enable": "save facts even in Jarvis's own words",
+    "learning_paraphrase_enable": "save facts even in Atlas's own words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     "topic_loosen": "turn a private topic back on",
@@ -602,7 +602,7 @@ SUMMARY = {
     "docker_service_start": "start one of its containers",
     "docker_service_stop": "stop one of its containers",
     # --- its own code (2026-10-26): one card, both halves, then a restart
-    "desktop_update": "update Jarvis, then restart it",
+    "desktop_update": "update Atlas, then restart it",
     # --- backups
     "restore_backup": "restore from a backup",
     # --- devices
@@ -626,7 +626,7 @@ SUMMARY = {
     # "Send a file to the phone" (2026-10-31): ONE file, one card
     "send_file_to_phone": "send one file from your folders to your phone",
     # "Protected from Jarvis" (2026-10-31): one card each way
-    "protect_item": "protect a folder, file or program from Jarvis",
+    "protect_item": "protect a folder, file or program from Atlas",
     "unprotect_item": "stop protecting a folder, file or program",
     # --- the Obsidian notes editor (2026-10-31): one save, one card
     "edit_vault_note": "change a note in your Obsidian vault",
@@ -653,7 +653,7 @@ SUMMARY = {
     # --- the storage self-cleanup (jarvis_storage_health.py, 2026-11-03)
     # ONE card per cleanup of Jarvis's own temporary files; the card lists every
     # path, so the words say only the kind of thing being cleared.
-    "storage_cleanup": "clear Jarvis's temporary files",
+    "storage_cleanup": "clear Atlas's temporary files",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -716,9 +716,9 @@ REPLACE_NOTES = {
     "memory_forget_range": ("forgets the listed facts and deletes the chats; "
                             "Undo puts them back for 10 minutes, then they are gone"),
     # --- note edits (no automatic copy is kept) -----------------------------
-    "edit_joplin_note": ("replaces the note's current text; Jarvis keeps no copy "
+    "edit_joplin_note": ("replaces the note's current text; Atlas keeps no copy "
                          "of the old version"),
-    "edit_logseq_page": ("replaces the page's current text; Jarvis keeps no copy "
+    "edit_logseq_page": ("replaces the page's current text; Atlas keeps no copy "
                          "of the old version"),
     # --- live code / whole state -------------------------------------------
     "restore_backup": ("puts back an older backup of your memory, chats, settings "
@@ -727,7 +727,7 @@ REPLACE_NOTES = {
     "register_approval_key": ("adds the phone named on the card as an approver; you "
                               "can remove the device in Settings, Devices, to drop "
                               "the key again"),
-    "modify_own_code": ("changes Jarvis's own running code; a backup is the only "
+    "modify_own_code": ("changes Atlas's own running code; a backup is the only "
                         "way back"),
     "app_merge_change": ("writes the change shown on the card into the app's files; "
                         "the older version stays in the app's git history, but "
@@ -740,7 +740,7 @@ REPLACE_NOTES = {
 #: about what it does, so the words fall back to the category, honestly.
 REPLACE_GENERIC_NOTES = {
     "deletes_data": "deletes data saved on this PC; there is no undo from here",
-    "overwrites_note": ("replaces existing note text; Jarvis keeps no copy of "
+    "overwrites_note": ("replaces existing note text; Atlas keeps no copy of "
                         "the old version"),
     "replaces_code_or_state": ("replaces live code or saved state on this PC; a "
                                "backup is the only way back unless the card says "
@@ -763,16 +763,16 @@ def replace_generic_note(kind: str) -> str:
     return REPLACE_GENERIC_NOTES.get(str(kind or ""), "")
 
 #: The start of every title with a phrase.
-LEAD = "Jarvis wants to "
+LEAD = "Atlas wants to "
 
 #: The title when the row names no action at all.
-NO_ACTION = "Jarvis is asking for your approval"
+NO_ACTION = "Atlas is asking for your approval"
 
 #: The title for an action with no phrase above: its name, in words, quoted
 #: as a name - so it reads as English ("Jarvis wants your OK for "big model
 #: enable"") rather than as a broken sentence ("Jarvis wants to big model
 #: enable"). `{name}` is the action with its underscores as spaces.
-FALLBACK = 'Jarvis wants your OK for "{name}"'
+FALLBACK = 'Atlas wants your OK for "{name}"'
 
 #: The plug-in programs' actions (jarvis_mcp.py): "mcp_start__<program>" and
 #: "mcp__<program>__<tool>".
@@ -829,7 +829,7 @@ UNTIL_APPROVED = "Nothing is set up until you approve the card."
 #: buttons at the deadline just as the phone does. This sentence is what says
 #: so after they are gone - one copy, so the reason and the dead control cannot
 #: drift apart (the DEF-010 lesson, measured on the owner's phone 2026-10-11).
-TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itself."
+TIMED_OUT = "Timed out: Atlas stopped waiting and refused it by itself."
 
 #: The phone's second sentence on the same card. Never shown on the PC.
 TIMED_OUT_NEXT = "Ask the desktop to raise this again."
@@ -844,7 +844,7 @@ TIMED_OUT_NEXT = "Ask the desktop to raise this again."
 #: by tools/gen_card_words_cases.py and held to it by each app's own test - the
 #: same one-source mechanism KICKER and TIMED_OUT already use, so the phone and
 #: the PC cannot word the blank cheque two different ways.
-NO_DETAIL = "Jarvis did not describe this change. Refresh, or deny it and ask again."
+NO_DETAIL = "Atlas did not describe this change. Refresh, or deny it and ask again."
 
 #: The action drawn in Approve's place on that card. Shared for the same reason
 #: BUTTONS is: the two apps' controls must read the same words.

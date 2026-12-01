@@ -999,7 +999,7 @@ def t_second_card_one_big_card():
         check("... turning it on is refused with the reason (503)", code == 503
               and "chat itself" in out["error"], out)
         check("the main switch's card says where, not \"the second graphics card\"",
-              seen and seen[0].startswith("Let Jarvis run extra models beside chat on the "
+              seen and seen[0].startswith("Let Atlas run extra models beside chat on the "
                                           "NVIDIA RTX A4000"), seen[0][:200] if seen else seen)
         SC.request_change("vision", True, gate=gate, spawn=lambda fn: fn())
         check("the Pictures card says no second copy of Ollama starts, and where it runs",

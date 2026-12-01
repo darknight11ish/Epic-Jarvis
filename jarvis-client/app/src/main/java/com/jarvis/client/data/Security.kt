@@ -401,7 +401,7 @@ object SecurityRules {
 
     /** Shown once, after the first pairing, when App lock is turned on by default. */
     const val SETUP_LOCK_ON =
-        "App lock is on. Jarvis will ask for your fingerprint or PIN when it comes back."
+        "App lock is on. Atlas will ask for your fingerprint or PIN when it comes back."
 
     /** Shown once, after the first pairing, when the phone cannot check a person. */
     const val SETUP_LOCK_OFF =
@@ -528,7 +528,7 @@ object SecurityRules {
      * Windows Hello have the same shape.
      */
     const val NO_SCREEN_LOCK =
-        "Nothing was approved. This phone has no screen lock, so Jarvis cannot check it is you, " +
+        "Nothing was approved. This phone has no screen lock, so Atlas cannot check it is you, " +
             "and risky approvals are refused until it has one. Set a screen lock in Android's " +
             "Settings (Security, Screen lock) to approve risky actions."
 
@@ -654,7 +654,7 @@ object SecurityRules {
             "$lead This phone has no fingerprint set up, and you chose Fingerprint only. " +
                 "Add a fingerprint in Android's Settings (Security)."
         } else {
-            "$lead This phone has no screen lock, so Jarvis cannot check it is you. " +
+            "$lead This phone has no screen lock, so Atlas cannot check it is you. " +
                 "Set one in Android's Settings (Security, Screen lock)."
         }
 
@@ -703,7 +703,7 @@ object SecurityRules {
     /** The Security screen's "End Live when" setting, and what it does. */
     const val LIVE_END_TITLE = "End Live when"
     const val LIVE_END_DETAIL =
-        "While App lock is on. \"When App lock would ask again\" ends Jarvis Live after " +
+        "While App lock is on. \"When App lock would ask again\" ends Atlas Live after " +
             "\"Lock again after\" away from Jarvis. \"Only when the phone's screen locks\" lets " +
             "you use other apps while you talk, and ends Live when the phone locks. Choosing " +
             "that asks for your fingerprint or PIN."

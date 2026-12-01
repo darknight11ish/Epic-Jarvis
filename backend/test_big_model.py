@@ -517,7 +517,7 @@ def t_the_engine():
     for uuid in (None, G.U_2060):
         env = BM.engine_env(KEY, cuda_uuid=uuid, base=_CHILD_BASE)
         how = "card" if uuid else "no card"
-        check(f"engine_env ({how}): no token, key, password or secret of Jarvis's "
+        check(f"engine_env ({how}): no token, key, password or secret of Atlas's "
               f"reaches colibri", not _leaked(env), repr(_leaked(env)))
         check(f"engine_env ({how}): what Windows needs to start a program is kept, "
               f"and CUDA_PATH",

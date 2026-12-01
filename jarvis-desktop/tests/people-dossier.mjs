@@ -94,7 +94,7 @@ check("a withheld answer draws ONE sentence - never the name, facts or counts", 
 
 check("an allowed-but-empty dossier says so plainly", () => {
   const empty = { ok: true, withheld: false, name: "Nobody", text: "" };
-  assert.equal(dossierBody(empty), "Jarvis has no saved facts about them.");
+  assert.equal(dossierBody(empty), "Atlas has no saved facts about them.");
 });
 
 check("what is not an answer is one plain sentence, never invented words", () => {

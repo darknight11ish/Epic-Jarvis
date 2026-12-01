@@ -471,7 +471,7 @@ def t_a_kind_on_the_one_scheduler():
     check("the briefing is a kind of job on the one scheduler, and may repeat",
           k is not None and k.repeatable and not k.has_text and k.on_fire is not None)
     check("... its lock-screen words are generic",
-          k.lock_screen == "Jarvis: your morning briefing is ready.")
+          k.lock_screen == "Atlas: your morning briefing is ready.")
     check("get() imports it before the loop first runs", "jarvis_briefing" in S.KIND_MODULES)
     w = World(local(2026, 9, 25, 20, 0), name="card")
     j = w.s.add_repeat("briefing", {"every": "weekday", "at": "07:00"}, "ignored words")
@@ -555,8 +555,8 @@ def t_it_goes_off_is_built_without_a_model_and_rings_ready():
         check("calendar: today's event at this PC's time (09:30 BST)", "09:30 Dentist" in text, text)
         check("today: the reminder with its words", "12:00 call the bank" in text, text)
         check("to-do: the open item", "renew the prescription" in text)
-        check("approvals: the count, and open Jarvis to answer - never an Approve",
-              "2 cards are waiting for your yes or no. Open Jarvis to answer." in text)
+        check("approvals: the count, and open Atlas to answer - never an Approve",
+              "2 cards are waiting for your yes or no. Open Atlas to answer." in text)
         check("email: the count only", "Email: 3 unread emails." in text)
         check("weather and news: said to be not available, nothing fetched",
               B.OUTSIDE_LINE in text)
@@ -1220,7 +1220,7 @@ def t_the_weather_from_home_assistant():
         check("the grammar: the plain question, today or tomorrow, is answered without the model",
               all(Q.match(t) is not None and Q.match(t).name == "weather_now" for t in (
                   "what's the weather", "What is the weather like today?", "weather",
-                  "how's the weather tomorrow", "Jarvis, what's the forecast?",
+                  "how's the weather tomorrow", "Atlas, what's the forecast?",
                   "tell me the weather")))
         check("... and anything more goes to the model",
               all(Q.match(t) is None for t in (
@@ -1396,7 +1396,7 @@ def t_the_grammar():
     # happened to run (time audit, 2026-09-30).
     use_tz("Europe/London")
     now = local(2026, 9, 25, 12, 0)
-    for s in ("brief me", "brief me now", "Jarvis, brief me now please", "read my briefing",
+    for s in ("brief me", "brief me now", "Atlas, brief me now please", "read my briefing",
               "what's my briefing", "what is my morning briefing", "give me my briefing",
               "morning briefing", "my briefing", "read me today's briefing", "read out my briefing"):
         got = Q.match(s, now)

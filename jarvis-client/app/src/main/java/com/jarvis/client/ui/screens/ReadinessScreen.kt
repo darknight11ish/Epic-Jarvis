@@ -230,7 +230,7 @@ fun ReadinessScreen(
         ReadinessItem.Fix.ASSISTANT_ROLE ->
             onRequestAssistantRole?.let {
                 CardFix(
-                    "Set Jarvis as the assistant app",
+                    "Set Atlas as the assistant app",
                     warn = false,
                     onClick = it,
                     alternative = onOpenAssistantSettings?.let { open ->
@@ -353,10 +353,10 @@ private fun ConnectionCard(
             "This phone is not paired with a desktop yet. Go back to type the " +
                 "desktop's address and token."
         info.link == LinkState.OFFLINE ->
-            "Jarvis cannot reach your desktop. Approving is blocked until it " +
+            "Atlas cannot reach your desktop. Approving is blocked until it " +
                 "reconnects."
         info.link == LinkState.RECONNECTING ->
-            "Jarvis lost the desktop and is trying again. Approving is blocked " +
+            "Atlas lost the desktop and is trying again. Approving is blocked " +
                 "until it is back."
         info.stale ->
             "Connected, but updates have stopped arriving, so what you see may be " +
@@ -555,7 +555,7 @@ private fun YourVoiceCard(
         if (onVoices != null) {
             Gap(8)
             Secondary(
-                text = "Jarvis's voice",
+                text = "Atlas's voice",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onVoices,
             )
@@ -605,7 +605,7 @@ private fun WakeWordSummaryCard(
         val desktopLine = when {
             state == WakeWord.ON -> "Your desktop takes \"${OrtWakeModels.WAKE_PHRASE}\"."
             state == WakeWord.OFF && pending -> "A card to turn it on is waiting on your PC."
-            state == WakeWord.OFF -> "Off. Nothing can wake Jarvis by speaking a phrase; the talk button still works."
+            state == WakeWord.OFF -> "Off. Nothing can wake Atlas by speaking a phrase; the talk button still works."
             else -> "The desktop has not answered, so this is not known."
         }
         val phoneLine = if (phone.on) "This phone is listening." else "This phone is not listening."
@@ -748,7 +748,7 @@ private fun FrameRateCard() {
                 // not read as a fault: the fast rate is requested only with the
                 // face on screen (DisplayRate.wantsHigh).
                 "Nothing is asked for on this screen. The fastest rate is only asked " +
-                    "for on Home, while Jarvis is listening, speaking or starting to " +
+                    "for on Home, while Atlas is listening, speaking or starting to " +
                     "think, and never in battery saver.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
@@ -818,7 +818,7 @@ private fun SettingsPointerCard(onOpen: () -> Unit) {
         Text("Settings", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
         Gap(6)
         Text(
-            "How Jarvis talks, web search, security, appearance, voice and more, in one place.",
+            "How Atlas talks, web search, security, appearance, voice and more, in one place.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textMid,
         )

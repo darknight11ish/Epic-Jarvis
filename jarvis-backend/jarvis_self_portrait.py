@@ -197,7 +197,7 @@ _CLEAR_STATE: dict = {"pending": None, "last": None}
 
 #: Said once when a clear was approved. Counts only, never the title or words.
 _LAST_WORDS = {
-    "done": "Deleted that one conversation from this PC. The facts Jarvis "
+    "done": "Deleted that one conversation from this PC. The facts Atlas "
             "learned from it are kept.",
     "denied": "You said no, so nothing was deleted.",
     "timed_out": "Nobody answered the card, so nothing was deleted.",
@@ -784,7 +784,7 @@ def stores(*, lock: Optional[dict] = None) -> list:
     withheld = bool(lock.get("locked"))
     out = []
 
-    mem = {"id": "memory", "label": "What Jarvis learned",
+    mem = {"id": "memory", "label": "What Atlas learned",
            "available": False, "count": None, "counts": {},
            "how_to_clear": ("Forget one fact in Memory, or say \"forget what you "
                             "learned last week\" for Forget a time frame.")}
@@ -808,7 +808,7 @@ def stores(*, lock: Optional[dict] = None) -> list:
             "available": False, "count": None,
             "how_to_clear": ("One conversation at a time: ask me to clear one, "
                              "and it is deleted only after you approve ONE card. "
-                             "Deleting a chat does not forget facts Jarvis "
+                             "Deleting a chat does not forget facts Atlas "
                              "learned from it.")}
     try:
         import jarvis_chat_log as CL
@@ -1253,7 +1253,7 @@ def clear_card_text(conv: dict) -> str:
         f'"{title}" - {count} {plural}.',
         "",
         "It is removed from this PC and this cannot be undone.",
-        "The facts Jarvis learned from it are KEPT - deleting a chat never "
+        "The facts Atlas learned from it are KEPT - deleting a chat never "
         "forgets them. To forget those too, use Forget a time frame.",
         "Copies in older backups stay until they age out.",
         "",
@@ -1521,7 +1521,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     patch and no change to jarvis_hud.py."""
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(post0, "_jarvis_self_portrait", False):
-        return "  self       What Jarvis knows about itself (already on)"
+        return "  self       What Atlas knows about itself (already on)"
 
     def _allowed(self) -> bool:
         try:

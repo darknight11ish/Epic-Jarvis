@@ -369,7 +369,7 @@ SWAP_PLAN = {
     "available": True, "option": "A", "needs": True, "supported": True,
     "why": "chat_on_the_card",
     "words": ("Drawing needs the 12 GB card, and your everyday chat is using "
-              "it. If you agree, Jarvis sets the everyday chat aside for a few "
+              "it. If you agree, Atlas sets the everyday chat aside for a few "
               "minutes, draws the picture, then loads the chat back the way it "
               "was. This takes about 7 minutes, and the chat comes back on its "
               "own afterwards."),
@@ -1520,7 +1520,7 @@ def t_no_picture_is_sent_anywhere_and_no_model_can_reach_this():
     check("... and no route or function is named for sending one",
           not any(w in src for w in ("def send_", "def upload_", "def email_")))
     check("... and the module says so itself, in the app's own words",
-          "A picture is never sent anywhere by Jarvis" in src)
+          "A picture is never sent anywhere by Atlas" in src)
     # No MODEL path may import it: the prompt is the owner's typed words only,
     # never text a model filled in from email, a page or a file.
     #
@@ -1869,7 +1869,7 @@ def t_the_settings_route_changes_one_named_thing_and_only_on_the_pc():
     code, out = P.handle_post("/api/pictures/settings",
                               {"action": "runtime", "runtime": "midjourney"},
                               settings=st, pc_only=True)
-    check("a program Jarvis does not know is refused, and both real ones are named",
+    check("a program Atlas does not know is refused, and both real ones are named",
           code == 400 and "comfyui" in out["error"] and "sd_cpp" in out["error"],
           str(out)[:160])
     code, out = P.handle_post("/api/pictures/settings",
@@ -1886,7 +1886,7 @@ def t_the_settings_route_changes_one_named_thing_and_only_on_the_pc():
           code == 400 and "folder" in out["error"].lower(), str(out)[:160])
     code, out = P.handle_post("/api/pictures/settings", {"action": "shoes"},
                               settings=st, pc_only=True)
-    check("an action Jarvis does not know is refused and names the three",
+    check("an action Atlas does not know is refused and names the three",
           code == 400 and "enabled" in out["error"] and "folder" in out["error"],
           str(out)[:160])
     code, out = P.handle_post("/api/pictures/settings",
@@ -1937,7 +1937,7 @@ def t_the_settings_file_round_trips_and_never_enables_itself():
     check("... and the feature reads as off", got["enabled"] is False)
     check("the default folder is under the owner's own Pictures",
           "Pictures" in str(P.default_folder())
-          and str(P.default_folder()).endswith("Jarvis"),
+          and str(P.default_folder()).endswith("Atlas"),
           str(P.default_folder()))
 
 

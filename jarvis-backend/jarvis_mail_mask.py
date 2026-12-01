@@ -74,7 +74,7 @@ CODE_MARK = "[a one-time code, hidden]"
 LINK_MARK = "[a sign-in link, hidden]"
 TOKEN_LINK_MARK = "[a link with a private code, hidden]"
 #: What stands in for text this module could not check.
-WITHHELD = "[not shown: Jarvis could not check this text for codes and sign-in links]"
+WITHHELD = "[not shown: Atlas could not check this text for codes and sign-in links]"
 
 #: How much of a text is looked at. The preview keeps 400 characters of it.
 MAX_CHARS = 1600

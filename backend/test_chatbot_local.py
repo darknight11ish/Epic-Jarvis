@@ -27,7 +27,7 @@ jarvis_mail_mask, jarvis_task_control and jarvis_stop_all:
     replies are outside text, usage is recorded, thinking is stripped, the
     one-card version waits while the owner chats, and the core's last check
     still blocks a planted secret before it reaches the other model;
-  - no row in "What Jarvis can reach"; the module is shipped.
+  - no row in "What Atlas can reach"; the module is shipped.
 
 No pytest. The only socket is to the fake Ollama on 127.0.0.1.
 """
@@ -321,7 +321,7 @@ def t_one_card():
     place, _ = L.placement("jarvis-primary:latest")
     check("... ':latest' counts as the same model, at chat's own context size",
           place is not None and place.num_ctx == CB.ONE_CARD_NUM_CTX
-          and place.tier == CB.ONE_CARD and "same model Jarvis itself uses" in place.words)
+          and place.tier == CB.ONE_CARD and "same model Atlas itself uses" in place.words)
     setup("qwen3:4b", one_card())
     note = L.ready()
     check("one card: any other model needs the second graphics card",
@@ -404,7 +404,7 @@ def t_ready_never_probes_the_second_card():
     finally:
         CB.choose_tier = real
     check("with the full version on, ready() says yes without asking the second card's "
-          "lane (What Jarvis can reach wakes nothing)", note == "" and not probed
+          "lane (What Atlas can reach wakes nothing)", note == "" and not probed
           and not OLL.requests, (note, probed))
     check("... and the card words say it runs there only while the lane is running",
           "while its lane is running" in CB.ADAPTERS[L.ID].how)
@@ -427,7 +427,7 @@ def t_the_card():
     text = CB.describe(s)
     check("the card says nothing leaves this PC and names where it runs",
           not s.problem and "Nothing leaves this PC" in text
-          and "same model Jarvis itself uses" in text, text[:600])
+          and "same model Atlas itself uses" in text, text[:600])
     check("the card says its words are still outside text", "outside text" in text)
     check("the card does not claim a message leaves the PC, nor mention captchas",
           "just before it is sent" in text and "leaves this PC." not in text
@@ -530,7 +530,7 @@ def t_waiting_for_the_owner_is_not_a_timeout():
               "conversation as 'did not answer'",
               s.ended_code == "limit_turns" and len(OLL.chats()) == 1
               and s.transcript[-1]["who"] == "chatbot", (s.ended_code, s.ended_words))
-        check("... and Jarvis says it is waiting for the owner's chat",
+        check("... and Atlas says it is waiting for the owner's chat",
               any("Waiting while you chat before asking" in w for w in said), said)
         # The reply limit still holds once the other AI HAS been asked.
         clean()
@@ -602,7 +602,7 @@ def t_close_abandons_the_request():
 def t_no_reach_row_and_shipped():
     import jarvis_reach as R
     ids = [k for k, _ in R.KINDS]
-    check("'a second AI on this PC' has no row in What Jarvis can reach",
+    check("'a second AI on this PC' has no row in What Atlas can reach",
           not any("local" in i for i in ids), ids)
     ps1 = (REPO / "scripts" / "apply-patches.ps1").read_text(encoding="utf-8")
     check("shipped: in _where.SHIPPED and apply-patches.ps1",

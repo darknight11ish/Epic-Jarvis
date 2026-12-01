@@ -23,8 +23,8 @@ import kotlinx.serialization.json.doubleOrNull
  * ([com.jarvis.client.ScreenRulesTest]).
  */
 object ScreenRules {
-    const val TITLE = "Jarvis is watching"
-    const val PAUSED_TITLE = "Jarvis is watching - paused"
+    const val TITLE = "Atlas is watching"
+    const val PAUSED_TITLE = "Atlas is watching - paused"
     const val ENDED_TITLE = "Watching ended"
     const val STOP = "Stop watching"
     const val MORE = "20 more minutes"
@@ -49,12 +49,12 @@ object ScreenRules {
     const val SCREEN_PHONE = "phone"
 
     val SEEN: Map<String, String> = mapOf(
-        "hint" to "Press the Look at this key, then ask - Jarvis reads the words on the window in " +
+        "hint" to "Press the Look at this key, then ask - Atlas reads the words on the window in " +
             "front, once, and keeps nothing.",
-        "held" to "Jarvis is holding what it read for your follow-up questions. It is thrown away " +
-            "when it is two minutes old or the Jarvis bar closes.",
-        "held_short" to "Answered using what Jarvis read from your screen (words only).",
-        "watching_note" to "Ask about your screen and Jarvis looks when you start. A picture is " +
+        "held" to "Atlas is holding what it read for your follow-up questions. It is thrown away " +
+            "when it is two minutes old or the Atlas bar closes.",
+        "held_short" to "Answered using what Atlas read from your screen (words only).",
+        "watching_note" to "Ask about your screen and Atlas looks when you start. A picture is " +
             "never saved.",
         "link" to "Reconnecting to Jarvis. Stop still works.",
         "left_under_a_minute" to "under a minute left",
@@ -154,7 +154,7 @@ object ScreenRules {
         }
         return Line(
             p?.str("said").orEmpty().ifEmpty {
-                "Jarvis could not look at your screen just now. Try again. If it keeps " +
+                "Atlas could not look at your screen just now. Try again. If it keeps " +
                     "happening, check Settings, Look at this and Watch with me."
             },
             "warn",

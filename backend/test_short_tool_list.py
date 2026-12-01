@@ -175,7 +175,7 @@ def t_opening_a_group_adds_it_for_the_rest_of_that_chat_only():
     body = json.loads(reply["content"])
     check("the model is told which tools are ready", "set_timer" in body.get("note", ""),
           repr(body))
-    check("more_tools's answer is Jarvis's own, not outside text",
+    check("more_tools's answer is Atlas's own, not outside text",
           AG.OUTSIDE_FIELD not in body)
     check("more_tools is not a step: only the timer is in the chain",
           [s["tool"] for s in (RECORDED[-1] if RECORDED else [])] == ["set_timer"],

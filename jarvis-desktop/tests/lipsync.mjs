@@ -104,7 +104,7 @@ check("the Kotlin copy has the same FPS and LEAD_S", () => {
   assert.match(kt, new RegExp(`const val ONSET_S = ${L.ONSET_S}f\\b`));
 });
 
-/* ── Measured on Jarvis's own voice ───────────────────────────────────────── */
+/* ── Measured on Atlas's own voice ───────────────────────────────────────── */
 
 const names = existsSync(CLIPS) ? readdirSync(CLIPS).filter((f) => f.endsWith(".wav")).sort() : [];
 check("the Kokoro test clips are there", () => assert.ok(names.length >= 5, `found ${names.length}`));

@@ -168,7 +168,7 @@ for (const forbidden of ["smtplib", "api.telegram", "api.openai", "generativelan
 }
 check(
   "... and the module says so itself, in the words the apps show",
-  backend.includes("A picture is never sent anywhere by Jarvis"),
+  backend.includes("A picture is never sent anywhere by Atlas"),
   "WORDS.not_kept",
 );
 check(
@@ -351,7 +351,7 @@ check(
 check(
   "... and it saves to the PHONE's own Pictures collection, not anywhere else",
   plate.includes("MediaStore.Images.Media.EXTERNAL_CONTENT_URI")
-    && plate.includes('"Pictures/Jarvis"'),
+    && plate.includes('"Pictures/Atlas"'),
 );
 check(
   "... and it never puts a model, a catalogue or a program picker on the phone",

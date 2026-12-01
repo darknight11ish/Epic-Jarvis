@@ -531,7 +531,7 @@ private fun TurnPart(name: String, t: Chatbot.Turn) {
             }
         }
     } else {
-        Text("Jarvis, message ${t.n}", style = MaterialTheme.typography.labelSmall,
+        Text("Atlas, message ${t.n}", style = MaterialTheme.typography.labelSmall,
             color = chrome.textLo)
         Text(t.text, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     }

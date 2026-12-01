@@ -67,7 +67,7 @@ await check("reminderArgs: the owner's boxes, checked in shape", () => {
   assert.ok(reminderArgs("  ", "2026-10-12", "14:00").error);
 });
 
-/* ── The Jarvis bar ───────────────────────────────────────────────────── */
+/* ── The Atlas bar ───────────────────────────────────────────────────── */
 
 const { base, close } = await K.serve();
 const browser = await K.launch();
@@ -242,7 +242,7 @@ await check("a scan the PC could not read: its sentence, nothing else", async ()
   // Windows, because since 2026-10-13 the reader that answered may be
   // RapidOCR and a message naming the wrong one would be a lie (jarvis_ocr
   // FAILED / TOO_BIG / TOO_SLOW).
-  const page = await bar({}, { scanFails: "Jarvis could not read the words in the picture." });
+  const page = await bar({}, { scanFails: "Atlas could not read the words in the picture." });
   await page.locator("#capture-find-date").click();
   await page.waitForTimeout(200);
   const text = await page.locator("#photo-proposal").innerText();
@@ -298,7 +298,7 @@ await check("Brain: not a picture is refused in words, nothing sent", async () =
   const text = await page.locator("#photo-proposal").innerText();
   await page.close();
   assert.equal(calls.length, 0);
-  assert.match(text, /not a picture Jarvis can read/);
+  assert.match(text, /not a picture Atlas can read/);
 });
 
 /* ── CONTROL: the Rust ────────────────────────────────────────────────── */

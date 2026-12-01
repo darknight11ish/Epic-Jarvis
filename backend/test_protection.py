@@ -177,7 +177,7 @@ def t_store():
     except P.Duplicate as exc:
         dup = str(exc)
     check("the same target twice is a Duplicate with a plain sentence",
-          "already on your Protected from Jarvis list" in dup, dup)
+          "already on your Protected from Atlas list" in dup, dup)
     for bad in (("folder", str(BLOCK_DIR), "block"), ("file", str(OK_FILE), "auto"),
                 ("program", str(OK_FILE), "blocked")):
         try:
@@ -516,7 +516,7 @@ def t_enforcement():
         opened = OPEN.resolve(key) if key else None
     check("jarvis_open refuses a protected program instead of naming it",
           opened is not None and opened.kind == "refused"
-          and "Protected from Jarvis" in str(getattr(opened, "said", "")),
+          and "Protected from Atlas" in str(getattr(opened, "said", "")),
           getattr(opened, "kind", None))
 
     # 8. looking at / acting in a program's window
@@ -559,8 +559,8 @@ def t_enforcement():
           SCREEN.pause_reason(snap, Never()) == "protection",
           SCREEN.pause_reason(snap, Never()))
     check("screen has the plain words for that pause",
-          "Protected from Jarvis" in SCREEN.PAUSE_WORDS.get("protection", "")
-          and "Protected from Jarvis" in SCREEN.PAUSE_SAID.get("protection", ""))
+          "Protected from Atlas" in SCREEN.PAUSE_WORDS.get("protection", "")
+          and "Protected from Atlas" in SCREEN.PAUSE_SAID.get("protection", ""))
     check("screen_win.must_hide masks a blocked program's window",
           SCREENWIN.must_hide({"exe": "notepad.exe", "title": "Untitled"}, Never()) is True)
 
@@ -704,7 +704,7 @@ def t_records():
           '"protected-items"' in catalogue)
     docs = (repo / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("the docs section documents the routes and the store",
-          "## 171. \"Protected from Jarvis\"" in docs
+          "## 171. \"Protected from Atlas\"" in docs
           and "POST /api/protection/propose" in docs
           and "protected-items.json" in docs)
     for gap in ("shell_exec", "run_data_script", "rea_investigate",
@@ -1053,7 +1053,7 @@ def t_p5_launcher_program_names_and_path_arguments():
     opened = OPEN.resolve("notepad")
     check("P5 the launcher refuses a blocked program by either spelling",
           getattr(opened, "kind", "") == "refused"
-          and "Protected from Jarvis" in str(getattr(opened, "said", "")),
+          and "Protected from Atlas" in str(getattr(opened, "said", "")),
           getattr(opened, "kind", None))
     reset_store()
 

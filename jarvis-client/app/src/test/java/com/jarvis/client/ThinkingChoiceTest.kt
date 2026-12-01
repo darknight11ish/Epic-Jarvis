@@ -175,7 +175,7 @@ class ThinkingChoiceTest {
                                 mapOf(
                                     "id" to JsonPrimitive(Thinking.ALWAYS),
                                     "label" to JsonPrimitive("Always"),
-                                    "why" to JsonPrimitive("Jarvis may think before every answer."),
+                                    "why" to JsonPrimitive("Atlas may think before every answer."),
                                     "selected" to JsonPrimitive(true),
                                 ),
                             ),

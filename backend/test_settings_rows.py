@@ -389,7 +389,7 @@ def t_bool_settings_is_the_measured_thirteen():
     word's; its own comment says so.
 
     Thirty-six since 2026-11-03: `pc_setup_notification`, Wave B's
-    "Personalize Jarvis" reminder. It is one of the twenty-two linked rows
+    "Personalize Atlas" reminder. It is one of the twenty-two linked rows
     above, because `notif-setup` joined the page with its setter - the same
     shape as the other five PC-notification switches.
 

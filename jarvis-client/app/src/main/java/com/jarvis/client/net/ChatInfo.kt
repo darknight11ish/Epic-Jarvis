@@ -78,7 +78,7 @@ object ChatInfo {
      * `ChatInfoTest` holds the two tables to each other so neither drifts.
      */
     fun deviceWords(device: String?): String = when (device) {
-        "desktop" -> "Had in the Jarvis bar on this PC."
+        "desktop" -> "Had in the Atlas bar on this PC."
         "hud" -> "Had in the HUD window on this PC."
         "phone" -> "Had on your phone."
         else -> "The PC did not say which app this was had in."

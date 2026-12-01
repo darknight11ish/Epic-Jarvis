@@ -158,11 +158,11 @@ class AuditPlumbingTest {
     fun trainingAndWakeClipsRefuseWhileLiveHasTheMicrophone() {
         val voice = source("voice/VoiceSession.kt")
         assertTrue(
-            "training can open a second recorder beside Jarvis Live",
+            "training can open a second recorder beside Atlas Live",
             after(voice, "suspend fun recordTrainingClip(").contains("liveOn()"),
         )
         assertTrue(
-            "a wake clip can be recorded beside Jarvis Live",
+            "a wake clip can be recorded beside Atlas Live",
             after(voice, "suspend fun deliverWakeClip(").contains("liveOn()"),
         )
     }

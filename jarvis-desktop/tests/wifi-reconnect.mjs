@@ -40,7 +40,7 @@ const MODULE = new URL("../src/wifi-reconnect-settings.js", import.meta.url).hre
 
 const PC_ON = {
   ok: true, enabled: true, default: true, known: true, dry_run: false,
-  words: "On. Every 2 hours while this PC has no internet, Jarvis tries the saved " +
+  words: "On. Every 2 hours while this PC has no internet, Atlas tries the saved " +
     "password-protected Wi-Fi networks it already knows - the ones Windows has " +
     "connected to before - and tells you what happened.",
   last_words: "", last_at: null, last_class: "", last_check_at: null,
@@ -49,7 +49,7 @@ const PC_ON = {
 
 const PC_OFF = {
   ok: true, enabled: false, default: true, known: true, dry_run: false,
-  words: "Off. Jarvis never touches this PC's Wi-Fi choice. Turn it back on in " +
+  words: "Off. Atlas never touches this PC's Wi-Fi choice. Turn it back on in " +
     "Settings or by saying \"turn on the auto Wi-Fi reconnect\".",
   last_words: "", last_at: null, last_class: "", last_check_at: null,
   next_check_at: null, attempts: 0,
@@ -65,7 +65,7 @@ const ALREADY_ON = {
 /** The POST answer when turning it on raised its ONE approval card. */
 const WAITING_CARD = {
   ok: false, enabled: false, changed: false, waiting: true,
-  words: "A card is waiting in the Jarvis bar. The auto Wi-Fi reconnect stays " +
+  words: "A card is waiting in the Atlas bar. The auto Wi-Fi reconnect stays " +
     "off until you approve it.",
 };
 
@@ -221,7 +221,7 @@ await check("a change the PC reports as 'on now' is drawn on", async () => {
   const setReply = {
     ok: true, enabled: true, changed: true,
     words: "The auto Wi-Fi reconnect is on now - every 2 hours while this PC has " +
-      "no internet, Jarvis will try the saved password-protected networks it " +
+      "no internet, Atlas will try the saved password-protected networks it " +
       "already knows.",
   };
   const page = await loadWifi({ get: PC_OFF, set: setReply });
@@ -336,7 +336,7 @@ await check("a refused change shows the PC's own refusal and reads the real stat
 await check("a PC without the route is said in its own words, never as Off", async () => {
   const page = await loadWifi({
     get: { available: false,
-      why: "Your PC's Jarvis has no Wi-Fi reconnect switch yet - run apply-patches.ps1 on the PC." },
+      why: "Your PC's Atlas has no Wi-Fi reconnect switch yet - run apply-patches.ps1 on the PC." },
     set: { available: false, why: "unsupported" },
   });
   try {

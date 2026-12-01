@@ -36,21 +36,21 @@ object Quiz {
 
     // ---- The shared words (docs/STUDY-FROM-TEXT-DESIGN.md section 11), word for word. ----
     const val TITLE = "Quiz me on a text"
-    const val INTRO = "Paste some text and Jarvis writes a few questions about it. Your answers are marked by the " +
+    const val INTRO = "Paste some text and Atlas writes a few questions about it. Your answers are marked by the " +
         "model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC."
     const val START = "Write questions"
     const val ANSWER = "Check my answer"
     const val GOT_IT = "Got it"
     const val PARTLY = "Partly"
     const val NOT_YET = "Not yet"
-    const val GUESS = "Jarvis's guess"
+    const val GUESS = "Atlas's guess"
     const val FINISH = "Finish"
     const val STOP = "Stop and forget this quiz"
     const val CLOSE = "Close"
     const val HIDDEN_TEXT = "(hidden)"
     const val SUMMARY_TITLE = "Look at these again"
     const val SUMMARY_EMPTY = "Nothing to look at again."
-    const val OUTSIDE_TEXT = "This text is treated as outside text: Jarvis never learns facts from it."
+    const val OUTSIDE_TEXT = "This text is treated as outside text: Atlas never learns facts from it."
 
     // ---- This phone's own words. ----
     const val STARTING = "Writing questions…"
@@ -60,7 +60,7 @@ object Quiz {
     const val PASSAGE_LABEL = "From the text"
     const val NEXT = "Next question"
     // Word for word the desktop's line (src/quiz.js QUIZ_MISSING).
-    const val MISSING = "Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC."
     const val TOO_OLD = MISSING
     const val UNREADABLE = "Your PC sent something this phone could not read."
 
@@ -77,7 +77,7 @@ object Quiz {
     const val ANSWER_PREFIX = "Answer: "
     const val ACCENT_ROW_LABEL = "Spanish letters"
     // Word for word the contract's line for a PC that sends no "mode" (C2).
-    const val OLD_PC = "Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC."
+    const val OLD_PC = "Your PC's Atlas does not have Spanish practice yet - run apply-patches.ps1 on the PC."
     const val KEEP_OPEN = "Keep these questions"
     const val KEEP_DO = "Keep and finish"
     const val CANCEL = "Cancel"
@@ -442,7 +442,7 @@ object Quiz {
         messageFor(code)?.let { return it }
         return when {
             reply.code == 404 || reply.code == 501 -> TOO_OLD
-            reply.code == 503 -> "$lead Your PC's Jarvis cannot do this right now."
+            reply.code == 503 -> "$lead Your PC's Atlas cannot do this right now."
             else -> {
                 val own = reply.body?.text("message")
                 "$lead " + (own?.replaceFirstChar { it.uppercase() } ?: "Your PC answered ${reply.code}.")

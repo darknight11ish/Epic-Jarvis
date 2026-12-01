@@ -51,12 +51,12 @@ object HandoffMode {
 
     const val TITLE = "When the phone does not answer"
     const val DETAIL =
-        "When Jarvis is stuck on a captcha or a sign-in page, your phone can show a live picture " +
-            "of that one window. This chooses how long Jarvis keeps offering it."
+        "When Atlas is stuck on a captcha or a sign-in page, your phone can show a live picture " +
+            "of that one window. This chooses how long Atlas keeps offering it."
     const val STOP_EARLY_LABEL = "Stop early"
     const val STOP_EARLY_DETAIL =
         "After about a minute with nobody looking, the hand-off ends and the PC says which window " +
-            "Jarvis is stuck on, so you can solve it there."
+            "Atlas is stuck on, so you can solve it there."
     const val KEEP_OFFERING_LABEL = "Keep offering it"
     const val KEEP_OFFERING_DETAIL =
         "The live picture stays on offer for the full 15 minutes, so you can pick your phone up " +
@@ -78,7 +78,7 @@ object HandoffMode {
     const val WAITING_LINK = "Waiting for the connection to your PC."
     /** The PC has no such setting yet (an older backend). */
     const val MISSING =
-        "This PC's Jarvis is missing this feature. In PowerShell on the PC, in the Jarvis folder, " +
+        "This PC's Atlas is missing this feature. In PowerShell on the PC, in the Atlas folder, " +
             "run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
 
     /** Every sentence this setting shows, under the PC's own keys (`mode_words`). */

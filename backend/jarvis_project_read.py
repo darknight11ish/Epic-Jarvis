@@ -1,7 +1,7 @@
 """jarvis_project_read.py - read ONE file inside a folder the owner has already
-put on "Folders Jarvis may look in".
+put on "Folders Atlas may look in".
 
-NEW MODULE, shipped whole. It is the READ half of "Jarvis takes over dev work"
+NEW MODULE, shipped whole. It is the READ half of "Atlas takes over dev work"
 (the owner's approved plan; the 2026-11-05 project decision said each
 previously-unbuilt item needs its own owner decision, and this is the read
 half's, recorded in `decisions.d/2026-11-09-project-read.md`). One model tool:
@@ -27,7 +27,7 @@ WHAT IT MAY LOOK AT, AND WHY THAT LIST IS NOT A SECOND LIST
   * The folder must be on "Folders Jarvis may look in", or be a registered
     project's own folder (which `jarvis_projects.check_folder` already requires
     to be on that same list). Both are asked through `allowed_path()`, so
-    hidden folders, "never looks in" places, "Protected from Jarvis" items,
+    hidden folders, "never looks in" places, "Protected from Atlas" items,
     reserved Windows names and links that lead outside are refused by the
     EXISTING code rather than by a new rule here.
   * The file is then asked for by `allowed_path()` again, resolved: a link that
@@ -179,21 +179,21 @@ NEED_FOLDER = ("Say which folder on your list - or which project - the file is i
 NEED_FILE = ("Say which file to read: its path inside the folder, for example app/server.py.")
 WHOLE_PATH = ("That is a whole path, not a path inside the folder. Give the file's place "
               "inside the folder - for example app/server.py.")
-CLIMBS_OUT = ("That path climbs out of the folder with \"..\", so it is refused: Jarvis reads "
+CLIMBS_OUT = ("That path climbs out of the folder with \"..\", so it is refused: Atlas reads "
               "only files inside the folder you listed.")
-NOT_ALLOWED = ("Jarvis may read only files inside the folders on the owner's list (Settings, "
-               "Folders Jarvis may look in), and never keys, saved passwords, browser data, "
-               "hidden folders or an item on the \"Protected from Jarvis\" list.")
+NOT_ALLOWED = ("Atlas may read only files inside the folders on the owner's list (Settings, "
+               "Folders Atlas may look in), and never keys, saved passwords, browser data, "
+               "hidden folders or an item on the \"Protected from Atlas\" list.")
 GONE = "That folder is not on this PC any more, so there is nothing to read."
 IS_FOLDER = "That is a folder, not a file, so there are no words in it to read."
 NO_FILE = "There is no file at {file} in that folder."
-SKIPPED = ("That file is not one Jarvis reads from this folder: the folder's own .gitignore "
+SKIPPED = ("That file is not one Atlas reads from this folder: the folder's own .gitignore "
            "skips it, or it sits in a build, vendor or dependency folder - the same rule the "
            "project map follows. Nothing was read.")
 BINARY = ("That is a binary file - a picture, a program or an archive - not text, so there are "
           "no words in it to read.")
 CREDENTIAL = ("That is a credential file (its name says it holds a key, a password or a "
-              "token), so Jarvis will not read it even inside a folder you listed.")
+              "token), so Atlas will not read it even inside a folder you listed.")
 BAD_RANGE = ("A line range needs two whole numbers of 1 or more: start_line, the first line "
              "to show, and lines, how many lines to show (at most {cap:,}) - so nothing was "
              "read.")
@@ -241,7 +241,7 @@ WHAT = ("the words of one file - or one line range of it - inside a folder you l
 def _documents():
     """jarvis_documents, or None when this backend does not ship it.
 
-    A missing copy means there is no "Folders Jarvis may look in" list at all,
+    A missing copy means there is no "Folders Atlas may look in" list at all,
     so there is nothing this module may read: the caller refuses in words.
     """
     try:
@@ -623,7 +623,7 @@ def read_folder(folder, rel, *, roots=None, clock=None,
     if match is None:
         if stopped:
             return {"ok": False, "available": True,
-                    "error": f"Jarvis could not reach that file: the folder is too big to "
+                    "error": f"Atlas could not reach that file: the folder is too big to "
                              f"look through in one pass ({stopped}), so nothing was read. "
                              f"Ask about a folder nearer the file."}
         return {"ok": False, "available": True, "error": SKIPPED}
@@ -721,7 +721,7 @@ def read_project(pid, rel, *, store=None, roots=None, clock=None,
 
     Resolved exactly as `jarvis_repomap.map_project` resolves a map: the
     project's folder, then the same boundary. A project's folder must already
-    be on "Folders Jarvis may look in" (`jarvis_projects.check_folder`), and it
+    be on "Folders Atlas may look in" (`jarvis_projects.check_folder`), and it
     is asked again here, so a folder taken off the list stops being readable
     even for a project that still names it. `start_line` and `lines` are the
     same optional line range `read_folder` takes.

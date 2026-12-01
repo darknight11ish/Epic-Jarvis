@@ -902,7 +902,7 @@ def start_pooled_lane(*, gate=None, engine=None, by: str = "",
     if paused.get("ok") is not True or still:
         why = str(paused.get("why") or "") if paused.get("ok") is not True else ""
         if still:
-            why = ("Jarvis did not pause every model it must, so the big coding "
+            why = ("Atlas did not pause every model it must, so the big coding "
                    "model was NOT started: still loaded - " + "; ".join(still)
                    + ". Nothing was loaded, and what was unloaded is being put "
                    "back.")
@@ -1069,7 +1069,7 @@ def stop_pooled_lane(*, engine=None, by: str = "", restore: bool = True,
     }
 
 
-def sleep(why: str = "Jarvis is on standby", *, engine=None,
+def sleep(why: str = "Atlas is on standby", *, engine=None,
           probe_fn=None) -> dict:
     """Free the pooled lane for standby: unload the 30B and stop the server
     this app started, and leave the two single-card lanes stopped.
@@ -1555,7 +1555,7 @@ def status(lane: Optional[Lane] = None, *, probe_fn: Optional[Callable] = None,
     }
 
     if lane is None:
-        out["why"] = ("Jarvis is not pointed at a model lane on this PC, so "
+        out["why"] = ("Atlas is not pointed at a model lane on this PC, so "
                       "there is nothing here to start.")
         out["message"] = out["why"]
         return out
@@ -1683,7 +1683,7 @@ def start(lane: Optional[Lane] = None, *, probe_fn: Optional[Callable] = None,
     lane = lane or target()
 
     if lane is None:
-        return 409, _refused("Jarvis is not pointed at a model lane on this PC, "
+        return 409, _refused("Atlas is not pointed at a model lane on this PC, "
                              "so there is nothing here to start.")
 
     if check(lane.port):
@@ -1953,13 +1953,13 @@ def _clock(now: float) -> str:
 
 #: Said while the switch is off and the lane is down. The apps show it with the
 #: one press that turns it back on, so the reason and the remedy are one line.
-OFF_NOTE = ("Jarvis is not starting the local model by itself: automatic "
+OFF_NOTE = ("Atlas is not starting the local model by itself: automatic "
             "restarting is off.")
 
 
 def _gave_up_note(attempts: int) -> str:
     """What remains when the cap is reached: the warning, and this."""
-    return (f"Jarvis started the local model {int(attempts)} times and it did "
+    return (f"Atlas started the local model {int(attempts)} times and it did "
             f"not come up, so it has stopped trying. You can still start it "
             f"yourself.")
 
@@ -1999,12 +1999,12 @@ def _note_for_start(now: float, code, out) -> tuple:
     when = _clock(now)
     if code in (200, 202):
         if (out or {}).get("changed"):
-            return (f"Jarvis started the local model again at {when}, because "
+            return (f"Atlas started the local model again at {when}, because "
                     f"it was not running. It is waiting for it to answer.", True)
-        return (f"Jarvis found the task that starts the local model already "
+        return (f"Atlas found the task that starts the local model already "
                 f"running at {when}, so it started nothing and is waiting for "
                 f"the model to answer.", True)
-    return (f"Jarvis tried to start the local model at {when} and your PC "
+    return (f"Atlas tried to start the local model at {when} and your PC "
             f"would not run its own task"
             + (f": {said}" if said else "."), False)
 
@@ -2052,7 +2052,7 @@ def auto_tick(now: Optional[float] = None, *,
         if state.get("awaiting"):
             change.update(
                 awaiting=False, note_kind="came-back", note_at=now,
-                note=(f"Jarvis restarted the local model by itself at "
+                note=(f"Atlas restarted the local model by itself at "
                       f"{_clock(state.get('attempt_at') or now)}, and it is "
                       f"answering now."))
         elif state.get("note_kind") == "gave-up":
@@ -2083,7 +2083,7 @@ def auto_tick(now: Optional[float] = None, *,
             # never came up", so the sentence claims neither.
             change.update(
                 awaiting=False, note_kind="failed", note_at=now,
-                note=(f"Jarvis started the local model at "
+                note=(f"Atlas started the local model at "
                       f"{_clock(state.get('attempt_at') or now)}, and it is not "
                       f"answering now, so it is still down."))
 
@@ -2110,7 +2110,7 @@ def auto_tick(now: Optional[float] = None, *,
     # become a loop.
     change.update(attempts=attempts + 1, last_attempt_at=now, attempt_at=now,
                   awaiting=True, note_kind="starting", note_at=now,
-                  note=f"Jarvis is starting the local model again at "
+                  note=f"Atlas is starting the local model again at "
                        f"{_clock(now)}, because it was not running.")
     _auto_put(**change)
     try:
@@ -2212,11 +2212,11 @@ def handle_post(body=None) -> tuple:
         unknown = [k for k in body if k != "why"]
         if unknown:
             return 400, _refused(
-                "that route takes no options: it starts the one lane Jarvis "
+                "that route takes no options: it starts the one lane Atlas "
                 f"talks to. Not understood: {', '.join(sorted(unknown))}")
     lane = target()
     if lane is None:
-        return 409, _refused("Jarvis is not pointed at a model lane on this PC, "
+        return 409, _refused("Atlas is not pointed at a model lane on this PC, "
                              "so there is nothing here to start.")
     code, out = _START_FOR_ROUTES(lane)
     if code in (200, 202) and isinstance(out, dict):
@@ -2263,10 +2263,10 @@ def handle_auto_post(body=None) -> tuple:
                              "nothing changed.")
     lane = target()
     return 200, dict(status(lane, probe_fn=_PROBE_FOR_ROUTES), changed=True,
-                     message=("Jarvis will start the local model again by itself "
+                     message=("Atlas will start the local model again by itself "
                               "when it finds it is not running."
                               if on else
-                              "Jarvis will leave the local model alone and say "
+                              "Atlas will leave the local model alone and say "
                               "it is not running - you can still start it "
                               "yourself."))
 
@@ -2345,4 +2345,4 @@ def install(handler_cls, *, origin_ok, token_ok, read_body, url: str = "") -> st
     do_POST._jarvis_model_lanes = True  # type: ignore[attr-defined]
     handler_cls.do_GET, handler_cls.do_POST = do_GET, do_POST
     return ("  model lanes ready - a lane that is down can be started from "
-            "either app, and Jarvis starts it again by itself when you let it")
+            "either app, and Atlas starts it again by itself when you let it")

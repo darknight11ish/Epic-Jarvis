@@ -40,7 +40,7 @@
   "smoother": "Done - one step smoother (a higher frame rate), on this device only.",
   "softer": "Done - one step softer, on this device only."
  },
- "missing": "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC.",
+ "missing": "Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC.",
  "steps": [
   {
    "change": "sharper",
@@ -1355,9 +1355,9 @@
    ],
    "title": "Sharpness and frame rate"
   },
-  "intro": "Everything about the animal and robot faces, in one place. You can also ask Jarvis, like \"keep the animal still\" or \"turn off the weather\".",
+  "intro": "Everything about the animal and robot faces, in one place. You can also ask Atlas, like \"keep the animal still\" or \"turn off the weather\".",
   "serious_note": "\"Keep the animal still\" and serious moments (an approval, an error, a crisis answer) switch the behaviours off; calm motion makes them smaller.",
-  "shared_note": "Kept on your PC: a change here, on your phone or by asking Jarvis changes both. No approval card - these only change how the animal moves.",
+  "shared_note": "Kept on your PC: a change here, on your phone or by asking Atlas changes both. No approval card - these only change how the animal moves.",
   "shared_title": "Shared with your phone",
   "still_changed": 0.0,
   "switches": [
@@ -1372,7 +1372,7 @@
    {
     "built": true,
     "default": true,
-    "detail": "Small nods in your pauses while you talk, and gestures that land at the ends of Jarvis's sentences.",
+    "detail": "Small nods in your pauses while you talk, and gestures that land at the ends of Atlas's sentences.",
     "id": "nods",
     "label": "Listening nods",
     "on": true
@@ -1388,7 +1388,7 @@
    {
     "built": true,
     "default": true,
-    "detail": "A small nod when Jarvis saves a fact (not while App lock or \"Hide memory lists\" is on), and a glow when a long answer is ready.",
+    "detail": "A small nod when Atlas saves a fact (not while App lock or \"Hide memory lists\" is on), and a glow when a long answer is ready.",
     "id": "acks",
     "label": "Small acknowledgements",
     "on": true

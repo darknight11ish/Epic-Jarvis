@@ -923,7 +923,7 @@ def t_the_second_ollama():
           and env["PATH"] == "/bin")
     # CONN-2: built from an allowlist, so no secret of Jarvis's goes to Ollama.
     env = SC.lane_env(G.U_2060, port=11435, num_ctx=1, base=_CHILD_BASE)
-    check("lane_env: no token, key, password or secret of Jarvis's reaches the second Ollama",
+    check("lane_env: no token, key, password or secret of Atlas's reaches the second Ollama",
           not _leaked(env), repr(_leaked(env)))
     check("lane_env: what Windows needs to start a program is kept, and OLLAMA_MODELS",
           all(env.get(k) == _CHILD_BASE[k] for k in _CHILD_ESSENTIALS + ("OLLAMA_MODELS",)),
@@ -962,7 +962,7 @@ def t_the_second_ollama():
     with G.World(G.SMI["2080s_2060"], foreign_on_port=True) as w:
         w.switches(master=True, long_context=True)
         st = SC.status()
-        check("an Ollama Jarvis did not start holds the port: not used, not stopped",
+        check("an Ollama Atlas did not start holds the port: not used, not stopped",
               st["lane"]["state"] == "failed" and "did not start it" in st["lane"]["why"]
               and not w.started and not w.killed, st["lane"])
         check("and lane_for is None", SC.lane_for("long_context") is None)
@@ -1386,7 +1386,7 @@ def t_last_card():
         last = SC.status()["last"]
         check("nobody asked: the owner reads plain words, with no tier in them",
               "tier" not in last["why"] and "not a person saying yes" not in last["why"]
-              and "Ask again from Jarvis on your PC" in last["why"], last)
+              and "Ask again from Atlas on your PC" in last["why"], last)
         check("... and it says what happened: nothing changed",
               "nothing changed" in last["why"], last)
         check("... while the diagnosis keeps the tier and the old sentence, for a bug report",
@@ -1436,17 +1436,17 @@ def t_standby_frees_the_second_card():
             check("nothing running: stopped is False, and nothing is said",
                   out == {"stopped": False, "sentence": ""}, out)
             SC.status()
-            check("still asleep while Jarvis is on standby", not w.started)
+            check("still asleep while Atlas is on standby", not w.started)
             PW.set_mode("active", why="test")
             SC.status()
-            check("Jarvis leaving standby wakes it by itself",
+            check("Atlas leaving standby wakes it by itself",
                   len(w.started) == 1 and not SC.asleep())
         with G.World(G.SMI["2080s_2060"]) as w:
             w.switches(master=True, long_context=True)
             PW.set_mode("active", why="test")
             SC.sleep()
             SC.status()
-            check("sleep() while Jarvis is not on standby does not stick",
+            check("sleep() while Atlas is not on standby does not stick",
                   len(w.started) == 1 and not SC.asleep())
     finally:
         PW.set_mode("active", why="test")
@@ -1673,8 +1673,8 @@ def t_the_chat_card_setting():
           and SC._measured_lines("Some Other Card", 12288) == [])
     check("no speed claim anywhere in the analysis or the suggestion",
           not _claims_speed(json.dumps(cc)))
-    check("the suggestion is labelled as Jarvis's own and names the roomy card",
-          cc["suggestion"]["words"].startswith("Jarvis's suggestion:")
+    check("the suggestion is labelled as Atlas's own and names the roomy card",
+          cc["suggestion"]["words"].startswith("Atlas's suggestion:")
           and "RTX 2060" in cc["suggestion"]["words"]
           and "cannot say which card is faster" in cc["suggestion"]["words"])
 
@@ -1692,7 +1692,7 @@ def t_the_chat_card_setting():
           and "everyday chat runs here" not in next(
               c for c in st["detected"]["cards"] if c["uuid"] == G.U_2080S)["why"])
     check("... and the report is where the reading is: the model, its card "
-          "and that Jarvis did not pin it",
+          "and that Atlas did not pin it",
           "RTX 2060" in seen["words"] and "did not pin" in seen["words"], seen)
     check("... and the PLANNED card is the card the model was read on, not the "
           "monitor card: the everyday card moving to the other card",
@@ -1705,7 +1705,7 @@ def t_the_chat_card_setting():
               c for c in st["detected"]["cards"] if c["uuid"] == G.U_2080S)["why"])
     with G.World(G.SMI["2080s_2060"], windows=True) as w:
         st = SC.status()
-    check("nothing loaded and nothing pinned: Jarvis says it cannot tell, "
+    check("nothing loaded and nothing pinned: Atlas says it cannot tell, "
           "rather than naming a card",
           st["chat_card"]["where"]["card"] is None
           and "Nothing is loaded right now" in st["chat_card"]["where"]["words"])
@@ -1726,7 +1726,7 @@ def t_the_chat_card_setting():
           and cc["problem"] == "")
     check("a pinned card with the model on it says exactly that",
           cc["where"]["pinned"] == G.U_2060 and "you pinned" not in cc["where"]["words"]
-          and "Jarvis cannot see the model" in cc["where"]["words"], cc["where"]["words"])
+          and "Atlas cannot see the model" in cc["where"]["words"], cc["where"]["words"])
     with G.World(G.SMI["2080s_2060"], windows=True, user_env=None) as w:
         w.pin(G.U_2060)
         st = SC.status()
@@ -1872,7 +1872,7 @@ def t_planning_uses_the_card_the_model_is_on():
     with G.World(G.SMI["2080s_2060"], windows=True, apps=load) as w:
         det = SC.detect(fresh=True)
         st = SC.status()
-    check("observed: the card the model is on is the card Jarvis plans around",
+    check("observed: the card the model is on is the card Atlas plans around",
           (det["primary"] or {}).get("uuid") == G.U_2060
           and (det["second"] or {}).get("uuid") == G.U_2080S,
           (det.get("primary"), det.get("second")))
@@ -1910,7 +1910,7 @@ def t_planning_uses_the_card_the_model_is_on():
           (det.get("primary"), det.get("second")))
     why = next(c for c in det["cards"] if c["uuid"] == G.U_2080S)["why"]
     check("cannot tell: the plan says plainly that it is ASSUMING",
-          why.startswith("Jarvis ASSUMES everyday chat is here")
+          why.startswith("Atlas ASSUMES everyday chat is here")
           and "you have not pinned a card" in why
           and "not something it read" in why, why)
     check("cannot tell: it never claims the model was seen on that card",
@@ -1976,7 +1976,7 @@ def t_planning_uses_the_card_the_model_is_on():
     why = next(c for c in det["cards"] if c["uuid"] == G.U_2080S)["why"]
     check("a pin whose card is gone: the monitor rule plans, and says it is ASSUMING",
           (det["primary"] or {}).get("uuid") == G.U_2080S
-          and why.startswith("Jarvis ASSUMES everyday chat is here")
+          and why.startswith("Atlas ASSUMES everyday chat is here")
           and "you pinned the other card" in why
           and "nvidia-smi does not see that card now" in why, why)
     check("a pin whose card is gone: no speed claim, and never called a reading",
@@ -2803,7 +2803,7 @@ def t_third_card_identity():
         st = SC.status()
         check("a legacy file (no card id) is NOT acted on for whichever card is third now",
               st["third"]["assigned"] is None and st["third"]["lane"]["state"] == "off"
-              and "before Jarvis kept track" in st["third"]["why"]
+              and "before Atlas kept track" in st["third"]["why"]
               and "approve the move again" in st["third"]["why"], st["third"]["why"])
         check("the legacy choice is kept, and the feature keeps working on the second card",
               SC._read_switches()["third_feature"] == "wiki"
@@ -3195,7 +3195,7 @@ def t_single_big_card():
         det = SC.detect(fresh=True)
         desc = SC.describe_on("master", det)
         check("single big card: master approval asks to run extra models beside chat",
-              "Let Jarvis run extra models beside chat on the RTX 4060 Ti 16GB?" in desc
+              "Let Atlas run extra models beside chat on the RTX 4060 Ti 16GB?" in desc
               and "as the setup you chose says" not in desc)
         # Turn master on
         w.switches(master=True, master_card=U_16, vision=True)

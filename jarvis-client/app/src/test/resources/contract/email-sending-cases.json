@@ -108,7 +108,7 @@
    "password_set": true,
    "port": 465,
    "ready": false,
-   "said": "Set up (from owner@example.com through smtp.gmail.com, port 465, encrypted). Jarvis does not offer to send until \"send_email\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
+   "said": "Set up (from owner@example.com through smtp.gmail.com, port 465, encrypted). Atlas does not offer to send until \"send_email\" is added to [tools].enabled in jarvis-framework.toml on the PC.",
    "server": "smtp.gmail.com",
    "server_guessed": true,
    "state": "tool_off",
@@ -116,7 +116,7 @@
   }
  },
  "example_body": "Hi Alex,\n\nFriday at 7 works for me. [the menu](https://example.com/menu)\n\n**See you there.**\n\nMario",
- "example_card": "Send this email from your account? It goes only if you approve, exactly as shown - every word is below.\n\nFrom: owner@example.com\nTo: alex@example.com\nCc: sam@example.org\nSubject: Dinner on Friday\n\n---------- the whole email ----------\nHi Alex,\n\nFriday at 7 works for me. [the menu](https://example.com/menu)\n\n**See you there.**\n\nMario\n---------- end of the email ----------\n\nNo attachments, no hidden (Bcc) recipients.\nIt goes through smtp.office365.com, port 587, encrypted before logging in (STARTTLS - if the server will not encrypt, nothing is sent). Jarvis logs in there as owner@example.com; your password goes to that server and nowhere else.\nOnce sent, an email cannot be taken back.\n\nIf you say no: nothing is sent, and Jarvis tells you it was not sent.",
+ "example_card": "Send this email from your account? It goes only if you approve, exactly as shown - every word is below.\n\nFrom: owner@example.com\nTo: alex@example.com\nCc: sam@example.org\nSubject: Dinner on Friday\n\n---------- the whole email ----------\nHi Alex,\n\nFriday at 7 works for me. [the menu](https://example.com/menu)\n\n**See you there.**\n\nMario\n---------- end of the email ----------\n\nNo attachments, no hidden (Bcc) recipients.\nIt goes through smtp.office365.com, port 587, encrypted before logging in (STARTTLS - if the server will not encrypt, nothing is sent). Atlas logs in there as owner@example.com; your password goes to that server and nowhere else.\nOnce sent, an email cannot be taken back.\n\nIf you say no: nothing is sent, and Atlas tells you it was not sent.",
  "limits": {
   "body_chars": 2500,
   "recipients": 10,

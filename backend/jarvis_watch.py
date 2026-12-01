@@ -1486,7 +1486,7 @@ def repo_status() -> dict:
 # look is due the moment the card is approved, so the baseline is taken then.
 KIND = "repo_watch"
 NOUN = "repository watch"
-LOCK_SCREEN = "Jarvis: a GitHub repository watch cannot look right now."
+LOCK_SCREEN = "Atlas: a GitHub repository watch cannot look right now."
 #: How often a watch may look, in minutes. Ten is the same floor the older
 #: GitHub "tell me when" watch uses; each look is conditional, so an unchanged
 #: repository costs no rate-limit point.
@@ -1675,7 +1675,7 @@ def ensure_repo_watch_job(repo, frequency="daily", events=None, *, sched=None,
         import jarvis_schedule as S
         sched = sched or S.get()
     except Exception:
-        return {"ok": False, "reason": ("Your PC's Jarvis cannot repeat a check yet - "
+        return {"ok": False, "reason": ("Your PC's Atlas cannot repeat a check yet - "
                                         "run apply-patches.ps1 on the PC.")}
     payload = ({"follow": name, "frequency": freq, "events": []} if follow else
                {"repo": name, "frequency": freq, "events": evs})

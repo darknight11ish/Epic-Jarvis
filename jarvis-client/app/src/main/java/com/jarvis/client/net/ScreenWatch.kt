@@ -52,21 +52,21 @@ object ScreenWatch {
     // The words, fixed (the sign is the safeguard, so they never vary).
     const val START_LABEL = "Watch this phone with me"
     const val STOP_LABEL = "Stop watching"
-    const val SIGN_TITLE = "Jarvis is watching this phone"
-    const val NOTIFICATION_TEXT = "Close pages with password boxes first. Jarvis cannot pause on them."
-    const val NEEDS_USAGE = "Watching needs Android's Usage access, so Jarvis can tell which app " +
-        "is in front and leave your private apps alone. It shows Jarvis which app is open - " +
+    const val SIGN_TITLE = "Atlas is watching this phone"
+    const val NOTIFICATION_TEXT = "Close pages with password boxes first. Atlas cannot pause on them."
+    const val NEEDS_USAGE = "Watching needs Android's Usage access, so Atlas can tell which app " +
+        "is in front and leave your private apps alone. It shows Atlas which app is open - " +
         "nothing you do inside it."
     const val OPEN_USAGE = "Open Usage access"
-    const val NEEDS_NOTIFICATIONS = "Jarvis must be allowed to show notifications, so you can always see " +
-        "when it is watching. Turn them on for Jarvis in Android's settings, then try again."
-    const val NEEDS_READ_ON = "Turn on \"Let Jarvis read this phone's screen\" in Security first."
+    const val NEEDS_NOTIFICATIONS = "Atlas must be allowed to show notifications, so you can always see " +
+        "when it is watching. Turn them on for Atlas in Android's settings, then try again."
+    const val NEEDS_READ_ON = "Turn on \"Let Atlas read this phone's screen\" in Security first."
     const val HOW =
         "Android will ask you to allow screen sharing, every time. When you then ask a question, " +
-            "Jarvis takes ONE picture, sends it only to your PC, and keeps nothing. It stops by " +
+            "Atlas takes ONE picture, sends it only to your PC, and keeps nothing. It stops by " +
             "itself after 30 minutes, when the phone locks, or when you press Stop. Ask by voice " +
-            "from another app: a question typed in Jarvis is about Jarvis's own screen, which it " +
-            "will not look at. Jarvis cannot see a password box and cannot pause on one, so close " +
+            "from another app: a question typed in Atlas is about Atlas's own screen, which it " +
+            "will not look at. Atlas cannot see a password box and cannot pause on one, so close " +
             "any page with a password box before you ask."
     const val ENDED_LINK = "Stopped watching: the link to your PC was lost."
     const val ENDED_LOCK = "Stopped watching: the phone locked."

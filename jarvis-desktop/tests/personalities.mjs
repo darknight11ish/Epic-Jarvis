@@ -247,7 +247,7 @@ check("a custom personality is cleaned, capped and given a safe id", () => {
   }, P.PRESETS[7]);
   assert.equal(made.name, "My Calm");
   assert.equal(made.line.length, P.LIMITS.line);
-  assert.equal(made.example, "You: hi Jarvis: hello");
+  assert.equal(made.example, "You: hi Atlas: hello");
   assert.match(made.id, /^mine-[a-z0-9-]+$/);
   assert.equal(made.basedOn, "calm_stoic");
   assert.deepEqual(made.dials, { humor: 0, brevity: "concise",

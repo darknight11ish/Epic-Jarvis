@@ -132,16 +132,16 @@ check("the walkthrough can be skipped at any point, and never comes back", () =>
 
 const ALL = screens.map((s) => s.text).join(" ");
 
-check("it says what Jarvis is and that it runs on this PC", () => {
+check("it says what Atlas is and that it runs on this PC", () => {
   assert.match(ALL, /on this PC|on this machine|this machine/i,
-    "nothing tells a new owner where Jarvis runs");
+    "nothing tells a new owner where Atlas runs");
   assert.match(ALL, /memory and your chat history\s+are all on this machine|stays here/i,
     "the promise that private things stay on the PC is not made");
 });
 
 check("it says how to talk to it", () => {
   const screen = screens.find((s) => /talking to it/i.test(s.text));
-  assert.ok(screen, "no screen is about talking to Jarvis");
+  assert.ok(screen, "no screen is about talking to Atlas");
   assert.match(screen.html, /Alt<\/kbd>\+<kbd>Space/, "the way in (Alt+Space) is not named");
   assert.match(screen.html, /<kbd>Enter<\/kbd>/, "there is no word about Enter");
   assert.match(screen.text, /microphone/i, "the talk button is never mentioned");
@@ -154,11 +154,11 @@ check("it sends a new owner to voice training before inviting speech", () => {
   // processing error all mean 'not the owner'". So a walkthrough that invites
   // speech first tells a new owner to do the one thing that is refused.
   const talk = screens.find((s) => /talking to it/i.test(s.text));
-  assert.ok(talk, "no screen is about talking to Jarvis");
+  assert.ok(talk, "no screen is about talking to Atlas");
   assert.match(talk.text, /once you have taught it your voice[^.]*microphone/i,
     "the walkthrough invites speech without saying training comes first");
   assert.match(talk.text, /teach it yours first/i,
-    "the walkthrough never says to teach Jarvis your voice first");
+    "the walkthrough never says to teach Atlas your voice first");
   assert.match(talk.text, /refused rather than obeyed/i,
     "the walkthrough does not say an unlearned voice is refused");
   const settings = screens.find((s) => /settings/i.test(s.text) && /tray/i.test(s.text));
@@ -195,7 +195,7 @@ check("it explains the approval card, which the audit says was missing", () => {
     "the shared 'where you approve' sentence lost its span (tests/faq.mjs holds its words)");
 });
 
-check("it points at what Jarvis can reach, which the audit asked for", () => {
+check("it points at what Atlas can reach, which the audit asked for", () => {
   // Row 3 of the audit's list: 'put "What Jarvis can reach" on the first
   // screen'. It is on the settings screen here, NAMED in the walkthrough's
   // own words - see the report for why it is not on screen 1: the first
@@ -322,15 +322,15 @@ const FIRST_RUN = (() => {
   return SETTINGS_HTML.slice(at, end);
 })();
 
-check("Settings has a findable way back to the intro, near Set up Jarvis", () => {
+check("Settings has a findable way back to the intro, near Set up Atlas", () => {
   assert.match(FIRST_RUN, /id="fr-intro"/,
-    "the Set up Jarvis card has no control for replaying the intro");
+    "the Set up Atlas card has no control for replaying the intro");
   assert.match(FIRST_RUN, /<button[^>]*id="fr-intro"[^>]*>\s*Show the intro again\s*<\/button>/,
     "the button does not say what it does in plain words");
   // It must survive the card being marked done: `fr-rows` and `fr-body-full`
   // are hidden in that state, and that is exactly when the owner wants it.
   const again = FIRST_RUN.indexOf('id="fr-again"');
-  assert.ok(again >= 0, "the Set up Jarvis card lost its own 'Set up again' button");
+  assert.ok(again >= 0, "the Set up Atlas card lost its own 'Set up again' button");
   assert.ok(FIRST_RUN.indexOf('id="fr-intro"') > again,
     "the intro button sits inside the part of the card that is hidden once set-up is done");
   // And it says out loud that replaying does not change the once-only show.

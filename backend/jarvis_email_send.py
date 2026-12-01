@@ -151,12 +151,12 @@ TLS_WORDS = {
 }
 
 #: What saying no costs. Always on the card.
-IF_REFUSED = "nothing is sent, and Jarvis tells you it was not sent."
+IF_REFUSED = "nothing is sent, and Atlas tells you it was not sent."
 
 #: What the result says when a send may or may not have gone through.
 MAYBE_SENT = ("The mail server stopped answering after the email was handed over, so "
-              "Jarvis cannot tell whether it was sent. Check your Sent folder before "
-              "asking again - Jarvis never retries, so it cannot go twice by itself.")
+              "Atlas cannot tell whether it was sent. Check your Sent folder before "
+              "asking again - Atlas never retries, so it cannot go twice by itself.")
 
 
 # --------------------------------------------------------------------------
@@ -267,7 +267,7 @@ def settings() -> Settings:
                  f"Manager either - sending uses the same account as reading email, "
                  f"and there is none")
     if not valid_address(sender):
-        return s(f"{USER_ENV} is not an email address, so Jarvis cannot tell which "
+        return s(f"{USER_ENV} is not an email address, so Atlas cannot tell which "
                  f"address to send from")
     if not has_password:
         return s(f"{PASSWORD_ENV} is not set, and nothing is saved in Windows "
@@ -456,7 +456,7 @@ def describe(p: Plan) -> str:
     """The card text: every recipient, the subject and the WHOLE email, word
     for word - never a summary - then how it travels and what no costs."""
     if not p.ready:
-        return (f"Jarvis would like to send an email, but {p.problem}. "
+        return (f"Atlas would like to send an email, but {p.problem}. "
                 f"Nothing would be sent.")
     lines = [
         "Send this email from your account? It goes only if you approve, exactly as "
@@ -476,7 +476,7 @@ def describe(p: Plan) -> str:
         "---------- end of the email ----------",
         "",
         "No attachments, no hidden (Bcc) recipients.",
-        f"It goes through {p.host}, port {p.port}, {TLS_WORDS[p.tls]}. Jarvis logs in "
+        f"It goes through {p.host}, port {p.port}, {TLS_WORDS[p.tls]}. Atlas logs in "
         f"there as {p.sender}; your password goes to that server and nowhere else.",
         "Once sent, an email cannot be taken back.",
         "",
@@ -560,7 +560,7 @@ def view(*, tools_enabled: Optional[Callable[[], set]] = None,
         said = f"Set up ({route}), but {tier_why}."
     elif not on:
         state = "tool_off"
-        said = (f"Set up ({route}). Jarvis does not offer to send until \"{TOOL}\" is "
+        said = (f"Set up ({route}). Atlas does not offer to send until \"{TOOL}\" is "
                 f"added to [tools].enabled in jarvis-framework.toml on the PC.")
     else:
         state = "ready"
@@ -638,7 +638,7 @@ def _smtp_send(p: Plan, data: bytes, password: str, phase: list) -> dict:
             phase[0] = "tls"
             if not conn.has_extn("starttls"):
                 raise _Refused("the mail server did not offer to encrypt the connection "
-                               "(STARTTLS), so Jarvis did not log in or send anything")
+                               "(STARTTLS), so Atlas did not log in or send anything")
             conn.starttls(context=ctx)
             conn.ehlo()
         elif p.tls == "off" and not _own_network(p.host, p.port):
@@ -671,9 +671,9 @@ def _failure(exc: BaseException, phase: str) -> dict:
     elif isinstance(exc, smtplib.SMTPSenderRefused):
         words = "the mail server refused to send from this address"
     elif isinstance(exc, smtplib.SMTPNotSupportedError):
-        words = "the mail server does not support what Jarvis needs (encryption or login)"
+        words = "the mail server does not support what Atlas needs (encryption or login)"
     elif isinstance(exc, ssl.SSLCertVerificationError):
-        words = ("the mail server's certificate could not be checked, so Jarvis did not "
+        words = ("the mail server's certificate could not be checked, so Atlas did not "
                  "log in or send anything")
     elif isinstance(exc, (TimeoutError, OSError)) and phase in ("connect", "tls"):
         words = "the mail server could not be reached"

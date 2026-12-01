@@ -1209,7 +1209,7 @@ def t_duckduckgo_only_and_paced():
               == "https://d.example/1", out1)
         check("ddgs is asked with backend=\"duckduckgo\" ONLY, never its \"auto\" mix",
               texts and all(c[2].get("backend") == "duckduckgo" for c in texts), texts)
-        check("no proxy is handed to ddgs by Jarvis", all(c[1] is None for c in calls
+        check("no proxy is handed to ddgs by Atlas", all(c[1] is None for c in calls
                                                         if c[0] == "init"))
         check(f"two searches are at least {WS.DDG_GAP}s apart (paced)",
               len(texts) == 2 and texts[1][3] - texts[0][3] >= WS.DDG_GAP - 0.01,
@@ -1451,7 +1451,7 @@ def _card_case(label, want_line, **kw):
 
 
 def t_a_card_when_private_things_could_slip_in():
-    _card_case("a sensitive saved fact recalled", "Jarvis used a saved fact about someone "
+    _card_case("a sensitive saved fact recalled", "Atlas used a saved fact about someone "
                "else's health", facts=True)
     _card_case("the conversation read outside text before", AG.WEB_SEARCH_READ, tainted=True)
     _card_case("a pasted message", "was pasted in", provenance="pasted")
@@ -1507,7 +1507,7 @@ def t_saved_facts_ask_only_when_repeated_or_sensitive():
               query="best walking boots for winter", user_text="which walking boots are best?")
     _mem_case("the search words repeat where the owner lives", True, facts=plain, pinned=2,
               query="vegan restaurants Leeds", user_text="any good vegan places near me?",
-              want=("The search words repeat something you told Jarvis (“Leeds”)",
+              want=("The search words repeat something you told Atlas (“Leeds”)",
                     "The saved fact: “Owner lives in Leeds”"),
               not_want=("learning Rust",))
     _mem_case("the owner said Leeds themselves: their own words, no card", False,
@@ -1528,7 +1528,7 @@ def t_saved_facts_ask_only_when_repeated_or_sensitive():
     _mem_case("a sensitive fact (health) used, the search about something else", True,
               facts=["Owner has type 2 diabetes"], query="walking boots",
               user_text="find walking boots",
-              want=("Jarvis used a saved fact about health",), not_want=("diabetes",))
+              want=("Atlas used a saved fact about health",), not_want=("diabetes",))
     _mem_case("a pinned sensitive fact among plain ones", True,
               facts=["Owner has type 2 diabetes"] + plain, pinned=3, query="walking boots",
               user_text="find walking boots", want=("about health",),
@@ -1612,7 +1612,7 @@ def t_when_in_doubt_it_asks():
         else:
             sys.modules["jarvis_sensitive"] = saved_mod
     check("without jarvis_sensitive, a fact counts as sensitive (fails closed)",
-          topic == "a topic Jarvis could not check", topic)
+          topic == "a topic Atlas could not check", topic)
     check("no search words at all: saved memories ask",
           AG.web_search_memory_lines(["Owner lives in Leeds"], None) == [AG.WEB_SEARCH_UNCHECKED])
     check("a FACTS block with nothing that reads as a fact: it asks",

@@ -165,7 +165,7 @@ GITHUB_TURN = (
 def test_the_closed_family_needs_reminder_context():
     """The 2026-11-22 fix: "while the app is closed" needs a reminder subject.
 
-    The family's closed regex is a "Jarvis ... off" search, so it used to claim
+    The family's closed regex is a "Atlas ... off" search, so it used to claim
     any sentence that named the app/PC and then said "off" or "closed" - the
     owner's GitHub turn above among them. It now answers only when the sentence
     also carries its own subject (a reminder, timer, alarm, notification, or
@@ -184,7 +184,7 @@ def test_the_closed_family_needs_reminder_context():
     for text in ("can you remind me even if the app is closed?",
                  "does it ring if the PC is off?",
                  "do notifications show when the computer is off?",
-                 "will my timers still run when Jarvis is off?"):
+                 "will my timers still run when Atlas is off?"):
         r, sched = ask(text)
         check(f"a real closed question still answers: {text!r}",
               r is not None and r.intent == "reminder_closed",

@@ -195,7 +195,7 @@ SITE = W.Site(
     # Google's "unusual traffic" page (google.<tld>/sorry/...).
     blocked_page=W.is_google_sorry,
     browser_env="JARVIS_GEMINI_BROWSER",
-    card_note=("Jarvis types at a person's pace, in a window you can see, and never "
+    card_note=("Atlas types at a person's pace, in a window you can see, and never "
                "solves or skips a captcha - at a captcha, a sign-in or an \"unusual activity\" page it stops "
                "and asks you. It opens a new chat and reads only the replies to its own "
                "messages. Google's terms forbid automated use of its services, so the "
@@ -212,7 +212,7 @@ playwright_installed = W.playwright_installed
 
 
 def profile_dir() -> Path:
-    """The browser profile used ONLY for Jarvis's Gemini window."""
+    """The browser profile used ONLY for Atlas's Gemini window."""
     return W.profile_dir(SITE)
 
 

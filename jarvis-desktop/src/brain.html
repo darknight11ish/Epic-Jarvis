@@ -190,7 +190,7 @@
             <button class="btn ghost" type="button" id="refresh">Refresh</button>
             <!-- The owner asked (2026-10-05) for a Settings door in the
                  program itself. Settings had only the tray icon's row, the
-                 Jarvis bar's jump list and the rail's "N hidden" button -
+                 Atlas bar's jump list and the rail's "N hidden" button -
                  and that last one shows only while a menu IS hidden. So
                  this one is always here, and it opens Settings at the top
                  exactly as the tray row does. -->
@@ -220,7 +220,7 @@
         <!-- ── Galaxy ─────────────────────────────────────────────────── -->
         <section class="view view-galaxy" id="view-galaxy" role="tabpanel"
                  aria-labelledby="tab-galaxy">
-          <!-- The people and things Jarvis's saved facts name (2026-09-28;
+          <!-- The people and things Atlas's saved facts name (2026-09-28;
                /api/memory/entities, hidden with the memory lists under
                Windows Hello). Two names are joined when a fact names both.
                It used to draw /api/graph, whose fact dots were not hidden
@@ -309,7 +309,7 @@
           </div>
         </section>
 
-        <!-- ── Now (was "Live": renamed so it is not confused with Jarvis Live, owner 2026-09-28) ───────────────────────────────────────────────────── -->
+        <!-- ── Now (was "Live": renamed so it is not confused with Atlas Live, owner 2026-09-28) ───────────────────────────────────────────────────── -->
         <section class="view view-now" id="view-now" role="tabpanel"
                  aria-labelledby="tab-now" hidden>
           <div class="live-grid">
@@ -331,7 +331,7 @@
               <p class="note" id="budget-note"></p>
               <!--
                 The two numbers behind the pips (2026-10-08): how many times a
-                day Jarvis may speak up unasked, and when the brief arrives.
+                day Atlas may speak up unasked, and when the brief arrives.
                 Turning the budget DOWN, and moving the hour, change at once.
                 Turning it UP is a loosening, so the BACKEND puts one approval
                 card to the owner first and writes nothing until it is
@@ -473,7 +473,7 @@
                  note is HISTORY_IMPORT.about, word for word. -->
             <div class="card card-wide" id="history-import-card" data-menu-id="brain.memory.history-import">
               <h2>Bring in old chats</h2>
-              <p class="note" id="history-import-note">Jarvis reads only what you wrote in those chats - never the other assistant's replies - on this PC, with the AI model on this PC. Every possible fact waits under “Waiting for you” for your yes, one at a time; nothing is saved by itself. The chats are not added to your History. It can take hours for a big export, and Jarvis may answer more slowly while it runs.</p>
+              <p class="note" id="history-import-note">Atlas reads only what you wrote in those chats - never the other assistant's replies - on this PC, with the AI model on this PC. Every possible fact waits under “Waiting for you” for your yes, one at a time; nothing is saved by itself. The chats are not added to your History. It can take hours for a big export, and Atlas may answer more slowly while it runs.</p>
               <p class="history-import-words" id="history-import-words" role="status" aria-live="polite"></p>
               <div class="row-actions">
                 <button class="btn small" id="history-import-start" type="button">Bring in chats from ChatGPT, Claude, Gemini or DeepSeek</button>
@@ -494,7 +494,7 @@
               <h2>Saved automatically</h2>
               <!-- auto-learn.js HISTORY_NOTE, word for word. -->
               <p class="note" id="memory-auto-note">Deleting a conversation from History does not forget facts learned from it - use Forget here.</p>
-              <!-- "Jarvis remembered 2 things" on a memory_saved event: a
+              <!-- "Atlas remembered 2 things" on a memory_saved event: a
                    quiet line, never a pop-up. -->
               <div id="memory-saved-line" role="status"></div>
               <div id="memory-auto-list"></div>
@@ -504,7 +504,7 @@
                    PROFILE_DETAIL, word for word. Right under "Saved automatically",
                    where the phone puts it too. -->
               <h2>Always keep in mind</h2>
-              <p class="note" id="memory-profile-note">Jarvis reads these with every question, word for word. Keep it short.</p>
+              <p class="note" id="memory-profile-note">Atlas reads these with every question, word for word. Keep it short.</p>
               <div id="memory-profile"></div>
             </div>
             <div class="card card-wide" id="memory-shared-card" data-menu-id="brain.memory.between-us">
@@ -512,10 +512,10 @@
                    SHARED_DETAIL, word for word. Right under "Always keep in
                    mind". -->
               <h2>Between us</h2>
-              <p class="note" id="memory-shared-note">Shared jokes and nicknames. Jarvis may bring one up when it fits - never in Plain manner.</p>
+              <p class="note" id="memory-shared-note">Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner.</p>
               <div id="memory-shared"></div>
             </div>
-            <!-- "About <name>" (memory-entities.js): the facts Jarvis has linked
+            <!-- "About <name>" (memory-entities.js): the facts Atlas has linked
                  to one person or thing, word for word, opened from a name under a
                  fact. Hidden until one is opened. No summary. -->
             <div class="card card-wide" id="memory-about-card" hidden>
@@ -533,7 +533,7 @@
               <div id="person-dossier"></div>
             </div>
             <div class="card card-wide" id="memory-known-card" data-menu-id="brain.memory.known">
-              <h2>What Jarvis knows about you</h2>
+              <h2>What Atlas knows about you</h2>
               <p class="note">
                 Retired facts are shown, greyed. Forgetting stops a fact being
                 recalled and leaves it in the history, so "this used to be
@@ -664,7 +664,7 @@
                  facts it forgets are the Memory tab's. -->
             <div class="card card-wide" id="forget-range-card" data-menu-id="brain.history.forget-range">
               <h2>Forget a time frame</h2>
-              <p class="note" id="forget-range-note">Choose some days. Jarvis lists what it learned and your chats from then - untick anything you want to keep, then tap Forget these. Nothing is removed until you approve the card, and for 10 minutes one tap on Undo puts it all back.</p>
+              <p class="note" id="forget-range-note">Choose some days. Atlas lists what it learned and your chats from then - untick anything you want to keep, then tap Forget these. Nothing is removed until you approve the card, and for 10 minutes one tap on Undo puts it all back.</p>
               <div id="forget-range"></div>
             </div>
           </div>
@@ -676,7 +676,7 @@
           <div class="panes">
             <div class="card card-wide" id="focus-card" data-menu-id="brain.work.focus">
               <h2>Focus session</h2>
-              <p class="note">A timer plus Quiet. On the PC, Jarvis watches which app or site is in front and says so when you drift - out loud, on the PC only. It keeps counts, never what it saw, and nothing leaves the PC. Off unless you start it.</p>
+              <p class="note">A timer plus Quiet. On the PC, Atlas watches which app or site is in front and says so when you drift - out loud, on the PC only. It keeps counts, never what it saw, and nothing leaves the PC. Off unless you start it.</p>
               <div id="focus"></div>
               <form id="focus-form" class="todo-form focus-form" autocomplete="off" hidden>
                 <label class="standby-time">Minutes
@@ -691,7 +691,7 @@
             </div>
             <div class="card card-wide" id="chatbot-card" data-menu-id="brain.work.chatbot" data-menu-group="chatbots">
               <h2>Talk to a chatbot for me</h2>
-              <p class="note">Jarvis asks an AI chatbot about something for you, and writes its own follow-up questions on this PC, within limits you set. One approval card covers the whole conversation. While it does this, Jarvis knows only your goal - not your memory, email, calendar, notes or files.</p>
+              <p class="note">Atlas asks an AI chatbot about something for you, and writes its own follow-up questions on this PC, within limits you set. One approval card covers the whole conversation. While it does this, Atlas knows only your goal - not your memory, email, calendar, notes or files.</p>
               <p class="note" id="chatbot-version"></p>
               <div id="chatbot"></div>
               <!-- Painted only when the conversation or its limits change, so
@@ -703,7 +703,7 @@
                   <input id="chatbot-compare" type="checkbox">
                   Ask several and compare
                 </label>
-                <p class="note" id="chatbot-compare-detail" hidden>Jarvis asks two or more chatbots the same goal, one after another, each in its own conversation under the same limits. One approval card lists every chatbot it will ask. At the end, one summary shows where they agree, where they disagree, and the sources each gave.</p>
+                <p class="note" id="chatbot-compare-detail" hidden>Atlas asks two or more chatbots the same goal, one after another, each in its own conversation under the same limits. One approval card lists every chatbot it will ask. At the end, one summary shows where they agree, where they disagree, and the sources each gave.</p>
                 <label class="lbl" id="chatbot-which-label">Chatbot
                   <select id="chatbot-which" class="field"></select>
                 </label>
@@ -716,7 +716,7 @@
                   <legend class="lbl" id="chatbot-several-legend"></legend>
                   <div id="chatbot-several-list"></div>
                 </fieldset>
-                <label class="lbl">What should Jarvis find out?
+                <label class="lbl">What should Atlas find out?
                   <textarea id="chatbot-goal" class="field chatbot-goal" rows="3" maxlength="1000" spellcheck="true"></textarea>
                 </label>
                 <p class="note chatbot-sent-note">These words will be sent to the chatbot exactly as you type them.</p>
@@ -736,7 +736,7 @@
                   <button id="chatbot-start" class="btn small" type="submit">Start</button>
                 </div>
                 <p class="note">Nothing is sent until you approve the card.</p>
-                <p class="note">Signing in to the chatbot's account happens on the PC only, in the browser window Jarvis uses.</p>
+                <p class="note">Signing in to the chatbot's account happens on the PC only, in the browser window Atlas uses.</p>
               </form>
             </div>
             <!-- "Chat with customer support for me" (support.js, brain/support.rs;
@@ -745,7 +745,7 @@
                  paintSupport. -->
             <div class="card card-wide" id="support-card" data-menu-id="brain.work.support" data-menu-group="chatbots">
               <h2>Chat with customer support for me</h2>
-              <p class="note">Jarvis chats with a company's customer support for you (Groupon first), in your name, in a browser window on the PC. One approval card lists exactly which of your details it may give. Every offer - a refund, a credit, a cancellation - gets its own card, and nothing is accepted before you approve it.</p>
+              <p class="note">Atlas chats with a company's customer support for you (Groupon first), in your name, in a browser window on the PC. One approval card lists exactly which of your details it may give. Every offer - a refund, a credit, a cancellation - gets its own card, and nothing is accepted before you approve it.</p>
               <p class="note" id="support-version"></p>
               <div id="support"></div>
               <div id="support-log"></div>
@@ -757,15 +757,15 @@
                 <label class="lbl" id="support-address-label" hidden>The company's help page (https://...)
                   <input id="support-address" class="field" type="url" maxlength="500" spellcheck="false">
                 </label>
-                <label class="lbl">What should Jarvis get done?
+                <label class="lbl">What should Atlas get done?
                   <textarea id="support-goal" class="field chatbot-goal" rows="3" maxlength="1000" spellcheck="true"></textarea>
                 </label>
-                <p class="note">Jarvis writes its own messages from these words, in your name.</p>
+                <p class="note">Atlas writes its own messages from these words, in your name.</p>
                 <fieldset id="support-details" class="support-details">
-                  <legend class="lbl">Details Jarvis may give (one per row: a name and its exact value)</legend>
+                  <legend class="lbl">Details Atlas may give (one per row: a name and its exact value)</legend>
                   <div id="support-rows"></div>
                   <button id="support-add" class="btn small ghost" type="button">Add a detail</button>
-                  <p class="note">Never a password, PIN, security answer, card number or ID number: those are refused, and if the agent asks, Jarvis hands it to you.</p>
+                  <p class="note">Never a password, PIN, security answer, card number or ID number: those are refused, and if the agent asks, Atlas hands it to you.</p>
                 </fieldset>
                 <div class="row">
                   <label class="lbl">Most messages
@@ -782,7 +782,7 @@
                   <button id="support-start" class="btn small" type="submit">Start</button>
                 </div>
                 <p class="note">Nothing is sent until you approve the card.</p>
-                <p class="note">You sign in to your own account by hand in the window on the PC, and open the company's chat there yourself (its Chat or Help button). Jarvis never types, sees or keeps a password.</p>
+                <p class="note">You sign in to your own account by hand in the window on the PC, and open the company's chat there yourself (its Chat or Help button). Atlas never types, sees or keeps a password.</p>
               </form>
             </div>
             <div class="card card-wide" id="today-card" data-menu-id="brain.work.today">
@@ -812,7 +812,7 @@
             </div>
             <div class="card card-wide" id="widgets-card" data-menu-id="brain.work.widgets">
               <h2>Widgets</h2>
-              <p class="note" id="widgets-detail">Describe a small widget and Jarvis makes a preview: a heading, numbers, short lists, a bar and up to four buttons, from a fixed menu. You see the preview first, and nothing is added until you tap Add. Delete removes one at once.</p>
+              <p class="note" id="widgets-detail">Describe a small widget and Atlas makes a preview: a heading, numbers, short lists, a bar and up to four buttons, from a fixed menu. You see the preview first, and nothing is added until you tap Add. Delete removes one at once.</p>
               <div id="widgets"></div>
               <h3 class="subhead">Describe a widget</h3>
               <form id="widgets-form" class="todo-form" autocomplete="off">
@@ -821,7 +821,7 @@
                        aria-label="What the widget should show">
                 <button id="widgets-make" class="btn small" type="submit">Make a preview</button>
               </form>
-              <p class="note" id="widgets-hint">For example: "my next 3 reminders, my to-do count and a 10-minute timer button". You can also say "make me a widget showing ..." to Jarvis. Show one on your desktop from the widget window's "Your widget" list, or on your phone's home screen as a Jarvis widget.</p>
+              <p class="note" id="widgets-hint">For example: "my next 3 reminders, my to-do count and a 10-minute timer button". You can also say "make me a widget showing ..." to Jarvis. Show one on your desktop from the widget window's "Your widget" list, or on your phone's home screen as a Atlas widget.</p>
             </div>
             <div class="card card-wide" id="coming-up-card" data-menu-id="brain.work.coming-up">
               <h2>Coming up</h2>
@@ -833,11 +833,11 @@
               </div>
               <div id="coming-up"></div>
               <h3 class="subhead">Tell me when</h3>
-              <p class="note" id="tellme-hint">Say or type "tell me when an email from Alex arrives", "tell me when the washing machine finishes", "tell me when a search for Kokoro voices shows something new", "tell me when the price on https://example.com/kettle drops below 25" or "tell me when CI fails on owner/repo" - add "urgently" to make it ring until you look. Setting one up asks once with an approval card; when it happens, Jarvis only tells you. If a watch stops working, Jarvis tells you once.</p>
+              <p class="note" id="tellme-hint">Say or type "tell me when an email from Alex arrives", "tell me when the washing machine finishes", "tell me when a search for Kokoro voices shows something new", "tell me when the price on https://example.com/kettle drops below 25" or "tell me when CI fails on owner/repo" - add "urgently" to make it ring until you look. Setting one up asks once with an approval card; when it happens, Atlas only tells you. If a watch stops working, Atlas tells you once.</p>
               <h3 class="subhead">Reminder for next time</h3>
-              <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Jarvis brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
+              <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Atlas brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
               <h3 class="subhead">Photo to reminder</h3>
-              <p class="note" id="photo-note">Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in it and suggests a reminder; nothing is set up until you tap Add. In the Jarvis bar, Alt+Shift+S then "Find a date in it" does the same for your screen.</p>
+              <p class="note" id="photo-note">Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, Alt+Shift+S then "Find a date in it" does the same for your screen.</p>
               <div>
                 <input id="photo-file" type="file" accept="image/jpeg,image/png,image/bmp,image/gif,image/webp,image/tiff" hidden>
                 <button id="photo-choose" class="btn small" type="button">Choose a picture…</button>
@@ -853,8 +853,8 @@
               <div id="named-lists"></div>
               <p class="note" id="lists-note">To start another list, say or type "add milk to the shopping list".</p>
               <h3 class="subhead">Standby schedule</h3>
-              <p class="note" id="standby-detail">Jarvis goes on standby at night and wakes in the morning - but it wakes only if the schedule put it on standby: if you chose Standby yourself, it stays on until you choose Active. Standby unloads its models and frees the graphics card; waking loads the chat model again, so the first answer is quick. Timers and reminders still go off. Setting it up needs no approval card, and Delete turns it off at once.</p>
-              <p class="note" id="standby-is-set" hidden>Your standby schedule is in the list above. Pause skips it and Delete turns it off. Neither wakes Jarvis - choose Active for that.</p>
+              <p class="note" id="standby-detail">Atlas goes on standby at night and wakes in the morning - but it wakes only if the schedule put it on standby: if you chose Standby yourself, it stays on until you choose Active. Standby unloads its models and frees the graphics card; waking loads the chat model again, so the first answer is quick. Timers and reminders still go off. Setting it up needs no approval card, and Delete turns it off at once.</p>
+              <p class="note" id="standby-is-set" hidden>Your standby schedule is in the list above. Pause skips it and Delete turns it off. Neither wakes Atlas - choose Active for that.</p>
               <form id="standby-form" class="todo-form standby-form" autocomplete="off">
                 <label class="standby-time">Standby at
                   <input id="standby-start" class="field" type="time" value="01:00" required>
@@ -867,8 +867,8 @@
             </div>
             <div class="card card-wide" id="quiz-card" data-menu-id="brain.work.quiz" data-menu-group="study">
               <h2>Quiz me on a text</h2>
-              <p class="note" id="quiz-intro">Paste some text and Jarvis writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.</p>
-              <p class="note" id="quiz-outside">This text is treated as outside text: Jarvis never learns facts from it.</p>
+              <p class="note" id="quiz-intro">Paste some text and Atlas writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.</p>
+              <p class="note" id="quiz-outside">This text is treated as outside text: Atlas never learns facts from it.</p>
               <form id="quiz-start-form" autocomplete="off">
                 <div class="quiz-mode" role="radiogroup" aria-label="Quiz mode" id="quiz-mode">
                   <label class="quiz-mode-opt"><input type="radio" name="quiz-mode" value="text" checked> <span>Text</span></label>
@@ -965,14 +965,14 @@
                folder on this PC, from words the owner typed. -->
           <div class="panes" id="pictures-root" data-menu-id="brain.projects.pictures" data-menu-group="goals-projects"></div>
           <!-- "File history" (LM-2C; JARVIS-API section 140; guardian-panel.js
-               draws it): copies Jarvis took of a file before changing it.
+               draws it): copies Atlas took of a file before changing it.
                Newest first, a file's name and why and when - never its words,
                only the module's bounded diff when it is asked for. The whole
                drawer hides in RUST under App lock and "Hide memory lists and
                chat history" (brain/guardian.rs) - a hidden answer is one
                sentence with no path. Restore asks "are you sure?" here, then
                asks the PC, which raises the EXISTING undo_action card in the
-               Jarvis bar; this page never approves anything. -->
+               Atlas bar; this page never approves anything. -->
           <div class="panes" id="guardian-root"></div>
           <div class="panes" id="projects-root"></div>
           <!-- Goals: a plan the owner edits, with a weekly check-in (the
@@ -1007,7 +1007,7 @@
              reading progress kept on this PC). It is the ONE Help place since
              2026-10-08: the desktop's own questions moved here from the Settings
              card "Help and FAQ", and with them the button into "Everything
-             Jarvis can do" (features.html). The tab is named for both halves -
+             Atlas can do" (features.html). The tab is named for both halves -
              the same words the phone's own menu carries
              (`brain.tab.tutorials`). ─────────────────────────────────────── -->
         <section class="view view-panes" id="view-tutorials" role="tabpanel"

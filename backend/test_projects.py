@@ -17,7 +17,7 @@ anything tries):
     or "life") that never changes, instructions capped at 1,500
     characters, at most 10 project notes of 200 characters, a limit on how
     many projects;
-  - the folder: only one of "Folders Jarvis may look in" or a folder
+  - the folder: only one of "Folders Atlas may look in" or a folder
     inside one; never for a life project; chosen on the PC only (cleared
     from anywhere); a folder later taken off the list shows as not listed;
   - Shareable: off by default, cannot be created on or edited on; ON is
@@ -331,13 +331,13 @@ def t_folder_must_be_an_allowed_folder():
     s = fresh()
     sub = LISTED / "jarvis-desktop"
     p = s.create({"name": "Jarvis Desktop", "kind": "coding", "folder": str(sub)}, here=True)
-    check("a folder inside one of \"Folders Jarvis may look in\" is fine (on the PC)",
+    check("a folder inside one of \"Folders Atlas may look in\" is fine (on the PC)",
           p["folder"]["path"] == os.path.realpath(sub) and p["folder"]["listed"] is True
           and p["folder"]["name"] == "jarvis-desktop")
     q = s.create({"name": "Code", "kind": "coding", "folder": str(LISTED)}, here=True)
     check("the listed folder itself is fine", q["folder"]["listed"] is True)
     check("a folder not on the list is refused, and says where to add it",
-          "not on \"Folders Jarvis may look in\"" in raises(lambda: s.create(
+          "not on \"Folders Atlas may look in\"" in raises(lambda: s.create(
               {"name": "Other", "kind": "coding", "folder": str(OUTSIDE)}, here=True)))
     check("a folder that does not exist is refused",
           "does not exist" in raises(lambda: s.create(
@@ -351,7 +351,7 @@ def t_folder_must_be_an_allowed_folder():
     check("... and so is changing it", "PC only" in raises(lambda: s.update(
         p["id"], {"folder": str(LISTED)}, here=False), PermissionError))
     c = s.update(q["id"], {"folder": None}, here=False)
-    check("clearing a folder works from either app (Jarvis sees less)", c["folder"] is None)
+    check("clearing a folder works from either app (Atlas sees less)", c["folder"] is None)
     # The folder is taken off "Folders Jarvis may look in" later.
     real = (_TMP / "folders.json").read_text(encoding="utf-8")
     try:
@@ -566,7 +566,7 @@ def t_better_or_worse():
     check("lower is better: up is worse", c(73, 72, "lower")["verdict"] == "worse")
     check("the same is the same", c(5, 5, "higher")["verdict"] == "same")
     n = c(6, 5, None)
-    check("without 'better', Jarvis does not guess - it only says higher",
+    check("without 'better', Atlas does not guess - it only says higher",
           n["verdict"] is None and n["said"] == "Higher than last time (by 1).")
     check("target reached, lower is better", c(70, 72, "lower", target=70)["target_reached"])
     check("target not yet", c(71, 72, "lower", target=70)["target_reached"] is False)
@@ -723,7 +723,7 @@ def t_unmark_automatic_mark_with_a_card():
     code, out = P.request_unmark(pid, bid, {}, store=s, gate=gate_says(V(False, "denied")),
                                  tier_of=lambda a: "ask", spawn=now)
     got = view()
-    check("both marks: the owner's comes off at once, Jarvis's waits for the card",
+    check("both marks: the owner's comes off at once, Atlas's waits for the card",
           code == 202 and out["changed"] is True and len(cards) == n + 1
           and got["marked_by_you"] is False and got["sensitive"] is True)
     # A card whose benchmark is deleted while it waits.
@@ -989,7 +989,7 @@ def t_quick_parser():
     yes = {
         "log 5 km run": (5, "km", {"run"}),
         "Log 5 km run.": (5, "km", {"run"}),
-        "Jarvis, log 5 km for my morning run please": (5, "km", {"morning", "run"}),
+        "Atlas, log 5 km for my morning run please": (5, "km", {"morning", "run"}),
         "log 5k run": (5, "k", {"run"}),
         "log my weight as 72.5 kg": (72.5, "kg", {"weight"}),
         "log weight 72.5 kg": (72.5, "kg", {"weight"}),
@@ -1129,7 +1129,7 @@ def t_quick_command_end_to_end():
         other = s.create({"name": "Fitness", "kind": "life"}, here=False)
         s.add_benchmark(other["id"], {"name": "Run", "unit": "km"}, here=False)
         res = Q.answer("I ran 5 km", sched=_Sched(), now=now)
-        check("two runs fit: Jarvis asks which, and logs nothing",
+        check("two runs fit: Atlas asks which, and logs nothing",
               res is not None and res.reply.startswith("Which one:")
               and s.results(life["id"], run["id"])["results"] == 3)
         # Only the owner's own words: a pasted message never reaches the grammar.
@@ -2698,7 +2698,7 @@ def t_the_owner_shaped_store_migrates_and_answers_honestly():
     c.executescript(_OLD_PROJECTS_DB)
     c.execute("INSERT INTO projects (id, name, kind, instructions, notes, work_list, "
               "goals, created, changed) VALUES (?,?,?,?,?,?,?,?,?)",
-              ("1" * 32, "Jarvis", "coding", "", "[]", "jarvis", "[]", 10.0, 10.0))
+              ("1" * 32, "Atlas", "coding", "", "[]", "jarvis", "[]", 10.0, 10.0))
     c.execute("INSERT INTO projects (id, name, kind, instructions, notes, work_list, "
               "goals, created, changed, app) VALUES (?,?,?,?,?,?,?,?,?,?)",
               ("2" * 32, "Notes app", "coding", "", "[]", None, "[]",
@@ -2713,7 +2713,7 @@ def t_the_owner_shaped_store_migrates_and_answers_honestly():
         projects = store.list()
         check("the owner-shaped store migrates and keeps both coding projects",
               len(projects) == 2 and {p["name"] for p in projects}
-              == {"Jarvis", "Notes app"}
+              == {"Atlas", "Notes app"}
               and all(p["kind"] == "coding" for p in projects), projects)
         check("... one app project and one work list, exactly as measured",
               sum(1 for p in projects if p["app"]) == 1
@@ -2736,7 +2736,7 @@ def t_the_owner_shaped_store_migrates_and_answers_honestly():
         said = str(res.reply)
         check("the working answer names both real projects, from projects.db",
               "projects.db" in said and _DATE in said and "2 projects" in said
-              and '"Jarvis"' in said and '"Notes app"' in said, said[:400])
+              and '"Atlas"' in said and '"Notes app"' in said, said[:400])
         check("... and says the empty relations are empty, not broken",
               "0 benchmarks" in said
               and "No milestones, work items or events are recorded" in said,
@@ -2748,10 +2748,10 @@ def t_the_owner_shaped_store_migrates_and_answers_honestly():
                                  f"{_DATE}): projects.db has no ready work item; "
                                  f"goals.db has no active goal step; the scheduler has "
                                  f"no open work-list item."), str(res.reply))
-        res = Q.answer("what's blocking the Jarvis project?", sched=_AnswerSched(),
+        res = Q.answer("what's blocking the Atlas project?", sched=_AnswerSched(),
                        now=_NOW)
         check("... and the blocking answer records no blocker, naming the project",
-              str(res.reply) == (f'No blockers are recorded for the "Jarvis" project '
+              str(res.reply) == (f'No blockers are recorded for the "Atlas" project '
                                  f'in projects.db (read {_DATE}).'), str(res.reply))
     finally:
         _restore_env("JARVIS_PROJECTS_DB", old)
@@ -2765,7 +2765,7 @@ def t_ready_work_blocking_and_the_circle_guard():
     blocker is named by blocking_chain(); a circle is refused and NOTHING is
     written (no edge, no event)."""
     s = fresh(clock=_ticking_clock())
-    p = s.create({"name": "Jarvis", "kind": "coding"}, here=True)
+    p = s.create({"name": "Atlas", "kind": "coding"}, here=True)
     first = s.add_work_item(p["id"], {"title": "First by date", "status": "ready",
                                       "priority": 0, "due_date": "2026-11-20"})
     second = s.add_work_item(p["id"], {"title": "Second by date", "status": "ready",
@@ -2845,7 +2845,7 @@ def t_project_next_is_one_union_of_ready_goals_and_work_lists():
     step (jarvis_goals) and each project's first open work-list item (the one
     scheduler). One answer, ready items first, never the same text twice."""
     s = fresh(clock=_ticking_clock())
-    p = s.create({"name": "Jarvis", "kind": "coding"}, here=True)
+    p = s.create({"name": "Atlas", "kind": "coding"}, here=True)
     ready = s.add_work_item(p["id"], {"title": "Ready first", "status": "ready",
                                       "priority": 0})
     work_list = (p.get("work_list") or {}).get("name")
@@ -2911,7 +2911,7 @@ def t_project_doctor_reports_contradictions_and_fixes_nothing():
     it repairs none of them."""
     import sqlite3
     s = fresh(clock=_ticking_clock())
-    p = s.create({"name": "Jarvis", "kind": "coding"}, here=True)
+    p = s.create({"name": "Atlas", "kind": "coding"}, here=True)
     s.add_work_item(p["id"], {"title": "Clean one", "status": "ready"})
     check("a clean plan store is ok", s.project_doctor()["ok"] is True,
           s.project_doctor())
@@ -3012,7 +3012,7 @@ def t_the_three_project_answers_answer_from_the_store():
     model (they match in the fast path, at zero model calls)."""
     path = _TMP / "answers-projects.db"
     s = P.Projects(path)
-    coding = s.create({"name": "Jarvis", "kind": "coding"}, here=True)
+    coding = s.create({"name": "Atlas", "kind": "coding"}, here=True)
     trip = s.create({"name": "Trip", "kind": "life"}, here=True)
     s.add_milestone(coding["id"], {"title": "Ship PM1", "due_date": "2026-12-01"})
     first = s.add_work_item(coding["id"], {"title": "Fix the parser",
@@ -3032,7 +3032,7 @@ def t_the_three_project_answers_answer_from_the_store():
         check("... from projects.db, naming the file and the date it read",
               "projects.db" in said and _DATE in said, said[:240])
         check("... with both real projects and their kinds",
-              "2 projects" in said and '"Jarvis"' in said and '"Trip"' in said
+              "2 projects" in said and '"Atlas"' in said and '"Trip"' in said
               and "1 coding, 1 life" in said, said[:400])
         check("... and the plan store's real counts",
               "1 milestone" in said and "2 work items" in said and "ready" in said,
@@ -3081,16 +3081,16 @@ def t_the_three_project_answers_answer_from_the_store():
         check("an open blocker is named for the work item",
               said == (f'"Fix the parser" is blocked by "Open blocker" (ready) '
                        f'(projects.db, read {_DATE}).'), said)
-        said = str(Q.answer("what's blocking the Jarvis project?",
+        said = str(Q.answer("what's blocking the Atlas project?",
                             sched=_AnswerSched(), now=_NOW).reply)
         check("... and for the project, naming the blocked item and its blocker",
-              said == (f'In the "Jarvis" project, 1 item is blocked (read {_DATE}): '
+              said == (f'In the "Atlas" project, 1 item is blocked (read {_DATE}): '
                        f'"Fix the parser" is waiting on "Open blocker" (ready).'), said)
         s.set_work_item_status(blocker["id"], "done")
-        said = str(Q.answer("what's blocking the Jarvis project?",
+        said = str(Q.answer("what's blocking the Atlas project?",
                             sched=_AnswerSched(), now=_NOW).reply)
         check("a recorded blocker that is done means nothing is blocking it now",
-              said == (f'Nothing is blocking the "Jarvis" project right now - every '
+              said == (f'Nothing is blocking the "Atlas" project right now - every '
                        f'blocker recorded in projects.db is already done '
                        f'(read {_DATE}).'), said)
 
@@ -3110,11 +3110,11 @@ def t_the_three_project_answers_answer_from_the_store():
               str(res.reply) == (f"Nothing is ready to work on right now - projects.db "
                                  f"does not exist on this PC yet (read {_DATE})."),
               str(res.reply))
-        res = Q.answer("what's blocking the Jarvis project?", sched=_AnswerSched(),
+        res = Q.answer("what's blocking the Atlas project?", sched=_AnswerSched(),
                        now=_NOW)
         check("... and the blocking answer",
               str(res.reply) == (f'There is no projects.db on this PC yet, so no '
-                                 f'blocker is recorded for "Jarvis" (read {_DATE}).'),
+                                 f'blocker is recorded for "Atlas" (read {_DATE}).'),
               str(res.reply))
         check("... and nothing created a projects.db for a read", not empty_path.exists())
 
@@ -3132,11 +3132,11 @@ def t_the_three_project_answers_answer_from_the_store():
                                  f"{_DATE}): projects.db has no ready work item; "
                                  f"goals.db has no active goal step; the scheduler has "
                                  f"no open work-list item."), str(res.reply))
-        res = Q.answer("what's blocking the Jarvis project?", sched=_AnswerSched(),
+        res = Q.answer("what's blocking the Atlas project?", sched=_AnswerSched(),
                        now=_NOW)
         check("... and a project name in an empty store is honestly not found",
               str(res.reply) == (f'I don\'t see a project or work item called '
-                                 f'"Jarvis" in projects.db (read {_DATE}), so I '
+                                 f'"Atlas" in projects.db (read {_DATE}), so I '
                                  f'won\'t guess.'), str(res.reply))
     finally:
         _restore_env("JARVIS_PROJECTS_DB", old)
@@ -3152,7 +3152,7 @@ def t_the_three_project_answers_are_read_only_and_the_widening_is_narrow():
     folder.mkdir(exist_ok=True)
     path = folder / "projects.db"
     s = P.Projects(path)
-    p = s.create({"name": "Jarvis", "kind": "coding"}, here=True)
+    p = s.create({"name": "Atlas", "kind": "coding"}, here=True)
     s.add_work_item(p["id"], {"title": "Fix the parser", "status": "ready",
                               "priority": 0})
     old = _point_env("JARVIS_PROJECTS_DB", str(path))

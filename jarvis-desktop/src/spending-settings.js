@@ -135,7 +135,7 @@ function live() {
   return linkWords(currentLink()).canAct;
 }
 
-const STALE = "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /** An error in words, never a bridge error or JSON. */
 function problemWords(error) {
@@ -252,7 +252,7 @@ function paint() {
   el.file.disabled = !canEdit;
   el.fileNote.hidden = !canEdit;
   el.fileNote.textContent =
-    "Used by \"" + BOX.suggest + "\": a bank file in a folder Jarvis may look in.";
+    "Used by \"" + BOX.suggest + "\": a bank file in a folder Atlas may look in.";
   paintPicker();
 
   el.catTitle.textContent = BOX.categories;
@@ -266,7 +266,7 @@ function paint() {
   paintCats(canEdit);
 
   el.suggestTitle.textContent = BOX.suggest;
-  el.suggestNote.textContent = "Jarvis's local model proposes a category for shop names no rule catches. Nothing is saved until you tap \"" + BOX.addRules + "\".";
+  el.suggestNote.textContent = "Atlas's local model proposes a category for shop names no rule catches. Nothing is saved until you tap \"" + BOX.addRules + "\".";
   el.suggest.textContent = BOX.suggest;
   el.suggest.disabled = busy || !canEdit || !cleanFile();
   paintSuggestions();

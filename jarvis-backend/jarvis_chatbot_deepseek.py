@@ -129,7 +129,7 @@ NOT_SIGNED_IN = SITE.not_signed_in
 
 
 def profile_dir() -> Path:
-    """The browser profile used ONLY for Jarvis's DeepSeek window."""
+    """The browser profile used ONLY for Atlas's DeepSeek window."""
     return W.profile_dir(SITE)
 
 

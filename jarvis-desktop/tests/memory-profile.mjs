@@ -54,7 +54,7 @@ const check = async (name, fn) => {
 
 const NOW = Math.floor(Date.now() / 1000);
 const LIST = [
-  { id: 12, text: "Is building Jarvis, a local assistant.", saved_at: NOW - 300,
+  { id: 12, text: "Is building Atlas, a local assistant.", saved_at: NOW - 300,
     provenance: "typed", device: "desktop" },
   { id: 11, text: "Owner is vegetarian", saved_at: NOW - 7200,
     provenance: "voice", device: "phone" },
@@ -65,7 +65,7 @@ const PINNED_11 = { facts: [{ id: 11, text: "Owner is vegetarian", added: NOW - 
 
 await check("the section's words are both apps' words, word for word", async () => {
   assert.equal(PROFILE_TITLE, "Always keep in mind");
-  assert.equal(PROFILE_DETAIL, "Jarvis reads these with every question, word for word. Keep it short.");
+  assert.equal(PROFILE_DETAIL, "Atlas reads these with every question, word for word. Keep it short.");
   assert.equal(PIN_LABEL, "Pin");
   assert.equal(UNPIN_LABEL, "Unpin");
   assert.equal(usedLine(19, 1200), "19 of 1,200 characters used");
@@ -206,7 +206,7 @@ await check("on a stale link Pin and Unpin are greyed, like Forget", async () =>
   await page.close();
   assert.equal(pin, true, "Pin was offered on a stale link");
   assert.equal(unpin, true, "Unpin was offered on a stale link");
-  assert.equal(inFacts, true, "Pin was offered on a stale link (What Jarvis knows)");
+  assert.equal(inFacts, true, "Pin was offered on a stale link (What Atlas knows)");
 });
 
 await check("hidden with the other memory lists until Windows Hello says it is you", async () => {

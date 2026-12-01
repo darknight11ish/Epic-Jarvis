@@ -5,7 +5,7 @@
     "Deny",
     "Approve"
   ],
-  "no_action": "Jarvis is asking for your approval",
+  "no_action": "Atlas is asking for your approval",
   "voice": {
     "waiting": "I need your OK for that. There's a card on your screen.",
     "approved": "Approved. Carrying on.",
@@ -16,635 +16,635 @@
   "titles": [
     {
       "action": "agent_kill",
-      "title": "Jarvis wants to stop a helper task"
+      "title": "Atlas wants to stop a helper task"
     },
     {
       "action": "agent_spawn",
-      "title": "Jarvis wants to start a helper task"
+      "title": "Atlas wants to start a helper task"
     },
     {
       "action": "app_build_android",
-      "title": "Jarvis wants to build its Android app with Gradle"
+      "title": "Atlas wants to build its Android app with Gradle"
     },
     {
       "action": "app_install_android",
-      "title": "Jarvis wants to put that app on your phone"
+      "title": "Atlas wants to put that app on your phone"
     },
     {
       "action": "app_merge_change",
-      "title": "Jarvis wants to add its change to one of your apps"
+      "title": "Atlas wants to add its change to one of your apps"
     },
     {
       "action": "append_logseq_journal",
-      "title": "Jarvis wants to add to today's Logseq journal"
+      "title": "Atlas wants to add to today's Logseq journal"
     },
     {
       "action": "append_obsidian_daily",
-      "title": "Jarvis wants to add to today's Obsidian daily note"
+      "title": "Atlas wants to add to today's Obsidian daily note"
     },
     {
       "action": "better_voice_enable",
-      "title": "Jarvis wants to turn on the better custom voice"
+      "title": "Atlas wants to turn on the better custom voice"
     },
     {
       "action": "big_model_enable",
-      "title": "Jarvis wants to start the big model for background jobs"
+      "title": "Atlas wants to start the big model for background jobs"
     },
     {
       "action": "browse_model_catalog",
-      "title": "Jarvis wants to look up AI models online"
+      "title": "Atlas wants to look up AI models online"
     },
     {
       "action": "browser_form_submit",
-      "title": "Jarvis wants to send a form you were shown on a website"
+      "title": "Atlas wants to send a form you were shown on a website"
     },
     {
       "action": "calendar_read",
-      "title": "Jarvis wants to read your calendar"
+      "title": "Atlas wants to read your calendar"
     },
     {
       "action": "change_approval_policy",
-      "title": "Jarvis wants to stop asking so much about one thing"
+      "title": "Atlas wants to stop asking so much about one thing"
     },
     {
       "action": "change_own_config",
-      "title": "Jarvis wants to change one of its settings"
+      "title": "Atlas wants to change one of its settings"
     },
     {
       "action": "chat_card_pin",
-      "title": "Jarvis wants to pin everyday chat to one graphics card"
+      "title": "Atlas wants to pin everyday chat to one graphics card"
     },
     {
       "action": "chat_tag_suggest",
-      "title": "Jarvis wants to file one chat under a tag it suggests"
+      "title": "Atlas wants to file one chat under a tag it suggests"
     },
     {
       "action": "chat_tags_suggest_on",
-      "title": "Jarvis wants to let it read a few of your old chats at night to suggest tags"
+      "title": "Atlas wants to let it read a few of your old chats at night to suggest tags"
     },
     {
       "action": "chatbot_session",
-      "title": "Jarvis wants to hold a conversation with an AI chatbot for you"
+      "title": "Atlas wants to hold a conversation with an AI chatbot for you"
     },
     {
       "action": "check_records",
-      "title": "Jarvis wants to check repository records before a push"
+      "title": "Atlas wants to check repository records before a push"
     },
     {
       "action": "check_tool_updates",
-      "title": "Jarvis wants to check online for tool updates"
+      "title": "Atlas wants to check online for tool updates"
     },
     {
       "action": "connect_mail",
-      "title": "Jarvis wants to connect your mail account"
+      "title": "Atlas wants to connect your mail account"
     },
     {
       "action": "control_browser",
-      "title": "Jarvis wants to work a web page for you in a browser"
+      "title": "Atlas wants to work a web page for you in a browser"
     },
     {
       "action": "control_computer",
-      "title": "Jarvis wants to use the mouse and keyboard on this PC"
+      "title": "Atlas wants to use the mouse and keyboard on this PC"
     },
     {
       "action": "control_phone",
-      "title": "Jarvis wants to tap and type on your phone"
+      "title": "Atlas wants to tap and type on your phone"
     },
     {
       "action": "conversation_clear",
-      "title": "Jarvis wants to delete one conversation from this PC"
+      "title": "Atlas wants to delete one conversation from this PC"
     },
     {
       "action": "convert_images",
-      "title": "Jarvis wants to make a PDF from pictures, or change a picture's format"
+      "title": "Atlas wants to make a PDF from pictures, or change a picture's format"
     },
     {
       "action": "create_joplin_note",
-      "title": "Jarvis wants to add a note in Joplin"
+      "title": "Atlas wants to add a note in Joplin"
     },
     {
       "action": "create_logseq_page",
-      "title": "Jarvis wants to make a new page in Logseq"
+      "title": "Atlas wants to make a new page in Logseq"
     },
     {
       "action": "custom_voice",
-      "title": "Jarvis wants to keep or use a custom voice"
+      "title": "Atlas wants to keep or use a custom voice"
     },
     {
       "action": "delete_calendar_event",
-      "title": "Jarvis wants to delete an event from your calendar"
+      "title": "Atlas wants to delete an event from your calendar"
     },
     {
       "action": "delete_call_recording",
-      "title": "Jarvis wants to delete a recorded call"
+      "title": "Atlas wants to delete a recorded call"
     },
     {
       "action": "delete_file",
-      "title": "Jarvis wants to delete a file"
+      "title": "Atlas wants to delete a file"
     },
     {
       "action": "delete_joplin_note",
-      "title": "Jarvis wants to delete a note in Joplin"
+      "title": "Atlas wants to delete a note in Joplin"
     },
     {
       "action": "delete_logseq_page",
-      "title": "Jarvis wants to delete a page in Logseq"
+      "title": "Atlas wants to delete a page in Logseq"
     },
     {
       "action": "delete_vault_notes",
-      "title": "Jarvis wants to delete notes from your Obsidian vault"
+      "title": "Atlas wants to delete notes from your Obsidian vault"
     },
     {
       "action": "desktop_update",
-      "title": "Jarvis wants to update Jarvis itself - the backend first, then this app"
+      "title": "Atlas wants to update Atlas itself - the backend first, then this app"
     },
     {
       "action": "devices_cleanup",
-      "title": "Jarvis wants to clean up duplicate or inactive devices"
+      "title": "Atlas wants to clean up duplicate or inactive devices"
     },
     {
       "action": "docker_service_start",
-      "title": "Jarvis wants to start one of the containers it uses on this PC"
+      "title": "Atlas wants to start one of the containers it uses on this PC"
     },
     {
       "action": "docker_service_stop",
-      "title": "Jarvis wants to stop one of the containers it uses on this PC"
+      "title": "Atlas wants to stop one of the containers it uses on this PC"
     },
     {
       "action": "download_model",
-      "title": "Jarvis wants to download an AI model"
+      "title": "Atlas wants to download an AI model"
     },
     {
       "action": "draft_email",
-      "title": "Jarvis wants to write an email draft"
+      "title": "Atlas wants to write an email draft"
     },
     {
       "action": "edit_calendar_event",
-      "title": "Jarvis wants to change an event in your calendar"
+      "title": "Atlas wants to change an event in your calendar"
     },
     {
       "action": "edit_joplin_note",
-      "title": "Jarvis wants to change a note in Joplin"
+      "title": "Atlas wants to change a note in Joplin"
     },
     {
       "action": "edit_logseq_page",
-      "title": "Jarvis wants to change a page in Logseq"
+      "title": "Atlas wants to change a page in Logseq"
     },
     {
       "action": "edit_vault_note",
-      "title": "Jarvis wants to change a note in your Obsidian vault"
+      "title": "Atlas wants to change a note in your Obsidian vault"
     },
     {
       "action": "email_read",
-      "title": "Jarvis wants to read your email"
+      "title": "Atlas wants to read your email"
     },
     {
       "action": "empty_vault_trash",
-      "title": "Jarvis wants to empty your Obsidian vault's .trash folder for good"
+      "title": "Atlas wants to empty your Obsidian vault's .trash folder for good"
     },
     {
       "action": "enable_reading_tool",
-      "title": "Jarvis wants to offer a tool to the AI model"
+      "title": "Atlas wants to offer a tool to the AI model"
     },
     {
       "action": "execute_pending_actions",
-      "title": "Jarvis wants to run actions it has lined up"
+      "title": "Atlas wants to run actions it has lined up"
     },
     {
       "action": "fiction_roleplay_enable",
-      "title": "Jarvis wants to turn on a separate lane for fiction and role-play"
+      "title": "Atlas wants to turn on a separate lane for fiction and role-play"
     },
     {
       "action": "github_comment",
-      "title": "Jarvis wants to post a comment on GitHub"
+      "title": "Atlas wants to post a comment on GitHub"
     },
     {
       "action": "github_create_repo",
-      "title": "Jarvis wants to create a new repository on your GitHub"
+      "title": "Atlas wants to create a new repository on your GitHub"
     },
     {
       "action": "github_edit_pr",
-      "title": "Jarvis wants to edit a pull request's title or body"
+      "title": "Atlas wants to edit a pull request's title or body"
     },
     {
       "action": "github_fix_and_push",
-      "title": "Jarvis wants to push a fix to a pull request's own branch"
+      "title": "Atlas wants to push a fix to a pull request's own branch"
     },
     {
       "action": "github_fix_write",
-      "title": "Jarvis wants to write one file in a pull request's fix copy"
+      "title": "Atlas wants to write one file in a pull request's fix copy"
     },
     {
       "action": "github_inspect",
-      "title": "Jarvis wants to read your GitHub"
+      "title": "Atlas wants to read your GitHub"
     },
     {
       "action": "github_issue_labels",
-      "title": "Jarvis wants to change the labels on an issue"
+      "title": "Atlas wants to change the labels on an issue"
     },
     {
       "action": "github_issue_state",
-      "title": "Jarvis wants to close or reopen one issue"
+      "title": "Atlas wants to close or reopen one issue"
     },
     {
       "action": "github_merge_pr",
-      "title": "Jarvis wants to merge a pull request with a merge commit"
+      "title": "Atlas wants to merge a pull request with a merge commit"
     },
     {
       "action": "github_mode",
-      "title": "Jarvis wants to turn on full GitHub mode"
+      "title": "Atlas wants to turn on full GitHub mode"
     },
     {
       "action": "github_open_issue",
-      "title": "Jarvis wants to open an issue on GitHub"
+      "title": "Atlas wants to open an issue on GitHub"
     },
     {
       "action": "github_open_pr",
-      "title": "Jarvis wants to open a pull request for a new branch"
+      "title": "Atlas wants to open a pull request for a new branch"
     },
     {
       "action": "github_pr_review",
-      "title": "Jarvis wants to post a pull request review, never an approval"
+      "title": "Atlas wants to post a pull request review, never an approval"
     },
     {
       "action": "github_read",
-      "title": "Jarvis wants to check GitHub for a \"tell me when\""
+      "title": "Atlas wants to check GitHub for a \"tell me when\""
     },
     {
       "action": "github_rerun_workflow",
-      "title": "Jarvis wants to run a GitHub workflow again"
+      "title": "Atlas wants to run a GitHub workflow again"
     },
     {
       "action": "github_search_run",
-      "title": "Jarvis wants to search GitHub"
+      "title": "Atlas wants to search GitHub"
     },
     {
       "action": "github_search_run_authenticated",
-      "title": "Jarvis wants to search GitHub signed in as you"
+      "title": "Atlas wants to search GitHub signed in as you"
     },
     {
       "action": "github_workflow",
-      "title": "Jarvis wants to cancel or re-run a workflow run"
+      "title": "Atlas wants to cancel or re-run a workflow run"
     },
     {
       "action": "google_calendar_write",
-      "title": "Jarvis wants to add, change or delete an event in your Google Calendar"
+      "title": "Atlas wants to add, change or delete an event in your Google Calendar"
     },
     {
       "action": "grant_web_search_conversation",
-      "title": "Jarvis wants to let web searches in this chat stop asking"
+      "title": "Atlas wants to let web searches in this chat stop asking"
     },
     {
       "action": "handoff_bring_to_front",
-      "title": "Jarvis wants to bring the stuck browser window to the front"
+      "title": "Atlas wants to bring the stuck browser window to the front"
     },
     {
       "action": "handoff_keep_offering",
-      "title": "Jarvis wants to keep the phone's live view on offer for 15 minutes"
+      "title": "Atlas wants to keep the phone's live view on offer for 15 minutes"
     },
     {
       "action": "handsfree_enable",
-      "title": "Jarvis wants to turn on hands-free mode"
+      "title": "Atlas wants to turn on hands-free mode"
     },
     {
       "action": "history_enable",
-      "title": "Jarvis wants to keep your chat history"
+      "title": "Atlas wants to keep your chat history"
     },
     {
       "action": "history_purge",
-      "title": "Jarvis wants to delete the chats from the days you chose"
+      "title": "Atlas wants to delete the chats from the days you chose"
     },
     {
       "action": "home_control",
-      "title": "Jarvis wants to change something in your home"
+      "title": "Atlas wants to change something in your home"
     },
     {
       "action": "home_read",
-      "title": "Jarvis wants to check your smart home"
+      "title": "Atlas wants to check your smart home"
     },
     {
       "action": "import_notion_export",
-      "title": "Jarvis wants to bring your Notion export into your vault"
+      "title": "Atlas wants to bring your Notion export into your vault"
     },
     {
       "action": "learning_auto_enable",
-      "title": "Jarvis wants to turn on automatic learning"
+      "title": "Atlas wants to turn on automatic learning"
     },
     {
       "action": "learning_enable",
-      "title": "Jarvis wants to turn on learning"
+      "title": "Atlas wants to turn on learning"
     },
     {
       "action": "learning_paraphrase_enable",
-      "title": "Jarvis wants to save facts in Jarvis's own words"
+      "title": "Atlas wants to save facts in Atlas's own words"
     },
     {
       "action": "learning_sensitive_enable",
-      "title": "Jarvis wants to also learn sensitive topics automatically"
+      "title": "Atlas wants to also learn sensitive topics automatically"
     },
     {
       "action": "loosen_what_asks_first",
-      "title": "Jarvis wants to loosen what asks first"
+      "title": "Atlas wants to loosen what asks first"
     },
     {
       "action": "lower_api_limit",
-      "title": "Jarvis wants to lower a chatbot's monthly spending limit"
+      "title": "Atlas wants to lower a chatbot's monthly spending limit"
     },
     {
       "action": "lower_the_voice_check_bar",
-      "title": "Jarvis wants to lower the bar for your voice check"
+      "title": "Atlas wants to lower the bar for your voice check"
     },
     {
       "action": "memory_forget_range",
-      "title": "Jarvis wants to forget what it learned and delete chats from the days you chose"
+      "title": "Atlas wants to forget what it learned and delete chats from the days you chose"
     },
     {
       "action": "memory_manage",
-      "title": "Jarvis wants to change what it remembers"
+      "title": "Atlas wants to change what it remembers"
     },
     {
       "action": "models_create",
-      "title": "Jarvis wants to make a tuned copy of an AI model"
+      "title": "Atlas wants to make a tuned copy of an AI model"
     },
     {
       "action": "modify_own_code",
-      "title": "Jarvis wants to change its own code"
+      "title": "Atlas wants to change its own code"
     },
     {
       "action": "news_read",
-      "title": "Jarvis wants to read a news feed you added"
+      "title": "Atlas wants to read a news feed you added"
     },
     {
       "action": "notes_search",
-      "title": "Jarvis wants to search your notes"
+      "title": "Atlas wants to search your notes"
     },
     {
       "action": "obscura_enable",
-      "title": "Jarvis wants to read web pages with a browser that has no window (Obscura)"
+      "title": "Atlas wants to read web pages with a browser that has no window (Obscura)"
     },
     {
       "action": "open_public_tunnel",
-      "title": "Jarvis wants to open this PC to the internet"
+      "title": "Atlas wants to open this PC to the internet"
     },
     {
       "action": "organize_obsidian_vault",
-      "title": "Jarvis wants to organize your Obsidian vault with tags and Maps of Content"
+      "title": "Atlas wants to organize your Obsidian vault with tags and Maps of Content"
     },
     {
       "action": "page_read",
-      "title": "Jarvis wants to fetch a web page you're watching"
+      "title": "Atlas wants to fetch a web page you're watching"
     },
     {
       "action": "pair_device",
-      "title": "Jarvis wants to connect a new device"
+      "title": "Atlas wants to connect a new device"
     },
     {
       "action": "phone_notifications_read",
-      "title": "Jarvis wants to start reading notifications from apps you choose on your phone"
+      "title": "Atlas wants to start reading notifications from apps you choose on your phone"
     },
     {
       "action": "post_to_external_service",
-      "title": "Jarvis wants to post to an outside service"
+      "title": "Atlas wants to post to an outside service"
     },
     {
       "action": "power_manage",
-      "title": "Jarvis wants to change its power mode (Active, Quiet or Standby)"
+      "title": "Atlas wants to change its power mode (Active, Quiet or Standby)"
     },
     {
       "action": "price_radar_enable",
-      "title": "Jarvis wants to turn on the price radar"
+      "title": "Atlas wants to turn on the price radar"
     },
     {
       "action": "product_check",
-      "title": "Jarvis wants to read a product page in your own browser"
+      "title": "Atlas wants to read a product page in your own browser"
     },
     {
       "action": "protect_item",
-      "title": "Jarvis wants to protect a folder, file or program from Jarvis"
+      "title": "Atlas wants to protect a folder, file or program from Atlas"
     },
     {
       "action": "quiz_cloud_grade",
-      "title": "Jarvis wants to send a quiz to a cloud AI service to be graded better"
+      "title": "Atlas wants to send a quiz to a cloud AI service to be graded better"
     },
     {
       "action": "raise_a_limit",
-      "title": "Jarvis wants to let Jarvis do more, for longer, or more often"
+      "title": "Atlas wants to let Atlas do more, for longer, or more often"
     },
     {
       "action": "raise_api_limit",
-      "title": "Jarvis wants to raise a chatbot's monthly spending limit"
+      "title": "Atlas wants to raise a chatbot's monthly spending limit"
     },
     {
       "action": "raise_attention_budget",
-      "title": "Jarvis wants to let Jarvis interrupt you more often"
+      "title": "Atlas wants to let Atlas interrupt you more often"
     },
     {
       "action": "read_calendar",
-      "title": "Jarvis wants to read your calendar"
+      "title": "Atlas wants to read your calendar"
     },
     {
       "action": "read_files_readonly",
-      "title": "Jarvis wants to read files on this PC"
+      "title": "Atlas wants to read files on this PC"
     },
     {
       "action": "read_joplin_note",
-      "title": "Jarvis wants to read a note in Joplin"
+      "title": "Atlas wants to read a note in Joplin"
     },
     {
       "action": "read_logseq_page",
-      "title": "Jarvis wants to read a page in Logseq"
+      "title": "Atlas wants to read a page in Logseq"
     },
     {
       "action": "read_web_page",
-      "title": "Jarvis wants to read a web page out loud"
+      "title": "Atlas wants to read a web page out loud"
     },
     {
       "action": "receive_uploaded_document",
-      "title": "Jarvis wants to save a document your phone sent"
+      "title": "Atlas wants to save a document your phone sent"
     },
     {
       "action": "record_call",
-      "title": "Jarvis wants to record a call"
+      "title": "Atlas wants to record a call"
     },
     {
       "action": "referee_tick",
-      "title": "Jarvis wants to tick a goal step whose number reached its target"
+      "title": "Atlas wants to tick a goal step whose number reached its target"
     },
     {
       "action": "register_approval_key",
-      "title": "Jarvis wants to let a phone approve risky actions with its fingerprint or PIN"
+      "title": "Atlas wants to let a phone approve risky actions with its fingerprint or PIN"
     },
     {
       "action": "research_authenticated",
-      "title": "Jarvis wants to search GitHub signed in as you"
+      "title": "Atlas wants to search GitHub signed in as you"
     },
     {
       "action": "restore_backup",
-      "title": "Jarvis wants to restore from a backup, replacing what it knows now"
+      "title": "Atlas wants to restore from a backup, replacing what it knows now"
     },
     {
       "action": "review_changes",
-      "title": "Jarvis wants to review code changes before a push"
+      "title": "Atlas wants to review code changes before a push"
     },
     {
       "action": "revoke_web_search_grant",
-      "title": "Jarvis wants to ask before every web search in this chat again"
+      "title": "Atlas wants to ask before every web search in this chat again"
     },
     {
       "action": "rollback_model",
-      "title": "Jarvis wants to go back to the AI model you had before"
+      "title": "Atlas wants to go back to the AI model you had before"
     },
     {
       "action": "run_plan",
-      "title": "Jarvis wants to run the safe steps of an approved plan"
+      "title": "Atlas wants to run the safe steps of an approved plan"
     },
     {
       "action": "run_shell_on_host",
-      "title": "Jarvis wants to run a command on this PC"
+      "title": "Atlas wants to run a command on this PC"
     },
     {
       "action": "sandbox_file_run",
-      "title": "Jarvis wants to run a small script that reads the files you listed"
+      "title": "Atlas wants to run a small script that reads the files you listed"
     },
     {
       "action": "schedule_action",
-      "title": "Jarvis wants to do what a reminder asked for"
+      "title": "Atlas wants to do what a reminder asked for"
     },
     {
       "action": "schedule_repeat",
-      "title": "Jarvis wants to set up something that repeats"
+      "title": "Atlas wants to set up something that repeats"
     },
     {
       "action": "screen_picture_enable",
-      "title": "Jarvis wants to let it read pictures of your screen (slow, uses your main chip)"
+      "title": "Atlas wants to let it read pictures of your screen (slow, uses your main chip)"
     },
     {
       "action": "search_the_web",
-      "title": "Jarvis wants to search the web"
+      "title": "Atlas wants to search the web"
     },
     {
       "action": "second_card_browser_enable",
-      "title": "Jarvis wants to turn on browser control, which works real web pages"
+      "title": "Atlas wants to turn on browser control, which works real web pages"
     },
     {
       "action": "second_card_combined_enable",
-      "title": "Jarvis wants to run one bigger model across both graphics cards"
+      "title": "Atlas wants to run one bigger model across both graphics cards"
     },
     {
       "action": "second_card_enable",
-      "title": "Jarvis wants to start using the second graphics card"
+      "title": "Atlas wants to start using the second graphics card"
     },
     {
       "action": "second_card_third_assign",
-      "title": "Jarvis wants to move a second-card feature onto a third graphics card"
+      "title": "Atlas wants to move a second-card feature onto a third graphics card"
     },
     {
       "action": "send_email",
-      "title": "Jarvis wants to send an email"
+      "title": "Atlas wants to send an email"
     },
     {
       "action": "send_file_to_phone",
-      "title": "Jarvis wants to send a file from your PC to your phone"
+      "title": "Atlas wants to send a file from your PC to your phone"
     },
     {
       "action": "send_text_message",
-      "title": "Jarvis wants to send a text message from your phone"
+      "title": "Atlas wants to send a text message from your phone"
     },
     {
       "action": "spend_money",
-      "title": "Jarvis wants to spend money"
+      "title": "Atlas wants to spend money"
     },
     {
       "action": "stop_asking_before_every_web_search",
-      "title": "Jarvis wants to stop asking before every web search"
+      "title": "Atlas wants to stop asking before every web search"
     },
     {
       "action": "storage_cleanup",
-      "title": "Jarvis wants to clear Jarvis's temporary files"
+      "title": "Atlas wants to clear Atlas's temporary files"
     },
     {
       "action": "support_chat",
-      "title": "Jarvis wants to chat with a company's customer support for you"
+      "title": "Atlas wants to chat with a company's customer support for you"
     },
     {
       "action": "support_offer",
-      "title": "Jarvis wants to accept an offer from customer support in your name"
+      "title": "Atlas wants to accept an offer from customer support in your name"
     },
     {
       "action": "switch_model",
-      "title": "Jarvis wants to switch to a different AI model"
+      "title": "Atlas wants to switch to a different AI model"
     },
     {
       "action": "tidy_inbox",
-      "title": "Jarvis wants to tidy your inbox (archive, star, mark read or trash)"
+      "title": "Atlas wants to tidy your inbox (archive, star, mark read or trash)"
     },
     {
       "action": "todo_add",
-      "title": "Jarvis wants to add to your to-do list"
+      "title": "Atlas wants to add to your to-do list"
     },
     {
       "action": "topic_loosen",
-      "title": "Jarvis wants to turn a private topic back on, or let it learn or be used again"
+      "title": "Atlas wants to turn a private topic back on, or let it learn or be used again"
     },
     {
       "action": "uncensored_models_enable",
-      "title": "Jarvis wants to offer the uncensored AI models already on this PC"
+      "title": "Atlas wants to offer the uncensored AI models already on this PC"
     },
     {
       "action": "unclassified_tool",
-      "title": "Jarvis wants to use a tool it has no plain name for"
+      "title": "Atlas wants to use a tool it has no plain name for"
     },
     {
       "action": "undo_action",
-      "title": "Jarvis wants to put back a change it made"
+      "title": "Atlas wants to put back a change it made"
     },
     {
       "action": "unprotect_item",
-      "title": "Jarvis wants to stop protecting something from Jarvis"
+      "title": "Atlas wants to stop protecting something from Atlas"
     },
     {
       "action": "unretire_shared_key",
-      "title": "Jarvis wants to let the old shared key work from other devices again"
+      "title": "Atlas wants to let the old shared key work from other devices again"
     },
     {
       "action": "user_profile_manage",
-      "title": "Jarvis wants to change your profile"
+      "title": "Atlas wants to change your profile"
     },
     {
       "action": "vault_put",
-      "title": "Jarvis wants to keep a secret for you"
+      "title": "Atlas wants to keep a secret for you"
     },
     {
       "action": "watch_notifications_enable",
-      "title": "Jarvis wants to let your notifications show on a smartwatch too"
+      "title": "Atlas wants to let your notifications show on a smartwatch too"
     },
     {
       "action": "web_research",
-      "title": "Jarvis wants to search GitHub"
+      "title": "Atlas wants to search GitHub"
     },
     {
       "action": "web_search_enable",
-      "title": "Jarvis wants to turn web search back on"
+      "title": "Atlas wants to turn web search back on"
     },
     {
       "action": "wiki_update",
-      "title": "Jarvis wants to write pages in the Jarvis Wiki"
+      "title": "Atlas wants to write pages in the Jarvis Wiki"
     },
     {
       "action": "write_notes_after_outside_text",
-      "title": "Jarvis wants to write to your notes after reading outside text"
+      "title": "Atlas wants to write to your notes after reading outside text"
     },
     {
       "action": "youtube_captions_read",
-      "title": "Jarvis wants to fetch the caption text of a YouTube video for a quiz"
+      "title": "Atlas wants to fetch the caption text of a YouTube video for a quiz"
     }
   ],
   "summaries": [
     {
       "action": "agent_kill",
       "notice": {
-        "title": "Jarvis wants to stop a helper task",
-        "summary": "Jarvis wants to stop a helper task.",
+        "title": "Atlas wants to stop a helper task",
+        "summary": "Atlas wants to stop a helper task.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -655,8 +655,8 @@
     {
       "action": "agent_spawn",
       "notice": {
-        "title": "Jarvis wants to start a helper task",
-        "summary": "Jarvis wants to start a helper task.",
+        "title": "Atlas wants to start a helper task",
+        "summary": "Atlas wants to start a helper task.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -667,8 +667,8 @@
     {
       "action": "app_build_android",
       "notice": {
-        "title": "Jarvis wants to build its Android app with Gradle",
-        "summary": "Jarvis wants to build its Android app.",
+        "title": "Atlas wants to build its Android app with Gradle",
+        "summary": "Atlas wants to build its Android app.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -679,8 +679,8 @@
     {
       "action": "app_install_android",
       "notice": {
-        "title": "Jarvis wants to put that app on your phone",
-        "summary": "Jarvis wants to put it on your phone.",
+        "title": "Atlas wants to put that app on your phone",
+        "summary": "Atlas wants to put it on your phone.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -691,8 +691,8 @@
     {
       "action": "app_merge_change",
       "notice": {
-        "title": "Jarvis wants to add its change to one of your apps",
-        "summary": "Jarvis wants to add its change to one of your apps.",
+        "title": "Atlas wants to add its change to one of your apps",
+        "summary": "Atlas wants to add its change to one of your apps.",
         "full": "adds the change shown on the card to your app's files, exactly as shown; nothing is run; the older version stays in the app's git history, but there is no Undo button for it yet. nothing has happened yet.",
         "body": "adds the change shown on the card to your app's files, exactly as shown; nothing is run; the older version stays in the app's git history, but there is no Undo button for it yet. nothing has happened yet.",
         "weight": "heavy",
@@ -703,8 +703,8 @@
     {
       "action": "append_logseq_journal",
       "notice": {
-        "title": "Jarvis wants to add to today's Logseq journal",
-        "summary": "Jarvis wants to add to today's Logseq journal.",
+        "title": "Atlas wants to add to today's Logseq journal",
+        "summary": "Atlas wants to add to today's Logseq journal.",
         "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
         "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
         "weight": "normal",
@@ -715,8 +715,8 @@
     {
       "action": "append_obsidian_daily",
       "notice": {
-        "title": "Jarvis wants to add to today's Obsidian daily note",
-        "summary": "Jarvis wants to add to today's Obsidian note.",
+        "title": "Atlas wants to add to today's Obsidian daily note",
+        "summary": "Atlas wants to add to today's Obsidian note.",
         "full": "adds one entry to the end of today's Obsidian daily note on this PC; nothing already there is changed. nothing has happened yet.",
         "body": "adds one entry to the end of today's Obsidian daily note on this PC; nothing already there is changed. nothing has happened yet.",
         "weight": "normal",
@@ -727,8 +727,8 @@
     {
       "action": "better_voice_enable",
       "notice": {
-        "title": "Jarvis wants to turn on the better custom voice",
-        "summary": "Jarvis wants to turn on the better custom voice.",
+        "title": "Atlas wants to turn on the better custom voice",
+        "summary": "Atlas wants to turn on the better custom voice.",
         "full": "lets Jarvis start F5-TTS on the second graphics card on this PC when it speaks in a custom voice, reachable by no network; it stops after idle minutes, in standby, and when the switch is turned off. nothing has happened yet.",
         "body": "lets Jarvis start F5-TTS on the second graphics card on this PC when it speaks in a custom voice, reachable by no network; it stops after idle minutes, in standby, and when the switch is turned off. nothing has happened yet.",
         "weight": "normal",
@@ -739,8 +739,8 @@
     {
       "action": "big_model_enable",
       "notice": {
-        "title": "Jarvis wants to start the big model for background jobs",
-        "summary": "Jarvis wants to start the big model for background jobs.",
+        "title": "Atlas wants to start the big model for background jobs",
+        "summary": "Atlas wants to start the big model for background jobs.",
         "full": "lets Jarvis start colibri on this PC for background jobs, reachable from this PC only (127.0.0.1); it keeps running while any big-model job switch is on, and stops when the last one, or the main switch, is turned off. nothing has happened yet.",
         "body": "lets Jarvis start colibri on this PC for background jobs, reachable from this PC only (127.0.0.1); it keeps running while any big-model job switch is on, and stops when the last one, or the main switch, is turned off. nothing has happened yet.",
         "weight": "normal",
@@ -751,8 +751,8 @@
     {
       "action": "browse_model_catalog",
       "notice": {
-        "title": "Jarvis wants to look up AI models online",
-        "summary": "Jarvis wants to look up AI models online.",
+        "title": "Atlas wants to look up AI models online",
+        "summary": "Atlas wants to look up AI models online.",
         "full": "a fixed public query; downloads nothing. nothing has happened yet.",
         "body": "a fixed public query; downloads nothing. nothing has happened yet.",
         "weight": "heavy",
@@ -763,8 +763,8 @@
     {
       "action": "browser_form_submit",
       "notice": {
-        "title": "Jarvis wants to send a form you were shown on a website",
-        "summary": "Jarvis wants to send a form you were shown.",
+        "title": "Atlas wants to send a form you were shown on a website",
+        "summary": "Atlas wants to send a form you were shown.",
         "full": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
         "body": "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved. nothing has happened yet.",
         "weight": "heavy",
@@ -775,8 +775,8 @@
     {
       "action": "calendar_read",
       "notice": {
-        "title": "Jarvis wants to read your calendar",
-        "summary": "Jarvis wants to read your calendar.",
+        "title": "Atlas wants to read your calendar",
+        "summary": "Atlas wants to read your calendar.",
         "full": "reads your calendar on this PC; changes nothing in it. nothing has happened yet.",
         "body": "reads your calendar on this PC; changes nothing in it. nothing has happened yet.",
         "weight": "normal",
@@ -787,8 +787,8 @@
     {
       "action": "change_approval_policy",
       "notice": {
-        "title": "Jarvis wants to stop asking so much about one thing",
-        "summary": "Jarvis wants to stop asking so much about one thing.",
+        "title": "Atlas wants to stop asking so much about one thing",
+        "summary": "Atlas wants to stop asking so much about one thing.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -799,8 +799,8 @@
     {
       "action": "change_own_config",
       "notice": {
-        "title": "Jarvis wants to change one of its settings",
-        "summary": "Jarvis wants to change one of its settings.",
+        "title": "Atlas wants to change one of its settings",
+        "summary": "Atlas wants to change one of its settings.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -811,8 +811,8 @@
     {
       "action": "chat_card_pin",
       "notice": {
-        "title": "Jarvis wants to pin everyday chat to one graphics card",
-        "summary": "Jarvis wants to pin everyday chat to one graphics card.",
+        "title": "Atlas wants to pin everyday chat to one graphics card",
+        "summary": "Atlas wants to pin everyday chat to one graphics card.",
         "full": "changes which graphics card your everyday Ollama uses, by setting CUDA_VISIBLE_DEVICES and OLLAMA_VULKAN for your own Windows user; nothing leaves this PC and no file is written. nothing has happened yet.",
         "body": "changes which graphics card your everyday Ollama uses, by setting CUDA_VISIBLE_DEVICES and OLLAMA_VULKAN for your own Windows user; nothing leaves this PC and no file is written. nothing has happened yet.",
         "weight": "normal",
@@ -823,8 +823,8 @@
     {
       "action": "chat_tag_suggest",
       "notice": {
-        "title": "Jarvis wants to file one chat under a tag it suggests",
-        "summary": "Jarvis wants to file one chat under a suggested tag.",
+        "title": "Atlas wants to file one chat under a tag it suggests",
+        "summary": "Atlas wants to file one chat under a suggested tag.",
         "full": "files one chat under a tag you already made, exactly as if you had filed it yourself; you can move or remove the tag at once, and nothing else about the chat changes. nothing has happened yet.",
         "body": "files one chat under a tag you already made, exactly as if you had filed it yourself; you can move or remove the tag at once, and nothing else about the chat changes. nothing has happened yet.",
         "weight": "normal",
@@ -835,8 +835,8 @@
     {
       "action": "chat_tags_suggest_on",
       "notice": {
-        "title": "Jarvis wants to let it read a few of your old chats at night to suggest tags",
-        "summary": "Jarvis wants to read old chats at night to suggest tags.",
+        "title": "Atlas wants to let it read a few of your old chats at night to suggest tags",
+        "summary": "Atlas wants to read old chats at night to suggest tags.",
         "full": "lets Jarvis's model on this PC read the first few messages you wrote in a few old chats each night to suggest a tag; it never reads chats that read email or web pages, difficult moments, or Live, support and AI-chat records, it can only pick a tag you already made, nothing is filed without your Approve, and turning it off is instant. nothing has happened yet.",
         "body": "lets Jarvis's model on this PC read the first few messages you wrote in a few old chats each night to suggest a tag; it never reads chats that read email or web pages, difficult moments, or Live, support and AI-chat records, it can only pick a tag you already made, nothing is filed without your Approve, and turning it off is instant. nothing has happened yet.",
         "weight": "normal",
@@ -847,8 +847,8 @@
     {
       "action": "chatbot_session",
       "notice": {
-        "title": "Jarvis wants to hold a conversation with an AI chatbot for you",
-        "summary": "Jarvis wants to talk to an AI chatbot for you.",
+        "title": "Atlas wants to hold a conversation with an AI chatbot for you",
+        "summary": "Atlas wants to talk to an AI chatbot for you.",
         "full": "holds a conversation with an AI chatbot website for you - Gemini first - sending the goal you approved word for word and then its own follow-up questions, typed into a browser window you can see, within the messages and minutes on the card; nothing private is sent, and what is sent cannot be taken back. nothing has happened yet.",
         "body": "holds a conversation with an AI chatbot website for you - Gemini first - sending the goal you approved word for word and then its own follow-up questions, typed into a browser window you can see, within the messages and minutes on the card; nothing private is sent, and what is sent cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -859,8 +859,8 @@
     {
       "action": "check_records",
       "notice": {
-        "title": "Jarvis wants to check repository records before a push",
-        "summary": "Jarvis wants to check repository records before a push.",
+        "title": "Atlas wants to check repository records before a push",
+        "summary": "Atlas wants to check repository records before a push.",
         "full": "reads this PC's own record files and runs the repository's read-only checkers; nothing is written or sent. nothing has happened yet.",
         "body": "reads this PC's own record files and runs the repository's read-only checkers; nothing is written or sent. nothing has happened yet.",
         "weight": "normal",
@@ -871,8 +871,8 @@
     {
       "action": "check_tool_updates",
       "notice": {
-        "title": "Jarvis wants to check online for tool updates",
-        "summary": "Jarvis wants to check online for tool updates.",
+        "title": "Atlas wants to check online for tool updates",
+        "summary": "Atlas wants to check online for tool updates.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -883,8 +883,8 @@
     {
       "action": "connect_mail",
       "notice": {
-        "title": "Jarvis wants to connect your mail account",
-        "summary": "Jarvis wants to connect your mail account.",
+        "title": "Atlas wants to connect your mail account",
+        "summary": "Atlas wants to connect your mail account.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -895,8 +895,8 @@
     {
       "action": "control_browser",
       "notice": {
-        "title": "Jarvis wants to work a web page for you in a browser",
-        "summary": "Jarvis wants to work a web page in a browser.",
+        "title": "Atlas wants to work a web page for you in a browser",
+        "summary": "Atlas wants to work a web page in a browser.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -907,8 +907,8 @@
     {
       "action": "control_computer",
       "notice": {
-        "title": "Jarvis wants to use the mouse and keyboard on this PC",
-        "summary": "Jarvis wants to use your mouse and keyboard.",
+        "title": "Atlas wants to use the mouse and keyboard on this PC",
+        "summary": "Atlas wants to use your mouse and keyboard.",
         "full": "driving the desktop can click send. nothing has happened yet.",
         "body": "driving the desktop can click send. nothing has happened yet.",
         "weight": "heavy",
@@ -919,8 +919,8 @@
     {
       "action": "control_phone",
       "notice": {
-        "title": "Jarvis wants to tap and type on your phone",
-        "summary": "Jarvis wants to tap and type on your phone.",
+        "title": "Atlas wants to tap and type on your phone",
+        "summary": "Atlas wants to tap and type on your phone.",
         "full": "tapping the phone can send a message or complete a purchase. nothing has happened yet.",
         "body": "tapping the phone can send a message or complete a purchase. nothing has happened yet.",
         "weight": "heavy",
@@ -931,8 +931,8 @@
     {
       "action": "conversation_clear",
       "notice": {
-        "title": "Jarvis wants to delete one conversation from this PC",
-        "summary": "Jarvis wants to delete one conversation.",
+        "title": "Atlas wants to delete one conversation from this PC",
+        "summary": "Atlas wants to delete one conversation.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -943,8 +943,8 @@
     {
       "action": "convert_images",
       "notice": {
-        "title": "Jarvis wants to make a PDF from pictures, or change a picture's format",
-        "summary": "Jarvis wants to convert pictures to a PDF or another format.",
+        "title": "Atlas wants to make a PDF from pictures, or change a picture's format",
+        "summary": "Atlas wants to convert pictures to a PDF or another format.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -955,8 +955,8 @@
     {
       "action": "create_joplin_note",
       "notice": {
-        "title": "Jarvis wants to add a note in Joplin",
-        "summary": "Jarvis wants to add a Joplin note.",
+        "title": "Atlas wants to add a note in Joplin",
+        "summary": "Atlas wants to add a Joplin note.",
         "full": "creates one new note in Joplin on this PC; no existing note is changed. nothing has happened yet.",
         "body": "creates one new note in Joplin on this PC; no existing note is changed. nothing has happened yet.",
         "weight": "normal",
@@ -967,8 +967,8 @@
     {
       "action": "create_logseq_page",
       "notice": {
-        "title": "Jarvis wants to make a new page in Logseq",
-        "summary": "Jarvis wants to make a Logseq page.",
+        "title": "Atlas wants to make a new page in Logseq",
+        "summary": "Atlas wants to make a Logseq page.",
         "full": "delete it and it is gone. nothing has happened yet.",
         "body": "delete it and it is gone. nothing has happened yet.",
         "weight": "normal",
@@ -979,8 +979,8 @@
     {
       "action": "custom_voice",
       "notice": {
-        "title": "Jarvis wants to keep or use a custom voice",
-        "summary": "Jarvis wants to keep or use a voice you made.",
+        "title": "Atlas wants to keep or use a custom voice",
+        "summary": "Atlas wants to keep or use a voice you made.",
         "full": "keeps a voice recording on this PC, or makes Jarvis speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate. nothing has happened yet.",
         "body": "keeps a voice recording on this PC, or makes Jarvis speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate. nothing has happened yet.",
         "weight": "normal",
@@ -991,8 +991,8 @@
     {
       "action": "delete_calendar_event",
       "notice": {
-        "title": "Jarvis wants to delete an event from your calendar",
-        "summary": "Jarvis wants to delete a calendar event.",
+        "title": "Atlas wants to delete an event from your calendar",
+        "summary": "Atlas wants to delete a calendar event.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1003,8 +1003,8 @@
     {
       "action": "delete_call_recording",
       "notice": {
-        "title": "Jarvis wants to delete a recorded call",
-        "summary": "Jarvis wants to delete a recorded call.",
+        "title": "Atlas wants to delete a recorded call",
+        "summary": "Atlas wants to delete a recorded call.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1015,8 +1015,8 @@
     {
       "action": "delete_file",
       "notice": {
-        "title": "Jarvis wants to delete a file",
-        "summary": "Jarvis wants to delete a file.",
+        "title": "Atlas wants to delete a file",
+        "summary": "Atlas wants to delete a file.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1027,8 +1027,8 @@
     {
       "action": "delete_joplin_note",
       "notice": {
-        "title": "Jarvis wants to delete a note in Joplin",
-        "summary": "Jarvis wants to delete a Joplin note.",
+        "title": "Atlas wants to delete a note in Joplin",
+        "summary": "Atlas wants to delete a Joplin note.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1039,8 +1039,8 @@
     {
       "action": "delete_logseq_page",
       "notice": {
-        "title": "Jarvis wants to delete a page in Logseq",
-        "summary": "Jarvis wants to delete a Logseq page.",
+        "title": "Atlas wants to delete a page in Logseq",
+        "summary": "Atlas wants to delete a Logseq page.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1051,8 +1051,8 @@
     {
       "action": "delete_vault_notes",
       "notice": {
-        "title": "Jarvis wants to delete notes from your Obsidian vault",
-        "summary": "Jarvis wants to delete notes from your Obsidian vault.",
+        "title": "Atlas wants to delete notes from your Obsidian vault",
+        "summary": "Atlas wants to delete notes from your Obsidian vault.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1063,8 +1063,8 @@
     {
       "action": "desktop_update",
       "notice": {
-        "title": "Jarvis wants to update Jarvis itself - the backend first, then this app",
-        "summary": "Jarvis wants to update Jarvis, then restart it.",
+        "title": "Atlas wants to update Atlas itself - the backend first, then this app",
+        "summary": "Atlas wants to update Atlas, then restart it.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1075,8 +1075,8 @@
     {
       "action": "devices_cleanup",
       "notice": {
-        "title": "Jarvis wants to clean up duplicate or inactive devices",
-        "summary": "Jarvis wants to clean up inactive devices.",
+        "title": "Atlas wants to clean up duplicate or inactive devices",
+        "summary": "Atlas wants to clean up inactive devices.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1087,8 +1087,8 @@
     {
       "action": "docker_service_start",
       "notice": {
-        "title": "Jarvis wants to start one of the containers it uses on this PC",
-        "summary": "Jarvis wants to start one of its containers.",
+        "title": "Atlas wants to start one of the containers it uses on this PC",
+        "summary": "Atlas wants to start one of its containers.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1099,8 +1099,8 @@
     {
       "action": "docker_service_stop",
       "notice": {
-        "title": "Jarvis wants to stop one of the containers it uses on this PC",
-        "summary": "Jarvis wants to stop one of its containers.",
+        "title": "Atlas wants to stop one of the containers it uses on this PC",
+        "summary": "Atlas wants to stop one of its containers.",
         "full": "stops a service you started on this PC; starting it again is its own card. nothing has happened yet.",
         "body": "stops a service you started on this PC; starting it again is its own card. nothing has happened yet.",
         "weight": "normal",
@@ -1111,8 +1111,8 @@
     {
       "action": "download_model",
       "notice": {
-        "title": "Jarvis wants to download an AI model",
-        "summary": "Jarvis wants to download an AI model.",
+        "title": "Atlas wants to download an AI model",
+        "summary": "Atlas wants to download an AI model.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1123,8 +1123,8 @@
     {
       "action": "draft_email",
       "notice": {
-        "title": "Jarvis wants to write an email draft",
-        "summary": "Jarvis wants to save an email draft.",
+        "title": "Atlas wants to write an email draft",
+        "summary": "Atlas wants to save an email draft.",
         "full": "saves the draft shown on the card to your own Drafts folder; nothing is sent, and you can change or delete the draft yourself afterward. nothing has happened yet.",
         "body": "saves the draft shown on the card to your own Drafts folder; nothing is sent, and you can change or delete the draft yourself afterward. nothing has happened yet.",
         "weight": "heavy",
@@ -1135,8 +1135,8 @@
     {
       "action": "edit_calendar_event",
       "notice": {
-        "title": "Jarvis wants to change an event in your calendar",
-        "summary": "Jarvis wants to change a calendar event.",
+        "title": "Atlas wants to change an event in your calendar",
+        "summary": "Atlas wants to change a calendar event.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1147,8 +1147,8 @@
     {
       "action": "edit_joplin_note",
       "notice": {
-        "title": "Jarvis wants to change a note in Joplin",
-        "summary": "Jarvis wants to change a Joplin note.",
+        "title": "Atlas wants to change a note in Joplin",
+        "summary": "Atlas wants to change a Joplin note.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1159,8 +1159,8 @@
     {
       "action": "edit_logseq_page",
       "notice": {
-        "title": "Jarvis wants to change a page in Logseq",
-        "summary": "Jarvis wants to change a Logseq page.",
+        "title": "Atlas wants to change a page in Logseq",
+        "summary": "Atlas wants to change a Logseq page.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1171,8 +1171,8 @@
     {
       "action": "edit_vault_note",
       "notice": {
-        "title": "Jarvis wants to change a note in your Obsidian vault",
-        "summary": "Jarvis wants to change a note in your Obsidian vault.",
+        "title": "Atlas wants to change a note in your Obsidian vault",
+        "summary": "Atlas wants to change a note in your Obsidian vault.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1183,8 +1183,8 @@
     {
       "action": "email_read",
       "notice": {
-        "title": "Jarvis wants to read your email",
-        "summary": "Jarvis wants to read your email.",
+        "title": "Atlas wants to read your email",
+        "summary": "Atlas wants to read your email.",
         "full": "reads your mail on this PC through your own account; sends nothing and changes nothing. nothing has happened yet.",
         "body": "reads your mail on this PC through your own account; sends nothing and changes nothing. nothing has happened yet.",
         "weight": "normal",
@@ -1195,8 +1195,8 @@
     {
       "action": "empty_vault_trash",
       "notice": {
-        "title": "Jarvis wants to empty your Obsidian vault's .trash folder for good",
-        "summary": "Jarvis wants to empty your vault's trash for good.",
+        "title": "Atlas wants to empty your Obsidian vault's .trash folder for good",
+        "summary": "Atlas wants to empty your vault's trash for good.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1207,8 +1207,8 @@
     {
       "action": "enable_reading_tool",
       "notice": {
-        "title": "Jarvis wants to offer a tool to the AI model",
-        "summary": "Jarvis wants to offer a tool to the model.",
+        "title": "Atlas wants to offer a tool to the AI model",
+        "summary": "Atlas wants to offer a tool to the model.",
         "full": "offers ONE ability to the AI model at all - the tool named on its own card - by writing that one line into [tools].enabled in your settings file on this PC; it sends nothing, it is separate from whether that ability asks you first, and the switch can be turned back off at once - but while it was on the model may already have used that ability, and that use cannot be taken back. nothing has happened yet.",
         "body": "offers ONE ability to the AI model at all - the tool named on its own card - by writing that one line into [tools].enabled in your settings file on this PC; it sends nothing, it is separate from whether that ability asks you first, and the switch can be turned back off at once - but while it was on the model may already have used that ability, and that use cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -1219,8 +1219,8 @@
     {
       "action": "execute_pending_actions",
       "notice": {
-        "title": "Jarvis wants to run actions it has lined up",
-        "summary": "Jarvis wants to run actions it has lined up.",
+        "title": "Atlas wants to run actions it has lined up",
+        "summary": "Atlas wants to run actions it has lined up.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1231,8 +1231,8 @@
     {
       "action": "fiction_roleplay_enable",
       "notice": {
-        "title": "Jarvis wants to turn on a separate lane for fiction and role-play",
-        "summary": "Jarvis wants to turn on the fiction and role-play lane.",
+        "title": "Atlas wants to turn on a separate lane for fiction and role-play",
+        "summary": "Atlas wants to turn on the fiction and role-play lane.",
         "full": "turns on one model set aside for stories and role-play, with its own instructions instead of the assistant's; it is never your everyday assistant, turning it on changes nothing about your normal questions, nothing from a scene is saved or learned and no tool is used from one, it runs on this PC and sends nothing anywhere, and turning it off again is instant. nothing has happened yet.",
         "body": "turns on one model set aside for stories and role-play, with its own instructions instead of the assistant's; it is never your everyday assistant, turning it on changes nothing about your normal questions, nothing from a scene is saved or learned and no tool is used from one, it runs on this PC and sends nothing anywhere, and turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
@@ -1243,8 +1243,8 @@
     {
       "action": "github_comment",
       "notice": {
-        "title": "Jarvis wants to post a comment on GitHub",
-        "summary": "Jarvis wants to post a GitHub comment.",
+        "title": "Atlas wants to post a comment on GitHub",
+        "summary": "Atlas wants to post a GitHub comment.",
         "full": "posts a comment on GitHub in your name; Jarvis cannot edit or withdraw it afterwards. nothing has happened yet.",
         "body": "posts a comment on GitHub in your name; Jarvis cannot edit or withdraw it afterwards. nothing has happened yet.",
         "weight": "heavy",
@@ -1255,8 +1255,8 @@
     {
       "action": "github_create_repo",
       "notice": {
-        "title": "Jarvis wants to create a new repository on your GitHub",
-        "summary": "Jarvis wants to create a repository.",
+        "title": "Atlas wants to create a new repository on your GitHub",
+        "summary": "Atlas wants to create a repository.",
         "full": "creates a new empty repository on your own GitHub account in your name; Jarvis cannot delete it afterwards and nothing is pushed into it. nothing has happened yet.",
         "body": "creates a new empty repository on your own GitHub account in your name; Jarvis cannot delete it afterwards and nothing is pushed into it. nothing has happened yet.",
         "weight": "heavy",
@@ -1267,8 +1267,8 @@
     {
       "action": "github_edit_pr",
       "notice": {
-        "title": "Jarvis wants to edit a pull request's title or body",
-        "summary": "Jarvis wants to edit a pull request's text.",
+        "title": "Atlas wants to edit a pull request's title or body",
+        "summary": "Atlas wants to edit a pull request's text.",
         "full": "changes ONE pull request's title and/or body on GitHub in your name; no other field is editable and the same tool can change it back. nothing has happened yet.",
         "body": "changes ONE pull request's title and/or body on GitHub in your name; no other field is editable and the same tool can change it back. nothing has happened yet.",
         "weight": "heavy",
@@ -1279,8 +1279,8 @@
     {
       "action": "github_fix_and_push",
       "notice": {
-        "title": "Jarvis wants to push a fix to a pull request's own branch",
-        "summary": "Jarvis wants to push a fix to a pull request.",
+        "title": "Atlas wants to push a fix to a pull request's own branch",
+        "summary": "Atlas wants to push a fix to a pull request.",
         "full": "copies a pull request into an isolated scratch folder on this PC and pushes your commits to that pull request's own branch in your name; never a force-push, never main/master/release/hotfix, never a delete, refuses a changed file that looks like a credential before anything is pushed, and a pushed commit cannot be taken back. nothing has happened yet.",
         "body": "copies a pull request into an isolated scratch folder on this PC and pushes your commits to that pull request's own branch in your name; never a force-push, never main/master/release/hotfix, never a delete, refuses a changed file that looks like a credential before anything is pushed, and a pushed commit cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -1291,8 +1291,8 @@
     {
       "action": "github_fix_write",
       "notice": {
-        "title": "Jarvis wants to write one file in a pull request's fix copy",
-        "summary": "Jarvis wants to write one file in the fix copy.",
+        "title": "Atlas wants to write one file in a pull request's fix copy",
+        "summary": "Atlas wants to write one file in the fix copy.",
         "full": "writes ONE file inside the isolated scratch copy of one pull request on this PC and makes ONE commit there; it uses no GitHub token, sends nothing anywhere, cannot delete, rename, move or change permissions, and cannot touch the owner's own checkout or another pull request's copy. nothing has happened yet.",
         "body": "writes ONE file inside the isolated scratch copy of one pull request on this PC and makes ONE commit there; it uses no GitHub token, sends nothing anywhere, cannot delete, rename, move or change permissions, and cannot touch the owner's own checkout or another pull request's copy. nothing has happened yet.",
         "weight": "normal",
@@ -1303,8 +1303,8 @@
     {
       "action": "github_inspect",
       "notice": {
-        "title": "Jarvis wants to read your GitHub",
-        "summary": "Jarvis wants to read your GitHub.",
+        "title": "Atlas wants to read your GitHub",
+        "summary": "Atlas wants to read your GitHub.",
         "full": "reads your own GitHub through the token saved on this PC, on a fixed api.github.com address; nothing on GitHub changes. nothing has happened yet.",
         "body": "reads your own GitHub through the token saved on this PC, on a fixed api.github.com address; nothing on GitHub changes. nothing has happened yet.",
         "weight": "heavy",
@@ -1315,8 +1315,8 @@
     {
       "action": "github_issue_labels",
       "notice": {
-        "title": "Jarvis wants to change the labels on an issue",
-        "summary": "Jarvis wants to change labels.",
+        "title": "Atlas wants to change the labels on an issue",
+        "summary": "Atlas wants to change labels.",
         "full": "adds and/or removes labels on ONE GitHub issue or pull request in your name; no other field changes, nothing is closed or reopened, and the whole new label set is sent in ONE request. nothing has happened yet.",
         "body": "adds and/or removes labels on ONE GitHub issue or pull request in your name; no other field changes, nothing is closed or reopened, and the whole new label set is sent in ONE request. nothing has happened yet.",
         "weight": "heavy",
@@ -1327,8 +1327,8 @@
     {
       "action": "github_issue_state",
       "notice": {
-        "title": "Jarvis wants to close or reopen one issue",
-        "summary": "Jarvis wants to close or reopen an issue.",
+        "title": "Atlas wants to close or reopen one issue",
+        "summary": "Atlas wants to close or reopen an issue.",
         "full": "closes ONE issue or reopens ONE closed issue on GitHub in your name; the same tool changes it back, and it never touches a pull request, more than one issue, a delete or a transfer. nothing has happened yet.",
         "body": "closes ONE issue or reopens ONE closed issue on GitHub in your name; the same tool changes it back, and it never touches a pull request, more than one issue, a delete or a transfer. nothing has happened yet.",
         "weight": "heavy",
@@ -1339,8 +1339,8 @@
     {
       "action": "github_merge_pr",
       "notice": {
-        "title": "Jarvis wants to merge a pull request with a merge commit",
-        "summary": "Jarvis wants to merge a pull request (merge commit only).",
+        "title": "Atlas wants to merge a pull request with a merge commit",
+        "summary": "Atlas wants to merge a pull request (merge commit only).",
         "full": "merges one pull request with a merge commit, pinned to the exact head commit the card showed; refused with nothing sent if that commit has moved, it is a draft, it conflicts or is blocked, a check is still running or a required check did not pass; Jarvis cannot squash, rebase, force, use an admin bypass or bypass a required check, and a merge cannot be undone. nothing has happened yet.",
         "body": "merges one pull request with a merge commit, pinned to the exact head commit the card showed; refused with nothing sent if that commit has moved, it is a draft, it conflicts or is blocked, a check is still running or a required check did not pass; Jarvis cannot squash, rebase, force, use an admin bypass or bypass a required check, and a merge cannot be undone. nothing has happened yet.",
         "weight": "heavy",
@@ -1351,8 +1351,8 @@
     {
       "action": "github_mode",
       "notice": {
-        "title": "Jarvis wants to turn on full GitHub mode",
-        "summary": "Jarvis wants to turn on full GitHub mode.",
+        "title": "Atlas wants to turn on full GitHub mode",
+        "summary": "Atlas wants to turn on full GitHub mode.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1363,8 +1363,8 @@
     {
       "action": "github_open_issue",
       "notice": {
-        "title": "Jarvis wants to open an issue on GitHub",
-        "summary": "Jarvis wants to open a GitHub issue.",
+        "title": "Atlas wants to open an issue on GitHub",
+        "summary": "Atlas wants to open a GitHub issue.",
         "full": "opens a new issue on GitHub in your name; Jarvis cannot close, edit or delete it afterwards. nothing has happened yet.",
         "body": "opens a new issue on GitHub in your name; Jarvis cannot close, edit or delete it afterwards. nothing has happened yet.",
         "weight": "heavy",
@@ -1375,8 +1375,8 @@
     {
       "action": "github_open_pr",
       "notice": {
-        "title": "Jarvis wants to open a pull request for a new branch",
-        "summary": "Jarvis wants to open a pull request.",
+        "title": "Atlas wants to open a pull request for a new branch",
+        "summary": "Atlas wants to open a pull request.",
         "full": "pushes ONE new branch to GitHub and opens ONE pull request from it into a base branch in your name; never a force-push, never main/master/release/hotfix, never a delete; a pushed branch and an opened pull request cannot be taken back by Jarvis. nothing has happened yet.",
         "body": "pushes ONE new branch to GitHub and opens ONE pull request from it into a base branch in your name; never a force-push, never main/master/release/hotfix, never a delete; a pushed branch and an opened pull request cannot be taken back by Jarvis. nothing has happened yet.",
         "weight": "heavy",
@@ -1387,8 +1387,8 @@
     {
       "action": "github_pr_review",
       "notice": {
-        "title": "Jarvis wants to post a pull request review, never an approval",
-        "summary": "Jarvis wants to post a review, never an approval.",
+        "title": "Atlas wants to post a pull request review, never an approval",
+        "summary": "Atlas wants to post a review, never an approval.",
         "full": "posts ONE review on a pull request on GitHub in your name - a comment or a request for changes, never an APPROVE; the review text cannot be edited or taken back afterwards. nothing has happened yet.",
         "body": "posts ONE review on a pull request on GitHub in your name - a comment or a request for changes, never an APPROVE; the review text cannot be edited or taken back afterwards. nothing has happened yet.",
         "weight": "heavy",
@@ -1399,8 +1399,8 @@
     {
       "action": "github_read",
       "notice": {
-        "title": "Jarvis wants to check GitHub for a \"tell me when\"",
-        "summary": "Jarvis wants to check GitHub for a \"tell me when\".",
+        "title": "Atlas wants to check GitHub for a \"tell me when\"",
+        "summary": "Atlas wants to check GitHub for a \"tell me when\".",
         "full": "reads public GitHub data; sends nothing of yours and changes nothing. nothing has happened yet.",
         "body": "reads public GitHub data; sends nothing of yours and changes nothing. nothing has happened yet.",
         "weight": "heavy",
@@ -1411,8 +1411,8 @@
     {
       "action": "github_rerun_workflow",
       "notice": {
-        "title": "Jarvis wants to run a GitHub workflow again",
-        "summary": "Jarvis wants to run a workflow again.",
+        "title": "Atlas wants to run a GitHub workflow again",
+        "summary": "Atlas wants to run a workflow again.",
         "full": "starts a CI run again with the same code; nothing in the repository changes, but the workflow may deploy or send its own notifications and a started run cannot be taken back. nothing has happened yet.",
         "body": "starts a CI run again with the same code; nothing in the repository changes, but the workflow may deploy or send its own notifications and a started run cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -1423,8 +1423,8 @@
     {
       "action": "github_search_run",
       "notice": {
-        "title": "Jarvis wants to search GitHub",
-        "summary": "Jarvis wants to search GitHub.",
+        "title": "Atlas wants to search GitHub",
+        "summary": "Atlas wants to search GitHub.",
         "full": "searches GitHub's public library index with the words the model chose; GitHub sees this PC's address and nothing on GitHub changes. nothing has happened yet.",
         "body": "searches GitHub's public library index with the words the model chose; GitHub sees this PC's address and nothing on GitHub changes. nothing has happened yet.",
         "weight": "heavy",
@@ -1435,8 +1435,8 @@
     {
       "action": "github_search_run_authenticated",
       "notice": {
-        "title": "Jarvis wants to search GitHub signed in as you",
-        "summary": "Jarvis wants to search GitHub signed in as you.",
+        "title": "Atlas wants to search GitHub signed in as you",
+        "summary": "Atlas wants to search GitHub signed in as you.",
         "full": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
         "body": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
         "weight": "heavy",
@@ -1447,8 +1447,8 @@
     {
       "action": "github_workflow",
       "notice": {
-        "title": "Jarvis wants to cancel or re-run a workflow run",
-        "summary": "Jarvis wants to cancel or re-run a run.",
+        "title": "Atlas wants to cancel or re-run a workflow run",
+        "summary": "Atlas wants to cancel or re-run a run.",
         "full": "cancels ONE running workflow run or re-runs only the failed jobs of ONE finished run on GitHub; a cancelled run cannot be resumed and a started run cannot be taken back, and it never dispatches a workflow. nothing has happened yet.",
         "body": "cancels ONE running workflow run or re-runs only the failed jobs of ONE finished run on GitHub; a cancelled run cannot be resumed and a started run cannot be taken back, and it never dispatches a workflow. nothing has happened yet.",
         "weight": "heavy",
@@ -1459,8 +1459,8 @@
     {
       "action": "google_calendar_write",
       "notice": {
-        "title": "Jarvis wants to add, change or delete an event in your Google Calendar",
-        "summary": "Jarvis wants to add, change or delete a calendar event.",
+        "title": "Atlas wants to add, change or delete an event in your Google Calendar",
+        "summary": "Atlas wants to add, change or delete a calendar event.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1471,8 +1471,8 @@
     {
       "action": "grant_web_search_conversation",
       "notice": {
-        "title": "Jarvis wants to let web searches in this chat stop asking",
-        "summary": "Jarvis wants to search this chat without asking each time.",
+        "title": "Atlas wants to let web searches in this chat stop asking",
+        "summary": "Atlas wants to search this chat without asking each time.",
         "full": "lets web searches in THIS one chat run without asking you each time, until you say stop, the chat ends, 8 hours pass or Jarvis restarts; the grant itself sends nothing, every other action still gets its own card, and saying stop is instant. nothing has happened yet.",
         "body": "lets web searches in THIS one chat run without asking you each time, until you say stop, the chat ends, 8 hours pass or Jarvis restarts; the grant itself sends nothing, every other action still gets its own card, and saying stop is instant. nothing has happened yet.",
         "weight": "heavy",
@@ -1483,8 +1483,8 @@
     {
       "action": "handoff_bring_to_front",
       "notice": {
-        "title": "Jarvis wants to bring the stuck browser window to the front",
-        "summary": "Jarvis wants to bring the stuck browser window to the front.",
+        "title": "Atlas wants to bring the stuck browser window to the front",
+        "summary": "Atlas wants to bring the stuck browser window to the front.",
         "full": "raises and activates the one browser window Jarvis is stuck on a captcha or sign-in page in, so it takes your screen and your keyboard away from whatever you are doing the moment it happens - the window may be showing your own account details; Jarvis still never solves the captcha for you, and going back to leaving the window exactly where it is (the default) is instant. nothing has happened yet.",
         "body": "raises and activates the one browser window Jarvis is stuck on a captcha or sign-in page in, so it takes your screen and your keyboard away from whatever you are doing the moment it happens - the window may be showing your own account details; Jarvis still never solves the captcha for you, and going back to leaving the window exactly where it is (the default) is instant. nothing has happened yet.",
         "weight": "normal",
@@ -1495,8 +1495,8 @@
     {
       "action": "handoff_keep_offering",
       "notice": {
-        "title": "Jarvis wants to keep the phone's live view on offer for 15 minutes",
-        "summary": "Jarvis wants to keep the phone's live view for 15 minutes.",
+        "title": "Atlas wants to keep the phone's live view on offer for 15 minutes",
+        "summary": "Atlas wants to keep the phone's live view for 15 minutes.",
         "full": "keeps the captcha hand-off - a live picture of ONE of your browser windows, shown only to your own phone over your private network - on offer for the full 15 minutes instead of ending it after about a minute with nobody looking, so a window that may show your own account details stays available fifteen times longer; the picture is still never saved, your taps and typing still go to that one window only, and going back to stopping early is instant. nothing has happened yet.",
         "body": "keeps the captcha hand-off - a live picture of ONE of your browser windows, shown only to your own phone over your private network - on offer for the full 15 minutes instead of ending it after about a minute with nobody looking, so a window that may show your own account details stays available fifteen times longer; the picture is still never saved, your taps and typing still go to that one window only, and going back to stopping early is instant. nothing has happened yet.",
         "weight": "normal",
@@ -1507,8 +1507,8 @@
     {
       "action": "handsfree_enable",
       "notice": {
-        "title": "Jarvis wants to turn on hands-free mode",
-        "summary": "Jarvis wants to turn on hands-free mode.",
+        "title": "Atlas wants to turn on hands-free mode",
+        "summary": "Atlas wants to turn on hands-free mode.",
         "full": "turns on hands-free mode, where a spoken yes answers an approval card - including the cards that would otherwise wait for Windows Hello or your phone's fingerprint; while it is on, a recording of your voice or a person in the room could answer one, and what it allowed may already have happened by the time you turn it off, which is instant. nothing has happened yet.",
         "body": "turns on hands-free mode, where a spoken yes answers an approval card - including the cards that would otherwise wait for Windows Hello or your phone's fingerprint; while it is on, a recording of your voice or a person in the room could answer one, and what it allowed may already have happened by the time you turn it off, which is instant. nothing has happened yet.",
         "weight": "heavy",
@@ -1519,8 +1519,8 @@
     {
       "action": "history_enable",
       "notice": {
-        "title": "Jarvis wants to keep your chat history",
-        "summary": "Jarvis wants to keep your chat history.",
+        "title": "Atlas wants to keep your chat history",
+        "summary": "Atlas wants to keep your chat history.",
         "full": "keeps your chats with Jarvis, including what you say by voice, encrypted on this PC; nothing is sent anywhere, turning it off is immediate, and each kept conversation can be deleted. nothing has happened yet.",
         "body": "keeps your chats with Jarvis, including what you say by voice, encrypted on this PC; nothing is sent anywhere, turning it off is immediate, and each kept conversation can be deleted. nothing has happened yet.",
         "weight": "normal",
@@ -1531,8 +1531,8 @@
     {
       "action": "history_purge",
       "notice": {
-        "title": "Jarvis wants to delete the chats from the days you chose",
-        "summary": "Jarvis wants to delete old chats by date.",
+        "title": "Atlas wants to delete the chats from the days you chose",
+        "summary": "Atlas wants to delete old chats by date.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1543,8 +1543,8 @@
     {
       "action": "home_control",
       "notice": {
-        "title": "Jarvis wants to change something in your home",
-        "summary": "Jarvis wants to change something in your home.",
+        "title": "Atlas wants to change something in your home",
+        "summary": "Atlas wants to change something in your home.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1555,8 +1555,8 @@
     {
       "action": "home_read",
       "notice": {
-        "title": "Jarvis wants to check your smart home",
-        "summary": "Jarvis wants to check your smart home.",
+        "title": "Atlas wants to check your smart home",
+        "summary": "Atlas wants to check your smart home.",
         "full": "asks the home devices you set up on your own network for their state; switches nothing. nothing has happened yet.",
         "body": "asks the home devices you set up on your own network for their state; switches nothing. nothing has happened yet.",
         "weight": "normal",
@@ -1567,8 +1567,8 @@
     {
       "action": "import_notion_export",
       "notice": {
-        "title": "Jarvis wants to bring your Notion export into your vault",
-        "summary": "Jarvis wants to bring your Notion export in.",
+        "title": "Atlas wants to bring your Notion export into your vault",
+        "summary": "Atlas wants to bring your Notion export in.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1579,8 +1579,8 @@
     {
       "action": "learning_auto_enable",
       "notice": {
-        "title": "Jarvis wants to turn on automatic learning",
-        "summary": "Jarvis wants to turn on automatic learning.",
+        "title": "Atlas wants to turn on automatic learning",
+        "summary": "Atlas wants to turn on automatic learning.",
         "full": "lets Jarvis save facts about you and your projects from what you type or say to it, without asking about each one; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "body": "lets Jarvis save facts about you and your projects from what you type or say to it, without asking about each one; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "weight": "normal",
@@ -1591,8 +1591,8 @@
     {
       "action": "learning_enable",
       "notice": {
-        "title": "Jarvis wants to turn on learning",
-        "summary": "Jarvis wants to turn on learning.",
+        "title": "Atlas wants to turn on learning",
+        "summary": "Atlas wants to turn on learning.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1603,8 +1603,8 @@
     {
       "action": "learning_paraphrase_enable",
       "notice": {
-        "title": "Jarvis wants to save facts in Jarvis's own words",
-        "summary": "Jarvis wants to save facts even in Jarvis's own words.",
+        "title": "Atlas wants to save facts in Atlas's own words",
+        "summary": "Atlas wants to save facts even in Atlas's own words.",
         "full": "lets Jarvis save a fact whose words are its own rather than yours, instead of waiting for your yes; it relaxes nothing else - health, money and other people still wait unless you allow those, passwords, PINs and ID numbers always wait, and pasted text, a tool's reading, a correction or a forgotten fact still waits; nothing is sent anywhere, every fact it saves this way is marked and listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "body": "lets Jarvis save a fact whose words are its own rather than yours, instead of waiting for your yes; it relaxes nothing else - health, money and other people still wait unless you allow those, passwords, PINs and ID numbers always wait, and pasted text, a tool's reading, a correction or a forgotten fact still waits; nothing is sent anywhere, every fact it saves this way is marked and listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "weight": "normal",
@@ -1615,8 +1615,8 @@
     {
       "action": "learning_sensitive_enable",
       "notice": {
-        "title": "Jarvis wants to also learn sensitive topics automatically",
-        "summary": "Jarvis wants to learn sensitive topics automatically.",
+        "title": "Atlas wants to also learn sensitive topics automatically",
+        "summary": "Atlas wants to learn sensitive topics automatically.",
         "full": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "body": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "weight": "normal",
@@ -1627,8 +1627,8 @@
     {
       "action": "loosen_what_asks_first",
       "notice": {
-        "title": "Jarvis wants to loosen what asks first",
-        "summary": "Jarvis wants to stop asking first for one thing.",
+        "title": "Atlas wants to loosen what asks first",
+        "summary": "Atlas wants to stop asking first for one thing.",
         "full": "lets one action from a short list - reading your own calendar, email, notes or home status, or adding to your notes - go ahead without asking you first, by changing one line of your settings file on this PC; making it ask again is instant. nothing has happened yet.",
         "body": "lets one action from a short list - reading your own calendar, email, notes or home status, or adding to your notes - go ahead without asking you first, by changing one line of your settings file on this PC; making it ask again is instant. nothing has happened yet.",
         "weight": "normal",
@@ -1639,8 +1639,8 @@
     {
       "action": "lower_api_limit",
       "notice": {
-        "title": "Jarvis wants to lower a chatbot's monthly spending limit",
-        "summary": "Jarvis wants to lower a chatbot's monthly limit.",
+        "title": "Atlas wants to lower a chatbot's monthly spending limit",
+        "summary": "Atlas wants to lower a chatbot's monthly limit.",
         "full": "lowers or removes a chatbot service's monthly money limit, so Jarvis can spend LESS of your money than before; nothing is sent anywhere and it can be raised again with a card. nothing has happened yet.",
         "body": "lowers or removes a chatbot service's monthly money limit, so Jarvis can spend LESS of your money than before; nothing is sent anywhere and it can be raised again with a card. nothing has happened yet.",
         "weight": "normal",
@@ -1651,8 +1651,8 @@
     {
       "action": "lower_the_voice_check_bar",
       "notice": {
-        "title": "Jarvis wants to lower the bar for your voice check",
-        "summary": "Jarvis wants to lower the bar for your voice check.",
+        "title": "Atlas wants to lower the bar for your voice check",
+        "summary": "Atlas wants to lower the bar for your voice check.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1663,8 +1663,8 @@
     {
       "action": "memory_forget_range",
       "notice": {
-        "title": "Jarvis wants to forget what it learned and delete chats from the days you chose",
-        "summary": "Jarvis wants to forget the days you chose.",
+        "title": "Atlas wants to forget what it learned and delete chats from the days you chose",
+        "summary": "Atlas wants to forget the days you chose.",
         "full": "forgets the facts and deletes the chats listed on the card, on this PC; nothing is sent anywhere; for 10 minutes one tap on Undo puts them all back, and after that the chats are gone for good and the facts stay forgotten. nothing has happened yet.",
         "body": "forgets the facts and deletes the chats listed on the card, on this PC; nothing is sent anywhere; for 10 minutes one tap on Undo puts them all back, and after that the chats are gone for good and the facts stay forgotten. nothing has happened yet.",
         "weight": "heavy",
@@ -1675,8 +1675,8 @@
     {
       "action": "memory_manage",
       "notice": {
-        "title": "Jarvis wants to change what it remembers",
-        "summary": "Jarvis wants to change what it remembers.",
+        "title": "Atlas wants to change what it remembers",
+        "summary": "Atlas wants to change what it remembers.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1687,8 +1687,8 @@
     {
       "action": "models_create",
       "notice": {
-        "title": "Jarvis wants to make a tuned copy of an AI model",
-        "summary": "Jarvis wants to make a tuned copy of a model.",
+        "title": "Atlas wants to make a tuned copy of an AI model",
+        "summary": "Atlas wants to make a tuned copy of a model.",
         "full": "makes a tuned copy of a model you already downloaded, with Ollama on this PC; nothing is downloaded or sent anywhere, and jarvis-primary is not changed. nothing has happened yet.",
         "body": "makes a tuned copy of a model you already downloaded, with Ollama on this PC; nothing is downloaded or sent anywhere, and jarvis-primary is not changed. nothing has happened yet.",
         "weight": "normal",
@@ -1699,8 +1699,8 @@
     {
       "action": "modify_own_code",
       "notice": {
-        "title": "Jarvis wants to change its own code",
-        "summary": "Jarvis wants to change its own code.",
+        "title": "Atlas wants to change its own code",
+        "summary": "Atlas wants to change its own code.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1711,8 +1711,8 @@
     {
       "action": "news_read",
       "notice": {
-        "title": "Jarvis wants to read a news feed you added",
-        "summary": "Jarvis wants to read a news feed you added.",
+        "title": "Atlas wants to read a news feed you added",
+        "summary": "Atlas wants to read a news feed you added.",
         "full": "fetches the news feeds you chose; a public read that changes nothing. nothing has happened yet.",
         "body": "fetches the news feeds you chose; a public read that changes nothing. nothing has happened yet.",
         "weight": "heavy",
@@ -1723,8 +1723,8 @@
     {
       "action": "notes_search",
       "notice": {
-        "title": "Jarvis wants to search your notes",
-        "summary": "Jarvis wants to search your notes.",
+        "title": "Atlas wants to search your notes",
+        "summary": "Atlas wants to search your notes.",
         "full": "searches your notes on this PC; changes nothing in them. nothing has happened yet.",
         "body": "searches your notes on this PC; changes nothing in them. nothing has happened yet.",
         "weight": "normal",
@@ -1735,8 +1735,8 @@
     {
       "action": "obscura_enable",
       "notice": {
-        "title": "Jarvis wants to read web pages with a browser that has no window (Obscura)",
-        "summary": "Jarvis wants to read web pages with a windowless browser.",
+        "title": "Atlas wants to read web pages with a browser that has no window (Obscura)",
+        "summary": "Atlas wants to read web pages with a windowless browser.",
         "full": "lets Jarvis choose a browser with no window (Obscura, a program on this PC that Jarvis starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant. nothing has happened yet.",
         "body": "lets Jarvis choose a browser with no window (Obscura, a program on this PC that Jarvis starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant. nothing has happened yet.",
         "weight": "heavy",
@@ -1747,8 +1747,8 @@
     {
       "action": "open_public_tunnel",
       "notice": {
-        "title": "Jarvis wants to open this PC to the internet",
-        "summary": "Jarvis wants to open this PC to the internet.",
+        "title": "Atlas wants to open this PC to the internet",
+        "summary": "Atlas wants to open this PC to the internet.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1759,8 +1759,8 @@
     {
       "action": "organize_obsidian_vault",
       "notice": {
-        "title": "Jarvis wants to organize your Obsidian vault with tags and Maps of Content",
-        "summary": "Jarvis wants to organize your Obsidian vault.",
+        "title": "Atlas wants to organize your Obsidian vault with tags and Maps of Content",
+        "summary": "Atlas wants to organize your Obsidian vault.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1771,8 +1771,8 @@
     {
       "action": "page_read",
       "notice": {
-        "title": "Jarvis wants to fetch a web page you're watching",
-        "summary": "Jarvis wants to fetch a page you're watching.",
+        "title": "Atlas wants to fetch a web page you're watching",
+        "summary": "Atlas wants to fetch a page you're watching.",
         "full": "reads the one page you already named; that site sees this PC's address, and nothing changes. nothing has happened yet.",
         "body": "reads the one page you already named; that site sees this PC's address, and nothing changes. nothing has happened yet.",
         "weight": "heavy",
@@ -1783,8 +1783,8 @@
     {
       "action": "pair_device",
       "notice": {
-        "title": "Jarvis wants to connect a new device",
-        "summary": "Jarvis wants to connect a new device.",
+        "title": "Atlas wants to connect a new device",
+        "summary": "Atlas wants to connect a new device.",
         "full": "gives the phone named on the card its own key to talk to Jarvis, after you check it shows the same four words; you can remove it any time in Settings, Devices, and that cuts it off at once. nothing has happened yet.",
         "body": "gives the phone named on the card its own key to talk to Jarvis, after you check it shows the same four words; you can remove it any time in Settings, Devices, and that cuts it off at once. nothing has happened yet.",
         "weight": "normal",
@@ -1795,8 +1795,8 @@
     {
       "action": "phone_notifications_read",
       "notice": {
-        "title": "Jarvis wants to start reading notifications from apps you choose on your phone",
-        "summary": "Jarvis wants to read notifications from apps you choose.",
+        "title": "Atlas wants to start reading notifications from apps you choose on your phone",
+        "summary": "Atlas wants to read notifications from apps you choose.",
         "full": "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Jarvis when you attach it to a chat yourself; turning it off again is instant. nothing has happened yet.",
         "body": "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Jarvis when you attach it to a chat yourself; turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
@@ -1807,8 +1807,8 @@
     {
       "action": "post_to_external_service",
       "notice": {
-        "title": "Jarvis wants to post to an outside service",
-        "summary": "Jarvis wants to post to an outside service.",
+        "title": "Atlas wants to post to an outside service",
+        "summary": "Atlas wants to post to an outside service.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1819,8 +1819,8 @@
     {
       "action": "power_manage",
       "notice": {
-        "title": "Jarvis wants to change its power mode (Active, Quiet or Standby)",
-        "summary": "Jarvis wants to change its power mode.",
+        "title": "Atlas wants to change its power mode (Active, Quiet or Standby)",
+        "summary": "Atlas wants to change its power mode.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1831,8 +1831,8 @@
     {
       "action": "price_radar_enable",
       "notice": {
-        "title": "Jarvis wants to turn on the price radar",
-        "summary": "Jarvis wants to turn on the price radar.",
+        "title": "Atlas wants to turn on the price radar",
+        "summary": "Atlas wants to turn on the price radar.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1843,8 +1843,8 @@
     {
       "action": "product_check",
       "notice": {
-        "title": "Jarvis wants to read a product page in your own browser",
-        "summary": "Jarvis wants to read a product page in your own browser.",
+        "title": "Atlas wants to read a product page in your own browser",
+        "summary": "Atlas wants to read a product page in your own browser.",
         "full": "opens ONE Amazon product page in your own signed-in browser window and reads it, so Amazon sees this PC's address and the request cannot be taken back; the read is one page, read-only, with no click, typing, cart, order or sign-out, nothing is bought or added to a cart, the page's words are outside text - never learned, never acted on - and nothing about the page is stored. nothing has happened yet.",
         "body": "opens ONE Amazon product page in your own signed-in browser window and reads it, so Amazon sees this PC's address and the request cannot be taken back; the read is one page, read-only, with no click, typing, cart, order or sign-out, nothing is bought or added to a cart, the page's words are outside text - never learned, never acted on - and nothing about the page is stored. nothing has happened yet.",
         "weight": "heavy",
@@ -1855,8 +1855,8 @@
     {
       "action": "protect_item",
       "notice": {
-        "title": "Jarvis wants to protect a folder, file or program from Jarvis",
-        "summary": "Jarvis wants to protect a folder, file or program from Jarvis.",
+        "title": "Atlas wants to protect a folder, file or program from Atlas",
+        "summary": "Atlas wants to protect a folder, file or program from Atlas.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1867,8 +1867,8 @@
     {
       "action": "quiz_cloud_grade",
       "notice": {
-        "title": "Jarvis wants to send a quiz to a cloud AI service to be graded better",
-        "summary": "Jarvis wants to send a quiz to a cloud service.",
+        "title": "Atlas wants to send a quiz to a cloud AI service to be graded better",
+        "summary": "Atlas wants to send a quiz to a cloud service.",
         "full": "sends the questions, your answers and the passages of one quiz, word for word as the card shows them, to the cloud AI service named on the card to be marked; it bends the rule that your study words stay on this PC for that one quiz only, it costs a little on your account, and it cannot be taken back. nothing has happened yet.",
         "body": "sends the questions, your answers and the passages of one quiz, word for word as the card shows them, to the cloud AI service named on the card to be marked; it bends the rule that your study words stay on this PC for that one quiz only, it costs a little on your account, and it cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -1879,8 +1879,8 @@
     {
       "action": "raise_a_limit",
       "notice": {
-        "title": "Jarvis wants to let Jarvis do more, for longer, or more often",
-        "summary": "Jarvis wants to do more, for longer, or more often.",
+        "title": "Atlas wants to let Atlas do more, for longer, or more often",
+        "summary": "Atlas wants to do more, for longer, or more often.",
         "full": "lets Jarvis keep your Undo history longer, or lets a model read what you save to find the people and things in it; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but what the raise allowed may already have happened by then. nothing has happened yet.",
         "body": "lets Jarvis keep your Undo history longer, or lets a model read what you save to find the people and things in it; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but what the raise allowed may already have happened by then. nothing has happened yet.",
         "weight": "heavy",
@@ -1891,8 +1891,8 @@
     {
       "action": "raise_api_limit",
       "notice": {
-        "title": "Jarvis wants to raise a chatbot's monthly spending limit",
-        "summary": "Jarvis wants to raise a chatbot's monthly limit.",
+        "title": "Atlas wants to raise a chatbot's monthly spending limit",
+        "summary": "Atlas wants to raise a chatbot's monthly limit.",
         "full": "lets Jarvis spend more of your money a month on the chatbot service named on the card; the limit is what stops that service being used once it is reached, so raising it spends more, and the change cannot be taken back. nothing has happened yet.",
         "body": "lets Jarvis spend more of your money a month on the chatbot service named on the card; the limit is what stops that service being used once it is reached, so raising it spends more, and the change cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -1903,8 +1903,8 @@
     {
       "action": "raise_attention_budget",
       "notice": {
-        "title": "Jarvis wants to let Jarvis interrupt you more often",
-        "summary": "Jarvis wants to interrupt you more often.",
+        "title": "Atlas wants to let Atlas interrupt you more often",
+        "summary": "Atlas wants to interrupt you more often.",
         "full": "lets Jarvis speak up more times a day than your budget allows; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but an interruption the raise allowed may already have happened by then. nothing has happened yet.",
         "body": "lets Jarvis speak up more times a day than your budget allows; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but an interruption the raise allowed may already have happened by then. nothing has happened yet.",
         "weight": "heavy",
@@ -1915,8 +1915,8 @@
     {
       "action": "read_calendar",
       "notice": {
-        "title": "Jarvis wants to read your calendar",
-        "summary": "Jarvis wants to read your calendar.",
+        "title": "Atlas wants to read your calendar",
+        "summary": "Atlas wants to read your calendar.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1927,8 +1927,8 @@
     {
       "action": "read_files_readonly",
       "notice": {
-        "title": "Jarvis wants to read files on this PC",
-        "summary": "Jarvis wants to read files on this PC.",
+        "title": "Atlas wants to read files on this PC",
+        "summary": "Atlas wants to read files on this PC.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1939,8 +1939,8 @@
     {
       "action": "read_joplin_note",
       "notice": {
-        "title": "Jarvis wants to read a note in Joplin",
-        "summary": "Jarvis wants to read a Joplin note.",
+        "title": "Atlas wants to read a note in Joplin",
+        "summary": "Atlas wants to read a Joplin note.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1951,8 +1951,8 @@
     {
       "action": "read_logseq_page",
       "notice": {
-        "title": "Jarvis wants to read a page in Logseq",
-        "summary": "Jarvis wants to read a Logseq page.",
+        "title": "Atlas wants to read a page in Logseq",
+        "summary": "Atlas wants to read a Logseq page.",
         "full": "opens the page; the graph is unchanged. nothing has happened yet.",
         "body": "opens the page; the graph is unchanged. nothing has happened yet.",
         "weight": "normal",
@@ -1963,8 +1963,8 @@
     {
       "action": "read_web_page",
       "notice": {
-        "title": "Jarvis wants to read a web page out loud",
-        "summary": "Jarvis wants to read a web page out loud.",
+        "title": "Atlas wants to read a web page out loud",
+        "summary": "Atlas wants to read a web page out loud.",
         "full": "makes this PC fetch the one web page named on the card, so it can read its words out loud to you; that website will see this PC's address and the request cannot be taken back, only that one page is fetched (never a link on it), and its words are outside text - never learned, never acted on. nothing has happened yet.",
         "body": "makes this PC fetch the one web page named on the card, so it can read its words out loud to you; that website will see this PC's address and the request cannot be taken back, only that one page is fetched (never a link on it), and its words are outside text - never learned, never acted on. nothing has happened yet.",
         "weight": "heavy",
@@ -1975,8 +1975,8 @@
     {
       "action": "receive_uploaded_document",
       "notice": {
-        "title": "Jarvis wants to save a document your phone sent",
-        "summary": "Jarvis wants to save a document from your phone.",
+        "title": "Atlas wants to save a document your phone sent",
+        "summary": "Atlas wants to save a document from your phone.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1987,8 +1987,8 @@
     {
       "action": "record_call",
       "notice": {
-        "title": "Jarvis wants to record a call",
-        "summary": "Jarvis wants to record a call.",
+        "title": "Atlas wants to record a call",
+        "summary": "Atlas wants to record a call.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1999,8 +1999,8 @@
     {
       "action": "referee_tick",
       "notice": {
-        "title": "Jarvis wants to tick a goal step whose number reached its target",
-        "summary": "Jarvis wants to tick a finished goal step.",
+        "title": "Atlas wants to tick a goal step whose number reached its target",
+        "summary": "Atlas wants to tick a finished goal step.",
         "full": "ticks one step of one of your goals whose number reached its target, exactly as if you had ticked it yourself; you can untick it at once, and it never runs a test or ticks anything on its own. nothing has happened yet.",
         "body": "ticks one step of one of your goals whose number reached its target, exactly as if you had ticked it yourself; you can untick it at once, and it never runs a test or ticks anything on its own. nothing has happened yet.",
         "weight": "normal",
@@ -2011,8 +2011,8 @@
     {
       "action": "register_approval_key",
       "notice": {
-        "title": "Jarvis wants to let a phone approve risky actions with its fingerprint or PIN",
-        "summary": "Jarvis wants to let a phone approve with its fingerprint.",
+        "title": "Atlas wants to let a phone approve risky actions with its fingerprint or PIN",
+        "summary": "Atlas wants to let a phone approve with its fingerprint.",
         "full": "lets the phone named on the card approve risky actions with its own fingerprint or PIN, checked here on this PC; you can remove the device any time in Settings, Devices, and that drops the key again. nothing has happened yet.",
         "body": "lets the phone named on the card approve risky actions with its own fingerprint or PIN, checked here on this PC; you can remove the device any time in Settings, Devices, and that drops the key again. nothing has happened yet.",
         "weight": "normal",
@@ -2023,8 +2023,8 @@
     {
       "action": "research_authenticated",
       "notice": {
-        "title": "Jarvis wants to search GitHub signed in as you",
-        "summary": "Jarvis wants to search GitHub signed in as you.",
+        "title": "Atlas wants to search GitHub signed in as you",
+        "summary": "Atlas wants to search GitHub signed in as you.",
         "full": "identifies you to GitHub via your token; nothing is written. nothing has happened yet.",
         "body": "identifies you to GitHub via your token; nothing is written. nothing has happened yet.",
         "weight": "heavy",
@@ -2035,8 +2035,8 @@
     {
       "action": "restore_backup",
       "notice": {
-        "title": "Jarvis wants to restore from a backup, replacing what it knows now",
-        "summary": "Jarvis wants to restore from a backup.",
+        "title": "Atlas wants to restore from a backup, replacing what it knows now",
+        "summary": "Atlas wants to restore from a backup.",
         "full": "replaces your memory, chat history, settings and notes with an older backup, and puts back the key that unlocks your kept chat history; Jarvis backs up your CURRENT data first, with a fresh recovery code, so this restore can itself be undone. nothing has happened yet.",
         "body": "replaces your memory, chat history, settings and notes with an older backup, and puts back the key that unlocks your kept chat history; Jarvis backs up your CURRENT data first, with a fresh recovery code, so this restore can itself be undone. nothing has happened yet.",
         "weight": "normal",
@@ -2047,8 +2047,8 @@
     {
       "action": "review_changes",
       "notice": {
-        "title": "Jarvis wants to review code changes before a push",
-        "summary": "Jarvis wants to review code changes before a push.",
+        "title": "Atlas wants to review code changes before a push",
+        "summary": "Atlas wants to review code changes before a push.",
         "full": "reads one change on this PC - the base and head commits, the files it touches and the risk notes - and writes nothing. nothing has happened yet.",
         "body": "reads one change on this PC - the base and head commits, the files it touches and the risk notes - and writes nothing. nothing has happened yet.",
         "weight": "normal",
@@ -2059,8 +2059,8 @@
     {
       "action": "revoke_web_search_grant",
       "notice": {
-        "title": "Jarvis wants to ask before every web search in this chat again",
-        "summary": "Jarvis wants to ask before searches in this chat again.",
+        "title": "Atlas wants to ask before every web search in this chat again",
+        "summary": "Atlas wants to ask before searches in this chat again.",
         "full": "stops the web-search approval for this chat at once; nothing is sent anywhere, nothing else changes, and every search asks you again from the next one on. nothing has happened yet.",
         "body": "stops the web-search approval for this chat at once; nothing is sent anywhere, nothing else changes, and every search asks you again from the next one on. nothing has happened yet.",
         "weight": "normal",
@@ -2071,8 +2071,8 @@
     {
       "action": "rollback_model",
       "notice": {
-        "title": "Jarvis wants to go back to the AI model you had before",
-        "summary": "Jarvis wants to go back to the model you had before.",
+        "title": "Atlas wants to go back to the AI model you had before",
+        "summary": "Atlas wants to go back to the model you had before.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2083,8 +2083,8 @@
     {
       "action": "run_plan",
       "notice": {
-        "title": "Jarvis wants to run the safe steps of an approved plan",
-        "summary": "Jarvis wants to run the safe steps of a plan.",
+        "title": "Atlas wants to run the safe steps of an approved plan",
+        "summary": "Atlas wants to run the safe steps of a plan.",
         "full": "runs every step of an approved plan the model did not flag as risky, at once; a risky or result-filled step always asks again on its own separate card first. nothing has happened yet.",
         "body": "runs every step of an approved plan the model did not flag as risky, at once; a risky or result-filled step always asks again on its own separate card first. nothing has happened yet.",
         "weight": "heavy",
@@ -2095,8 +2095,8 @@
     {
       "action": "run_shell_on_host",
       "notice": {
-        "title": "Jarvis wants to run a command on this PC",
-        "summary": "Jarvis wants to run a command on this PC.",
+        "title": "Atlas wants to run a command on this PC",
+        "summary": "Atlas wants to run a command on this PC.",
         "full": "a shell can do anything, including reach the network. nothing has happened yet.",
         "body": "a shell can do anything, including reach the network. nothing has happened yet.",
         "weight": "heavy",
@@ -2107,8 +2107,8 @@
     {
       "action": "sandbox_file_run",
       "notice": {
-        "title": "Jarvis wants to run a small script that reads the files you listed",
-        "summary": "Jarvis wants to run a script that reads your files.",
+        "title": "Atlas wants to run a small script that reads the files you listed",
+        "summary": "Atlas wants to run a script that reads your files.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2119,8 +2119,8 @@
     {
       "action": "schedule_action",
       "notice": {
-        "title": "Jarvis wants to do what a reminder asked for",
-        "summary": "Jarvis wants to do what a reminder asked for.",
+        "title": "Atlas wants to do what a reminder asked for",
+        "summary": "Atlas wants to do what a reminder asked for.",
         "full": "does the one thing a reminder you set asked for, on this PC, only this once: puts your morning briefing together now, here; nothing is sent anywhere, nothing is deleted, and nothing happens without this card. nothing has happened yet.",
         "body": "does the one thing a reminder you set asked for, on this PC, only this once: puts your morning briefing together now, here; nothing is sent anywhere, nothing is deleted, and nothing happens without this card. nothing has happened yet.",
         "weight": "normal",
@@ -2131,8 +2131,8 @@
     {
       "action": "schedule_repeat",
       "notice": {
-        "title": "Jarvis wants to set up something that repeats",
-        "summary": "Jarvis wants to set up something that repeats.",
+        "title": "Atlas wants to set up something that repeats",
+        "summary": "Atlas wants to set up something that repeats.",
         "full": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "body": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "weight": "normal",
@@ -2143,8 +2143,8 @@
     {
       "action": "screen_picture_enable",
       "notice": {
-        "title": "Jarvis wants to let it read pictures of your screen (slow, uses your main chip)",
-        "summary": "Jarvis wants to let it read pictures of your screen.",
+        "title": "Atlas wants to let it read pictures of your screen (slow, uses your main chip)",
+        "summary": "Atlas wants to let it read pictures of your screen.",
         "full": "lets \"Look at this\" and \"Watch with me\" also look at the picture of your screen, slowly, using a small model in a separate copy of Ollama that runs on this PC's processor - or, when you have turned on Pictures on an extra graphics card and it is running, that card's picture model is used instead - and only this PC can reach (127.0.0.1); secrets in the picture are blacked out first, nothing is saved or sent anywhere, the model is downloaded by you, not by this card, and turning it off again is instant. nothing has happened yet.",
         "body": "lets \"Look at this\" and \"Watch with me\" also look at the picture of your screen, slowly, using a small model in a separate copy of Ollama that runs on this PC's processor - or, when you have turned on Pictures on an extra graphics card and it is running, that card's picture model is used instead - and only this PC can reach (127.0.0.1); secrets in the picture are blacked out first, nothing is saved or sent anywhere, the model is downloaded by you, not by this card, and turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
@@ -2155,8 +2155,8 @@
     {
       "action": "search_the_web",
       "notice": {
-        "title": "Jarvis wants to search the web",
-        "summary": "Jarvis wants to look something up online.",
+        "title": "Atlas wants to search the web",
+        "summary": "Atlas wants to look something up online.",
         "full": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
         "body": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
         "weight": "heavy",
@@ -2167,8 +2167,8 @@
     {
       "action": "second_card_browser_enable",
       "notice": {
-        "title": "Jarvis wants to turn on browser control, which works real web pages",
-        "summary": "Jarvis wants to turn on browser control.",
+        "title": "Atlas wants to turn on browser control, which works real web pages",
+        "summary": "Atlas wants to turn on browser control.",
         "full": "lets Jarvis offer its browser tool, which works real web pages on the internet; each plan of steps there is its own card; turning the switch off takes the tool away. nothing has happened yet.",
         "body": "lets Jarvis offer its browser tool, which works real web pages on the internet; each plan of steps there is its own card; turning the switch off takes the tool away. nothing has happened yet.",
         "weight": "heavy",
@@ -2179,8 +2179,8 @@
     {
       "action": "second_card_combined_enable",
       "notice": {
-        "title": "Jarvis wants to run one bigger model across both graphics cards",
-        "summary": "Jarvis wants to run one model across both graphics cards.",
+        "title": "Atlas wants to run one bigger model across both graphics cards",
+        "summary": "Atlas wants to run one model across both graphics cards.",
         "full": "starts a third copy of Ollama on this PC that only this PC can reach (127.0.0.1), able to see both graphics cards at once; it stops when the switch is turned off. nothing has happened yet.",
         "body": "starts a third copy of Ollama on this PC that only this PC can reach (127.0.0.1), able to see both graphics cards at once; it stops when the switch is turned off. nothing has happened yet.",
         "weight": "normal",
@@ -2191,8 +2191,8 @@
     {
       "action": "second_card_enable",
       "notice": {
-        "title": "Jarvis wants to start using the second graphics card",
-        "summary": "Jarvis wants to start using the second graphics card.",
+        "title": "Atlas wants to start using the second graphics card",
+        "summary": "Atlas wants to start using the second graphics card.",
         "full": "starts a second copy of Ollama on this PC that only this PC can reach (127.0.0.1); it keeps running while any second-card switch that uses it is on, and stops when the last one is turned off. nothing has happened yet.",
         "body": "starts a second copy of Ollama on this PC that only this PC can reach (127.0.0.1); it keeps running while any second-card switch that uses it is on, and stops when the last one is turned off. nothing has happened yet.",
         "weight": "normal",
@@ -2203,8 +2203,8 @@
     {
       "action": "second_card_third_assign",
       "notice": {
-        "title": "Jarvis wants to move a second-card feature onto a third graphics card",
-        "summary": "Jarvis wants to move a second-card feature to a third card.",
+        "title": "Atlas wants to move a second-card feature onto a third graphics card",
+        "summary": "Atlas wants to move a second-card feature to a third card.",
         "full": "starts a fourth copy of Ollama on this PC that only this PC can reach (127.0.0.1), pinned to a third graphics card; it runs alongside the second card's own copy, and stops when the assignment is changed or the feature is turned off. nothing has happened yet.",
         "body": "starts a fourth copy of Ollama on this PC that only this PC can reach (127.0.0.1), pinned to a third graphics card; it runs alongside the second card's own copy, and stops when the assignment is changed or the feature is turned off. nothing has happened yet.",
         "weight": "normal",
@@ -2215,8 +2215,8 @@
     {
       "action": "send_email",
       "notice": {
-        "title": "Jarvis wants to send an email",
-        "summary": "Jarvis wants to send the email shown.",
+        "title": "Atlas wants to send an email",
+        "summary": "Atlas wants to send the email shown.",
         "full": "sends the email shown on the card from your own account, to exactly the people it lists; once sent it cannot be taken back. nothing has happened yet.",
         "body": "sends the email shown on the card from your own account, to exactly the people it lists; once sent it cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -2227,8 +2227,8 @@
     {
       "action": "send_file_to_phone",
       "notice": {
-        "title": "Jarvis wants to send a file from your PC to your phone",
-        "summary": "Jarvis wants to send one file from your folders to your phone.",
+        "title": "Atlas wants to send a file from your PC to your phone",
+        "summary": "Atlas wants to send one file from your folders to your phone.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2239,8 +2239,8 @@
     {
       "action": "send_text_message",
       "notice": {
-        "title": "Jarvis wants to send a text message from your phone",
-        "summary": "Jarvis wants to send a text message from your phone.",
+        "title": "Atlas wants to send a text message from your phone",
+        "summary": "Atlas wants to send a text message from your phone.",
         "full": "sends one text message from your phone to the contact named on the card, word for word as the card shows it; a sent text cannot be unsent or edited, and your phone's own contacts decide who that name is. nothing has happened yet.",
         "body": "sends one text message from your phone to the contact named on the card, word for word as the card shows it; a sent text cannot be unsent or edited, and your phone's own contacts decide who that name is. nothing has happened yet.",
         "weight": "heavy",
@@ -2251,8 +2251,8 @@
     {
       "action": "spend_money",
       "notice": {
-        "title": "Jarvis wants to spend money",
-        "summary": "Jarvis wants to pay for something with your money.",
+        "title": "Atlas wants to spend money",
+        "summary": "Atlas wants to pay for something with your money.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2263,8 +2263,8 @@
     {
       "action": "stop_asking_before_every_web_search",
       "notice": {
-        "title": "Jarvis wants to stop asking before every web search",
-        "summary": "Jarvis wants to stop asking before each web search.",
+        "title": "Atlas wants to stop asking before every web search",
+        "summary": "Atlas wants to stop asking before each web search.",
         "full": "stops asking before every web search - a search straight from your own question runs without a card again, and a search after Jarvis has read email, files, notes or other outside text, one whose words repeat a saved fact, and one after a sensitive saved fact was used still ask; nothing is sent by this change. nothing has happened yet.",
         "body": "stops asking before every web search - a search straight from your own question runs without a card again, and a search after Jarvis has read email, files, notes or other outside text, one whose words repeat a saved fact, and one after a sensitive saved fact was used still ask; nothing is sent by this change. nothing has happened yet.",
         "weight": "normal",
@@ -2275,8 +2275,8 @@
     {
       "action": "storage_cleanup",
       "notice": {
-        "title": "Jarvis wants to clear Jarvis's temporary files",
-        "summary": "Jarvis wants to clear Jarvis's temporary files.",
+        "title": "Atlas wants to clear Atlas's temporary files",
+        "summary": "Atlas wants to clear Atlas's temporary files.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2287,8 +2287,8 @@
     {
       "action": "support_chat",
       "notice": {
-        "title": "Jarvis wants to chat with a company's customer support for you",
-        "summary": "Jarvis wants to chat with a company's support for you.",
+        "title": "Atlas wants to chat with a company's customer support for you",
+        "summary": "Atlas wants to chat with a company's support for you.",
         "full": "chats with a company's customer support for you, in your name, on your own account there, in a browser window you can see - giving only the details listed on the card; every offer gets its own card, identity checks and \"are you a bot?\" are handed to you, and what is sent cannot be taken back. nothing has happened yet.",
         "body": "chats with a company's customer support for you, in your name, on your own account there, in a browser window you can see - giving only the details listed on the card; every offer gets its own card, identity checks and \"are you a bot?\" are handed to you, and what is sent cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -2299,8 +2299,8 @@
     {
       "action": "support_offer",
       "notice": {
-        "title": "Jarvis wants to accept an offer from customer support in your name",
-        "summary": "Jarvis wants to accept a support offer in your name.",
+        "title": "Atlas wants to accept an offer from customer support in your name",
+        "summary": "Atlas wants to accept a support offer in your name.",
         "full": "accepts the offer shown on the card, in your name, by sending exactly the reply shown; what you agree to binds you, like any message you send yourself, and cannot be taken back. nothing has happened yet.",
         "body": "accepts the offer shown on the card, in your name, by sending exactly the reply shown; what you agree to binds you, like any message you send yourself, and cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -2311,8 +2311,8 @@
     {
       "action": "switch_model",
       "notice": {
-        "title": "Jarvis wants to switch to a different AI model",
-        "summary": "Jarvis wants to switch to a different AI model.",
+        "title": "Atlas wants to switch to a different AI model",
+        "summary": "Atlas wants to switch to a different AI model.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2323,8 +2323,8 @@
     {
       "action": "tidy_inbox",
       "notice": {
-        "title": "Jarvis wants to tidy your inbox (archive, star, mark read or trash)",
-        "summary": "Jarvis wants to tidy your inbox.",
+        "title": "Atlas wants to tidy your inbox (archive, star, mark read or trash)",
+        "summary": "Atlas wants to tidy your inbox.",
         "full": "archives, stars, marks as read or moves to Trash exactly the emails listed on the card, in your own mailbox on your mail provider's server; nothing is deleted for good, and for 10 minutes one tap on Undo puts every one back. nothing has happened yet.",
         "body": "archives, stars, marks as read or moves to Trash exactly the emails listed on the card, in your own mailbox on your mail provider's server; nothing is deleted for good, and for 10 minutes one tap on Undo puts every one back. nothing has happened yet.",
         "weight": "heavy",
@@ -2335,8 +2335,8 @@
     {
       "action": "todo_add",
       "notice": {
-        "title": "Jarvis wants to add to your to-do list",
-        "summary": "Jarvis wants to add to your to-do list.",
+        "title": "Atlas wants to add to your to-do list",
+        "summary": "Atlas wants to add to your to-do list.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2347,8 +2347,8 @@
     {
       "action": "topic_loosen",
       "notice": {
-        "title": "Jarvis wants to turn a private topic back on, or let it learn or be used again",
-        "summary": "Jarvis wants to turn a private topic back on.",
+        "title": "Atlas wants to turn a private topic back on, or let it learn or be used again",
+        "summary": "Atlas wants to turn a private topic back on.",
         "full": "lets Jarvis learn about or use a private topic again (health, money, or one you marked private), or move its facts to a more open topic; the facts stay on this PC, sensitive ones are still kept on screen and never read aloud, and new sensitive ones still wait for your yes; switching a topic off again is instant. nothing has happened yet.",
         "body": "lets Jarvis learn about or use a private topic again (health, money, or one you marked private), or move its facts to a more open topic; the facts stay on this PC, sensitive ones are still kept on screen and never read aloud, and new sensitive ones still wait for your yes; switching a topic off again is instant. nothing has happened yet.",
         "weight": "normal",
@@ -2359,8 +2359,8 @@
     {
       "action": "uncensored_models_enable",
       "notice": {
-        "title": "Jarvis wants to offer the uncensored AI models already on this PC",
-        "summary": "Jarvis wants to offer the uncensored models on this PC.",
+        "title": "Atlas wants to offer the uncensored AI models already on this PC",
+        "summary": "Atlas wants to offer the uncensored models on this PC.",
         "full": "offers the abliterated and uncensored model files already on this PC as choices, each with the measured cost printed on its label (TruthfulQA drops 5.8 to 6.9 points on this family, MMLU about noise); nothing is downloaded and nothing leaves the PC, none of them ever becomes your everyday assistant unless you choose it with its own separate card, and turning this off again is instant. nothing has happened yet.",
         "body": "offers the abliterated and uncensored model files already on this PC as choices, each with the measured cost printed on its label (TruthfulQA drops 5.8 to 6.9 points on this family, MMLU about noise); nothing is downloaded and nothing leaves the PC, none of them ever becomes your everyday assistant unless you choose it with its own separate card, and turning this off again is instant. nothing has happened yet.",
         "weight": "normal",
@@ -2371,8 +2371,8 @@
     {
       "action": "unclassified_tool",
       "notice": {
-        "title": "Jarvis wants to use a tool it has no plain name for",
-        "summary": "Jarvis wants to use a tool it has no plain name for.",
+        "title": "Atlas wants to use a tool it has no plain name for",
+        "summary": "Atlas wants to use a tool it has no plain name for.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2383,8 +2383,8 @@
     {
       "action": "undo_action",
       "notice": {
-        "title": "Jarvis wants to put back a change it made",
-        "summary": "Jarvis wants to put back the change shown.",
+        "title": "Atlas wants to put back a change it made",
+        "summary": "Atlas wants to put back the change shown.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2395,8 +2395,8 @@
     {
       "action": "unprotect_item",
       "notice": {
-        "title": "Jarvis wants to stop protecting something from Jarvis",
-        "summary": "Jarvis wants to stop protecting a folder, file or program.",
+        "title": "Atlas wants to stop protecting something from Atlas",
+        "summary": "Atlas wants to stop protecting a folder, file or program.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2407,8 +2407,8 @@
     {
       "action": "unretire_shared_key",
       "notice": {
-        "title": "Jarvis wants to let the old shared key work from other devices again",
-        "summary": "Jarvis wants to let the old shared key work again.",
+        "title": "Atlas wants to let the old shared key work from other devices again",
+        "summary": "Atlas wants to let the old shared key work again.",
         "full": "lets any device that still has the old shared key reach Jarvis again, not only this PC; you can retire it again any time, and that is instant. nothing has happened yet.",
         "body": "lets any device that still has the old shared key reach Jarvis again, not only this PC; you can retire it again any time, and that is instant. nothing has happened yet.",
         "weight": "normal",
@@ -2419,8 +2419,8 @@
     {
       "action": "user_profile_manage",
       "notice": {
-        "title": "Jarvis wants to change your profile",
-        "summary": "Jarvis wants to change your profile.",
+        "title": "Atlas wants to change your profile",
+        "summary": "Atlas wants to change your profile.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2431,8 +2431,8 @@
     {
       "action": "vault_put",
       "notice": {
-        "title": "Jarvis wants to keep a secret for you",
-        "summary": "Jarvis wants to keep a secret for you.",
+        "title": "Atlas wants to keep a secret for you",
+        "summary": "Atlas wants to keep a secret for you.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2443,8 +2443,8 @@
     {
       "action": "watch_notifications_enable",
       "notice": {
-        "title": "Jarvis wants to let your notifications show on a smartwatch too",
-        "summary": "Jarvis wants to show notifications on your watch too.",
+        "title": "Atlas wants to let your notifications show on a smartwatch too",
+        "summary": "Atlas wants to show notifications on your watch too.",
         "full": "lets your phone's own notification bridging copy Jarvis's notifications to a paired smartwatch too, instead of keeping them on the phone only; nothing about this reaches this PC, and turning it off again is instant. nothing has happened yet.",
         "body": "lets your phone's own notification bridging copy Jarvis's notifications to a paired smartwatch too, instead of keeping them on the phone only; nothing about this reaches this PC, and turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
@@ -2455,8 +2455,8 @@
     {
       "action": "web_research",
       "notice": {
-        "title": "Jarvis wants to search GitHub",
-        "summary": "Jarvis wants to search GitHub.",
+        "title": "Atlas wants to search GitHub",
+        "summary": "Atlas wants to search GitHub.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2467,8 +2467,8 @@
     {
       "action": "web_search_enable",
       "notice": {
-        "title": "Jarvis wants to turn web search back on",
-        "summary": "Jarvis wants to turn web search back on.",
+        "title": "Atlas wants to turn web search back on",
+        "summary": "Atlas wants to turn web search back on.",
         "full": "lets Jarvis search the web again, with the search you chose; the change itself sends nothing, every search keeps the rules it already had, and you can turn web search off again at any time, at once. nothing has happened yet.",
         "body": "lets Jarvis search the web again, with the search you chose; the change itself sends nothing, every search keeps the rules it already had, and you can turn web search off again at any time, at once. nothing has happened yet.",
         "weight": "normal",
@@ -2479,8 +2479,8 @@
     {
       "action": "wiki_update",
       "notice": {
-        "title": "Jarvis wants to write pages in the Jarvis Wiki",
-        "summary": "Jarvis wants to write pages in the Jarvis Wiki.",
+        "title": "Atlas wants to write pages in the Jarvis Wiki",
+        "summary": "Atlas wants to write pages in the Jarvis Wiki.",
         "full": "writes pages in the Jarvis Wiki folder of your vault on this PC; the earlier copy of any page it changes is kept in .versions, and index.md and log.md are added to, with no copy kept. nothing has happened yet.",
         "body": "writes pages in the Jarvis Wiki folder of your vault on this PC; the earlier copy of any page it changes is kept in .versions, and index.md and log.md are added to, with no copy kept. nothing has happened yet.",
         "weight": "normal",
@@ -2491,8 +2491,8 @@
     {
       "action": "write_notes_after_outside_text",
       "notice": {
-        "title": "Jarvis wants to write to your notes after reading outside text",
-        "summary": "Jarvis wants to write to your notes after outside text.",
+        "title": "Atlas wants to write to your notes after reading outside text",
+        "summary": "Atlas wants to write to your notes after outside text.",
         "full": "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Jarvis read outside text in this conversation, or your message was not typed. nothing has happened yet.",
         "body": "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Jarvis read outside text in this conversation, or your message was not typed. nothing has happened yet.",
         "weight": "normal",
@@ -2503,8 +2503,8 @@
     {
       "action": "youtube_captions_read",
       "notice": {
-        "title": "Jarvis wants to fetch the caption text of a YouTube video for a quiz",
-        "summary": "Jarvis wants to read a YouTube video's captions.",
+        "title": "Atlas wants to fetch the caption text of a YouTube video for a quiz",
+        "summary": "Atlas wants to read a YouTube video's captions.",
         "full": "makes this PC contact YouTube to fetch the caption text of the one video named on the card, for a quiz; this breaks YouTube's terms and YouTube may block it, only the caption text comes back (never the video or its sound), the link tells YouTube which video you are studying, and it cannot be taken back. nothing has happened yet.",
         "body": "makes this PC contact YouTube to fetch the caption text of the one video named on the card, for a quiz; this breaks YouTube's terms and YouTube may block it, only the caption text comes back (never the video or its sound), the link tells YouTube which video you are studying, and it cannot be taken back. nothing has happened yet.",
         "weight": "heavy",
@@ -2516,31 +2516,31 @@
   "fallback": [
     {
       "action": "frobnicate_widget",
-      "title": "Jarvis wants your OK for \"frobnicate widget\""
+      "title": "Atlas wants your OK for \"frobnicate widget\""
     },
     {
       "action": "",
-      "title": "Jarvis is asking for your approval"
+      "title": "Atlas is asking for your approval"
     },
     {
       "action": "   ",
-      "title": "Jarvis is asking for your approval"
+      "title": "Atlas is asking for your approval"
     },
     {
       "action": "a__b",
-      "title": "Jarvis wants your OK for \"a b\""
+      "title": "Atlas wants your OK for \"a b\""
     },
     {
       "action": "Weird-Name!!",
-      "title": "Jarvis wants your OK for \"Weird Name\""
+      "title": "Atlas wants your OK for \"Weird Name\""
     },
     {
       "action": "café_lights",
-      "title": "Jarvis wants your OK for \"caf lights\""
+      "title": "Atlas wants your OK for \"caf lights\""
     },
     {
       "action": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "title": "Jarvis wants your OK for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+      "title": "Atlas wants your OK for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
     }
   ],
   "voice_script": [
@@ -2631,9 +2631,9 @@
       "says": []
     }
   ],
-  "timed_out": "Timed out: Jarvis stopped waiting and refused it by itself.",
+  "timed_out": "Timed out: Atlas stopped waiting and refused it by itself.",
   "timed_out_next": "Ask the desktop to raise this again.",
-  "no_detail": "Jarvis did not describe this change. Refresh, or deny it and ask again.",
+  "no_detail": "Atlas did not describe this change. Refresh, or deny it and ask again.",
   "refresh": "Refresh",
   "pc_only_actions": [
     "change_approval_policy",
@@ -2659,7 +2659,7 @@
       {
         "id": "start_short",
         "label": "Start short (default)",
-        "detail": "A card shows one line saying what Jarvis wants to do, and an \"Explain more\" button opens the whole card: exactly what changes, why it matters, and what happens if you say no. Nothing is hidden from you - it is one tap away.",
+        "detail": "A card shows one line saying what Atlas wants to do, and an \"Explain more\" button opens the whole card: exactly what changes, why it matters, and what happens if you say no. Nothing is hidden from you - it is one tap away.",
         "default": true
       },
       {

@@ -22,7 +22,7 @@ object TaskControl {
 
     /** After a note lands on an approval card. */
     const val NOTE_KEPT =
-        "Note kept with this card. Nothing was approved or denied - Jarvis reads it with your answer. To have it plan differently, deny the card."
+        "Note kept with this card. Nothing was approved or denied - Atlas reads it with your answer. To have it plan differently, deny the card."
 
     /** Resume on a link that cannot be confirmed live - rule 4. */
     const val RESUME_WHILE_STALE =

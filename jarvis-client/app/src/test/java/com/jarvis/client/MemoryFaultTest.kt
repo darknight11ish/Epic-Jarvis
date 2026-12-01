@@ -23,7 +23,7 @@ class MemoryFaultTest {
 
     private fun obj(json: String): JsonObject = JarvisJson.parseToJsonElement(json).jsonObject
 
-    private val headline = "Jarvis could not check the facts it was about to save: the learning " +
+    private val headline = "Atlas could not check the facts it was about to save: the learning " +
         "model is not on this PC. 2 facts are held back, unsaved, until that check works " +
         "again. This is the check failing, not your facts."
 
@@ -90,7 +90,7 @@ class MemoryFaultTest {
             "Nothing was saved or approved."
         val body = "{\"ok\": true, \"cleared\": false, " +
             "\"fault\": {\"active\": true, \"reason\": \"the learning model is not on this PC\", " +
-            "\"headline\": \"Jarvis could not check the facts it was about to save\", " +
+            "\"headline\": \"Atlas could not check the facts it was about to save\", " +
             "\"count\": 2, \"tries\": 1}, " +
             "\"outcome\": \"$still\"}"
         val reply = MemoryFault.reply(obj(body))

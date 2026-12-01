@@ -309,15 +309,15 @@ def may_download(model_id: str, gb: float, profile: dict, *,
     if free < MIN_FREE_TO_START:
         return (False,
                 "There is only {0:.1f} GB free on {1}, so there is no room for "
-                "{2}. Free some space first, or point Jarvis at another drive."
+                "{2}. Free some space first, or point Atlas at another drive."
                 .format(free / 1024 ** 3, profile["models_drive"], model_id))
 
     if free - need < MIN_FREE_AFTER_DOWNLOAD:
         return (False,
                 "{0} is about {1:.1f} GB, and downloading it would leave only "
-                "{2:.1f} GB free on {3}. Jarvis keeps at least {4:.0f} GB free "
+                "{2:.1f} GB free on {3}. Atlas keeps at least {4:.0f} GB free "
                 "so the PC keeps working - on 2026-10-10 C: fell to 5.7 GB free "
-                "and every build broke. Free some space, or point Jarvis at "
+                "and every build broke. Free some space, or point Atlas at "
                 "another drive."
                 .format(model_id, gb, (free - need) / 1024 ** 3,
                         profile["models_drive"],

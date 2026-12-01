@@ -71,7 +71,7 @@ export const DETAIL =
   "leaves the PC and nothing is acted on. Beside this switch are four more: " +
   "when it speaks up, how blunt it is, what it coaches on, and whether your " +
   "phone behaves the same. It also coaches for the AI you are sending to - the " +
-  "model on this PC, or a cloud service - using what Jarvis knows about that " +
+  "model on this PC, or a cloud service - using what Atlas knows about that " +
   "one; when it does not know an AI it says so instead of guessing.";
 export const HEADING = "Prompt coach";
 export const BUTTON = "Coach this";
@@ -82,7 +82,7 @@ export const SEND_SUGGESTION = "Send the suggestion";
  *  shape as asks-first.js's MISSING, and byte for byte Rust's
  *  `prompt_coach::PROMPT_COACH_MISSING`. */
 export const MISSING =
-  "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC.";
 
 /** The card's own elements. A FUNCTION, not a `const` read at module load: this
  * module is imported by tests/prompt-coach.mjs in plain Node to exercise

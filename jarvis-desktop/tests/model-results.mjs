@@ -151,7 +151,7 @@ ok("... and the whole count when nothing is held back",
 ok("... and nothing at all when the store is empty", R.countWords("speed runs", 0, 0) === "");
 
 const empty = R.emptyWords({ empty: {
-  runs: "No speed run is on file yet: there is no bench.jsonl beside Jarvis's saved files.",
+  runs: "No speed run is on file yet: there is no bench.jsonl beside Atlas's saved files.",
   scorecards: "No five-suite scorecard is on file yet: there is no bench-scores.jsonl.",
 } });
 ok("an empty list keeps the backend's own reason for being empty",

@@ -276,7 +276,7 @@ def t_a_shell_command_inherits_no_secret():
             A._real_adb(["adb", "devices"])
         finally:
             A.subprocess.run = real
-        check("the real adb call is given that environment, not Jarvis's own",
+        check("the real adb call is given that environment, not Atlas's own",
               isinstance(got.get("env"), dict) and not any(k in got["env"] for k in SECRETS),
               sorted(got))
     finally:
@@ -309,7 +309,7 @@ def t_ui_control_refuses_jarvis_own_windows():
           {"Atlas", "Atlas Desktop Widget", "Atlas HUD"} <= set(titles)
           and any("Brain" in t for t in titles) and any("Settings" in t for t in titles),
           titles)
-    for window in titles + ["Jarvis HUD - Microsoft\u200b Edge", "  jarvis  "]:
+    for window in titles + ["Atlas HUD - Microsoft\u200b Edge", "  jarvis  "]:
         read = []
         try:
             p = U.plan("clear the waiting card", window,
@@ -325,7 +325,7 @@ def t_ui_control_refuses_jarvis_own_windows():
                     steps=[U.Step(window="Jarvis Desktop Widget", control="Approve",
                                   automation_id="approve", action="click")])
     out = U.run(forged, read=lambda w: tree, act=acted.append, approved=True)
-    check("run() refuses a plan for Jarvis's window built some other way",
+    check("run() refuses a plan for Atlas's window built some other way",
           out["ok"] is False and acted == [], out)
     p = U.plan("save", "Untitled - Notepad", [{"control": "Approve", "action": "click",
                                                "why": "x"}], read=lambda w: tree)
@@ -364,7 +364,7 @@ def t_phone_control_never_taps_inside_the_jarvis_app():
         out = A.run(p, run_adb=adb, approved=True)
         check(f"{pkg} in front: the tap is not sent", adb.input == [] and out["ok"] is False,
               (adb.input, out))
-        check(f"{pkg} in front: the reason says so", "Jarvis app" in out["reason"],
+        check(f"{pkg} in front: the reason says so", "Atlas app" in out["reason"],
               out["reason"])
     adb = _Adb(b"")
     out = A.run(A.plan("PHONE1", "tap", [{"action": "tap", "x": 1, "y": 1, "why": "x"}]),
@@ -384,7 +384,7 @@ def t_phone_control_never_taps_inside_the_jarvis_app():
     adb = _Adb(_dumpsys("com.jarvis.client"))
     out = A.run(A.plan("PHONE1", "look", [{"action": "screenshot", "why": "see"}]),
                 run_adb=adb, approved=True)
-    check("a screenshot (no input) is still taken with Jarvis in front",
+    check("a screenshot (no input) is still taken with Atlas in front",
           out["ok"] is True and len(adb.input) == 1, out)
     adb = _Adb(_dumpsys("com.android.launcher3"))
     out = A.run(A.plan("PHONE1", "tap", [{"action": "tap", "x": 1, "y": 1, "why": "x"}]),
@@ -589,7 +589,7 @@ def t_file_read_never_opens_keys_passwords_or_jarvis_data():
             "SSH config, any case": put(".SSH/config"),
             "Chrome's saved passwords": put(
                 "AppData/Local/Google/Chrome/User Data/Default/Login Data"),
-            "Jarvis's own memory": put(".openjarvis/memory.db"),
+            "Atlas's own memory": put(".openjarvis/memory.db"),
             ".env reached through ..": put(".env") and str(home / "Documents" / ".." / ".env"),
             "a private key file, any case": put("Documents/server.KEY"),
             "the updater signing key": put(".tauri/jarvis-desktop.key"),
@@ -655,7 +655,7 @@ def t_file_read_never_opens_keys_passwords_or_jarvis_data():
         os.environ["OPENJARVIS_CONFIG_DIR"] = str(cfg)
         try:
             r = AG._run_file_read({"path": str(cfg / "settings.json")})
-            check("file_read refuses a file in Jarvis's config folder, wherever it is set",
+            check("file_read refuses a file in Atlas's config folder, wherever it is set",
                   r.get("ok") is False and "secret" not in json.dumps(r), r)
         finally:
             if old is None:

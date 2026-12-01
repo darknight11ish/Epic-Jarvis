@@ -9,7 +9,7 @@ card preferences such as this should be changeable in the settings"
 WHAT A CARD SHOWS, AND WHERE THOSE WORDS COME FROM
 
     collapsed   the SHORT summary, from `jarvis_card_words.summary_for` -
-                "Jarvis wants to restore from a backup."
+                "Atlas wants to restore from a backup."
     expanded    the card's whole existing text, which is `notice["full"]` on
                 the row (`approval-notice.patch`): the exact line or value
                 being changed, why it matters, whether Windows Hello is asked
@@ -80,7 +80,7 @@ CHOICES = (
     {
         "id": START_SHORT,
         "label": "Start short (default)",
-        "detail": ("A card shows one line saying what Jarvis wants to do, and an \"Explain more\" "
+        "detail": ("A card shows one line saying what Atlas wants to do, and an \"Explain more\" "
                    "button opens the whole card: exactly what changes, why it matters, and what "
                    "happens if you say no. Nothing is hidden from you - it is one tap away."),
         "default": True,
@@ -99,7 +99,7 @@ MORE_LABEL = "Explain more"
 LESS_LABEL = "Show less"
 
 #: What both apps say when an answer's shape is not one this module knows.
-MISSING = ("Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on "
            "the PC.")
 
 _LOCK = threading.RLock()

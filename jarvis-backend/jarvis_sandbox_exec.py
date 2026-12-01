@@ -1227,11 +1227,11 @@ SWITCH_ALREADY_WORDS = "The data sandbox is already on."
 SWITCH_WAITING_WORDS = ("Waiting for your approval. The AI model is offered the data sandbox "
                         "only if you approve the card.")
 SWITCH_CARD = "\n".join([
-    "Let Jarvis offer its AI model the data and maths sandbox?",
+    "Let Atlas offer its AI model the data and maths sandbox?",
     "",
-    "Jarvis could then write and run a small Python script for sums, averages and percentages, "
+    "Atlas could then write and run a small Python script for sums, averages and percentages, "
     "in its own separate process. The sandbox has no network, writes no file and keeps no "
-    "secret: it may read only files you have already listed for Jarvis, and it has a hard time "
+    "secret: it may read only files you have already listed for Atlas, and it has a hard time "
     "limit, a hard output limit, a memory cap where this PC has one, and refuses dangerous code "
     "before it starts anything.",
     "",
@@ -1281,7 +1281,7 @@ def _config_dir() -> Path:
 
 
 def settings_path() -> Path:
-    """sandbox.json in the Jarvis settings folder (the owner's own data)."""
+    """sandbox.json in the Atlas settings folder (the owner's own data)."""
     return _config_dir() / SWITCH_FILE
 
 

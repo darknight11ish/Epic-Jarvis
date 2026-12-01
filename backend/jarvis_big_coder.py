@@ -885,7 +885,7 @@ def pause_lanes(*, url_for: Callable[[int], str] = _url) -> dict:
         proof.append(f"port {lane.port}: {lane.model} is not loaded - the lane is paused")
     why = ""
     if still:
-        why = ("Jarvis did not pause every model it must, so the big coding model was NOT "
+        why = ("Atlas did not pause every model it must, so the big coding model was NOT "
                "started: still loaded - " + "; ".join(still)
                + ". Nothing was loaded, and what was unloaded is being put back.")
     return {"ok": not still, "why": why, "unloaded": unloaded, "still": still,
@@ -1192,7 +1192,7 @@ def start(*, by: str = "", gate_check: Optional[Callable] = None,
     if not enabled():
         return 409, {"ok": False, "running": False,
                      "error": ("the big coding model is switched off - turn it on in "
-                               "Settings first, or ask Jarvis to")}
+                               "Settings first, or ask Atlas to")}
     current = running_mode()
     if current is not None:
         if current == m.key:

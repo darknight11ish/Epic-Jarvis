@@ -126,11 +126,11 @@ NEAR_MISSES = (
 UNKNOWN_WORDS = (
     "I do not know which phone you are using yet: no request from a phone has "
     "carried its own model details to this PC, so I will not guess. Ask me from "
-    "the Jarvis app on the phone and I will answer from what it sends.")
+    "the Atlas app on the phone and I will answer from what it sends.")
 
 #: The old roster-based answer's live-connection words. No state may reuse
 #: them: PR #1292 removed them because a pairing record is not a connection.
-ROSTER_LIVE_WORDS = ("connected to Jarvis right now", "reachable now",
+ROSTER_LIVE_WORDS = ("connected to Atlas right now", "reachable now",
                      "reachable right now")
 
 #: On a request that is not the phone's, no live-connection claim at all.
@@ -343,7 +343,7 @@ def main():
                   all(word not in aged_link for word in LINK_LIVE_WORDS),
                   aged_link)
             check("aged: ... and tells the owner where the real check is",
-                  "Open the Jarvis app on the phone" in aged_link, aged_link)
+                  "Open the Atlas app on the phone" in aged_link, aged_link)
 
         # Ages are words, and the words do not guess: minutes, hours, days.
         check("ages: 30 seconds reads as 'just now'",
@@ -379,7 +379,7 @@ def main():
         with _Roster([]):
             said = reply("are you connected to my phone")
             check("none: no phone paired says exactly that",
-                  "No phone is paired with Jarvis on this PC yet." in said, said)
+                  "No phone is paired with Atlas on this PC yet." in said, said)
             check("none: ... and names the real pairing doors",
                   "Settings, Devices" in said and "Pair a phone" in said
                   and "Pair with your PC" in said, said)

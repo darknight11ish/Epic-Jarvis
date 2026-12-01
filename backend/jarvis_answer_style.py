@@ -51,7 +51,7 @@ FILE_NAME = "answer-style.json"
 
 TITLE = "Long answers"
 DETAIL = (
-    "When an answer has several parts, Jarvis can lay them out as bullet "
+    "When an answer has several parts, Atlas can lay them out as bullet "
     "points instead of one long paragraph. Spoken answers are never bulleted - "
     "they are read aloud.")
 

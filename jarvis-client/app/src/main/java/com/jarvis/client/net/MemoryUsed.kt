@@ -36,7 +36,7 @@ object TemporaryChat {
     /** The mode's name, and the one line on the empty chat - both apps. */
     const val LABEL = "Incognito"
     const val LINE =
-        "Incognito: Jarvis won't use or learn from your memory, and this chat isn't kept."
+        "Incognito: Atlas won't use or learn from your memory, and this chat isn't kept."
 
     /** The toggle, when off, and what ends it. */
     const val START = "Incognito"
@@ -48,7 +48,7 @@ object TemporaryChat {
 
     /** A PC whose backend has no temporary chat. Nothing is sent. */
     const val UNAVAILABLE =
-        "Incognito isn't available on this PC's version of Jarvis, so nothing was sent. " +
+        "Incognito isn't available on this PC's version of Atlas, so nothing was sent. " +
             "Run apply-patches.ps1 on the PC to update it."
 
     /** An answer to a temporary question whose route header does not confirm it. */
@@ -140,7 +140,7 @@ object MemoryUsed {
 
     /** A PC without the read route (a 404 or a 501). The desktop says the same. */
     const val MISSING =
-        "Your PC's Jarvis cannot show which facts these were yet - run apply-patches.ps1 on the PC " +
+        "Your PC's Atlas cannot show which facts these were yet - run apply-patches.ps1 on the PC " +
             "to update it."
 
     /** While "Hide memory lists and chat history" hides them. */

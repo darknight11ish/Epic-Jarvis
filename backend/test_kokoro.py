@@ -74,7 +74,7 @@ PACK = {"path": None}
 
 
 class FakeKokoro:
-    """sherpa-onnx's OfflineTts for Kokoro, as far as Jarvis calls it."""
+    """sherpa-onnx's OfflineTts for Kokoro, as far as Atlas calls it."""
 
     def __init__(self):
         self.calls = []       # (sid, speed, lang) per sentence
@@ -359,7 +359,7 @@ def t_a_choice_is_saved_by_name_and_followed():
           json.loads(state_text())["speaker"] == "bm_george" and V.speaker() == 26
           and V.speaker_name() == "bm_george")
     check("the answer names the voice, and the audit line and event carry the name only",
-          out["message"] == "Jarvis's built-in voice is now British (male) - George."
+          out["message"] == "Atlas's built-in voice is now British (male) - George."
           and AUDIT == [("voices.speaker", {"speaker": "bm_george"})]
           and EVENTS == [{"what": "speaker", "outcome": "set"}], (AUDIT, EVENTS))
     check("jarvis_speech reads the same, from the one source",
@@ -643,7 +643,7 @@ def t_hear_it_speaks_a_fixed_line_in_the_named_voice():
           S._tts_cache.calls == [(22, V.SPEED_VALUE["faster"], "en-gb-x-rp")], S._tts_cache.calls)
     check("nothing about the PC changed: no state written, no card, no event, no audit line",
           state_text() == before and not CARDS and not EVENTS and not AUDIT)
-    check("the voice Jarvis uses is untouched (Heart), and the otter still speaks as the otter",
+    check("the voice Atlas uses is untouched (Heart), and the otter still speaks as the otter",
           V.speaker_name() == "af_heart" and V.builtin_voice()[3] == "seaotter")
     check("the words are fixed here and hold nothing private",
           V.SAMPLE_LINE == "Hello, I'm Jarvis. This is how I sound."

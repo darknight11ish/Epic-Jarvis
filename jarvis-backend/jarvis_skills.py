@@ -1078,7 +1078,7 @@ def refine(name: str, note: str) -> dict:
     # gate is here so that stays true when something does.
     v = _gate("modify_own_code",
               {"skill": name, "note": note},
-              f"Jarvis wants to note this against the {name} skill, which it "
+              f"Atlas wants to note this against the {name} skill, which it "
               f"will read every time it uses it:\n\n{note}")
     # `allowed` is not the same question as "a human decided".
     #

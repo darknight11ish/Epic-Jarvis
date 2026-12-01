@@ -825,7 +825,7 @@ def _verify_model_pin(model: str, snapshot: Path) -> None:
         raise EmbedModelUnavailable(
             f"The memory search model {model!r} on this PC does not match its "
             f"pinned SHA-256, so it was not used. Delete {path.parent} and let "
-            "Jarvis download it again; nothing was loaded from the changed "
+            "Atlas download it again; nothing was loaded from the changed "
             "bytes.")
 
 
@@ -1017,7 +1017,7 @@ class OnnxEmbedder(Embedder):
             raise EmbedModelUnavailable(
                 f"The memory search model {model!r} is not one this build can "
                 "run, so it was not used. Remove JARVIS_MEMORY_EMBED_MODEL to "
-                f"use {EMBED_MODEL_DEFAULT!r}, the model Jarvis uses by default.")
+                f"use {EMBED_MODEL_DEFAULT!r}, the model Atlas uses by default.")
         quiet_onnxruntime()
         self._b = _backend_for(model, spec, rerank=False)
         self._q, self._d = EMBED_PREFIXES.get(model, ("", ""))
@@ -4752,15 +4752,15 @@ def handle_erase(body) -> tuple:
         return 500, {"ok": False, "error": type(exc).__name__}
     if out is None:
         return 404, {"ok": False, "reason": "no_such_fact", "error": "no fact with that id"}
-    note = ("Erased. The words are gone from Jarvis's memory on this PC; only the "
+    note = ("Erased. The words are gone from Atlas's memory on this PC; only the "
             "dates are kept, so the history shows something was erased here. "
             "There is no undo.")
     if also:
         note += (" The chat it came from has also been deleted." if out["chat_deleted"]
-                 else " Jarvis found no chat on record for this fact, so nothing else"
+                 else " Atlas found no chat on record for this fact, so nothing else"
                       " was deleted.")
     if not out["file_clean"]:
-        note += (" Another part of Jarvis was reading the memory file at that "
+        note += (" Another part of Atlas was reading the memory file at that "
                  "moment, so it could not be rebuilt: an older copy of these "
                  "words may stay in memory.db or memory.db-wal until the fact "
                  "is erased again.")
@@ -4887,13 +4887,13 @@ def handle_profile(body) -> tuple:
         return 409, {**out, "error": {"too_long": PIN_TOO_LONG,
                                       "fact_too_long": PIN_FACT_TOO_LONG,
                                       "not_current": PIN_NOT_CURRENT}[reason]}
-    note = ("Jarvis will read this with every question, word for word." if want
-            else "Jarvis will only use this when a question calls for it.")
+    note = ("Atlas will read this with every question, word for word." if want
+            else "Atlas will only use this when a question calls for it.")
     return 200, {**out, "note": note}
 
 
 def without_shared_in_plain(hits: list, manner: Optional[str]) -> list:
-    """"Between us" (the owner's decision, 2026-09-27): Jarvis "may use it in
+    """"Between us" (the owner's decision, 2026-09-27): Atlas "may use it in
     an answer when relevant, in Warm only." A shared-joke fact
     (`meta.kind == "shared"`) is taken out of `hits` when `manner` is
     "plain"; anything else - "warm", None, an unknown value - changes
@@ -5721,8 +5721,8 @@ def merge_card_text(a: str, b: str, kind: Optional[str] = None) -> str:
     else from any fact."""
     who = "the same person" if kind in ("person", "pet") else "the same"
     return (f"Are these {who}? “{a}” and “{b}”. Saying yes joins them, so "
-            f"a question about one also finds what Jarvis knows about the other. No fact is "
-            f"changed or forgotten. Saying no keeps them apart, and Jarvis will not ask again.")
+            f"a question about one also finds what Atlas knows about the other. No fact is "
+            f"changed or forgotten. Saying no keeps them apart, and Atlas will not ask again.")
 
 
 def _has_table(c, name: str) -> bool:

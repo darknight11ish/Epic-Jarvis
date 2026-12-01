@@ -30,9 +30,9 @@ LEVELS = (OFF, QUICK, DEEP, AUTO)
 DEFAULT = OFF
 
 TITLE = "Thinking levels"
-DETAIL = ("Lets Jarvis think through complex questions before answering. "
+DETAIL = ("Lets Atlas think through complex questions before answering. "
           "Thinking spends some of your conversation room.")
-NOTICE = ("Thinking uses conversation room: when Jarvis thinks before answering, "
+NOTICE = ("Thinking uses conversation room: when Atlas thinks before answering, "
           "the thinking tokens take up part of the conversation room.")
 
 WHY = {
@@ -91,13 +91,13 @@ WHEN_LABELS = {
 }
 
 WHEN_WHY = {
-    WHEN_ASKED: ("Ordinary answers are written straight away. Jarvis thinks "
+    WHEN_ASKED: ("Ordinary answers are written straight away. Atlas thinks "
                  "only on the questions you ask him to think about."),
-    ALWAYS: ("Jarvis may think before every answer. Answers can take longer, "
+    ALWAYS: ("Atlas may think before every answer. Answers can take longer, "
              "and thinking uses part of your conversation room."),
 }
 
-WHEN_TITLE = "When Jarvis thinks"
+WHEN_TITLE = "When Atlas thinks"
 WHEN_DETAIL = ("Thinking is the extra step some models take before answering. "
                "It spends part of your conversation room.")
 
@@ -301,7 +301,7 @@ def set_when(when: str) -> Tuple[int, dict]:
     except Exception as exc:
         return 503, {"error": f"Could not save that just now ({type(exc).__name__})."}
     return 200, {"ok": True, "when": when, "label": WHEN_LABELS.get(when, when),
-                 "message": f"Jarvis thinks {WHEN_LABELS.get(when, when).lower()}.",
+                 "message": f"Atlas thinks {WHEN_LABELS.get(when, when).lower()}.",
                  "why": WHEN_WHY.get(when, "")}
 
 
@@ -462,7 +462,7 @@ def _why_for(level: str) -> str:
     the setting can never disagree."""
     why = WHY.get(level, WHY[OFF])
     if level != OFF and get_when() != ALWAYS:
-        return (why + " Jarvis will think like this only on the questions you "
+        return (why + " Atlas will think like this only on the questions you "
                        "ask him to think about.")
     return why
 

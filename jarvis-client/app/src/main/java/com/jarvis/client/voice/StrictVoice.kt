@@ -86,7 +86,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.VOICE_IS_ENOUGH,
             "Voice check is enough",
-            "Jarvis reads those answers aloud when your voice passes the very strict check. " +
+            "Atlas reads those answers aloud when your voice passes the very strict check. " +
                 "Anyone near the speaker will hear them.",
         ),
     )
@@ -95,7 +95,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.MEMORY_ALOUD,
             "Read aloud (recommended)",
-            "When you ask by voice, answers that use what Jarvis remembers about you are read " +
+            "When you ask by voice, answers that use what Atlas remembers about you are read " +
                 "aloud. Anyone near the speaker will hear them. Questions about email, your " +
                 "calendar, notes, health or money still stay on screen.",
         ),
@@ -106,7 +106,7 @@ object StrictVoice {
         ),
     )
 
-    const val MEMORY_TITLE = "Answers that use what Jarvis remembers"
+    const val MEMORY_TITLE = "Answers that use what Atlas remembers"
 
     /**
      * Answers that use a SENSITIVE saved fact - health, money, passwords,
@@ -149,7 +149,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.BUTTON_ONLY,
             "Only trust the talk button",
-            "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or " +
+            "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or " +
                 "private answers stay on screen. Safer if a recording of your voice could be played " +
                 "near the microphone.",
         ),
@@ -194,7 +194,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.LIVE_TRUST_FULLY,
             "Trust Live fully (default)",
-            "What you say in Jarvis Live is trusted like the talk button, however you started Live.",
+            "What you say in Atlas Live is trusted like the talk button, however you started Live.",
         ),
         Choice(
             VoiceStrict.LIVE_BUTTON_START_ONLY,
@@ -205,18 +205,18 @@ object StrictVoice {
         Choice(
             VoiceStrict.LIVE_LIKE_WAKE,
             "Be as careful as with \"Hey Atlas\"",
-            "Everything said in Jarvis Live gets the \"Hey Atlas\" caution: no facts learned without a " +
+            "Everything said in Atlas Live gets the \"Hey Atlas\" caution: no facts learned without a " +
                 "card, and memory or private answers stay on screen.",
         ),
     )
 
     /** The review of 2026-09-28: say what the setting is, not just "Jarvis Live". */
-    const val HANDS_FREE_LIVE_TITLE = "How far Jarvis Live is trusted"
+    const val HANDS_FREE_LIVE_TITLE = "How far Atlas Live is trusted"
 
     /** Under the Live choices while "Same as the talk button" is chosen. The desktop's `LIVE_ONLY_WHEN_STRICT_NOTE`. */
     const val LIVE_ONLY_WHEN_STRICT =
         "This only matters when \"Only trust the talk button\" is chosen above. With \"Same as the " +
-            "talk button\", Jarvis Live is trusted like the talk button already."
+            "talk button\", Atlas Live is trusted like the talk button already."
 
     /**
      * Under the screen choices while "Same as the talk button" is chosen:
@@ -272,7 +272,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.MODEL_RESNET,
             "The newer one (not measured yet)",
-            "WeSpeaker's ResNet221. Not measured on real voices here, so Jarvis cannot say how well it " +
+            "WeSpeaker's ResNet221. Not measured on real voices here, so Atlas cannot say how well it " +
                 "keeps other people out; on computer-made voices it let in far more of them. It is " +
                 "slower, too. It cannot tell your voice from a recording or a copy of it either.",
         ),
@@ -384,8 +384,8 @@ object StrictVoice {
         }
         // "Voice check is enough" already reads every private answer aloud.
         val mem = if (view.privacy == VoiceStrict.VOICE_IS_ENOUGH) "" else when (view.memory) {
-            VoiceStrict.MEMORY_ALOUD -> "; answers using what Jarvis remembers are read aloud"
-            VoiceStrict.MEMORY_ON_SCREEN -> "; answers using what Jarvis remembers stay on screen"
+            VoiceStrict.MEMORY_ALOUD -> "; answers using what Atlas remembers are read aloud"
+            VoiceStrict.MEMORY_ON_SCREEN -> "; answers using what Atlas remembers stay on screen"
             else -> ""
         }
         // Said even under "voice check is enough": sensitive facts have their own setting.
@@ -493,7 +493,7 @@ object StrictVoice {
                 "Only the small voice-ID model is installed on your PC. Until the stronger one " +
                     "is installed there, very strict will turn you away far more often."
             else ->
-                "No voice-ID model is installed on your PC, so Jarvis turns every voice away, " +
+                "No voice-ID model is installed on your PC, so Atlas turns every voice away, " +
                     "yours too. Very strict also needs the stronger one, or it will turn you " +
                     "away far more often."
         }

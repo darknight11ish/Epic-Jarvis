@@ -945,13 +945,13 @@ await check("with nothing up, Send still answers - from sample replies, and says
   const log = await send(page, "hi");
   const spoken = await page.evaluate(() => window.__spoken);
   await page.close();
-  assert.equal(spoken, 0, "the offline sample was read aloud as if Jarvis said it");
+  assert.equal(spoken, 0, "the offline sample was read aloud as if Atlas said it");
   assert.equal(chats.length, 0, "offline must not POST a turn that cannot be answered");
   assert.ok(log.some((m) => m.who === "you" && m.body === "hi"), JSON.stringify(log));
   // The reply is a labelled sample, never an answer in Jarvis's voice.
   const after = log.slice(log.findIndex((m) => m.who === "you"));
   assert.ok(!after.some((m) => m.who === "Atlas"),
-    `an offline sample was shown as Jarvis answering: ${JSON.stringify(after)}`);
+    `an offline sample was shown as Atlas answering: ${JSON.stringify(after)}`);
   const sample = after.find((m) => /sample reply/.test(m.who || ""));
   assert.ok(sample, `no reply labelled as a sample: ${JSON.stringify(after)}`);
   assert.match(sample.who, /not from Atlas/i);
@@ -2018,9 +2018,9 @@ await check("the model truth and the link truth are said once, in ONE status row
   await K.until(page, "the row to say the link is reconnecting", async () =>
     (await brandOf(page)).includes("reconnecting"), { ms: 8000 });
   await page.evaluate(() => window.__jarvisFeed("link",
-    { connected: false, stale: true, error: "Jarvis is not running at http://127.0.0.1:4719. Start it." }));
+    { connected: false, stale: true, error: "Atlas is not running at http://127.0.0.1:4719. Start it." }));
   await K.until(page, "the row to say the link is offline", async () =>
-    /^offline · Jarvis is not running/.test((await brandOf(page)).trim()), { ms: 8000 });
+    /^offline · Atlas is not running/.test((await brandOf(page)).trim()), { ms: 8000 });
   await page.close();
   assert.deepEqual(problems, []);
 });
@@ -2425,7 +2425,7 @@ function brandOf(page) {
     .catch(() => "");
 }
 
-await check("a window that booted while Jarvis was unreachable stops claiming it is not connected", async () => {
+await check("a window that booted while Atlas was unreachable stops claiming it is not connected", async () => {
   // Reported from the owner's running app on 2026-10-09: the main window read
   // "DEMO · NOT CONNECTED" while the shell held a live, established stream to
   // the backend. boot() reads /api/status ONCE and never again, so one failed
@@ -2835,7 +2835,7 @@ await check("the Memory tab lists the cards with their own kind words; Keep is o
       replaces: "I drive a diesel", replaces_id: 8, replaces_text: "I drive a diesel" },
   ];
   const memorySetup = { sleep_time_offer: {
-    title: "Tidy up today's memories?", what: "Jarvis can sort today's new facts overnight.",
+    title: "Tidy up today's memories?", what: "Atlas can sort today's new facts overnight.",
     pro: ["keeps long-term memory tidy"], con: ["it is a slower answer while it runs"], how: "It asks first." } };
   const { page, problems, memoryReads, memoryWrites } = await openHud(browser,
     // Wave 15 (2026-11-09): the pending-card list lives in the right rail's
@@ -3662,7 +3662,7 @@ await check("the connect card draws the newest waiting card and saves it through
     kind: "connect_account", card_id: "ca_" + "a".repeat(24),
     service: "calendar_caldav",
     service_label: "Calendar - a CalDAV server (username and password)",
-    summary: "Jarvis reads this calendar itself, read-only, on this PC.",
+    summary: "Atlas reads this calendar itself, read-only, on this PC.",
     note: "", fields: [
       { name: "username", label: "CalDAV username", kind: "username", secret: false, hint: "" },
       { name: "password", label: "CalDAV password", kind: "password", secret: true,
@@ -3676,7 +3676,7 @@ await check("the connect card draws the newest waiting card and saves it through
   const newer = {
     kind: "connect_account", card_id: "ca_" + "b".repeat(24),
     service: "github", service_label: "GitHub (a personal access token)",
-    summary: "Jarvis uses this token for GitHub searches, private repositories and CI watches.",
+    summary: "Atlas uses this token for GitHub searches, private repositories and CI watches.",
     note: "The token is handled like a password: typed here, on this PC.",
     fields: [{ name: "token", label: "GitHub personal access token", kind: "token",
                secret: true, hint: "On github.com: Settings, Developer settings, Personal access tokens." }],
@@ -6867,11 +6867,11 @@ await check("H4: offline uses Rust's own first sentence, and Deny stays enabled"
   const { page, problems } = await openHud(browser,
     { jarvis: true, ollama: true, proxy: false, pending: [{ id: "92", action: "read_files",
       detail: { tool: "read_files", args: "path: Downloads" } }] });
-  await LINK(page, { connected: false, stale: true, error: "Jarvis is not answering. Start it on the PC." });
+  await LINK(page, { connected: false, stale: true, error: "Atlas is not answering. Start it on the PC." });
   await page.waitForTimeout(300);
   const words = await page.locator("#hud-safety-link").innerText();
-  assert.ok(words.startsWith("No link to Jarvis on your PC: "), words);
-  assert.ok(words.includes("Jarvis is not answering."), "Rust's own sentence was not carried");
+  assert.ok(words.startsWith("No link to Atlas on your PC: "), words);
+  assert.ok(words.includes("Atlas is not answering."), "Rust's own sentence was not carried");
   assert.equal(await page.locator("#approvals .appr .no").first().isEnabled(), true);
   assert.equal(await page.locator("#approvals .appr .yes").first().isDisabled(), true);
   await page.close();

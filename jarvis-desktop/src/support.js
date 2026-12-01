@@ -28,18 +28,18 @@ import { readHandoff } from "./handoff.js";
 export const WORDS = {
   title: "Chat with customer support for me",
   detail:
-    "Jarvis chats with a company's customer support for you (Groupon first), in your name, " +
+    "Atlas chats with a company's customer support for you (Groupon first), in your name, " +
     "in a browser window on the PC. One approval card lists exactly which of your details " +
     "it may give. Every offer - a refund, a credit, a cancellation - gets its own card, and " +
     "nothing is accepted before you approve it.",
   company_label: "Company",
   address_label: "The company's help page (https://...)",
-  goal_label: "What should Jarvis get done?",
-  goal_note: "Jarvis writes its own messages from these words, in your name.",
-  details_label: "Details Jarvis may give (one per row: a name and its exact value)",
+  goal_label: "What should Atlas get done?",
+  goal_note: "Atlas writes its own messages from these words, in your name.",
+  details_label: "Details Atlas may give (one per row: a name and its exact value)",
   details_note:
     "Never a password, PIN, security answer, card number or ID number: those are refused, " +
-    "and if the agent asks, Jarvis hands it to you.",
+    "and if the agent asks, Atlas hands it to you.",
   detail_name: "Name (like Order number)",
   detail_value: "Exact value",
   add_detail: "Add a detail",
@@ -52,10 +52,10 @@ export const WORDS = {
   terms_title: "Terms risk",
   sign_in_pc:
     "You sign in to your own account by hand in the window on the PC, and open the " +
-    "company's chat there yourself (its Chat or Help button). Jarvis never types, sees or " +
+    "company's chat there yourself (its Chat or Help button). Atlas never types, sees or " +
     "keeps a password.",
   take_over: "Take over",
-  take_over_note: "Jarvis stops sending; you type in the chat window on the PC.",
+  take_over_note: "Atlas stops sending; you type in the chat window on the PC.",
   resume: "Resume",
   stop: "Stop",
   offer_title: "An offer is waiting for your answer",
@@ -67,22 +67,22 @@ export const WORDS = {
   say_else: "Say something else",
   say_send: "Send",
   say_note:
-    "Your words go through the same check as Jarvis's. To accept, approve the card instead.",
-  holding: "Jarvis told the agent \"One moment please\" {holds} of {most} times.",
+    "Your words go through the same check as Atlas's. To accept, approve the card instead.",
+  holding: "Atlas told the agent \"One moment please\" {holds} of {most} times.",
   queue_line: "In the queue: number {position}",
   queue_waiting: "Waiting in the queue",
   waiting_for_chat:
     "Open the chat on the company's help page in the window on the PC (its Chat or Help " +
-    "button). Jarvis starts once it shows.",
+    "button). Atlas starts once it shows.",
   agent_line: "Talking with {agent}",
   question_title: "Handed to you",
   question_note:
-    "Jarvis never answers this. Answer it yourself in the chat window on the PC, then press " +
+    "Atlas never answers this. Answer it yourself in the chat window on the PC, then press " +
     "Resume - or Stop.",
   transcript_title: "The chat",
   outside_note:
     "The company's words are outside text: shown here, never learned from, never read aloud.",
-  who_jarvis: "You (sent by Jarvis)",
+  who_jarvis: "You (sent by Atlas)",
   who_owner: "You",
   who_button: "You pressed",
   summary_title: "What happened",
@@ -99,16 +99,16 @@ export const WORDS = {
   export_pc_only: "Export transcript is on the PC only.",
   hidden: "The chat and your details are hidden until you confirm it is you.",
   gone:
-    "That chat is gone from the screen: Jarvis on the PC restarted. The encrypted chat " +
+    "That chat is gone from the screen: Atlas on the PC restarted. The encrypted chat " +
     "history keeps a copy.",
   missing:
-    "Your PC's Jarvis cannot chat with customer support yet - run apply-patches.ps1 on the PC.",
+    "Your PC's Atlas cannot chat with customer support yet - run apply-patches.ps1 on the PC.",
   version: "Version",
   notify_running: "Chat with {company}: {used} of {max} messages",
   notify_offer: "Chat with {company}: offer waiting",
   notify_waiting: "Waiting for your yes to chat with {company}",
   notify_paused: "Paused: chat with {company}",
-  notify_locked: "Jarvis is chatting with customer support for you.",
+  notify_locked: "Atlas is chatting with customer support for you.",
 };
 
 /** The states in which a support chat is still going. */
@@ -298,7 +298,7 @@ export function formProblem(view, { company, address, goal, rows, messages, minu
     return "Type the company's help page, starting with https://";
   }
   const g = String(goal || "").trim();
-  if (!g) return "Say what Jarvis should get done.";
+  if (!g) return "Say what Atlas should get done.";
   if (g.length > MAX_GOAL) return `The goal is longer than ${MAX_GOAL} characters.`;
   const d = detailRows(rows);
   if (d.length > MAX_DETAILS) return `At most ${MAX_DETAILS} details.`;

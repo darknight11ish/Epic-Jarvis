@@ -1,5 +1,5 @@
 """test_calendar_answer.py - "can you connect to my calendar?" gets the real
-steps, not "Jarvis cannot connect ... without a bridge".
+steps, not "Atlas cannot connect ... without a bridge".
 
     python3 backend/test_calendar_answer.py
 

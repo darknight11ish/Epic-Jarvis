@@ -183,7 +183,7 @@ function limitsBridge(data = {}) {
       // An older PC answers "no such route" - which reach.rs/limits.rs turn
       // into the plain sentence below, with available:false.
       if (window.__limitView === "old") {
-        return { available: false, why: "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC." };
+        return { available: false, why: "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC." };
       }
       return JSON.parse(JSON.stringify(window.__limitView));
     }
@@ -246,7 +246,7 @@ await check("Settings: the line above the rows promises no direction", async () 
   // checks both halves: the row keeps its own sentence, and nothing on the card
   // says a smaller number always applies at once.
   const voiceBar = {
-    key: "voice_bar", title: "How sure Jarvis must be that it is your voice",
+    key: "voice_bar", title: "How sure Atlas must be that it is your voice",
     kind: "int", value: 35, words: "35 %", choices: [25, 35, 50, 65], low: 5, high: 100,
     unit: "%",
     note: "Lower means more clips count as your voice. Going lower asks you on the PC first.",

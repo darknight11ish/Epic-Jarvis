@@ -56,7 +56,7 @@ def bullets(limit: int = 3) -> list:
 def answer(limit: int = 3) -> str:
     """What changed in the last update: the version, then the real bullets."""
     got = version()
-    lead = (f"This PC runs Jarvis {got}." if got
+    lead = (f"This PC runs Atlas {got}." if got
             else "The version is not written down beside the program on this PC.")
     items = bullets(limit)
     if not items:

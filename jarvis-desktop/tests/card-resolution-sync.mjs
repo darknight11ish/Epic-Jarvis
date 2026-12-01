@@ -148,7 +148,7 @@ check("the HUD page has its own fallback read, not only the event", () => {
 
 // ---------------------------------------------------------------- the bar ----
 
-check("the Jarvis bar closes the open card when the queue no longer holds it", () => {
+check("the Atlas bar closes the open card when the queue no longer holds it", () => {
   const bar = code(page("main.js"));
   const handler = block(bar, "onQueue((queue) => {");
   assert.match(

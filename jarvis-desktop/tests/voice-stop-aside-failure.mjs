@@ -158,7 +158,7 @@ await check("a Live line arriving while an answer plays is not spoken over it", 
   await K.until(page, "the answer to have started speaking", async () =>
     (await K.speechLog(page)).includes("play One."));
   await page.evaluate(() =>
-    window.__emit("live-status", { say: "Jarvis Live is on your phone." }));
+    window.__emit("live-status", { say: "Atlas Live is on your phone." }));
   await K.until(page, "the answer to carry on past the Live line", () => playedByNow(page, "Two."));
   const log = await K.speechLog(page);
   await page.close();
@@ -173,7 +173,7 @@ await check("CONTROL: with nothing playing, a timer and a Live line are still sp
   await page.evaluate((frame) => window.__emit("jarvis-event", frame), timerFrame);
   await page.waitForTimeout(300);
   await page.evaluate(() =>
-    window.__emit("live-status", { say: "Jarvis Live is on your phone." }));
+    window.__emit("live-status", { say: "Atlas Live is on your phone." }));
   await page.waitForTimeout(400);
   const log = await K.speechLog(page);
   const errors = page.__errors;
@@ -181,13 +181,13 @@ await check("CONTROL: with nothing playing, a timer and a Live line are still sp
   assert.deepEqual(errors, []);
   assert.ok(askedFor(log, "Your timer is done"),
     `an idle bar no longer says a timer aloud: ${JSON.stringify(asked(log))}`);
-  assert.ok(askedFor(log, "Jarvis Live is on your phone"),
+  assert.ok(askedFor(log, "Atlas Live is on your phone"),
     `an idle bar no longer says a Live line aloud: ${JSON.stringify(asked(log))}`);
 });
 
 /* ── 3. A voice that cannot be made is said, not swallowed ──────────────── */
 
-const FAILED_LINE = "Jarvis's voice could not read this aloud, so nothing was spoken.";
+const FAILED_LINE = "Atlas's voice could not read this aloud, so nothing was spoken.";
 
 /** The PC answers speak_reply with nothing: the voice could not be made. A
  *  resolved empty string, not a rejection - `if (!dataUri) continue;` is

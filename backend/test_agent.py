@@ -769,7 +769,7 @@ def t_this_run_can_read_the_shipped_tier_table():
           got == want, f"read {got!r}, the shipped jarvis-framework.toml says {want!r}")
     # The premise the tidy_inbox cases rest on: looking at the inbox needs no
     # card of its own, so tidying can be offered (tier_problem/read_problem).
-    check("...which lets Jarvis look at the inbox without a card (auto/notify)",
+    check("...which lets Atlas look at the inbox without a card (auto/notify)",
           want in ("auto", "notify"), want)
 
 
@@ -1404,14 +1404,14 @@ def t_a_second_card_turn_carries_the_jarvis_system_block():
     for feature, model in (("long_context", "qwen3:8b"), ("vision", "qwen2.5vl:7b")):
         lane = AG.LaneChoice("http://127.0.0.1:11435", model, 32768, feature, "test")
         got, msgs = run(lane)
-        check(f"a {feature} turn on the second card starts with the Jarvis SYSTEM block",
+        check(f"a {feature} turn on the second card starts with the Atlas SYSTEM block",
               got[0] == {"role": "system", "content": AG.LANE_SYSTEM} and got[1:] == msgs,
               got[:2])
     got, msgs = run(None)
     # memory-prefix.patch puts the recalled facts just before the newest
     # question - on a conversation's FIRST question that is position 0, and
     # Ollama then drops the Modelfile's SYSTEM block. The rules go first.
-    check("main card: recalled facts first (a first question) - the Jarvis rules go in front",
+    check("main card: recalled facts first (a first question) - the Atlas rules go in front",
           got[0] == {"role": "system", "content": AG.LANE_SYSTEM} and got[1:] == msgs,
           got[:2])
     check("keep_rules_first: a turn that starts with a user message is unchanged "
@@ -1461,7 +1461,7 @@ def t_the_rules_stay_first_after_trimming_and_for_an_app_s_own_note():
     # The assertion is kept and strengthened: the rules are still first, and the
     # recalled facts are still AHEAD OF the digest - which is the order the
     # first attempt at this got wrong.
-    check("trimmed until the recalled facts would be first - the Jarvis rules go in front",
+    check("trimmed until the recalled facts would be first - the Atlas rules go in front",
           got[:1] == [rules] and got[1] == recalled and got[-1] == long[-1],
           [str(m.get("content"))[:30] for m in got])
     check("... and what trimming dropped is carried in a digest, not lost",
@@ -1476,7 +1476,7 @@ def t_the_rules_stay_first_after_trimming_and_for_an_app_s_own_note():
     clip = [{"role": "system", "content": "Context:\nsome copied text"},
             {"role": "user", "content": "what does this say"}]
     got = first_request(clip, 16384)
-    check("an app's own leading system message gets the Jarvis rules in front of it",
+    check("an app's own leading system message gets the Atlas rules in front of it",
           got == [rules] + clip, [str(m.get("content"))[:30] for m in got])
 
     # A conversation that already starts with a user turn is sent with the
@@ -1488,7 +1488,7 @@ def t_the_rules_stay_first_after_trimming_and_for_an_app_s_own_note():
     # LANE_SYSTEM and with_rules_first.
     plain = [{"role": "user", "content": "hello"}]
     got = first_request(plain, 16384)
-    check("a first question with nothing recalled carries the Jarvis rules in front "
+    check("a first question with nothing recalled carries the Atlas rules in front "
           "of it, in the request itself", got == [rules] + plain, got)
     check("CONTROL: keep_rules_first still leaves a user-first list alone - it is the "
           "repair for a leading system message, not the thing that adds the rules",
@@ -1519,7 +1519,7 @@ def t_a_model_that_cannot_use_tools_is_offered_none_and_told_plainly():
     calls, said = turn(["completion"])
     check("a model Ollama says cannot use tools is offered none (no HTTP 400)",
           bool(calls) and not calls[0].get("tools"), repr(calls))
-    check("... and Jarvis says so in plain words", said == [AG.NO_TOOLS_NOTE], said)
+    check("... and Atlas says so in plain words", said == [AG.NO_TOOLS_NOTE], said)
     calls, said = turn(None)
     check("an Ollama that does not say keeps today's behaviour (tools offered)",
           bool(calls) and calls[0].get("tools"), repr(calls))

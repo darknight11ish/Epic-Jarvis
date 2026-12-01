@@ -26,7 +26,7 @@ It does NOT prove the table matches the real widgets - only the owner's
 Per maker: the chat not open yet (NO_CHAT) and then open; the right maker
 recognised; the frame's own host followed; the greeting read as the
 company's; menu buttons listed and one pressed; the queue, a person
-joining, the agent's question; a message typed exactly and sent; Jarvis's
+joining, the agent's question; a message typed exactly and sent; Atlas's
 own lines marked as its own. On one maker: a frame from an unknown host
 refused, a captcha inside the chat, "unusual activity" words inside the chat
 (not a warning page) and on the page (a warning page), a sign-in page, a
@@ -409,14 +409,14 @@ def t_each_vendor():
         try:
             a.open()
             st = a.status()
-            check(f"{vid}: the chat not open yet reads as 'no chat open' (Jarvis waits; it "
+            check(f"{vid}: the chat not open yet reads as 'no chat open' (Atlas waits; it "
                   "never clicks the page's launcher)", st.state == "needs_owner"
                   and st.reason == S.NO_CHAT, st)
             end = time.monotonic() + 8
             while time.monotonic() < end and a.status().state != "ok":
                 time.sleep(0.2)
             st = a.status()
-            check(f"{vid}: the chat, once open, is one Jarvis can work in", st.state == "ok", st)
+            check(f"{vid}: the chat, once open, is one Atlas can work in", st.state == "ok", st)
             want = vid if vid != "unbranded" else "unbranded"
             check(f"{vid}: the right chat maker recognised",
                   a.vendor is not None and a.vendor.id == want,
@@ -441,7 +441,7 @@ def t_each_vendor():
             a.send(f"My order number is {ORDER}.\nThanks!")
             got = settle(a, 6, lambda g: any(x["text"] == OFFER for x in g))
             check(f"{vid}: a message typed exactly as checked (a line break stays one "
-                  "message) and marked as Jarvis's own",
+                  "message) and marked as Atlas's own",
                   f.state["sent"] == [f"My order number is {ORDER}.\nThanks!"]
                   and got and got[0]["who"] == "own"
                   and any(x["who"] == "company" and x["text"] == OFFER for x in got),

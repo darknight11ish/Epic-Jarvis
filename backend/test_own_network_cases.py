@@ -77,7 +77,7 @@ def t_the_sentence():
                     "NordVPN Meshnet", ".nord"):
         check(f"it names what is allowed: {allowed}", allowed in said)
     check("the unshown form leaves the address out cleanly",
-          G.MESSAGE_UNSHOWN.startswith("Jarvis's address is not on your own networks"),
+          G.MESSAGE_UNSHOWN.startswith("Atlas's address is not on your own networks"),
           G.MESSAGE_UNSHOWN)
 
 

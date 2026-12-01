@@ -6,7 +6,7 @@ NEW MODULE, shipped whole. documents.patch adds one call at start-up,
 `install(Handler, ...)`, which answers the four routes below (the same shape
 as jarvis_stop_all.py). The model reaches it through ONE tool in
 jarvis_agent.py, `my_files`. docs/JARVIS-API.md section 35; backend/README.md
-"Folders Jarvis may look in".
+"Folders Atlas may look in".
 
 THE OWNER'S DECISIONS (CLAUDE.md)
   * 2026-09-26, cutting-edge research, "Documents & email": "asking about
@@ -17,7 +17,7 @@ THE OWNER'S DECISIONS (CLAUDE.md)
     facts, and every note Jarvis writes back after reading them asks first,
     as for any note.
   * The feasibility audit (docs/FEASIBILITY-AUDIT-2026-09-26.md, section 4,
-    guardrail 1): ONE "Folders Jarvis may look in" list, PC only, empty by
+    guardrail 1): ONE "Folders Atlas may look in" list, PC only, empty by
     default - for file names (I39), documents (I40) and the Notion import.
 
 THE LIST - empty by default, kept in folders.json in the Jarvis settings folder
@@ -203,25 +203,25 @@ IMPORT_ROUTE = "/api/folders/import"
 #   jarvis-client net/Folders.kt - tests check they match)
 # --------------------------------------------------------------------------
 
-TITLE = "Folders Jarvis may look in"
-DETAIL = ("Jarvis can find your files by name, search inside your notes and text files, and "
+TITLE = "Folders Atlas may look in"
+DETAIL = ("Atlas can find your files by name, search inside your notes and text files, and "
           "read PDF, Word, Excel and PowerPoint files - only in the folders listed here. "
           "None are listed at first. Adding a folder is done on the PC and takes an "
-          "approval card; removing one is instant, from either app. What Jarvis reads "
-          "there is outside text: it is never saved as a fact about you, and a note Jarvis "
+          "approval card; removing one is instant, from either app. What Atlas reads "
+          "there is outside text: it is never saved as a fact about you, and a note Atlas "
           "writes after reading it asks you first.")
-EMPTY = "No folders yet, so Jarvis does not look in any of your files."
-PHONE_ADD = "Folders are added on the PC: Settings, Folders Jarvis may look in."
-MISSING = ("Your PC's Jarvis cannot look in folders yet - run apply-patches.ps1 on the PC.")
+EMPTY = "No folders yet, so Atlas does not look in any of your files."
+PHONE_ADD = "Folders are added on the PC: Settings, Folders Atlas may look in."
+MISSING = ("Your PC's Atlas cannot look in folders yet - run apply-patches.ps1 on the PC.")
 WAITING = "Waiting for your yes on the approval card."
 NOTION_TITLE = "Bring in a Notion export"
 NOTION_DETAIL = ("In Notion: Settings, Export all workspace content, as Markdown & CSV. Then "
-                 "pick the .zip it made and a folder from the list: Jarvis unzips it into a "
+                 "pick the .zip it made and a folder from the list: Atlas unzips it into a "
                  "new folder there and never runs anything from it. If that folder is synced "
                  "by OneDrive or a similar app, that app uploads the new files, as it does "
                  "anything you put there.")
 REMOVE_LABEL = "Remove"
-PC_ONLY = ("Folders are added on the PC only (Settings, Folders Jarvis may look in), with an "
+PC_ONLY = ("Folders are added on the PC only (Settings, Folders Atlas may look in), with an "
            "approval card.")
 CONVERTER_MISSING = ("Reading PDF, Word, Excel and PowerPoint files is off: MarkItDown is not "
                      "installed on the PC. Notes and text files can still be read.")
@@ -229,7 +229,7 @@ CONVERTER_READY = "PDF, Word, Excel and PowerPoint files can be read."
 
 #: How the last card went, in words the apps show.
 LAST_WORDS = {
-    "added": "Added. Jarvis can look in that folder when you ask.",
+    "added": "Added. Atlas can look in that folder when you ask.",
     "denied": "You said no, so that folder was not added.",
     "timed_out": "Nobody answered the card in time, so that folder was not added.",
     "withdrawn": "You removed it before the card was answered, so it was not added.",
@@ -439,7 +439,7 @@ def _config_dir() -> Path:
 
 
 def settings_path() -> Path:
-    """folders.json in the Jarvis settings folder."""
+    """folders.json in the Atlas settings folder."""
     return _config_dir() / "folders.json"
 
 
@@ -504,7 +504,7 @@ def protected(path: str) -> bool:
 # --------------------------------------------------------------------------
 
 _S_LOCK = threading.RLock()
-_DAMAGED = ("the list of folders is damaged, so Jarvis looks in none of them - add them "
+_DAMAGED = ("the list of folders is damaged, so Atlas looks in none of them - add them "
             "again on the PC")
 
 
@@ -536,7 +536,7 @@ def load() -> dict:
         return {"folders": [], "why": ""}
     except OSError as exc:
         return {"folders": [], "why": f"the list of folders could not be read "
-                                      f"({type(exc).__name__}), so Jarvis looks in none"}
+                                      f"({type(exc).__name__}), so Atlas looks in none"}
     try:
         doc = json.loads(raw)
         items = doc.get("folders") if isinstance(doc, dict) else None
@@ -606,8 +606,8 @@ def check_folder(path) -> str:
     if why:
         raise ValueError(why)
     if protected(real) or protected(os.path.join(real, "x")):
-        raise ValueError("Jarvis never looks there: that place holds keys, saved passwords, "
-                         "browser data or Jarvis's own private data")
+        raise ValueError("Atlas never looks there: that place holds keys, saved passwords, "
+                         "browser data or Atlas's own private data")
     return real
 
 
@@ -653,11 +653,11 @@ _P_SWITCH = threading.Lock()
 
 def card(path: str) -> str:
     return "\n".join([
-        "Let Jarvis look in this folder?",
+        "Let Atlas look in this folder?",
         "",
         f"Folder: {path}",
         "",
-        "From now on, when you ask, Jarvis can find files in this folder and the folders "
+        "From now on, when you ask, Atlas can find files in this folder and the folders "
         "inside it by name, search inside its notes and text files, and read its PDF, Word, "
         "Excel and PowerPoint files - with the AI model on this PC. It reads only when you "
         "ask, one part of one file at a time. It never changes, moves or deletes anything "
@@ -666,8 +666,8 @@ def card(path: str) -> str:
         "Places that hold keys, saved passwords or browser data stay closed even inside this "
         "folder, and so do hidden folders.",
         "",
-        "What Jarvis reads there counts as outside text: it is never saved as a fact about "
-        "you, and a note Jarvis writes after reading it asks you first.",
+        "What Atlas reads there counts as outside text: it is never saved as a fact about "
+        "you, and a note Atlas writes after reading it asks you first.",
         "",
         "Removing the folder from the list is instant, from either app.",
         "",
@@ -717,8 +717,8 @@ def _add_now(path: str) -> None:
 def _decide(pid: str, path: str, gate: Callable, tier_of: Callable,
             write: Callable[[str], None]) -> None:
     text = card(path)
-    detail = {"text": text, "what": "let Jarvis look in one more folder",
-              "setting": "folders Jarvis may look in", "to": path, "leaves_this_pc": False}
+    detail = {"text": text, "what": "let Atlas look in one more folder",
+              "setting": "folders Atlas may look in", "to": path, "leaves_this_pc": False}
     try:
         v = gate(CARD_ACTION, detail, text)
     except Exception as exc:
@@ -826,7 +826,7 @@ def request_remove(body, *, peer=None, local=None) -> tuple:
     _audit("folders.removed", {"count": len(folders())})
     here = _from_this_pc(peer, local) if peer is not None else False
     return 200, {"ok": True, "changed": removed, "view": view(here=here),
-                 "message": ("Removed. Jarvis no longer looks in that folder." if removed
+                 "message": ("Removed. Atlas no longer looks in that folder." if removed
                              else "That folder was not on the list.")}
 
 
@@ -2010,7 +2010,7 @@ def _default_convert(path: str, ext: str, *, data: Optional[bytes] = None) -> di
         if not isinstance(doc, dict):
             raise ValueError("not an object")
     except Exception:
-        return {"ok": False, "error": "the converter did not answer in a way Jarvis can read"}
+        return {"ok": False, "error": "the converter did not answer in a way Atlas can read"}
     if doc.get("missing"):
         return {"ok": False, "missing": True, "error": CONVERTER_MISSING}
     return doc
@@ -2120,7 +2120,7 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
     else:
         if stt.st_size > MAX_DOC_BYTES:
             return {"ok": False, "error": f"it is larger than {MAX_DOC_BYTES // (1024 * 1024)} "
-                                          f"MB, so Jarvis does not turn it into text"}
+                                          f"MB, so Atlas does not turn it into text"}
         # A .docx/.xlsx/.pptx is a ZIP: check its members BEFORE the converter
         # (and its parser) sees it. A 50 MB file can otherwise declare an
         # enormous unpacked size - the zip-bomb half of the 2026-10-20 audit.
@@ -2131,7 +2131,7 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
             except (zipfile.BadZipFile, OSError):
                 why = "it is not a readable Word, Excel or PowerPoint file"
             if why:
-                return {"ok": False, "error": f"Jarvis will not open it: {why}"}
+                return {"ok": False, "error": f"Atlas will not open it: {why}"}
         got = convert(real, ext)
         if not got.get("ok"):
             return {"ok": False, "error": str(got.get("error") or "it could not be turned into "
@@ -2140,7 +2140,7 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
     if not text.strip():
         return {"ok": False, "error": (
             "no text was found in it. A scanned letter or bill is a picture of the page, "
-            "with no text inside it for Jarvis to read." if ext == ".pdf" else
+            "with no text inside it for Atlas to read." if ext == ".pdf" else
             "it has no text in it")}
     parts = split_parts(text)[:MAX_PARTS]
     with _C_LOCK:
@@ -2163,13 +2163,13 @@ def read(path: str, part=None, words: str = "", *, roots: Optional[list] = None,
     got = allowed_path(path, roots)
     if got is None:
         return {"ok": False, "error": (
-            "Jarvis may read only files inside the folders on the owner's list (Settings, "
-            "Folders Jarvis may look in), and never keys, saved passwords, browser data or "
+            "Atlas may read only files inside the folders on the owner's list (Settings, "
+            "Folders Atlas may look in), and never keys, saved passwords, browser data or "
             "hidden folders. Use action find to get a file's path.")}
     real = got[0]
     ext = os.path.splitext(real)[1].lower()
     if ext not in TEXT_KINDS and ext not in DOC_KINDS:
-        return {"ok": False, "error": "Jarvis reads PDF, Word (.docx), Excel (.xlsx), PowerPoint "
+        return {"ok": False, "error": "Atlas reads PDF, Word (.docx), Excel (.xlsx), PowerPoint "
                                       "(.pptx), Markdown, text and CSV files only."}
     try:
         t = _text_of(real, ext, convert or _default_convert)
@@ -2219,7 +2219,7 @@ def run_tool(args: dict, *, roots: Optional[list] = None,
     """The `my_files` tool (jarvis_agent.py): find, search or read."""
     roots = folders() if roots is None else roots
     if not roots:
-        return {"ok": False, "error": "The owner has not listed any folders for Jarvis to look "
+        return {"ok": False, "error": "The owner has not listed any folders for Atlas to look "
                                       "in. They can add one on the PC: Settings, " + TITLE + "."}
     action = str(args.get("action") or "").strip().lower()
     if action == "find":
@@ -2257,7 +2257,7 @@ def describe(args: dict) -> str:
         what = f"search inside your notes and text files for: {args.get('words', '')}"
         # A search is the one action that writes anything: Jarvis keeps its own
         # word index. Say so on the card, and say where it is.
-        tail = ("Nothing of yours is changed, and nothing is sent anywhere. Jarvis keeps its "
+        tail = ("Nothing of yours is changed, and nothing is sent anywhere. Atlas keeps its "
                 "own word index of the notes and text files it searches, in its settings "
                 "folder.")
     elif action == "map":
@@ -2272,7 +2272,7 @@ def describe(args: dict) -> str:
                     "map lists names and signatures only, never what a function does.")
     else:
         what = f"find files named: {args.get('words', '')}"
-    return (f"Jarvis would like to {what} - only in the folders on your list, on this PC. "
+    return (f"Atlas would like to {what} - only in the folders on your list, on this PC. "
             + tail)
 
 
@@ -2387,7 +2387,7 @@ def _unzip(zf: zipfile.ZipFile, dest: str, counts: dict, depth: int,
            tick: Optional[Callable[..., None]] = None) -> None:
     why = zip_bomb_problem(zf, EXPORT_UNCOMPRESSED_MAX)
     if why:
-        raise ImportRefused(f"Jarvis will not open that export: {why}")
+        raise ImportRefused(f"Atlas will not open that export: {why}")
     for info in zf.infolist():
         if info.is_dir():
             continue
@@ -2501,7 +2501,7 @@ def import_notion(zip_path, into, *, roots: Optional[list] = None,
     if not zp.lower().endswith(".zip") or not os.path.isfile(zp):
         raise ImportRefused("that is not a .zip file on this PC")
     if protected(zp):
-        raise ImportRefused("Jarvis does not open files in that place")
+        raise ImportRefused("Atlas does not open files in that place")
     _P = _protection()
     if _P is not None:
         _said = _P.path_refusal(zp)
@@ -2538,7 +2538,7 @@ def import_notion(zip_path, into, *, roots: Optional[list] = None,
             with zipfile.ZipFile(zp) as zf:
                 why = zip_bomb_problem(zf, EXPORT_UNCOMPRESSED_MAX)
                 if why:
-                    raise ImportRefused(f"Jarvis will not open that export: {why}")
+                    raise ImportRefused(f"Atlas will not open that export: {why}")
                 declared = declared_unpacked(zf)
                 # THE FREE-SPACE PREFLIGHT: refused BEFORE a byte is written,
                 # with the real numbers, so a 4 GB export on a full drive does
@@ -2550,7 +2550,7 @@ def import_notion(zip_path, into, *, roots: Optional[list] = None,
                 _unzip(zf, tmp, counts, 0, tick)
                 tick(force=True)
         except zipfile.BadZipFile:
-            raise ImportRefused("that file is not a zip Jarvis can open")
+            raise ImportRefused("that file is not a zip Atlas can open")
         if counts["files"] == 0:
             raise ImportRefused("there were no notes, tables or documents in it")
         os.replace(tmp, final)
@@ -2579,7 +2579,7 @@ def request_import(body, *, peer=None, local=None, here: Optional[bool] = None) 
     is_here = bool(here) if here is not None else _from_this_pc(peer, local)
     if not is_here:
         return 403, {"ok": False, "error": "A Notion export is brought in on the PC only "
-                                           "(Settings, Folders Jarvis may look in).",
+                                           "(Settings, Folders Atlas may look in).",
                      "pc_only": True}
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": 'need {"zip": "<file>", "into": "<folder>"}'}
@@ -2632,7 +2632,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(post0, "_jarvis_folders", False):
         _ARMED = True
-        return "  folders    Folders Jarvis may look in (already on)"
+        return "  folders    Folders Atlas may look in (already on)"
 
     def _allowed(self) -> bool:
         try:
@@ -2680,7 +2680,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
     _ARMED = True
-    return (f"  folders    Folders Jarvis may look in: {len(folders())} listed; "
+    return (f"  folders    Folders Atlas may look in: {len(folders())} listed; "
             + ("PDF and Word reading on" if converter_ready() else
                "PDF and Word reading off (MarkItDown not installed)"))
 

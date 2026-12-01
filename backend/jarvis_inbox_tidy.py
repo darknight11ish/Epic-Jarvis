@@ -186,11 +186,11 @@ WHAT_IT_DOES = {
     "star": "Star puts the star (flag) on each one. Nothing else changes.",
     "mark_read": "Mark read turns each one from unread to read. Nothing else changes.",
     "trash": ("Move to Trash puts each one in your Trash folder. Nothing is deleted "
-              "for good, and Jarvis never empties Trash - your mail provider does, "
+              "for good, and Atlas never empties Trash - your mail provider does, "
               "on its own schedule."),
 }
 
-IF_REFUSED = "nothing changes, and Jarvis tells you it did nothing."
+IF_REFUSED = "nothing changes, and Atlas tells you it did nothing."
 
 _COMMON_TRASH = ("Trash", "Deleted Items", "Deleted Messages", "INBOX.Trash")
 _COMMON_ARCHIVE = ("Archive", "Archives", "INBOX.Archive")
@@ -205,10 +205,10 @@ WORDS = {
     "undo": "Undo",
     "undo_left": "{minutes} min left to undo",
     "undone": "Put back. Everything is as it was before.",
-    "stale": ("The connection to Jarvis is catching up, so nothing can be sent until it "
+    "stale": ("The connection to Atlas is catching up, so nothing can be sent until it "
               "does."),
-    "locked": "Unlock Jarvis to undo this.",
-    "missing": ("Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on "
+    "locked": "Unlock Atlas to undo this.",
+    "missing": ("Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on "
                 "the PC."),
     "hidden": "Your inbox was tidied. You can undo it for a few minutes.",
 }
@@ -317,7 +317,7 @@ def settings() -> Settings:
     if port_problem:
         return s(port_problem)
     if not _SAFE_NAME.match(mailbox):
-        return s(f"{MAILBOX_ENV} holds a name Jarvis cannot use safely (plain letters, "
+        return s(f"{MAILBOX_ENV} holds a name Atlas cannot use safely (plain letters, "
                  f"digits and signs only, no quotes)")
     return s("")
 
@@ -442,7 +442,7 @@ def _plain_word(value, label: str) -> tuple:
     if len(v) > MAX_TEXT_CHARS:
         return "", f"{label} is too long (at most {MAX_TEXT_CHARS} characters)"
     if not re.match(r"^[\x20\x21\x23-\x5b\x5d-\x7e]+$", v):
-        return "", (f"{label} has a character Jarvis cannot search for safely - use plain "
+        return "", (f"{label} has a character Atlas cannot search for safely - use plain "
                     f"letters, digits and common signs (no quotes or accents), or a part "
                     f"of the address instead")
     return v, ""
@@ -591,7 +591,7 @@ def plan(action, *, sender="", subject="", words="", newsletters=False, since_da
     if not (s_word or subj or body or newsletters is True or since or older
             or unread_only is True):
         return refused("that does not say which emails - a sender, a subject, words in the "
-                       "email, newsletters, a number of days or unread. Jarvis will not "
+                       "email, newsletters, a number of days or unread. Atlas will not "
                        "tidy \"everything\"; ask the owner which emails they mean")
 
     crit = ["UNDELETED"]
@@ -636,7 +636,7 @@ def plan(action, *, sender="", subject="", words="", newsletters=False, since_da
         validity = _uidvalidity(conn)
         if not validity:
             return refused("the mail server did not say whether its folder numbers are "
-                           "stable (UIDVALIDITY), so Jarvis cannot tidy safely")
+                           "stable (UIDVALIDITY), so Atlas cannot tidy safely")
         typ, dat = conn.uid("SEARCH", *crit)
         if typ != "OK":
             return refused("the mail server could not run that search")
@@ -692,7 +692,7 @@ def describe(p: Plan) -> str:
     """The card text: what happens, the account, and EVERY email - sender,
     subject, date, numbered - then what saying no costs. Never a summary."""
     if not p.ready:
-        return (f"Jarvis would like to tidy your inbox, but {p.problem}. Nothing would be "
+        return (f"Atlas would like to tidy your inbox, but {p.problem}. Nothing would be "
                 f"changed.")
     name, question, _past = ACTIONS[p.action]
     n = len(p.items)
@@ -712,11 +712,11 @@ def describe(p: Plan) -> str:
                      f"{_clean(i.subject, _MAX_SUBJECT_ON_CARD)} - {i.date}")
     if p.left_out:
         lines.append(f"Left out: {p.left_out} email{'s' if p.left_out != 1 else ''} with no "
-                     f"message id, because Jarvis could not promise to put "
+                     f"message id, because Atlas could not promise to put "
                      f"{'it' if p.left_out == 1 else 'them'} back.")
     lines += [
         "",
-        f"Jarvis logs in as {p.user}; your password goes to that server and nowhere else.",
+        f"Atlas logs in as {p.user}; your password goes to that server and nowhere else.",
         f"If you say no: {IF_REFUSED}",
     ]
     return "\n".join(lines)
@@ -757,10 +757,10 @@ def read_problem(tier_of: Callable[[str], str] = tier_of) -> str:
     if tier in ("auto", "notify"):
         return ""
     if tier == "never":
-        return ("reading your email is switched off on this PC, and Jarvis has to look at "
+        return ("reading your email is switched off on this PC, and Atlas has to look at "
                 "the emails to list them on the card")
-    return ("reading your email asks first on this PC, and Jarvis has to look at the emails "
-            "to list them on the card - so tidying is not offered. Ask Jarvis to check your "
+    return ("reading your email asks first on this PC, and Atlas has to look at the emails "
+            "to list them on the card - so tidying is not offered. Ask Atlas to check your "
             "email first, or set email_read to \"auto\" under 'What asks first'")
 
 
@@ -789,7 +789,7 @@ def view(*, tools_enabled: Optional[Callable[[], set]] = None,
         state, said = "no_reading", f"Set up, but {read_why}."
     elif not on:
         state = "tool_off"
-        said = (f"Set up. Jarvis does not offer to tidy until \"{TOOL}\" is added to "
+        said = (f"Set up. Atlas does not offer to tidy until \"{TOOL}\" is added to "
                 f"[tools].enabled in jarvis-framework.toml on the PC.")
     else:
         state = "ready"
@@ -913,7 +913,7 @@ def _needs_safe_move(caps: set, gmail: bool) -> str:
     if gmail or "MOVE" in caps or "UIDPLUS" in caps:
         return ""
     return ("this mail server can neither move an email in one step (MOVE) nor remove just "
-            "one after copying it (UIDPLUS), so Jarvis cannot move emails on it without "
+            "one after copying it (UIDPLUS), so Atlas cannot move emails on it without "
             "risking other mail - nothing was changed")
 
 
@@ -998,7 +998,7 @@ def _undo_full_words(now: float) -> str:
         full = len(_STATE["undo"]) >= MAX_UNDO
     if not full:
         return ""
-    return (f"{MAX_UNDO} earlier tidies can still be undone, and Jarvis keeps at most "
+    return (f"{MAX_UNDO} earlier tidies can still be undone, and Atlas keeps at most "
             f"{MAX_UNDO} so none is lost without a word. Wait for one to run out (each "
             f"lasts {UNDO_SECONDS // 60} minutes) or undo one first")
 
@@ -1134,18 +1134,18 @@ def run(p: Plan, *, approved: bool = False, connect: Optional[Callable] = None,
                 if p.action == "trash":
                     dst = _find_folder(folders, "\\trash", _COMMON_TRASH)
                     if not dst:
-                        raise _Refused("nothing was changed: Jarvis could not find this "
+                        raise _Refused("nothing was changed: Atlas could not find this "
                                        "account's Trash folder, and does not guess one")
                 elif gmail:
                     dst = _find_folder(folders, "\\all", ())
                     if not dst or p.mailbox.upper() != "INBOX":
-                        raise _Refused("nothing was changed: on Gmail, Jarvis archives only "
+                        raise _Refused("nothing was changed: on Gmail, Atlas archives only "
                                        "from the Inbox, and needs to find All Mail")
                 else:
                     dst = _find_folder(folders, "\\archive", _COMMON_ARCHIVE)
                     if not dst:
                         raise _Refused("nothing was changed: this account has no Archive "
-                                       "folder Jarvis can recognise, and it does not guess "
+                                       "folder Atlas can recognise, and it does not guess "
                                        "one")
                 if dst.lower() == p.mailbox.lower():
                     raise _Refused(f"nothing was changed: the emails are already in \"{dst}\"")
@@ -1260,7 +1260,7 @@ def _undo_moves(conn, caps: set, rec: dict, tally: dict) -> None:
 
 
 def _undo_flags(conn, rec: dict, tally: dict) -> None:
-    """Take a flag Jarvis set off again - only where it set it."""
+    """Take a flag Atlas set off again - only where it set it."""
     typ, _ = conn.select(_q(rec["mailbox"]))
     if typ != "OK":
         raise RuntimeError("could not open the folder")
@@ -1297,7 +1297,7 @@ def undo(*, connect: Optional[Callable] = None, now: Optional[float] = None) -> 
             with _LOCK:
                 _STATE["undo"].append(rec)
             return 409, {"ok": False, "error": (
-                "The mail account or server settings changed since the tidy, so Jarvis "
+                "The mail account or server settings changed since the tidy, so Atlas "
                 "cannot safely put the emails back from here. Undo them in your mail app.")}
         tally = {"restored": 0, "lost": 0}
         conn = None
@@ -1321,7 +1321,7 @@ def undo(*, connect: Optional[Callable] = None, now: Optional[float] = None) -> 
                     f"{'was' if tally['restored'] == 1 else 'were'} put back before it stopped."
                     if tally["restored"] else "")
             return 503, {"ok": False, "restored": tally["restored"], "error": (
-                f"Jarvis {how}.{part} Try again - what is left can still be undone until "
+                f"Atlas {how}.{part} Try again - what is left can still be undone until "
                 f"the 10 minutes are up.")}
         finally:
             if conn is not None:
@@ -1357,7 +1357,7 @@ def handle_post(route: str, body, **kw) -> tuple:
         return undo(**{k: kw[k] for k in ("connect", "now") if k in kw})
     if route == ROUTE:
         return 405, {"ok": False, "error": (
-            "Tidying is asked for in chat - Jarvis lists the emails on an approval card. "
+            "Tidying is asked for in chat - Atlas lists the emails on an approval card. "
             "Use GET for the status.")}
     return 404, {"ok": False, "error": "no such route"}
 

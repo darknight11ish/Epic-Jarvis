@@ -294,17 +294,17 @@ def t_still_true_no_proxy_no_captcha_solving():
           and re.sub(r"\s+", "", gem_list.group(1)) == re.sub(r"\s+", "", mine.group(1)))
     for label, words in (("proxy", ("proxy", "socks5")), ("captcha solving", ("capsolver",
                          "2captcha", "solve_"))):
-        check(f"the shared list still forbids {label} (Jarvis never solves a captcha, "
+        check(f"the shared list still forbids {label} (Atlas never solves a captcha, "
               "never uses a proxy)", all(w in FORBIDDEN for w in words))
     for name, src in [("jarvis_chatbot_web.py", BASE_SRC)] + \
             [(f"jarvis_chatbot_{k}.py", s) for k, s in SITE_SRC.items()]:
         code = _code_only(src).lower()
         check(f"{name}: no proxy code (still true after the 2026-09-29 reversal)",
               not [w for w in PROXY_WORDS if w in code], [w for w in PROXY_WORDS if w in code])
-        check(f"{name}: no captcha-solving code (Jarvis never solves a captcha)",
+        check(f"{name}: no captcha-solving code (Atlas never solves a captcha)",
               not [w for w in CAPTCHA_WORDS if w in code],
               [w for w in CAPTCHA_WORDS if w in code])
-        check(f"{name}: no fingerprint-spoofing of Jarvis's own in the visible real browser "
+        check(f"{name}: no fingerprint-spoofing of Atlas's own in the visible real browser "
               "(the headless engine's stealth is elsewhere)",
               not [w for w in SPOOF_WORDS if w in code], [w for w in SPOOF_WORDS if w in code])
         check(f"{name}: a fixed typing pace, nothing random", "random" not in code)
@@ -452,7 +452,7 @@ def t_registered_and_ready():
             ok = ("never hides that it is a program" not in note
                   and "never changes how the browser looks" not in note
                   and "captcha" in note and "terms" in note
-                  and f"spare {m.SITE.account} used only by Jarvis" in note
+                  and f"spare {m.SITE.account} used only by Atlas" in note
                   and "blocked or closed" in note)
         check(f"{k}: the card note says: a window you can see, the captcha rule, the terms, a "
               "spare account, may be blocked or closed - and promises nothing about hiding",

@@ -294,7 +294,7 @@ function runBootstrap({ saved = {}, shell = true, raw = null, layout = null, eve
     /** The button as the page has it now: null once it has been taken off. */
     button: () => inPage("hud-open-bar"),
     composer,
-    /** What a write in ANOTHER Jarvis window delivers to this one. */
+    /** What a write in ANOTHER Atlas window delivers to this one. */
     storageEvent(key) {
       window.dispatchEvent({ type: "storage", key, target: window });
     },
@@ -377,7 +377,7 @@ await check("in a plain browser there is no button, whatever the setting says", 
   }
 });
 
-await check("pressing the button asks the shell to open the Jarvis bar, and sends nothing else", async () => {
+await check("pressing the button asks the shell to open the Atlas bar, and sends nothing else", async () => {
   const run = runBootstrap({ shell: true });
   const button = run.button();
   const clicks = button.listeners.click || [];
@@ -844,7 +844,7 @@ await check("the version line says it is finishing the backend half now, then cl
   run.otherChannel("version", {
     state: "older",
     words: "MISMATCH: the backend 0.2.491, but this HUD expects 0.2.492. The update " +
-      "runs both halves - Jarvis finishes the backend half automatically after a " +
+      "runs both halves - Atlas finishes the backend half automatically after a " +
       "desktop-only update, so this usually clears on its own.",
   });
   assert.equal(log.rows.length, 1, "the mismatch was not shown at all");
@@ -881,10 +881,10 @@ await check("the version line says it is finishing the backend half now, then cl
   run.otherChannel("version", {
     state: "partial",
     words: "The patch run was ended by the silence bound after 48m 10s. The backend's " +
-      "files and version are updated. Restart Jarvis and it will read IN SYNC.",
+      "files and version are updated. Restart Atlas and it will read IN SYNC.",
   });
   assert.equal(log.rows.length, 1, "the partial ending was appended, not rewritten");
-  assert.match(log.text(), /Restart Jarvis and it will read IN SYNC/, log.text());
+  assert.match(log.text(), /Restart Atlas and it will read IN SYNC/, log.text());
   assert.doesNotMatch(log.text(), /MISMATCH/, log.text());
   // 5. A payload with no words (or no payload) changes nothing and cannot throw.
   run.otherChannel("version", null);

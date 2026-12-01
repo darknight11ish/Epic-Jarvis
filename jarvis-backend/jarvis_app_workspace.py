@@ -23,7 +23,7 @@ HOW IT WORKS, IN PLAIN WORDS
   * discard() throws a task away. Nothing reached `main`, so nothing is lost.
 
 WHY WRITING A TASK'S FILES NEEDS NO CARD
-The files land only in the task's own copy, inside Jarvis's own apps folder,
+The files land only in the task's own copy, inside Atlas's own apps folder,
 and nothing runs them. The owner's decision point is the merge, where every
 change is shown in full. Running anything (npm, Gradle) is a later milestone
 with a card per command - see the design doc for why a git worktree is NOT a
@@ -186,8 +186,8 @@ def git_env() -> dict:
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_PAGER": "cat",
-        "GIT_AUTHOR_NAME": "Jarvis", "GIT_AUTHOR_EMAIL": "jarvis@localhost",
-        "GIT_COMMITTER_NAME": "Jarvis", "GIT_COMMITTER_EMAIL": "jarvis@localhost",
+        "GIT_AUTHOR_NAME": "Atlas", "GIT_AUTHOR_EMAIL": "jarvis@localhost",
+        "GIT_COMMITTER_NAME": "Atlas", "GIT_COMMITTER_EMAIL": "jarvis@localhost",
     })
     return env
 
@@ -211,7 +211,7 @@ def _git(args: list, cwd: Path, *, check: bool = True) -> subprocess.CompletedPr
                              encoding="utf-8", errors="replace", timeout=GIT_SECONDS)
     except FileNotFoundError:
         raise GitUnavailable("git is not installed on this PC (https://git-scm.com), so "
-                             "Jarvis cannot keep app projects yet")
+                             "Atlas cannot keep app projects yet")
     except subprocess.TimeoutExpired:
         raise GitUnavailable("git took too long and was stopped")
     if check and out.returncode != 0:
@@ -431,7 +431,7 @@ def safe_path(tdir: Path, rel: str) -> Path:
                 or low.split(".")[0] in _WINDOWS_DEVICES:
             raise WorkspaceError(f"refused the file name {rel[:80]!r}")
     if parts[0].lower() == ".jarvis-app.json" and len(parts) == 1:   # Windows ignores case
-        raise WorkspaceError("Jarvis's own note about the app is not changed this way")
+        raise WorkspaceError("Atlas's own note about the app is not changed this way")
     target = (tdir / rel)
     real_root = os.path.realpath(tdir)
     real = os.path.realpath(target)
@@ -492,7 +492,7 @@ def apply_change(name: str, task: str, changes: list, summary: str) -> dict:
         _git(["add", "-A"], tdir)
         if not _git(["status", "--porcelain"], tdir).stdout.strip():
             return {"ok": True, "changed": 0}
-        msg = " ".join(str(summary or "").split())[:200] or "Change by Jarvis"
+        msg = " ".join(str(summary or "").split())[:200] or "Change by Atlas"
         _git(["commit", "-q", "-m", msg], tdir)
         # What git really kept: a file its .gitignore drops (.env, dist/, a
         # signing key) is written but never part of the change, so counting
@@ -621,11 +621,11 @@ def plan_merge(name: str, task: str) -> MergePlan:
         # Belt and braces: a file whose lines git cannot count is one the card
         # could not show whole, and the card is the owner's only look at it.
         plan.refused = ("a file in this change could not be shown as text, so it cannot "
-                        "be approved - ask Jarvis to leave it out")
+                        "be approved - ask Atlas to leave it out")
     elif len(plan.diff) > MAX_CARD_DIFF_CHARS:
         n = len(plan.files)
         plan.refused = (f"this change is too big to show on one card ({n} "
-                        f"file{'s' if n != 1 else ''}) - ask Jarvis to split it into "
+                        f"file{'s' if n != 1 else ''}) - ask Atlas to split it into "
                         "smaller steps")
     return plan
 
@@ -634,7 +634,7 @@ def describe(plan: MergePlan) -> str:
     """The approval card's words: every file, then the whole comparison."""
     if plan.refused:
         return f"Nothing to approve for {plan.project}: {plan.refused}."
-    lines = [f"Add Jarvis's change to your app \"{plan.project}\": {plan.title}", ""]
+    lines = [f"Add Atlas's change to your app \"{plan.project}\": {plan.title}", ""]
     if plan.source == "pasted":
         # The owner typed this, not Jarvis: the card must never say otherwise.
         lines += [PASTED_LINE, ""]
@@ -668,7 +668,7 @@ def run_merge(plan: MergePlan, approved: bool = False) -> dict:
                                           "saved in git, so nothing was merged",
                     "why": "unsaved"}
         out = _git(["merge", "--no-ff", "--no-edit", "-m",
-                    f"Jarvis: {plan.title}"[:200], _branch(plan.task)], proj, check=False)
+                    f"Atlas: {plan.title}"[:200], _branch(plan.task)], proj, check=False)
         if out.returncode != 0:
             _git(["merge", "--abort"], proj, check=False)
             return {"ok": False, "error": "the change could not be merged cleanly; "

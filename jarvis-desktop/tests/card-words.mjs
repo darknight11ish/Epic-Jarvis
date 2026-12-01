@@ -136,7 +136,7 @@ check("a card with no readable detail says the PC's words and offers the PC's Re
   // (net/CardDetail.kt holds them against the same fixture).
   assert.equal(CARD_NO_DETAIL, CASES.no_detail);
   assert.equal(CARD_REFRESH, CASES.refresh);
-  assert.match(CARD_NO_DETAIL, /^Jarvis did not describe this change\./);
+  assert.match(CARD_NO_DETAIL, /^Atlas did not describe this change\./);
   // The HUD page's own copies are the same words - it cannot import the module.
   const detailCopy = HUD.match(/const APPR_NO_DETAIL = "([^"]+)";/);
   assert.ok(detailCopy, "jarvis_hud.html no longer declares APPR_NO_DETAIL");
@@ -159,7 +159,7 @@ check("a card with no readable detail says the PC's words and offers the PC's Re
 
 check("Deny is left of Approve on every desktop surface", () => {
   const bar = page("index.html");
-  assert.ok(bar.indexOf('id="approval-deny"') < bar.indexOf('id="approval-approve"'), "Jarvis bar");
+  assert.ok(bar.indexOf('id="approval-deny"') < bar.indexOf('id="approval-approve"'), "Atlas bar");
   const widget = page("widget.html");
   assert.ok(widget.indexOf('id="btn-appr-no"') < widget.indexOf('id="btn-appr-yes"'), "widget");
   const html = hud.apprCardHtml({ id: "h", action: "send_email", tier: "ask",
@@ -173,9 +173,9 @@ check("the label is on every desktop surface, and the code name is not the headi
   assert.match(page("widget.html"), />Needs your OK</);
   assert.doesNotMatch(page("widget.html"), /APPROVAL REQUIRED/);
   const html = hud.apprCardHtml({ id: "h", action: "switch_model", tier: "ask",
-    notice: { title: "Jarvis wants to switch to a different AI model" } }, 0);
+    notice: { title: "Atlas wants to switch to a different AI model" } }, 0);
   assert.match(html, /Needs your OK/);
-  assert.match(html, /Jarvis wants to switch to a different AI model/);
+  assert.match(html, /Atlas wants to switch to a different AI model/);
   assert.doesNotMatch(html, /switch_model|>ask</);
   assert.doesNotMatch(page("main.js"), /Approval required: \$\{approval\.action\}/);
   assert.doesNotMatch(page("widget.js"), /: approval\.action\}/);
@@ -185,12 +185,12 @@ check("\"Open the card\" names the newest card, says how many more, and opens by
   assert.equal(cardLinkView([]), null);
   assert.equal(cardLinkView(null), null);
   const items = [normaliseApproval({ id: "old", action: "switch_model", created: 5,
-    notice: { title: "Jarvis wants to switch to a different AI model" } }),
+    notice: { title: "Atlas wants to switch to a different AI model" } }),
   normaliseApproval({ id: "new", action: "learning_auto_enable", created: 9,
-    notice: { title: "Jarvis wants to turn on automatic learning" } })];
+    notice: { title: "Atlas wants to turn on automatic learning" } })];
   const v = cardLinkView(items);
   assert.equal(v.id, "new");
-  assert.equal(v.title, "Jarvis wants to turn on automatic learning");
+  assert.equal(v.title, "Atlas wants to turn on automatic learning");
   assert.equal(v.kicker, CARD_KICKER);
   assert.equal(v.more, "and 1 more waiting");
   assert.equal(v.button, OPEN_CARD);

@@ -235,7 +235,7 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
                   "Integrate calendar, then copy the Secret address in iCal format. "
                   "Any calendar that gives you a private .ics address works the same."),
         ),),
-        summary=("Jarvis reads this calendar itself, read-only, on this PC. No Google "
+        summary=("Atlas reads this calendar itself, read-only, on this PC. No Google "
                  "sign-in and no permission grant is involved."),
         note=("The link is handled like a password: it is typed here, on this PC, and "
               "kept in Windows Credential Manager - never in the chat."),
@@ -255,7 +255,7 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
                         "(Fastmail, Nextcloud and iCloud do), use that one, not your "
                         "login password.")),
         ),
-        summary=("Jarvis reads this calendar itself, read-only, on this PC, with the "
+        summary=("Atlas reads this calendar itself, read-only, on this PC, with the "
                  "same username and password a calendar app uses."),
         note=("The server ADDRESS is not a secret and is not asked for here: it is in "
               "Settings, Accounts, under Calendar address. Set it there first if it is "
@@ -276,15 +276,15 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
                   "tokens, then a FINE-GRAINED token. Limit it to the repositories "
                   "you choose and set an expiration date. Its repository "
                   "permissions: Metadata, read-only (mandatory base, and it also "
-                  "lets Jarvis read branch rulesets); Pull requests, read and "
+                  "lets Atlas read branch rulesets); Pull requests, read and "
                   "write; Issues, read and write; Actions, read and write; "
                   "Contents, read and write. GitHub groups pull-request merging "
-                  "and branch pushing under Contents: write, so Jarvis protects "
+                  "and branch pushing under Contents: write, so Atlas protects "
                   "every merge and push with its own approval card. Leave these "
                   "OFF: Workflows (write), Administration, Secrets, Environments "
                   "and Pages."),
         ),),
-        summary=("Jarvis uses a fine-grained token, limited to the repositories you "
+        summary=("Atlas uses a fine-grained token, limited to the repositories you "
                  "choose, for GitHub searches, private repositories and CI watches - "
                  "and, when the GitHub tools are switched on, to read your "
                  "repositories, pull requests, issues, CI and a file, scan the pull "
@@ -329,7 +329,7 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
                       "checked it against your account."),
             ),
         ),
-        summary=("Jarvis reads this mailbox itself on this PC, read-only, with the same "
+        summary=("Atlas reads this mailbox itself on this PC, read-only, with the same "
                  "app password a mail app uses. The one test reads a count only - how "
                  "many messages INBOX holds - so no sender, no subject, no date and no "
                  "message body is read, and nothing is marked as read. No Google sign-in "
@@ -958,7 +958,7 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
         if mail_domain(address) in _GMAIL_DOMAINS:
             host = GMAIL_IMAP_HOST
         else:
-            return False, ("Jarvis does not know this mail server's address: put it in "
+            return False, ("Atlas does not know this mail server's address: put it in "
                            "Settings, Accounts, under Mail server (an address is not a "
                            "secret), then try this card again")
     return _imap_count(host, port, mailbox, address, password)
@@ -1034,7 +1034,7 @@ def _config_dir() -> Path:
 
 
 def receipts_path() -> Path:
-    """`connect-receipts.json` in the Jarvis settings folder."""
+    """`connect-receipts.json` in the Atlas settings folder."""
     return _config_dir() / RECEIPTS_NAME
 
 
@@ -1221,7 +1221,7 @@ def save_card(card_id: str, values: object, *,
             raise ConnectAccountError(
                 f'Windows Credential Manager refused to save "{entries[name]}" '
                 f'({exc}). Nothing else was written: there is no other place '
-                "Jarvis keeps a value, so this one is not saved at all.") from None
+                "Atlas keeps a value, so this one is not saved at all.") from None
         saved.append(entries[name])
 
     source = _winning_source(svc.id)
@@ -1246,7 +1246,7 @@ def save_card(card_id: str, values: object, *,
         names = sorted(env_names(svc.id)[n] for n in overridden)
         receipt["note"] = (
             "Saved. " + " and ".join(names) + " is set in this PC's environment and "
-            "still WINS over what was just saved - clear it (and start Jarvis again) "
+            "still WINS over what was just saved - clear it (and start Atlas again) "
             "to use this value instead.")
     # The record a LATER chat turn reads (2026-11-08). A failed write is not a
     # failed save: the value is in Credential Manager, and the chat says it has
@@ -1418,8 +1418,8 @@ def _still_wins_words(still_wins) -> str:
     return (" " + names + (" is" if one else " are") + " set in this PC's environment "
             "and still " + ("wins" if one else "win") + " over the store, so " +
             ("that variable is" if one else "those variables are") +
-            " what Jarvis keeps reading until " + ("it is" if one else "they are") +
-            " cleared (and Jarvis is started again).")
+            " what Atlas keeps reading until " + ("it is" if one else "they are") +
+            " cleared (and Atlas is started again).")
 
 
 def _store_for(entry: str, store):

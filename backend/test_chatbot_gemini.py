@@ -191,9 +191,9 @@ def t_still_true_no_proxy_no_captcha_solving_code():
     code = " ".join(_code_only(s) for s in SOURCES).lower()
     check("the module has no proxy code (still true after the 2026-09-29 reversal)",
           not [w for w in PROXY_WORDS if w in code], [w for w in PROXY_WORDS if w in code])
-    check("the module has no captcha-solving code (Jarvis never solves a captcha)",
+    check("the module has no captcha-solving code (Atlas never solves a captcha)",
           not [w for w in CAPTCHA_WORDS if w in code], [w for w in CAPTCHA_WORDS if w in code])
-    check("the visible real browser gets no fingerprint-spoofing of Jarvis's own (the "
+    check("the visible real browser gets no fingerprint-spoofing of Atlas's own (the "
           "headless engine's stealth lives in jarvis_browser_engine*.py, not here)",
           not [w for w in SPOOF_WORDS if w in code], [w for w in SPOOF_WORDS if w in code])
     check("... and its docstring records the reversal and what still holds (the check "
@@ -252,7 +252,7 @@ def t_registry_and_ready():
           "never hides that it is a program" not in info.card_note
           and "never changes how the browser looks" not in info.card_note
           and "captcha" in info.card_note and "spare account could be closed" in info.card_note)
-    check("the profile is its own folder under the Jarvis settings folder",
+    check("the profile is its own folder under the Atlas settings folder",
           G.profile_dir() == _TMP / "chatbot" / "gemini-profile")
     saved = sys.modules.get("playwright.sync_api", "absent")
     sys.modules["playwright.sync_api"] = None  # an import of it now fails
@@ -308,7 +308,7 @@ def t_shipped_and_listed():
     check("chatbot.patch gives the gate a _RISK line: outbound, cannot be undone",
           '+    "chatbot_session": ("no", "outbound",' in patch)
     import jarvis_reach as R
-    check("'What Jarvis can reach' has a row for it", "chatbot" in dict(R.KINDS))
+    check("'What Atlas can reach' has a row for it", "chatbot" in dict(R.KINDS))
     api = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("JARVIS-API.md section 87 names the adapter and the self-check",
           "jarvis_chatbot_gemini.py" in api and G.CHECK_LINE in api)
@@ -754,7 +754,7 @@ def t_through_the_driver():
           code == 202 and len(CARDS) == 1 and STATE["sent"] == ["What is 2 plus 2?"],
           (code, len(CARDS), STATE["sent"]))
     who = [(t["who"], t.get("outside_text")) for t in s.transcript]
-    check("the transcript holds Jarvis's message and Gemini's reply, marked outside text",
+    check("the transcript holds Atlas's message and Gemini's reply, marked outside text",
           who == [("jarvis", False), ("chatbot", True)]
           and s.transcript[1]["text"] == "2 plus 2 is 4.", s.transcript)
     check("it ended at its one-message limit and closed the window",

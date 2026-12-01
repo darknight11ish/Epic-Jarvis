@@ -156,7 +156,7 @@ function happenings(sp, att, hours = 1) {
   return seen;
 }
 
-check("with the owner not using Jarvis about one idle happening in four is left - the same ones, only rarer", () => {
+check("with the owner not using Atlas about one idle happening in four is left - the same ones, only rarer", () => {
   for (const sp of FACES) {
     const all = happenings(sp, 1), few = happenings(sp, 0);
     assert.ok(all.length > 120, `${sp}: ${all.length} an hour to start with`);

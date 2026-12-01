@@ -42,26 +42,26 @@ import { cardLines, trueFromLine } from "./memory-words.js";
 /** Section 5's words, word for word. The phone says the same. */
 export const AUTO_LABEL = "Learn automatically";
 export const AUTO_DETAIL =
-  "Jarvis saves facts about you and your projects from what you type or say to it - " +
+  "Atlas saves facts about you and your projects from what you type or say to it - " +
   "never from web pages, emails, documents or notes. You can forget any of them here.";
 export const SENSITIVE_LABEL = "Also remember sensitive topics automatically";
 export const SENSITIVE_DETAIL =
-  "Health, money, and private details about other people. When this is off, Jarvis " +
+  "Health, money, and private details about other people. When this is off, Atlas " +
   "asks you first. Passwords, PINs, account and ID numbers, birthdays, phone " +
   "numbers and email addresses always wait for your yes.";
 /** 2026-11-02, option C1 of the memory-card research: ONE named switch, off by
  *  default, that relaxes ONE check - "not in your own words". The phone says
  *  the same words (net/AutoLearn.kt). */
-export const PARAPHRASE_LABEL = "Save facts even when Jarvis had to reword them";
+export const PARAPHRASE_LABEL = "Save facts even when Atlas had to reword them";
 export const PARAPHRASE_DETAIL =
-  "When a fact's words are Jarvis's own rather than yours, it saves it and marks it " +
-  "\"Jarvis's own words\" instead of asking. It may write down something you did " +
+  "When a fact's words are Atlas's own rather than yours, it saves it and marks it " +
+  "\"Atlas's own words\" instead of asking. It may write down something you did " +
   "not say, so every one is listed here with Forget. Nothing else is relaxed.";
 /** The mark a fact saved that way carries, in both apps. */
-export const REWORDED_MARK = "Jarvis's own words";
+export const REWORDED_MARK = "Atlas's own words";
 export const REWORDED_TITLE =
-  "Jarvis reworded this in its own words, and you turned on \"Save facts even when " +
-  "Jarvis had to reword them\". It may not say what you said - forget it if it does not.";
+  "Atlas reworded this in its own words, and you turned on \"Save facts even when " +
+  "Atlas had to reword them\". It may not say what you said - forget it if it does not.";
 export const LIST_TITLE = "Saved automatically";
 
 /** The approval-card actions each switch's ON raises (jarvis-framework.toml). */
@@ -85,7 +85,7 @@ export const SWITCHES = Object.freeze({
     waitingField: "autoWaiting",
     lastField: "autoLast",
     waiting: (where) => `Waiting for your approval to turn on learning automatically. Approve it ${where}.`,
-    on: "Jarvis now saves facts from your own words automatically. You can forget any of them here.",
+    on: "Atlas now saves facts from your own words automatically. You can forget any of them here.",
     off: "\"Learn automatically\" is off. Every fact waits for your yes.",
   },
   sensitive: {
@@ -98,7 +98,7 @@ export const SWITCHES = Object.freeze({
     lastField: "sensitiveLast",
     waiting: (where) =>
       `Waiting for your approval to remember sensitive topics automatically. Approve it ${where}.`,
-    on: "Jarvis now saves sensitive topics automatically too.",
+    on: "Atlas now saves sensitive topics automatically too.",
     off: "Sensitive topics wait for your yes again.",
   },
   paraphrase: {
@@ -110,9 +110,9 @@ export const SWITCHES = Object.freeze({
     waitingField: "paraphraseWaiting",
     lastField: "paraphraseLast",
     waiting: (where) =>
-      `Waiting for your approval to save facts in Jarvis's own words. Approve it ${where}.`,
-    on: "Jarvis now saves a fact in its own words, marked \"Jarvis's own words\" here.",
-    off: "A fact in Jarvis's own words waits for your yes again.",
+      `Waiting for your approval to save facts in Atlas's own words. Approve it ${where}.`,
+    on: "Atlas now saves a fact in its own words, marked \"Atlas's own words\" here.",
+    off: "A fact in Atlas's own words waits for your yes again.",
   },
 });
 
@@ -195,7 +195,7 @@ export const LEARNING_OFF_NOTE =
 export function rememberedLine(n) {
   const count = Number.isInteger(n) && n > 0 ? n : 0;
   if (!count) return "";
-  return `Jarvis remembered ${count} ${count === 1 ? "thing" : "things"}`;
+  return `Atlas remembered ${count} ${count === 1 ? "thing" : "things"}`;
 }
 
 /**
@@ -229,13 +229,13 @@ const DEVICE_WORDS = Object.freeze({
 export function forgetQuestion(f) {
   return (
     `Stop recalling this?\n\n${f.text}\n\n` +
-    "Jarvis keeps a record that it once knew this, but will not use it again. " +
+    "Atlas keeps a record that it once knew this, but will not use it again. " +
     "This cannot be undone."
   );
 }
 
 /** Said after a Forget went through. */
-export const FORGOTTEN = "Forgotten. Jarvis will not use it again.";
+export const FORGOTTEN = "Forgotten. Atlas will not use it again.";
 
 /**
  * "Erase the words" (the owner's decision, 2026-09-24): the second action
@@ -249,7 +249,7 @@ export const ERASE_LABEL = "Erase the words";
 export const ERASE_TITLE =
   "Wipe this fact's words from your PC for good. Only its dates stay. There is no undo.";
 export const ERASE_CONFIRM =
-  "Erase the words of this fact from your PC for good? Jarvis keeps only the date it " +
+  "Erase the words of this fact from your PC for good? Atlas keeps only the date it " +
   "was saved, so its history shows something was erased here. This cannot be undone.";
 export function eraseQuestion(f) {
   return `${ERASE_CONFIRM}\n\n${f.text}`;
@@ -341,8 +341,8 @@ export function eraseAlsoChatNamedConfirm(chat, when = "", others = 0) {
   // how many; and every delete dialog says what backups keep.
   const n = Number.isInteger(others) && others > 0 ? others : 0;
   const stays = n
-    ? `${n === 1 ? "1 other fact" : `${n} other facts`} Jarvis learned in that chat ` +
-      `${n === 1 ? "stays" : "stay"}. ${DELETE_STAYS.replace("Facts Jarvis learned stay. ", "")}`
+    ? `${n === 1 ? "1 other fact" : `${n} other facts`} Atlas learned in that chat ` +
+      `${n === 1 ? "stays" : "stay"}. ${DELETE_STAYS.replace("Facts Atlas learned stay. ", "")}`
     : DELETE_STAYS;
   const support = chat && chat.kind === "support"
     ? "\n\nThis is the record of a customer-support chat - what the company said and what was " +
@@ -419,7 +419,7 @@ function readLast(v) {
 }
 
 /** A PC without automatic learning at all: the phone's words. */
-export const AUTO_MISSING = "Your PC's Jarvis does not have automatic learning yet.";
+export const AUTO_MISSING = "Your PC's Atlas does not have automatic learning yet.";
 
 /**
  * The switches and the list, read together.

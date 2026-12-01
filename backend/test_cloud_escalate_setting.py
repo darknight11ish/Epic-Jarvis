@@ -368,7 +368,7 @@ def t_the_fast_path_on_raises_the_same_card_and_writes_nothing():
           P.escalate_on() is False and not _escalate_file().exists(),
           sorted(p.name for p in SCRATCH.iterdir()))
     check("... and the answer is the body's own 'Not turned on', never 'turned on'",
-          out is not None and out.reply == ("Not turned on - Jarvis still asks "
+          out is not None and out.reply == ("Not turned on - Atlas still asks "
                                             "before every cloud turn."),
           out.reply if out else None)
 
@@ -388,7 +388,7 @@ def t_the_fast_path_off_is_instant_and_already_is_a_no_op():
               gate_yes.seen == [], gate_yes.seen)
         check("... and it says what the switch's own body said",
               off is not None
-              and off.reply == "Jarvis asks before every cloud turn again.",
+              and off.reply == "Atlas asks before every cloud turn again.",
               off.reply if off else None)
         check("... and it really turned it off", P.escalate_on() is False)
         # Ask again for ON while its own file says ON: no card may be raised
@@ -404,7 +404,7 @@ def t_the_fast_path_off_is_instant_and_already_is_a_no_op():
         off_again = Q.run(Q.match("turn off cloud escalation"), None, time.time())
         check("... then OFF really changes it again",
               off_again is not None and P.escalate_on() is False
-              and off_again.reply == "Jarvis asks before every cloud turn again.",
+              and off_again.reply == "Atlas asks before every cloud turn again.",
               (P.escalate_on(), off_again.reply if off_again else None))
         twice = Q.run(Q.match("turn off cloud escalation"), None, time.time())
         check("... and already OFF is a no-op with the body's own words",

@@ -77,15 +77,15 @@ await check("every real voices status reads as sentences, with no raw data", asy
 
 await check("which voice speaks, what makes it, and why the built-in voice is used instead", async () => {
   assert.equal(CV.speakingLine(V.speaking_custom),
-    "Jarvis speaks in \"Grandpa\". The next sentence is made with the chosen voice, made on this PC's processor.");
-  assert.equal(CV.speakingLine(V.voice_added), "Jarvis speaks in its built-in voice.");
-  assert.equal(CV.fallbackLine(V.fallback), `Jarvis is using its built-in voice instead, because ${V.fallback.fallback}.`);
+    "Atlas speaks in \"Grandpa\". The next sentence is made with the chosen voice, made on this PC's processor.");
+  assert.equal(CV.speakingLine(V.voice_added), "Atlas speaks in its built-in voice.");
+  assert.equal(CV.fallbackLine(V.fallback), `Atlas is using its built-in voice instead, because ${V.fallback.fallback}.`);
   assert.equal(CV.fallbackLine(V.speaking_custom), null);
   assert.equal(CV.pendingLine(V.switch_waiting, WHERE),
     `Waiting for your approval to speak in "Grandpa". Approve it ${WHERE} — nothing changes until you do.`);
   assert.equal(CV.lastLine(V.switch_withdrawn), V.switch_withdrawn.last.why);
   assert.deepEqual(CV.voiceRows(V.voice_added).map((r) => [r.id, r.detail, r.active]), [
-    ["builtin", "Jarvis's own voice. Always there to fall back on.", true],
+    ["builtin", "Atlas's own voice. Always there to fall back on.", true],
     ["grandpa", "A 5.0-second recording.", false],
   ]);
   assert.deepEqual(CV.timingLines(V.fallback), [
@@ -95,14 +95,14 @@ await check("which voice speaks, what makes it, and why the built-in voice is us
 
 await check("the answers, in words: a card, at once, the owner's voice refused", async () => {
   assert.deepEqual(CV.voiceReply(P("create_owner_voice"), WHERE), {
-    text: "This sounds like you, so Jarvis won't copy it.",
+    text: "This sounds like you, so Atlas won't copy it.",
     detail: CV.sentence(T.voice_posts.create_owner_voice.body.error),
     tone: "bad", waiting: false,
   });
   for (const name of ["create_accepted", "switch_pending", "better_on_pending"]) {
     assert.equal(CV.voiceReply(P(name), WHERE).waiting, true, name);
   }
-  assert.equal(CV.voiceReply(P("builtin"), WHERE).text, "Jarvis speaks in its built-in voice.");
+  assert.equal(CV.voiceReply(P("builtin"), WHERE).text, "Atlas speaks in its built-in voice.");
   assert.equal(CV.voiceReply(P("delete"), WHERE).text, "Deleted.");
   assert.match(CV.voiceReply(P("better_no_card"), WHERE).text, /^The better voice cannot be turned on/);
 });
@@ -134,7 +134,7 @@ await check("the list, and switching: a custom voice is a card, the built-in voi
   assert.match(list, /Built-in voice[\s\S]*Grandpa\s+A 5\.0-second recording\./);
   assert.deepEqual(asked, [{ voice: "grandpa" }]);
   assert.equal(said, `Waiting for your approval. Approve it ${WHERE} — nothing changes until you do.`);
-  assert.equal(checked, "builtin", "the list shows what Jarvis says, not what was clicked");
+  assert.equal(checked, "builtin", "the list shows what Atlas says, not what was clicked");
 
   const back = await open(V.speaking_custom, {}, { link: { stale: true } });
   await back.click('#cv-list input[value="builtin"]');
@@ -209,7 +209,7 @@ await check("the owner's own voice: a plain sentence, and the PC's reason under 
   const said = await text(page, "cv-add-status");
   const detail = await text(page, "cv-add-detail");
   await page.close();
-  assert.equal(said, "This sounds like you, so Jarvis won't copy it.");
+  assert.equal(said, "This sounds like you, so Atlas won't copy it.");
   assert.match(detail, /^This recording sounds too much like YOUR voice/);
 });
 
@@ -266,12 +266,12 @@ await check("the better voice: hidden without a capable card; ON is a card, OFF 
   assert.deepEqual(o, [{ enabled: false }], "OFF is never held");
 });
 
-await check("how fast Jarvis speaks: the PC's three choices and words, from every real status", async () => {
+await check("how fast Atlas speaks: the PC's three choices and words, from every real status", async () => {
   for (const [name, st] of Object.entries(V)) {
     const sp = CV.speedView(st);
     assert.equal(sp.show, true, `${name}: no speed block`);
     assert.deepEqual(sp.choices.map((c) => c.label), ["Slower", "Normal", "Faster"], name);
-    assert.equal(sp.title, "How fast Jarvis speaks", name);
+    assert.equal(sp.title, "How fast Atlas speaks", name);
     assert.match(sp.detail, /never asks first/, name);
     noRaw([sp.title, sp.detail, sp.note, ...sp.choices.map((c) => c.label)].join(" "));
   }
@@ -279,12 +279,12 @@ await check("how fast Jarvis speaks: the PC's three choices and words, from ever
   assert.equal(CV.speedView(V.speed_chosen).choice, "faster");
   assert.equal(CV.speedView({ voices: [] }).show, false, "an older PC has no speed block: nothing shown");
   const reply = CV.voiceReply(P("speed_faster"), WHERE);
-  assert.equal(reply.text, "Jarvis now speaks faster.");
+  assert.equal(reply.text, "Atlas now speaks faster.");
   assert.equal(reply.waiting, false, "no card");
   assert.equal(CV.voiceReply(P("speed_bad"), WHERE).text, "The speed must be slower, normal or faster.");
 });
 
-await check("how fast Jarvis speaks: one click, at once; held on a stale link", async () => {
+await check("how fast Atlas speaks: one click, at once; held on a stale link", async () => {
   const page = await open(V.builtin_nothing_installed);
   const shown = await page.evaluate(() => ({
     hidden: document.getElementById("cv-speed").hidden,
@@ -298,7 +298,7 @@ await check("how fast Jarvis speaks: one click, at once; held on a stale link", 
   assert.equal(shown.hidden, false);
   assert.deepEqual(shown.radios, [["slower", false], ["normal", true], ["faster", false]]);
   assert.deepEqual(sent, [{ speed: "faster" }]);
-  assert.equal(said, "Jarvis now speaks faster.");
+  assert.equal(said, "Atlas now speaks faster.");
   assert.doesNotMatch(said, /approv/i, "no card for the speed");
 
   const stale = await open(V.builtin_nothing_installed, {}, { link: { stale: true } });
@@ -310,7 +310,7 @@ await check("how fast Jarvis speaks: one click, at once; held on a stale link", 
   assert.deepEqual(none, []);
 });
 
-await check("Jarvis's built-in voice: the PC's voices BY NAME and words, from every real status", async () => {
+await check("Atlas's built-in voice: the PC's voices BY NAME and words, from every real status", async () => {
   for (const [name, st] of Object.entries(V)) {
     const sk = CV.speakerView(st);
     assert.equal(sk.show, true, `${name}: no speaker block`);
@@ -318,7 +318,7 @@ await check("Jarvis's built-in voice: the PC's voices BY NAME and words, from ev
     for (const c of sk.choices) {
       assert.match(c.id, /^([a-z]{2}|mix)(_[a-z]+)?$/, `${name}: "${c.id}" is a voice's name, not a number`);
     }
-    assert.equal(sk.title, "Jarvis's built-in voice", name);
+    assert.equal(sk.title, "Atlas's built-in voice", name);
     noRaw([sk.title, sk.detail, sk.note, ...sk.choices.map((c) => c.label)].join(" "));
   }
   assert.equal(CV.speakerView(V.builtin_nothing_installed).choice, "af");
@@ -333,7 +333,7 @@ await check("Jarvis's built-in voice: the PC's voices BY NAME and words, from ev
   assert.deepEqual(v1.choices.map((c) => c.id), ["af_heart", "af_bella", "af_nicole", "af_sarah", "am_michael",
     "am_fenrir", "am_puck", "bf_emma", "bf_isabella", "bm_george", "bm_lewis"]);
   assert.equal(v1.choice, "af_heart");
-  assert.match(v1.note, /^Ashby and Clara, two voices made for Jarvis, are not made yet\. To make them, run the one line /,
+  assert.match(v1.note, /^Ashby and Clara, two voices made for Atlas, are not made yet\. To make them, run the one line /,
     "the new pack, blends not made yet: the way to make them, in words");
   assert.ok(v1.choices.every((c) => c.detail === ""), "no plain line on a voice that is not one of the two");
   // The owner's old NUMBER carried over: 9 was George, and the animals' choices moved too.
@@ -344,13 +344,13 @@ await check("Jarvis's built-in voice: the PC's voices BY NAME and words, from ev
     [["redpanda", "af_bella", false], ["pygmyowl", "af_nicole", false], ["seaotter", "af_sarah", false],
       ["monkey", "bf_emma", true], ["robot", "bf_emma", false]], "the otter's saved Sky went back to its own voice");
   const reply = CV.voiceReply(P("speaker_george"), WHERE);
-  assert.equal(reply.text, "Jarvis's built-in voice is now British (male) - George.");
+  assert.equal(reply.text, "Atlas's built-in voice is now British (male) - George.");
   assert.equal(reply.waiting, false, "no card");
   assert.equal(CV.voiceReply(P("speaker_bad"), WHERE).text, "Choose one of the listed voices.",
     "a number is not a voice any more");
 });
 
-await check("Jarvis's built-in voice: one click, at once; held on a stale link", async () => {
+await check("Atlas's built-in voice: one click, at once; held on a stale link", async () => {
   const page = await open(V.builtin_nothing_installed);
   const shown = await page.evaluate(() => ({
     hidden: document.getElementById("cv-speaker").hidden,
@@ -364,7 +364,7 @@ await check("Jarvis's built-in voice: one click, at once; held on a stale link",
   assert.equal(shown.hidden, false);
   assert.equal(shown.checked, "af");
   assert.deepEqual(sent, [{ speaker: "bm_george" }]);
-  assert.equal(said, "Jarvis's built-in voice is now British (male) - George.");
+  assert.equal(said, "Atlas's built-in voice is now British (male) - George.");
   assert.doesNotMatch(said, /approv/i, "no card for the voice choice");
 
   const stale = await open(V.builtin_nothing_installed, {}, { link: { stale: true } });
@@ -401,10 +401,10 @@ await check("voice follows the face: the PC's switch, words and line, from every
   assert.equal(CV.speakerView(V.face_voice_off).note, "", "switched off: the built-in choice is used, no note");
   assert.equal(CV.faceVoiceView({ voices: [] }).show, false, "an older PC has no face_voice block: nothing shown");
   const off = CV.voiceReply(P("face_off"), WHERE);
-  assert.equal(off.text, "Jarvis's voice now stays the same whatever the face.");
+  assert.equal(off.text, "Atlas's voice now stays the same whatever the face.");
   assert.equal(off.waiting, false, "no card");
   const on = CV.voiceReply(P("face_on"), WHERE);
-  assert.equal(on.text, "Jarvis's voice now follows the face.");
+  assert.equal(on.text, "Atlas's voice now follows the face.");
   assert.equal(on.waiting, false, "no card");
   assert.equal(CV.voiceReply(P("face_bad"), WHERE).text, "Choose on or off.");
 });
@@ -427,7 +427,7 @@ await check("voice follows the face: one click, at once; held on a stale link", 
   assert.equal(shown.title, "Voice follows the face");
   assert.equal(shown.line, "Speaking as the Red Panda: Bella, a little higher.");
   assert.deepEqual(sent, [{ enabled: false }]);
-  assert.equal(said, "Jarvis's voice now stays the same whatever the face.");
+  assert.equal(said, "Atlas's voice now stays the same whatever the face.");
   assert.doesNotMatch(said, /approv/i, "no card for the face's voice");
 
   const back = await open(V.face_voice_off);
@@ -481,7 +481,7 @@ await check("the animal voice question: the PC's words as they are, or nothing",
 
 await check("the animal voice question in Settings: one click answers it, no card; held on a stale link", async () => {
   const page = await open(withOffer(V.face_voice_off), {
-    faceOfferAnswer: { ok: true, http: 200, message: "Jarvis's voice now follows the face",
+    faceOfferAnswer: { ok: true, http: 200, message: "Atlas's voice now follows the face",
       face_voice: { enabled: true, offer: null } },
   });
   const shown = await page.evaluate(() => ({
@@ -497,7 +497,7 @@ await check("the animal voice question in Settings: one click answers it, no car
   await page.close();
   assert.deepEqual(shown, { hidden: false, question: OFFER.question, use: OFFER.use, keep: OFFER.keep });
   assert.deepEqual(sent, [{ face: "redpanda", answer: "use" }]);
-  assert.equal(said, "Jarvis's voice now follows the face.");
+  assert.equal(said, "Atlas's voice now follows the face.");
   assert.doesNotMatch(said, /approv/i, "no card");
 
   const keep = await open(withOffer(V.face_voice_off));
@@ -710,8 +710,8 @@ await check("the fallback, a waiting card, the last card and the timings are on 
   const page = await open(V.fallback);
   const all = await text(page, "voices");
   await page.close();
-  assert.match(all, /Jarvis is using its built-in voice instead, because the ZipVoice model files are not on this PC yet/);
-  assert.match(all, /Jarvis now speaks in "Grandpa"\./);
+  assert.match(all, /Atlas is using its built-in voice instead, because the ZipVoice model files are not on this PC yet/);
+  assert.match(all, /Atlas now speaks in "Grandpa"\./);
   assert.match(all, /The built-in voice: 0\.8 s to make 2\.0 s of speech \(13 characters\)\./);
   noRaw(all);
   const waiting = await open(V.switch_waiting);
@@ -768,7 +768,7 @@ await check("CONTROL (Rust): only what raises a card is held on a stale link", a
   assert.match(fnBody(RUST, "pub async fn get_custom_voices("), /\.headers\(jarvis_headers\(&app\)\?\)/);
 });
 
-/* ── "Try it" never plays over Jarvis ───────────────────────────────── */
+/* ── "Try it" never plays over Atlas ───────────────────────────────── */
 
 /** `seconds` of silence as a 24 kHz mono 16-bit WAV data URI. */
 const silence = (seconds) => {
@@ -827,7 +827,7 @@ await check("Try it: the same words as the phone, step by step", async () => {
   assert.equal(done, "That was the Sea Otter's voice.");
 });
 
-await check("Try it is refused while Jarvis speaks or answers - nothing is asked of the PC", async () => {
+await check("Try it is refused while Atlas speaks or answers - nothing is asked of the PC", async () => {
   // The Jarvis bar playing an answer (face-voice's clock, every window).
   const page = await open(V.face_showing);
   await page.evaluate(() => window.__emit("face-voice", { id: 1, n: 1, t: 0.4, at: Date.now(), playing: true, rate: 1 }));
@@ -923,13 +923,13 @@ const hearSays = (page) => page.evaluate(() =>
   [...document.querySelectorAll("#cv-speaker-choices .cv-hear-status")].map((e) => e.textContent).find((t) => t) || "");
 const hearOn = (page, voice) => page.click(`#cv-speaker-choices button[data-hear="${voice}"]`);
 
-/* ── Ashby and Clara: two voices blended for Jarvis (2026-09-29) ────────── */
+/* ── Ashby and Clara: two voices blended for Atlas (2026-09-29) ────────── */
 
 await check("Ashby and Clara: listed first with the PC's one plain line, a Hear it on each, chosen like any voice", async () => {
   const st = V.pack_v1_blends;
   const sk = CV.speakerView(st);
   assert.deepEqual(sk.choices.map((c) => c.id).slice(0, 3), ["mix_ashby", "mix_clara", "af_heart"]);
-  assert.deepEqual(sk.choices.slice(0, 2).map((c) => c.label), ["Ashby (made for Jarvis)", "Clara (made for Jarvis)"]);
+  assert.deepEqual(sk.choices.slice(0, 2).map((c) => c.label), ["Ashby (made for Atlas)", "Clara (made for Atlas)"]);
   assert.match(sk.choices[0].detail, /^A warm British butler, calm and a little slower\./);
   assert.match(sk.choices[1].detail, /^A warm woman's voice that leans British\./);
   assert.ok(sk.choices.slice(2).every((c) => c.detail === ""), "only the two carry a line");
@@ -944,7 +944,7 @@ await check("Ashby and Clara: listed first with the PC's one plain line, a Hear 
     })),
   }));
   assert.deepEqual(shown.rows.slice(0, 2).map((r) => [r.id, r.hear]),
-    [["mix_ashby", "Hear Ashby (made for Jarvis)"], ["mix_clara", "Hear Clara (made for Jarvis)"]]);
+    [["mix_ashby", "Hear Ashby (made for Atlas)"], ["mix_clara", "Hear Clara (made for Atlas)"]]);
   assert.equal(shown.rows[0].blurb, sk.choices[0].detail, "the line is under the name");
   assert.ok(shown.rows.slice(2).every((r) => r.blurb === "" && r.hear), "the others: no line, still a Hear it");
   await page.click('#cv-speaker-choices input[value="mix_ashby"]');
@@ -953,7 +953,7 @@ await check("Ashby and Clara: listed first with the PC's one plain line, a Hear 
   const said = await text(page, "cv-speaker-status");
   await page.close();
   assert.deepEqual(sent, [{ speaker: "mix_ashby" }], "chosen by its name, like every voice");
-  assert.equal(said, "Jarvis's built-in voice is now Ashby (made for Jarvis).");
+  assert.equal(said, "Atlas's built-in voice is now Ashby (made for Atlas).");
   assert.doesNotMatch(said, /approv/i, "no card for a built-in voice");
 });
 
@@ -965,21 +965,21 @@ await check("Ashby and Clara: Hear it asks the PC by name; the PC's refusals and
   const asked = await calls(page, "hear_voice_sample");
   const chosen = await calls(page, "set_voice_speaker");
   await page.close();
-  assert.equal(playing, "Playing Clara (made for Jarvis).");
+  assert.equal(playing, "Playing Clara (made for Atlas).");
   assert.deepEqual(asked, [{ voice: "mix_clara" }]);
-  assert.deepEqual(chosen, [], "Hear it never changes the voice Jarvis uses");
+  assert.deepEqual(chosen, [], "Hear it never changes the voice Atlas uses");
   // A voice that sounds like the owner: not listed any more, and it says why.
   const refused = CV.speakerView(V.pack_v1_ashby_refused_listed);
   assert.deepEqual(refused.choices.slice(0, 2).map((c) => c.id), ["mix_clara", "af_heart"]);
-  assert.equal(refused.note, "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.");
+  assert.equal(refused.note, "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.");
   assert.equal(CV.voiceReply(P("pack_v1_ashby_refused"), WHERE).text,
-    "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.");
+    "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.");
   assert.equal(CV.voiceReply(P("pack_v1_sample_refused"), WHERE).text,
-    "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.");
+    "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.");
   // The old pack: not listed, and the picker says they need the newer pack.
   const old = CV.speakerView(V.pack_old);
   assert.ok(!old.choices.some((c) => c.id.startsWith("mix_")));
-  assert.ok(old.note.endsWith("Ashby and Clara, two voices made for Jarvis, need the newer voice pack (Kokoro v1.0)."), old.note);
+  assert.ok(old.note.endsWith("Ashby and Clara, two voices made for Atlas, need the newer voice pack (Kokoro v1.0)."), old.note);
   assert.equal(CV.voiceReply(P("pack_old_ashby"), WHERE).text, "Choose one of the listed voices.");
   // The animals cannot be given either: their list is the pack's own eleven.
   for (const st of [V.pack_v1_blends, V.pack_v1_ashby_chosen]) {
@@ -1045,7 +1045,7 @@ await check("Hear it: asks the PC for that voice by name, plays it, and changes 
   assert.equal(playing, "Playing American (male) - Fenrir.");
   assert.deepEqual(beside, { button: "Stop", own: "Playing American (male) - Fenrir." });
   assert.deepEqual(asked, [{ voice: "am_fenrir" }]);
-  assert.deepEqual(chosen, [], "Hear it never changes the voice Jarvis uses");
+  assert.deepEqual(chosen, [], "Hear it never changes the voice Atlas uses");
   assert.equal(stillTicked, "af_heart");
   const short = await open(V.pack_v1);
   await hearOn(short, "bm_george");
@@ -1055,7 +1055,7 @@ await check("Hear it: asks the PC for that voice by name, plays it, and changes 
   assert.equal(done, "That was British (male) - George.");
 });
 
-await check("Hear it: never held on a stale link (it changes nothing), never over Jarvis", async () => {
+await check("Hear it: never held on a stale link (it changes nothing), never over Atlas", async () => {
   const stale = await open(V.pack_v1, {}, { link: { stale: true } });
   const allowed = await stale.evaluate(() =>
     [...document.querySelectorAll("#cv-speaker-choices button[data-hear]")].every((b) => !b.disabled));

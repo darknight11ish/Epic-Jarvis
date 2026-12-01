@@ -216,7 +216,7 @@ def t_a_bad_request_is_refused_before_a_card_exists():
     calls = []
     with_gate(Verdict(), calls)
     bad = [
-        ("com.jarvis. itself", {"action": "add", "name": "Jarvis",
+        ("com.jarvis. itself", {"action": "add", "name": "Atlas",
                                 "package": "com.jarvis.client"}),
         ("a package that is not a package", {"action": "add", "name": "TikTok",
                                              "package": "tiktok; rm -rf /"}),
@@ -271,7 +271,7 @@ def t_an_approved_add_writes_one_line_and_the_app_opens():
                                        "android.intent.category.LAUNCHER", "1"],
           repr([s.argv for s in p.steps]))
     play = plan({"action": "play", "app": NAME, "query": "The Weeknd"})
-    check("... and SEARCHED in, through the address Jarvis knows for it",
+    check("... and SEARCHED in, through the address Atlas knows for it",
           len(play.steps) == 1 and PKG in play.steps[0].argv
           and any("music.youtube.com/search?q=The%20Weeknd" in str(part)
                   for part in play.steps[0].argv),
@@ -348,8 +348,8 @@ def t_the_card_names_the_name_and_the_package_both_ways():
               "until you approve" in text, text)
     check("the add card says what it adds, in one line", "ONE line" in add_text,
           add_text)
-    check("the remove card says it stops Jarvis opening the app",
-          "Stop Jarvis opening" in rm_text, rm_text)
+    check("the remove card says it stops Atlas opening the app",
+          "Stop Atlas opening" in rm_text, rm_text)
     check("the prompt handed to the gate is the same card text",
           calls and calls[0]["prompt"] == add_text, calls)
 
@@ -522,9 +522,9 @@ def t_listing_costs_no_card_and_a_refusal_costs_none_either():
           listed.told.get("ok") is True and listed.told.get("apps") == [],
           listed.told)
     check("... and writes nothing", TOML.read_bytes() == before)
-    refused = OneCall({"action": "add", "name": "Jarvis",
+    refused = OneCall({"action": "add", "name": "Atlas",
                        "package": "com.jarvis.client"}).run()
-    check("an add of Jarvis's own app raises NO card (refused before one "
+    check("an add of Atlas's own app raises NO card (refused before one "
           "exists)", refused.gate_calls == [], refused.gate_calls)
     check("... and says why in the owner's words",
           "does not start its own app" in str(refused.told.get("error")),

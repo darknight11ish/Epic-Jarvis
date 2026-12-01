@@ -550,7 +550,7 @@ if (!K) {
     assert.equal(busy, true);
   });
 
-  await check("attention: as it was for five minutes, then the happenings thin out; a pointer on the face or using Jarvis brings them back", async () => {
+  await check("attention: as it was for five minutes, then the happenings thin out; a pointer on the face or using Atlas brings them back", async () => {
     const { page, done } = await open();
     await post(page, { type: "jarvis-hud-face", state: "idle" });
     await page.waitForTimeout(500);

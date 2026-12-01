@@ -283,7 +283,7 @@ def t_hear_ignores_jarvis_saying_stop():
                 mock.patch.object(W, "spot", boom("the 'hey Jarvis' spotter")), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             h = S.hear(tone(), source="wake_word")
-        check("'stop' just after Jarvis said 'stop' itself: ignored, and said why",
+        check("'stop' just after Atlas said 'stop' itself: ignored, and said why",
               not h.stop and "itself" in h.reason, h)
         with S._SAYS_LOCK:
             S._RECENT_SAYS[:] = [(t - S.STOP_ECHO_SECONDS - 1, s, m)
@@ -303,7 +303,7 @@ def t_only_the_whole_word_stop_counts():
             with mock.patch.object(S, "_tts_engine", return_value=None):
                 S.say(said)
             got = S._jarvis_said_stop() is not None
-            check(f"Jarvis said {said!r}: counts as saying 'stop' = {want}", got == want)
+            check(f"Atlas said {said!r}: counts as saying 'stop' = {want}", got == want)
     with Env():
         with mock.patch.object(S, "_tts_engine", return_value=None):
             S.say("The download stopped.")
@@ -321,7 +321,7 @@ def t_the_stop_echo_window_is_per_app():
             desk = S.hear(tone(), source="wake_word", mic="desktop")
             phone = S.hear(tone(), source="wake_word", mic="phone")
             unnamed = S.hear(tone(), source="wake_word")
-        check("Jarvis said 'stop' on the phone: the desktop's stop is still acted on",
+        check("Atlas said 'stop' on the phone: the desktop's stop is still acted on",
               desk.stop and not desk.stop_ignored, desk)
         check("... the phone's is ignored, with the reason as a field and in words",
               not phone.stop and phone.stop_ignored and "said the word \"stop\" itself" in

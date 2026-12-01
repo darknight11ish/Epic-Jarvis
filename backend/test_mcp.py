@@ -203,7 +203,7 @@ def t_config_only_lists_what_the_owner_wrote():
           refused(section(env={"GITHUB_TOKEN": "ghp_abc"}), "Credential Manager"))
     check("a secret by reference is fine",
           bool(M.parse_config(section(env={"GITHUB_TOKEN": "credman:jarvis/github"}))))
-    check("copying one of Jarvis's own settings is refused (it could be the pairing key)",
+    check("copying one of Atlas's own settings is refused (it could be the pairing key)",
           refused(section(env={"THING": "env:HUD_TOKEN"}), "never gets those"))
     check("a plain, not-secret setting is fine",
           bool(M.parse_config(section(env={"GIT_PAGER": "cat"}))))
@@ -249,7 +249,7 @@ def t_planning_starts_nothing_and_opens_nothing():
     check("it names the setting passed in", "MY_API_TOKEN" in card, card)
     check("but never its value", "hunter2" not in card and "hunter2" not in repr(p))
     check("it says what refusing costs", "If you say no" in card)
-    check("it says Jarvis cannot limit the program", "cannot see or limit" in card)
+    check("it says Atlas cannot limit the program", "cannot see or limit" in card)
     check("it says when it will ask again (a new or changed program, or a changed "
           "list of tools)",
           "until the program, its settings, its version or its list of tools change"
@@ -460,7 +460,7 @@ def t_results_are_untrusted_and_rushing_latches_ask():
     r = b.run(before, verdict=V(True, "notify", before.action, "notify"))
     check("a notify verdict is refused at run time", not r["ok"] and "ask" in r["error"], r)
     p = b.plan_call("mcp_fake__lookup", {"word": "x"})
-    check("while latched, the card says text tried to rush Jarvis",
+    check("while latched, the card says text tried to rush Atlas",
           p.floor == "ask" and any("rush" in x for x in p.floor_reasons))
     now[0] += M.RUSH_LATCH_SECONDS + 1
     p = b.plan_call("mcp_fake__lookup", {"word": "x"})
@@ -655,7 +655,7 @@ def t_the_whole_tree_dies():
     wait_for(lambda: os.path.exists(pidfile) and open(pidfile).read().strip())
     opid = int(open(pidfile).read())
     b.shutdown()
-    check("Jarvis kills it even when the server exits politely",
+    check("Atlas kills it even when the server exits politely",
           wait_for(lambda: not alive(opid)), opid)
 
 
@@ -674,7 +674,7 @@ def t_the_server_gets_only_what_it_was_given():
     seen = json.loads(r["content"])
     check("the pairing token is not passed to the server",
           seen["HUD_TOKEN"] is None and seen["JARVIS_TOKEN"] is None, seen)
-    check("nor Jarvis's own GitHub token, API keys or passwords",
+    check("nor Atlas's own GitHub token, API keys or passwords",
           seen["JARVIS_GITHUB_TOKEN"] is None and seen["SOME_API_KEY"] is None
           and seen["JARVIS_IMAP_PASSWORD"] is None, seen)
     check("the plain setting the owner gave it is", seen["GIT_PAGER"] == "cat", seen)

@@ -4,7 +4,7 @@ WHAT WENT WRONG (bug audit 3, CONN-2)
 When Jarvis starts a program - the second Ollama (jarvis_second_card.lane_env)
 or colibri, the big model (jarvis_big_model.engine_env) - that program gets
 an environment: a list of NAME=value settings. Both used to hand over a copy
-of Jarvis's WHOLE environment, minus a few names. Jarvis's environment holds
+of Jarvis's WHOLE environment, minus a few names. Atlas's environment holds
 the pairing token (`HUD_TOKEN`, `JARVIS_TOKEN`), the Joplin token, the
 Obsidian key, and whatever `*_KEY`, `*_PASSWORD` or `*_SECRET` the owner has
 set for other things. So every one of them went to Ollama and to colibri,

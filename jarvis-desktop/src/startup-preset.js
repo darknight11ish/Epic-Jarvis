@@ -26,13 +26,13 @@ export const NOW_NONE = `Now: ${NO_PRESET} - Atlas starts with nothing loaded.`;
 export const NOW_UNKNOWN =
   "Now: no preset is loaded, because this PC has no preset with the saved name.";
 export const MISSING =
-  "This PC's Jarvis does not have the start-up preset setting yet. Update the " +
+  "This PC's Atlas does not have the start-up preset setting yet. Update the " +
   "backend by running apply-patches.ps1, then open this again.";
 export const BAD_ANSWER =
   "The PC answered, but not in a way this app can read. Update the backend by " +
   "running apply-patches.ps1.";
 export const STALE =
-  "The connection to Jarvis is catching up, so nothing can be saved until it does.";
+  "The connection to Atlas is catching up, so nothing can be saved until it does.";
 export const REFUSED = "That did not work.";
 export const CHANGED = "Saved.";
 export const ASKED =

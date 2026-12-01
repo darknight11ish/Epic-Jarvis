@@ -858,8 +858,8 @@ def t_the_card_says_when_outside_text_shaped_it():
           card.startswith(AG.SEND_EMAIL_READ), card[:300])
     check("... and lists what was read under 'What shaped this request'",
           "What shaped this request:" in card and "email_check" in card)
-    check("... and says the address came from what Jarvis read",
-          f"“{ALEX}” came from what Jarvis read" in card, card[-600:])
+    check("... and says the address came from what Atlas read",
+          f"“{ALEX}” came from what Atlas read" in card, card[-600:])
     for label, kw, words in (("an earlier turn read outside text", {"tainted": True},
                               AG.SEND_EMAIL_READ),
                              ("a pasted message", {"provenance": "pasted"}, "was pasted in"),

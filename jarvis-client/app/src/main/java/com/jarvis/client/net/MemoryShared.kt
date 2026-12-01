@@ -44,7 +44,7 @@ object MemoryShared {
 
     /** The section's title and its one line - both apps, word for word. */
     const val TITLE = "Between us"
-    const val UNDER = "Shared jokes and nicknames. Jarvis may bring one up when it fits - never in Plain manner."
+    const val UNDER = "Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner."
 
     /** The toggle on a fact. */
     const val SHARE = "Between us"
@@ -60,16 +60,16 @@ object MemoryShared {
     const val EMPTY = "Nothing tagged yet. Use \"Between us\" on a fact to add a shared joke or nickname here."
 
     /** A PC without the list: a 404 or a 501 on the read. */
-    const val MISSING = "Your PC's Jarvis does not have the \"Between us\" list yet."
+    const val MISSING = "Your PC's Atlas does not have the \"Between us\" list yet."
 
     /** A tag/untag the PC could not do at all (no route, or an older store). */
     const val TOO_OLD =
-        "Not changed. Your PC's Jarvis cannot tag \"Between us\" facts yet - run apply-patches.ps1 on the PC to update it."
+        "Not changed. Your PC's Atlas cannot tag \"Between us\" facts yet - run apply-patches.ps1 on the PC to update it."
 
     /** A 404 that said "no such fact". */
-    const val ALREADY_GONE = "Jarvis had no such fact any more."
+    const val ALREADY_GONE = "Atlas had no such fact any more."
 
-    const val NOT_RUNNING = "Not changed. Jarvis's memory is not running on your PC right now."
+    const val NOT_RUNNING = "Not changed. Atlas's memory is not running on your PC right now."
 
     data class Fact(val id: Long, val text: String, val created: Double?)
 

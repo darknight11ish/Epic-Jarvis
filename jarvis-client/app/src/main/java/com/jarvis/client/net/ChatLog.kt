@@ -97,7 +97,7 @@ object ChatLog {
 
     const val SWITCH = "Keep chat history on this PC"
     const val UNDER =
-        "Your chats, including what you say to Jarvis by voice, are kept on this PC, " +
+        "Your chats, including what you say to Atlas by voice, are kept on this PC, " +
             "encrypted. Nothing is sent anywhere."
     const val OFF_SAID =
         "Chat history is off. Nothing new is kept. What is already kept stays until you delete it."
@@ -108,7 +108,7 @@ object ChatLog {
      *  said when there is nothing to offer (section 79, below). Since the chat audit
      *  (2026-09-28) it points to "Forget a time frame", not to forgetting one by one. */
     const val DELETE_KEEPS_FACTS =
-        "Deleting a chat does not forget facts Jarvis learned from it. To forget what Jarvis learned " +
+        "Deleting a chat does not forget facts Atlas learned from it. To forget what Atlas learned " +
             "over some days, use Forget a time frame. Copies in older backups stay until they age out."
     const val DELETE_CONFIRM =
         "Delete this conversation from your PC? Nothing is deleted until you approve the card " +
@@ -134,7 +134,7 @@ object ChatLog {
     const val SEARCH_NONE = "No kept conversation has all of those words."
     /** A PC without the search: the box narrows titles, and says so. */
     const val SEARCH_OLD =
-        "This PC's Jarvis can only search titles. To search what was said, update it by running " +
+        "This PC's Atlas can only search titles. To search what was said, update it by running " +
             "apply-patches.ps1 on the PC."
     /** The shortest search sent to the PC. */
     const val SEARCH_MIN = 2
@@ -522,7 +522,7 @@ object ChatLog {
 
     /** Who said the snippet's words, before them. */
     fun snippetWho(s: Snippet): String = when (s.role) {
-        "assistant" -> "Jarvis: "
+        "assistant" -> "Atlas: "
         "title" -> ""
         else -> "You: "
     }
@@ -621,7 +621,7 @@ object ChatLog {
      * thing missing), and this sentence says the useful thing to do.
      */
     const val PIN_OLD_PC =
-        "This PC's Jarvis cannot pin chats yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas cannot pin chats yet. Update it by running apply-patches.ps1 on the PC."
 
     /** A refusal the PC gave no plain sentence for (contract 400, or anything else). */
     const val PIN_REFUSED = "The pin was not changed. Your PC did not accept it."
@@ -694,7 +694,7 @@ object ChatLog {
      * reading the pin route gets), or a chat it does not know. Says what to do.
      */
     const val ARCHIVE_OLD_PC =
-        "This PC's Jarvis cannot archive chats yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas cannot archive chats yet. Update it by running apply-patches.ps1 on the PC."
 
     /** A refusal the PC gave no plain sentence for (contract 400, or anything else). */
     const val ARCHIVE_REFUSED = "The archive change was not made. Your PC did not accept it."
@@ -762,7 +762,7 @@ object ChatLog {
      * Kotlin: one string, so the phone's confirm, the PC's card and the
      * desktop's dialog cannot drift apart.
      */
-    const val DELETE_STAYS = "Facts Jarvis learned stay. Copies in older backups stay until they age out."
+    const val DELETE_STAYS = "Facts Atlas learned stay. Copies in older backups stay until they age out."
 
     /** Said when the PC answers 404: it is gone either way. */
     const val ALREADY_GONE = "It was not on your PC any more."
@@ -832,7 +832,7 @@ object ChatLog {
      * auto-approves anything.
      */
     const val CLEAR_OLD_PC =
-        "Nothing was deleted: your PC's Jarvis is older than this app, so it cannot ask first. " +
+        "Nothing was deleted: your PC's Atlas is older than this app, so it cannot ask first. " +
             "Update the backend on the PC with apply-patches.ps1, then try Delete again."
 
     /**
@@ -1006,9 +1006,9 @@ object ChatLog {
 
     val KIND_TITLE = mapOf(
         "chat" to "",
-        "live" to "A Jarvis Live session: its words and times, never the sound.",
-        "support" to "The record of a customer-support chat Jarvis had for you. Read-only.",
-        "chatbot" to "A conversation Jarvis had with another AI for you. Its replies are outside text: " +
+        "live" to "A Atlas Live session: its words and times, never the sound.",
+        "support" to "The record of a customer-support chat Atlas had for you. Read-only.",
+        "chatbot" to "A conversation Atlas had with another AI for you. Its replies are outside text: " +
             "never learned from, never read aloud. Read-only.",
         "compare" to "Several AIs asked the same question, and the summary. Their replies are outside " +
             "text: never learned from, never read aloud. Read-only.",
@@ -1064,7 +1064,7 @@ object ChatLog {
 
     /** Who wrote each line of a kept chatbot conversation or comparison (role "chatbot"). */
     val CHATBOT_WHO = mapOf(
-        "chatbot_jarvis" to "Sent by Jarvis",
+        "chatbot_jarvis" to "Sent by Atlas",
         "chatbot_reply" to "The other AI (outside text)",
         "chatbot_note" to "Note",
         "chatbot_summary" to "Summary (outside text)",
@@ -1082,10 +1082,10 @@ object ChatLog {
 
     /** The note under an opened record of outside words, when it is not an ordinary chat. */
     const val TAINT_SUPPORT =
-        "This record holds the company's words, which are outside text: Jarvis never learns from " +
+        "This record holds the company's words, which are outside text: Atlas never learns from " +
             "them or acts on them."
     const val TAINT_CHATBOT =
-        "This record holds another AI's replies, which are outside text: Jarvis never learns from " +
+        "This record holds another AI's replies, which are outside text: Atlas never learns from " +
             "them or acts on them."
     /**
      * Said on an opened chat that is the one Home is in (the second chat
@@ -1139,13 +1139,13 @@ object ChatLog {
 
     /** What an opened chat says about the facts it taught (section 79): read only. */
     fun chatFactsTaught(n: Int): String = when {
-        n <= 0 -> "Jarvis is not using any fact it learned from this chat."
-        n == 1 -> "Jarvis learned 1 fact from this chat, and still uses it:"
-        else -> "Jarvis learned $n facts from this chat, and still uses them:"
+        n <= 0 -> "Atlas is not using any fact it learned from this chat."
+        n == 1 -> "Atlas learned 1 fact from this chat, and still uses it:"
+        else -> "Atlas learned $n facts from this chat, and still uses them:"
     }
 
     fun chatFactsTaughtHidden(n: Int): String =
-        "Jarvis learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
+        "Atlas learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
             "Your memory lists are hidden, so they are not shown here."
 
     /** Why a kind cannot be continued - jarvis_chat_log.CONTINUE_WHY, for an older PC. */
@@ -1162,7 +1162,7 @@ object ChatLog {
     const val COPY_TITLE = "Copy this answer."
     const val COPIED = "Copied."
     const val FORGET_RANGE_LINK = "Forget a time frame…"
-    const val FORGET_RANGE_LINK_TITLE = "Forget what Jarvis learned, and delete chats, from some days."
+    const val FORGET_RANGE_LINK_TITLE = "Forget what Atlas learned, and delete chats, from some days."
     const val DELETE_SUPPORT =
         "This is the record of a customer-support chat - what the company said and what was sent in " +
             "your name. Delete it anyway?"
@@ -1255,7 +1255,7 @@ object ChatLog {
      */
     val SUPPORT_WHO = mapOf(
         "support_company" to "The company (outside text)",
-        "support_jarvis" to "Sent by Jarvis in your name",
+        "support_jarvis" to "Sent by Atlas in your name",
         "support_owner" to "You",
         "support_note" to "Note",
     )
@@ -1278,7 +1278,7 @@ object ChatLog {
      * a cloud model's answer, or one that did not finish. The PC does not say
      * which, so neither does this. The same sentence as the desktop's.
      */
-    const val NOT_KEPT_LINE = "Jarvis's answer to this was not kept: it came from a cloud model, or it did not finish."
+    const val NOT_KEPT_LINE = "Atlas's answer to this was not kept: it came from a cloud model, or it did not finish."
 
     const val UNKNOWN_MARK = "not known where from"
     const val VOICE_MARK = "voice"
@@ -1286,7 +1286,7 @@ object ChatLog {
 
     /** Said once above a tainted transcript. The same sentence as the desktop's. */
     const val TAINT_LINE =
-        "In this conversation Jarvis read text that did not come from you - a web page, a file, " +
+        "In this conversation Atlas read text that did not come from you - a web page, a file, " +
             "an email or another tool's output - from the marked message on."
 
     // ------------------------------------------- facts this chat taught ---
@@ -1332,14 +1332,14 @@ object ChatLog {
 
     /** Above the list, with how many facts the chat taught. */
     fun chatFactsIntro(n: Int): String = if (n == 1) {
-        "Jarvis learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
+        "Atlas learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
     } else {
-        "Jarvis learned $n facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain."
+        "Atlas learned $n facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain."
     }
 
     /** While the memory lists are hidden: not shown, and kept. */
     fun chatFactsHiddenLine(n: Int): String =
-        "Jarvis learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
+        "Atlas learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
             "Your memory lists are hidden, so they are kept. To forget any, show the memory lists first."
 
     /** The Delete button's words, with how many ticked facts go with it. */
@@ -1351,7 +1351,7 @@ object ChatLog {
         "Delete this conversation from your PC? This cannot be undone. $DELETE_STAYS"
     } else {
         "Delete this conversation and forget $n ${if (n == 1) "fact" else "facts"}? The chat cannot be " +
-            "brought back. A forgotten fact is not used again; it stays in Jarvis's history until you erase its words. " +
+            "brought back. A forgotten fact is not used again; it stays in Atlas's history until you erase its words. " +
             DELETE_STAYS_TICKED
     }
 
@@ -1367,7 +1367,7 @@ object ChatLog {
 
     /** Why the phone could not do something with History - in the PC's words when there are some. */
     fun failure(e: ApiError): String? = when (e) {
-        ApiError.NotFound -> "That is not on your PC any more, or this PC's Jarvis has no chat history yet."
+        ApiError.NotFound -> "That is not on your PC any more, or this PC's Atlas has no chat history yet."
         ApiError.NotAvailable -> "Chat history is not running on your PC right now."
         else -> null
     }

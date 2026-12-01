@@ -36,7 +36,7 @@ const $ = (id) => document.getElementById(id);
 
 const STALE = "Waiting for the link to catch up. Nothing can be turned on until it does.";
 /** The line under the one switch an older PC leaves (this computer only). */
-export const LOCAL_ONLY = "Kept on this computer only until your PC's Jarvis is updated.";
+export const LOCAL_ONLY = "Kept on this computer only until your PC's Atlas is updated.";
 
 const el = {
   box: $("animal-options"),

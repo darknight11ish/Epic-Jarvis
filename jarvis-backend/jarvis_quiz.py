@@ -69,7 +69,7 @@ Small models grade unreliably. `grader_verified()` is true only when
 backend/quiz_grader_results.json - written by eval_quiz_grader.py, which runs
 quiz_grader_cases.json against the REAL local model on the owner's PC - shows
 at least 80% of the cases separated correctly and no prompt-injection answer
-that won. No file means false, and the apps then say "Jarvis's guess".
+that won. No file means false, and the apps then say "Atlas's guess".
 """
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ BLANK = "_____"
 #: word for word in both apps).
 KEY_LABEL = "Answer key written by the model"
 #: The crisis check knows English only (JARVIS-API 98.4); the Spanish page says so.
-SPANISH_NOTICE = ("Jarvis cannot recognise a crisis message written in Spanish. "
+SPANISH_NOTICE = ("Atlas cannot recognise a crisis message written in Spanish. "
                   "If you are in danger, call or text 988, or 911.")
 LEVELS = ("got_it", "partly", "not_yet")
 PROMPT_MAX = 500
@@ -176,7 +176,7 @@ CLASSES = {
     "answer_empty": (400, "Type an answer first."),
     "answer_too_long": (400, "That answer is too long. Keep it under 2,000 characters."),
     "outside_keep_refused": (400, "Questions from outside text (like YouTube captions) cannot be saved to review decks."),
-    "model_unavailable": (503, "The model on this PC did not answer in a way Jarvis could use. "
+    "model_unavailable": (503, "The model on this PC did not answer in a way Atlas could use. "
                                "Nothing was changed - try again."),
 }
 
@@ -463,7 +463,7 @@ def grader_verified(model: Optional[str] = None) -> bool:
     function (jarvis_second_card.study_call does): the name of the model that
     answered the last call when it was NOT the everyday one ("" otherwise). A
     result measured on a different model does not vouch for that one - the
-    marks stay "Jarvis's guess" until eval_quiz_grader.py has been run on it."""
+    marks stay "Atlas's guess" until eval_quiz_grader.py has been run on it."""
     try:
         d = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
         other = ""

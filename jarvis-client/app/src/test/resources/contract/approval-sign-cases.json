@@ -76,9 +76,9 @@
    },
    "id": "d4",
    "action": "pair_device",
-   "title": "Jarvis wants your OK for \"pair device\"",
+   "title": "Atlas wants your OK for \"pair device\"",
    "text": "x",
-   "words_sha256": "8daa9512918b9f28d258c4fa945746cd3a9416b01f9f0b16d2c53280e17450e4"
+   "words_sha256": "afb76278ef64de80be29dcff63f8306f5889792e0e0f526ca05438b866e8762f"
   },
   {
    "name": "a blank notice title falls back the same way (the generic line)",
@@ -91,9 +91,9 @@
    },
    "id": "e5",
    "action": "register_approval_key",
-   "title": "Jarvis wants your OK for \"register approval key\"",
+   "title": "Atlas wants your OK for \"register approval key\"",
    "text": "",
-   "words_sha256": "5d5b3e47a5cf1f3d7764374036370ac666c564daa4266799458be0096dced639"
+   "words_sha256": "88f445e1743964da4936c86ed97fc4fc1fa3e81c9b6064fa2cec2ac4fe904f20"
   },
   {
    "name": "a notice title is used exactly as sent, spaces and all",
@@ -204,31 +204,31 @@
  "titles": [
   {
    "action": "send_email",
-   "title": "Jarvis wants to send an email"
+   "title": "Atlas wants to send an email"
   },
   {
    "action": "register_approval_key",
-   "title": "Jarvis wants to let a phone approve risky actions with its fingerprint or PIN"
+   "title": "Atlas wants to let a phone approve risky actions with its fingerprint or PIN"
   },
   {
    "action": "pair_device",
-   "title": "Jarvis wants to connect a new device"
+   "title": "Atlas wants to connect a new device"
   },
   {
    "action": "unretire_shared_key",
-   "title": "Jarvis wants to let the old shared key work from other devices again"
+   "title": "Atlas wants to let the old shared key work from other devices again"
   },
   {
    "action": "lockdown_off",
-   "title": "Jarvis wants your OK for \"lockdown off\""
+   "title": "Atlas wants your OK for \"lockdown off\""
   },
   {
    "action": "run_shell_on_host",
-   "title": "Jarvis wants to run a command on this PC"
+   "title": "Atlas wants to run a command on this PC"
   },
   {
    "action": "",
-   "title": "Jarvis is asking for your approval"
+   "title": "Atlas is asking for your approval"
   }
  ],
  "sentences": {

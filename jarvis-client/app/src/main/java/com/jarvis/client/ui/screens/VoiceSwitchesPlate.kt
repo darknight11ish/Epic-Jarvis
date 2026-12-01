@@ -127,7 +127,7 @@ internal fun WakeWordSwitchesCard(
                     "A card to turn it on is waiting. ${com.jarvis.client.net.Approvals.WHERE} " +
                         "Nothing listens until you do."
                 state == WakeWord.OFF ->
-                    "Off. Nothing can wake Jarvis by speaking a phrase; the talk button still works."
+                    "Off. Nothing can wake Atlas by speaking a phrase; the talk button still works."
                 else ->
                     "The desktop has not answered, so this is not known. It is not being " +
                         "reported as off, because \"off\" and \"could not ask\" are not the " +
@@ -319,14 +319,14 @@ internal fun WakeWordSwitchesCard(
             Gap(4)
             Text(
                 when (voiceCheck) {
-                    true -> "Jarvis checks your voice when you say " +
+                    true -> "Atlas checks your voice when you say " +
                         "\"${OrtWakeModels.WAKE_PHRASE}\" on a locked phone, and when " +
-                        "Jarvis Live starts on a locked phone. Pressing the mic never checks, " +
+                        "Atlas Live starts on a locked phone. Pressing the mic never checks, " +
                         "and Live started on an unlocked phone does not either. Saying " +
                         "\"${OrtWakeModels.WAKE_PHRASE}\" on an unlocked phone is still " +
                         "checked for now - a later PC update stops that."
-                    false -> "Jarvis checks your voice every time you say " +
-                        "\"${OrtWakeModels.WAKE_PHRASE}\", and every time Jarvis Live starts, " +
+                    false -> "Atlas checks your voice every time you say " +
+                        "\"${OrtWakeModels.WAKE_PHRASE}\", and every time Atlas Live starts, " +
                         "locked or not. Pressing the mic never checks."
                     null -> "Your PC has not answered yet, so this is not shown as off. " +
                         "The microphone buttons and Live work either way."

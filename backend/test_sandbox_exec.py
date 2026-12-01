@@ -62,7 +62,7 @@ What it proves:
 15. THE CHAT DOOR: `jarvis_agent.TOOLS['run_data_script']` exists, is in
     exactly one tool group, maps to an EXISTING jarvis_gate action (`file_read`
     when it reads a file, `calculator` when it does not), refuses a file
-    outside "Folders Jarvis may look in" before anything runs, uses the code
+    outside "Folders Atlas may look in" before anything runs, uses the code
     and files `prepare()` resolved (never a second lookup from the args), and
     dispatches to `jarvis_sandbox_exec.run_data_script` through a real
     `run_local_turn` round - with `jarvis_gate.latch_taint(why="sandbox_tool_file")`
@@ -870,9 +870,9 @@ def t_the_chat_door_refuses_files_outside_the_listed_folders():
                                      "path": str(TMP.parent / "outside.txt")}]})
         except ValueError as exc:
             bad = str(exc)
-        check("a file outside 'Folders Jarvis may look in' is refused in prepare(), "
+        check("a file outside 'Folders Atlas may look in' is refused in prepare(), "
               "before any gate or child", isinstance(bad, str)
-              and "Folders Jarvis may look in" in bad, bad)
+              and "Folders Atlas may look in" in bad, bad)
         state, description = tool.prepare(
             {"code": "print(1)", "files": [{"name": "scores", "path": str(CSV_PATH)}]})
         check("a file inside a listed folder is resolved to the path the file rule "

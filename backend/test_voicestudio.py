@@ -16,7 +16,7 @@ WHAT THIS PINS, AND WHY EACH ONE MATTERS
   3. The licence gate. A 403 is reported as the two model licences that must
      be accepted once, naming both repositories and the exact accept
      commands with the fingerprint filled in from the server - and the client
-     NEVER accepts one itself. That is the owner's yes, not Jarvis's.
+     NEVER accepts one itself. That is the owner's yes, not Atlas's.
   4. The licence class. Every engine and voice row says `commercial_ok` or
      `personal_non_commercial_only`, and those are the only two values that
      can come out. Nothing is cleared for commercial use today, on purpose.
@@ -274,7 +274,7 @@ def t_the_port_is_pinned():
     check("the base URL is 127.0.0.1:11439, not a name",
           V.BASE_URL == "http://127.0.0.1:11439", V.BASE_URL)
     for lane in (11434, 11435, 11436, 11437, 11450):
-        check(f"{lane} is refused as a Jarvis lane", lane in V.JARVIS_LANE_PORTS)
+        check(f"{lane} is refused as a Atlas lane", lane in V.JARVIS_LANE_PORTS)
     check("11439 is not in the list of Jarvis lanes", 11439 not in V.JARVIS_LANE_PORTS)
 
 
@@ -295,7 +295,7 @@ def t_a_non_loopback_address_is_refused_before_any_socket():
     check("a name is refused (a name is a lookup, not an address)",
           "http://localhost:11439" in names)
     check("an address with a path is refused", "http://127.0.0.1:11439/some/path" in names)
-    check("a Jarvis model lane is refused with words that say so",
+    check("a Atlas model lane is refused with words that say so",
           "http://127.0.0.1:11435" in names
           and "model lane" in dict((r[0], r[2]) for r in refused)["http://127.0.0.1:11435"])
     check("a malformed port is refused, not left to urllib",
@@ -491,7 +491,7 @@ def t_the_403_licence_gate_names_both_licences():
               "k2-fsa/OmniVoice" in exc.words
               and "eustlb/higgs-audio-v2-tokenizer" in exc.words, exc.words)
         check("403: it says every speech request answers 403", "403" in exc.words, exc.words)
-        check("403: it says the yes is the owner's, not Jarvis's",
+        check("403: it says the yes is the owner's, not Atlas's",
               "YOUR yes" in exc.words, exc.words)
         gate = exc.gate
         check("403: the gate carries both rows",
@@ -533,7 +533,7 @@ def t_the_licence_gate_never_accepts_anything_by_itself():
           "curl.exe -s -X POST" in printed[1] and "v2:abc" in printed[1]
           and "models/licenses/accept" in printed[1], printed)
     check("the module says it accepted nothing",
-          "Jarvis did not accept anything." in source, "the disclaimer is missing")
+          "Atlas did not accept anything." in source, "the disclaimer is missing")
 
 
 # --------------------------------------------------------------------------
@@ -597,8 +597,8 @@ def t_stop_unloads_only_what_the_server_calls_unloadable():
           [p for _m, p, _b in FAKE.calls("POST")] == ["/model/unload/tts"], FAKE.calls("POST"))
     check("stop: the words say the program stays running",
           "still running" in out["words"] and "27.41" in out["words"], out["words"])
-    check("stop: the words say nothing of Jarvis was unloaded",
-          "Nothing belonging to Jarvis" in out["words"], out["words"])
+    check("stop: the words say nothing of Atlas was unloaded",
+          "Nothing belonging to Atlas" in out["words"], out["words"])
 
 
 def t_stop_is_idempotent_when_nothing_runs():

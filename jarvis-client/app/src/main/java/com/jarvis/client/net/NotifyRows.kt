@@ -56,7 +56,7 @@ object NotifyRows {
      * other word, and the promise in the second sentence, is the card's own.
      */
     const val NOTE =
-        "Choose what Jarvis notifies you about on your PC. Decisions waiting for your yes " +
+        "Choose what Atlas notifies you about on your PC. Decisions waiting for your yes " +
             "always notify you and cannot be turned off."
 
     /** The desktop card's three subheadings, word for word. */
@@ -83,7 +83,7 @@ object NotifyRows {
 
     /** A PC whose limits table answers, but without these eight rows (an older table). */
     const val NO_ROWS =
-        "Your PC's Jarvis does not have its notification settings in this table yet - run " +
+        "Your PC's Atlas does not have its notification settings in this table yet - run " +
             "apply-patches.ps1 on the PC."
 
     /** A read that failed for any other reason. */

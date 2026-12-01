@@ -849,7 +849,7 @@ def _prompt_lines(evidence: Sequence[Evidence]) -> str:
 def build_prompt(question: str, evidence: Sequence[Evidence]) -> str:
     """The diagnosis prompt. Public so the suite can read what the model is told."""
     return (
-        "You are reading Jarvis's own source code on the owner's PC.\n"
+        "You are reading Atlas's own source code on the owner's PC.\n"
         f"Question: {question}\n\n"
         f"{PROTOCOL}\n"
         "The numbered lines are the only evidence:\n"
@@ -860,7 +860,7 @@ def build_prompt(question: str, evidence: Sequence[Evidence]) -> str:
 def build_draft_prompt(question: str, evidence: Sequence[Evidence]) -> str:
     """The drafting prompt. Same evidence, a diff-shaped answer."""
     return (
-        "You are drafting a change to Jarvis's own source, for the OWNER to apply "
+        "You are drafting a change to Atlas's own source, for the OWNER to apply "
         "by hand. You cannot apply it and nothing you write is applied.\n"
         f"Question: {question}\n\n"
         f"{DRAFT_PROTOCOL}\n"
@@ -1485,7 +1485,7 @@ def handle_get(route: str, query: str = "", *, ask=None, ask_ollama=None) -> tup
 #: One plain sentence for a request that did not come from this PC. The
 #: route is a diagnostic OF this PC's own source, so another device learns
 #: nothing - not even whether a file exists.
-NOT_THIS_PC = ("Reading Jarvis's own source is for this PC only, so nothing "
+NOT_THIS_PC = ("Reading Atlas's own source is for this PC only, so nothing "
                "was read.")
 
 

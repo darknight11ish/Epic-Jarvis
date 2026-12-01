@@ -346,4 +346,4 @@ if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
   process.exit(1);
 }
-console.log("\nFolders Jarvis may look in: the PC's words, Remove at once, Add and Send held on a stale link");
+console.log("\nFolders Atlas may look in: the PC's words, Remove at once, Add and Send held on a stale link");

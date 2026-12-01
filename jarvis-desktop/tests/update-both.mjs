@@ -123,7 +123,7 @@ await check("the question says exactly what will happen", async () => {
   // The backend folder itself, by path — not "your backend folder".
   assert.ok(q.includes(UB.where.backend), `the question does not name the folder: ${q}`);
   // ...and that it is the folder Jarvis runs from, and that a backup is kept.
-  assert.match(q, /folder Jarvis runs from/i, q);
+  assert.match(q, /folder Atlas runs from/i, q);
   assert.match(q, /_jarvis-backup-<date>/, q);
   // ...and the signed half.
   assert.match(q, /signing key/i, q);
@@ -204,7 +204,7 @@ await check("a refusal is refused BEFORE the question, not after", async () => {
   await page.close();
   assert.equal(disabled, true, "a run that cannot work is still offered");
   assert.match(state, /Cannot update the backend on this PC yet/i, `said "${state}"`);
-  assert.match(found, /does not know where the Jarvis program folder is/i, `said "${found}"`);
+  assert.match(found, /does not know where the Atlas program folder is/i, `said "${found}"`);
   assert.match(found, /Nothing was changed/, `said "${found}"`);
   assert.ok(!seen.includes("__updatedBoth"), "a refused run still ran");
 });
@@ -650,21 +650,21 @@ await check("the card says where each folder was read from, rather than implying
   const found = await page.locator("#ub-found").innerText();
   await page.close();
   assert.ok(found.includes(UB.where.backend), `did not name the backend folder: ${found}`);
-  assert.match(found, /read from the folder this app starts Jarvis from/, found);
+  assert.match(found, /read from the folder this app starts Atlas from/, found);
   assert.ok(found.includes("apply-patches.ps1"), `did not name the patch program: ${found}`);
 });
 
 await check("saving the two folders sends exactly what was typed", async () => {
   const page = await open();
   await page.waitForTimeout(300);
-  await page.fill("#ub-repo", "D:\\Jarvis");
+  await page.fill("#ub-repo", "D:\\Atlas");
   await page.fill("#ub-backend", "D:\\Jarvis-backend");
   await page.locator("#ub-save").click();
   await page.waitForTimeout(300);
   const saved = await page.evaluate(() => window.__ubSaved || []);
   const status = await page.locator("#ub-save-status").innerText();
   await page.close();
-  assert.deepEqual(saved, [{ repo: "D:\\Jarvis", backend: "D:\\Jarvis-backend" }]);
+  assert.deepEqual(saved, [{ repo: "D:\\Atlas", backend: "D:\\Jarvis-backend" }]);
   assert.match(status, /Saved/i, `said "${status}"`);
 });
 

@@ -228,7 +228,7 @@ class LiveRulesTest {
         // opened (2026-11-02, the owner's car report).
         assertTrue("a real call still reads as one", LiveRules.onCall(2, ownVoiceCall = false, ownMicCall = true))
         assertTrue(
-            "a real call that arrives while Jarvis is replying is still a call",
+            "a real call that arrives while Atlas is replying is still a call",
             LiveRules.onCall(2, ownVoiceCall = true),
         )
         assertFalse(
@@ -271,7 +271,7 @@ class LiveRulesTest {
         // the lock was on. Their words are not the owner's own words, but they
         // ARE state (minutes left, Mic off/Mic on, the PC's why), and every
         // other notifier replaces state with a fixed line when the lock is on.
-        val app = "Jarvis"
+        val app = "Atlas"
         val title = LiveRules.TITLE
         val state = "12 minutes left · Mic off"
         // Unlocked: exactly what the session built.

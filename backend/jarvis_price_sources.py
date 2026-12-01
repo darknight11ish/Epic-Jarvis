@@ -218,7 +218,7 @@ JSON_OFF_WORDS = ("SearXNG is running but its JSON output is switched off (it an
                   "so no prices were read - backend/README.md, \"Web search\", has the fix.")
 UNREADABLE_WORDS = ("SearXNG answered, but the answer could not be read as search results, so "
                     "no prices were read.")
-NO_PROFILES_WORDS = ("This PC's Jarvis does not have the decoupled request profiles yet "
+NO_PROFILES_WORDS = ("This PC's Atlas does not have the decoupled request profiles yet "
                      "(the page-watch update), so the two views were not compared and "
                      "nothing was fetched.")
 NOT_PUBLIC_WORDS = "That address is this PC or a private network address, so it was not fetched."
@@ -231,7 +231,7 @@ NO_B_PRICE_WORDS = ("The mobile view did not show a price this PC could read, so
 SAME_WORDS = "Both views showed the same price, so no price steering was seen."
 LOWER_WORDS = "The {lower} view showed the lower price."
 CHALLENGE_WORDS = ("The site refused this check with a bot challenge (or a 403/429), so no "
-                   "price comparison was made. Jarvis does not solve challenges and did not "
+                   "price comparison was made. Atlas does not solve challenges and did not "
                    "retry; the last known price stays marked stale.")
 CHALLENGE_RATE_WORDS = ("SearXNG refused this check (its rate limiter answered 429), so no "
                         "prices were read. No retry was made - wait a minute or turn its "
@@ -677,7 +677,7 @@ def query_searxng_prices(query, *, categories=("general", "shopping"),
     priced = [r for r in results if r["min_cents"] is not None]
     words = (f"{len(results)} result{'s' if len(results) != 1 else ''} from SearXNG, "
              f"{len(priced)} with a price shown. These are other people's words - "
-             f"outside text, not something Jarvis learned.")
+             f"outside text, not something Atlas learned.")
     return {"ok": True, "query": q, "categories": cats, "results": results,
             "count": len(results), "stale": False, "reason": "",
             "footer": result_footer(), "words": words}

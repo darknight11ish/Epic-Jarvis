@@ -511,7 +511,7 @@ OTHER_ACTIONS = (
     ("spend_money", "spend money"),
     ("delete_file", "delete a file"),
     ("run_shell_on_host", "run a command on this PC"),
-    ("change_own_config", "change one of Jarvis's own settings"),
+    ("change_own_config", "change one of Atlas's own settings"),
 )
 
 
@@ -1078,9 +1078,9 @@ def t_the_patch_and_the_tables():
         try:
             import jarvis_card_words as W
             check("both new actions have a plain title",
-                  W.title_for(AG.GRANT_ACTION).startswith("Jarvis wants to")
+                  W.title_for(AG.GRANT_ACTION).startswith("Atlas wants to")
                   and "_" not in W.title_for(AG.GRANT_ACTION)
-                  and W.title_for(AG.REVOKE_ACTION).startswith("Jarvis wants to"),
+                  and W.title_for(AG.REVOKE_ACTION).startswith("Atlas wants to"),
                   (W.title_for(AG.GRANT_ACTION), W.title_for(AG.REVOKE_ACTION)))
             check("... and a short summary of its own (the owner's one-line card: "
                   "the written row, inside the word cap)",
@@ -1089,7 +1089,7 @@ def t_the_patch_and_the_tables():
                   and bool(W.SUMMARY.get(AG.REVOKE_ACTION))
                   and len(W.SUMMARY[AG.REVOKE_ACTION].split()) <= W.SUMMARY_MAX_WORDS
                   and W.summary_for(AG.GRANT_ACTION) ==
-                  "Jarvis wants to " + W.SUMMARY[AG.GRANT_ACTION] + ".",
+                  "Atlas wants to " + W.SUMMARY[AG.GRANT_ACTION] + ".",
                   (W.SUMMARY.get(AG.GRANT_ACTION), W.summary_for(AG.GRANT_ACTION)))
         except Exception as exc:                          # noqa: BLE001
             skip(f"jarvis_card_words could not be read ({type(exc).__name__})")

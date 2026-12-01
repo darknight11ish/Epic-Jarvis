@@ -715,7 +715,7 @@ def t_a_five_megabyte_answer_is_cut_with_one_line():
     out = _run_request(r, Fake(200, text))
     check("a 5 MB answer is one plain line naming what was left out",
           out.get("ok") is True
-          and "longer than Jarvis reads" in str(out.get("text", ""))
+          and "longer than Atlas reads" in str(out.get("text", ""))
           and "no open pull requests" not in str(out.get("text", "")), out)
 
 
@@ -763,7 +763,7 @@ def t_a_cut_files_list_is_not_reported_as_zero_files():
     # must never happen is a row that claims zero files, or that stays silent.
     check("a cut files list says what was left out and how many there are",
           "481" in text and ("could be read" in text
-                             or "longer than Jarvis reads" in text
+                             or "longer than Atlas reads" in text
                              or "not shown" in text), text)
     check("a cut files list is one line, not a blob of JSON",
           "filename" not in text and "{" not in text, text)
@@ -799,7 +799,7 @@ def t_a_cut_pull_request_answer_is_an_explicit_error():
         text = str(out.get("error", ""))
         check(f"{label} is an explicit error", out.get("ok") is False, out)
         check(f"... naming the read cap, not a wrong cause",
-              "longer than Jarvis reads" in text, text)
+              "longer than Atlas reads" in text, text)
         check(f"... and never claims GitHub sent no pull request",
               "answered without the pull request" not in text, text)
 
@@ -834,7 +834,7 @@ def t_a_pull_request_ci_answer_cannot_say_passed_while_a_check_is_red():
     green = [check_run(n) for n in GH.REQUIRED_CHECKS]
     red = [check_run("audit", "failure"),
            check_run("backend-shard (3/4)", "failure")] + green
-    passing_first = [{"name": "Jarvis client", "status": "completed",
+    passing_first = [{"name": "Atlas client", "status": "completed",
                       "conclusion": "success", "head_branch": "feature/x"},
                      {"name": "CI", "status": "completed",
                       "conclusion": "failure", "head_branch": "feature/x"}]
@@ -883,7 +883,7 @@ def t_a_pull_request_ci_answer_cannot_say_passed_while_a_check_is_red():
     # pending"; `gh pr checks` showed them PENDING.
     still_going = [{"name": "CI", "status": "queued",
                     "conclusion": None, "head_branch": "feature/x"},
-                   {"name": "Jarvis client", "status": "in_progress",
+                   {"name": "Atlas client", "status": "in_progress",
                     "conclusion": None, "head_branch": "feature/x"}]
     out = _run_request(r, routes([], still_going))
     text = str(out.get("text", ""))
@@ -892,7 +892,7 @@ def t_a_pull_request_ci_answer_cannot_say_passed_while_a_check_is_red():
           and "did not finish successfully" not in text.lower()
           and "failing check" not in text.lower(), out)
     check("... and both still-going runs are named",
-          "CI" in text and "Jarvis client" in text, out)
+          "CI" in text and "Atlas client" in text, out)
 
 
 def t_the_runs_list_answers_even_when_the_answer_is_cut():
@@ -918,7 +918,7 @@ def t_the_runs_list_answers_even_when_the_answer_is_cut():
     out = _run_request(r, Fake(200, cut))
     text = str(out.get("text", ""))
     check("a cut runs list is not just the cut sentence",
-          "longer than Jarvis reads" in text
+          "longer than Atlas reads" in text
           and "workflow 0" in text, out)
     check("... it shows the runs it could parse, and says how many of how many",
           "Showing" in text and "of 40" in text, text)
@@ -935,7 +935,7 @@ def t_a_directory_listing_is_a_directory_even_when_cut():
     """PROVEN against real GitHub 2026-11-15: reading `docs/` gave the cut line.
 
     `_said` tested the cut marker before the shape, so a 320,215-character
-    listing answered "the answer was longer than Jarvis reads" - true, and
+    listing answered "the answer was longer than Atlas reads" - true, and
     useless: the model needed to know it had asked for a directory.
     """
     listing = json.dumps([{"name": f"file{i}.md", "path": f"docs/file{i}.md",
@@ -952,7 +952,7 @@ def t_a_directory_listing_is_a_directory_even_when_cut():
     out = _run_request(r, Fake(200, '{"encoding": "base64", "content": "a' +
                                GH.CUT_MARKER))
     check("a cut file answer is still an explicit cut",
-          "longer than Jarvis reads" in str(out.get("text", "")), out)
+          "longer than Atlas reads" in str(out.get("text", "")), out)
 
 
 def t_the_scan_names_the_checks_that_are_not_green():

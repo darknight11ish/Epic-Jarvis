@@ -103,7 +103,7 @@ await check("the source link opens externally, never inside the WebView", async 
   assert.ok(!url.includes("github.com"), "the settings window itself navigated away");
 });
 
-await check("the About section explains what Jarvis is, in more than a sentence fragment", async () => {
+await check("the About section explains what Atlas is, in more than a sentence fragment", async () => {
   const page = await open();
   const note = await aboutCard(page).locator(".note").innerText();
   await page.close();
@@ -125,5 +125,5 @@ await check("no NEW page error while About renders", async () => {
 
 await browser.close();
 close();
-console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\nAbout Jarvis holds, and its version never drifts from the one actually running");
+console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\nAbout Atlas holds, and its version never drifts from the one actually running");
 process.exit(fails.length ? 1 : 0);

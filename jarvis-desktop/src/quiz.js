@@ -17,7 +17,7 @@
 
 export const QUIZ_TITLE = "Quiz me on a text";
 export const QUIZ_INTRO =
-  "Paste some text and Jarvis writes a few questions about it. Your answers are marked by the model " +
+  "Paste some text and Atlas writes a few questions about it. Your answers are marked by the model " +
   "on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.";
 export const START_LABEL = "Write questions";
 export const ANSWER_LABEL = "Check my answer";
@@ -27,8 +27,8 @@ export const CLOSE_LABEL = "Close";
 export const AGAIN_HEADING = "Look at these again";
 export const AGAIN_EMPTY = "Nothing to look at again.";
 export const OUTSIDE_LINE =
-  "This text is treated as outside text: Jarvis never learns facts from it.";
-export const GUESS_LABEL = "Jarvis's guess";
+  "This text is treated as outside text: Atlas never learns facts from it.";
+export const GUESS_LABEL = "Atlas's guess";
 /** Shown in place of a question's words while the private lists are hidden (both apps). */
 export const HIDDEN_WORDS = "(hidden)";
 
@@ -38,7 +38,7 @@ export const TEXT_PLACEHOLDER = "Paste the text here";
 export const ANSWER_PLACEHOLDER = "Type your answer";
 export const SOURCE_LABEL = "From the text";
 export const QUIZ_MISSING =
-  "Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC.";
 export const WRITING = "Writing questions on this PC. This can take a little while.";
 export const CHECKING = "Checking your answer on this PC. This can take a little while.";
 
@@ -85,9 +85,9 @@ export const ACCENTS = Object.freeze(["á", "é", "í", "ó", "ú", "ñ", "ü", 
 export const SPANISH_WRITING = "Writing Spanish questions on this PC. This can take a little while.";
 export const SPANISH_INTRO =
   "Type your answers in Spanish. Paste some Spanish text of your own and the questions come from it, " +
-  "or leave the box empty and Jarvis writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.";
+  "or leave the box empty and Atlas writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.";
 export const OLD_PC_SPANISH =
-  "Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have Spanish practice yet - run apply-patches.ps1 on the PC.";
 export const ACCENT_ROW_LABEL = "Spanish letters";
 
 /** "Level B1 (roughly)". Empty for no level. */
@@ -184,7 +184,7 @@ export function errorWords(refusal) {
   const r = refusal && typeof refusal === "object" ? refusal : {};
   return ERROR_WORDS[r.error]
     || (typeof r.message === "string" && r.message ? r.message : "")
-    || "Jarvis could not do that.";
+    || "Atlas could not do that.";
 }
 
 const LEVELS = Object.keys(LEVEL_LABELS);
@@ -348,20 +348,20 @@ export function countsLine(summary) {
 
 export const YT_TITLE = "Quiz me on a YouTube video";
 export const YT_INTRO =
-  "Paste a YouTube link and Jarvis reads the video's captions (the words shown as subtitles), " +
+  "Paste a YouTube link and Atlas reads the video's captions (the words shown as subtitles), " +
   "then quizzes you on them. It asks with a card first, every time.";
 export const YT_TERMS =
   "This breaks YouTube's terms and may be blocked. Only the caption text is fetched - " +
   "never the video or its sound. The link tells YouTube which video you are studying.";
 export const YT_OUTSIDE =
-  "The captions are treated as outside text: Jarvis never learns facts from them. " +
+  "The captions are treated as outside text: Atlas never learns facts from them. " +
   "Your answers are marked by the model on this PC.";
 export const YT_PLACEHOLDER = "Paste a YouTube video link";
 export const YT_START = "Read the captions and write questions";
 export const YT_CANCEL = "Cancel";
 export const YT_LABEL = "From YouTube captions";
 export const YT_MISSING =
-  "Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.";
 
 /** The desktop's own words (the phone says the same). */
 export const YT_STARTING = "Asking…";
@@ -491,7 +491,7 @@ export function ytOutcome(answer, lead) {
     const own = typeof answer.message === "string" ? answer.message.trim() : "";
     return {
       ok: false, request: null, code, gone: code === "not_found",
-      said: own || `${lead} Your PC's Jarvis cannot do this right now.`,
+      said: own || `${lead} Your PC's Atlas cannot do this right now.`,
     };
   }
   const request = ytReadRequest(answer.request);
@@ -524,7 +524,7 @@ export const QC_LEAVES =
 export const QC_CANCEL = "Cancel";
 export const QC_MARK_PREFIX = "Marked by ";
 export const QC_MISSING =
-  "Your PC's Jarvis does not have cloud quiz grading yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have cloud quiz grading yet - run apply-patches.ps1 on the PC.";
 
 export const QC_POLL_SECONDS = 2;
 export const QC_UNKNOWN_LIMIT_SECONDS = 180;
@@ -622,7 +622,7 @@ export function qcOutcome(answer, lead) {
     const own = typeof answer.message === "string" ? answer.message.trim() : "";
     return {
       ok: false, request: null, code, gone: code === "request_not_found",
-      said: own || `${lead} Your PC's Jarvis cannot do this right now.`,
+      said: own || `${lead} Your PC's Atlas cannot do this right now.`,
     };
   }
   const request = qcReadRequest(answer.request);

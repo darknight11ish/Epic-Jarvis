@@ -119,7 +119,7 @@ object PlatformReadiness {
      */
     const val BACKGROUND_RESTART = "Background restart"
     const val BACKGROUND_RESTART_NOT_ALLOWED =
-        "Not allowed yet. If Android closes Jarvis to save battery, " +
+        "Not allowed yet. If Android closes Atlas to save battery, " +
             "approvals stop arriving until you open the app again. Tap " +
             "Keep link alive to fix it."
     const val KEEP_LINK_ALIVE = "Keep link alive"
@@ -218,9 +218,9 @@ object PlatformReadiness {
             detail = if (LocalNetworkPermission.blocked(context)) {
                 "Not allowed yet. Android is keeping this app off your local " +
                     "network, which is how it reaches your PC. Tap below and " +
-                    "allow it, or Jarvis cannot connect."
+                    "allow it, or Atlas cannot connect."
             } else if (LocalNetworkPermission.required()) {
-                "Allowed. Android lets Jarvis reach your PC on your private network."
+                "Allowed. Android lets Atlas reach your PC on your private network."
             } else {
                 "No permission needed on this Android version. Nothing to do."
             },
@@ -250,7 +250,7 @@ object PlatformReadiness {
                 "Allowed. Holding the talk button records one message and sends it " +
                     "to your desktop."
             } else {
-                "Not allowed yet. Jarvis asks the first time you hold the talk " +
+                "Not allowed yet. Atlas asks the first time you hold the talk " +
                     "button, not before. The recording goes to your desktop, which " +
                     "turns it into text. This phone never does."
             },
@@ -265,7 +265,7 @@ object PlatformReadiness {
         ),
         ReadinessItem(
             title = "Running in the background",
-            detail = "Set up correctly. Android lets Jarvis keep its connection open " +
+            detail = "Set up correctly. Android lets Atlas keep its connection open " +
                 "in the background with no daily time limit.",
             technical = "Foreground service type is specialUse. dataSync would be " +
                 "capped at six hours a day on Android 15 and the service would be " +
@@ -311,7 +311,7 @@ object PlatformReadiness {
         ReadinessItem(
             title = BACKGROUND_RESTART,
             detail = if (batteryExempt(context)) {
-                "Allowed. If Android closes Jarvis to free up memory, the " +
+                "Allowed. If Android closes Atlas to free up memory, the " +
                     "connection starts again by itself."
             } else {
                 BACKGROUND_RESTART_NOT_ALLOWED
@@ -358,14 +358,14 @@ object PlatformReadiness {
                 "This phone has no assistant setting to give Jarvis. On some " +
                     "phones, long-pressing home may still open it."
             } else if (assistantRoleHeld(context)) {
-                "Jarvis is your assistant app. Long-pressing home, or the assist " +
+                "Atlas is your assistant app. Long-pressing home, or the assist " +
                     "gesture, opens it. Nothing else about the app changes."
             } else {
-                "Not set. This is optional: it lets long-pressing home open Jarvis " +
+                "Not set. This is optional: it lets long-pressing home open Atlas " +
                     "on phones that only offer that to the chosen assistant app."
             },
             technical = "RoleManager.ROLE_ASSISTANT. Launchers that still use the " +
-                "plain ACTION_ASSIST intent-filter can open Jarvis without the role.",
+                "plain ACTION_ASSIST intent-filter can open Atlas without the role.",
             state = when {
                 !assistantRoleAvailable(context) -> ReadinessItem.State.INFO
                 assistantRoleHeld(context) -> ReadinessItem.State.OK
@@ -380,7 +380,7 @@ object PlatformReadiness {
         ReadinessItem(
             title = "Deep sleep (Doze)",
             detail = "When the phone sleeps deeply, Android can interrupt the " +
-                "connection. If it does, Jarvis says the link is stale and will not " +
+                "connection. If it does, Atlas says the link is stale and will not " +
                 "let you approve anything until it catches up.",
             technical = "A persistent socket is a deliberate departure from the " +
                 "platform's documented direction, which is FCM (Firebase Cloud " +

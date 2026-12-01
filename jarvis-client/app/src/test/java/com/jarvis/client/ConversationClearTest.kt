@@ -111,7 +111,7 @@ class ConversationClearTest {
         // The same words every other delete uses, so the phone and the PC's
         // card cannot disagree about what is kept.
         assertTrue(said.contains(ChatLog.DELETE_STAYS))
-        assertTrue(said.contains("Facts Jarvis learned"))
+        assertTrue(said.contains("Facts Atlas learned"))
         // Never an instruction to approve in bulk, and never "cannot be undone"
         // without the kept-facts half.
         assertFalse(said.contains("all conversations", ignoreCase = true))

@@ -705,15 +705,15 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 MONEY_LEFT = ("About {left} of {limit} left this month for {company} (prices are estimates "
               "you can correct on the PC).")
 #: Added on the card when what is left may not cover one more message.
-MONEY_THIN = (" That may not be enough for one more message; if so, Jarvis stops before "
+MONEY_THIN = (" That may not be enough for one more message; if so, Atlas stops before "
               "sending it.")
 #: Shown under an answer the cap cut short (jarvis_chatbot_routes.WORDS
 #: "cut_off" is this, word for word; both apps show it).
-CUT_OFF = ("Jarvis asked for a short answer so it stays within your limit; the rest was "
+CUT_OFF = ("Atlas asked for a short answer so it stays within your limit; the rest was "
            "cut off.")
 #: An answer the cap cut short before any of it was written (a "thinking"
 #: model can spend the whole cap on hidden reasoning).
-CUT_OFF_EMPTY = ("{name} used up the answer length Jarvis asked for, to stay within your "
+CUT_OFF_EMPTY = ("{name} used up the answer length Atlas asked for, to stay within your "
                  "money limit, before writing any answer. Nothing more was sent.")
 
 # ============================================================================
@@ -804,7 +804,7 @@ class MoneyFileError(RuntimeError):
 
 
 def money_path() -> Path:
-    """<Jarvis's settings folder>/chatbot/api-money.json - numbers only."""
+    """<Atlas's settings folder>/chatbot/api-money.json - numbers only."""
     try:
         import jarvis_framework as fw
         base = Path(fw.CONFIG_DIR)
@@ -1063,7 +1063,7 @@ def set_limit(pid: str, amount: Optional[float]) -> dict:
         _save(data)
         spent = spent_of(pid, data)
     if amount is None:
-        return {"ok": True, "said": f"Removed the monthly money limit for {p.company}. Jarvis "
+        return {"ok": True, "said": f"Removed the monthly money limit for {p.company}. Atlas "
                                     f"will not use {p.name} until a limit is set again."}
     was = f" (it was {dollars(old)})" if old is not None else ""
     return {"ok": True, "said": f"{p.company}: at most {dollars(amount)} a month{was}. About "
@@ -1094,7 +1094,7 @@ def set_price(pid: str, model: str, pin, pout) -> dict:
     # is what made this a finding (`E5` in the 2026-10-07 cloud-lane audit).
     free = (a == 0 and b == 0)
     return {"ok": True, "said": f"{PRESETS[pid].company}, model {model}: ${a:g} per million "
-                                f"word-pieces in, ${b:g} out. Jarvis uses this price from the "
+                                f"word-pieces in, ${b:g} out. Atlas uses this price from the "
                                 f"next answer; what is already counted stays as it was."
                                 + ("" if not free else
                                    " Both prices are zero, so every answer counts as free and the "
@@ -1127,13 +1127,13 @@ def reset_price(pid: str, model: str) -> dict:
 
 
 def no_limit_words(p: Preset) -> str:
-    return (f"No monthly money limit is set for {p.company}, so Jarvis will not use {p.name} "
-            f"yet. Set one on the PC, in PowerShell in Jarvis's folder - for example $5 a "
+    return (f"No monthly money limit is set for {p.company}, so Atlas will not use {p.name} "
+            f"yet. Set one on the PC, in PowerShell in Atlas's folder - for example $5 a "
             f"month: " + LIMIT_LINE.format(short=p.short, amount=5))
 
 
 def no_price_words(p: Preset, model: str) -> str:
-    return (f"Jarvis has no price for the model \"{model}\" on {p.company}, so it cannot keep "
+    return (f"Atlas has no price for the model \"{model}\" on {p.company}, so it cannot keep "
             f"to your money limit. Look up the price at {p.price_page or 'its price page'} and "
             f"set it on the PC (dollars per million word-pieces in, then out): "
             + PRICE_LINE.format(short=p.short))
@@ -1475,7 +1475,7 @@ def _egress_refusal(url: str, payload, surface: str) -> str:
         import jarvis_egress_gate as gate
         decision = gate.check_egress("jarvis_chatbot_api", url, payload, surface)
     except Exception:
-        return ("Nothing was sent: Jarvis could not check whether this may leave this "
+        return ("Nothing was sent: Atlas could not check whether this may leave this "
                 "PC, so it kept it on this PC.")
     return "" if decision.allowed else decision.words
 
@@ -1523,7 +1523,7 @@ class ApiChatbot(CB.Adapter):
     def open(self) -> None:
         why = endpoint_problem(self._url(), self.preset)
         if why:
-            raise ApiUnavailable(f"Jarvis will not send your {self.preset.company} key "
+            raise ApiUnavailable(f"Atlas will not send your {self.preset.company} key "
                                  f"there: {why}.", "pinned")
         key = _read_key(self.preset.id)
         if key is None:
@@ -1626,7 +1626,7 @@ class ApiChatbot(CB.Adapter):
         if why or not self._key:
             # Checked again on every request: the key is attached to the
             # pinned host or to nothing.
-            raise ApiUnavailable(f"Jarvis will not send your {self.preset.company} key "
+            raise ApiUnavailable(f"Atlas will not send your {self.preset.company} key "
                                  f"there: {why or 'no key'}.", "pinned")
         payload = {"model": self.model, "messages": messages, "stream": False}
         if self.preset.cap_field and self._cap > 0:
@@ -1709,7 +1709,7 @@ class ApiChatbot(CB.Adapter):
 
     def _parse(self, body: bytes, messages: Optional[list] = None) -> str:
         if len(body) > MAX_BODY:
-            raise ApiUnavailable(f"{self.name}'s answer was larger than Jarvis reads "
+            raise ApiUnavailable(f"{self.name}'s answer was larger than Atlas reads "
                                  f"({MAX_BODY // 1_000_000} MB), so it was not used.", "too_big")
         try:
             got = json.loads(body.decode("utf-8", "replace"))
@@ -1781,7 +1781,7 @@ class ApiChatbot(CB.Adapter):
                 got = cost_of(self.preset.id, self.model, pt, ct) if real is None else real
             except Exception:       # the file cannot be read either
                 got = None
-            self._money_broken = (f"Jarvis could not write down what {self.name}'s last answer "
+            self._money_broken = (f"Atlas could not write down what {self.name}'s last answer "
                                   f"cost ({type(exc).__name__}), so it cannot keep to your "
                                   f"money limit. Nothing more was sent.")
         with self._lock:
@@ -2367,24 +2367,24 @@ class CloudAnswer:
 #   Plain words
 # ============================================================================
 
-CANNOT_READ = ("Jarvis cannot read Windows Credential Manager on this computer, where the "
+CANNOT_READ = ("Atlas cannot read Windows Credential Manager on this computer, where the "
                "{name} key is kept.")
-REDIRECT = ("{name} answered with a redirect (error {code}) to somewhere else. Jarvis never "
+REDIRECT = ("{name} answered with a redirect (error {code}) to somewhere else. Atlas never "
             "follows one, so your key stays with {host} only. Nothing more was sent.")
 TIMEOUT = "{name} did not answer within {seconds} seconds. Nothing more was sent."
-NO_CONNECTION = ("Jarvis could not reach {host} ({error}). Check this PC's internet "
+NO_CONNECTION = ("Atlas could not reach {host} ({error}). Check this PC's internet "
                  "connection. Nothing more was sent.")
-UNREADABLE = "{name} answered, but not in a shape Jarvis can read."
-RATE_LIMITED = ("{name} says Jarvis is asking too often, or the account's limit is used up "
+UNREADABLE = "{name} answered, but not in a shape Atlas can read."
+RATE_LIMITED = ("{name} says Atlas is asking too often, or the account's limit is used up "
                 "(error 429), even after waiting once. Nothing more was sent; try again later.")
-RATE_LIMITED_LONG = ("{name} says Jarvis is asking too often (error 429) and asked it to "
-                     "wait {seconds} seconds, which is longer than Jarvis waits. Nothing more "
+RATE_LIMITED_LONG = ("{name} says Atlas is asking too often (error 429) and asked it to "
+                     "wait {seconds} seconds, which is longer than Atlas waits. Nothing more "
                      "was sent; try again later.")
 
 
 def no_key_words(p: Preset) -> str:
     return (f"No {p.company} API key is saved on this PC. To add one, run this one line in "
-            f"PowerShell in Jarvis's folder, then paste the key (it will not show): "
+            f"PowerShell in Atlas's folder, then paste the key (it will not show): "
             + KEY_LINE.format(short=p.short) + f" - keys are made at {p.key_where}. Then set "
             f"a monthly money limit, for example $5: "
             + LIMIT_LINE.format(short=p.short, amount=5))
@@ -2437,12 +2437,12 @@ def _how(p: Preset, model: str) -> str:
 def _card_note(p: Preset) -> str:
     out = (f"Each message goes to {p.host} only, with your {p.company} key; the key is never "
            f"sent anywhere else, and a redirect is refused. Each message costs a little on "
-           f"your {p.company} account: Jarvis estimates the cost from the word-pieces "
+           f"your {p.company} account: Atlas estimates the cost from the word-pieces "
            f"(tokens) {p.company} reports and its price list, and stops before a message "
            f"that could pass the monthly money limit you set on the PC. "
            + (f"It also asks {p.company} to keep each answer short enough to stay within "
               f"that limit. " if p.cap_field else
-              f"Jarvis cannot yet ask {p.company} to keep answers short (that setting could "
+              f"Atlas cannot yet ask {p.company} to keep answers short (that setting could "
               f"not be checked), so it stops earlier instead. ")
            + f"What you send is kept under {p.company}'s own API terms.")
     if p.note:
@@ -2788,7 +2788,7 @@ def lane_status() -> dict:
     PC's cloud default (the chosen provider, else DEFAULT_LANE) - not what an
     unknown lane name resolves to, because an unknown name has no service at
     all (`lane_service` fails closed, 2026-11-18). Counts and names only -
-    never a key, never a message. This is what "What Jarvis can reach", the
+    never a key, never a message. This is what "What Atlas can reach", the
     health light and the apps' own status read; it opens no socket."""
     lanes = []
     for lane in list(CLOUD_LANES) + [""]:
@@ -2819,7 +2819,7 @@ def lane_status() -> dict:
 #   The owner's command line
 # ============================================================================
 
-USAGE = ("Jarvis's chatbot API keys and money limits. Run in Jarvis's folder, in "
+USAGE = ("Atlas's chatbot API keys and money limits. Run in Atlas's folder, in "
          "PowerShell:\n"
          "  py -3 jarvis_chatbot_api.py key <service>          save a key (pasted at a "
          "hidden prompt)\n"

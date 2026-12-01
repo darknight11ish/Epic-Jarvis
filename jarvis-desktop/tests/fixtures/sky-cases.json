@@ -26,7 +26,7 @@
      {
       "id": "home_assistant",
       "label": "My Home Assistant",
-      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Jarvis on the PC."
+      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Atlas on the PC."
      },
      {
       "id": "open_meteo",
@@ -39,7 +39,7 @@
     "last": null,
     "now": null,
     "source": "home_assistant",
-    "status": "No weather drawn: Home Assistant is not set up for Jarvis on this PC.",
+    "status": "No weather drawn: Home Assistant is not set up for Atlas on this PC.",
     "waiting": false
    },
    "why": ""
@@ -49,7 +49,7 @@
    "can_set_place": true,
    "forget_label": "Forget my town",
    "place": null,
-   "place_detail": "Type it here, or on the PC. Jarvis finds it in a list of towns it carries and keeps only a rough position (about 11 km). Not found? Type the position instead, like 39.7, -105.0.",
+   "place_detail": "Type it here, or on the PC. Atlas finds it in a list of towns it carries and keeps only a rough position (about 11 km). Not found? Type the position instead, like 39.7, -105.0.",
    "place_label": "Your town",
    "place_none": "No town yet, so there is no sun or moon to show. Type your town here, or on the PC, in Settings, Animal options.",
    "show": false,
@@ -66,7 +66,7 @@
      {
       "id": "home_assistant",
       "label": "My Home Assistant",
-      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Jarvis on the PC."
+      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Atlas on the PC."
      },
      {
       "id": "open_meteo",
@@ -110,7 +110,7 @@
      {
       "id": "home_assistant",
       "label": "My Home Assistant",
-      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Jarvis on the PC."
+      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Atlas on the PC."
      },
      {
       "id": "open_meteo",
@@ -167,7 +167,7 @@
      {
       "id": "home_assistant",
       "label": "My Home Assistant",
-      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Jarvis on the PC."
+      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Atlas on the PC."
      },
      {
       "id": "open_meteo",
@@ -194,7 +194,7 @@
     "lon": -105.0,
     "name": "Denver, Colorado, United States"
    },
-   "place_detail": "Type it here, or on the PC. Jarvis finds it in a list of towns it carries and keeps only a rough position (about 11 km). Not found? Type the position instead, like 39.7, -105.0.",
+   "place_detail": "Type it here, or on the PC. Atlas finds it in a list of towns it carries and keeps only a rough position (about 11 km). Not found? Type the position instead, like 39.7, -105.0.",
    "place_label": "Your town",
    "place_none": "No town yet, so there is no sun or moon to show. Type your town here, or on the PC, in Settings, Animal options.",
    "show": true,
@@ -211,7 +211,7 @@
      {
       "id": "home_assistant",
       "label": "My Home Assistant",
-      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Jarvis on the PC."
+      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Atlas on the PC."
      },
      {
       "id": "open_meteo",
@@ -255,7 +255,7 @@
      {
       "id": "home_assistant",
       "label": "My Home Assistant",
-      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Jarvis on the PC."
+      "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Atlas on the PC."
      },
      {
       "id": "open_meteo",
@@ -283,7 +283,7 @@
   {
    "id": "home_assistant",
    "label": "My Home Assistant",
-   "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Jarvis on the PC."
+   "why": "Reads the weather device your Home Assistant already has. Stays on your home network. Needs Home Assistant set up for Atlas on the PC."
   },
   {
    "id": "open_meteo",
@@ -291,7 +291,7 @@
    "why": "Free, no key. Sends your rough position (about 11 km) to api.open-meteo.com about every 20 minutes while a face is showing - nothing else. Turning it on takes an approval card; turning it off is instant."
   }
  ],
- "missing": "Your PC's Jarvis cannot show the sun, moon or weather yet - run apply-patches.ps1 on the PC.",
+ "missing": "Your PC's Atlas cannot show the sun, moon or weather yet - run apply-patches.ps1 on the PC.",
  "sources": [
   "off",
   "home_assistant",

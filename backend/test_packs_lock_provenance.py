@@ -188,8 +188,8 @@ def t_a_hermes_zip_is_imported_hermes():
           P.provenance_of(report) == P.PROVENANCE_HERMES, P.provenance_of(report))
     card = P.card_text(report)
     check("its card names the tier", "PROVENANCE: imported-hermes" in card, card[:300])
-    check("... and says Jarvis did not write it",
-          "Jarvis did not write it" in card, card[:400])
+    check("... and says Atlas did not write it",
+          "Atlas did not write it" in card, card[:400])
     check("the three tiers are exactly the three the ruling names",
           P.PROVENANCE_TIERS == ("owner-local", "imported-hermes", "unverified-archive"),
           P.PROVENANCE_TIERS)

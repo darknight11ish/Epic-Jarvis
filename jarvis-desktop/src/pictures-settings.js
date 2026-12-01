@@ -78,7 +78,7 @@ function draw(data) {
     filling(false);
     if (els["pc-state"]) {
       els["pc-state"].textContent =
-        "Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.";
+        "Your PC's Atlas does not have pictures yet - run apply-patches.ps1 on the PC.";
     }
     return;
   }
@@ -151,7 +151,7 @@ async function change(args) {
   try {
     const out = await invoke("brain_pictures_settings", args);
     if (out && out.available === false) {
-      say("Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.");
+      say("Your PC's Atlas does not have pictures yet - run apply-patches.ps1 on the PC.");
     } else {
       say("");
     }

@@ -150,14 +150,14 @@ def t_answer_turn_end_to_end():
         # answer; the sayable list keeps its own door ("what can I say?" /
         # "help"), and its served view is checked in t_view_is_fixed_text.
         check("the overview is a fixed no-model answer, not the model's",
-              "Jarvis has " in reply and " features in " in reply
+              "Atlas has " in reply and " features in " in reply
               and "groups:" in reply, reply)
         for group in ("Talking (", "Memory (", "Notes and files (",
                       "Phone (", "Safety ("):
             check(f"the overview names the real {group.split()[0]} group",
                   group in reply, reply)
         check("the overview points at the whole list, in the owner's words",
-              'Everything Jarvis can do' in reply
+              'Everything Atlas can do' in reply
               and "Brain, Tutorials and the FAQ" in reply, reply)
         check("the overview is capped, not the whole 147-row list",
               "and 22 more." in reply or "more." in reply, reply)
@@ -170,7 +170,7 @@ def t_view_is_fixed_text_no_card_no_secret():
     check("GET: 200, available", code == 200 and v["available"] is True)
     check("the title is the audit's own words, and the footer is the PC's own line",
           v["title"] == "Things you can say"
-          and v["footer"] == "More: right-click the Jarvis icon by the clock on the PC.")
+          and v["footer"] == "More: right-click the Atlas icon by the clock on the PC.")
     check("the footer names the PC, so the phone is not told to do an impossible thing",
           "on the PC" in v["footer"], v["footer"])
     check("the served sentences are exactly SENTENCES, in order",

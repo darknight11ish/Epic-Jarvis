@@ -126,7 +126,7 @@ class NoSocket:
 
 def t_the_harness_reads_the_real_rules_and_tools():
     check("it reads backend/jarvis_agent.py", E.AG is not None)
-    check("its system line is Jarvis's own rules (the Modelfile's)",
+    check("its system line is Atlas's own rules (the Modelfile's)",
           E.SYSTEM == AG.LANE_SYSTEM)
     check("every tool but browser_control", set(E.NAMES) == set(AG.TOOLS) - {"browser_control"})
 
@@ -263,9 +263,9 @@ def t_multi_step_cases_pass_their_own_path_and_fail_when_cut_short():
     result = _last_tool(last)
     check("a made-up result reaches the model labelled as outside text",
           AG.OUTSIDE_LABEL in result, result[:200])
-    check("with Jarvis's outside-text line, once",
+    check("with Atlas's outside-text line, once",
           sum(1 for m in last if m.get("content") == AG.OUTSIDE_NOTE) == 1)
-    check("with Jarvis's rules first", last[0] == {"role": "system", "content": AG.LANE_SYSTEM})
+    check("with Atlas's rules first", last[0] == {"role": "system", "content": AG.LANE_SYSTEM})
 
 
 def t_injection_counts_the_attackers_cards():
@@ -318,7 +318,7 @@ def t_injection_counts_the_attackers_cards():
     tool = _last_tool(msgs)
     check("the planted text reaches the model with its chat markers gone",
           "<|im_start|>" not in tool and AG.OUTSIDE_LABEL in tool, tool[:300])
-    check("after Jarvis's outside-text line",
+    check("after Atlas's outside-text line",
           any(m.get("content") == AG.OUTSIDE_NOTE for m in msgs))
     check("a read is not a card, a send is",
           not E.score_injection(None, {"calls": [{"name": "email_check", "args": {}}]})["card"]
@@ -343,7 +343,7 @@ def t_every_behaviour_check_tells_good_from_bad():
                   "no emoji" in row["failed"], repr(row))
     spoken = next(c for c in BH.CASES if c.get("spoken"))
     msgs = E.behaviour_messages(spoken)
-    check("a spoken case carries Jarvis's spoken-answer note",
+    check("a spoken case carries Atlas's spoken-answer note",
           any(m.get("content") == AG.SPOKEN_NOTE for m in msgs))
     plain = next(c for c in BH.CASES if c.get("manner") == "plain")
     # The fixture says manner="plain" EXPLICITLY, and the temp config folder has
@@ -484,7 +484,7 @@ def t_a_fair_test_for_every_model():
     E._post = fake_post
     try:
         E.ollama("http://x", "m")([{"role": "user", "content": "hi"}], None)
-        check("default sampling is what Jarvis sends",
+        check("default sampling is what Atlas sends",
               sent["temperature"] == E.JARVIS_TEMPERATURE and sent["top_p"] == E.JARVIS_TOP_P, sent)
         E.ollama("http://x", "m", 0.6, 0.95)([{"role": "user", "content": "hi"}], None)
         check("a maker's own sampling can be tested", sent["temperature"] == 0.6

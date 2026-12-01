@@ -40,25 +40,25 @@ object AnimalOptions {
     const val PATH = "/api/animal"
 
     const val TITLE = "Animal options"
-    const val INTRO = "Everything about the animal and robot faces, in one place. You can also ask Jarvis, " +
+    const val INTRO = "Everything about the animal and robot faces, in one place. You can also ask Atlas, " +
         "like \"keep the animal still\" or \"turn off the weather\"."
     const val SHARED_TITLE = "Shared with your phone"
-    const val SHARED_NOTE = "Kept on your PC: a change here, on your phone or by asking Jarvis changes both. " +
+    const val SHARED_NOTE = "Kept on your PC: a change here, on your phone or by asking Atlas changes both. " +
         "No approval card - these only change how the animal moves."
     const val SERIOUS_NOTE = "\"Keep the animal still\" and serious moments (an approval, an error, a crisis " +
         "answer) switch the behaviours off; calm motion makes them smaller."
     const val COMING = "Coming in the next update: saved now, and the animal starts doing it then."
-    const val MISSING = "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC."
 
     /** This phone's own words for the parts only it has. */
     const val DESKTOP_SHARED = "Shared with your desktop"
-    const val LOCAL_ONLY = "Kept on this phone only until your PC's Jarvis is updated."
+    const val LOCAL_ONLY = "Kept on this phone only until your PC's Atlas is updated."
     const val DEVICE_TITLE = "Sharpness and frame rate on this phone"
     const val DEVICE_NOTE = "Each device keeps its own: what one graphics chip can draw says nothing about " +
         "another's. They apply to every face, not only the animals."
     const val VOICE_TITLE = "The face's voice"
     const val VOICE_NOTE = "Each character face - the animals and the robot - can speak in its own voice. It " +
-        "is set with Jarvis's other voices: \"Voice follows the face\", and each face's own voice, pitch and pace."
+        "is set with Atlas's other voices: \"Voice follows the face\", and each face's own voice, pitch and pace."
     const val CALM_NOTE = "The faces move more calmly - smaller and slower - under Motion: Calm (in More " +
         "options, further down), or while the phone asks for less animation."
 
@@ -81,7 +81,7 @@ object AnimalOptions {
         ),
         Switch(
             "nods", "Listening nods",
-            "Small nods in your pauses while you talk, and gestures that land at the ends of Jarvis's " +
+            "Small nods in your pauses while you talk, and gestures that land at the ends of Atlas's " +
                 "sentences.",
             default = true, built = true,
         ),
@@ -93,7 +93,7 @@ object AnimalOptions {
         ),
         Switch(
             "acks", "Small acknowledgements",
-            "A small nod when Jarvis saves a fact (not while App lock or \"Hide memory lists\" is on), and " +
+            "A small nod when Atlas saves a fact (not while App lock or \"Hide memory lists\" is on), and " +
                 "a glow when a long answer is ready.",
             default = true, built = true,
         ),

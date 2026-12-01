@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Atlas Live</title>
     <!--
-      The Jarvis Live badge (live.rs `show_badge`): always on top, at the top
-      of the screen, while Jarvis Live is on on this PC - the "always-visible
+      The Atlas Live badge (live.rs `show_badge`): always on top, at the top
+      of the screen, while Atlas Live is on on this PC - the "always-visible
       Live sign" of docs/LIVE-DESIGN.md. It shows fixed words and minutes
       only (the PC's jarvis_live.py), never anything anyone said, and its
       buttons: Mic off / Mic on / Listen anyway, End Live, Carry on, Resume
       Live, 20 more minutes and Show the card. Two rows, so why Live is
       paused is never cut off (the review of 2026-09-28: 12 of 14 pause lines
       were), and the whole line is in `title` too. Clicking the words opens
-      the Jarvis bar. It never takes the keyboard from the program in front.
+      the Atlas bar. It never takes the keyboard from the program in front.
       It follows the app's theme and text size.
     -->
     <script>
@@ -122,10 +122,10 @@
     </style>
   </head>
   <body>
-    <main class="badge" id="badge" data-tauri-drag-region aria-label="Jarvis Live">
+    <main class="badge" id="badge" data-tauri-drag-region aria-label="Atlas Live">
       <div class="row" data-tauri-drag-region>
         <span class="dot" aria-hidden="true" data-tauri-drag-region></span>
-        <button class="words" id="words" type="button" title="Open the Atlas bar"><strong id="title">Jarvis Live</strong></button>
+        <button class="words" id="words" type="button" title="Open the Atlas bar"><strong id="title">Atlas Live</strong></button>
         <button id="mute" type="button" hidden>Mic off</button>
         <button id="stop" type="button" hidden>End Live</button>
       </div>

@@ -46,12 +46,12 @@ export const DEFAULT_WHY =
   "SearXNG is the default because it costs nothing, needs no key or account, and runs on this PC, so no single search company keeps a record of your searches.";
 export const ENABLED_LABEL = "Web search";
 export const ENABLED_DETAIL =
-  "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.";
-export const OFF_LINE = "Web search is off, so Jarvis searches nothing until you turn it back on.";
+  "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.";
+export const OFF_LINE = "Web search is off, so Atlas searches nothing until you turn it back on.";
 export const WAITING_CARD = "Waiting for your approval card.";
 export const ASK_LABEL = "Ask before every web search";
 export const ASK_DETAIL =
-  "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.";
+  "Off (the default): Atlas asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.";
 export const KEY_ENTRY =
   "Keys are entered on the PC only - in the desktop app's Settings, Web search, or with one line in PowerShell (backend/README.md). The phone never asks for one: sending a key to the PC would send it somewhere other than its own service.";
 export const KEY_WHERE = Object.freeze({
@@ -67,10 +67,10 @@ export const DEFAULT_ADDRESS = "http://127.0.0.1:8888";
 
 export const TITLE = "Web search";
 export const DETAIL =
-  "Choose where Jarvis searches the web. Only the search words are sent, to the search you " +
-  "choose, and never quietly to another one: if it is not working, Jarvis says so and offers " +
+  "Choose where Atlas searches the web. Only the search words are sent, to the search you " +
+  "choose, and never quietly to another one: if it is not working, Atlas says so and offers " +
   "to switch.";
-export const MISSING = "Your PC's Jarvis does not have web search yet - run apply-patches.ps1 on the PC.";
+export const MISSING = "Your PC's Atlas does not have web search yet - run apply-patches.ps1 on the PC.";
 export const LEFT_OUT_TITLE = "Left out";
 export const ADDRESS_LABEL = "SearXNG address";
 export const ADDRESS_NOTE =

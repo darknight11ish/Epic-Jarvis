@@ -80,7 +80,7 @@ WHAT HAPPENS BY ITSELF, AND WHAT PAUSES
             reference number and a written summary); a limit; Stop; Stop
             everything; the window gone
 Messages the owner types in the window while Jarvis is paused are kept in
-the transcript as the owner's (who "owner"), never as Jarvis's.
+the transcript as the owner's (who "owner"), never as Atlas's.
 
 OUTSIDE TEXT. Every word from the company's side is outside text (`source:
 support_transcript`): shown, never learned from (jarvis_auto_learn refuses
@@ -378,14 +378,14 @@ def clean_details(raw) -> tuple:
         if "\n" in value or CB._hidden(value) or CB._hidden(name):
             return (), f"the detail \"{name}\" has a line break or hidden characters in it"
         if REFUSED_NAME.search(name):
-            return (), (f"\"{name}\" can never be on the card: Jarvis never gives "
-                        f"{REFUSED_NAME_WORDS}. If the agent asks, Jarvis hands it to you")
+            return (), (f"\"{name}\" can never be on the card: Atlas never gives "
+                        f"{REFUSED_NAME_WORDS}. If the agent asks, Atlas hands it to you")
         if card_number_in(value):
             return (), (f"the value of \"{name}\" looks like a payment card number, which "
-                        f"Jarvis never gives")
+                        f"Atlas never gives")
         if ssn_in(value) or (_SSN_WORDS.search(name) is not None):
             return (), (f"the value of \"{name}\" looks like a Social Security number, which "
-                        f"Jarvis never gives")
+                        f"Atlas never gives")
         try:
             if _secret_of(value):
                 return (), f"the value of \"{name}\" looks like a password or a key"
@@ -694,7 +694,7 @@ def _support_topics():
 SUPPORT_KIND_WORDS = dict(CB.KIND_WORDS, **{
     "card": "it looked like it held a payment card number",
     "id_number": "it looked like it held a Social Security number",
-    "claims_human": "it said it was a person - Jarvis never claims to be human",
+    "claims_human": "it said it was a person - Atlas never claims to be human",
     "email": "it held an email address that is not on your card",
     "phone": "it held a phone number or another long number that is not on your card",
     "address": "it held a street address or a postcode that is not on your card",
@@ -775,7 +775,7 @@ def support_check(message, chat=None, *, deps=None, goal_check: bool = False) ->
     try:
         facts = list(d.saved_facts(rest) or [])
     except Exception as exc:
-        return block("unchecked", f"Jarvis could not compare it with what it has saved about "
+        return block("unchecked", f"Atlas could not compare it with what it has saved about "
                                   f"you ({type(exc).__name__}), so nothing was sent")
     if facts:
         try:
@@ -794,7 +794,7 @@ def support_check(message, chat=None, *, deps=None, goal_check: bool = False) ->
             return block("unchecked", f"the saved-facts check could not run "
                                       f"({type(exc).__name__}), so nothing was sent")
         if hits:
-            return block("saved_fact", "it repeats something Jarvis has saved about you")
+            return block("saved_fact", "it repeats something Atlas has saved about you")
     return CB.Check(True)
 
 
@@ -1041,12 +1041,12 @@ def tier_view(deps=None) -> dict:
 
 
 TIER_WORDS = {
-    CB.ONE_CARD: ("basic chats: Jarvis's own model on the card you chat on reads the goal, "
+    CB.ONE_CARD: ("basic chats: Atlas's own model on the card you chat on reads the goal, "
                   "your details and the last six messages; the offer check is plain code, so "
                   "a small model cannot miss an offer; and a support reply goes ahead of your "
-                  "own chat with Jarvis for its few seconds, so the agent is not kept waiting."),
-    CB.TWO_CARDS: ("longer chats: Jarvis's model on the second graphics card reads the whole "
-                   "chat each time, and your own chat with Jarvis is never slowed."),
+                  "own chat with Atlas for its few seconds, so the agent is not kept waiting."),
+    CB.TWO_CARDS: ("longer chats: Atlas's model on the second graphics card reads the whole "
+                   "chat each time, and your own chat with Atlas is never slowed."),
 }
 
 
@@ -1094,7 +1094,7 @@ def plan(company, goal, *, details=None, address=None, max_messages=None, max_mi
     if not problem and getattr(d, "make_widget", None) is None:
         problem = _widget_not_ready()
     if not problem and not g:
-        problem = "there is no goal - say what Jarvis should get done"
+        problem = "there is no goal - say what Atlas should get done"
     if not problem and len(g) > MAX_GOAL_CHARS:
         problem = f"the goal is longer than {MAX_GOAL_CHARS} characters"
     if not problem:
@@ -1106,7 +1106,7 @@ def plan(company, goal, *, details=None, address=None, max_messages=None, max_mi
     if not problem:
         chk = support_check(g, c, deps=d, goal_check=True)
         if not chk.ok:
-            problem = (f"the goal cannot be used: {chk.why}. Put a detail Jarvis may give on "
+            problem = (f"the goal cannot be used: {chk.why}. Put a detail Atlas may give on "
                        f"the card instead")
     c.problem = problem
     c.state = "refused" if problem else "planned"
@@ -1143,61 +1143,61 @@ def _chatbot_busy() -> bool:
 
 def _details_lines(c: SupportChat) -> list:
     if not c.details:
-        return ["  - nothing: Jarvis gives no personal details in this chat"]
+        return ["  - nothing: Atlas gives no personal details in this chat"]
     return [f"  - {n}: {v}" for n, v in c.details]
 
 
 def describe(c: SupportChat) -> str:
     """The details card. Everything in full, nothing summarised."""
     if c.problem:
-        return (f"Jarvis would like to chat with {c.company_name}'s customer support for you, "
+        return (f"Atlas would like to chat with {c.company_name}'s customer support for you, "
                 f"but {c.problem}.")
     lim = c.limits
     started = c.sent > 0
     lines = [
-        f"Let Jarvis chat with {c.company_name}'s customer support for you? This card covers "
+        f"Let Atlas chat with {c.company_name}'s customer support for you? This card covers "
         f"this one chat only.",
         "",
         f"Company: {c.company_name} - its help page {c.help_url}, in a browser window you "
         f"can see on this PC, using YOUR OWN account there, which you sign in to yourself, "
-        f"by hand, in that window. Jarvis never types, sees or keeps a password.",
+        f"by hand, in that window. Atlas never types, sees or keeps a password.",
         f"Terms risk: {c.terms}",
         "",
-        ("What Jarvis should get done (your words; Jarvis writes its own messages from them):"
+        ("What Atlas should get done (your words; Atlas writes its own messages from them):"
          if not started else f"The goal ({c.sent} message{'s' if c.sent != 1 else ''} already "
                              f"sent and cannot be taken back):"),
         "---------- your goal ----------",
         c.goal,
         "---------- end of the goal ----------",
         "",
-        "Jarvis may give these, and nothing else:",
+        "Atlas may give these, and nothing else:",
         *_details_lines(c),
         "",
-        "Jarvis writes in your name, as you, like any message an assistant drafts for someone. "
+        "Atlas writes in your name, as you, like any message an assistant drafts for someone. "
         "There is no opening line saying it is an AI. It never claims to be a person: if the "
-        "agent asks whether they are talking to a bot, Jarvis sends nothing and hands that "
+        "agent asks whether they are talking to a bot, Atlas sends nothing and hands that "
         "question to you.",
         "",
-        f"Jarvis never gives: {REFUSED_NAME_WORDS}, or any detail not listed above. Every "
+        f"Atlas never gives: {REFUSED_NAME_WORDS}, or any detail not listed above. Every "
         "message is checked for those just before it is sent.",
         "",
-        "Handed to you, never answered by Jarvis: identity checks (the last digits of a card, "
+        "Handed to you, never answered by Atlas: identity checks (the last digits of a card, "
         "security questions, codes sent to you), a request for a detail not on this card, and "
         "\"are you a bot?\". You answer those yourself in the window.",
         "",
         "Every offer - a refund, a credit or voucher, a cancellation, a change to an order - "
         "gets its own approval card first, and nothing is accepted before you approve that "
-        "card. What you agree to through Jarvis binds you, like any message you send "
-        f"yourself. While an offer card waits, Jarvis tells the agent \"{HOLD_LINE}\" at most "
+        "card. What you agree to through Atlas binds you, like any message you send "
+        f"yourself. While an offer card waits, Atlas tells the agent \"{HOLD_LINE}\" at most "
         f"every {int(HOLD_EVERY // 60)} minutes, {HOLDS} times, then pauses the chat.",
         "",
         "Limits:",
-        f"  - at most {lim.max_messages} messages from Jarvis",
+        f"  - at most {lim.max_messages} messages from Atlas",
         f"  - at most {lim.max_minutes} minutes of chat, counted from the first answer",
         f"  - waiting in the queue up to {lim.max_queue_minutes} minutes (it does not count "
         f"toward the chat's minutes)",
-        f"  - Jarvis waits up to {int(OPEN_WAIT // 60)} minutes for you to open the chat on "
-        f"the page (its Chat or Help button - Jarvis never clicks it)",
+        f"  - Atlas waits up to {int(OPEN_WAIT // 60)} minutes for you to open the chat on "
+        f"the page (its Chat or Help button - Atlas never clicks it)",
         "",
         f"Version: {CB.TIER_NAMES[c.tier.id]} - {TIER_WORDS[c.tier.id]}",
         "",
@@ -1215,13 +1215,13 @@ def describe(c: SupportChat) -> str:
 def RESUME_HEADER(c: SupportChat, done: int) -> str:
     """jarvis_task_control's resume card, first line."""
     name = getattr(c, "company_name", "the company")
-    return (f"Carry on the chat with {name}'s customer support that Jarvis paused? {done} "
+    return (f"Carry on the chat with {name}'s customer support that Atlas paused? {done} "
             f"message{'s' if done != 1 else ''} already went and cannot be taken back. "
             f"Anything you typed in the window yourself is kept as yours.")
 
 
 def offer_card(c: SupportChat, offer: dict) -> str:
-    """The offer card: the agent's exact words and Jarvis's reply, word for
+    """The offer card: the agent's exact words and Atlas's reply, word for
     word."""
     return "\n".join([
         f"Accept this offer from {c.company_name}'s customer support, in your name?",
@@ -1231,19 +1231,19 @@ def offer_card(c: SupportChat, offer: dict) -> str:
         str(offer.get("words") or ""),
         "---------- end of their words ----------",
         "",
-        ("If you approve, Jarvis presses exactly this button in the chat, in your name:"
+        ("If you approve, Atlas presses exactly this button in the chat, in your name:"
          if offer.get("button") else
-         "If you approve, Jarvis sends exactly this reply, in your name:"),
+         "If you approve, Atlas sends exactly this reply, in your name:"),
         "---------- the reply ----------",
         str(offer.get("reply") or ACCEPT_LINE),
         "---------- end of the reply ----------",
         "",
-        f"What you agree to through Jarvis binds you, like any message you send yourself. "
+        f"What you agree to through Atlas binds you, like any message you send yourself. "
         f"Terms risk: {c.terms}",
         "",
         f"If you say no: nothing is accepted and nothing is sent. In the app you can then "
-        f"choose Decline (Jarvis sends \"{DECLINE_LINE}\"), Say something else, or Take over. "
-        f"While you decide, Jarvis tells the agent \"{HOLD_LINE}\" at most every "
+        f"choose Decline (Atlas sends \"{DECLINE_LINE}\"), Say something else, or Take over. "
+        f"While you decide, Atlas tells the agent \"{HOLD_LINE}\" at most every "
         f"{int(HOLD_EVERY // 60)} minutes, {HOLDS} times, then pauses the chat.",
     ])
 
@@ -1308,7 +1308,7 @@ def request_approval(c: SupportChat, *, deps=None) -> bool:
 # ============================================================================
 
 SUPPORT_INSTRUCTION = """You write the next chat message to a company's customer-support \
-chat, in the owner's name. Jarvis is the owner's personal assistant; the owner asked it to \
+chat, in the owner's name. Atlas is the owner's personal assistant; the owner asked it to \
 sort something out with this company.
 
 Write as the customer, in the first person ("I", "my order"), politely and briefly (under 60 \
@@ -1371,7 +1371,7 @@ SUMMARY_SCHEMA = {
 def _turn_line(t: dict, company: str) -> str:
     who = t.get("who")
     if who == "jarvis":
-        label = "You (sent by Jarvis)"
+        label = "You (sent by Atlas)"
     elif who == "owner":
         label = "You (typed by the owner)"
     elif who == "system":
@@ -1448,51 +1448,51 @@ def _valid_move(got: Optional[dict]) -> Optional[dict]:
 
 ENDED = {
     "chat_ended": "{company} ended the chat.",
-    "finished": "Jarvis closed the chat: {reason}",
-    "limit_messages": "Jarvis used all {messages} messages you allowed, so it stopped.",
-    "limit_time": "The chat reached the {minutes} minutes you allowed, so Jarvis stopped.",
+    "finished": "Atlas closed the chat: {reason}",
+    "limit_messages": "Atlas used all {messages} messages you allowed, so it stopped.",
+    "limit_time": "The chat reached the {minutes} minutes you allowed, so Atlas stopped.",
     "limit_queue": ("Nobody answered within the {queue} minutes you allowed for the queue, so "
-                    "Jarvis stopped."),
-    "no_chat": ("The chat was not opened in the window within {open} minutes, so Jarvis "
+                    "Atlas stopped."),
+    "no_chat": ("The chat was not opened in the window within {open} minutes, so Atlas "
                 "stopped. Nothing was sent."),
     "gone": "The support window closed, or the chat disappeared from the page.",
     "stopped": "You stopped it. Nothing more is sent.",
-    "driver_failed": "Jarvis's own model could not decide what to write next.",
+    "driver_failed": "Atlas's own model could not decide what to write next.",
     "adapter_failed": "The support window could not be worked ({error}).",
 }
 
 PAUSED = {
-    "takeover": ("You took over. Jarvis sends nothing now: type in the chat window on the PC "
-                 "yourself. Press Resume when you want Jarvis to carry on - what you typed is "
+    "takeover": ("You took over. Atlas sends nothing now: type in the chat window on the PC "
+                 "yourself. Press Resume when you want Atlas to carry on - what you typed is "
                  "kept as yours."),
     "bot_question": ("{company}'s agent asked whether they are talking to a bot or a person. "
-                     "Jarvis never claims to be a person, and sent nothing. Answer it yourself "
-                     "in the chat window on the PC, then press Resume if you want Jarvis to "
+                     "Atlas never claims to be a person, and sent nothing. Answer it yourself "
+                     "in the chat window on the PC, then press Resume if you want Atlas to "
                      "carry on, or Stop."),
     "identity": ("{company}'s agent asked for an identity check (like the last digits of a "
-                 "card, a security question or a code). Jarvis never answers those. Answer it "
+                 "card, a security question or a code). Atlas never answers those. Answer it "
                  "yourself in the chat window on the PC, then press Resume, or Stop."),
-    "unlisted": ("{company}'s agent asked for {what}, which is not on your card. Jarvis did "
+    "unlisted": ("{company}'s agent asked for {what}, which is not on your card. Atlas did "
                  "not give it. If you want to, type it yourself in the chat window on the PC, "
                  "then press Resume; or Stop."),
-    "handover": ("Jarvis handed this part to you: {reason}. Nothing more was sent. Carry on in "
+    "handover": ("Atlas handed this part to you: {reason}. Nothing more was sent. Carry on in "
                  "the chat window on the PC yourself, then press Resume, or Stop."),
-    "offer_timeout": ("An offer waited for your answer for about {minutes} minutes, so Jarvis "
+    "offer_timeout": ("An offer waited for your answer for about {minutes} minutes, so Atlas "
                       "told the agent it needs more time, and paused. Nothing was accepted. "
                       "Carry on in the chat window on the PC yourself, or press Resume."),
     "quiet": ("{company}'s agent has not answered for a while, even after \"Are you still "
-              "there?\". Jarvis paused. Press Resume to keep waiting, or Stop."),
-    "blocked": ("Jarvis's next message was blocked twice by the check that keeps your private "
-                "things on this PC ({why}). Nothing was sent. Press Resume to let Jarvis try "
+              "there?\". Atlas paused. Press Resume to keep waiting, or Stop."),
+    "blocked": ("Atlas's next message was blocked twice by the check that keeps your private "
+                "things on this PC ({why}). Nothing was sent. Press Resume to let Atlas try "
                 "again, or Stop."),
     "captcha": ("The support page is showing a captcha (a \"prove you are a person\" check). "
-                "Jarvis never solves or skips these. Deal with it yourself in the window, then "
+                "Atlas never solves or skips these. Deal with it yourself in the window, then "
                 "press Resume."),
-    "login": ("The page is asking you to sign in. Jarvis never signs in for you. Sign in "
+    "login": ("The page is asking you to sign in. Atlas never signs in for you. Sign in "
               "yourself in the window, with your own account, then press Resume."),
-    "unusual": ("The page says it noticed unusual activity. Jarvis stopped there and will not "
+    "unusual": ("The page says it noticed unusual activity. Atlas stopped there and will not "
                 "try to get past it. Press Resume only if you want to carry on."),
-    "other": ("The page is showing something Jarvis does not recognise ({reason}). Jarvis "
+    "other": ("The page is showing something Atlas does not recognise ({reason}). Atlas "
               "stopped there; press Resume only if you want to carry on."),
     "paused": "You paused it. Nothing more is sent until you press Resume.",
 }
@@ -1720,7 +1720,7 @@ def run(c: SupportChat, *, approved, announce: Optional[Callable[[str], None]] =
         if verdict == "approved":
             o["state"] = "accepted"
             c.offer = None
-            note("offer_answer", "You approved the offer card; Jarvis accepted it in your "
+            note("offer_answer", "You approved the offer card; Atlas accepted it in your "
                                  "name.", offer=o["id"])
             if o.get("button"):
                 send(o["reply"], how="menu", move="accept")
@@ -1790,7 +1790,7 @@ def run(c: SupportChat, *, approved, announce: Optional[Callable[[str], None]] =
             raise_offer("\n".join(str(t.get("text") or "") for t in last) or mv["reason"],
                         "driver")
         elif m == "handover":
-            pause_for("handover", reason=mv["reason"] or "Jarvis was not sure what to write")
+            pause_for("handover", reason=mv["reason"] or "Atlas was not sure what to write")
         elif m == "done":
             if not c.reference_asked:
                 c.reference_asked = True
@@ -1833,7 +1833,7 @@ def run(c: SupportChat, *, approved, announce: Optional[Callable[[str], None]] =
                 if c.open_seconds >= OPEN_WAIT:
                     raise _End("no_chat")
                 say(f"Open the chat on {name}'s help page in the window (its Chat or Help "
-                    f"button). Jarvis starts once the chat shows.")
+                    f"button). Atlas starts once the chat shows.")
                 d.sleep(POLL)
                 continue
             fresh = []
@@ -1898,7 +1898,7 @@ def run(c: SupportChat, *, approved, announce: Optional[Callable[[str], None]] =
                 if q:
                     c.question = q
                     note("handed_over", "The agent asked whether they are talking to a bot. "
-                                        "Jarvis sent nothing and handed it to you.")
+                                        "Atlas sent nothing and handed it to you.")
                     pause_for("bot_question")
                 q = asks_identity(words)
                 if q:
@@ -2069,7 +2069,7 @@ def summarise(c: SupportChat, deps=None, *, use_model: bool = True) -> dict:
 #   The record: the encrypted chat history, and the export
 # ============================================================================
 
-WHO_WORDS = {"jarvis": "You (sent by Jarvis)", "owner": "You", "system": "{company} (notice)",
+WHO_WORDS = {"jarvis": "You (sent by Atlas)", "owner": "You", "system": "{company} (notice)",
              "company": "{company}", "note": "Note"}
 
 
@@ -2078,7 +2078,7 @@ def record(c: SupportChat) -> dict:
     the company, the date, the details card, every message with its time
     and author, each offer card and its answer, the reference number."""
     rows = [{"provenance": "support_note", "at": c.created,
-             "text": "Details card: Jarvis could give " + (
+             "text": "Details card: Atlas could give " + (
                  "; ".join(f"{n}: {v}" for n, v in c.details) or "nothing") + "."}]
     for t in c.transcript:
         who = t.get("who")
@@ -2141,7 +2141,7 @@ EXPORT_SCRUB_NOTE = (
 #: must never be handed over wearing a scrubbed copy's name (the "a button that
 #: reports success and changes nothing" failure this project has paid for).
 EXPORT_SCRUB_OFF = (
-    "Jarvis cannot make a scrubbed copy on this PC, because the scrubber "
+    "Atlas cannot make a scrubbed copy on this PC, because the scrubber "
     "(`jarvis_scrub.py`) is not there, and a plain file must not be passed off as a scrubbed "
     "one. Nothing was exported.")
 
@@ -2185,7 +2185,7 @@ def export_text(c: SupportChat, *, scrub: bool = False) -> str:
         listed = "; ".join(f"{n}: {v}" for n, v in details)
     lines = [f"Support chat with {c.company_name} ({c.help_url})", f"Started: {when}",
              f"Goal: {shown(c.goal)}",
-             "Details Jarvis could give: " + (listed or "none"), ""]
+             "Details Atlas could give: " + (listed or "none"), ""]
     for t in c.transcript:
         at = time.strftime("%H:%M:%S", time.localtime(float(t.get("at") or 0)))
         who = WHO_WORDS.get(t.get("who"), "?").format(company=c.company_name)
@@ -2210,7 +2210,7 @@ def export(chat_id: str, *, scrub: bool = False) -> tuple:
     c = get(chat_id)
     if c is None:
         return 404, {"ok": False, "error": "No such support chat (chats are kept in memory "
-                                           "until Jarvis restarts; the encrypted history "
+                                           "until Atlas restarts; the encrypted history "
                                            "keeps a copy)."}
     try:
         text = export_text(c, scrub=scrub)
@@ -2286,7 +2286,7 @@ def start(c: SupportChat, *, deps=None, wait: bool = False) -> tuple:
                          daemon=True).start()
     return 202, {"ok": True, "support": c.id, "asking": True,
                  "message": "Nothing has been sent yet. An approval card shows the company, "
-                            "your goal and every detail Jarvis may give; the chat starts only "
+                            "your goal and every detail Atlas may give; the chat starts only "
                             "if you approve it."}
 
 
@@ -2323,14 +2323,14 @@ def takeover(chat_id: str) -> tuple:
     with _LOCK:
         if c.state == "paused":
             return 200, {"ok": True, "support": c.id,
-                         "message": "Jarvis is already paused: type in the chat window on the "
-                                    "PC. Press Resume when you want Jarvis to carry on."}
+                         "message": "Atlas is already paused: type in the chat window on the "
+                                    "PC. Press Resume when you want Atlas to carry on."}
         if c.state not in ("running", "approved", "asking"):
             return 409, {"ok": False, "error": "that chat is not going"}
         c.takeover_requested = True
     return 200, {"ok": True, "support": c.id,
-                 "message": "Jarvis stops sending within a few seconds. Type in the chat window "
-                            "on the PC; press Resume when you want Jarvis to carry on."}
+                 "message": "Atlas stops sending within a few seconds. Type in the chat window "
+                            "on the PC; press Resume when you want Atlas to carry on."}
 
 
 ANSWERS = ("decline", "say", "takeover")
@@ -2357,7 +2357,7 @@ def answer(chat_id: str, offer_id, choice: str, text: str = "") -> tuple:
     words = " ".join(str(text or "").split())
     if choice == "say":
         if not words:
-            return 400, {"ok": False, "error": "type what Jarvis should send"}
+            return 400, {"ok": False, "error": "type what Atlas should send"}
         if len(words) > MAX_MESSAGE_CHARS:
             return 400, {"ok": False, "error": f"at most {MAX_MESSAGE_CHARS} characters"}
         chk = support_check(words, c)
@@ -2377,10 +2377,10 @@ def answer(chat_id: str, offer_id, choice: str, text: str = "") -> tuple:
             return 409, {"ok": False, "error": "that offer is no longer the one waiting"}
         o["choice"], o["text"], o["said"] = choice, words, ""
     return 202, {"ok": True, "support": c.id,
-                 "message": {"decline": "Declining: Jarvis sends the polite no within a few "
+                 "message": {"decline": "Declining: Atlas sends the polite no within a few "
                                         "seconds.",
-                             "say": "Jarvis sends your words within a few seconds.",
-                             "takeover": "Jarvis stops sending within a few seconds; type in "
+                             "say": "Atlas sends your words within a few seconds.",
+                             "takeover": "Atlas stops sending within a few seconds; type in "
                                          "the chat window on the PC."}[choice]}
 
 
@@ -2482,18 +2482,18 @@ def _reset_for_tests() -> None:
 #: (tools/gen_support_cases.py writes them into both apps' contract file).
 WORDS = {
     "title": "Chat with customer support for me",
-    "detail": ("Jarvis chats with a company's customer support for you (Groupon first), in "
+    "detail": ("Atlas chats with a company's customer support for you (Groupon first), in "
                "your name, in a browser window on the PC. One approval card lists exactly "
                "which of your details it may give. Every offer - a refund, a credit, a "
                "cancellation - gets its own card, and nothing is accepted before you approve "
                "it."),
     "company_label": "Company",
     "address_label": "The company's help page (https://...)",
-    "goal_label": "What should Jarvis get done?",
-    "goal_note": "Jarvis writes its own messages from these words, in your name.",
-    "details_label": "Details Jarvis may give (one per row: a name and its exact value)",
+    "goal_label": "What should Atlas get done?",
+    "goal_note": "Atlas writes its own messages from these words, in your name.",
+    "details_label": "Details Atlas may give (one per row: a name and its exact value)",
     "details_note": ("Never a password, PIN, security answer, card number or ID number: those "
-                     "are refused, and if the agent asks, Jarvis hands it to you."),
+                     "are refused, and if the agent asks, Atlas hands it to you."),
     "detail_name": "Name (like Order number)",
     "detail_value": "Exact value",
     "add_detail": "Add a detail",
@@ -2505,10 +2505,10 @@ WORDS = {
     "start_note": "Nothing is sent until you approve the card.",
     "terms_title": "Terms risk",
     "sign_in_pc": ("You sign in to your own account by hand in the window on the PC, and open "
-                   "the company's chat there yourself (its Chat or Help button). Jarvis never "
+                   "the company's chat there yourself (its Chat or Help button). Atlas never "
                    "types, sees or keeps a password."),
     "take_over": "Take over",
-    "take_over_note": "Jarvis stops sending; you type in the chat window on the PC.",
+    "take_over_note": "Atlas stops sending; you type in the chat window on the PC.",
     "resume": "Resume",
     "stop": "Stop",
     "offer_title": "An offer is waiting for your answer",
@@ -2518,21 +2518,21 @@ WORDS = {
     "decline": "Decline",
     "say_else": "Say something else",
     "say_send": "Send",
-    "say_note": ("Your words go through the same check as Jarvis's. To accept, approve the "
+    "say_note": ("Your words go through the same check as Atlas's. To accept, approve the "
                  "card instead."),
-    "holding": "Jarvis told the agent \"One moment please\" {holds} of {most} times.",
+    "holding": "Atlas told the agent \"One moment please\" {holds} of {most} times.",
     "queue_line": "In the queue: number {position}",
     "queue_waiting": "Waiting in the queue",
     "waiting_for_chat": ("Open the chat on the company's help page in the window on the PC "
-                         "(its Chat or Help button). Jarvis starts once it shows."),
+                         "(its Chat or Help button). Atlas starts once it shows."),
     "agent_line": "Talking with {agent}",
     "question_title": "Handed to you",
-    "question_note": ("Jarvis never answers this. Answer it yourself in the chat window on the "
+    "question_note": ("Atlas never answers this. Answer it yourself in the chat window on the "
                       "PC, then press Resume - or Stop."),
     "transcript_title": "The chat",
     "outside_note": ("The company's words are outside text: shown here, never learned from, "
                      "never read aloud."),
-    "who_jarvis": "You (sent by Jarvis)",
+    "who_jarvis": "You (sent by Atlas)",
     "who_owner": "You",
     "who_button": "You pressed",
     "summary_title": "What happened",
@@ -2546,16 +2546,16 @@ WORDS = {
     "export_note": EXPORT_NOTE,
     "export_pc_only": "Export transcript is on the PC only.",
     "hidden": "The chat and your details are hidden until you confirm it is you.",
-    "gone": ("That chat is gone from the screen: Jarvis on the PC restarted. The encrypted "
+    "gone": ("That chat is gone from the screen: Atlas on the PC restarted. The encrypted "
              "chat history keeps a copy."),
-    "missing": ("Your PC's Jarvis cannot chat with customer support yet - run "
+    "missing": ("Your PC's Atlas cannot chat with customer support yet - run "
                 "apply-patches.ps1 on the PC."),
     "version": "Version",
     "notify_running": "Chat with {company}: {used} of {max} messages",
     "notify_offer": "Chat with {company}: offer waiting",
     "notify_waiting": "Waiting for your yes to chat with {company}",
     "notify_paused": "Paused: chat with {company}",
-    "notify_locked": "Jarvis is chatting with customer support for you.",
+    "notify_locked": "Atlas is chatting with customer support for you.",
 }
 
 

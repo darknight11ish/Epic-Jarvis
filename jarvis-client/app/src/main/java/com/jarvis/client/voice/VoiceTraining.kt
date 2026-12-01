@@ -82,7 +82,7 @@ object VoiceTraining {
 
     /** The first screen, word for word. */
     const val INTRO =
-        "Jarvis only listens to your voice. Read these 12 short sentences so it learns what you " +
+        "Atlas only listens to your voice. Read these 12 short sentences so it learns what you " +
             "sound like, and how you say \"" + OrtWakeModels.WAKE_PHRASE + "\". It takes about two minutes."
 
     const val INTRO_DETAIL =
@@ -145,7 +145,7 @@ object VoiceTraining {
         val gate = status.gate
         return when {
             !answered -> "Your PC has not answered yet, so this is not known."
-            !status.available -> "The voice part of Jarvis is not running on your PC."
+            !status.available -> "The voice part of Atlas is not running on your PC."
             gate.training.pending -> "Waiting for your approval. " + Approvals.WHERE
             gate.needsRetraining ->
                 "Your PC's voice check changed since you trained it. Train your voice again."
@@ -153,8 +153,8 @@ object VoiceTraining {
                 "Trained on this phone, from ${plural(gate.prints.phone.samples, "sample")}."
             gate.enrolled -> "Trained, from ${plural(gate.samples, "sample")}."
             gate.mode.trim().lowercase(Locale.ROOT) == "broad" ->
-                "Not trained. Jarvis is set to listen to anyone, so this is optional."
-            else -> "Not trained yet. Until it is, Jarvis will not act on anyone's voice."
+                "Not trained. Atlas is set to listen to anyone, so this is optional."
+            else -> "Not trained yet. Until it is, Atlas will not act on anyone's voice."
         }
     }
 
@@ -262,7 +262,7 @@ object VoiceTraining {
             "the \"Hey Atlas\" check built from those recordings, and the small notes it " +
             "kept from learning your voice in Live. It does not delete your custom speaking " +
             "voices, your chat history or your phone pairing. ONE card approves it: nothing " +
-            "is deleted until you say yes, and voice commands and Jarvis Live are refused " +
+            "is deleted until you say yes, and voice commands and Atlas Live are refused " +
             "until you train your voice again."
 
     /** Said while a voice card is already waiting: a second one is never fired. */
@@ -338,7 +338,7 @@ object VoiceTraining {
             (status.gate.prints.phone.trained || status.gate.prints.general.trained)
 
     const val CHECK_INTRO =
-        "Want to make sure Jarvis turns other people away? Ask someone else to read 3 " +
+        "Want to make sure Atlas turns other people away? Ask someone else to read 3 " +
             "sentences into this phone. Your PC compares them with your voice and suggests a " +
             "setting. Nothing changes unless you approve it."
 

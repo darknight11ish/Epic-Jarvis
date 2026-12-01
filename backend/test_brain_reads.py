@@ -7,7 +7,7 @@ files in a temporary folder and a stand-in key:
 
 "Search what was said in old chats" (jarvis_chat_log.ChatLog.search):
   * it finds words said INSIDE a conversation, not only in its title - in
-    the owner's words and Jarvis's - case ignored, every word required;
+    the owner's words and Atlas's - case ignored, every word required;
   * the snippet comes back in parts, each hit marked, and the parts put
     together are exactly a piece of the kept words;
   * NOTHING IS WRITTEN: every byte of every file in the history folder, and
@@ -136,7 +136,7 @@ def t_search_finds_words_inside_a_chat():
     try:
         out = w.log.search("mill road")
         ids = [c["id"] for c in out["conversations"]]
-        check("a phrase said only in Jarvis's answer, deep in a chat, is found",
+        check("a phrase said only in Atlas's answer, deep in a chat, is found",
               ids == ["conv-dentist-01"], ids)
         c = out["conversations"][0]
         check("the row carries the list's own fields",

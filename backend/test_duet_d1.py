@@ -469,7 +469,7 @@ def t_d6_ready_for_review_is_never_done():
         jid = todo["id"]
         check("a new to-do starts active", sched.job(jid)["state"] == "active")
         code, out = sched.propose_ready(jid)
-        check("Jarvis can mark a to-do ready for review", code == 200
+        check("Atlas can mark a to-do ready for review", code == 200
               and out.get("ready_for_review") is True, (code, out))
         view = sched.job(jid)
         check("the view says so, with the one sentence",

@@ -513,97 +513,97 @@
   {
    "address": "192.168.1.20",
    "host": null,
-   "error": "Jarvis's address 192.168.1.20 is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+   "error": "Atlas's address 192.168.1.20 is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
   },
   {
    "address": "100.101.2.3",
    "host": null,
-   "error": "Jarvis's address 100.101.2.3 is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+   "error": "Atlas's address 100.101.2.3 is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
   },
   {
    "address": "jarvis-pc.local",
    "host": null,
-   "error": "Jarvis's address jarvis-pc.local is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+   "error": "Atlas's address jarvis-pc.local is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
   },
   {
    "address": "jarvis-pc",
    "host": null,
-   "error": "Jarvis's address jarvis-pc is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+   "error": "Atlas's address jarvis-pc is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
   },
   {
    "address": "localhost",
    "host": null,
-   "error": "Jarvis's address localhost is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+   "error": "Atlas's address localhost is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
   },
   {
    "address": "127.0.0.1",
    "host": null,
-   "error": "Jarvis's address 127.0.0.1 is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+   "error": "Atlas's address 127.0.0.1 is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
   },
   {
    "address": "evil.com",
    "host": null,
-   "error": "Jarvis's address evil.com is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address evil.com is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "abc123.ngrok-free.app",
    "host": null,
-   "error": "Jarvis's address abc123.ngrok-free.app is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address abc123.ngrok-free.app is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "ts.net",
    "host": null,
-   "error": "Jarvis's address ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "evilts.net",
    "host": null,
-   "error": "Jarvis's address evilts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address evilts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "desktop.ts.net.evil.com",
    "host": null,
-   "error": "Jarvis's address desktop.ts.net.evil.com is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address desktop.ts.net.evil.com is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "http://jarvis-pc.tail1234.ts.net",
    "host": null,
-   "error": "Jarvis's address http://jarvis-pc.tail1234.ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address http://jarvis-pc.tail1234.ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "jarvis-pc.tail1234.ts.net:4719",
    "host": null,
-   "error": "Jarvis's address jarvis-pc.tail1234.ts.net:4719 is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address jarvis-pc.tail1234.ts.net:4719 is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "me@jarvis-pc.tail1234.ts.net",
    "host": null,
-   "error": "Jarvis's address is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "jarvis pc.ts.net",
    "host": null,
-   "error": "Jarvis's address is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "",
    "host": null,
-   "error": "Jarvis's address is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "a..ts.net",
    "host": null,
-   "error": "Jarvis's address a..ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address a..ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": ".ts.net",
    "host": null,
-   "error": "Jarvis's address .ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
+   "error": "Atlas's address .ts.net is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord)."
   },
   {
    "address": "-a.ts.net",
    "host": null,
-   "error": "Jarvis's address -a.ts.net is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+   "error": "Atlas's address -a.ts.net is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
   }
  ],
  "keys": {
@@ -648,7 +648,7 @@
  },
  "sentences": {
   "pc_only": "This can only be done on the PC itself.",
-  "card_title": "Jarvis wants to connect a new device",
+  "card_title": "Atlas wants to connect a new device",
   "phone": {
    "not_mesh": "Pairing only works over Tailscale or NordVPN Meshnet. Turn one on, on this phone and on your PC.",
    "this_pc": "Pairing is for another device - this PC already has its own key.",
@@ -664,13 +664,13 @@
    "waiting": "Approve the card on your PC if it shows these same words.",
    "denied": "You said no on your PC. Nothing changed on this phone.",
    "collect_gone": "The card on your PC ran out of time or was cancelled. Start again on the PC.",
-   "qr_invalid": "That is not a Jarvis pairing code.",
-   "qr_newer": "This code is from a newer Jarvis - update the app.",
+   "qr_invalid": "That is not a Atlas pairing code.",
+   "qr_newer": "This code is from a newer Atlas - update the app.",
    "code_invalid": "The code is 8 letters and numbers, like K7QM-4TXD.",
-   "camera": "Jarvis uses the camera only to read the code on your PC. Nothing is recorded or sent."
+   "camera": "Atlas uses the camera only to read the code on your PC. Nothing is recorded or sent."
   },
   "key": {
-   "device_removed": "This phone's key was removed on your PC, so Jarvis no longer answers it. Pair again with the QR code in Settings, Devices, on your PC.",
+   "device_removed": "This phone's key was removed on your PC, so Atlas no longer answers it. Pair again with the QR code in Settings, Devices, on your PC.",
    "shared_retired": "This phone was using the old shared key, which has been retired on your PC. Pair it with the QR code in Settings, Devices, on your PC.",
    "shared_first_pair_only": "This PC gives every device its own key now, so the old shared key works on this PC only. Pair this phone with the QR code in Settings, Devices, on your PC."
   },
@@ -687,24 +687,24 @@
    "refused": "The card could not be approved on this PC ({why}), so nothing was connected. Start again."
   },
   "devices": {
-   "remove_confirm": "Remove {name}? It stops reaching Jarvis at once. To use it again, pair it again with the QR code.",
-   "remove_self": "This phone will stop reaching Jarvis at once and go back to the pairing screen.",
+   "remove_confirm": "Remove {name}? It stops reaching Atlas at once. To use it again, pair it again with the QR code.",
+   "remove_self": "This phone will stop reaching Atlas at once and go back to the pairing screen.",
    "uses_it_yourself": "This phone is still using the old shared key. Pair it with the QR code first, or it would cut itself off.",
    "shared_row": "Old shared key - used by this PC, and by devices paired before per-device keys.",
    "shared_retired": "Retired - it now works on this PC only.",
    "shared_first_pair_row": "The first device has its own key, so the old shared key now works on this PC only.",
    "unretire_first_pair": "Every device has its own key now, so the old shared key cannot be let back out: that is what keeps a copied key from reaching Jarvis. To use it again, remove every device below first (each one pairs again with the QR code afterwards).",
    "unretire_waiting": "Waiting for your approval. Other devices can use the old shared key again only if you approve the card, on this PC.",
-   "registry_unreadable": "The device list on this PC cannot be read (devices/registry.json in the Jarvis settings folder), so no device key works and only this PC can reach Jarvis. To start fresh, run  py -3 jarvis_devices.py --start-fresh  on the PC - every phone then pairs again.",
+   "registry_unreadable": "The device list on this PC cannot be read (devices/registry.json in the Atlas settings folder), so no device key works and only this PC can reach Jarvis. To start fresh, run  py -3 jarvis_devices.py --start-fresh  on the PC - every phone then pairs again.",
    "no_owner_check": "This PC does not check approvals itself yet (jarvis_owner_check.py is not running), so a pairing card could never be approved. Run apply-patches.ps1 again.",
    "tier": "pair_device is not set to \"ask\" in jarvis-framework.toml, so a pairing card cannot be raised.",
    "not_labelable": "This PC has no label - it is always this PC.",
    "bad_label": "Use a shorter label, with letters, numbers, spaces and - _ . ' ( ) only. Leave it empty to go back to the name the device gave itself.",
    "label_button": "Name this device...",
-   "label_prompt": "What should Jarvis call this device? Leave it empty to go back to the name it gave itself.",
+   "label_prompt": "What should Atlas call this device? Leave it empty to go back to the name it gave itself.",
    "label_done": "{name} is what this device is called now."
   },
-  "address_off_network": "Jarvis's address {address} is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord).",
-  "address_not_a_name": "Jarvis's address {address} is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
+  "address_off_network": "Atlas's address {address} is not on your own networks, so this app will not send your pairing key there: on this phone, use your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord).",
+  "address_not_a_name": "Atlas's address {address} is on your own network, but this phone can only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord), not by a number or a home-network name: type the name the Tailscale or NordVPN app shows for your PC."
  }
 }

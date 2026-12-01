@@ -230,7 +230,7 @@ async function readPreviewNow({ keepSaid = false } = {}) {
     return;
   }
   if (!state.kinds.size) {
-    say("Choose what Jarvis learned, chats, or both.", "bad");
+    say("Choose what Atlas learned, chats, or both.", "bad");
     return;
   }
   // What the owner unticked stays unticked when the list is read again

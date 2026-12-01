@@ -185,7 +185,7 @@ def set_setting(key: str, value: Any) -> Tuple[bool, str]:
     cfg = load_settings()
     cfg[key] = value
     if not save_settings(cfg):
-        return False, "Jarvis could not save that preference, so nothing changed."
+        return False, "Atlas could not save that preference, so nothing changed."
     name = _SETTING_WORDS.get(key, key.replace("_", " "))
     return True, (f"Saved {name} as '{value}' for the desktop companion. This build "
                   f"does not draw the companion yet, so nothing changes on screen.")
@@ -225,7 +225,7 @@ def toggle_feature(feature: str, want_on: Optional[bool] = None) -> Tuple[bool, 
     cfg[key] = new_val
     if not save_settings(cfg):
         # A failed save is a failure, never a "now on" (review finding M1).
-        return False, "Jarvis could not save that switch, so it is still where it was."
+        return False, "Atlas could not save that switch, so it is still where it was."
     readable = _FEATURE_WORDS.get(key, key.replace("_", " "))
     return True, (f"Saved the {readable} switch as {_saved_word(new_val)}. This build "
                   f"does not draw the companion yet, so nothing changes on screen.")
@@ -350,7 +350,7 @@ def denied_app_reason(app_or_exe: str) -> Optional[str]:
         import jarvis_ui_control as _screen
         return _screen.denied_process_refusal(process=leaf) or None
     except Exception:
-        return ("Jarvis cannot read its own list of programs it never drives, so "
+        return ("Atlas cannot read its own list of programs it never drives, so "
                 "it will not touch any window at all.")
 
 
@@ -402,7 +402,7 @@ def format_companion_overview() -> str:
 
     return (
         "### Desktop Companion\n\n"
-        f"**{NOT_BUILT}** No window of Jarvis draws an avatar, a guidance "
+        f"**{NOT_BUILT}** No window of Atlas draws an avatar, a guidance "
         "overlay, a cursor bar or a 3D card, and nothing here clicks, types, "
         "reads your screen or recognises text in a picture.\n\n"
         "What is here today:\n\n"
@@ -451,15 +451,15 @@ def format_avatar_explanation() -> str:
 def format_guidance_explanation() -> str:
     """Return the design of screen guidance, and say nothing is drawn."""
     return (
-        "### Step-by-Step Screen Guidance ('Jarvis Shows You How')\n\n"
-        f"**{NOT_BUILT}** Jarvis cannot point at your screen in this build, so "
+        "### Step-by-Step Screen Guidance ('Atlas Shows You How')\n\n"
+        f"**{NOT_BUILT}** Atlas cannot point at your screen in this build, so "
         "this is a description of a workflow, not something you can watch.\n\n"
         "- **What the description holds:** a title, numbered steps, marks (a "
         "ring, a target, a label) with a colour, and a wait mode.\n"
         "- **What does not happen:** no rings, spotlights or lines are drawn, "
-        "nothing is highlighted, and Jarvis never waits for a click because it "
+        "nothing is highlighted, and Atlas never waits for a click because it "
         "never shows you the step.\n"
-        "- **Control:** Jarvis does not take your mouse or keyboard, here or "
+        "- **Control:** Atlas does not take your mouse or keyboard, here or "
         "anywhere else.\n\n"
         "The preference that exists is the highlight colour (tone). Say *'set "
         "guidance tone to amber'* to save it."
@@ -476,7 +476,7 @@ def format_askbar_explanation() -> str:
         "want it, and the shortcut written beside it.\n"
         "- **What is not here:** the bar itself, its window, and dismissing it "
         "by clicking away.\n\n"
-        "To ask Jarvis something now, use the chat window or the Jarvis bar - "
+        "To ask Atlas something now, use the chat window or the Atlas bar - "
         "both already work."
     )
 

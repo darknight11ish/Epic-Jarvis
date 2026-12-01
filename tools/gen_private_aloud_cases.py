@@ -374,7 +374,7 @@ def build() -> dict:
                      "and under 'Only trust the talk button' a 'Hey Jarvis' turn's screen "
                      "answer stays on screen unless the utterance reply says "
                      "screen_aloud: true (missing = false). Owner, 2026-09-28: answers "
-                     "about what the camera sees in Jarvis Live (read_camera) follow "
+                     "about what the camera sees in Atlas Live (read_camera) follow "
                      "exactly the same rule as the screen. Owner, 2026-11-01: an answer "
                      "the PC gave from its own feature list (feature_guide) is read "
                      "aloud too - Live speaks an answer it can say."),

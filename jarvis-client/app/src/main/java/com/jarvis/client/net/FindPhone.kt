@@ -44,9 +44,9 @@ object FindPhone {
     /** The shortest - an event that says less rings this long. */
     const val MIN_SECONDS = 10
 
-    const val TITLE = "Jarvis is ringing this phone"
-    const val TEXT = "You asked Jarvis to find your phone. Press Stop to stop the ringing."
-    const val LOCK_SCREEN = "Jarvis: you asked to find this phone."
+    const val TITLE = "Atlas is ringing this phone"
+    const val TEXT = "You asked Atlas to find your phone. Press Stop to stop the ringing."
+    const val LOCK_SCREEN = "Atlas: you asked to find this phone."
 
     data class Ring(val id: String, val stop: Boolean, val at: Double, val seconds: Int)
 

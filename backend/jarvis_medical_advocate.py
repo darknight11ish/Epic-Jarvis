@@ -343,7 +343,7 @@ def _credential_key() -> bytes:
         from jarvis_chat_log import CredentialKey
     except Exception:                              # noqa: BLE001 - reported
         raise MedicalStoreUnavailable(
-            "The program that keeps Jarvis's keys is not installed, so the medical "
+            "The program that keeps Atlas's keys is not installed, so the medical "
             "record was not read or written.") from None
     try:
         key = CredentialKey(KEY_TARGET)()

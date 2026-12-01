@@ -698,7 +698,7 @@ PRESETS = (
              "~150-word explanation, 7.89 on the four-token answer). Measured on this PC "
              "(model-bench run 20261109-105956, the medgemma window row).",
         worse="It has NO tool calling - `ollama show` reports no `tools` capability, so it "
-              "cannot use Jarvis's tools, browser or files. It reports vision (pictures), "
+              "cannot use Atlas's tools, browser or files. It reports vision (pictures), "
               "but its picture quality is not measured here. It is not a doctor: no "
               "diagnosis, no prescription and no replacement for your own clinician, and a "
               "model trained on clinical text can still be wrong about your case.",
@@ -1305,12 +1305,12 @@ def cloud_preset_view() -> dict:
     return {
         "id": CLOUD_PRESET_ID, "title": "Cloud",
         "focus": "a second opinion from a service you have connected",
-        "what": ("Let Jarvis send a hard question to one of the cloud services whose key "
+        "what": ("Let Atlas send a hard question to one of the cloud services whose key "
                  "is saved on this PC, instead of answering it here. Choosing this row "
                  "only chooses the service; it switches no answer and sends nothing by "
                  "itself. Each answer costs a little on that account."),
         "cost": ("Every message goes to that company's own servers, under its terms, and "
-                 "is billed to your account there. Jarvis stops before a message that "
+                 "is billed to your account there. Atlas stops before a message that "
                  "could pass the monthly money limit you set."),
         "worse": ("Your words leave this PC when a cloud turn is allowed. Anything private, "
                   "tainted, a picture or your screen never goes - those gates run first and "
@@ -1398,7 +1398,7 @@ def _escalate_card_text(API=None) -> str:
             who = _API.PRESETS[provider].company
         except Exception:
             who = "the cloud service you chose"
-    return (f"Jarvis may send a hard question to {who} without asking you first. "
+    return (f"Atlas may send a hard question to {who} without asking you first. "
             f"A file, a picture, your screen, a conversation that read outside text and "
             f"a question using a listed private word still never leave this PC, and "
             f"the monthly money limit still applies. A personal question written in "
@@ -1465,7 +1465,7 @@ def apply_cloud(*, provider="", gate_check=None) -> tuple:
     return 200, {"ok": True, "changed": True, "provider": pid,
                  "preset": cloud_preset_view(), "previous_preset": previous,
                  "cloud": cloud_view(),
-                 "message": (f"{company} is the cloud service Jarvis will use. Nothing "
+                 "message": (f"{company} is the cloud service Atlas will use. Nothing "
                              f"on this PC's models changed, and nothing is sent until a "
                              f"hard question clears every gate and you have said yes.")}
 
@@ -1511,7 +1511,7 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
         if not getattr(verdict, "allowed", False):
             return 200, {"ok": False, "on": now, "changed": False, "card": True,
                          "outcome": str(getattr(verdict, "outcome", "refused")),
-                         "message": "Not turned on - Jarvis still asks before every cloud turn.",
+                         "message": "Not turned on - Atlas still asks before every cloud turn.",
                          "escalate": {"on": now, "why": escalate_why()}}
     if not _write_cloud_escalate(want):
         return 503, {"ok": False, "on": now, "changed": False, "card": want,
@@ -1519,12 +1519,12 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
                                "changed"),
                      "escalate": {"on": now, "why": escalate_why()}}
     return 200, {"ok": True, "on": want, "changed": True, "card": want,
-                 "message": ("Jarvis may now send a hard question to the cloud without "
+                 "message": ("Atlas may now send a hard question to the cloud without "
                              "asking first. Files, pictures, your screen and questions with a listed "
                              "private word still stay here; a personal question in "
                              "ordinary words may not."
                              if want else
-                             "Jarvis asks before every cloud turn again."),
+                             "Atlas asks before every cloud turn again."),
                  "escalate": {"on": want, "why": escalate_why()}}
 
 

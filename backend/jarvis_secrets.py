@@ -119,7 +119,7 @@ BUDGET_S = 15.0
 #: (plus a tenth of its height), so an edge of a letter is never left out.
 PAD_PX = 3
 
-NOT_CHECKED = ("Jarvis could not check this picture for keys, passwords and card numbers, so it "
+NOT_CHECKED = ("Atlas could not check this picture for keys, passwords and card numbers, so it "
                "is not using it.")
 
 

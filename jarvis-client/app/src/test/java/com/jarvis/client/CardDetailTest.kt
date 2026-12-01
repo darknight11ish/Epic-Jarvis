@@ -75,10 +75,10 @@ class CardDetailTest {
      * to name the change (`jarvis_gate.notice_for`, `approval-notice.patch`).
      */
     private fun notice() = buildJsonObject {
-        put("title", "Jarvis wants to change one of its settings")
+        put("title", "Atlas wants to change one of its settings")
         put(
             "summary",
-            "Jarvis wants to change one of its settings.",
+            "Atlas wants to change one of its settings.",
         )
         put(
             "full",
@@ -123,7 +123,7 @@ class CardDetailTest {
 
     /** The escalation card's stored detail: the SAME text plus two keys (so it survived). */
     private fun escalateDetail(): String =
-        "{\"text\": \"Jarvis may send a hard question to OpenAI without asking you first.\", " +
+        "{\"text\": \"Atlas may send a hard question to OpenAI without asking you first.\", " +
             "\"costs_money\": \"cloud\", \"pid\": \"openai\"}"
 
     // --------------------------------------------- the detail survives ----
@@ -213,7 +213,7 @@ class CardDetailTest {
         }
         // The sentence the owner reads is the brief's own, word for word.
         assertEquals(
-            "Jarvis did not describe this change. Refresh, or deny it and ask again.",
+            "Atlas did not describe this change. Refresh, or deny it and ask again.",
             CardDetail.MISSING_LINE,
         )
         assertEquals("the action takes Approve's place", "Refresh", CardDetail.REFRESH)
@@ -352,7 +352,7 @@ class CardDetailTest {
         val words = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/net/CardWords.kt").readText()
         assertTrue(
             "CardWords.NO_DETAIL stopped carrying the owner's sentence",
-            words.contains("Jarvis did not describe this change. Refresh, or deny it and ask again."),
+            words.contains("Atlas did not describe this change. Refresh, or deny it and ask again."),
         )
     }
 

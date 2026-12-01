@@ -328,7 +328,7 @@ _NOT_ASKED = re.compile(r"^(?:nearest|closest|best|cheapest|next|last|first|nice
 def where_question(text) -> Optional[str]:
     """The thing asked about in "where is my passport?" and the like, or
     None when the sentence is not that question. Expects the fast path's
-    normalised sentence (lower case, "please"/"Jarvis" off, no end
+    normalised sentence (lower case, "please"/"Atlas" off, no end
     punctuation) and reads the WHOLE of it."""
     s = _plain(text)
     s = re.sub(r"[?]+$", "", s).strip()

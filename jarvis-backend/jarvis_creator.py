@@ -6,7 +6,7 @@ WHAT A CREATOR DOES, IN PLAIN WORDS
 A creator makes a skill (a folder with `SKILL.md` in it: instructions the model
 may read) or a plug-in (a folder with `plugin.json` in it: Python that runs
 inside Jarvis when it starts). Creator mode is the small, boring path from
-"it is in my folder" to "Jarvis has it":
+"it is in my folder" to "Atlas has it":
 
   1. the creator puts the folder in ONE fixed waiting folder on this PC;
   2. the PC reads it and SCANS it - read only, nothing copied, nothing run,
@@ -88,7 +88,7 @@ _MAX_NAME = 100
 #: beside this file (an older published base). The REAL sentence is imported
 #: from `jarvis_packs.CODE_REFUSED` at call time, so the two can never drift:
 #: this is only what a base without that constant can honestly say.
-_NO_PACKS = ("this PC's Jarvis has no pack manager beside Creator mode, so "
+_NO_PACKS = ("this PC's Atlas has no pack manager beside Creator mode, so "
              "code cannot be judged here and nothing was installed")
 
 
@@ -247,9 +247,9 @@ def _code_refusal(folder: Path) -> str:
     template = getattr(packs, "CODE_REFUSED", "")
     module = _plugin_module(folder)
     where = (f"its {PLUGIN_MANIFEST}, which names the module {module!r} "
-             f"that would run inside Jarvis at start-up" if module
+             f"that would run inside Atlas at start-up" if module
              else f"its {PLUGIN_MANIFEST}, which adds a program that runs "
-                  f"inside Jarvis at start-up")
+                  f"inside Atlas at start-up")
     if not template:
         return _NO_PACKS
     try:
@@ -325,7 +325,7 @@ def scan_item(folder: Path) -> dict:
         reason = _code_refusal(folder)
         row.update({
             "verdict": "refuse", "refused": True, "can_install": False,
-            "summary": ("A plug-in adds a program that runs inside Jarvis at "
+            "summary": ("A plug-in adds a program that runs inside Atlas at "
                         "start-up. This first slice of Creator mode stages and "
                         "scans plug-ins and installs none of them."),
             "reason": reason,
@@ -337,7 +337,7 @@ def scan_item(folder: Path) -> dict:
     if packs is None:
         row.update({
             "verdict": "malformed", "refused": True, "can_install": False,
-            "summary": ("This PC's Jarvis has no pack manager beside Creator "
+            "summary": ("This PC's Atlas has no pack manager beside Creator "
                         "mode, so a skill cannot be scanned here."),
             "reason": row["summary"], "sentence": row["summary"],
         })
@@ -503,7 +503,7 @@ def install_item(name: Any, *, accept_warnings: bool = False) -> dict:
     if packs is None:
         return {"ok": False, "installed": False, "asked": False,
                 "refused": True,
-                "reason": ("this PC's Jarvis has no pack manager beside Creator "
+                "reason": ("this PC's Atlas has no pack manager beside Creator "
                            "mode, so nothing can be installed from here")}
     try:
         out = packs.install_pack(str(folder),
@@ -542,7 +542,7 @@ POST_ROUTES = ("/api/creator/install",)
 #: files are, so it is the PC's; the phone keeps reading the plain list of
 #: what is already installed, which is unchanged.
 _NOT_PC = ("Creator mode is on the PC only: it puts a skill or a plug-in into "
-           "Jarvis from a folder on this PC, so nothing was changed.")
+           "Atlas from a folder on this PC, so nothing was changed.")
 
 
 def _peer_local(handler) -> tuple:

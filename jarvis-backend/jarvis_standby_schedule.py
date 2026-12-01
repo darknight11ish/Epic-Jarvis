@@ -132,14 +132,14 @@ WHY = "the standby schedule"
 WAIT_S = 30.0
 
 ABOUT = (
-    "At the start, Jarvis goes on standby - the same as choosing Standby: it "
+    "At the start, Atlas goes on standby - the same as choosing Standby: it "
     "unloads its models and frees the graphics card(s).",
     "At the end, if the schedule put it on standby, it wakes (Active) and loads the "
     "chat model again, so the first answer is not slow. If you chose Standby "
     "yourself, it stays on standby until you choose Active.",
     "Timers, alarms and reminders still go off while it is on standby. A question "
     "asked then is answered, but the first answer takes 5-15 seconds.",
-    "Turning it off does not wake Jarvis if it is on standby at that moment - "
+    "Turning it off does not wake Atlas if it is on standby at that moment - "
     "choose Active for that.",
 )
 
@@ -211,12 +211,12 @@ def set_by_schedule(power) -> Optional[bool]:
 _KEPT_AT_START = {
     "owner": "you chose it, so the end of the schedule will leave it on",
     "other": "the schedule did not put it there, so the end of the schedule will leave it on",
-    None: "Jarvis could not tell who chose it, so the end of the schedule will leave it on",
+    None: "Atlas could not tell who chose it, so the end of the schedule will leave it on",
 }
 _KEPT_AT_END = {
     "owner": "you chose Standby yourself, so it stays on until you choose Active",
     "other": "the schedule did not put it on standby, so it stays on until you choose Active",
-    None: "Jarvis could not tell who chose Standby, so it stays on until you choose Active",
+    None: "Atlas could not tell who chose Standby, so it stays on until you choose Active",
 }
 
 
@@ -287,7 +287,7 @@ def on_fire(job_id: str) -> None:
 
 
 S.register_kind(
-    KIND, "standby schedule", "Jarvis: standby schedule.",
+    KIND, "standby schedule", "Atlas: standby schedule.",
     has_text=False, on_fire=on_fire, owner_listed=True,
     notify=False, window=True, single=True,
     edges=("on standby", "awake", ", if the schedule put it on standby"), about=ABOUT,

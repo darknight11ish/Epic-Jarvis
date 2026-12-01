@@ -184,7 +184,7 @@ await check("forgetting asks before it acts, and warns it cannot be undone", asy
   assert.match(asked, /cannot be undone/i, `the confirm said "${asked}"`);
   // Both apps' words, and the same question as "Saved automatically".
   assert.equal(asked, forgetQuestion({ text: "Works in Europe/London." }));
-  assert.match(asked, /Jarvis keeps a record that it once knew this, but will not use it again\./);
+  assert.match(asked, /Atlas keeps a record that it once knew this, but will not use it again\./);
   assert.equal(sent.length, 0, "dismissing the confirm still sent the write");
 });
 
@@ -201,7 +201,7 @@ await check("confirming it sends one forget for that id", async () => {
   assert.equal(sent[0].cmd, "brain_memory_forget");
   assert.equal(sent[0].id, 7);
   assert.equal(toast, FORGOTTEN);
-  assert.equal(FORGOTTEN, "Forgotten. Jarvis will not use it again.");
+  assert.equal(FORGOTTEN, "Forgotten. Atlas will not use it again.");
 });
 
 await check("a retired fact offers no Forget or Reword - only Erase the words", async () => {
@@ -455,7 +455,7 @@ await check("once on, the tidy turns off in one tap, at once", async () => {
   const writes = await page.evaluate(() => window.__memoryWrites);
   const toast = await page.locator("#toast").innerText();
   await page.close();
-  assert.match(text, /Overnight tidying\s*on - once a day Jarvis may ask/);
+  assert.match(text, /Overnight tidying\s*on - once a day Atlas may ask/);
   assert.deepEqual(writes.map((w) => [w.cmd, w.enabled]), [["brain_memory_sleep_time", false]]);
   assert.match(toast, /Overnight tidying is off/);
   const rust = read("src-tauri/src/brain.rs");
@@ -604,7 +604,7 @@ await check("the moment asked for is the LAST second of that day, local time", a
   assert.equal(out.banner, 1, "the as-of view did not open");
 });
 
-await check("a server that ignored the date is not shown as 'what Jarvis believed then'", async () => {
+await check("a server that ignored the date is not shown as 'what Atlas believed then'", async () => {
   const page = await memoryTab();
   await page.evaluate(() => { window.__asOfIgnored = true; });
   const out = await askAsOf(page, "2026-06-01");
@@ -615,7 +615,7 @@ await check("a server that ignored the date is not shown as 'what Jarvis believe
 
 /* ── Skill notes ─────────────────────────────────────────────────────────── */
 
-await check("a skill's notes - which Jarvis reads with it every time - are shown", async () => {
+await check("a skill's notes - which Atlas reads with it every time - are shown", async () => {
   const skills = { available: true, skills: [
     { name: "invoice-triage", description: "Sorts invoices.", trust: "third_party", uses: 3,
       notes: ["File by supplier, not by month.", { note: "Ask before moving anything over 1000." }] }] };

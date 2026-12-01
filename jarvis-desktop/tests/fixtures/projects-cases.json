@@ -5,9 +5,9 @@
   "open_tasks": 10,
   "task_title": 120
  },
- "app_merge_card": "Add Jarvis's change to your app \"notes-app\": Add a dark mode\n\nYou pasted this change in on your PC.\n\n2 file(s):\n  src/App.tsx  (+3 -0)\n  src/theme.css  (+1 -0)\n\nNothing is run: this only changes the app's files. Saying no keeps the change aside, and your app stays as it is.\n\nThe full change:\n\ndiff --git a/src/App.tsx b/src/App.tsx\nnew file mode 100644\nindex 0000000..5ae39b2\n--- /dev/null\n+++ b/src/App.tsx\n@@ -0,0 +1,3 @@\n+export default function App() {\n+  return <h1>Notes</h1>;\n+}\ndiff --git a/src/theme.css b/src/theme.css\nnew file mode 100644\nindex 0000000..a56a647\n--- /dev/null\n+++ b/src/theme.css\n@@ -0,0 +1 @@\n+:root { color-scheme: dark; }\n",
+ "app_merge_card": "Add Atlas's change to your app \"notes-app\": Add a dark mode\n\nYou pasted this change in on your PC.\n\n2 file(s):\n  src/App.tsx  (+3 -0)\n  src/theme.css  (+1 -0)\n\nNothing is run: this only changes the app's files. Saying no keeps the change aside, and your app stays as it is.\n\nThe full change:\n\ndiff --git a/src/App.tsx b/src/App.tsx\nnew file mode 100644\nindex 0000000..5ae39b2\n--- /dev/null\n+++ b/src/App.tsx\n@@ -0,0 +1,3 @@\n+export default function App() {\n+  return <h1>Notes</h1>;\n+}\ndiff --git a/src/theme.css b/src/theme.css\nnew file mode 100644\nindex 0000000..a56a647\n--- /dev/null\n+++ b/src/theme.css\n@@ -0,0 +1 @@\n+:root { color-scheme: dark; }\n",
  "app_words": {
-  "cant_run": "Jarvis cannot run this yet. Run it yourself and log the number.",
+  "cant_run": "Atlas cannot run this yet. Run it yourself and log the number.",
   "card_waiting": "A card for this app is already waiting - answer it first.",
   "delete_app_project_q": "Delete the project \"{name}\"? Its benchmarks and every number logged go with it. The app's files stay on this PC and can be added back later. This cannot be undone.",
   "deleted_app_kept": "Deleted. The app's files stay on this PC and can be added back.",
@@ -33,8 +33,8 @@
      "git_ok": true,
      "main": {
       "at": 1790000000.0,
-      "head": "8dc2396",
-      "subject": "Jarvis: Add a dark mode",
+      "head": "a102dbe",
+      "subject": "Atlas: Add a dark mode",
       "versions": 3
      },
      "merge": {
@@ -105,7 +105,7 @@
      "git_ok": true,
      "main": {
       "at": 1790000000.0,
-      "head": "eb189c4",
+      "head": "9a7b8b4",
       "subject": "Start Notes app",
       "versions": 1
      },
@@ -160,8 +160,8 @@
      "git_ok": true,
      "main": {
       "at": 1790000000.0,
-      "head": "8dc2396",
-      "subject": "Jarvis: Add a dark mode",
+      "head": "a102dbe",
+      "subject": "Atlas: Add a dark mode",
       "versions": 3
      },
      "merge": {
@@ -236,7 +236,7 @@
       "waiting": null
      },
      "name": "notes-app",
-     "said": "Git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep app projects yet.",
+     "said": "Git is not installed on this PC (https://git-scm.com), so Atlas cannot keep app projects yet.",
      "tasks": [],
      "title": "Notes app",
      "type": "web"
@@ -282,7 +282,7 @@
      "git_ok": true,
      "main": {
       "at": 1790000000.0,
-      "head": "eb189c4",
+      "head": "9a7b8b4",
       "subject": "Start Notes app",
       "versions": 1
      },
@@ -360,7 +360,7 @@
      "git_ok": true,
      "main": {
       "at": 1790000000.0,
-      "head": "eb189c4",
+      "head": "9a7b8b4",
       "subject": "Start Notes app",
       "versions": 1
      },
@@ -983,7 +983,7 @@
       "unmark": "",
       "unmark_last": {
        "at": 1790000000.0,
-       "message": "The private mark is off. Jarvis may read these numbers aloud now.",
+       "message": "The private mark is off. Atlas may read these numbers aloud now.",
        "outcome": "off",
        "why": ""
       },
@@ -1791,7 +1791,7 @@
      }
     ],
     "older_main": false,
-    "refused": "This change is too big to show on one card (1 file) - ask Jarvis to split it into smaller steps.",
+    "refused": "This change is too big to show on one card (1 file) - ask Atlas to split it into smaller steps.",
     "removed": 0,
     "source": "pasted",
     "started": 1790000000.0,
@@ -3648,7 +3648,7 @@
   "quick_to": "Add to: {name}",
   "quick_under": "It is saved exactly as you type it, with no date added.",
   "ready_empty": "Nothing is ready to work on right now.",
-  "ready_missing": "Your PC's Jarvis does not have the project plan read yet - run apply-patches.ps1 on the PC.",
+  "ready_missing": "Your PC's Atlas does not have the project plan read yet - run apply-patches.ps1 on the PC.",
   "ready_more": "And {n} more ready on your PC.",
   "ready_title": "Next 3 ready tasks",
   "ready_under": "Up to 3 you can start now, across your projects.",
@@ -3668,7 +3668,7 @@
       "git_ok": true,
       "main": {
        "at": 1790000000.0,
-       "head": "2c22635",
+       "head": "739bcb4",
        "subject": "Start Old notes",
        "versions": 1
       },
@@ -3730,7 +3730,7 @@
        "waiting": null
       },
       "name": "notes-app",
-      "said": "Git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep app projects yet.",
+      "said": "Git is not installed on this PC (https://git-scm.com), so Atlas cannot keep app projects yet.",
       "tasks": [],
       "title": "Notes app",
       "type": "web"
@@ -3854,7 +3854,7 @@
       "git_ok": true,
       "main": {
        "at": 1790000000.0,
-       "head": "eb189c4",
+       "head": "9a7b8b4",
        "subject": "Start Notes app",
        "versions": 1
       },
@@ -3905,7 +3905,7 @@
   },
   "create_app_no_git": {
    "body": {
-    "error": "Git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep app projects yet.",
+    "error": "Git is not installed on this PC (https://git-scm.com), so Atlas cannot keep app projects yet.",
     "ok": false
    },
    "status": 503
@@ -4072,7 +4072,7 @@
   },
   "folder_from_phone": {
    "body": {
-    "error": "A project's folder is chosen on the PC only, from \"Folders Jarvis may look in\".",
+    "error": "A project's folder is chosen on the PC only, from \"Folders Atlas may look in\".",
     "ok": false,
     "pc_only": true
    },
@@ -4154,7 +4154,7 @@
   },
   "merge_too_big": {
    "body": {
-    "error": "This change is too big to show on one card (1 file) - ask Jarvis to split it into smaller steps.",
+    "error": "This change is too big to show on one card (1 file) - ask Atlas to split it into smaller steps.",
     "ok": false
    },
    "status": 400
@@ -4235,7 +4235,7 @@
       }
      ],
      "older_main": false,
-     "refused": "This change is too big to show on one card (1 file) - ask Jarvis to split it into smaller steps.",
+     "refused": "This change is too big to show on one card (1 file) - ask Atlas to split it into smaller steps.",
      "removed": 0,
      "source": "pasted",
      "started": 1790000000.0,
@@ -4739,7 +4739,7 @@
   },
   "task_start_no_git": {
    "body": {
-    "error": "Git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep app projects yet.",
+    "error": "Git is not installed on this PC (https://git-scm.com), so Atlas cannot keep app projects yet.",
     "ok": false
    },
    "status": 503
@@ -5050,8 +5050,8 @@
    ]
   }
  ],
- "share_card": "Make the project \"Half marathon\" Shareable?\n\nWhen a project is Shareable, a short piece of its files may one day go to a web search or to an AI chatbot you use - but only after a card that shows you those exact words, every time. Nothing is sent by turning this on, and nothing can be sent today: that part is not built yet.\n\nNever shared, whatever this says: health or money numbers, anything Jarvis remembers about you, your email, and passwords or keys.\n\nTurning it off again is instant, from either app.\n\nIf you did not just do this, say no.\n\nIf you say no: nothing changes.",
- "unmark_card": "Take the private mark off \"5k time\" in the project \"Half marathon\"?\n\nJarvis marked this benchmark private by itself, because its name \"5k time\" (in min) looked like money. While it is marked, its numbers stay on screen: never read aloud, and never sent anywhere.\n\nIf you take the mark off, Jarvis may read these numbers aloud, like any other answer.\n\nRenaming the benchmark or changing its unit checks it again. You can mark it private yourself at any time, instantly.\n\nIf you did not just do this, say no.\n\nIf you say no: nothing changes. The numbers stay private.",
+ "share_card": "Make the project \"Half marathon\" Shareable?\n\nWhen a project is Shareable, a short piece of its files may one day go to a web search or to an AI chatbot you use - but only after a card that shows you those exact words, every time. Nothing is sent by turning this on, and nothing can be sent today: that part is not built yet.\n\nNever shared, whatever this says: health or money numbers, anything Atlas remembers about you, your email, and passwords or keys.\n\nTurning it off again is instant, from either app.\n\nIf you did not just do this, say no.\n\nIf you say no: nothing changes.",
+ "unmark_card": "Take the private mark off \"5k time\" in the project \"Half marathon\"?\n\nAtlas marked this benchmark private by itself, because its name \"5k time\" (in min) looked like money. While it is marked, its numbers stay on screen: never read aloud, and never sent anywhere.\n\nIf you take the mark off, Atlas may read these numbers aloud, like any other answer.\n\nRenaming the benchmark or changing its unit checks it again. You can mark it private yourself at any time, instantly.\n\nIf you did not just do this, say no.\n\nIf you say no: nothing changes. The numbers stay private.",
  "words": {
   "add": "Add",
   "add_benchmark": "Add a benchmark",
@@ -5082,9 +5082,9 @@
   "folder_choose": "Choose a folder…",
   "folder_clear": "Clear",
   "folder_none": "No folder yet.",
-  "folder_under": "Only a folder on \"Folders Jarvis may look in\" (Settings), or one inside it.",
-  "instructions": "How Jarvis should work on this",
-  "instructions_under": "In your own words. Saved for later: Jarvis does not read this in chats yet.",
+  "folder_under": "Only a folder on \"Folders Atlas may look in\" (Settings), or one inside it.",
+  "instructions": "How Atlas should work on this",
+  "instructions_under": "In your own words. Saved for later: Atlas does not read this in chats yet.",
   "kind_coding": "Coding - a folder on your PC",
   "kind_life": "Life - numbers you track",
   "latest": "Latest",
@@ -5092,7 +5092,7 @@
   "log": "Log",
   "log_value": "A number",
   "mark_private": "Mark private",
-  "missing": "Your PC's Jarvis does not have Projects yet - run apply-patches.ps1 on the PC.",
+  "missing": "Your PC's Atlas does not have Projects yet - run apply-patches.ps1 on the PC.",
   "name": "Name",
   "new": "New project",
   "notes": "Project notes",
@@ -5100,16 +5100,16 @@
   "open": "Open",
   "private_label": "private - not read aloud",
   "remove_mark": "Remove the private mark",
-  "remove_mark_card": "Jarvis marked this itself. Removing the mark asks you with an approval card first, because afterwards its numbers may be read aloud.",
+  "remove_mark_card": "Atlas marked this itself. Removing the mark asks you with an approval card first, because afterwards its numbers may be read aloud.",
   "remove_mark_yours": "You marked this. Removing your mark is instant.",
   "remove_number": "Remove this number",
   "save": "Save",
   "set_on_pc": "Set on your PC",
   "shareable": "Shareable",
   "shareable_under": "Off by default: nothing from this project is shared. Turning it on asks you with an approval card first; turning it off is instant.",
-  "stale": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+  "stale": "The connection to Atlas is catching up, so nothing can be sent until it does.",
   "title": "Projects",
-  "under": "One place for each thing you are working on - an app, or a goal like a half marathon: how Jarvis should help, your notes, and numbers you track. Kept on your PC.",
+  "under": "One place for each thing you are working on - an app, or a goal like a half marathon: how Atlas should help, your notes, and numbers you track. Kept on your PC.",
   "waiting_card": "Waiting for your yes on the approval card.",
   "work_list": "Work list",
   "work_list_none": "No work list.",

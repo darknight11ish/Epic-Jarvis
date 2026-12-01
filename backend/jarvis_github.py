@@ -281,13 +281,13 @@ TIMEOUT = 20.0
 #: than a person needs, and a read that streams forever is a hang with a nicer
 #: name. The marker says plainly when it was cut.
 MAX_BYTES = 200_000
-CUT_MARKER = "\n(GitHub's answer was longer than Jarvis reads, so it was cut here.)"
+CUT_MARKER = "\n(GitHub's answer was longer than Atlas reads, so it was cut here.)"
 
 #: What the owner/model reads when an answer really was cut at `MAX_BYTES`. ONE
 #: home, because `_said` and `_ci_result` both have to refuse that answer in the
 #: same words rather than guessing at half of it (Q-G, 2026-11-11).
-CUT_ANSWER = ("GitHub's answer was longer than Jarvis reads in one go, so "
-              "Jarvis will not guess at it. Nothing on GitHub changed - ask "
+CUT_ANSWER = ("GitHub's answer was longer than Atlas reads in one go, so "
+              "Atlas will not guess at it. Nothing on GitHub changed - ask "
               "again about one thing at a time.")
 
 #: A file read is the one answer whose whole point is its text, so it keeps a
@@ -356,7 +356,7 @@ SCAN_MAX_READS = SCAN_MAX_FILES + 4
 #: repository. GitHub answers 404 for a private repository and for a name that
 #: does not exist, deliberately, so the honest answer names both possibilities.
 SCAN_PRIVATE_WORDS = (
-    'Jarvis did not scan "{repo}": no GitHub token is saved on this PC, and '
+    'Atlas did not scan "{repo}": no GitHub token is saved on this PC, and '
     'GitHub shows a public repository without one. That repository is either '
     'private or its owner/name is wrong. Save a token with "connect my GitHub" '
     'and a private repository can be scanned. Nothing was read.')
@@ -626,7 +626,7 @@ OPEN_MARKER_NAME = "jarvis-open-pr.json"
 #: variables for that one command - never in argv, never in any file - so a
 #: commit can be made on a PC whose git has no user.name set, and the commit
 #: plainly says an assistant made it.
-COMMIT_NAME = "Jarvis"
+COMMIT_NAME = "Atlas"
 COMMIT_EMAIL = "jarvis@localhost"
 
 #: Arguments that would mean something OTHER than "write this file's text".
@@ -710,7 +710,7 @@ NEVER = frozenset({"force_push", "squash_merge", "rebase_merge", "admin_bypass",
 #: action. So "close an issue" is no longer in the sentence; closing MORE THAN
 #: ONE at a time still is. One sentence, so a person who asks "can you merge
 #: this?" - or "can you approve it?" - gets the whole boundary in one breath.
-NEVER_WORDS = ("Jarvis can never force-push, squash-merge or rebase, use an "
+NEVER_WORDS = ("Atlas can never force-push, squash-merge or rebase, use an "
                "admin bypass, turn on auto-merge, bypass required checks, push "
                "directly to main, approve a pull request in your name, edit a "
                "comment, dispatch a workflow, use a gist, close or reopen more "
@@ -840,7 +840,7 @@ CAPABILITIES = (
      "words": "create ONE new, empty repository on your own account",
      "card_fields": ("the name", "whether it is private", "the description"),
      "limit": "your own account only (POST /user/repos), nothing pushed into it, "
-              "and Jarvis cannot delete it",
+              "and Atlas cannot delete it",
      "default_state": "off",
      "absolute_bans": ("delete_repository",), "two_stage_kind": None},
     {"tool": "github_merge_pr", "kind": "write", "gate": ACTION_MERGE,
@@ -882,7 +882,7 @@ CAPABILITIES = (
                      "the one commit's message",
                      "check: the exact commands and each one's time limit, and "
                      "that nothing is pushed in that stage",
-                     "push: the failing checks, the checks Jarvis ran on the "
+                     "push: the failing checks, the checks Atlas ran on the "
                      "copy, every changed file, every commit and the exact git "
                      "command"),
      "limit": "prepare only reads and copies; write changes ONE file inside that "
@@ -914,7 +914,7 @@ CAPABILITIES = (
                      "check: the exact commands and their time limits, run "
                      "inside that copy",
                      "open: the base branch, the new branch, every commit, every "
-                     "changed file, the checks Jarvis ran on that exact commit, "
+                     "changed file, the checks Atlas ran on that exact commit, "
                      "whether it opens as a draft, the exact git push command, "
                      "the pull request's title and its whole body"),
      "limit": "the new branch must not be main/master/release/* or hotfix/*; "
@@ -1012,9 +1012,9 @@ CAPABILITY_DETAILS = (
     "40-character head commit and base branch; merging is a separate carded "
     "tool, and the cockpit never merges anything itself.",
     "A merge is merge-commit only and pinned to the head commit on the card. "
-    "Jarvis can never squash, rebase, use an admin bypass, turn on auto-merge "
+    "Atlas can never squash, rebase, use an admin bypass, turn on auto-merge "
     "or merge past a required check, and a merge cannot be undone.",
-    "Fix-and-push runs only in an isolated folder under Jarvis's own GitHub "
+    "Fix-and-push runs only in an isolated folder under Atlas's own GitHub "
     "scratch root, and pushes only to an open pull request's own branch. It "
     "never pushes to main, master, release/* or hotfix/*, and never uses a "
     "force, force-with-lease, delete or mirror flag.",
@@ -1022,7 +1022,7 @@ CAPABILITY_DETAILS = (
     "denylist the project_read lane uses: a file named like a key, password or "
     "token is refused, so it cannot ride a fix out of this PC.",
     "Every mutating action ships OFF. It is switched on under Settings, What "
-    "asks first, \"Jarvis's own tools\", and each use raises its own one-shot "
+    "asks first, \"Atlas's own tools\", and each use raises its own one-shot "
     "approval card; nothing here can be auto-approved or run in bulk. The READS "
     "do not ask: the owner's decision of 2026-11-10 23:00 made every GitHub read "
     "card-free, because a read is a GET on api.github.com and changes nothing.",
@@ -1042,20 +1042,20 @@ CAPABILITY_DETAILS = (
     "The token to save is a fine-grained personal access token, limited to the "
     "repositories you choose and with an expiration date you set.",
     "Its repository permissions are: Metadata, read-only (this base is mandatory "
-    "and also lets Jarvis read branch rulesets); Pull requests, read and write; "
+    "and also lets Atlas read branch rulesets); Pull requests, read and write; "
     "Issues, read and write; Actions, read and write; and Contents, read and "
     "write. GitHub groups pull-request merging and branch pushing under "
-    "Contents: write, so Jarvis protects every merge and push with its own "
+    "Contents: write, so Atlas protects every merge and push with its own "
     "approval card.",
     "Leave these OFF: Workflows (write), Administration, Secrets, Environments "
-    "and Pages - Jarvis has no planner for any of them, and the token must not "
+    "and Pages - Atlas has no planner for any of them, and the token must not "
     "hand them over.",
 )
 
 #: Said when no token is saved yet. NOT a card: there is nothing to approve,
 #: and a card nobody can act on is noise. `backend/jarvis_connect_account.py`
 #: is the one writer that fixes it.
-NOT_CONNECTED = ('Jarvis has no GitHub token saved yet, so it cannot read your '
+NOT_CONNECTED = ('Atlas has no GitHub token saved yet, so it cannot read your '
                  'GitHub. Say "connect GitHub" and one card appears for a '
                  'personal access token.')
 
@@ -1143,7 +1143,7 @@ def _scrub(text: str, token: str) -> str:
     """`text` with the token taken out of it if it was ever echoed back."""
     text = str(text or "")
     if token and token in text:
-        text = text.replace(token, "(the token, which Jarvis does not show)")
+        text = text.replace(token, "(the token, which Atlas does not show)")
     return text
 
 
@@ -1228,7 +1228,7 @@ def _refuse_hidden(text: str, what: str) -> str:
         raise GitHubError(
             f"That {what} contains a character that can make one line draw as "
             f"another (a bidirectional override or isolate, a bidi mark, a "
-            f"zero-width space or a byte-order mark), so Jarvis did not use it "
+            f"zero-width space or a byte-order mark), so Atlas did not use it "
             f"and sent nothing. Remove those characters and ask again.")
     return text
 
@@ -1272,7 +1272,7 @@ class Step:
         address = _address(self.path)
         if not address:
             raise GitHubError(
-                "Jarvis will not send a request to an address it did not write "
+                "Atlas will not send a request to an address it did not write "
                 "itself, so nothing was sent.")
         return address
 
@@ -1396,7 +1396,7 @@ class Request:
 MERGE_TOUCHES = (
     "This is the MERGE itself: the pull request's commits join its base branch "
     "and a merge cannot be undone by Jarvis. It is a merge commit and nothing "
-    "else - Jarvis cannot squash, rebase, use an admin bypass, turn on "
+    "else - Atlas cannot squash, rebase, use an admin bypass, turn on "
     "auto-merge or bypass a required check. It is refused unless the pull "
     "request is still exactly at the head commit above, is still set to merge "
     "into the base branch above, is not a draft, can be merged cleanly, and "
@@ -1408,7 +1408,7 @@ FIX_PUSH_TOUCHES = (
     "This pushes the commits that are already in that folder to the pull "
     "request's OWN branch only. It never pushes to main, master, release/* or "
     "hotfix/*, never force-pushes, never deletes or mirrors anything, and a "
-    "pushed commit cannot be taken back by Jarvis - only a new commit can undo "
+    "pushed commit cannot be taken back by Atlas - only a new commit can undo "
     "it. Nothing else on GitHub changes. To abandon it, do not approve this "
     "card; nothing is pushed.")
 
@@ -1420,7 +1420,7 @@ FIX_WRITE_TOUCHES = (
     "inside the isolated copy of that pull request on this PC and makes ONE "
     "commit there; the owner's own checkout is never touched and nothing on "
     "GitHub changes. Nothing is pushed - a SEPARATE card must be approved before "
-    "any commit leaves this PC. Jarvis cannot delete, rename, move or change the "
+    "any commit leaves this PC. Atlas cannot delete, rename, move or change the "
     "permissions of anything, and cannot write outside that one copy.")
 
 #: What the check card says. It is local, but it is not a read: it RUNS the
@@ -1441,7 +1441,7 @@ OPEN_PR_TOUCHES = (
     "request from it into the base branch, in your name. The push is one "
     "ordinary push of a branch that does not exist yet - never a force-push, "
     "never a delete, and never main/master/release/* or hotfix/*. A pushed "
-    "branch and an opened pull request cannot be taken back by Jarvis: it has no "
+    "branch and an opened pull request cannot be taken back by Atlas: it has no "
     "delete-branch and no close-pull-request action. Nothing else on GitHub "
     "changes.")
 
@@ -1469,7 +1469,7 @@ EDIT_PR_TOUCHES = (
 #: What a review card says. One review, and the verdict that is impossible.
 REVIEW_TOUCHES = (
     "This posts ONE review on that pull request in your name, with either a "
-    "plain comment or a request for changes; Jarvis can never post the APPROVE "
+    "plain comment or a request for changes; Atlas can never post the APPROVE "
     "verdict, because a formal approval would hand your own sign-off to the "
     "assistant. The review text cannot be edited or taken back afterwards.")
 
@@ -1585,7 +1585,7 @@ def write_tier(name: str) -> str:
     tier = WRITE_TIERS.get(str(name or "").strip())
     if tier is None:
         raise GitHubError(
-            f"Jarvis has no declared tier for {name!r} on GitHub, so it refuses "
+            f"Atlas has no declared tier for {name!r} on GitHub, so it refuses "
             "rather than guess whether a person must be asked.")
     return tier
 
@@ -1604,7 +1604,7 @@ def tier_for_action(action: str) -> Optional[str]:
     tool = WRITE_ACTION_TOOLS.get(action)
     if tool is None:
         raise GitHubError(
-            f"Jarvis has no declared tier for the GitHub action {action!r}, so "
+            f"Atlas has no declared tier for the GitHub action {action!r}, so "
             "it will not draw a card that cannot say what tier it is.")
     return write_tier(tool)
 
@@ -1626,7 +1626,7 @@ def describe(r: Request) -> str:
     an action whose tier nobody declared raises rather than falling to "unknown".
     """
     if r is None:
-        return "Jarvis wants to do something on GitHub."
+        return "Atlas wants to do something on GitHub."
     # NO CARD WITHOUT A DECLARED TIER (Gemini's Q5 ruling, Layer 1, 2026-11-16):
     # this function IS the card's text, so a `refuse` tier is refused HERE, where
     # no card can be built for anyone to approve, and an undeclared action raises
@@ -1668,7 +1668,7 @@ def describe(r: Request) -> str:
         # The old sentence is still exactly true of these actions: they post or
         # start something, and none of them merges, pushes or deletes.
         lines.append("Nothing is merged, pushed, committed, deleted or closed by "
-                     "this - Jarvis cannot do any of those here.")
+                     "this - Atlas cannot do any of those here.")
     elif r.action == ACTION_MERGE:
         lines.append("This merge is refused unless the pull request is still "
                      "exactly at the head commit on this card: if its head commit "
@@ -1678,17 +1678,17 @@ def describe(r: Request) -> str:
                      "shows the exact commits, files and command.")
     elif r.action == ACTION_OPEN_PR:
         lines.append("Nothing is pushed and no pull request exists until you "
-                     "approve this card; then Jarvis pushes the one new branch, "
+                     "approve this card; then Atlas pushes the one new branch, "
                      "reads it back, and opens the pull request at that commit.")
     elif r.action == ACTION_WORKFLOW:
         lines.append("It is refused, changing nothing, if that run is not in the "
                      "state this card names: still going for a cancel, finished "
                      "for a re-run.")
     elif r.action == ACTION_ISSUE_LABELS:
-        lines.append("Jarvis reads the current labels first and stops, changing "
+        lines.append("Atlas reads the current labels first and stops, changing "
                      "nothing, if a label it would remove is not there.")
     elif r.action == ACTION_EDIT_PR:
-        lines.append("Jarvis reads the pull request first and stops, changing "
+        lines.append("Atlas reads the pull request first and stops, changing "
                      "nothing, if its title or body is no longer the one on "
                      "this card.")
     elif r.action == ACTION_PR_REVIEW:
@@ -1789,7 +1789,7 @@ def capabilities_text() -> str:
     """
     reads = [c for c in CAPABILITIES if c["kind"] == "read"]
     writes = [c for c in CAPABILITIES if c["kind"] == "write"]
-    lines = ["With GitHub connected, Jarvis can do these things."]
+    lines = ["With GitHub connected, Atlas can do these things."]
     lines.append("")
     lines.append(f"{_count_word(len(reads)).capitalize()} reads (they do NOT ask "
                  f"by default: the owner's decision of 2026-11-10 23:00 made every "
@@ -1964,11 +1964,11 @@ def capabilities_line() -> str:
     write_rows = [c for c in CAPABILITIES if c["kind"] == "write"]
     writes = "; ".join(f"{c['words']} ({c['tool']})" for c in write_rows)
     read_words = ("; ".join(reads[:-1]) + "; and " + reads[-1]) if len(reads) > 1 else reads[0]
-    return ("GitHub, in full: Jarvis can " + read_words + ". It can also take "
+    return ("GitHub, in full: Atlas can " + read_words + ". It can also take "
             + _count_word(len(write_rows)) + " carded writes: " + writes + ". The token "
             "stays in Windows Credential Manager and is sent only to api.github.com, "
             "never printed; every write ships " + _default_state_word() + " under "
-            "Settings, What asks first, \"Jarvis's own tools\", and raises its own "
+            "Settings, What asks first, \"Atlas's own tools\", and raises its own "
             "one-shot card, and a stale event stream holds Approve. " + NEVER_WORDS)
 
 
@@ -2045,7 +2045,7 @@ def repo_from_words(text) -> str:
     - the tool layer hands this function the newest message's own words so a
     call that left the repository out can be filled in (2026-11-18).
 
-    It returns "" - meaning "Jarvis cannot name a repository from this" - in
+    It returns "" - meaning "Atlas cannot name a repository from this" - in
     every other case, and the caller keeps whatever it already had. That is
     what makes the control safe: a FULL name in the words is respected, and a
     name that is not OWN_REPO is NOT returned here, so it can never be replaced
@@ -2077,7 +2077,7 @@ def repo_from_words(text) -> str:
 #: reaches its gating tool"); the measured 9B model answers this class of
 #: request in words unless the tool text itself says to call it.
 REPO_ARG_HINT = (f'"Epic-Jarvis" (that is {OWN_REPO}), or "my repo"/"this '
-                 f'repository", is a valid repository: Jarvis fills in the owner, '
+                 f'repository", is a valid repository: Atlas fills in the owner, '
                  f'so call the tool - do not ask who owns it. ')
 
 
@@ -2108,8 +2108,8 @@ def _check_repo(repo: str, *, read: bool = False) -> str:
         repo = repo_from_words(repo) or repo
     if not repo:
         raise GitHubError(
-            'Jarvis could not tell which repository this is about: no repository '
-            'was named, and Jarvis never fills one in from a default or a guess '
+            'Atlas could not tell which repository this is about: no repository '
+            'was named, and Atlas never fills one in from a default or a guess '
             '- a guessed name could post to, or act on, somebody else\'s '
             'repository. Say the repository as owner/name, exactly as GitHub '
             'shows it, like "darknight11ish/Epic-Jarvis". Nothing was sent and '
@@ -2119,7 +2119,7 @@ def _check_repo(repo: str, *, read: bool = False) -> str:
         # A `.` or `..` "name" passes the character class but is a path step in
         # the URL, not a repository: `owner/..` + `/pulls` is how one endpoint
         # becomes another. Refused here, before any path is built (2026-11-15).
-        raise GitHubError('Jarvis needs a repository named like "owner/name" '
+        raise GitHubError('Atlas needs a repository named like "owner/name" '
                           '(letters, numbers, dot, dash and underscore only).')
     return repo
 
@@ -2143,7 +2143,7 @@ def _check_ref(ref: str) -> str:
             or any(part in ("", ".", "..") or part.startswith(".")
                    or part.endswith(".lock") for part in parts)):
         raise GitHubError(
-            'That is not a plain branch name, so Jarvis did not ask GitHub about '
+            'That is not a plain branch name, so Atlas did not ask GitHub about '
             'it. Give the branch or tag itself - for example "main" or '
             '"feature/tray-icon" - with no "refs/heads/" in front, no "..", no '
             'trailing slash or dot, and not the word HEAD.')
@@ -2153,10 +2153,10 @@ def _check_ref(ref: str) -> str:
 def _check_path(path: str) -> str:
     path = str(path or "").strip().lstrip("/")
     if not path:
-        raise GitHubError("Jarvis needs a file path inside the repository.")
+        raise GitHubError("Atlas needs a file path inside the repository.")
     if not _PATH.match(path) or ".." in path.split("/"):
         raise GitHubError("That file path does not look like a path inside a "
-                          "repository, so Jarvis did not ask GitHub for it.")
+                          "repository, so Atlas did not ask GitHub for it.")
     return path
 
 
@@ -2208,7 +2208,7 @@ def _check_number(value, what: str) -> str:
     text = text.strip().lstrip("#").strip()
     if not _NUMBER.match(text) or int(text) < 1:
         raise GitHubError(
-            f"Jarvis needs a real {what} number, and that was not one: GitHub "
+            f"Atlas needs a real {what} number, and that was not one: GitHub "
             f"numbers its issues, pull requests and workflow runs from 1 "
             f"upwards. Nothing was sent.")
     return text
@@ -2230,13 +2230,13 @@ def _check_state(value, scope: str) -> str:
         if wanted:
             raise GitHubError(
                 f'A state filter applies to "pulls" and "issues", not to a '
-                f'"{scope}" list. Jarvis will not silently ignore it.')
+                f'"{scope}" list. Atlas will not silently ignore it.')
         return ""
     if not wanted:
         return "open"
     if wanted not in STATES:
         raise GitHubError(
-            'Jarvis can list pull requests or issues in one of three states: '
+            'Atlas can list pull requests or issues in one of three states: '
             '"open" (the default), "closed", or "all". It did not ask GitHub '
             'for anything else.')
     return wanted
@@ -2246,10 +2246,10 @@ def _check_text(text: str, what: str) -> str:
     """The text that will be posted, bounded so its card can always be shown."""
     text = str(text or "").replace("\r\n", "\n").replace("\r", "\n").strip()
     if not text:
-        raise GitHubError(f"Jarvis needs the {what} itself - there was no text to post.")
+        raise GitHubError(f"Atlas needs the {what} itself - there was no text to post.")
     text = _refuse_hidden(text, what)
     if len(text) > MAX_TEXT:
-        raise GitHubError(f"That {what} is longer than Jarvis will post in one go "
+        raise GitHubError(f"That {what} is longer than Atlas will post in one go "
                           f"({MAX_TEXT} characters). Shorten it, or split it into "
                           f"a few comments.")
     return text
@@ -2270,7 +2270,7 @@ _NEW_REPO_NAME = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 def _check_new_repo_name(name: str) -> str:
     name = str(name or "").strip()
     if not name:
-        raise GitHubError("Jarvis needs the new repository's name - there was none.")
+        raise GitHubError("Atlas needs the new repository's name - there was none.")
     if name in (".", "..") or not _NEW_REPO_NAME.match(name):
         raise GitHubError(
             'GitHub does not allow that as a repository name. A name can use only '
@@ -2306,7 +2306,7 @@ def _check_private(value) -> bool:
         return False
     if isinstance(value, bool):
         return value
-    raise GitHubError('The private flag has to be true or false, so Jarvis did not '
+    raise GitHubError('The private flag has to be true or false, so Atlas did not '
                       'ask GitHub to create anything.')
 
 
@@ -2332,7 +2332,7 @@ def _check_sha(value, what: str = "head commit") -> str:
     sha = str(value or "").strip().lower()
     if not _SHA.match(sha):
         raise GitHubError(
-            f"Jarvis needs the pull request's own {what} as a full 40-character "
+            f"Atlas needs the pull request's own {what} as a full 40-character "
             f"commit id (letters a-f and numbers 0-9 only), so it can pin the "
             f"merge to the exact commit you looked at. Read the pull request "
             f"first with github_pr_scan and copy the head commit it shows.")
@@ -2350,7 +2350,7 @@ def _check_stage(value) -> str:
     """
     stage = str(value or "prepare").strip().lower()
     if stage not in ("prepare", "read", "write", "edit", "check", "push"):
-        raise GitHubError('Jarvis fixes a pull request in five stages: "prepare" '
+        raise GitHubError('Atlas fixes a pull request in five stages: "prepare" '
                           '(the default) copies it into a scratch folder here, '
                           '"read" shows one file in that copy, "write" changes '
                           'ONE file there on its own card, "check" runs the '
@@ -2372,7 +2372,7 @@ def scratch_root() -> str:
     if chosen:
         return os.path.abspath(os.path.expanduser(chosen))
     base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-    return os.path.join(base, "Jarvis", "github-fix")
+    return os.path.join(base, "Atlas", "github-fix")
 
 
 def _resolved(path: str) -> str:
@@ -2484,7 +2484,7 @@ def _write_marker(worktree: str, doc: dict) -> str:
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(doc, fh, ensure_ascii=False, indent=1)
     except OSError as exc:
-        return (f"Jarvis copied the pull request, but could not write its note in "
+        return (f"Atlas copied the pull request, but could not write its note in "
                 f"that folder ({type(exc).__name__}), so a later push could not "
                 f"tell which pull request the folder is for. Nothing was pushed.")
     return ""
@@ -2516,7 +2516,7 @@ def _write_open_marker(worktree: str, doc: dict) -> str:
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(doc, fh, ensure_ascii=False, indent=1)
     except OSError as exc:
-        return (f"Jarvis copied the repository, but could not write its note in "
+        return (f"Atlas copied the repository, but could not write its note in "
                 f"that folder ({type(exc).__name__}), so a later open stage could "
                 f"not tell what the folder is for. Nothing was pushed.")
     return ""
@@ -2598,7 +2598,7 @@ def _copy_worktree(args: dict) -> str:
     if given:
         if not os.path.isabs(given):
             raise GitHubError(
-                "Jarvis needs that folder's full path, starting with the drive "
+                "Atlas needs that folder's full path, starting with the drive "
                 "letter (the one the prepare stage printed).")
         worktree = os.path.abspath(given)
     elif number:
@@ -2612,12 +2612,12 @@ def _copy_worktree(args: dict) -> str:
         worktree = os.path.join(scratch_root(), open_pr_folder_name(
             repo, _check_new_branch((args or {}).get("branch"))))
     else:
-        raise GitHubError("Jarvis needs the scratch folder the prepare stage "
+        raise GitHubError("Atlas needs the scratch folder the prepare stage "
                           "made, so it can look at it before changing anything.")
     if not _inside_scratch_root(worktree):
         raise GitHubError(
-            "That folder is not inside Jarvis's own scratch folder for GitHub "
-            f"work ({scratch_root()}), so Jarvis will not touch it. Use the "
+            "That folder is not inside Atlas's own scratch folder for GitHub "
+            f"work ({scratch_root()}), so Atlas will not touch it. Use the "
             "folder the prepare stage made.")
     if not os.path.isdir(worktree):
         raise GitHubError("There is no prepared scratch folder at that path, so "
@@ -2627,20 +2627,20 @@ def _copy_worktree(args: dict) -> str:
     if not marker:
         raise GitHubError(
             "That folder was not prepared by a GitHub tool in this module, so "
-            "Jarvis cannot tell what it is. Run the prepare stage first.")
+            "Atlas cannot tell what it is. Run the prepare stage first.")
     if str(marker.get("repo") or "") != repo:
         raise GitHubError("That scratch folder was prepared for a different "
-                          "repository, so Jarvis will not change anything in it. "
+                          "repository, so Atlas will not change anything in it. "
                           "Prepare this one first.")
     if marker["kind"] == "fix":
         if not number:
-            raise GitHubError("Jarvis needs the pull request number that scratch "
+            raise GitHubError("Atlas needs the pull request number that scratch "
                               "folder was prepared for, so it can check the "
                               "folder is the one it thinks.")
         wanted = _check_number(number, "pull request")
         if str(marker.get("number") or "") != wanted:
             raise GitHubError("That scratch folder was prepared for a different "
-                              "pull request, so Jarvis will not change anything "
+                              "pull request, so Atlas will not change anything "
                               "in it. Prepare this one first.")
     elif number:
         raise GitHubError("That scratch folder is a NEW BRANCH's copy, made by "
@@ -2650,7 +2650,7 @@ def _copy_worktree(args: dict) -> str:
         wanted = str((args or {}).get("branch") or "").strip()
         if wanted and str(marker.get("branch") or "") != _check_new_branch(wanted):
             raise GitHubError("That scratch folder was prepared for a different "
-                              "NEW branch, so Jarvis will not change anything in "
+                              "NEW branch, so Atlas will not change anything in "
                               "it. Prepare this one first.")
     return worktree
 
@@ -2664,13 +2664,13 @@ def _copy_rel_parts(path) -> list:
     """
     raw = str(path or "").strip()
     if not raw:
-        raise GitHubError("Jarvis needs the file's path inside the scratch copy "
+        raise GitHubError("Atlas needs the file's path inside the scratch copy "
                           '(for example "backend/jarvis_github.py").')
     text = raw.replace("\\", "/")
     if (text.startswith("/") or text.startswith("//")
             or re.match(r"^[A-Za-z]:", raw)):
         raise GitHubError(
-            "That is a full file address, and Jarvis changes only files INSIDE "
+            "That is a full file address, and Atlas changes only files INSIDE "
             "the prepared scratch copy. Give the path inside that folder (for "
             'example "backend/jarvis_github.py").')
     parts = [p for p in text.split("/") if p not in ("", ".")]
@@ -2679,7 +2679,7 @@ def _copy_rel_parts(path) -> list:
                           "inside it, so nothing was changed.")
     if any(p == ".." for p in parts):
         raise GitHubError('That path contains "..", which is a way out of the '
-                          "prepared scratch copy, so Jarvis will not use it. "
+                          "prepared scratch copy, so Atlas will not use it. "
                           "Give the path inside that folder.")
     if any("\x00" in p for p in parts):
         raise GitHubError("That path has a NUL character in it, so it is not a "
@@ -2726,7 +2726,7 @@ def _copy_file(worktree: str, path) -> tuple:
         inside = False
     if not inside or resolved == resolved_root:
         raise GitHubError(
-            "That path points outside the prepared scratch copy, so Jarvis will "
+            "That path points outside the prepared scratch copy, so Atlas will "
             "not touch it. Give the path of a file inside that folder.")
     probe = root
     for part in parts:
@@ -2734,7 +2734,7 @@ def _copy_file(worktree: str, path) -> tuple:
         if _reparse_point(probe):
             raise GitHubError(
                 "That path goes through a link (a symlink or a Windows "
-                "junction), and Jarvis changes only ordinary files inside the "
+                "junction), and Atlas changes only ordinary files inside the "
                 "prepared copy - never through a link that could point "
                 "somewhere else. Nothing was changed.")
     return target, "/".join(parts)
@@ -2750,23 +2750,23 @@ def _read_copy_text(target: str) -> str:
         return ""
     if not os.path.isfile(target):
         raise GitHubError("That path is a folder, not a file, so there is "
-                          "nothing for Jarvis to change there.")
+                          "nothing for Atlas to change there.")
     try:
         size = os.path.getsize(target)
     except OSError:
         size = 0
     if size > MAX_COPY_FILE:
-        raise GitHubError(f"That file is bigger than Jarvis changes in one card "
+        raise GitHubError(f"That file is bigger than Atlas changes in one card "
                           f"({MAX_COPY_FILE} bytes), so nothing was written. Make "
                           f"the fix in a smaller file, or by hand.")
     try:
         with open(target, "r", encoding="utf-8", newline="") as fh:
             return fh.read()
     except UnicodeDecodeError:
-        raise GitHubError("That file is not plain UTF-8 text, so Jarvis will not "
+        raise GitHubError("That file is not plain UTF-8 text, so Atlas will not "
                           "rewrite it. Nothing was written.")
     except OSError as exc:
-        raise GitHubError(f"Jarvis could not read that file "
+        raise GitHubError(f"Atlas could not read that file "
                           f"({type(exc).__name__}), so nothing was written.")
 
 
@@ -2794,11 +2794,11 @@ def _check_commit_message(value) -> str:
     """The one-line commit message the write stage makes, bounded."""
     text = " ".join(str(value or "").split())
     if not text:
-        raise GitHubError("Jarvis needs a one-line message for the fix's commit "
+        raise GitHubError("Atlas needs a one-line message for the fix's commit "
                           '(for example "Fix the tray icon test").')
     text = _refuse_hidden(text, "commit message")
     if len(text) > MAX_COMMIT_MESSAGE:
-        raise GitHubError(f"That commit message is longer than Jarvis writes in "
+        raise GitHubError(f"That commit message is longer than Atlas writes in "
                           f"one line ({MAX_COMMIT_MESSAGE} characters). Shorten it.")
     return text
 
@@ -2807,12 +2807,12 @@ def _check_pr_title(value, what: str = "pull request") -> str:
     """A pull request's title, shown WHOLE on one card, so it is bounded."""
     text = " ".join(str(value or "").split())
     if not text:
-        raise GitHubError(f"Jarvis needs the {what}'s title - there was none.")
+        raise GitHubError(f"Atlas needs the {what}'s title - there was none.")
     text = _refuse_hidden(text, "title")
     if len(text) > MAX_PR_TITLE:
         raise GitHubError(
             f"That title is longer than one card can show in full "
-            f"({len(text)} characters; Jarvis shows at most {MAX_PR_TITLE}). "
+            f"({len(text)} characters; Atlas shows at most {MAX_PR_TITLE}). "
             f"Shorten it and ask again - nothing was sent.")
     return text
 
@@ -2821,13 +2821,13 @@ def _check_pr_body(value, *, required: bool = True) -> str:
     """A pull request's (or a review's) text, shown whole on one card."""
     text = _lf(str(value or "")).strip()
     if not text and required:
-        raise GitHubError("Jarvis needs the body's text - there was none. Write "
+        raise GitHubError("Atlas needs the body's text - there was none. Write "
                           "it and ask again; nothing was sent.")
     text = _refuse_hidden(text, "text")
     if len(text) > MAX_PR_BODY:
         raise GitHubError(
             f"That text is longer than one card can show in full "
-            f"({len(text)} characters; Jarvis shows at most {MAX_PR_BODY}). "
+            f"({len(text)} characters; Atlas shows at most {MAX_PR_BODY}). "
             f"Shorten it and ask again - nothing was sent.")
     return text
 
@@ -2839,7 +2839,7 @@ def _check_label_list(value, what: str) -> tuple:
     if isinstance(value, str):
         value = [value]
     if not isinstance(value, (list, tuple)):
-        raise GitHubError(f"Jarvis needs the labels to {what} as a list of names, "
+        raise GitHubError(f"Atlas needs the labels to {what} as a list of names, "
                           f"and that was not one.")
     out = []
     for item in value:
@@ -2858,7 +2858,7 @@ def _check_label_list(value, what: str) -> tuple:
             continue                          # the same label twice is one label
         out.append(name)
     if len(out) > MAX_LABELS:
-        raise GitHubError(f"Jarvis changes at most {MAX_LABELS} labels in one "
+        raise GitHubError(f"Atlas changes at most {MAX_LABELS} labels in one "
                           f"card, and that was {len(out)}. Split it into smaller "
                           f"changes.")
     return tuple(out)
@@ -2869,7 +2869,7 @@ def _check_review_event(value) -> str:
     event = " ".join(str(value or "").split()).upper()
     if event == "APPROVE":
         raise GitHubError(
-            "Jarvis can never post an APPROVE review - a formal approval would "
+            "Atlas can never post an APPROVE review - a formal approval would "
             "hand your own sign-off to the assistant. It can post a COMMENT "
             "review or a REQUEST_CHANGES review instead; nothing was sent. "
             + TIER_WORDS["refuse"])
@@ -2882,11 +2882,11 @@ def _check_review_event(value) -> str:
 
 
 def _check_new_branch(value) -> str:
-    """A branch Jarvis will CREATE and PUSH - never a protected one."""
+    """A branch Atlas will CREATE and PUSH - never a protected one."""
     ref = _check_ref(value)
     if _protected_branch(ref):
         raise GitHubError(
-            f'"{ref}" is a protected branch, and Jarvis never creates or pushes '
+            f'"{ref}" is a protected branch, and Atlas never creates or pushes '
             f"main, master, release/* or hotfix/*. Give the new branch another "
             f"name; nothing was changed.")
     return ref
@@ -2916,13 +2916,13 @@ def _write_arguments(args: dict) -> dict:
     if _credential_path(rel):
         raise GitHubError(
             "That file looks like it holds a key, a password or a token "
-            f"({rel}), and Jarvis never reads or writes a file like that. "
+            f"({rel}), and Atlas never reads or writes a file like that. "
             "Nothing was changed.")
     for name in DESTRUCTIVE_ARGS:
         value = args.get(name)
         if value not in (None, "", False):
             raise GitHubError(
-                "Jarvis's fix tool only writes ONE file's text. It cannot "
+                "Atlas's fix tool only writes ONE file's text. It cannot "
                 "delete, rename, move, copy or change the permissions of "
                 f"anything, so a request to {name.replace('_', ' ')} was refused "
                 "and nothing was changed.")
@@ -2935,7 +2935,7 @@ def _write_arguments(args: dict) -> dict:
                           "a list of `edits`, not both, so nothing was written.")
     if "content" not in args or args.get("content") is None:
         if not edits:
-            raise GitHubError("Jarvis needs the file's new text in `content`, or "
+            raise GitHubError("Atlas needs the file's new text in `content`, or "
                               "the exact text to replace in `edits` - there was "
                               "none, so nothing was written.")
         after = None                    # computed from `before` + `edits` below
@@ -2945,7 +2945,7 @@ def _write_arguments(args: dict) -> dict:
             raise GitHubError("That text has a NUL character in it, so it is not "
                               "plain text and nothing was written.")
         if len(after) > MAX_WRITE_CHARS:
-            raise GitHubError(f"That text is longer than Jarvis writes in one "
+            raise GitHubError(f"That text is longer than Atlas writes in one "
                               f"file ({MAX_WRITE_CHARS} characters), so nothing "
                               f"was written. Split the fix into smaller writes.")
     message = _check_commit_message(args.get("message"))
@@ -2976,7 +2976,7 @@ def _write_arguments(args: dict) -> dict:
                                   f"first and copy the text exactly as it is.")
             if found > 1:
                 raise GitHubError(f"change {i}: those words appear {found} "
-                                  f"times in {rel}, so Jarvis will not guess "
+                                  f"times in {rel}, so Atlas will not guess "
                                   f"which one; give more of the surrounding "
                                   f"text. Nothing was written.")
             after = after.replace(old, new, 1)
@@ -2986,7 +2986,7 @@ def _write_arguments(args: dict) -> dict:
                               "written.")
         if len(after) > MAX_WRITE_CHARS:
             raise GitHubError(f"That change would make the file longer than "
-                              f"Jarvis writes ({MAX_WRITE_CHARS} characters), so "
+                              f"Atlas writes ({MAX_WRITE_CHARS} characters), so "
                               f"nothing was written. Split the fix into smaller "
                               f"edits.")
     if _lf(before) == after:
@@ -2996,7 +2996,7 @@ def _write_arguments(args: dict) -> dict:
     if len(diff) > MAX_WRITE_DIFF:
         raise GitHubError(
             f"That change is bigger than one card can show in full ({len(diff)} "
-            f"characters; Jarvis shows at most {MAX_WRITE_DIFF}), so nothing was "
+            f"characters; Atlas shows at most {MAX_WRITE_DIFF}), so nothing was "
             f"written. Split the fix into smaller writes, one file at a time.")
     marker = _copy_marker(worktree)
     return {"repo": str(marker.get("repo") or ""),
@@ -3029,7 +3029,7 @@ def read_copy_file(args: Optional[dict] = None) -> str:
     if _credential_path(rel):
         raise GitHubError(
             "That file looks like it holds a key, a password or a token "
-            f"({rel}), and Jarvis never reads or writes a file like that.")
+            f"({rel}), and Atlas never reads or writes a file like that.")
     if not os.path.exists(target):
         raise GitHubError(f"There is no file at {rel} in that prepared copy, so "
                           f"there is nothing to read.")
@@ -3226,7 +3226,7 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
         base = str(marker.get("head_sha") or "").strip().lower()
         if not _SHA.match(base):
             raise GitHubError("That scratch folder's note does not name the pull "
-                              "request's head commit, so Jarvis cannot tell what "
+                              "request's head commit, so Atlas cannot tell what "
                               "the fix changed. Prepare it again.")
     else:
         # A new-branch copy has no pull request yet: its base commit is the one
@@ -3235,7 +3235,7 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
         base = str(marker.get("base_sha") or "").strip().lower()
         if not _SHA.match(base):
             raise GitHubError("That scratch folder's note does not name the base "
-                              "commit it was copied from, so Jarvis cannot tell "
+                              "commit it was copied from, so Atlas cannot tell "
                               "what the new branch changes. Prepare it again.")
     code, head_out, err = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
     head = str(head_out or "").strip().lower()
@@ -3338,9 +3338,9 @@ def _check_table(repo: str, number: str, head: str, results: list,
                    "run. The push is allowed for this commit."))
     elif verdict == "fail":
         said = (f"VERDICT: {passed} passed, {failed} FAILED, {not_run} did not "
-                + ("run. Jarvis will NOT open this pull request until the "
+                + ("run. Atlas will NOT open this pull request until the "
                    "failure is fixed and the checks are run again." if open_stage
-                   else "run. Jarvis will NOT push this fix until the failure "
+                   else "run. Atlas will NOT push this fix until the failure "
                         "is fixed and the checks are run again."))
     else:
         said = (f"VERDICT: no check actually ran ({passed} passed, {failed} "
@@ -3476,7 +3476,7 @@ def _run_fix_check(r: Request, git: Callable,
     table = _check_table(r.repo, r.number, head, results, verdict,
                          new_branch=new_branch, then=then)
     if bad:
-        return no("Jarvis ran the checks, but could not record the result in "
+        return no("Atlas ran the checks, but could not record the result in "
                   "that folder, so the push would refuse. " + bad
                   + "\n\n" + table)
     return {"ok": True, "text": table, "verdict": verdict,
@@ -3514,7 +3514,7 @@ def _checks_enforcement(marker: dict, current_head: str, *,
                   if str(c.get("status") or "") == "fail"]
         return done("the checks on this copy FAILED ("
                     + (", ".join(failed) or "a check")
-                    + "), so Jarvis will not "
+                    + "), so Atlas will not "
                     + ("open the pull request. Fix the failure and run the "
                        "checks again." if open_stage else
                        "push it. Fix the failure and run the checks again."))
@@ -3525,12 +3525,12 @@ def _checks_enforcement(marker: dict, current_head: str, *,
 
 
 def _local_checks_lines(local: dict) -> list:
-    """The push card's lines for the checks Jarvis itself ran on this copy."""
+    """The push card's lines for the checks Atlas itself ran on this copy."""
     checks = [c for c in ((local or {}).get("checks") or []) if isinstance(c, dict)]
     if not checks:
         return []
     head = str(local.get("head") or "")[:12]
-    lines = [f"The repository's own checks Jarvis ran on this copy (commit {head}):"]
+    lines = [f"The repository's own checks Atlas ran on this copy (commit {head}):"]
     for row in checks:
         status = str(row.get("status") or "").upper() or "?"
         shown = {"PASS": "PASS", "FAIL": "FAIL"}.get(status, "NOT-RUN")
@@ -3629,7 +3629,7 @@ def plan_list(args: Optional[dict] = None) -> Request:
     args = args or {}
     scope = str(args.get("scope") or "repos").strip().lower()
     if scope not in SCOPES:
-        raise GitHubError('Jarvis can list one of these on GitHub: your '
+        raise GitHubError('Atlas can list one of these on GitHub: your '
                           'repositories, the open pull requests, the open issues, '
                           'or the recent workflow runs.')
     # The state filter is validated for EVERY scope, before the `repos` branch
@@ -3640,7 +3640,7 @@ def plan_list(args: Optional[dict] = None) -> Request:
         step = Step("GET", f"/user/repos?per_page={PER_PAGE}&sort=updated")
         return Request(
             ACTION_INSPECT,
-            f"Jarvis will read {SCOPE_WORDS[scope]}.",
+            f"Atlas will read {SCOPE_WORDS[scope]}.",
             (step,),
             touches="Nothing on GitHub changes; this only reads.",
             scope=scope,
@@ -3649,14 +3649,14 @@ def plan_list(args: Optional[dict] = None) -> Request:
     if scope in SCOPE_NOUNS:
         path = (f"{_repo_path(repo)}/{scope}?state={state}"
                 f"&per_page={PER_PAGE}")
-        what = (f"Jarvis will read the {STATE_WORDS[state]} "
+        what = (f"Atlas will read the {STATE_WORDS[state]} "
                 f"{SCOPE_NOUNS[scope]} on this repository ({repo}).")
     else:
         # `RUNS_PER_PAGE`, not `PER_PAGE`: one run carries its whole head commit,
         # and twenty of them is 273,833 characters against a 200,000 cap, so the
         # scope could never answer at all (measured 2026-11-15).
         path = f"{_repo_path(repo)}/actions/runs?per_page={RUNS_PER_PAGE}"
-        what = f"Jarvis will read {SCOPE_WORDS[scope]} ({repo})."
+        what = f"Atlas will read {SCOPE_WORDS[scope]} ({repo})."
     return Request(
         ACTION_INSPECT,
         what,
@@ -3688,7 +3688,7 @@ def plan_read_file(args: Optional[dict] = None) -> Request:
     ranged = (f" (lines {start}-{end or 'the end'})" if (start or end) else "")
     return Request(
         ACTION_INSPECT,
-        f"Jarvis will read the file {path} in {repo}{where}{ranged}.",
+        f"Atlas will read the file {path} in {repo}{where}{ranged}.",
         (step,),
         touches="Nothing on GitHub changes; this only reads one file.",
         repo=repo,
@@ -3721,7 +3721,7 @@ def plan_scan(args: Optional[dict] = None) -> Request:
     where = f" at {ref}" if ref else ""
     return Request(
         ACTION_INSPECT,
-        (f"Jarvis will scan {repo}{where} in a bounded way: list at most "
+        (f"Atlas will scan {repo}{where} in a bounded way: list at most "
          f"{SCAN_MAX_FOLDERS} folders, walk at most {SCAN_MAX_ENTRIES} entries, "
          f"and read the first {SCAN_FILE_CHARS:,} characters of at most "
          f"{SCAN_MAX_FILES} text files. It will say what it did NOT read."),
@@ -3982,7 +3982,7 @@ def plan_ci(args: Optional[dict] = None) -> Request:
         number = _check_number(pr, "pull request")
         return Request(
             ACTION_INSPECT,
-            f"Jarvis will look at pull request {number} in {repo}, then at the CI "
+            f"Atlas will look at pull request {number} in {repo}, then at the CI "
             f"runs for the commit at its head, and then at every CHECK GitHub "
             f"reports for that same commit - so one workflow passing cannot hide "
             f"another one failing. If the newest run failed, it also reads that "
@@ -4005,7 +4005,7 @@ def plan_ci(args: Optional[dict] = None) -> Request:
         ref = _check_ref(branch)
         return Request(
             ACTION_INSPECT,
-            f"Jarvis will read the most recent workflow runs for {ref} in {repo}. "
+            f"Atlas will read the most recent workflow runs for {ref} in {repo}. "
             f"If the newest run failed, it also reads that run's jobs and the end "
             f"of the first failing job's log.",
             (Step("GET", f"{_repo_path(repo)}/actions/runs"
@@ -4022,7 +4022,7 @@ def plan_ci(args: Optional[dict] = None) -> Request:
         )
     return Request(
         ACTION_INSPECT,
-        f"Jarvis will read the most recent workflow runs for {repo}. If the "
+        f"Atlas will read the most recent workflow runs for {repo}. If the "
         f"newest run failed, it also reads that run's jobs and the end of the "
         f"first failing job's log.",
         (Step("GET", f"{_repo_path(repo)}/actions/runs?per_page={CI_PER_PAGE}"),),
@@ -4044,13 +4044,13 @@ def plan_comment(args: Optional[dict] = None) -> Request:
     text = _check_text(args.get("body"), "comment")
     return Request(
         ACTION_COMMENT,
-        f"Jarvis will post this comment on {repo}, issue or pull request {number}, "
+        f"Atlas will post this comment on {repo}, issue or pull request {number}, "
         f"as you:",
         (Step("POST", f"{_repo_path(repo)}/issues/{number}/comments"),),
         body={"body": text},
         shows=text,
         touches=(f"Your GitHub account posts one public-if-the-thread-is-public "
-                 f"comment. It cannot be edited or taken back by Jarvis, and "
+                 f"comment. It cannot be edited or taken back by Atlas, and "
                  f"nothing else on GitHub changes."),
         repo=repo,
     )
@@ -4063,7 +4063,7 @@ def plan_open_issue(args: Optional[dict] = None) -> Request:
     title = str(args.get("title") or "").replace("\r\n", "\n").replace("\r", "\n").strip()
     title = " ".join(title.split())
     if not title:
-        raise GitHubError("Jarvis needs the issue's title - there was none to post.")
+        raise GitHubError("Atlas needs the issue's title - there was none to post.")
     title = _refuse_hidden(title, "issue title")
     if len(title) > 200:
         raise GitHubError("That issue title is longer than GitHub will take (200 "
@@ -4077,11 +4077,11 @@ def plan_open_issue(args: Optional[dict] = None) -> Request:
         payload["body"] = body
     return Request(
         ACTION_OPEN_ISSUE,
-        f"Jarvis will open a new issue on {repo}, as you:",
+        f"Atlas will open a new issue on {repo}, as you:",
         (Step("POST", f"{_repo_path(repo)}/issues"),),
         body=payload,
         shows=shows,
-        touches=("Your GitHub account opens one new issue. Jarvis cannot close, "
+        touches=("Your GitHub account opens one new issue. Atlas cannot close, "
                  "edit or delete it afterwards, and nothing else changes."),
         repo=repo,
     )
@@ -4097,12 +4097,12 @@ def _check_check_name(value) -> str:
     """
     name = " ".join(str(value or "").replace("\r", " ").replace("\n", " ").split())
     if not name:
-        raise GitHubError("Jarvis needs the name of the check to re-run - for "
+        raise GitHubError("Atlas needs the name of the check to re-run - for "
                           'example "face-shots" - and there was none, so nothing '
                           "was asked.")
     name = _refuse_hidden(name, "check name")
     if len(name) > MAX_CHECK_NAME:
-        raise GitHubError(f"That check name is longer than Jarvis will show on a "
+        raise GitHubError(f"That check name is longer than Atlas will show on a "
                           f"card ({MAX_CHECK_NAME} characters), so nothing was "
                           f"asked. Give the check's name as GitHub shows it.")
     return name
@@ -4143,14 +4143,14 @@ def _resolve_rerun_target(repo: str, number: str, wanted: str, fetch=None) -> di
                         headers, token)
     if err:
         raise GitHubError(
-            f'Jarvis could not read pull request #{number} in {repo} to find the '
+            f'Atlas could not read pull request #{number} in {repo} to find the '
             f'check named "{wanted}", so nothing was re-run. {err}')
     head = pr_doc.get("head") if isinstance(pr_doc, dict) else None
     sha = str((head or {}).get("sha") or "").strip().lower()
     if not _SHA.match(sha):
         raise GitHubError(
             f"GitHub did not name pull request #{number}'s head commit in {repo}, "
-            f'so Jarvis could not look for the check named "{wanted}", and '
+            f'so Atlas could not look for the check named "{wanted}", and '
             f"nothing was re-run.")
     checks, checks_err = _check_runs(fetch, headers, token, repo, sha)
     runs_doc, runs_err = _read(fetch, f"{_repo_path(repo)}/actions/runs"
@@ -4208,12 +4208,12 @@ def _resolve_rerun_target(repo: str, number: str, wanted: str, fetch=None) -> di
         if checks_err or runs_err:
             why = checks_err or runs_err
             raise GitHubError(
-                f"Jarvis could not read the checks or the workflow runs on pull "
+                f"Atlas could not read the checks or the workflow runs on pull "
                 f"request #{number} in {repo} ({why}), so it could not tell "
                 f'whether a check named "{wanted}" exists, and nothing was '
                 f"re-run.")
         raise GitHubError(
-            f'Jarvis looked for a check named "{wanted}" on pull request '
+            f'Atlas looked for a check named "{wanted}" on pull request '
             f"#{number} in {repo}, read that pull request's head-commit checks "
             f"and the names of its workflow runs, and found none - so nothing "
             f"was re-run.")
@@ -4221,7 +4221,7 @@ def _resolve_rerun_target(repo: str, number: str, wanted: str, fetch=None) -> di
         named = "; ".join(_rerun_candidate_words(one)
                           for one in unique[:MAX_DETAIL_ITEMS])
         raise GitHubError(
-            f'Jarvis found more than one run for the check named "{wanted}" on '
+            f'Atlas found more than one run for the check named "{wanted}" on '
             f"pull request #{number} in {repo} - {named} - so it cannot tell "
             f"which one to re-run, and nothing was re-run; give the workflow run "
             f"id itself to choose one.")
@@ -4259,7 +4259,7 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
         run_id = _check_number(run_id, "workflow run")
         return Request(
             ACTION_RERUN,
-            f"Jarvis will ask GitHub to run workflow run {run_id} in {repo} again, "
+            f"Atlas will ask GitHub to run workflow run {run_id} in {repo} again, "
             f"with the same code and settings it ran with before.",
             (Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/rerun"),),
             touches=("This starts one CI run that has already run before. It changes "
@@ -4270,13 +4270,13 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
         )
     if not pr and not check:
         raise GitHubError(
-            "Jarvis needs to know which workflow run to run again - give the "
+            "Atlas needs to know which workflow run to run again - give the "
             "workflow run's id, or the pull request number and the name of the "
             'check on it (for example pr 1471 and check "face-shots"). Nothing '
             "was sent.")
     if not pr or not check:
         raise GitHubError(
-            "Jarvis needs BOTH the pull request number and the check name to "
+            "Atlas needs BOTH the pull request number and the check name to "
             "find the run to re-run, and only one of them was given. Nothing "
             "was sent.")
     number = _check_number(pr, "pull request")
@@ -4289,7 +4289,7 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
     attempt = found["attempt"]
     return Request(
         ACTION_RERUN,
-        f"Jarvis will ask GitHub to run workflow run {run_id} in {repo} again, "
+        f"Atlas will ask GitHub to run workflow run {run_id} in {repo} again, "
         f"with the same code and settings it ran with before. It is the run "
         f'behind the check "{wanted}"{added} on pull request #{number}'
         + (f", which GitHub reports as attempt {attempt}." if attempt else "."),
@@ -4332,13 +4332,13 @@ def plan_create_repo(args: Optional[dict] = None) -> Request:
         shows.append(f"Description: {description}")
     return Request(
         ACTION_CREATE_REPO,
-        f"Jarvis will create ONE new repository called \"{name}\" on your own GitHub "
+        f"Atlas will create ONE new repository called \"{name}\" on your own GitHub "
         f"account, as you:",
         (Step("POST", "/user/repos"),),
         body=payload,
         shows="\n".join(shows),
         touches=("Your GitHub account gets one new, EMPTY repository. Nothing is "
-                 "pushed into it, no code and no files are sent, and Jarvis cannot "
+                 "pushed into it, no code and no files are sent, and Atlas cannot "
                  "delete it afterwards - it has no delete action."),
     )
 
@@ -4363,7 +4363,7 @@ def plan_scan_prs(args: Optional[dict] = None) -> Request:
     step = Step("GET", f"{_repo_path(repo)}/pulls?state=open&per_page={MAX_PRS}")
     return Request(
         ACTION_INSPECT,
-        f"Jarvis will read the open pull requests on {repo} (at most {MAX_PRS}), "
+        f"Atlas will read the open pull requests on {repo} (at most {MAX_PRS}), "
         f"then how the checks on each one's newest commit ended, and say which "
         f"ones can be merged.",
         (step,),
@@ -4398,7 +4398,7 @@ def _read_merge_pull_request(repo: str, number: str, fetch=None) -> dict:
                      f"{_repo_path(repo)}/pulls/{number}",
                      _headers(token), token)
     if err:
-        raise GitHubError(f"Jarvis could not read pull request #{number} in "
+        raise GitHubError(f"Atlas could not read pull request #{number} in "
                           f"{repo}, so nothing was asked and nothing was merged. "
                           f"{err}")
     if not isinstance(doc, dict):
@@ -4465,7 +4465,7 @@ def plan_merge_pr(args: Optional[dict] = None, *, fetch=None) -> Request:
         if not _SHA.match(live_sha):
             raise GitHubError(
                 f"GitHub did not name pull request #{number}'s head commit, so "
-                f"Jarvis cannot pin a merge to an exact commit. Nothing was "
+                f"Atlas cannot pin a merge to an exact commit. Nothing was "
                 f"asked and nothing was merged.")
         if sha and sha != live_sha:
             # A pin the model supplied that is not the pull request's head: a
@@ -4473,14 +4473,14 @@ def plan_merge_pr(args: Optional[dict] = None, *, fetch=None) -> Request:
             # owner is asked (2026-11-15).
             raise GitHubError(
                 f"The commit you gave ({sha}) is not pull request #{number}'s head: "
-                f"GitHub says its head commit is {live_sha}. Jarvis asked nobody and "
+                f"GitHub says its head commit is {live_sha}. Atlas asked nobody and "
                 f"nothing was merged. Call github_merge_pr again with just the "
                 f"repository and the number, and it will read the pull request "
                 f"itself and pin that commit.")
         if base_ok and live_base and base_ref != live_base:
             raise GitHubError(
                 f'That pull request is set to merge into "{live_base}", not '
-                f'"{base_ref}". Jarvis asked nobody and nothing was merged. Call '
+                f'"{base_ref}". Atlas asked nobody and nothing was merged. Call '
                 f"github_merge_pr again with just the repository and the number, "
                 f"and the card will name the branch it really merges into.")
         sha, title, base_ref = live_sha, (live_title or title), live_base
@@ -4488,7 +4488,7 @@ def plan_merge_pr(args: Optional[dict] = None, *, fetch=None) -> Request:
     sha = _check_sha(sha)
     if not title:
         raise GitHubError(
-            "Jarvis needs the pull request's title, exactly as github_pr_scan "
+            "Atlas needs the pull request's title, exactly as github_pr_scan "
             "printed it, so the card can name what is being merged.")
     # `base_ref` is NOT re-read from `args` here: `_merge_values` already took it
     # from there, and when the model left it out the read above REPLACED it with
@@ -4497,7 +4497,7 @@ def plan_merge_pr(args: Optional[dict] = None, *, fetch=None) -> Request:
     # backend/test_github_tools.py after the 2026-11-15 #1268 merge).
     if not base_ref:
         raise GitHubError(
-            'Jarvis needs the branch this pull request is merged INTO, exactly as '
+            'Atlas needs the branch this pull request is merged INTO, exactly as '
             'github_pr_scan printed it after "base", so the card can name the '
             "target branch.")
     # The SHAPE of that name is `_check_ref`'s job, in one place (2026-11-15):
@@ -4514,17 +4514,17 @@ def plan_merge_pr(args: Optional[dict] = None, *, fetch=None) -> Request:
         f"Target branch: {base_ref}",
         f"Open it to see what you are approving: https://github.com/{repo}/pull/{number}",
         f"It will be merged at this exact commit: {sha}",
-    ] + ([("Jarvis just read this pull request itself, so that commit, title "
+    ] + ([("Atlas just read this pull request itself, so that commit, title "
            "and target branch are the ones GitHub has now.")]
          if pinned_from_pr else []) + [
         "Method: one merge commit. Nothing else - no squash, no rebase, no admin "
         "bypass, no auto-merge.",
-        "Before it sends anything Jarvis reads the pull request again and stops "
+        "Before it sends anything Atlas reads the pull request again and stops "
         "if it is a draft, is closed or already merged, has moved to a different "
         "commit, was retargeted to another base branch, conflicts with its base, "
         "has a check still running, or has any of these required checks not "
         f"passed on your own Epic-Jarvis repository: {checks} (on any other "
-        f"repository Jarvis reads that repository's own branch rules and its "
+        f"repository Atlas reads that repository's own branch rules and its "
         f"checks; a repository whose owner's GitHub plan has no branch rules is "
         f"judged by its checks, and a token that really cannot read them stops "
         f"the merge)",
@@ -4532,7 +4532,7 @@ def plan_merge_pr(args: Optional[dict] = None, *, fetch=None) -> Request:
     ])
     return Request(
         ACTION_MERGE,
-        f"Jarvis will MERGE pull request #{number} in {repo}, as you.",
+        f"Atlas will MERGE pull request #{number} in {repo}, as you.",
         (Step("PUT", f"{_repo_path(repo)}/pulls/{number}/merge"),),
         body=payload,
         shows=shows,
@@ -4556,17 +4556,17 @@ def _push_arguments(args: dict, git: Callable) -> dict:
     number = _check_number(args.get("number"), "pull request")
     worktree = str(args.get("worktree") or "").strip()
     if not worktree:
-        raise GitHubError("Jarvis needs the scratch folder the prepare stage "
+        raise GitHubError("Atlas needs the scratch folder the prepare stage "
                           "made, so it can look at the commits there before "
                           "pushing anything.")
     if not os.path.isabs(worktree):
-        raise GitHubError("Jarvis needs that folder's full path, starting with "
+        raise GitHubError("Atlas needs that folder's full path, starting with "
                           "the drive letter (for example "
                           "D:\\Jarvis\\github-fix\\owner__repo__pr12).")
     if not _inside_scratch_root(worktree):
         raise GitHubError(
-            "That folder is not inside Jarvis's own scratch folder for GitHub "
-            f"fixes ({scratch_root()}), so Jarvis will not push from it. Use the "
+            "That folder is not inside Atlas's own scratch folder for GitHub "
+            f"fixes ({scratch_root()}), so Atlas will not push from it. Use the "
             "folder the prepare stage made.")
     worktree = os.path.abspath(worktree)
     if not os.path.isdir(worktree):
@@ -4578,31 +4578,31 @@ def _push_arguments(args: dict, git: Callable) -> dict:
                                      err or out, ""))
     if str(out or "").strip():
         raise GitHubError("That folder still has changes that are not committed. "
-                          "Commit your fix first (Jarvis only pushes commits), "
+                          "Commit your fix first (Atlas only pushes commits), "
                           "then ask again.")
     code, branch, err = _git(git, ["branch", "--show-current"], cwd=worktree)
     branch = str(branch or "").strip()
     if code != 0 or not branch:
-        raise GitHubError("Jarvis could not tell which branch that folder has "
+        raise GitHubError("Atlas could not tell which branch that folder has "
                           "checked out, so it did not plan a push.")
 
     marker = _read_marker(worktree)
     if not marker:
         raise GitHubError(
-            "That folder was not prepared by github_fix_and_push, so Jarvis cannot "
+            "That folder was not prepared by github_fix_and_push, so Atlas cannot "
             "tell which pull request branch it belongs to. Run the tool with "
             'stage="prepare" first; the push stage only works on the folder that '
             "made.")
     if (str(marker.get("repo") or "") != repo
             or str(marker.get("number") or "") != number):
         raise GitHubError("That scratch folder was prepared for a different pull "
-                          "request, so Jarvis will not push from it. Prepare this "
+                          "request, so Atlas will not push from it. Prepare this "
                           "one first.")
     head_ref = str(marker.get("head_ref") or "").strip()
     base = str(marker.get("head_sha") or "").strip()
     if not head_ref or not _SHA.match(base):
         raise GitHubError("That scratch folder's note does not name the pull "
-                          "request's branch and head commit, so Jarvis cannot "
+                          "request's branch and head commit, so Atlas cannot "
                           "tell what a push would carry. Prepare it again.")
     try:
         _check_ref(head_ref)
@@ -4615,14 +4615,14 @@ def _push_arguments(args: dict, git: Callable) -> dict:
         raise GitHubError(
             "That scratch folder's note names a branch that is not a valid "
             f"branch name (\"{_clean_github_text(head_ref, wrap=False)}\"), so "
-            f"Jarvis did not plan a push. Prepare the folder again.") from None
+            f"Atlas did not plan a push. Prepare the folder again.") from None
     if branch != head_ref:
         raise GitHubError(f"That folder is on branch \"{branch}\", but the pull "
-                          f"request's branch is \"{head_ref}\". Jarvis pushes only "
+                          f"request's branch is \"{head_ref}\". Atlas pushes only "
                           f"to the pull request's own branch, so nothing was "
                           f"planned.")
     if _protected_branch(head_ref):
-        raise GitHubError(f"\"{head_ref}\" is a protected branch, and Jarvis never "
+        raise GitHubError(f"\"{head_ref}\" is a protected branch, and Atlas never "
                           f"pushes to main, master, release/* or hotfix/*. "
                           f"Nothing was planned.")
 
@@ -4770,7 +4770,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         ]
         return Request(
             ACTION_FIX_PUSH,
-            f"Jarvis will run the repository's own checks INSIDE the scratch copy "
+            f"Atlas will run the repository's own checks INSIDE the scratch copy "
             f"of pull request #{number} in {repo} (a folder on this PC), and "
             f"nothing is pushed in this stage:",
             (),
@@ -4816,11 +4816,11 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
         else:
             shown.append("To abandon this fix after it is made, delete the "
                          "scratch folder above.")
-        what = (f"Jarvis will change ONE file inside the scratch copy of the new "
+        what = (f"Atlas will change ONE file inside the scratch copy of the new "
                 f"branch \"{parts['head_ref']}\" in {parts['repo']} and make ONE "
                 f"commit there:"
                 if parts.get("open_copy") else
-                f"Jarvis will change ONE file inside the scratch copy of pull "
+                f"Atlas will change ONE file inside the scratch copy of pull "
                 f"request #{parts['number']} in {parts['repo']} and make ONE "
                 f"commit there:")
         return Request(
@@ -4860,7 +4860,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
                      "is GitHub's full name for the branch <name>.)")
         return Request(
             ACTION_FIX_PUSH,
-            f"Jarvis will push the {len(parts['commits'])} commit(s) in that "
+            f"Atlas will push the {len(parts['commits'])} commit(s) in that "
             f"scratch folder to pull request #{parts['number']}'s own branch "
             f"({parts['head_ref']}) in {parts['repo']}, as you:",
             (),
@@ -4877,7 +4877,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
     target = os.path.join(scratch_root(), scratch_folder_name(repo, number))
     return Request(
         ACTION_FIX_PUSH,
-        f"Jarvis will read pull request #{number} in {repo} and its failing checks, "
+        f"Atlas will read pull request #{number} in {repo} and its failing checks, "
         f"then copy that pull request into its own scratch folder on this PC so a "
         f"fix can be made there:",
         (Step("GET", f"{_repo_path(repo)}/pulls/{number}"),),
@@ -4931,7 +4931,7 @@ def plan_pr_detail(args: Optional[dict] = None) -> Request:
     )
     return Request(
         ACTION_INSPECT,
-        f"Jarvis will read pull request #{number} in {repo} in full: its title, "
+        f"Atlas will read pull request #{number} in {repo} in full: its title, "
         f"body, state and merge flags, its head commit and base branch, and then "
         f"its changed files (with their unified diff, bounded), its commits, its "
         f"comments and its reviews.",
@@ -4956,7 +4956,7 @@ def plan_workflow(args: Optional[dict] = None) -> Request:
     run_id = _check_number(args.get("run_id"), "workflow run")
     op = str(args.get("action") or "").strip().lower()
     if op not in WORKFLOW_OPS:
-        raise GitHubError('Jarvis can do one of two things to an existing '
+        raise GitHubError('Atlas can do one of two things to an existing '
                           'workflow run: "cancel" a run that is still going, or '
                           '"rerun_failed" to run only the failed jobs of a '
                           'finished run. It cannot dispatch a workflow. '
@@ -4964,7 +4964,7 @@ def plan_workflow(args: Optional[dict] = None) -> Request:
     tail = "cancel" if op == "cancel" else "rerun-failed-jobs"
     return Request(
         ACTION_WORKFLOW,
-        f"Jarvis will {WORKFLOW_OPS[op]} ({run_id}) in {repo}, as you:",
+        f"Atlas will {WORKFLOW_OPS[op]} ({run_id}) in {repo}, as you:",
         (Step("GET", f"{_repo_path(repo)}/actions/runs/{run_id}"),
          Step("POST", f"{_repo_path(repo)}/actions/runs/{run_id}/{tail}")),
         shows="\n".join([
@@ -4992,7 +4992,7 @@ def _check_open_stage(value) -> str:
     stage = str(value or "prepare").strip().lower()
     if stage not in ("prepare", "read", "write", "edit", "check", "open"):
         raise GitHubError(
-            'Jarvis opens a pull request in six stages: "prepare" copies the '
+            'Atlas opens a pull request in six stages: "prepare" copies the '
             'repository into a scratch folder and makes the new branch there, '
             '"read" shows one file from that copy (no card), "write" or "edit" '
             'changes ONE file in it on its own card, "check" runs the '
@@ -5016,7 +5016,7 @@ def _open_worktree(args: dict) -> str:
     given = str(args.get("worktree") or "").strip()
     if given:
         if not os.path.isabs(given):
-            raise GitHubError("Jarvis needs that folder's full path, starting "
+            raise GitHubError("Atlas needs that folder's full path, starting "
                               "with the drive letter (the one the prepare stage "
                               "printed).")
         worktree = os.path.abspath(given)
@@ -5024,8 +5024,8 @@ def _open_worktree(args: dict) -> str:
         worktree = os.path.join(scratch_root(), open_pr_folder_name(repo, branch))
     if not _inside_scratch_root(worktree):
         raise GitHubError(
-            "That folder is not inside Jarvis's own scratch folder for GitHub "
-            f"work ({scratch_root()}), so Jarvis will not touch it. Use the "
+            "That folder is not inside Atlas's own scratch folder for GitHub "
+            f"work ({scratch_root()}), so Atlas will not touch it. Use the "
             "folder the prepare stage made.")
     if not os.path.isdir(worktree):
         raise GitHubError("There is no prepared copy at that path, so there is "
@@ -5033,14 +5033,14 @@ def _open_worktree(args: dict) -> str:
     marker = _read_open_marker(worktree)
     if not marker:
         raise GitHubError(
-            "That folder was not prepared by github_open_pr, so Jarvis cannot "
+            "That folder was not prepared by github_open_pr, so Atlas cannot "
             "tell which repository and new branch it is. Run the tool with "
             'stage="prepare" first.')
     if (str(marker.get("repo") or "") != repo
             or str(marker.get("base") or "") != base
             or str(marker.get("branch") or "") != branch):
         raise GitHubError("That scratch folder was prepared for a different "
-                          "repository, base branch or new branch, so Jarvis will "
+                          "repository, base branch or new branch, so Atlas will "
                           "not push from it. Prepare this one first.")
     return worktree
 
@@ -5064,20 +5064,20 @@ def _open_arguments(args: dict, git: Callable) -> dict:
     base_sha = str(marker.get("base_sha") or "").strip()
     if not _SHA.match(base_sha):
         raise GitHubError("That scratch folder's note does not name the base "
-                          "commit the copy started from, so Jarvis cannot tell "
+                          "commit the copy started from, so Atlas cannot tell "
                           "what the pull request would contain. Prepare it again.")
     code, out, err = _git(git, ["branch", "--show-current"], cwd=worktree)
     current = str(out or "").strip()
     if code != 0 or current != branch:
         raise GitHubError(f'That folder is on branch "{current}", not the new '
-                          f'branch "{branch}", so Jarvis will not push it. '
+                          f'branch "{branch}", so Atlas will not push it. '
                           f"Nothing was pushed.")
     code, out, err = _git(git, ["status", "--porcelain"], cwd=worktree)
     if code != 0:
         raise GitHubError(_git_words("Looking at that folder", err or out, ""))
     if str(out or "").strip():
         raise GitHubError("That folder still has changes that are not committed. "
-                          "Commit the change there first (Jarvis only pushes "
+                          "Commit the change there first (Atlas only pushes "
                           "commits), then ask again. Nothing was pushed.")
     code, changes_text, err = _git(git, ["diff", "--name-status", base_sha],
                                    cwd=worktree)
@@ -5096,7 +5096,7 @@ def _open_arguments(args: dict, git: Callable) -> dict:
     if len(changes) > MAX_CARD_LISTS:
         raise GitHubError(
             f"That change touches {len(changes)} files, more than one card can "
-            f"show in full (Jarvis shows at most {MAX_CARD_LISTS}). Split it "
+            f"show in full (Atlas shows at most {MAX_CARD_LISTS}). Split it "
             f"into smaller pull requests. Nothing was pushed.")
     bad = [rel for _status, rel in changes if _credential_path(rel)]
     if bad:
@@ -5118,12 +5118,12 @@ def _open_arguments(args: dict, git: Callable) -> dict:
     if len(commits) > MAX_CARD_LISTS:
         raise GitHubError(
             f"That branch has {len(commits)} commits, more than one card can "
-            f"show in full (Jarvis shows at most {MAX_CARD_LISTS}). Squash them "
+            f"show in full (Atlas shows at most {MAX_CARD_LISTS}). Squash them "
             f"into fewer commits into the copy by hand. Nothing was pushed.")
     code, out, err = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
     head_sha = str(out or "").strip().lower()
     if code != 0 or not _SHA.match(head_sha):
-        raise GitHubError("Jarvis could not read the folder's HEAD commit, so it "
+        raise GitHubError("Atlas could not read the folder's HEAD commit, so it "
                           "cannot pin the pull request to it. Nothing was pushed.")
     command = f"git push origin HEAD:refs/heads/{branch}"
     return {"repo": repo, "base": base, "branch": branch, "worktree":
@@ -5164,7 +5164,7 @@ def plan_open_pr(args: Optional[dict] = None, *,
         shown = [
             f"Repository: {parts['repo']}",
             f"Base branch (the pull request merges INTO this): {parts['base']}",
-            f"New branch (Jarvis pushes this one): {parts['branch']}",
+            f"New branch (Atlas pushes this one): {parts['branch']}",
             f"Scratch folder: {parts['worktree']}",
             f"It will be pushed at this exact commit: {parts['head_sha']}",
             f"Commits ({len(parts['commits'])}):",
@@ -5174,7 +5174,7 @@ def plan_open_pr(args: Optional[dict] = None, *,
         shown += [f"  {status} {rel}" for status, rel in parts["changes"]]
         shown.append(f"The exact command: {parts['command']}")
         shown.append("")
-        shown.append("The checks Jarvis ran on this copy, for this exact commit:")
+        shown.append("The checks Atlas ran on this copy, for this exact commit:")
         shown += ["  " + line for line in
                   _local_checks_lines(marker.get("checks"))]
         shown.append(f"Open as a draft pull request: "
@@ -5190,12 +5190,12 @@ def plan_open_pr(args: Optional[dict] = None, *,
         if len(card) > MAX_CARD_LENGTH:
             raise GitHubError(
                 f"This pull request's card would be {len(card)} characters, "
-                f"more than one card can show (Jarvis shows at most "
+                f"more than one card can show (Atlas shows at most "
                 f"{MAX_CARD_LENGTH}). Shorten the body or split the change. "
                 f"Nothing was pushed.")
         return Request(
             ACTION_OPEN_PR,
-            f"Jarvis will PUSH the new branch \"{parts['branch']}\" to "
+            f"Atlas will PUSH the new branch \"{parts['branch']}\" to "
             f"{parts['repo']} and then open ONE pull request from it into "
             f"\"{parts['base']}\", as you:",
             (Step("POST", f"{_repo_path(parts['repo'])}/pulls"),),
@@ -5223,7 +5223,7 @@ def plan_open_pr(args: Optional[dict] = None, *,
     target = os.path.join(scratch_root(), open_pr_folder_name(repo, branch))
     return Request(
         ACTION_OPEN_PR,
-        f"Jarvis will copy {repo} at the base branch \"{base}\" into its own "
+        f"Atlas will copy {repo} at the base branch \"{base}\" into its own "
         f"scratch folder on this PC and make the NEW branch \"{branch}\" there:",
         (Step("GET", f"{_repo_path(repo)}"),),
         shows="\n".join([
@@ -5260,7 +5260,7 @@ def plan_issue_labels(args: Optional[dict] = None) -> Request:
     add = _check_label_list(args.get("add"), "add")
     remove = _check_label_list(args.get("remove"), "remove")
     if not add and not remove:
-        raise GitHubError("Jarvis needs at least one label to add or remove - "
+        raise GitHubError("Atlas needs at least one label to add or remove - "
                           'there was none (give "add" and/or "remove"). Nothing '
                           "was changed.")
     overlap = [name for name in add
@@ -5273,7 +5273,7 @@ def plan_issue_labels(args: Optional[dict] = None) -> Request:
     shown.append("Labels to remove: " + (", ".join(remove) if remove else "(none)"))
     return Request(
         ACTION_ISSUE_LABELS,
-        f"Jarvis will change the labels on #{number} in {repo}, as you:",
+        f"Atlas will change the labels on #{number} in {repo}, as you:",
         (Step("GET", f"{_repo_path(repo)}/issues/{number}"),
          Step("PUT", f"{_repo_path(repo)}/issues/{number}/labels")),
         shows="\n".join(shown),
@@ -5302,7 +5302,7 @@ def plan_edit_pr(args: Optional[dict] = None) -> Request:
     want_title = title not in (None, "")
     want_body = "body" in args and body is not None
     if not want_title and not want_body:
-        raise GitHubError("Jarvis needs a new title and/or a new body to edit - "
+        raise GitHubError("Atlas needs a new title and/or a new body to edit - "
                           "there was neither, so nothing was changed.")
     old_title = _clean_github_text(args.get("old_title"), limit=MAX_PR_TITLE,
                                    wrap=False) if want_title else ""
@@ -5310,12 +5310,12 @@ def plan_edit_pr(args: Optional[dict] = None) -> Request:
     old_body = _lf(str(args.get("old_body") or ""))
     new_body = _check_pr_body(body, required=False) if want_body else ""
     if want_title and not old_title:
-        raise GitHubError("Jarvis needs the pull request's CURRENT title as "
+        raise GitHubError("Atlas needs the pull request's CURRENT title as "
                           '`old_title`, exactly as github_pr_detail printed it - '
                           "the card shows the before and after, and the run "
                           "refuses if it changed. Nothing was changed.")
     if want_body and "old_body" not in args:
-        raise GitHubError("Jarvis needs the pull request's CURRENT body as "
+        raise GitHubError("Atlas needs the pull request's CURRENT body as "
                           "`old_body`, exactly as github_pr_detail printed it - "
                           "the card shows the before and after, and the run "
                           "refuses if it changed. Nothing was changed.")
@@ -5343,11 +5343,11 @@ def plan_edit_pr(args: Optional[dict] = None) -> Request:
     if len(card) > MAX_CARD_LENGTH:
         raise GitHubError(
             f"This edit's card would be {len(card)} characters, more than one "
-            f"card can show (Jarvis shows at most {MAX_CARD_LENGTH}). Shorten "
+            f"card can show (Atlas shows at most {MAX_CARD_LENGTH}). Shorten "
             f"the new body. Nothing was changed.")
     return Request(
         ACTION_EDIT_PR,
-        f"Jarvis will edit the "
+        f"Atlas will edit the "
         f"{'title and body' if want_title and want_body else ('title' if want_title else 'body')} "
         f"of pull request #{number} in {repo}, as you:",
         (Step("GET", f"{_repo_path(repo)}/pulls/{number}"),
@@ -5385,11 +5385,11 @@ def plan_pr_review(args: Optional[dict] = None) -> Request:
     if len(card) > MAX_CARD_LENGTH:
         raise GitHubError(
             f"This review's card would be {len(card)} characters, more than one "
-            f"card can show (Jarvis shows at most {MAX_CARD_LENGTH}). Shorten "
+            f"card can show (Atlas shows at most {MAX_CARD_LENGTH}). Shorten "
             f"the review. Nothing was sent.")
     return Request(
         ACTION_PR_REVIEW,
-        f"Jarvis will post ONE review on pull request #{number} in {repo}, as "
+        f"Atlas will post ONE review on pull request #{number} in {repo}, as "
         f"you, with the verdict {event}:",
         (Step("POST", f"{_repo_path(repo)}/pulls/{number}/reviews"),),
         body={"event": event, "body": body},
@@ -5425,13 +5425,13 @@ def plan_issue_state(args: Optional[dict] = None) -> Request:
     direction = " ".join(str(args.get("action") or args.get("direction")
                              or "").split()).lower()
     if direction not in ISSUE_STATES:
-        raise GitHubError('Jarvis can do one of two things to ONE issue: "close" '
+        raise GitHubError('Atlas can do one of two things to ONE issue: "close" '
                           'it, or "reopen" it. Nothing else is an issue state '
                           "change.")
     state = ISSUE_STATES[direction]
     title = _clean_github_text(args.get("title"), limit=MAX_PR_TITLE, wrap=False)
     if not title:
-        raise GitHubError("Jarvis needs the issue's title, exactly as shown in "
+        raise GitHubError("Atlas needs the issue's title, exactly as shown in "
                           "the issues list or details, so the card can name "
                           "which issue it will change. Nothing was changed.")
     reason = " ".join(str(args.get("reason") or "").split())
@@ -5439,7 +5439,7 @@ def plan_issue_state(args: Optional[dict] = None) -> Request:
         reason = _refuse_hidden(reason, "reason")
     if len(reason) > MAX_ISSUE_REASON:
         raise GitHubError(f"That reason is longer than one card shows "
-                          f"({len(reason)} characters; Jarvis shows at most "
+                          f"({len(reason)} characters; Atlas shows at most "
                           f"{MAX_ISSUE_REASON}). Shorten it and ask again - "
                           f"nothing was changed.")
     shown = [
@@ -5457,7 +5457,7 @@ def plan_issue_state(args: Optional[dict] = None) -> Request:
         shown.append(reason)
     return Request(
         ACTION_ISSUE_STATE,
-        f"Jarvis will {direction} issue #{number} in {repo}, as you:",
+        f"Atlas will {direction} issue #{number} in {repo}, as you:",
         (Step("GET", f"{_repo_path(repo)}/issues/{number}"),
          Step("PATCH", f"{_repo_path(repo)}/issues/{number}")),
         body={"state": state},
@@ -5632,10 +5632,10 @@ def _plain_failure(status: int, *, token: Optional[str] = None,
         # host - and this request carries the owner's token, so the one thing
         # the owner must be told is that Jarvis did not follow it.
         return ("GitHub tried to send this request to a different address, and "
-                "Jarvis never follows a redirect: that is exactly how the token "
+                "Atlas never follows a redirect: that is exactly how the token "
                 "would be handed to somebody else. Nothing was changed.")
     if status in (403, 429) and retry_after:
-        return (f"GitHub asked Jarvis to wait {retry_after} before asking again, "
+        return (f"GitHub asked Atlas to wait {retry_after} before asking again, "
                 f"because too many requests came from this address in the last "
                 f"hour. Nothing was changed - ask again after that.")
     if status == 403:
@@ -5731,7 +5731,7 @@ def _merge_failure(status: int, text: str, token: str,
     """
     said = _scrub(_github_message(text), token)
     if _MERGE_QUEUE.search(said):
-        return ("This branch requires GitHub's merge queue, and Jarvis does not "
+        return ("This branch requires GitHub's merge queue, and Atlas does not "
                 "queue merges. Queue the merge on GitHub. Nothing was merged.")
     if status == 409:
         return ("GitHub refused to merge because the pull request's head commit "
@@ -5792,9 +5792,9 @@ def _push_refusal(why: str) -> str:
 
 def _missing_repo_words(repo: str) -> str:
     """What a person is told when GitHub has never heard of `repo`."""
-    return (f'Jarvis asked GitHub about "{repo}" and there is no such repository: '
+    return (f'Atlas asked GitHub about "{repo}" and there is no such repository: '
             f'either the owner or the repository name is wrong, or it is private '
-            f'and the token saved on this PC cannot see it. Jarvis stopped there '
+            f'and the token saved on this PC cannot see it. Atlas stopped there '
             f'and sent nothing else, so nothing on GitHub changed. Check the name '
             f'exactly as GitHub shows it - the owner and the repository, like '
             f'"darknight11ish/Epic-Jarvis".')
@@ -5802,8 +5802,8 @@ def _missing_repo_words(repo: str) -> str:
 
 def _missing_branch_words(ref: str, repo: str) -> str:
     """What a person is told when the repository is real but the branch is not."""
-    return (f'Jarvis asked GitHub about the branch "{ref}" in {repo} and there is '
-            f'no branch with that name. Jarvis stopped there and sent nothing '
+    return (f'Atlas asked GitHub about the branch "{ref}" in {repo} and there is '
+            f'no branch with that name. Atlas stopped there and sent nothing '
             f'else, so nothing on GitHub changed. Check the branch name exactly '
             f'as GitHub shows it - "main", or a name like "feature/tray-icon" - '
             f'and remember that a tag or a commit is not a branch.')
@@ -5811,24 +5811,24 @@ def _missing_branch_words(ref: str, repo: str) -> str:
 
 def _redirected_repo_words(repo: str) -> str:
     """A renamed or moved repository: GitHub redirects, and this will not follow."""
-    return (f'Jarvis asked GitHub about "{repo}" and GitHub answered with a '
+    return (f'Atlas asked GitHub about "{repo}" and GitHub answered with a '
             f'redirect, which means that name now points at a different '
-            f'repository - it was renamed or moved. Jarvis never follows a '
+            f'repository - it was renamed or moved. Atlas never follows a '
             f'redirect and will not act on a name it could not confirm, so '
             f'nothing else was sent. Ask again with the name GitHub shows today.')
 
 
 def _other_repo_words(repo: str, full_name: str) -> str:
     """GitHub answered 200 but named a DIFFERENT repository than the one asked for."""
-    return (f'Jarvis asked GitHub about "{repo}" and GitHub answered for a '
+    return (f'Atlas asked GitHub about "{repo}" and GitHub answered for a '
             f'different repository: "{full_name}". That name has been renamed or '
-            f'moved, and Jarvis will not quietly act on a repository you did not '
+            f'moved, and Atlas will not quietly act on a repository you did not '
             f'name. Nothing else was sent. Ask again with the name GitHub gave.')
 
 
 def _cannot_write_words(repo: str) -> str:
     """Found, but GitHub's own permissions say this token cannot write there."""
-    return (f'Jarvis found "{repo}" on GitHub, but the GitHub account saved on '
+    return (f'Atlas found "{repo}" on GitHub, but the GitHub account saved on '
             f'this PC cannot write to it - it is not your repository, or the '
             f'saved token has read-only access. Nothing else was sent, so nothing '
             f'on GitHub changed.')
@@ -5842,7 +5842,7 @@ def _unverified_words(what: str, why: str) -> str:
     a network failure, a refused token or an answer it could not read.
     """
     why = str(why or "").strip().rstrip(".")
-    return (f"Jarvis could not check whether {what} exists, because {why}. "
+    return (f"Atlas could not check whether {what} exists, because {why}. "
             f"It will not guess at a target it could not confirm, so nothing "
             f"else was sent and nothing on GitHub changed.")
 
@@ -5875,7 +5875,7 @@ def _resolve_repo(fetch: Callable, headers: dict, token: str,
     if err or cut or not isinstance(doc, dict):
         return None, _unverified_words(
             f'"{repo}"',
-            err or "GitHub sent back an answer Jarvis could not read")
+            err or "GitHub sent back an answer Atlas could not read")
     full = str(doc.get("full_name") or "").strip()
     if full and full.lower() != repo.lower():
         return None, _other_repo_words(repo, full)
@@ -5904,7 +5904,7 @@ def _resolve_ref(fetch: Callable, headers: dict, token: str,
     if err or cut or not isinstance(doc, dict):
         return _unverified_words(
             f'the branch "{ref}" in {repo}',
-            err or "GitHub sent back an answer Jarvis could not read")
+            err or "GitHub sent back an answer Atlas could not read")
     return ""
 
 
@@ -5980,7 +5980,7 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
     if r is None:
         return {"ok": False, "error": "there was nothing to ask GitHub about."}
     if r.action not in (ACTION_INSPECT,) + ACTIONS:
-        return {"ok": False, "error": "Jarvis has no way to do that on GitHub."}
+        return {"ok": False, "error": "Atlas has no way to do that on GitHub."}
     if r.action == ACTION_FIX_WRITE:
         # The wave-16B write is LOCAL: it reads no token and opens no socket, so
         # it is dispatched BEFORE `_need_token()`. A write inside the copy must
@@ -6061,7 +6061,7 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
             if not commit:
                 return {"ok": False,
                         "error": "GitHub did not name the commit to look at, so "
-                                 "Jarvis could not read its CI."}
+                                 "Atlas could not read its CI."}
             path = path.replace("{commit}", urllib.parse.quote(commit, safe=""))
         url = _address(path)
         if not url:
@@ -6071,7 +6071,7 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
             # host the token travels to. This is the same sentence `Step.url()`
             # raises, kept here as a value because `run()` never raises.
             return {"ok": False,
-                    "error": "Jarvis will not send a request to an address it "
+                    "error": "Atlas will not send a request to an address it "
                              "did not write itself, so nothing was sent."}
         try:
             status, text, answer_headers = _fetched(
@@ -6124,7 +6124,7 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
 def _unreadable() -> str:
     """The sentence for an answer that is not a GitHub API answer at all."""
     return ("GitHub sent back something that is not a GitHub API answer (a "
-            "web page from a wifi sign-in, or a proxy, does this), so Jarvis "
+            "web page from a wifi sign-in, or a proxy, does this), so Atlas "
             "could not read it and will not guess at it. Nothing was changed.")
 
 
@@ -6147,7 +6147,7 @@ def _read_part(fetch: Callable, path: str, headers: dict, token: str) -> tuple:
     """
     url = _address(path)
     if not url:
-        return (None, 0, "Jarvis will not send a request to an address it did "
+        return (None, 0, "Atlas will not send a request to an address it did "
                          "not write itself, so nothing was sent.", False)
     try:
         status, text, _answer_headers = _fetched(
@@ -6202,7 +6202,7 @@ def _check_runs(fetch: Callable, headers: dict, token: str,
     sha = str(sha or "").strip()
     if not _SHA.match(sha):
         return [], ("GitHub did not name the commit whose checks to read, so "
-                    "Jarvis could not check them.")
+                    "Atlas could not check them.")
     doc, err = _read(fetch, f"{_repo_path(repo)}/commits/{sha}/check-runs"
                             f"?per_page=100", headers, token)
     if err:
@@ -6773,7 +6773,7 @@ def _raw_read(fetch: Callable, path: str, headers: dict, token: str) -> tuple:
     """
     url = _address(path)
     if not url:
-        return None, 0, ("Jarvis will not send a request to an address it did "
+        return None, 0, ("Atlas will not send a request to an address it did "
                          "not write itself, so nothing was merged."), ""
     try:
         status, text, answer_headers = _fetched(
@@ -6894,7 +6894,7 @@ def _check_plan(repo: str, base_ref: str, sha: str, fetch: Callable,
     if status in (401, 403) and not plan_limited:
         return {}, "token-rules", (
             "This GitHub token cannot read branch protection rules for this "
-            "repository, so Jarvis cannot judge its checks.")
+            "repository, so Atlas cannot judge its checks.")
     if err and not plan_limited:
         return {}, "rules-read", err
     if plan_limited:
@@ -6914,7 +6914,7 @@ def _check_plan(repo: str, base_ref: str, sha: str, fetch: Callable,
         if wstatus in (401, 403):
             return {}, "token-checks", (
                 "This GitHub token cannot read this repository's checks, so "
-                "Jarvis cannot judge them.")
+                "Atlas cannot judge them.")
         if werr:
             return {}, "checks-read", werr
         runs = wf
@@ -6923,7 +6923,7 @@ def _check_plan(repo: str, base_ref: str, sha: str, fetch: Callable,
         source = "this repository's checks"
     if not runs:
         return {}, "no-checks", (
-            "GitHub found no checks for that exact commit, so Jarvis will not "
+            "GitHub found no checks for that exact commit, so Atlas will not "
             "judge a change whose checks it cannot see.")
     plan = {"mode": "generic", "runs": runs, "source": source}
     if plan_limited:
@@ -6949,13 +6949,13 @@ def _merge_check_plan(r: Request, fetch: Callable, token: str, headers: dict,
         return plan, ""
     if kind == "token-rules":
         return {}, ("This GitHub token cannot read branch protection rules for "
-                    "this repository, so Jarvis will not merge it. Nothing was "
+                    "this repository, so Atlas will not merge it. Nothing was "
                     "merged.")
     if kind == "token-checks":
         return {}, ("This GitHub token cannot read this repository's checks, so "
-                    "Jarvis will not merge it. Nothing was merged.")
+                    "Atlas will not merge it. Nothing was merged.")
     if kind == "no-checks":
-        return {}, ("GitHub found no checks for that exact commit, and Jarvis "
+        return {}, ("GitHub found no checks for that exact commit, and Atlas "
                     "will not merge a change whose checks it cannot see. "
                     "Nothing was merged.")
     return {}, problem + " Nothing was merged."
@@ -6973,20 +6973,20 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
         return {"ok": False, "error": why + " Nothing was merged."}
 
     if not r.repo or not r.number:
-        return no("Jarvis does not know which pull request to merge.")
+        return no("Atlas does not know which pull request to merge.")
     if not _SHA.match(str(r.expected_sha or "")):
         # The pin is the whole point of this action, and it is checked BEFORE the
         # first request: a request whose pin is not a full 40-hex commit could
         # only ever be compared against something else and refused later, so it
         # is refused here with nothing sent (2026-11-15).
-        return no("Jarvis does not have the pull request's exact head commit, "
+        return no("Atlas does not have the pull request's exact head commit, "
                   "so it will not merge anything.")
     doc, err = _read(fetch, f"{_repo_path(r.repo)}/pulls/{r.number}",
                      headers, token)
     if err:
         return no(err)
     if not isinstance(doc, dict):
-        return no("GitHub answered without the pull request, so Jarvis cannot "
+        return no("GitHub answered without the pull request, so Atlas cannot "
                   "check it is still the one on the card.")
     if doc.get("merged") is True:
         return no("That pull request is already merged.")
@@ -7009,7 +7009,7 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
             f"you approved is not the one there is to merge. Nothing was merged. "
             f"Nothing else was tried. Look again (github_pr_scan), then ask again "
             f"for the merge of the commit it shows - or ask with only the "
-            f"repository and the pull request number and Jarvis will read the "
+            f"repository and the pull request number and Atlas will read the "
             f"pull request itself and pin its head.")}
     live_base = str((doc.get("base") or {}).get("ref") or "").strip()
     if live_base != r.base_ref:
@@ -7046,13 +7046,13 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
         if problems:
             return no("A required check of " + plan["source"] +
                       " did not pass (" + "; ".join(problems) +
-                      "). Jarvis never merges past a required check.")
+                      "). Atlas never merges past a required check.")
     else:
         bad = _generic_problems(plan_runs)
         if bad:
             return no("A check of " + plan["source"] +
                       " did not finish cleanly (" + "; ".join(bad) +
-                      "). Jarvis will not merge past a check that did not pass.")
+                      "). Atlas will not merge past a check that did not pass.")
 
     # The one write: exactly the body the card showed, no field added.
     payload = json.dumps(r.body, ensure_ascii=False).encode("utf-8")
@@ -7097,7 +7097,7 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
         # The 2026-11-13 field test: say plainly WHY the generic rule applied,
         # so the owner can check the reasoning, not just the outcome.
         said += (" This repository has no required-check rules - GitHub says "
-                 "its owner's plan does not include branch rules - so Jarvis "
+                 "its owner's plan does not include branch rules - so Atlas "
                  "judged it by the generic rule: at least one check on that "
                  "commit, and every check finished cleanly.")
     return {"ok": True, "text": said}
@@ -7147,7 +7147,7 @@ def _job_log(url: str, token: str, *, open_url: Optional[Callable] = None) -> tu
     if status in (301, 302, 303, 307, 308):
         location = str((got or {}).get("location") or (got or {}).get("Location") or "")
         if not _log_url_allowed(location):
-            return "", ("GitHub sent the job log to an address Jarvis will not "
+            return "", ("GitHub sent the job log to an address Atlas will not "
                         "fetch (it is not api.github.com, github.com or "
                         "githubusercontent.com), so the log is not shown")
         try:
@@ -7282,7 +7282,7 @@ def _evidence_words(checks: list, unfinished: list = ()) -> str:
                           for item in unfinished)
         lines.append(
             f"{len(unfinished)} check(s) on that commit have not finished yet, "
-            f"so Jarvis is not calling them passing: {named}.")
+            f"so Atlas is not calling them passing: {named}.")
     if not lines:
         return "There are no failing checks on that commit."
     return "\n".join(lines)
@@ -7326,14 +7326,14 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         # updating the pull request. Refused rather than guessed at.
         return {"ok": False, "error": (
             "That pull request comes from a fork ("
-            + _clean_github_text(head_repo, wrap=False) + "), and Jarvis "
+            + _clean_github_text(head_repo, wrap=False) + "), and Atlas "
             "pushes only to a branch of the repository the pull request is in. "
             "Nothing was copied and nothing was pushed.")}
     if _protected_branch(head_ref):
         return {"ok": False, "error": (
             'That pull request is from "'
             f"{_clean_github_text(head_ref, wrap=False)}"
-            '", which is a protected branch. Jarvis never pushes to main, '
+            '", which is a protected branch. Atlas never pushes to main, '
             f"master, release/* or hotfix/*, so nothing was copied.")}
 
     target = os.path.join(scratch_root(), scratch_folder_name(r.repo, r.number))
@@ -7351,7 +7351,7 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         os.makedirs(target)
     except OSError as exc:
         return {"ok": False, "error": (
-            f"Jarvis could not make its scratch folder ({type(exc).__name__}), "
+            f"Atlas could not make its scratch folder ({type(exc).__name__}), "
             f"so nothing was copied.")}
 
     def failed(error: str) -> dict:
@@ -7378,7 +7378,7 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
                         pass
             time.sleep(0.4)
         if os.path.lexists(target):
-            error += (f" Jarvis could not remove its half-made scratch folder at "
+            error += (f" Atlas could not remove its half-made scratch folder at "
                       f"{target}; delete that folder yourself before preparing "
                       f"again.")
         return {"ok": False, "error": error}
@@ -7440,17 +7440,17 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         f"  {os.path.normpath(target)}",
     ]
     if why:
-        said.append(f"Jarvis could not read the failing checks: {why}")
+        said.append(f"Atlas could not read the failing checks: {why}")
     else:
         said.append(_evidence_words(checks, unfinished))
     said.append("")
     said.append("Next steps:")
     said.append("  1. Edit the files in that folder and commit the fix there "
-                "(Jarvis only pushes commits).")
-    said.append('  2. Ask again with stage="check" and that folder; Jarvis runs '
+                "(Atlas only pushes commits).")
+    said.append('  2. Ask again with stage="check" and that folder; Atlas runs '
                 'the repository\'s own checks inside the copy on their own card '
                 'and shows you the table (nothing is pushed).')
-    said.append(f'  3. Ask again with stage="push" and that folder; Jarvis shows '
+    said.append(f'  3. Ask again with stage="push" and that folder; Atlas shows '
                 f"you the exact commits, files, the check table and command "
                 f"before anything is pushed.")
     said.append("")
@@ -7466,10 +7466,10 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
     than assumed.
     """
     if not _inside_scratch_root(worktree):
-        return ("That folder is not inside Jarvis's own scratch folder any more, "
+        return ("That folder is not inside Atlas's own scratch folder any more, "
                 "so nothing was pushed.", "")
     if _protected_branch(parts["head_ref"]):
-        return (f'"{parts["head_ref"]}" is a protected branch - Jarvis never '
+        return (f'"{parts["head_ref"]}" is a protected branch - Atlas never '
                 f"pushes to main, master, release/* or hotfix/*. Nothing was "
                 f"pushed.", "")
     code, branch, err_text = _git(git, ["branch", "--show-current"], cwd=worktree)
@@ -7484,7 +7484,7 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
     code, files_text, err_text = _git(git, ["diff", "--name-only", parts["base"]],
                                       cwd=worktree)
     if code != 0:
-        return ("Jarvis could not re-read the changed files, so nothing was "
+        return ("Atlas could not re-read the changed files, so nothing was "
                 "pushed.", "")
     files = [line.strip() for line in str(files_text or "").splitlines()
              if line.strip()]
@@ -7499,7 +7499,7 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
     command = ["push", "origin", f"HEAD:refs/heads/{parts['head_ref']}"]
     banned = [a for a in command if str(a).lower() in BANNED_GIT_FLAGS]
     if banned:
-        return ("That push would use a flag Jarvis never uses (" +
+        return ("That push would use a flag Atlas never uses (" +
                 ", ".join(banned) + "), so nothing was pushed. "
                 + TIER_WORDS["refuse"], "")
     # THE CHECK RECORD, RE-READ IMMEDIATELY BEFORE THE PUSH (2026-11-29). The
@@ -7509,7 +7509,7 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
     code, head_out, err_text = _git(git, ["rev-parse", "HEAD"], cwd=worktree)
     head = str(head_out or "").strip().lower()
     if code != 0 or not _SHA.match(head):
-        return ("Jarvis could not read that folder's commit, so nothing was "
+        return ("Atlas could not read that folder's commit, so nothing was "
                 "pushed.", "")
     refusal = _checks_enforcement(_read_marker(worktree), head, tail=False)
     if refusal:
@@ -7524,7 +7524,7 @@ def _run_push(r: Request, fetch: Callable, token: str, headers: dict,
         return {"ok": False, "error": why + " Nothing was pushed."}
 
     if not r.worktree or not r.head_ref:
-        return no("Jarvis does not know which folder and branch to push from.")
+        return no("Atlas does not know which folder and branch to push from.")
     doc, read_status, err = _read_full(fetch, f"{_repo_path(r.repo)}/pulls/"
                                               f"{r.number}", headers, token)
     if err:
@@ -7533,14 +7533,14 @@ def _run_push(r: Request, fetch: Callable, token: str, headers: dict,
         # means this pull request is not accepting changes right now.
         if read_status == 409:
             return no("GitHub refused to read the pull request because it changed "
-                      "while Jarvis was looking. Look at it again, then ask again.")
+                      "while Atlas was looking. Look at it again, then ask again.")
         if read_status == 405:
             return no("GitHub refused because this pull request is not accepting "
                       "changes right now (it may be locked, or the repository may "
                       "not allow pushes right now).")
         return no(err)
     if not isinstance(doc, dict):
-        return no("GitHub answered without the pull request, so Jarvis cannot "
+        return no("GitHub answered without the pull request, so Atlas cannot "
                   "confirm it is still the one on the card.")
     live_ref = str((doc.get("head") or {}).get("ref") or "").strip()
     live_repo = str(((doc.get("head") or {}).get("repo") or {}).get("full_name") or "")
@@ -7558,7 +7558,7 @@ def _run_push(r: Request, fetch: Callable, token: str, headers: dict,
              "base": str(_read_marker(worktree).get("head_sha") or "")}
     if not _SHA.match(parts["base"]):
         return no("That scratch folder's note does not say which pull request head "
-                  "the fix started from, so Jarvis cannot tell what a push would "
+                  "the fix started from, so Atlas cannot tell what a push would "
                   "carry.")
     why, state = _safe_push(parts, worktree, git)
     if why:
@@ -7640,10 +7640,10 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
         return {"ok": False, "error": why + " Nothing was written."}
 
     if not r.worktree or not r.file_path:
-        return no("Jarvis does not know which folder and file to change.")
+        return no("Atlas does not know which folder and file to change.")
     worktree = os.path.abspath(r.worktree)
     if not _inside_scratch_root(worktree):
-        return no("That folder is not inside Jarvis's own scratch folder any "
+        return no("That folder is not inside Atlas's own scratch folder any "
                   "more, so nothing was written.")
     marker = _copy_marker(worktree)
     if not marker or str(marker.get("repo") or "") != r.repo:
@@ -7663,9 +7663,9 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
         return no(str(exc))
     if _credential_path(rel):
         return no("That file looks like it holds a key, a password or a token "
-                  f"({rel}), and Jarvis never writes a file like that.")
+                  f"({rel}), and Atlas never writes a file like that.")
     if _reparse_point(target):
-        return no("That file is a link, and Jarvis writes only ordinary files "
+        return no("That file is a link, and Atlas writes only ordinary files "
                   "inside the prepared copy.")
     try:
         before = _read_copy_text(target)
@@ -7683,7 +7683,7 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
         _write_atomic(target, payload)
     except OSError as exc:
         return {"ok": False,
-                "error": f"Jarvis could not write that file "
+                "error": f"Atlas could not write that file "
                          f"({type(exc).__name__}), so nothing was written."}
     code, out, err_text = _git(git, ["add", "--", rel], cwd=worktree)
     if code != 0:
@@ -7759,7 +7759,7 @@ def _section_problem(how: str, hint: str = "") -> str:
     for rows it never read (2026-11-15).
     """
     if how == "cut":
-        said = ("GitHub's list was longer than Jarvis reads in one go, so it is "
+        said = ("GitHub's list was longer than Atlas reads in one go, so it is "
                 "not shown here")
     elif how:
         said = ("GitHub's answer for this list could not be read, so it is not "
@@ -7884,7 +7884,7 @@ def _pr_files(fetch: Callable, repo: str, number: str, headers: dict,
                 note = ""
                 if per_page < MAX_DIFF_FILES:
                     note = (f"GitHub's answer for {MAX_DIFF_FILES} files was "
-                            f"larger than Jarvis reads in one go, so the file "
+                            f"larger than Atlas reads in one go, so the file "
                             f"list was read in pages of {per_page}")
                 return doc, note
             return [], ("GitHub answered the changed-files read with something "
@@ -8069,11 +8069,11 @@ def _run_workflow(r: Request, fetch: Callable, token: str, headers: dict) -> dic
         said = (f"Asked GitHub to re-run only the failed jobs of workflow run "
                 f"{r.number} in {r.repo}. It starts in a moment.")
     else:
-        return {"ok": False, "error": "Jarvis does not know which workflow "
+        return {"ok": False, "error": "Atlas does not know which workflow "
                                       "action to take, so nothing was sent."}
     url = _address(f"{path}/{tail}")
     if not url:
-        return {"ok": False, "error": "Jarvis will not send a request to an "
+        return {"ok": False, "error": "Atlas will not send a request to an "
                                       "address it did not write itself, so "
                                       "nothing was changed."}
     try:
@@ -8114,13 +8114,13 @@ def _run_open_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         os.makedirs(target)
     except OSError as exc:
         return {"ok": False, "error": (
-            f"Jarvis could not make its scratch folder ({type(exc).__name__}), "
+            f"Atlas could not make its scratch folder ({type(exc).__name__}), "
             f"so nothing was copied.")}
 
     def failed(error: str) -> dict:
         shutil.rmtree(target, ignore_errors=True)
         if os.path.lexists(target):
-            error += (f" Jarvis could not remove its half-made scratch folder at "
+            error += (f" Atlas could not remove its half-made scratch folder at "
                       f"{target}; remove that folder by hand before preparing "
                       f"again.")
         return {"ok": False, "error": error}
@@ -8138,7 +8138,7 @@ def _run_open_prepare(r: Request, fetch: Callable, token: str, headers: dict,
                                cwd=target)
     base_sha = str(out or "").strip().lower()
     if code != 0 or not _SHA.match(base_sha):
-        return failed("Jarvis could not read the base branch's commit, so it "
+        return failed("Atlas could not read the base branch's commit, so it "
                       "cannot pin what the pull request would contain. Nothing "
                       "was copied.")
     bad = _write_open_marker(target, {"repo": r.repo, "base": r.base_ref,
@@ -8204,7 +8204,7 @@ def _run_open_final(r: Request, fetch: Callable, token: str, headers: dict,
                 or "non-fast-forward" in low):
             return no(f"GitHub refused the push because a branch named "
                       f"\"{r.head_ref}\" already exists there, or the push "
-                      f"conflicts with it - Jarvis never forces a branch over "
+                      f"conflicts with it - Atlas never forces a branch over "
                       f"another one. Pick a new branch name.")
         return no(f"GitHub refused the push: {detail}" if detail
                   else "GitHub refused the push.")
@@ -8251,7 +8251,7 @@ def _run_open_pr(r: Request, fetch: Callable, token: str, headers: dict,
         return _run_open_prepare(r, fetch, token, headers, git)
     if r.open_stage == "open":
         return _run_open_final(r, fetch, token, headers, git)
-    return {"ok": False, "error": "Jarvis does not know which stage of opening "
+    return {"ok": False, "error": "Atlas does not know which stage of opening "
                                   "a pull request to run, so nothing was sent."}
 
 
@@ -8272,7 +8272,7 @@ def _run_issue_labels(r: Request, fetch: Callable, token: str,
     for name in r.label_remove:
         if name.lower() not in current_low:
             return {"ok": False, "error": (
-                f'That issue does not have the label "{name}", and Jarvis will '
+                f'That issue does not have the label "{name}", and Atlas will '
                 f"not pretend to remove something that is not there. Nothing "
                 f"was changed.")}
         working = [item for item in working if item.lower() != name.lower()]
@@ -8423,7 +8423,7 @@ def _run_fix(r: Request, fetch: Callable, token: str, headers: dict,
         return _run_prepare(r, fetch, token, headers, git, log)
     if r.fix_stage == "push":
         return _run_push(r, fetch, token, headers, git)
-    return {"ok": False, "error": "Jarvis does not know which half of the fix to "
+    return {"ok": False, "error": "Atlas does not know which half of the fix to "
                                   "run, so nothing was sent."}
 
 
@@ -8539,12 +8539,12 @@ def _created_repo_words(doc) -> str:
     """
     if not isinstance(doc, dict):
         return ("GitHub accepted the request but did not send the new repository back, "
-                "so Jarvis cannot name it. Check github.com to see whether it was made.")
+                "so Atlas cannot name it. Check github.com to see whether it was made.")
     full = _clean_github_text(doc.get("full_name"), wrap=False)
     url = _clean_github_text(doc.get("html_url"), wrap=False)
     if not full and not url:
         return ("GitHub accepted the request but did not send the new repository back, "
-                "so Jarvis cannot name it. Check github.com to see whether it was made.")
+                "so Atlas cannot name it. Check github.com to see whether it was made.")
     said = "GitHub created the repository"
     said += f" {full}" if full else ""
     if url:
@@ -8618,7 +8618,7 @@ def _issues_words(doc, state: str = "", *, at_least: bool = False) -> str:
 #: failed CI answer that cannot name the failing checks itself still says it, so
 #: the reader is pointed at the door that shows the evidence.
 FIX_EVIDENCE_WORDS = (
-    "Jarvis can read the end of a failing check's log and GitHub's annotations "
+    "Atlas can read the end of a failing check's log and GitHub's annotations "
     "while it prepares a fix - ask it to fix and push, and that "
     "evidence is shown.")
 
@@ -8780,7 +8780,7 @@ def _ci_failed_lines(headline: str, evidence: dict) -> list:
     checks = [c for c in (evidence.get("checks") or []) if isinstance(c, dict)]
     if not checks:
         why = _clean_github_text(evidence.get("why"), wrap=False).rstrip(".")
-        lines.append("Jarvis could not name the failing checks"
+        lines.append("Atlas could not name the failing checks"
                      + (f": {why}." if why else " from this answer."))
         lines.append(FIX_EVIDENCE_WORDS)
         return lines
@@ -9230,7 +9230,7 @@ def _list_pages(fetch: Callable, path: str, headers: dict, token: str, *,
     open pull request list measured 227,073 characters against the 200,000 cap
     on 2026-11-18 (the field run's ten were reported even larger), the JSON
     could not be parsed, and the answer became
-    `CUT_ANSWER` - "longer than Jarvis reads in one go" - about a list GitHub
+    `CUT_ANSWER` - "longer than Atlas reads in one go" - about a list GitHub
     had really sent. This reads the SAME list `LIST_PAGE` rows at a time (a page
     of five fits one read) and joins the pages, de-duplicated by their own
     number/name, up to `limit` rows.
@@ -9249,7 +9249,7 @@ def _list_pages(fetch: Callable, path: str, headers: dict, token: str, *,
         sep = "&" if "?" in base else "?"
         url = _address(f"{base}{sep}per_page={LIST_PAGE}&page={page}")
         if not url:
-            return rows, ("Jarvis will not send a request to an address it did "
+            return rows, ("Atlas will not send a request to an address it did "
                           "not write itself, so nothing was sent."), True
         try:
             status, text, _answer_headers = _fetched(
@@ -9360,9 +9360,9 @@ def _runs_list_words(text: str) -> str:
                      + f": {_clean_github_text(ended, wrap=False)}")
     if cut and total > len(shown):
         lines.append(f"  ... and {total - len(shown)} more, not shown: GitHub's "
-                     f"answer was longer than Jarvis reads")
+                     f"answer was longer than Atlas reads")
     elif cut:
-        lines.append("  ... GitHub's answer was longer than Jarvis reads, so the "
+        lines.append("  ... GitHub's answer was longer than Atlas reads, so the "
                      "rest was left out")
     elif total > len(shown):
         lines.append(f"  ... and {total - len(shown)} more, not shown")
@@ -9629,11 +9629,11 @@ def _file_words(text: str, *, start: int = 0, end: int = 0) -> str:
                 decoded = raw.decode("utf-8")
             except UnicodeDecodeError:
                 return ("That file is not text - it is a binary file (an image, a "
-                        "program, or something like it), so Jarvis did not show "
+                        "program, or something like it), so Atlas did not show "
                         "its contents.")
             if "\x00" in decoded:
                 return ("That file is not text - it is a binary file (an image, a "
-                        "program, or something like it), so Jarvis did not show "
+                        "program, or something like it), so Atlas did not show "
                         "its contents.")
             # A file's own text is FETCHED GitHub text: the one sanitizer strips
             # anything that could hide an instruction, then wraps the text in its

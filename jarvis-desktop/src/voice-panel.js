@@ -83,7 +83,7 @@ function problemWords(error) {
 }
 
 /** Said, when the event stream is stale, instead of sending a card. */
-const HELD = "The connection to Jarvis is catching up, so this cannot be sent until it does.";
+const HELD = "The connection to Atlas is catching up, so this cannot be sent until it does.";
 let linkStale = false;
 
 /**
@@ -479,7 +479,7 @@ function readRound() {
     maxSeconds: VT.limits(status).maxSeconds - 0.2,
     sendLabel: last ? "Send to your PC" : `Send round ${r.round}`,
     sendNote: last
-      ? "Sending raises an approval card. Jarvis only learns your voice once you approve it."
+      ? "Sending raises an approval card. Atlas only learns your voice once you approve it."
       : "Your PC keeps this round in memory only; nothing changes until you finish and approve the card.",
     cardSend: last,
     onSend: async (slots) => {
@@ -906,11 +906,11 @@ function paintRepeat() {
 
 function testBlocker() {
   const can = VT.understands(status);
-  if (!can.measure) return "This PC's Jarvis cannot run the test yet. Update the backend by running apply-patches.ps1.";
+  if (!can.measure) return "This PC's Atlas cannot run the test yet. Update the backend by running apply-patches.ps1.";
   const gate = status.gate || {};
   const prints = gate.prints || {};
   const trained = ["desktop", "phone", "general"].some((k) => prints[k] && prints[k].trained === true);
-  if (!trained) return "Train your voice first; the test checks your voice against what Jarvis learned.";
+  if (!trained) return "Train your voice first; the test checks your voice against what Atlas learned.";
   const models = gate.models;
   if (models && typeof models === "object" && !models.very_strict_model) {
     return "No voice-ID model is installed, so there is nothing to test yet.";
@@ -1208,13 +1208,13 @@ async function loadVoices() {
     answer = await invoke("get_custom_voices");
   } catch (error) {
     if (seq !== cv.seq) return;
-    cvProblem(`Jarvis could not be asked about its voices. ${problemWords(error)}`);
+    cvProblem(`Atlas could not be asked about its voices. ${problemWords(error)}`);
     return;
   }
   if (seq !== cv.seq) return;
   if (!answer || typeof answer !== "object" || answer.available === false || !Array.isArray(answer.voices)) {
     cvProblem(answer && typeof answer.why === "string" && answer.why ? answer.why
-      : "This PC's Jarvis does not have custom voices yet. Update the backend by running apply-patches.ps1, then open this again.");
+      : "This PC's Atlas does not have custom voices yet. Update the backend by running apply-patches.ps1, then open this again.");
     return;
   }
   cv.status = answer;

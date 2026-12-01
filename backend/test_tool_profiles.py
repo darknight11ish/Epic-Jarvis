@@ -713,7 +713,7 @@ def t_the_github_profiles_match_what_the_tools_now_do():
 
     ci = " ".join(T.PROFILES["github_ci_status"]["limits"]
                   + T.PROFILES["github_ci_status"]["gives"]).lower()
-    check("the CI dossier no longer says Jarvis never reads the failing log",
+    check("the CI dossier no longer says Atlas never reads the failing log",
           "never reads the failing log" not in ci and "github keeps" not in ci, ci)
     check("... and says it names the failing checks and one bounded log excerpt",
           "failed" in ci and "log" in ci and "bounded" in ci, ci)

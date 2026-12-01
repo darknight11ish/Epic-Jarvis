@@ -78,7 +78,7 @@ internal fun PhoneBackupSection(
             Gap(6)
             Text(
                 "What goes in: the face and colours, which menus are shown, the voice and display " +
-                    "switches, which apps Jarvis may open, and which apps may tell Jarvis about a " +
+                    "switches, which apps Atlas may open, and which apps may tell Atlas about a " +
                     "notification.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
@@ -171,7 +171,7 @@ private fun PasswordDialog(
                 Text(
                     if (save) {
                         "Choose a password. It is the only thing that opens this file - there is " +
-                            "no recovery, and Jarvis never stores it or sends it anywhere."
+                            "no recovery, and Atlas never stores it or sends it anywhere."
                     } else {
                         "Type the password this backup was saved with. Nothing on this phone is " +
                             "changed unless it opens."

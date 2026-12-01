@@ -223,7 +223,7 @@ await check("the retired #stage-tabs strip is gone: one navigation, not two", as
   assert.equal(new Set(ids).size, ids.length, "a tab choice is named twice in the dock");
 });
 
-await check("every dock icon draws icon + plain words, and the Jarvis bar button is kept", async () => {
+await check("every dock icon draws icon + plain words, and the Atlas bar button is kept", async () => {
   for (const button of DOCK) {
     assert.equal(button.label, WANT_DOCK_LABEL[button.id] || button.label,
       `the ${button.id} dock icon reads "${button.label}" - the design's plain word is ` +
@@ -231,7 +231,7 @@ await check("every dock icon draws icon + plain words, and the Jarvis bar button
     assert.ok(button.label, `the ${button.id} dock icon is a bare symbol with no plain words`);
     assert.ok(button.label.length > 3, `the ${button.id} dock icon's label is not a plain word`);
   }
-  assert.match(HUD, /id="dock-quickbar"/, "the dock's Jarvis bar button was lost");
+  assert.match(HUD, /id="dock-quickbar"/, "the dock's Atlas bar button was lost");
   // The icons themselves are the page's own glyphs, not new ones.
   for (const glyph of ["&#10022;", "&#10003;", "&#9200;&#xFE0E;", "&#9672;", "&#9637;"]) {
     assert.ok(HUD.includes(glyph), `the dock glyph ${glyph} is gone`);

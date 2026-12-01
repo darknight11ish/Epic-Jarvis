@@ -117,7 +117,7 @@ object PromptCoach {
      * same words.
      */
     const val MISSING =
-        "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
 
     // ---- The four settings (the owner's answers, 2026-10-09) ----------------
     //
@@ -236,10 +236,10 @@ object PromptCoach {
      * own `known`, never guessed here.
      */
     const val TARGET_TITLE = "The AI this is going to"
-    const val UNKNOWN_TITLE = "Jarvis does not know this AI yet"
+    const val UNKNOWN_TITLE = "Atlas does not know this AI yet"
 
     /** The line under the target's own sentence, naming where it came from. */
-    fun sourceLine(source: String): String = "What Jarvis knows, from $source"
+    fun sourceLine(source: String): String = "What Atlas knows, from $source"
 
     /**
      * While the model reads the question. The design says plainly that nobody

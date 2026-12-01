@@ -198,13 +198,13 @@ CATEGORY_INFO = {
         "action": "delete",
         "default": True,
         "plain": "Python writes these so imports are faster. They rebuild by "
-                 "themselves the next time Jarvis runs, so deleting them is safe.",
+                 "themselves the next time Atlas runs, so deleting them is safe.",
     },
     "logs": {
-        "label": "Jarvis's own log files (_jarvis-logs)",
+        "label": "Atlas's own log files (_jarvis-logs)",
         "action": "quarantine",
         "default": False,
-        "plain": "Jarvis's own records of what it did. They are moved into a "
+        "plain": "Atlas's own records of what it did. They are moved into a "
                  "quarantine folder, never deleted, so you can look at them first.",
     },
     "old_deploy_snapshots": {
@@ -215,10 +215,10 @@ CATEGORY_INFO = {
                  "folder, never deleted, so you can look at them first.",
     },
     "temp_files": {
-        "label": "Temporary files Jarvis made in %TEMP%",
+        "label": "Temporary files Atlas made in %TEMP%",
         "action": "delete",
         "default": False,
-        "plain": "Scratch files with Jarvis's own prefixes (jarvis-, f6-, "
+        "plain": "Scratch files with Atlas's own prefixes (jarvis-, f6-, "
                  "openjarvis-). Nothing else in %TEMP% is touched.",
     },
 }
@@ -392,9 +392,9 @@ def temp_dir() -> Optional[Path]:
 def default_roots() -> tuple:
     """The five folders the inventory knows, in the order it reports them."""
     return (
-        {"id": LIVE, "label": "Jarvis's own folder", "path": live_dir()},
+        {"id": LIVE, "label": "Atlas's own folder", "path": live_dir()},
         {"id": REPO, "label": "The Epic-Jarvis repository", "path": repo_dir()},
-        {"id": USERDATA, "label": "Jarvis's saved data (memory, history, receipts)",
+        {"id": USERDATA, "label": "Atlas's saved data (memory, history, receipts)",
          "path": userdata_dir()},
         {"id": OLLAMA, "label": "Ollama's models", "path": ollama_dir()},
         {"id": TEMP, "label": "The Windows temporary folder", "path": temp_dir()},
@@ -532,12 +532,12 @@ def check_path(path, roots=None, *, category=None) -> tuple:
         return False, "a path with a '..' step in it is never cleared"
     for part in Path(norm).parts:
         if str(part).lower() in DENY_PARTS:
-            return False, "that path is in a place Jarvis never clears ({0})".format(part)
+            return False, "that path is in a place Atlas never clears ({0})".format(part)
 
     rmap = _roots_map(roots)
     userdata = rmap.get(USERDATA) or userdata_dir()
     if _inside(norm, userdata):
-        return False, ("Jarvis's saved data folder holds your memory, chat history, "
+        return False, ("Atlas's saved data folder holds your memory, chat history, "
                        "approvals, receipts and voiceprint, and is never cleared")
     downloads = _downloads_dir()
     if downloads is not None and _inside(norm, downloads):
@@ -546,7 +546,7 @@ def check_path(path, roots=None, *, category=None) -> tuple:
     candidates = allowed_roots(category, rmap) if category else [p for p in rmap.values()]
     candidates = [c for c in candidates if _inside(norm, c)]
     if not candidates:
-        return False, "that is outside the folders Jarvis is allowed to clean"
+        return False, "that is outside the folders Atlas is allowed to clean"
     root = candidates[0]
     if _has_reparse_in_chain(root, norm):
         return False, "a link or junction is in the way, so it is not safe to clear"
@@ -753,7 +753,7 @@ def _find_pycache(root, out: list, unsafe: list, skip_names=()) -> None:
             try:
                 if _is_reparse(entry.path):
                     unsafe.append({"path": entry.path,
-                                   "why": "a link or junction - Jarvis never follows one"})
+                                   "why": "a link or junction - Atlas never follows one"})
                     continue
                 if entry.is_dir(follow_symlinks=False):
                     if entry.name == "__pycache__":
@@ -830,7 +830,7 @@ def _no_reparse_inside(path, *, max_entries=400, max_seconds=0.15) -> bool:
 
 
 def _find_temp_items(temp: Path, out: list, unsafe: list) -> None:
-    """Files/folders Jarvis itself made in %TEMP%: the three fixed prefixes."""
+    """Files/folders Atlas itself made in %TEMP%: the three fixed prefixes."""
     try:
         entries = list(os.scandir(temp))
     except OSError:
@@ -841,7 +841,7 @@ def _find_temp_items(temp: Path, out: list, unsafe: list) -> None:
         try:
             if _is_reparse(entry.path):
                 unsafe.append({"path": entry.path,
-                               "why": "a link or junction - Jarvis never follows one"})
+                               "why": "a link or junction - Atlas never follows one"})
                 continue
             if entry.is_dir(follow_symlinks=False):
                 if not _no_reparse_inside(entry.path):
@@ -1003,7 +1003,7 @@ def _regenerable(repo: Optional[Path]) -> list:
                         "bytes": stats["bytes"],
                         "file_count": stats["files"],
                         "bytes_known": not stats["bounded"],
-                        "why": "regenerable, slow to rebuild - Jarvis will not plan to delete it",
+                        "why": "regenerable, slow to rebuild - Atlas will not plan to delete it",
                     })
                 elif depth < 2 and entry.name not in REPO_WALK_SKIP and entry.name != "__pycache__":
                     stack.append((entry.path, depth + 1))
@@ -1062,9 +1062,9 @@ def summary_line(inv: dict) -> str:
             except (TypeError, ValueError):
                 continue
     if clearable <= 0:
-        return ("Jarvis is using {0}; nothing it is allowed to clear is temporary "
+        return ("Atlas is using {0}; nothing it is allowed to clear is temporary "
                 "right now.".format(_size(total)))
-    return ("Jarvis is using {0}; about {1} of temporary files can be cleared "
+    return ("Atlas is using {0}; about {1} of temporary files can be cleared "
             "safely.".format(_size(total), _size(clearable)))
 
 
@@ -1091,7 +1091,7 @@ def scan(roots=None, *, now=None, refresh=False) -> dict:
     skipped = sum(r["skipped_reparse"] for r in built_roots)
     if skipped:
         notes.append("{0} link(s) or junction(s) were skipped during the scan; "
-                     "Jarvis never follows them.".format(skipped))
+                     "Atlas never follows them.".format(skipped))
     bounded = [r["label"] for r in built_roots if r["bounded"]]
     if bounded:
         notes.append("The scan reached its time/size budget in: {0}. Those counts "
@@ -1303,7 +1303,7 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
                 ok, why = False, "it does not look like a file this category clears"
             if ok and cat == "pycache" and repo is not None and _inside(path, repo):
                 if tracked is None:
-                    ok, why = False, ("Jarvis cannot prove this repository does not track "
+                    ok, why = False, ("Atlas cannot prove this repository does not track "
                                       "this file, so it will not clear it")
                 elif _code(path) in tracked:
                     ok, why = False, "the repository tracks this file, so it is never cleared"
@@ -1419,11 +1419,11 @@ def _stop(result: dict, path, why: str, changed: bool = False) -> dict:
     result["error"] = why
     if changed:
         result["changed"] = True
-        result["message"] = ("Something changed since the plan was made, so Jarvis "
+        result["message"] = ("Something changed since the plan was made, so Atlas "
                              "stopped. Nothing after {0} was touched; plan a fresh "
                              "cleanup.").format(os.fspath(path))
     else:
-        result["message"] = ("Something went wrong, so Jarvis stopped. Nothing after "
+        result["message"] = ("Something went wrong, so Atlas stopped. Nothing after "
                              "{0} was touched.").format(os.fspath(path))
     return result
 

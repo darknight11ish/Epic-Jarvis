@@ -402,7 +402,7 @@ def t_the_flag_never_reaches_a_model():
           "temporary" in ns["_CHAT_CLIENT_FIELDS"] and got == [{"role": "user", "content": "hi"}])
     got = ns["_chat_client_fields_off"]([{"role": "user", "content": "hi", "provenance": "voice",
                                           "live": True}])
-    check("Jarvis Live's \"live\" mark comes off every message too (the chat audit, 2026-09-28)",
+    check("Atlas Live's \"live\" mark comes off every message too (the chat audit, 2026-09-28)",
           "live" in ns["_CHAT_CLIENT_FIELDS"] and got == [{"role": "user", "content": "hi"}], got)
     frag = _stack.fragment_with(src, 'body = dict(payload); body["model"] = lane')
     a = next(i for i, line in enumerate(frag) if 'body = dict(payload); body["model"] = lane' in line)
@@ -504,7 +504,7 @@ def t_the_chat_log_keeps_nothing():
         check("a tool that read outside text still marks the conversation (the note-write card)",
               log.conversation_tainted(CID))
         check("automatic learning makes a card of it, with the reason in words",
-              A.check_provenance(entry) == "said in an incognito chat, which Jarvis never learns from")
+              A.check_provenance(entry) == "said in an incognito chat, which Atlas never learns from")
         normal = dict(body)
         normal.pop("temporary")
         normal["conversation_id"] = "conv-ordinary-1"

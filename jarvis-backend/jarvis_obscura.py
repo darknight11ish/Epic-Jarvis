@@ -199,11 +199,11 @@ REFUSED_TOOLS = (
 WHY = {
     "not_installed": ("Obscura (the windowless browser) is not installed on this PC yet. "
                       "Settings shows the one line that installs it."),
-    "not_checked": ("Obscura is installed but not checked yet, so Jarvis will not start it. "
+    "not_checked": ("Obscura is installed but not checked yet, so Atlas will not start it. "
                     "The install line printed a long code (a checksum, a fingerprint of the "
                     "file). Check it matches the one on the release page. Then run the check "
                     "command the line printed."),
-    "changed": ("Obscura's file is not the one Jarvis checked, so Jarvis will not start it. "
+    "changed": ("Obscura's file is not the one Atlas checked, so Atlas will not start it. "
                 "If you did not update it yourself, delete it. If you did, run the install "
                 "line again, then the check command with --accept-new."),
     "start_failed": ("The windowless browser (Obscura) could not start. Nothing was opened. "
@@ -218,7 +218,7 @@ WHY = {
     "limit_pages": ("The windowless browser (Obscura) reached its limit of pages for one "
                     "run, so it was stopped. Try again with a smaller job, or ask for the "
                     "visible browser."),
-    "refused_tool": "Jarvis refused a step that this browser is not allowed to do.",
+    "refused_tool": "Atlas refused a step that this browser is not allowed to do.",
     "switched_off": "The windowless browser is switched off, so Obscura was not started",
     "error": ("The windowless browser (Obscura) ran into an error. Try again, or ask for "
               "the visible browser."),
@@ -893,7 +893,7 @@ def install_line() -> str:
 
 
 def _self_test_page() -> str:
-    return "data:text/html,<title>Jarvis check</title><h1>Hello from a test page</h1>" \
+    return "data:text/html,<title>Atlas check</title><h1>Hello from a test page</h1>" \
            "<a href='https://example.com/'>a link</a><input name='q' aria-label='Search'>"
 
 
@@ -916,9 +916,9 @@ def check(say: Callable[[str], None] = print, *, accept_new: bool = False,
     ok = True
     if PINNED_DIGEST:
         if d == PINNED_DIGEST:
-            say("  Checksum: matches the one this Jarvis was built for.")
+            say("  Checksum: matches the one this Atlas was built for.")
         else:
-            say("  Stopped: the checksum is NOT the one this Jarvis was built for.")
+            say("  Stopped: the checksum is NOT the one this Atlas was built for.")
             return 1
     else:
         rem = checked()
@@ -926,8 +926,8 @@ def check(say: Callable[[str], None] = print, *, accept_new: bool = False,
             say("  Stopped: this file is not the one that was checked before (its checksum "
                 "differs). If you updated it yourself on purpose, run the install line again.")
             return 1
-        say("  Checksum: Jarvis has no official fingerprint for this file to compare with, "
-            "so it will remember this one. If the file ever changes, Jarvis will refuse it.")
+        say("  Checksum: Atlas has no official fingerprint for this file to compare with, "
+            "so it will remember this one. If the file ever changes, Atlas will refuse it.")
     run = run_cli or _run_cli
     code, text = run([str(exe), "--version"])
     version = text.strip().splitlines()[0][:60] if text.strip() else ""

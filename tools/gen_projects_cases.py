@@ -106,7 +106,7 @@ FOLDER = "C:\\Users\\owner\\Code\\jarvis-desktop"
 WORDS = {
     "title": "Projects",
     "under": ("One place for each thing you are working on - an app, or a goal like a half "
-              "marathon: how Jarvis should help, your notes, and numbers you track. Kept on "
+              "marathon: how Atlas should help, your notes, and numbers you track. Kept on "
               "your PC."),
     "new": "New project",
     "name": "Name",
@@ -115,8 +115,8 @@ WORDS = {
     "create": "Create",
     "coding_on_pc": "A coding project's folder is chosen on your PC. Make coding projects there.",
     "set_on_pc": "Set on your PC",
-    "instructions": "How Jarvis should work on this",
-    "instructions_under": "In your own words. Saved for later: Jarvis does not read this in chats yet.",
+    "instructions": "How Atlas should work on this",
+    "instructions_under": "In your own words. Saved for later: Atlas does not read this in chats yet.",
     "notes": "Project notes",
     "notes_under": "Short lines to keep in mind for this project, one per line.",
     "save": "Save",
@@ -124,7 +124,7 @@ WORDS = {
     "folder_none": "No folder yet.",
     "folder_choose": "Choose a folder…",
     "folder_clear": "Clear",
-    "folder_under": ("Only a folder on \"Folders Jarvis may look in\" (Settings), or one inside "
+    "folder_under": ("Only a folder on \"Folders Atlas may look in\" (Settings), or one inside "
                      "it."),
     "shareable": "Shareable",
     "shareable_under": ("Off by default: nothing from this project is shared. Turning it on "
@@ -148,7 +148,7 @@ WORDS = {
     "private_label": "private - not read aloud",
     "mark_private": "Mark private",
     "remove_mark": "Remove the private mark",
-    "remove_mark_card": ("Jarvis marked this itself. Removing the mark asks you with an approval "
+    "remove_mark_card": ("Atlas marked this itself. Removing the mark asks you with an approval "
                          "card first, because afterwards its numbers may be read aloud."),
     "remove_mark_yours": "You marked this. Removing your mark is instant.",
     "waiting_card": "Waiting for your yes on the approval card.",
@@ -166,8 +166,8 @@ WORDS = {
     "delete_yes": "Delete",
     "delete_no": "Keep it",
     "command_on_pc": "A benchmark's command is written and changed on your PC.",
-    "missing": "Your PC's Jarvis does not have Projects yet - run apply-patches.ps1 on the PC.",
-    "stale": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+    "missing": "Your PC's Atlas does not have Projects yet - run apply-patches.ps1 on the PC.",
+    "stale": "The connection to Atlas is catching up, so nothing can be sent until it does.",
     "back": "All projects",
     "open": "Open",
     "life": "Life",
@@ -186,7 +186,7 @@ PLAN_WORDS = {
     "ready_under": "Up to 3 you can start now, across your projects.",
     "ready_empty": "Nothing is ready to work on right now.",
     "ready_more": "And {n} more ready on your PC.",
-    "ready_missing": ("Your PC's Jarvis does not have the project plan read yet - "
+    "ready_missing": ("Your PC's Atlas does not have the project plan read yet - "
                       "run apply-patches.ps1 on the PC."),
     "ready_unreadable": "Couldn't read what's ready: {why}",
     "done": "Done",
@@ -430,7 +430,7 @@ def _app_cases() -> tuple:
 
         def _gone(*a, **k):
             raise W.GitUnavailable("git is not installed on this PC (https://git-scm.com), so "
-                                   "Jarvis cannot keep app projects yet")
+                                   "Atlas cannot keep app projects yet")
 
         A._git_present, W._git = keep[0], _gone
         note("create_app_no_git", "/api/projects",
@@ -817,7 +817,7 @@ def cases() -> dict:
             # words both apps say themselves.
             "app_words": {
                 "outcomes": dict(A.OUTCOME_WORDS),
-                "cant_run": "Jarvis cannot run this yet. Run it yourself and log the number.",
+                "cant_run": "Atlas cannot run this yet. Run it yourself and log the number.",
                 "pasted_line": W.PASTED_LINE,
                 "card_waiting": A.CARD_WAITING,
                 "delete_app_project_q": ("Delete the project \"{name}\"? Its benchmarks and "

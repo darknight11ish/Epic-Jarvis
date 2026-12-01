@@ -186,12 +186,12 @@ _CMP_ID = re.compile(r"^cmp_[0-9a-f]{12}$")
 #: The sentences both apps show, word for word (tools/gen_chatbot_cases.py).
 WORDS = {
     "title": "Talk to a chatbot for me",
-    "detail": ("Jarvis asks an AI chatbot about something for you, and writes its own "
+    "detail": ("Atlas asks an AI chatbot about something for you, and writes its own "
                "follow-up questions on this PC, within limits you set. One approval card "
-               "covers the whole conversation. While it does this, Jarvis knows only your "
+               "covers the whole conversation. While it does this, Atlas knows only your "
                "goal - not your memory, email, calendar, notes or files."),
     "chatbot_label": "Chatbot",
-    "goal_label": "What should Jarvis find out?",
+    "goal_label": "What should Atlas find out?",
     "goal_note": "These words will be sent to the chatbot exactly as you type them.",
     "messages_label": "Most messages",
     "minutes_label": "Most minutes",
@@ -206,7 +206,7 @@ WORDS = {
     "transcript_title": "The conversation",
     "outside_note": ("The chatbot's words are outside text: shown here, never learned from, "
                      "never read aloud."),
-    "summary_title": "What Jarvis found",
+    "summary_title": "What Atlas found",
     # Since the chat audit (2026-09-28) a finished conversation is kept in
     # the encrypted History (jarvis_chat_log.record_chatbot) - when history is
     # on and the PC could write it. The apps no longer promise it: they say
@@ -216,29 +216,29 @@ WORDS = {
     "history_not_kept": "Not kept in your chat history: {why}",
     "history_open": "Open in History",
     "history_open_title": "Read it, or delete it, in History.",
-    "claim_sourced": "it gave a source (not checked by Jarvis)",
+    "claim_sourced": "it gave a source (not checked by Atlas)",
     "claim_unsourced": "no source given",
     "open_title": "Still open",
     "question_title": "The chatbot asked about you",
-    "question_note": ("Jarvis never answers questions about you. It is shown here for you to "
+    "question_note": ("Atlas never answers questions about you. It is shown here for you to "
                       "decide."),
     "none_built": ("No chatbot can be reached from this PC yet. The line beside each one "
                    "says what is missing. Start waits until one can."),
     "sign_in_pc": ("Signing in to the chatbot's account happens on the PC only, in the "
-                   "browser window Jarvis uses."),
-    "missing": ("Your PC's Jarvis cannot talk to chatbots yet - run apply-patches.ps1 on "
+                   "browser window Atlas uses."),
+    "missing": ("Your PC's Atlas cannot talk to chatbots yet - run apply-patches.ps1 on "
                 "the PC."),
-    "gone": ("That conversation is no longer in memory: Jarvis on the PC restarted. If chat "
+    "gone": ("That conversation is no longer in memory: Atlas on the PC restarted. If chat "
              "history is on, a conversation that finished is in History."),
     "hidden": ("The goal and the conversation are hidden until you confirm it is you."),
     "version": "Version",
     "notify_running": "Talking to {name}, {used} of {max}",
     "notify_waiting": "Waiting for your yes to talk to {name}",
     "notify_paused": "Paused: talking to {name}, {used} of {max}",
-    "notify_locked": "Jarvis is talking to a chatbot for you.",
+    "notify_locked": "Atlas is talking to a chatbot for you.",
     # "Ask several and compare" (jarvis_chatbot_compare.py).
     "compare_toggle": "Ask several and compare",
-    "compare_detail": ("Jarvis asks two or more chatbots the same goal, one after another, each "
+    "compare_detail": ("Atlas asks two or more chatbots the same goal, one after another, each "
                        "in its own conversation under the same limits. One approval card lists "
                        "every chatbot it will ask. At the end, one summary shows where they "
                        "agree, where they disagree, and the sources each gave."),
@@ -250,14 +250,14 @@ WORDS = {
                              "text too."),
     "agree_title": "They agree",
     "disagree_title": "They disagree",
-    "sources_title": "Sources each gave (not checked by Jarvis)",
+    "sources_title": "Sources each gave (not checked by Atlas)",
     "dropped_title": "Dropped out",
     "conversations_title": "Each conversation",
     "compare_too_few": "Pick at least {min} chatbots to compare.",
     "compare_too_many": "Pick at most {max} chatbots in this version.",
     "compare_not_enough": ("Fewer than two chatbots can be reached from this PC, so there is "
                            "nothing to compare yet."),
-    "compare_gone": ("That comparison is no longer in memory: Jarvis on the PC restarted. If "
+    "compare_gone": ("That comparison is no longer in memory: Atlas on the PC restarted. If "
                      "chat history is on, a comparison that finished is in History."),
     "notify_compare_running": "Comparing {count} chatbots: asking {name}, {at} of {count}",
     "notify_compare_waiting": "Waiting for your yes to ask {count} chatbots",
@@ -280,14 +280,14 @@ WORDS = {
     # same). {left}, {limit} are the PC's own "$4.02"; {company} "OpenAI".
     "money_left": ("About {left} of {limit} left this month for {company} (prices are "
                    "estimates you can correct on the PC)."),
-    "money_pc_only": ("Each service with a key needs a monthly money limit before Jarvis uses "
+    "money_pc_only": ("Each service with a key needs a monthly money limit before Atlas uses "
                       "it. You can raise one here with your fingerprint or PIN; lowering one, "
                       "removing one and correcting a price change at once, with no card. The "
                       "amounts are estimates."),
     # Under a chatbot's answer that the money limit's answer-length cap cut
     # short (`cut_off: true` on that transcript entry;
     # jarvis_chatbot_api.CUT_OFF, word for word).
-    "cut_off": ("Jarvis asked for a short answer so it stays within your limit; the rest was "
+    "cut_off": ("Atlas asked for a short answer so it stays within your limit; the rest was "
                 "cut off."),
 }
 
@@ -637,7 +637,7 @@ def handle_handoff_mode(body, *, spawn: Optional[Callable] = None) -> tuple:
     a person says yes."""
     if HM is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the hand-off setting yet - run "
+                     "error": ("Your PC's Atlas does not have the hand-off setting yet - run "
                                "apply-patches.ps1 on the PC.")}
     try:
         return HM.request(body.get("mode"), spawn=spawn)
@@ -652,7 +652,7 @@ def handle_handoff_mode_get() -> tuple:
     both apps show. A read: never held on a stale link, no card."""
     if HM is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the hand-off setting yet - run "
+                     "error": ("Your PC's Atlas does not have the hand-off setting yet - run "
                                "apply-patches.ps1 on the PC.")}
     return 200, HM.view()
 
@@ -664,7 +664,7 @@ def handle_handoff_front(body, *, spawn: Optional[Callable] = None) -> tuple:
     until a person says yes."""
     if HF is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the captcha window setting yet - "
+                     "error": ("Your PC's Atlas does not have the captcha window setting yet - "
                                "run apply-patches.ps1 on the PC.")}
     try:
         return HF.request(body.get("mode"), spawn=spawn)
@@ -679,7 +679,7 @@ def handle_handoff_front_get() -> tuple:
     both apps show. A read: never held on a stale link, no card."""
     if HF is None:
         return 503, {"ok": False,
-                     "error": ("Your PC's Jarvis does not have the captcha window setting yet - "
+                     "error": ("Your PC's Atlas does not have the captcha window setting yet - "
                                "run apply-patches.ps1 on the PC.")}
     return 200, HF.view()
 

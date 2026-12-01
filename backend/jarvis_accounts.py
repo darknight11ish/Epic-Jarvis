@@ -417,7 +417,7 @@ def handle_settings(body) -> tuple:
         # must say what to do, not print an errno.
         return 503, {"ok": False,
                      "error": ("the settings file on this PC could not be written, so "
-                               "nothing was saved. Check that the Jarvis config folder "
+                               "nothing was saved. Check that the Atlas config folder "
                                "can be written to, then try again.")}
     said = (f"Cleared the {key} saved here." if not text
             else f"Saved {key} = {text} on this PC.")
@@ -484,7 +484,7 @@ OVERVIEW_PATH = "/api/accounts"
 
 #: The page's own title, shared by the desktop plate, the phone plate and
 #: /api/self (contract section 7.2) so three screens cannot drift apart.
-_TITLE = "The accounts Jarvis can use"
+_TITLE = "The accounts Atlas can use"
 
 #: The PROSE for each machine state. The state VALUE stays one of the four
 #: `_STATE_*` strings; only the sentence changes.
@@ -563,7 +563,7 @@ FAMILIES: Tuple[Family, ...] = (
         verify="connect_account:calendar_ics",
         change='Settings > Accounts, or say "connect my calendar"',
         remove=("Remove it in Settings > Accounts - the same box it was typed into."),
-        limit=("Read-only: Jarvis can read your events and change nothing. Anyone "
+        limit=("Read-only: Atlas can read your events and change nothing. Anyone "
                "with this link can read the calendar."),
         can="Read your events.",
     ),
@@ -644,9 +644,9 @@ FAMILIES: Tuple[Family, ...] = (
         verify="connect_account:github",
         change=('Say "connect my GitHub" for the token card, then switch each '
                 'GitHub tool on in Settings, What asks first, under "Let the AI '
-                'use this" (group "Jarvis\'s own tools")'),
+                'use this" (group "Atlas\'s own tools")'),
         remove=("Not removable from any screen yet - the next slice adds a Remove "
-                "button; until then only by hand in Windows Credential Manager. Jarvis "
+                "button; until then only by hand in Windows Credential Manager. Atlas "
                 "forgetting it does not revoke it: the token stays valid on github.com "
                 "until you delete it there. Switching the sixteen tools off in Settings, "
                 "What asks first, stops it being used without deleting the token."),
@@ -689,7 +689,7 @@ FAMILIES: Tuple[Family, ...] = (
         remove=("There is no disconnect for email as an account. Clear the boxes in "
                 "Settings > Accounts, and clear the addresses there; an environment "
                 "variable that is set still wins."),
-        limit=('Jarvis has no tester for a mail server, so "set up" is not "working" - '
+        limit=('Atlas has no tester for a mail server, so "set up" is not "working" - '
                'it is only "the details are saved".'),
         can=("Read your inbox; write a draft; send one email only after you say yes."),
     ),
@@ -786,7 +786,7 @@ FAMILIES: Tuple[Family, ...] = (
         abilities=(),
         verify="none",
         change=("The vault's own screen when it is built; today `vault` is filled by "
-                "asking Jarvis to remember a credential at the service that uses it."),
+                "asking Atlas to remember a credential at the service that uses it."),
         remove=("Forget one by name: it goes when the name is forgotten; the VALUE is "
                 "never shown back."),
         limit="Names only - never a value, a mask or a prefix.",
@@ -806,7 +806,7 @@ FAMILIES: Tuple[Family, ...] = (
         # read (jarvis_gate._TOOL_ACTIONS).
         abilities=("notes_search", "edit_vault_note"),
         verify="none",
-        change="Settings > Folders: the folder Jarvis may read and add to.",
+        change="Settings > Folders: the folder Atlas may read and add to.",
         remove=("Nothing to disconnect: a folder is not an account. Point Settings > "
                 "Folders at another folder to stop using this one."),
         limit="The notes are files on this PC, not an account.",
@@ -826,7 +826,7 @@ FAMILIES: Tuple[Family, ...] = (
                 "notes vault."),
         remove=("Nothing to disconnect: there is no Notion account connected to "
                 "Jarvis."),
-        limit="Jarvis has no Notion sign-in; files in, files out.",
+        limit="Atlas has no Notion sign-in; files in, files out.",
         can="Import a Notion export into your vault.",
     ),
     Family(
@@ -839,11 +839,11 @@ FAMILIES: Tuple[Family, ...] = (
         env_names=(),
         abilities=(),
         verify="none",
-        change=("Not connected and not connectable: Jarvis has no sign-in for these. A "
+        change=("Not connected and not connectable: Atlas has no sign-in for these. A "
                 "sentence asking about them says so."),
         remove="Nothing to disconnect.",
         limit="Nothing here promises these can be connected.",
-        can="Nothing - and Jarvis says so instead of pretending.",
+        can="Nothing - and Atlas says so instead of pretending.",
     ),
 )
 
@@ -1199,7 +1199,7 @@ def state_words(account_id: str, *, probe: bool = False) -> str:
             else:
                 words = str(ability["says"] or ability["tier"]).rstrip(".")
                 said.append(action + " - " + words)
-        parts.append("Jarvis can: " + "; ".join(said) + ".")
+        parts.append("Atlas can: " + "; ".join(said) + ".")
     parts.append(_full(fam.can))
     parts.append(_full(fam.change))
     parts.append(_full(fam.remove))

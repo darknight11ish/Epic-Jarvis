@@ -117,7 +117,7 @@ def test_over_capture():
     for text in ("what are the company goals?", "track my package", "what are the goals of this game?",
                  "track my spending", "can you track my sleep?"):
         r = Q.match(text)
-        check(f"not a Jarvis goal-tracking question: {text!r}",
+        check(f"not a Atlas goal-tracking question: {text!r}",
               r is None or not str(r.name).startswith("goal_"), r.name if r else "model")
 
 

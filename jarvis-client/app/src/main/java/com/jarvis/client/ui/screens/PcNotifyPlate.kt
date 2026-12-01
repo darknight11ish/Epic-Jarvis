@@ -192,10 +192,10 @@ internal fun PcNotifySection(canAct: Boolean) {
                         context,
                         jobId = "test-job",
                         kind = "reminder",
-                        title = "Jarvis test notification",
+                        title = "Atlas test notification",
                         text = "This is a test notification from Jarvis. Reminders and channels " +
                             "are working.",
-                        lockScreen = "Jarvis: test notification",
+                        lockScreen = "Atlas: test notification",
                     )
                 },
             )

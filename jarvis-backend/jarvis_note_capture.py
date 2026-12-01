@@ -459,7 +459,7 @@ def note_name_problem(name) -> str:
         after = words[i + 1] if i + 1 < len(words) else ""
         if i == 0 or words[i - 1] in _NAME_JOINERS or after in _NAME_AFTER_A_COMMAND:
             return (f'the name "{_named(text)}" is an instruction, not a note name '
-                    f'(it asks Jarvis to "{word}") - nothing was filed; say just the '
+                    f'(it asks Atlas to "{word}") - nothing was filed; say just the '
                     f"note's name, {_NAME_EXAMPLE}")
     if len(words) > NAME_MAX_WORDS or len(text) > NAME_MAX_CHARS:
         return (f'the name "{_named(text)}" is too long to be a note name '
@@ -631,7 +631,7 @@ def daily_name(fmt: str, day: _dt.date) -> tuple:
                 j += 1
             run = fmt[i:j]
             if run not in _TOKENS:
-                return "", (f'the date format "{fmt}" uses "{run}", which Jarvis does not '
+                return "", (f'the date format "{fmt}" uses "{run}", which Atlas does not '
                             f"write out (only YYYY, YY, MM, M, DD and D) - so it cannot "
                             f"be sure of the file name")
             out.append(_TOKENS[run].format(y=day.year, yy=day.year % 100,
@@ -639,7 +639,7 @@ def daily_name(fmt: str, day: _dt.date) -> tuple:
             i = j
             continue
         if ch not in _PLAIN:
-            return "", (f'the date format "{fmt}" has "{ch}", which Jarvis does not '
+            return "", (f'the date format "{fmt}" has "{ch}", which Atlas does not '
                         f"follow in a file name")
         out.append(ch)
         i += 1
@@ -740,7 +740,7 @@ def daily_note_path(vault: Path, day: _dt.date) -> tuple:
     obs = vault / ".obsidian"
     if _periodic_notes_owns_daily(obs):
         return "", ("the Periodic Notes plugin is turned on in this vault and can "
-                    "decide the daily note's name, and Jarvis does not read its "
+                    "decide the daily note's name, and Atlas does not read its "
                     "settings - turn its daily notes off, or that plugin off")
     settings, why = daily_settings(vault)
     if why:
@@ -865,7 +865,7 @@ def plan(target: str, text: str, *, title: str = "", notebook: str = "",
 def describe(p: Plan) -> str:
     """The card text. The exact words and the exact place - never a summary."""
     if p.reason_empty:
-        return f"Jarvis would file a note, but {p.reason_empty}. Nothing would be written."
+        return f"Atlas would file a note, but {p.reason_empty}. Nothing would be written."
     if p.target == "logseq":
         lines = [f"Add this to your Logseq journal for {p.day}:", "",
                  logseq_block(p.text).rstrip("\n"), "",

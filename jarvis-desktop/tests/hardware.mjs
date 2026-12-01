@@ -290,11 +290,11 @@ await check("an older backend, or no answer: a sentence, never a code", async ()
   await page.close();
   assert.equal(s.bodyHidden, true);
   assert.match(s.state, /does not have the hardware part yet\. Update the backend by running apply-patches\.ps1/);
-  page = await open({ status: HW.today_one_card, getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" });
+  page = await open({ status: HW.today_one_card, getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" });
   await settle(page);
   s = await section(page);
   await page.close();
-  assert.match(s.state, /Jarvis could not be asked about your graphics cards\. Jarvis is not answering/);
+  assert.match(s.state, /Atlas could not be asked about your graphics cards\. Atlas is not answering/);
   noRaw(s.state);
 });
 

@@ -179,9 +179,9 @@ object ScreenRate {
      * is the whole reason [took] exists.
      */
     fun tookNote(asked: Float, actual: Float): String = if (took(asked, actual)) {
-        "Jarvis asked the screen for ${label(asked)} Hz and it is running at ${label(actual)} Hz."
+        "Atlas asked the screen for ${label(asked)} Hz and it is running at ${label(actual)} Hz."
     } else {
-        "Jarvis asked the screen for ${label(asked)} Hz, but it is running at ${label(actual)} Hz - " +
+        "Atlas asked the screen for ${label(asked)} Hz, but it is running at ${label(actual)} Hz - " +
             "so the change did not take effect. Your phone's own display settings decide the real " +
             "rate; an app can only ask."
     }
@@ -199,21 +199,21 @@ object ScreenRate {
      * why that word is the honest one.
      */
     private fun followNote(): String =
-        "Jarvis leaves the screen's refresh rate to your phone, exactly as it was before this setting."
+        "Atlas leaves the screen's refresh rate to your phone, exactly as it was before this setting."
 
     private fun nothingNote(): String =
-        "This phone has not reported any refresh rates, so there is nothing for Jarvis to ask for."
+        "This phone has not reported any refresh rates, so there is nothing for Atlas to ask for."
 
     private fun exactNote(hz: Float): String =
-        "This screen offers ${label(hz)} Hz. Jarvis asks for it while the app is on screen."
+        "This screen offers ${label(hz)} Hz. Atlas asks for it while the app is on screen."
 
     private fun roundedUpNote(want: Float, got: Float): String =
-        "This screen has no ${label(want)} Hz. Jarvis asks for the next rate up, ${label(got)} Hz - " +
+        "This screen has no ${label(want)} Hz. Atlas asks for the next rate up, ${label(got)} Hz - " +
             "never a slower one."
 
     private fun aboveTopNote(want: Float, top: Float): String =
         "This screen's highest rate is ${label(top)} Hz. You picked ${label(want)} Hz, which is " +
-            "above it, so Jarvis asks for ${label(top)} Hz - the fastest this screen can do."
+            "above it, so Atlas asks for ${label(top)} Hz - the fastest this screen can do."
 
     /**
      * Two rates closer than this are the same mode. Well under the 30 Hz
@@ -251,7 +251,7 @@ object ScreenRate {
      * top of the plate so the promise is never wider than the truth.
      */
     const val HONEST_NOTE =
-        "While Jarvis is on screen, Jarvis asks the screen for this rate. It cannot change your " +
+        "While Atlas is on screen, Atlas asks the screen for this rate. It cannot change your " +
             "phone's own display setting - that belongs to the phone, and only the phone's own " +
             "Settings or a system app can change it. If the screen does not take the rate, this " +
             "screen will say so."

@@ -37,7 +37,7 @@
  * Pure: no DOM, no Tauri - so node can run it (tests/jarvis-live.mjs).
  */
 
-export const TITLE = "Jarvis Live";
+export const TITLE = "Atlas Live";
 export const DOT = " · ";
 export const LINK_WORDS = "Paused: link lost - Live carries on when the link is back";
 /** The PC only (live.rs): Windows' lock screen could not be read, so Live
@@ -56,18 +56,18 @@ export const SEEN = Object.freeze({
   // Live is a button on the same card, so the sentence teaches only the
   // spoken phrase that ends Live by voice.
   end_hint: "To end, say \"Okay Atlas, that's all for now\".",
-  call_unknown: "Jarvis can't tell when you're on a call - use Mic off",
+  call_unknown: "Atlas can't tell when you're on a call - use Mic off",
   move: "Live is on your {device} - move it here?",
-  elsewhere: "Jarvis Live is on your {device}",
-  not_for_me: "(not for Jarvis)",
+  elsewhere: "Atlas Live is on your {device}",
+  not_for_me: "(not for Atlas)",
   trouble: "Heard you, but the words couldn't be made out - say it again",
-  busy_mic: "Jarvis Live is already listening - just talk",
+  busy_mic: "Atlas Live is already listening - just talk",
   temporary_on: "Incognito is on - this Live session will not be kept in History.",
 });
 
 /** How the PC's "no voice trained yet" refusal starts (jarvis_live
  *  NEEDS_VOICE, without its full stop: the PC adds where to train it). */
-export const NEEDS_VOICE = "Jarvis Live didn't start: it needs your voice trained first";
+export const NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first";
 
 /** How each device is named (jarvis_live.DEVICE_WORDS): never "desktop". */
 export const DEVICE_WORDS = Object.freeze({ desktop: "PC", phone: "phone" });
@@ -110,23 +110,23 @@ export const RESUME_S = 600;
 
 /** "Interrupting Jarvis": ONE setting of THIS app (Settings -> Voice), the
  *  same words as the phone's, for Live and for ordinary replies alike. */
-export const INTERRUPT_TITLE = "Interrupting Jarvis";
+export const INTERRUPT_TITLE = "Interrupting Atlas";
 export const INTERRUPT = Object.freeze([
   {
     id: "voice",
     label: "Interrupt by voice",
     recommended: true,
-    detail: "While Jarvis talks, say \"stop\" or just start talking, and it stops for your voice. The Stop talking button works too.",
+    detail: "While Atlas talks, say \"stop\" or just start talking, and it stops for your voice. The Stop talking button works too.",
   },
   {
     id: "tap",
     label: "By button only",
-    detail: "Talking over Jarvis doesn't stop it - use the Stop talking button instead. Good for a noisy room. In Jarvis Live the microphone closes while Jarvis talks.",
+    detail: "Talking over Atlas doesn't stop it - use the Stop talking button instead. Good for a noisy room. In Atlas Live the microphone closes while Atlas talks.",
   },
   {
     id: "off",
     label: "Don't interrupt",
-    detail: "Jarvis finishes what it is saying: talking over it doesn't stop it, and there is no Stop talking button. End Live and Stop everything still stop it.",
+    detail: "Atlas finishes what it is saying: talking over it doesn't stop it, and there is no Stop talking button. End Live and Stop everything still stop it.",
   },
 ]);
 export const STOP_TALKING = "Stop talking";

@@ -441,7 +441,7 @@ def t_create_needs_a_card():
     with wave.open(str(folder / "clip.wav")) as w:
         fmt = (w.getnchannels(), w.getframerate(), w.getsampwidth())
     check("the stored clip is mono, 24 kHz, 16-bit", fmt == (1, 24000, 2), fmt)
-    check("the voice is listed, and Jarvis does NOT start speaking in it yet",
+    check("the voice is listed, and Atlas does NOT start speaking in it yet",
           any(v["id"] == "grandpa" for v in V.status()["voices"])
           and V._read_state()["active"] == "builtin")
     check("the held clip is gone from memory", not V._PENDING)
@@ -581,7 +581,7 @@ def t_switch_needs_a_card_and_builtin_does_not():
           code == 202 and len(gate.cards) == 1 and gate.cards[0][0] == "custom_voice"
           and V._read_state()["active"] == "builtin", (code, out))
     check("the switch card says what changes, and what no costs",
-          "everything Jarvis says aloud" in gate.cards[0][2]
+          "everything Atlas says aloud" in gate.cards[0][2]
           and "keeps speaking in its built-in voice" in gate.cards[0][2])
     for outcome in ("timed_out", "refused"):
         V.switch({"voice": vid}, gate=Gate(outcome), tier_of=ASK, spawn=inline, check=NOT_OWNER)
@@ -892,7 +892,7 @@ def t_better_voice_loads_on_demand_with_zipvoice_meanwhile():
     vid = make_voice()
     use(vid)
     V._write_state(better_voice=True)
-    check("nothing is started before Jarvis speaks", V._F5.proc is None and V._F5.state == "off")
+    check("nothing is started before Atlas speaks", V._F5.proc is None and V._F5.state == "off")
     wav = S.say("First sentence while it loads.")
     row = S.say_timings()[-1]
     check("the first sentence is spoken by ZipVoice in the same voice while F5 loads - never "
@@ -935,7 +935,7 @@ def t_standby_stops_it_and_keeps_it_stopped():
     power = types.SimpleNamespace(current=lambda: "standby")
     sys.modules["jarvis_power"] = power
     try:
-        out = V.sleep("Jarvis is on standby")
+        out = V.sleep("Atlas is on standby")
         check("standby: the F5 process is stopped and it says so",
               out["stopped"] and "better voice" in out["sentence"]
               and wait_for(lambda: proc.poll() is not None))
@@ -946,7 +946,7 @@ def t_standby_stops_it_and_keeps_it_stopped():
               and "standby" in row["note"], row)
         power.current = lambda: "active"
         S.say("Awake again.")
-        check("once Jarvis leaves standby it may start again", V._F5.proc is not None)
+        check("once Atlas leaves standby it may start again", V._F5.proc is not None)
     finally:
         sys.modules.pop("jarvis_power", None)
         V._F5.stop("test")
@@ -1059,7 +1059,7 @@ def t_nothing_leaves_at_run_time():
     socket.socket.connect = refuse
     socket.create_connection = refuse
     try:
-        vid = make_voice("Secret Name", words="Private words spoken into the recording for Jarvis")
+        vid = make_voice("Secret Name", words="Private words spoken into the recording for Atlas")
         use(vid)
         S.say("A private sentence about the owner's email.")
         V.status()

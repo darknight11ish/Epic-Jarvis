@@ -40,7 +40,7 @@ WHAT IS MEASURED AND SAFE HERE
     in one plain sentence.
   * Every source must be inside a folder on "Folders Jarvis may look in", the
     same `jarvis_documents.allowed_path()` rule every reader uses, and the
-    same "Protected from Jarvis" keep-out (`write=True` for the output, so a
+    same "Protected from Atlas" keep-out (`write=True` for the output, so a
     read-only folder refuses to gain a file).
   * Bounded: at most MAX_IMAGES pictures, MAX_IMAGE_BYTES per picture,
     MAX_TOTAL_BYTES for one PDF, MAX_PIXELS per picture; a 120-second clock
@@ -201,16 +201,16 @@ NOT_IN_A_FOLDER = ("\"{name}\" is not inside a folder on your list, so nothing "
 PROTECTED = ("{said}")
 FOLDER_GONE = ("The folder \"{folder}\" is not there any more, so nothing was "
                "converted.")
-CANNOT_WRITE = ("Jarvis cannot write into \"{folder}\", so nothing was converted.")
+CANNOT_WRITE = ("Atlas cannot write into \"{folder}\", so nothing was converted.")
 ALREADY_THERE = ("There is already a file at {path}, so nothing was written and "
                  "nothing was overwritten.")
 BAD_TARGET = ("\"{to}\" is not a picture format this PC can write; it can write "
               "PNG, JPEG, WebP, AVIF or TIFF, or make a PDF from pictures.")
 NO_TARGET = ("Say what to convert it to: pdf, png, jpeg, webp, avif or tiff.")
-SAME_PLACE = ("The new file would be the same file as \"{name}\", and Jarvis "
+SAME_PLACE = ("The new file would be the same file as \"{name}\", and Atlas "
               "never writes over a picture - choose another name or format.")
 TOO_MANY_NAMES = ("Give full paths for the pictures, not names - \"{name}\" is "
-                  "not a path Jarvis can find.")
+                  "not a path Atlas can find.")
 CHILD_FAILED = ("The converter could not read {what} (it may be damaged, or a "
                 "format this PC cannot open), so nothing was written.")
 CHILD_FAILED_PDF = ("The converter could not make a PDF from {what} (a picture may "
@@ -218,7 +218,7 @@ CHILD_FAILED_PDF = ("The converter could not make a PDF from {what} (a picture m
                     "nothing was written.")
 CHILD_TIMEOUT_WORDS = ("The converter took longer than {seconds} seconds and was "
                        "stopped, so nothing was written.")
-CHILD_ANSWER = ("The converter did not answer in a way Jarvis can read, so nothing "
+CHILD_ANSWER = ("The converter did not answer in a way Atlas can read, so nothing "
                 "was written.")
 CHILD_TOO_LOUD = ("The converter produced more than this reader allows, so nothing "
                   "was written.")

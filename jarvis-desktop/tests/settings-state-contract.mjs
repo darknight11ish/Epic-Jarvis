@@ -83,7 +83,7 @@ const ROWS = [
     module: "settings.js",
     refresh: "the tick is repainted from the PC's store on a supervision save, refused or not",
     kind: "failed-save",
-    because: "a failed save left the tick over 'Jarvis Desktop is not managing Jarvis' (audit 3.5)",
+    because: "a failed save left the tick over 'Jarvis Desktop is not managing Atlas' (audit 3.5)",
   },
   {
     id: "sp-switch",

@@ -7,7 +7,7 @@ WHY THIS SUITE EXISTS. On 2026-10-11 `check_parity.py` told this project that
 the phone called `POST /api/work/recommend`. Nothing did: the route is built
 inside `JarvisRuntime.offerWorkSetup`, and no Kotlin file under
 `jarvis-client/app/src/main` called that function - so the offer panel in
-`HardwarePlate.kt` ("Jarvis suggests a setup") could never be populated. The
+`HardwarePlate.kt` ("Atlas suggests a setup") could never be populated. The
 checker had matched a string, and a string is not a call.
 
 The checker now carries `UNREACHABLE`: each entry names the file and the

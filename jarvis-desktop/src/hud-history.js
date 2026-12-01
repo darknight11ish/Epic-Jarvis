@@ -492,7 +492,7 @@ import {
     var out = [
       "# " + title,
       "",
-      "_Exported from Jarvis History on this PC. " +
+      "_Exported from Atlas History on this PC. " +
         (turns.length === 0 ? "This chat has no messages."
           : turns.length + (turns.length === 1 ? " message." : " messages.")) + "_",
     ];

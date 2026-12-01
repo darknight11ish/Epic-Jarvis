@@ -1615,7 +1615,7 @@ def t_labelling_a_device():
           and D.row_shown({"id": "d1", "name": "Pixel 9", "label": "  "}) == "Pixel 9")
 
     for body, code, reason in (
-            ({"id": "pc", "label": "Jarvis"}, 400, "not_labelable"),
+            ({"id": "pc", "label": "Atlas"}, 400, "not_labelable"),
             ({"id": dev}, 400, "bad_request"),
             ({"id": dev, "label": 3}, 400, "bad_request"),
             ({"id": dev, "label": "Two", "also": 1}, 400, "bad_request"),

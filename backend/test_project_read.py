@@ -6,7 +6,7 @@ What this proves, in the order the design asked for it:
   1. A .py file INSIDE a listed folder is read: the words come back, the answer
      names the real path it opened and the path inside the folder, and it is
      marked `outside_text` like every other read.
-  2. A folder that is not on "Folders Jarvis may look in" is refused in ONE
+  2. A folder that is not on "Folders Atlas may look in" is refused in ONE
      plain sentence, and nothing is read from it - the same sentence the
      repository map uses, because it is the same boundary function.
   3. A path that climbs out with `..`, and a whole path (a drive letter, a
@@ -236,7 +236,7 @@ def t_2_a_folder_off_the_list_is_refused_in_one_sentence():
           said == RM.REFUSED, said)
     check("2. ... and it is one sentence that names what to do about it",
           said.count(".") == 1 and "\n" not in said
-          and "Folders Jarvis may look in" in said and "Settings" in said, said)
+          and "Folders Atlas may look in" in said and "Settings" in said, said)
     check("2. nothing was read from it: no text in the answer at all",
           "content" not in out, json.dumps(out)[:300])
 

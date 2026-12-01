@@ -242,7 +242,7 @@ function freshRow(d) {
 function paint() {
   if (!el.section) return;
   if (!view || view.available === false) {
-    say(el.state, (view && view.why) || "Asking Jarvis…");
+    say(el.state, (view && view.why) || "Asking Atlas…");
     el.state.hidden = false;
     el.body.hidden = true;
     placeOldKey("home");

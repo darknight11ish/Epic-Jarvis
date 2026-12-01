@@ -35,7 +35,7 @@ WHAT IS CHECKED, and why each check matters:
   latch, and `_run_setup_quiz`'s body holds no "confirm" (the pin that keeps
   the chat tool from ever applying);
 * `setup_state_note()` is ONE line, appears only while the quiz is unfinished
-  AND the "Personalize Jarvis" notification switch is on (DEF-044,
+  AND the "Personalize Atlas" notification switch is on (DEF-044,
   2026-11-04), and the `setup_quiz` tool lists, explains from the real plan,
   and stages a draft while never applying.
 
@@ -729,7 +729,7 @@ def t_the_setup_note_is_one_honest_line():
     note = AG.setup_state_note()
     check("an unfinished quiz adds ONE line, and it says where the owner is",
           isinstance(note, str) and "\n" not in note
-          and "Personalize Jarvis" in note and "of 25 answered" in note
+          and "Personalize Atlas" in note and "of 25 answered" in note
           and "nothing in chat may apply" in note, note)
     S.progress({"question": "reworded_memories"})
     note = AG.setup_state_note()
@@ -748,7 +748,7 @@ def t_the_setup_note_is_one_honest_line():
     check("...the line sits just before the newest user message, never first",
           len(dressed) == 3 and dressed[0]["role"] == "system"
           and dressed[0]["content"] == AG.LANE_SYSTEM
-          and "Personalize Jarvis" in dressed[1]["content"]
+          and "Personalize Atlas" in dressed[1]["content"]
           and dressed[2] is msgs[0], dressed[-3:])
     check("...and a list with no user message is returned as a plain copy",
           AG.with_setup_state_note([{"role": "system", "content": "x"}])
@@ -788,7 +788,7 @@ def t_the_setup_note_obeys_the_personalize_switch():
         check("the switch's default (nothing written): an unfinished quiz still "
               "adds its one line",
               isinstance(AG.setup_state_note(), str)
-              and "Personalize Jarvis" in AG.setup_state_note(),
+              and "Personalize Atlas" in AG.setup_state_note(),
               AG.setup_state_note())
         _write_switch(False)
         S.progress({"question": "reworded_memories",
@@ -804,12 +804,12 @@ def t_the_setup_note_obeys_the_personalize_switch():
               dressed == msgs and dressed[0] is msgs[0]
               and not [m for m in dressed
                        if isinstance(m, dict)
-                       and "Personalize Jarvis" in str(m.get("content") or "")],
+                       and "Personalize Atlas" in str(m.get("content") or "")],
               dressed)
         _write_switch(True)
         check("switch back ON: the line returns from the same reader",
               isinstance(AG.setup_state_note(), str)
-              and "Personalize Jarvis" in AG.setup_state_note(),
+              and "Personalize Atlas" in AG.setup_state_note(),
               AG.setup_state_note())
     finally:
         if keep_explicit is None:
@@ -842,7 +842,7 @@ def t_the_setup_quiz_tool_reads_explains_and_stages():
           explained["ok"] is True and len(explained["options"]) == 10
           and all(isinstance(row.get("effects"), list)
                   for row in explained["options"])
-          and explained["question"]["title"] == "Which personality should Jarvis have?",
+          and explained["question"]["title"] == "Which personality should Atlas have?",
           explained.get("question"))
     check("...and an option that is already set is reported as skipped, not planned",
           any("already" in reason for row in explained["options"]
@@ -888,7 +888,7 @@ def t_dress_messages_carries_the_line_only_while_unfinished():
     line = AG.setup_state_note()
     dressed = AG.dress_messages(msgs, manner=None)
     quiz = [m for m in dressed
-            if isinstance(m, dict) and "Personalize Jarvis" in str(m.get("content") or "")]
+            if isinstance(m, dict) and "Personalize Atlas" in str(m.get("content") or "")]
     check("an unfinished quiz: dress_messages carries the line, once",
           isinstance(line, str) and len(quiz) == 1
           and quiz[0]["content"] == line and quiz[0]["role"] == "system",
@@ -912,7 +912,7 @@ def t_dress_messages_carries_the_line_only_while_unfinished():
     finished = AG.dress_messages(msgs, manner=None)
     check("a finished quiz: dress_messages adds no such line, and no extra message",
           not [m for m in finished
-               if isinstance(m, dict) and "Personalize Jarvis" in str(m.get("content") or "")]
+               if isinstance(m, dict) and "Personalize Atlas" in str(m.get("content") or "")]
           and len(finished) == len(msgs), finished)
 
 

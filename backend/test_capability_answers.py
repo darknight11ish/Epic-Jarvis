@@ -1,4 +1,4 @@
-"""test_capability_answers.py - Jarvis answers "do you have ...?" from its own
+"""test_capability_answers.py - Atlas answers "do you have ...?" from its own
 feature catalogue, never from the model.
 
     python3 backend/test_capability_answers.py
@@ -172,14 +172,14 @@ FAILED, PASSED = [], []
 TRAPS = (
     ("Can you send a file for me to my PC?", "document-from-phone"),
     ("Can I open and import my Notion notes as a markdown file and can you "
-     "process it in the Android app and send it to the main Jarvis?",
+     "process it in the Android app and send it to the main Atlas?",
      "notion-import"),
     ("Can I upload documents from my phone through the app and have you "
      "process them?", "document-from-phone"),
     ("Can I import a Notion export from my phone?", "notion-import"),
     ("Can I send a file from my phone to my PC?", "document-from-phone"),
     ("Can I open and import my Notion notes as a markdown file and can you "
-     "process it in the Android app and send it to the main Jarvis please?",
+     "process it in the Android app and send it to the main Atlas please?",
      "notion-import"),
     ("Can I upload documents from my phone app and have you process them?",
      "document-from-phone"),
@@ -190,7 +190,7 @@ TRAPS = (
     # Notion row's aliases include "process my notion notes in the android app",
     # so it names that one door exactly and must be answered from it.
     ("Can I open my Notion notes in the Android app and send them to the main "
-     "Jarvis?", "notion-import"),
+     "Atlas?", "notion-import"),
     ("Can I bring in a Notion export on my phone and have it arrive on my PC?",
      "notion-import"),
 )
@@ -312,7 +312,7 @@ INVERSIONS = (
     ("Can you install a model from my phone? Answer in one sentence.", "models",
      ("Yes.", "one approval card", "nothing downloads until you approve it")),
     ("Can you stop mid-answer? Answer in one sentence.", "stop-everything",
-     ("Yes.", "Stop everything", "Halts what Jarvis is doing")),
+     ("Yes.", "Stop everything", "Halts what Atlas is doing")),
 )
 
 #: A capability answer must never deny a feature the catalogue has. These are
@@ -416,12 +416,12 @@ TOOL_UPDATE_NEIGHBOURS = (
 #: ("lets you") taken off the subject, or the row was replaced by the honest
 #: "I do not have that one" - still deterministic, still wrong.
 AND_QUESTIONS = (
-    ("Do you have a feature that lets you type a question and Jarvis answers "
+    ("Do you have a feature that lets you type a question and Atlas answers "
      "in the box?", "typing"),
     ('Do you have a feature called "The whole conversation, and carrying it '
      'on"?', "chat-thread"),
     ('Do you have a feature called "People and things"?', "memory-people"),
-    ("Do you have a feature that lets Jarvis stop acting, and says so, rather "
+    ("Do you have a feature that lets Atlas stop acting, and says so, rather "
      "than guessing?", "stale-link"),
     ('Do you have a feature called "Small Python scripts for sums and averages"?',
      "data-sandbox"),
@@ -489,13 +489,13 @@ AND_ACTIONS = (
 #: the old intent name it must no longer be - None when the old answer had the
 #: right intent name but the wrong row).
 FIXED_MISSES = (
-    ("Do you have a feature that lets Jarvis learn what you sound like, so it "
+    ("Do you have a feature that lets Atlas learn what you sound like, so it "
      "only listens to you?", "voice-training", None, "reminder_sound"),
     ('Do you have a feature called "Timers, alarms, reminders and lists"?',
      "coming-up", None, "reminder_capability"),
     ('Do you have a feature called "A reminder that asks you a question"?',
      "reminder-asks", None, "reminder_capability"),
-    ('Do you have a feature called "How much Jarvis may interrupt you"?',
+    ('Do you have a feature called "How much Atlas may interrupt you"?',
      "attention-budget", "stop-everything", None),
     ('Do you have a feature called "Read the words in a recording or video"?',
      "media-read", None, "read_link"),
@@ -504,11 +504,11 @@ FIXED_MISSES = (
     ('Do you have a feature called "Goals"?', "goals", None, "goal_capability"),
     ('Do you have a feature called "Also on my phone"?',
      "also-on-phone", "call-recording", None),
-    ("Do you have a feature that lets Jarvis make your phone ring, to help you "
+    ("Do you have a feature that lets Atlas make your phone ring, to help you "
      "find it?", "find-phone", None, "reminder_sound"),
     ('Do you have a feature called "Open an app on your phone"?',
      "phone-apps", "call-recording", None),
-    ('Do you have a feature called "Jarvis starts the local model again by '
+    ('Do you have a feature called "Atlas starts the local model again by '
      'itself when it dies"?', "restart-the-model-lane",
      "start-the-model-lane", None),
     ('Do you have a feature called "A reminder that opens something, or asks '
@@ -611,7 +611,7 @@ def _ordinary_shapes(row):
             continue
         for shape in ("Can you %s?", "Do you have a way to %s?",
                       "Do you have a feature for %s?", "How do I %s?",
-                      "Can I %s?", "Does Jarvis %s?", "What is %s?",
+                      "Can I %s?", "Does Atlas %s?", "What is %s?",
                       "Where is %s?", "How do I use %s?", "Tell me about %s."):
             out.append(shape % alias)
     title = str(row.get("title") or "").strip().rstrip(".")
@@ -685,16 +685,16 @@ CORE_OWNER_WORDED = (
     ('What is Check a prompt before you send it?', 'prompt-coach'),
     ('What is The talk button?', 'talk-button'),
     ('What is Say "Hey Jarvis"?', 'wake-word'),
-    ('What is Jarvis reads its answers aloud?', 'read-aloud'),
+    ('What is Atlas reads its answers aloud?', 'read-aloud'),
     ('What is Short answers to spoken questions?', 'spoken-style'),
-    ('What is Teach Jarvis your voice?', 'voice-training'),
+    ('What is Teach Atlas your voice?', 'voice-training'),
     ('What is How strict the voice check is?', 'voice-check'),
-    ('What is The voice Jarvis speaks with?', 'custom-voices'),
-    ('What is How Jarvis talks?', 'manner'),
+    ('What is The voice Atlas speaks with?', 'custom-voices'),
+    ('What is How Atlas talks?', 'manner'),
     ('What is Write like me?', 'write-like-me'),
     ('What is Anti-Slop filter?', 'anti-slop'),
-    ('What is Interrupt Jarvis while it talks?', 'interrupt'),
-    ('What is Jarvis Live?', 'live'),
+    ('What is Interrupt Atlas while it talks?', 'interrupt'),
+    ('What is Atlas Live?', 'live'),
     ('What is The extras around Live?', 'live-extras'),
     ('What is Talk-to-type?', 'talk-to-type'),
     ('What is The whole conversation, and carrying it on?', 'chat-thread'),
@@ -707,21 +707,21 @@ CORE_OWNER_WORDED = (
     ('What is Today?', 'today'),
     ('What is Widgets you describe?', 'widgets'),
     ('What is Background jobs?', 'jobs'),
-    ('What is What Jarvis is doing right now?', 'now'),
-    ('What is How much Jarvis may interrupt you?', 'attention-budget'),
+    ('What is What Atlas is doing right now?', 'now'),
+    ('What is How much Atlas may interrupt you?', 'attention-budget'),
     ('What is Focus session?', 'focus'),
     ('What is Play or pause what is on this PC?', 'media-transport'),
     ('What is The Memory tab?', 'memory-tab'),
-    ('What is Facts Jarvis saved by itself?', 'memory-saved'),
+    ('What is Facts Atlas saved by itself?', 'memory-saved'),
     ('What is Facts waiting for your yes?', 'memory-waiting'),
-    ('What is What Jarvis knows about you?', 'memory-known'),
+    ('What is What Atlas knows about you?', 'memory-known'),
     ('What is People and things?', 'memory-people'),
     ('What is Person dossier?', 'people-dossier'),
     ('What is Always keep in mind?', 'pinned-facts'),
     ('What is Between us?', 'between-us'),
     ('What is Topics?', 'topics'),
     ('What is The learning switches?', 'memory-learning'),
-    ('What is The wiki Jarvis builds?', 'wiki'),
+    ('What is The wiki Atlas builds?', 'wiki'),
     ('What is Deep questions?', 'deep-questions'),
     ('What is What did I believe on this date??', 'memory-as-of'),
     ('What is Bring in old chats?', 'import-chats'),
@@ -735,14 +735,14 @@ CORE_OWNER_WORDED = (
     ('What is Watch with me?', 'watch-with-me'),
     ('What is Picture mode?', 'picture-mode'),
     ('What is Photo to reminder?', 'photo-reminder'),
-    ('What is Show Jarvis the camera in Live?', 'live-camera'),
+    ('What is Show Atlas the camera in Live?', 'live-camera'),
     ('What is Quiz me on a text?', 'quiz'),
     ('What is Ask for a picture, and keep it?', 'pictures'),
     ('What is Search what was said in audio and video?', 'search-audio-video'),
     ('What is My study decks?', 'decks'),
     ('What is Write a note for you?', 'notes-write'),
     ('What is Create and customize your notes?', 'notes-editor'),
-    ('What is Folders Jarvis may look in?', 'folders'),
+    ('What is Folders Atlas may look in?', 'folders'),
     ('What is Ask about a PDF, a Word file or a Notion page?', 'documents'),
     ('What is Tutorials and the FAQ?', 'tutorials'),
     ('What is PC help?', 'pc-help'),
@@ -776,17 +776,17 @@ CORE_OWNER_WORDED = (
     ('What is Read your own calendar?', 'calendar'),
     ('What is Jarvis Calendar?', 'jarvis-calendar'),
     ('What is Weather and the sky behind the animals?', 'weather-sky'),
-    ('What is Jarvis reads your email?', 'email-read'),
+    ('What is Atlas reads your email?', 'email-read'),
     ('What is Send an email for you?', 'email-send'),
     ('What is Save a draft to your Drafts folder?', 'email-drafts'),
     ('What is Tidy the inbox by voice?', 'inbox-tidy'),
     ('What is News headlines, and pages that change?', 'news-and-page-watches'),
     ('What is Pairing and the connection?', 'connection'),
     ('What is Devices?', 'devices'),
-    ('What is Let Jarvis read phone notifications?', 'phone-notifications'),
+    ('What is Let Atlas read phone notifications?', 'phone-notifications'),
     ('What is Smartwatch notifications?', 'phone-watch'),
     ('What is Set up a new phone from a settings backup?', 'phone-settings-backup'),
-    ('What is Floating Jarvis?', 'phone-floating'),
+    ('What is Floating Atlas?', 'phone-floating'),
     ('What is Picture-in-picture?', 'phone-pip'),
     ('What is Quick Settings tiles?', 'phone-tiles'),
     ('What is Screen refresh rate?', 'phone-screen-rate'),
@@ -797,9 +797,9 @@ CORE_OWNER_WORDED = (
     ('What is Record a phone call and file it as a note?', 'call-recording'),
     ('What is Appearance?', 'appearance'),
     ('What is Hang and crash notes?', 'crash-notes'),
-    ("What is Choose Jarvis's face?", 'faces'),
+    ("What is Choose Atlas's face?", 'faces'),
     ('What is Animal options?', 'animal-options'),
-    ('What is Set up Jarvis?', 'first-run'),
+    ('What is Set up Atlas?', 'first-run'),
     ('What is First-time setup questionnaire?', 'setup-questionnaire'),
     ('What is Show or hide menus?', 'menu-visibility'),
     ('What is Keyboard shortcuts?', 'shortcuts'),
@@ -808,7 +808,7 @@ CORE_OWNER_WORDED = (
     ('What is Skills?', 'skills'),
     ('What is Memory on the Model page?', 'model-memory'),
     ('What is Notifications?', 'notifications'),
-    ('What is Starting Jarvis for you?', 'start-jarvis'),
+    ('What is Starting Atlas for you?', 'start-jarvis'),
     ('What is The Work tab?', 'work-tab'),
     ('What is Jobs that keep going after the chat ends?', 'job-list'),
     ('What is Hardware and models?', 'hardware'),
@@ -820,17 +820,17 @@ CORE_OWNER_WORDED = (
     ('What is Check for tool updates?', 'tool-updates'),
     ('What is The settings file, the logs and starting with Windows?', 'settings-file'),
     ('What is What this backend supports?', 'backend-supports'),
-    ('What is About Jarvis?', 'about'),
+    ('What is About Atlas?', 'about'),
     ('What is The big HUD window?', 'hud-window'),
     ('What is Backups?', 'backup'),
     ('What is Accounts and keys?', 'accounts'),
-    ('What is What Jarvis can reach?', 'reach'),
+    ('What is What Atlas can reach?', 'reach'),
     ('What is Undo?', 'undo'),
     ('What is Activity: cards you already decided?', 'past-approvals'),
     ('What is Limits and frequency?', 'limits'),
     ('What is Change a setting by asking, in any words?', 'settings-by-asking'),
     ('What is Start the local model when it is not running?', 'start-the-model-lane'),
-    ('What is Jarvis starts the local model again by itself when it dies?', 'restart-the-model-lane'),
+    ('What is Atlas starts the local model again by itself when it dies?', 'restart-the-model-lane'),
     ('What is Clipboard history, and three one-press cleanups for what you copy?', 'clipboard-time-machine'),
     ('What is File history?', 'file-history'),
     ('What is A reminder that opens something, or asks to do one task?', 'reminder-actions'),
@@ -844,20 +844,20 @@ CORE_OWNER_WORDED = (
     ('What is Read one web page out loud?', 'read-web-page'),
     ('What is Inspect a program or app statically?', 'reverse-engineering'),
     ('What is Build the Android app in a project task?', 'android-builder'),
-    ('What is Docker containers Jarvis ships?', 'docker-containers'),
+    ('What is Docker containers Atlas ships?', 'docker-containers'),
     ('What is Ask which model is answering?', 'model-knowledge'),
     ('What is A second voice program (VoiceStudio)?', 'voicestudio'),
     ('What is Reconnect to Wi-Fi by itself?', 'wifi-auto-reconnect'),
     ('What is Creator mode: put a skill or a plug-in in a waiting folder?', 'creator-mode'),
     ('What is Approval cards?', 'approvals'),
     ('What is What asks first?', 'what-asks-first'),
-    ('What is Lock Jarvis, and hide what it remembers?', 'app-lock'),
+    ('What is Lock Atlas, and hide what it remembers?', 'app-lock'),
     ('What is Hand a captcha to your phone ("Solve it here")?', 'captcha-handoff'),
     ('What is When the connection is catching up?', 'stale-link'),
     ('What is Stop everything?', 'stop-everything'),
     ('What is Trust: content risk and the audit chain?', 'trust'),
     ('What is A warning when text tried to rush you?', 'rush-latch'),
-    ('What is Jarvis marks what it read from outside?', 'outside-text'),
+    ('What is Atlas marks what it read from outside?', 'outside-text'),
     ('What is Settings itself?', 'settings-entry'),
     ('What is Small Python scripts for sums and averages?', 'data-sandbox'),
     ('Tell me about Protected from Jarvis.', 'protected-items'),
@@ -878,7 +878,7 @@ CORE_REGRESSION = (
     ('Do you have a feature for reminder answer?', 'reminder-asks'),
     ('Do you have a feature for A reminder that asks you a question?', 'reminder-asks'),
     ('Do you have a feature for reminder asks?', 'reminder-asks'),
-    ('Do you have a feature for How much Jarvis may interrupt you?', 'attention-budget'),
+    ('Do you have a feature for How much Atlas may interrupt you?', 'attention-budget'),
     ('Do you have a feature for Read the words in a recording or video?', 'media-read'),
     ('Do you have a feature for Photo to reminder?', 'photo-reminder'),
     ('Do you have a feature for photo reminder?', 'photo-reminder'),
@@ -894,7 +894,7 @@ CORE_REGRESSION = (
     ('Do you have a feature for Ring my phone?', 'find-phone'),
     ('Do you have a way to tells me when a newer build of this app exists and installs it?', 'updates'),
     ('Do you have a feature for tells me when a newer build of this app exists and installs it?', 'updates'),
-    ('Do you have a feature for Jarvis starts the local model again by itself when it dies?', 'restart-the-model-lane'),
+    ('Do you have a feature for Atlas starts the local model again by itself when it dies?', 'restart-the-model-lane'),
     ('Do you have a way to reminder action?', 'reminder-actions'),
     ('Do you have a feature for reminder action?', 'reminder-actions'),
     ('Do you have a way to open a page from a reminder?', 'reminder-actions'),
@@ -1078,7 +1078,7 @@ def t_the_owner_s_phone_file_question():
         check("... and its own steps (where) quoted verbatim",
               _quote(row, "where") in res.reply, res.reply[:240])
         check("... naming the phone's own Settings door",
-              "Settings, Folders Jarvis may look in, then Send a file from your "
+              "Settings, Folders Atlas may look in, then Send a file from your "
               "phone" in res.reply, res.reply[:280])
         check("... and never the model's measured denial",
               not any(d in res.reply.lower() for d in DENIALS), res.reply[:200])

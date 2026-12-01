@@ -940,7 +940,7 @@ def t_handle_get():
           isinstance(A.view(), dict) and "fields" in A.view()
           and "families" not in A.view(), sorted(A.view()))
     check("the view names the title the plates use",
-          out["title"] == "The accounts Jarvis can use")
+          out["title"] == "The accounts Atlas can use")
 
     with swapped({
         "jarvis_framework": framework_module({}),

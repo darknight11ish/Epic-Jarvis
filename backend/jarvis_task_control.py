@@ -406,11 +406,11 @@ def take_amend(approval_id: Optional[str]) -> Optional[str]:
 #     it flags credentials the note is dropped and the denial still stands.
 NOTE_ECHOED_CARD = ("Your note was the card's own text, so it was not kept - that "
                     "would put the same words back into the next attempt. The denial "
-                    "still went through. Write what Jarvis should do instead, and deny "
+                    "still went through. Write what Atlas should do instead, and deny "
                     "again if you want it to plan differently.")
 NOTE_LOOKS_SECRET = ("That note looks like a password, a key or an account number, so "
                      "it was NOT kept and it was not written down anywhere. The denial "
-                     "still went through. Say what Jarvis should do instead, without "
+                     "still went through. Say what Atlas should do instead, without "
                      "the secret.")
 
 
@@ -498,7 +498,7 @@ def resume_card_text(task_id: str, rec: dict, module) -> str:
             first = str(header(rec["plan"], done))
         except Exception:
             first = None
-    lines = [first or (f"Continue the task Jarvis paused? {done} step{'s' if done != 1 else ''} "
+    lines = [first or (f"Continue the task Atlas paused? {done} step{'s' if done != 1 else ''} "
                        f"already ran and stay done. Only the steps below would run, and each "
                        f"one is checked against the screen again just before it runs."), ""]
     lines.append(module.describe(rec["plan"]))
@@ -677,7 +677,7 @@ def handle_post(route: str, body, *, by: str = "",
         _audit("amend", {"approval": approval_id, "by": by, "chars": len(note)})
         return 200, {"ok": True, "id": approval_id, "kept": True,
                      "message": "Kept with this card. Nothing was approved or denied. "
-                                "Jarvis reads your note together with your answer."}
+                                "Atlas reads your note together with your answer."}
 
     if route == "/api/task/stop":
         with _lock:
@@ -735,7 +735,7 @@ def handle_post(route: str, body, *, by: str = "",
         inject_note(target, note)
         _audit("note", {"task": target, "by": by, "chars": len(note)})
         return 200, {"ok": True, "task": target,
-                     "message": ("Jarvis reads this when the current step finishes. "
+                     "message": ("Atlas reads this when the current step finishes. "
                                  "It changes no step you already approved."
                                  if where == "running" else
                                  "Kept with the paused task; it is shown on the "

@@ -213,7 +213,7 @@ class ChatLogTest {
         assertEquals("assistant", f.snippet.role)
         assertTrue(f.snippet.cutBefore)
         assertEquals(listOf(ChatLog.Part("at 3, on ", false), ChatLog.Part("Mill", true)), f.snippet.parts)
-        assertEquals("Jarvis: ", ChatLog.snippetWho(f.snippet))
+        assertEquals("Atlas: ", ChatLog.snippetWho(f.snippet))
         assertEquals("found in 2 messages", ChatLog.hitsLine(2))
         assertNull(ChatLog.hitsLine(0))
         assertTrue(ChatLog.searchMoreLine(s)!!.contains("newest matches only"))
@@ -298,7 +298,7 @@ class ChatLogTest {
         assertNull(ChatLog.transcript(obj("""{"turns":[]}""")))
         // Jarvis Live's side-talk marker in an older chat: "(not for Jarvis)", never raw.
         val side = ChatLog.transcript(obj("""{"id":"c-3","turns":[{"role":"assistant","text":"[not for me]"}]}"""))
-        assertEquals("(not for Jarvis)", side!!.turns[0].text)
+        assertEquals("(not for Atlas)", side!!.turns[0].text)
     }
 
     @Test
@@ -329,7 +329,7 @@ class ChatLogTest {
         assertEquals("unknown", ChatLog.deviceWord("toaster"))
         assertEquals("unknown", ChatLog.deviceWord(null))
         assertEquals(
-            "In this conversation Jarvis read text that did not come from you - a web page, a file, " +
+            "In this conversation Atlas read text that did not come from you - a web page, a file, " +
                 "an email or another tool's output - from the marked message on.",
             ChatLog.TAINT_LINE,
         )
@@ -413,12 +413,12 @@ class ChatLogTest {
         // The desktop asks the same sentence (one wording for both apps).
         assertEquals(
             "Delete every conversation older than 30 days from your PC now, and from then on? " +
-                "This cannot be undone. Facts Jarvis learned stay. Copies in older backups stay until they age out.",
+                "This cannot be undone. Facts Atlas learned stay. Copies in older backups stay until they age out.",
             ChatLog.keepConfirm(30),
         )
         assertEquals(
             "Delete every conversation older than 1 year from your PC now, and from then on? " +
-                "This cannot be undone. Facts Jarvis learned stay. Copies in older backups stay until they age out.",
+                "This cannot be undone. Facts Atlas learned stay. Copies in older backups stay until they age out.",
             ChatLog.keepConfirm(365),
         )
     }
@@ -465,7 +465,7 @@ class ChatLogTest {
     fun `the wording is the contract's`() {
         assertEquals("Keep chat history on this PC", ChatLog.SWITCH)
         assertEquals(
-            "Your chats, including what you say to Jarvis by voice, are kept on this PC, encrypted. " +
+            "Your chats, including what you say to Atlas by voice, are kept on this PC, encrypted. " +
                 "Nothing is sent anywhere.",
             ChatLog.UNDER,
         )
@@ -519,15 +519,15 @@ class ChatLogTest {
         assertEquals("Delete the chat and forget 3 facts", ChatLog.deleteChatButton(3))
         assertTrue(
             ChatLog.chatFactsIntro(1)
-                .startsWith("Jarvis learned 1 fact from this chat. It is kept unless you tick it"),
+                .startsWith("Atlas learned 1 fact from this chat. It is kept unless you tick it"),
         )
         assertTrue(
             ChatLog.chatFactsIntro(2)
-                .startsWith("Jarvis learned 2 facts from this chat. They are kept unless you tick them"),
+                .startsWith("Atlas learned 2 facts from this chat. They are kept unless you tick them"),
         )
         assertTrue(
             ChatLog.deleteAndForgetConfirm(0)
-                .endsWith("Facts Jarvis learned stay. Copies in older backups stay until they age out."),
+                .endsWith("Facts Atlas learned stay. Copies in older backups stay until they age out."),
         )
         assertTrue(ChatLog.deleteAndForgetConfirm(2).startsWith("Delete this conversation and forget 2 facts?"))
         assertTrue(ChatLog.chatFactsHiddenLine(2).contains("Your memory lists are hidden, so they are kept."))

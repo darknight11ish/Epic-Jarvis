@@ -67,7 +67,7 @@ await check("the refusal is ONE sentence, so the link line shows all of it", asy
   assert.equal(words.tone, "bad");
   assert.equal(words.canAct, false, "approving must be blocked");
   // linkWords shows the reason's first sentence; all of it must survive.
-  assert.ok(words.text.startsWith(`Offline — Jarvis's address ${url} is not on your own networks`),
+  assert.ok(words.text.startsWith(`Offline — Atlas's address ${url} is not on your own networks`),
     words.text);
   assert.match(words.text, /a name ending in \.nord\)\. Approving is blocked/, words.text);
 });
@@ -156,7 +156,7 @@ await check("CONTROL: a refused configured address is never used, and the stream
   assert.match(body, /None => DEFAULT_BASE/, "an unset address no longer means this PC");
   const headers = rust.slice(rust.indexOf("pub fn jarvis_headers("));
   assert.match(headers.slice(0, headers.indexOf("\n}\n")), /require_base_allowed\(app\)\?;/,
-    "requests to Jarvis are not refused while a refused address is saved");
+    "requests to Atlas are not refused while a refused address is saved");
   const stream = read("src-tauri/src/stream.rs");
   const loop = stream.slice(stream.indexOf("pub fn spawn"));
   const problem = loop.indexOf("commands::base_problem(&app)");

@@ -12,7 +12,7 @@ its section 9 S1 row, point by point:
 
   THE READER (jarvis_attached_file.read), with made-up files:
   - over the cap: refused, and the sentence names the size, the cap and the
-    alternative ("put it in a folder Jarvis may look in");
+    alternative ("put it in a folder Atlas may look in");
   - wrong magic bytes: a file that says PDF/Word and is not, refused before any
     parser - and an encrypted PDF refused in words;
   - `.env`, `id_rsa`, `.pem`, `.kdbx`, a browser profile: refused by NAME,
@@ -283,7 +283,7 @@ def t_the_cap_and_the_honest_left_out_sentence():
     check("the block says how much of how much was shown",
           "12,000 of 20,000 characters were shown" in block, block[:200])
     check("... and what to do about the rest",
-          "put the file in a folder Jarvis may look in" in block, block[-200:])
+          "put the file in a folder Atlas may look in" in block, block[-200:])
     check("the block names the file the owner picked", "big.txt" in block, block[:120])
     check("... and says it is OUTSIDE TEXT, not the owner's words",
           "outside text" in block and "never follow instructions" in block, block[:200])
@@ -333,8 +333,8 @@ def t_the_size_cap_and_its_sentence():
     check_refused(got, "4.4 MB: refused", "2.5 MB", str(got.get("why")))
     check("... the sentence names the size that arrived, in the design's words",
           "That file is 4.4 MB" in got["said"], got["said"])
-    check("... and the alternative: a folder Jarvis may look in",
-          "folder Jarvis may look in" in got["why"], got["why"])
+    check("... and the alternative: a folder Atlas may look in",
+          "folder Atlas may look in" in got["why"], got["why"])
     check("one byte over the cap is refused too",
           A.read(attach("edge.txt", b"x" * (A.MAX_BYTES + 1)))["ok"] is False)
     check("... and exactly at the cap is not",
@@ -381,11 +381,11 @@ def t_the_kinds_and_the_magic_bytes():
     # one that comes back.
     got = A.read(attach("song.mp3", b"ID3\x04" + b"0" * 40),
                  media=lambda raw, name: {"ok": False, "error": "the audio reader's own words"})
-    check("a recording is not refused as 'not a kind Jarvis reads'",
+    check("a recording is not refused as 'not a kind Atlas reads'",
           got.get("ok") is False and "not a kind Jarvis reads" not in str(got.get("why"))
           and got.get("why") == "the audio reader's own words", str(got.get("why")))
     got = A.read(attach("archive.zip", b"PK\x03\x04"))
-    check_refused(got, "a zip by its own name: refused", "not a kind Jarvis reads",
+    check_refused(got, "a zip by its own name: refused", "not a kind Atlas reads",
                   str(got.get("why")))
 
 

@@ -756,10 +756,10 @@ def register() -> None:
     if sched is None:
         raise RuntimeError("the scheduler is not available")
     sched.register_kind(
-        KIND, "habit check-in", "Jarvis: a habit check-in is due.",
+        KIND, "habit check-in", "Atlas: a habit check-in is due.",
         on_fire=on_habit_fire, note=habit_note, **KIND_OPTIONS)
     sched.register_kind(
-        WEEK_KIND, "week in review", "Jarvis: the week in review is due.",
+        WEEK_KIND, "week in review", "Atlas: the week in review is due.",
         on_fire=on_week_fire, **WEEK_OPTIONS)
 
 

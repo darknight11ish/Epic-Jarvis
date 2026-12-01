@@ -213,7 +213,7 @@ await check("the listening line names the microphone, and says when echo cancell
   const first = await spoken(page);
   await page.evaluate(() => window.__emit("voice-listening", {
     echoCancelling: false, microphone: "Microphone (USB Headset)",
-    note: "Echo cancelling stopped working, so Jarvis is listening through the ordinary microphone now.",
+    note: "Echo cancelling stopped working, so Atlas is listening through the ordinary microphone now.",
   }));
   await page.waitForTimeout(200);
   const after = await spoken(page);

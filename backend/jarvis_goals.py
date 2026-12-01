@@ -1219,7 +1219,7 @@ def register() -> None:
     import jarvis_schedule
     g = get()
     jarvis_schedule.register_kind(
-        KIND, "goal check-in", "Jarvis: a goal check-in is due.",
+        KIND, "goal check-in", "Atlas: a goal check-in is due.",
         on_fire=lambda job_id: g.on_checkin(g.goal_id_for_job(job_id)),
         note=lambda job_id: g.checkin_note(g.goal_id_for_job(job_id)),
         **KIND_OPTIONS)

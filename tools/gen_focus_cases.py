@@ -52,7 +52,7 @@ T0 = 1_800_000_000.0
 WORK = {"exe": r"C:\Apps\Qwertwork.exe", "title": "Qwertwork secret doc", "cls": "x"}
 AWAY = {"exe": r"C:\Apps\chrome.exe", "title": "Zorbleflix", "cls": "x",
         "host": "https://www.zorbleflix.example/watch?v=1"}
-JARVIS = {"exe": r"C:\Apps\jarvis-desktop.exe", "title": "Jarvis", "cls": "x"}
+JARVIS = {"exe": r"C:\Apps\jarvis-desktop.exe", "title": "Atlas", "cls": "x"}
 MADE_UP = ("qwertwork", "zorbleflix")
 
 

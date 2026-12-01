@@ -26,7 +26,7 @@
 
 export const TITLE = "Write like me";
 export const DETAIL =
-  "Teach Jarvis how you write - sentence length, contractions, words you never use, " +
+  "Teach Atlas how you write - sentence length, contractions, words you never use, " +
   "and examples of your own messages - so drafts sound like you, not a chatbot.";
 export const SAMPLE_HINT =
   "Paste a message or email you wrote. Names, dates, amounts, links and numbers are " +

@@ -68,13 +68,13 @@ await check("the setting: on unless saved off, and on when storage cannot be rea
   assert.equal(B.ignoreWhileTalking(false, false), false);
   assert.equal(B.ignoreWhileTalking(false, true), true);
   // The words say what happens on a PC: "ignored", never "not listening".
-  assert.match(B.describeBargeIn(true), /^On: while Jarvis talks, this PC keeps listening\. Say "stop"/);
-  assert.match(B.describeBargeIn(false), /^Off: while Jarvis talks, what this PC hears is ignored, even "stop" and "hey Atlas"\./);
-  assert.match(B.describeBargeIn(false), /press Esc in the Jarvis bar/);
+  assert.match(B.describeBargeIn(true), /^On: while Atlas talks, this PC keeps listening\. Say "stop"/);
+  assert.match(B.describeBargeIn(false), /^Off: while Atlas talks, what this PC hears is ignored, even "stop" and "hey Atlas"\./);
+  assert.match(B.describeBargeIn(false), /press Esc in the Atlas bar/);
   assert.doesNotMatch(B.describeBargeIn(false), /not listen/);
 });
 
-await check("Settings: ONE Interrupting Jarvis setting, three choices, by voice by default, and a choice is saved", async () => {
+await check("Settings: ONE Interrupting Atlas setting, three choices, by voice by default, and a choice is saved", async () => {
   const page = await settings();
   const read = () => page.evaluate(() => ({
     choices: [...document.querySelectorAll("#voice-interrupt button")].map((b) => [b.dataset.value, b.getAttribute("aria-pressed")]),
@@ -110,9 +110,9 @@ await check("Settings: an old switch turned off carries over as Don't interrupt"
   assert.equal(pressed, "off");
 });
 
-await check("Settings: the setting works even when Jarvis could not be asked about voice", async () => {
+await check("Settings: the setting works even when Atlas could not be asked about voice", async () => {
   const page = await K.open(browser, base, "settings.html",
-    { voice: { getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" } },
+    { voice: { getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" } },
     { width: 760, height: 1400 });
   const s = await page.evaluate(() => ({
     hidden: document.getElementById("voice-interrupt").offsetParent === null,
@@ -123,7 +123,7 @@ await check("Settings: the setting works even when Jarvis could not be asked abo
   assert.equal(s.count, 3);
 });
 
-/* ── The Jarvis bar ─────────────────────────────────────────────────────── */
+/* ── The Atlas bar ─────────────────────────────────────────────────────── */
 
 await check("ON (the default): \"stop\" or \"hey Jarvis\" still cuts a reply off, as before", async () => {
   const page = await quickbar(SLOW_ANSWER);
@@ -135,7 +135,7 @@ await check("ON (the default): \"stop\" or \"hey Jarvis\" still cuts a reply off
   assert.ok(!said.includes("Two.") && !said.includes("Three."), `not cut off: ${JSON.stringify(said)}`);
 });
 
-await check("OFF: \"stop\" or \"hey Jarvis\" heard while Jarvis talks is ignored, and the reply plays to the end", async () => {
+await check("OFF: \"stop\" or \"hey Jarvis\" heard while Atlas talks is ignored, and the reply plays to the end", async () => {
   const page = await quickbar(SLOW_ANSWER);
   await switchOff(page);
   await talking(page);
@@ -146,7 +146,7 @@ await check("OFF: \"stop\" or \"hey Jarvis\" heard while Jarvis talks is ignored
   assert.deepEqual(said, ["One.", "Two.", "Three."], "the reply was cut off with the switch off");
 });
 
-await check("OFF: a \"hey Jarvis\" question heard while Jarvis talks is not sent", async () => {
+await check("OFF: a \"hey Jarvis\" question heard while Atlas talks is not sent", async () => {
   const page = await quickbar(SLOW_ANSWER);
   await switchOff(page);
   await talking(page);
@@ -159,7 +159,7 @@ await check("OFF: a \"hey Jarvis\" question heard while Jarvis talks is not sent
   assert.equal(after, 1, "a question heard over the reply was sent");
 });
 
-await check("OFF: once Jarvis has finished, \"hey Jarvis\" works as before", async () => {
+await check("OFF: once Atlas has finished, \"hey Jarvis\" works as before", async () => {
   const page = await quickbar(SLOW_ANSWER);
   await switchOff(page);
   await talking(page);
@@ -182,12 +182,12 @@ await check("OFF: the listening line says what is heard over a reply is ignored,
   const line = await spoken(page);
   const errors = page.__errors;
   await page.close();
-  assert.match(line, /Listening for "hey Atlas" on Microphone \(USB Headset\)\. While Jarvis talks, what it hears is ignored/);
+  assert.match(line, /Listening for "hey Atlas" on Microphone \(USB Headset\)\. While Atlas talks, what it hears is ignored/);
   assert.doesNotMatch(line, /Say "stop"/);
   assert.deepEqual(errors, []);
 });
 
 await browser.close();
 close();
-console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\n\"Interrupt Jarvis while it talks\" holds");
+console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}` : "\n\"Interrupt Atlas while it talks\" holds");
 process.exit(fails.length ? 1 : 0);

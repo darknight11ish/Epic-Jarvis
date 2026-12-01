@@ -381,7 +381,7 @@ def t_snooze_by_voice_or_typing():
                              ("snooze for 20 minutes", 1200, None), ("snooze the alarm", None, "alarm"),
                              ("snooze it for another 5 minutes", 300, None),
                              ("remind me again in 10 minutes", 600, None),
-                             ("Jarvis, snooze please", None, None)):
+                             ("Atlas, snooze please", None, None)):
         got = Q.match(text, now)
         check(f"ours: {text!r}", got is not None and got.name == "snooze"
               and got.f.get("seconds") == secs and got.f.get("kind") == kind, got and got.f)
@@ -724,7 +724,7 @@ def t_what_did_i_miss_since_you_last_talked():
           and sec["went_off"]["items"] == ["10:00 call the bank", "11:00 alarm"], sec["went_off"])
     check("cards waiting, and how many came up since",
           sec["approvals"]["summary"] == "2 cards are waiting for your yes or no. 1 of them came up "
-          "since then. Open Jarvis to answer.", sec["approvals"]["summary"])
+          "since then. Open Atlas to answer.", sec["approvals"]["summary"])
     check("what is next", sec["next"]["summary"] == "The next is at 18:00 today."
           and sec["next"]["items"] == ["18:00 today: water the plants"], sec["next"])
     check("email not set up: not mentioned", "email" not in sec)
@@ -793,7 +793,7 @@ def t_what_did_i_miss_covers_timed_out_cards_auto_facts_and_real_matches():
           "approved one, not the one before 'since'",
           sec["timed_out"]["state"] == "ok"
           and sec["timed_out"]["items"] == [f"{S.clock(local(2026, 9, 25, 13, 15))} "
-                                            "Jarvis wants to send an email"]
+                                            "Atlas wants to send an email"]
           and sec["timed_out"]["summary"].startswith("1 approval card timed out"),
           sec.get("timed_out"))
     check("facts saved automatically: only the one saved after 'since'",
@@ -851,7 +851,7 @@ def t_what_did_i_miss_by_voice_the_route_and_touch():
     use_tz("Europe/London")
     now = local(2026, 9, 25, 12, 0)
     for text in ("what did I miss", "What have I missed?", "did I miss anything", "catch me up",
-                 "what's new", "what happened while I was away", "Jarvis, what did I miss?"):
+                 "what's new", "what happened while I was away", "Atlas, what did I miss?"):
         got = Q.match(text, now)
         check(f"ours: {text!r}", got is not None and got.name == "missed", got and got.name)
     for text in ("what did I miss in the meeting", "I miss my cat", "what's new in python 3.13"):
@@ -879,7 +879,7 @@ def t_what_did_i_miss_by_voice_the_route_and_touch():
         check("... not kept as the latest briefing", B.latest() is None)
         code, out = B.handle_now({"missed": True}, sched=w.s, deps=_deps())
         check("... and asking counts as looking: the next one is since then",
-              code == 200 and "when you last talked to Jarvis" in out["briefing"]["heading"])
+              code == 200 and "when you last talked to Atlas" in out["briefing"]["heading"])
     finally:
         S._SCHED = None
         B._forget_seen()
@@ -1046,7 +1046,7 @@ def t_the_briefing_does_not_say_the_same_line_twice():
         "To-do list: Nothing on your to-do list.",
         "Pulse: Nothing else set for today.",
         "Pulse: Nothing on your to-do list.",
-        "Not included: your calendar is not set up for Jarvis on this PC.",
+        "Not included: your calendar is not set up for Atlas on this PC.",
     ])
     got = Q._briefing_without_repeats(text)
     check("a Pulse line that repeats a section is dropped",
@@ -1134,7 +1134,7 @@ def t_how_are_you_doing_is_answered_here():
               Q.match(said) is not None and Q.match(said).name == "wellbeing_now",
               Q.match(said))
     r = say(w, "how are you doing?")
-    check("...which says plainly that Jarvis is a program",
+    check("...which says plainly that Atlas is a program",
           r is not None and r.reply == Q.WELLBEING_SAID, r and r.reply)
     for said in ("how am I doing?", "how am i doing today", "how is my day going"):
         check(f"{said!r} with no focus session is answered here, not by the model",
@@ -1395,7 +1395,7 @@ def t_pairing_answers_cover_more_than_a_phone():
     the browser pairing sheet; a second PC is told plainly it is not supported
     yet. Every shape is read-only and keeps the cardless Devices jump.
     """
-    for said in ("how do I pair my phone", "how do I pair my phone with Jarvis",
+    for said in ("how do I pair my phone", "how do I pair my phone with Atlas",
                  "pair my phone", "how do I connect my phone to jarvis",
                  "how do I pair a second phone"):
         got = Q.match(said)

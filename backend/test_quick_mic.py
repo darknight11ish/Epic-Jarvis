@@ -96,7 +96,7 @@ class LiveSession:
     def accepts(self, mic):
         if S._norm_mic(mic) == "phone":
             return {"ok": True}
-        return {"ok": False, "words": "Jarvis Live is not on for that device"}
+        return {"ok": False, "words": "Atlas Live is not on for that device"}
 
     def trust_decision(self, mic, seconds):
         return {"action": "check", "words": "", "strictness": ""}

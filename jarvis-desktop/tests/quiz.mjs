@@ -84,12 +84,12 @@ await check("the shared words, word for word, in the page", async () => {
   assert.equal(STOP_LABEL, "Stop and forget this quiz");
   assert.equal(AGAIN_HEADING, "Look at these again");
   assert.equal(AGAIN_EMPTY, "Nothing to look at again.");
-  assert.equal(GUESS_LABEL, "Jarvis's guess");
+  assert.equal(GUESS_LABEL, "Atlas's guess");
   assert.deepEqual(LEVEL_LABELS, { got_it: "Got it", partly: "Partly", not_yet: "Not yet" });
   assert.equal(QUIZ_INTRO,
-    "Paste some text and Jarvis writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.");
+    "Paste some text and Atlas writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.");
   assert.equal(OUTSIDE_LINE,
-    "This text is treated as outside text: Jarvis never learns facts from it.");
+    "This text is treated as outside text: Atlas never learns facts from it.");
   const html = read("src/brain.html");
   assert.match(html, /<h2>Quiz me on a text<\/h2>/);
   assert.ok(html.includes(`>${QUIZ_INTRO}</p>`));
@@ -256,7 +256,7 @@ await check("one question at a time: Check my answer sends ONE answer, then the 
   assert.match(text, /Partly/);
   assert.match(text, /The passage says otherwise\./);
   assert.match(text, /SOURCE PASSAGE 1/);
-  assert.match(text, new RegExp(GUESS_LABEL, "i"), "Jarvis's guess is missing while the grader is not verified");
+  assert.match(text, new RegExp(GUESS_LABEL, "i"), "Atlas's guess is missing while the grader is not verified");
   assert.doesNotMatch(text, /\d+ ?%|streak|score/i);
 });
 
@@ -291,7 +291,7 @@ await check("a crisis answer shows the PC's words calmly, no mark, keeps the que
   assert.doesNotMatch(storage, /HELPME|awful/);
 });
 
-await check("\"Jarvis's guess\" is gone once the grader is verified", async () => {
+await check("\"Atlas's guess\" is gone once the grader is verified", async () => {
   const page = await workTab({ quiz: { verified: true } });
   await start(page);
   await page.locator("#quiz-run textarea").fill("An answer.");
@@ -494,5 +494,5 @@ await check("CONTROL: every write is held on a stale link, Rust redacts, and the
 await browser.close();
 close();
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`
-  : "\nQuiz: no card, nothing stored, marks labelled Jarvis's guess until the grader is verified, hidden with the private lists");
+  : "\nQuiz: no card, nothing stored, marks labelled Atlas's guess until the grader is verified, hidden with the private lists");
 process.exit(fails.length ? 1 : 0);

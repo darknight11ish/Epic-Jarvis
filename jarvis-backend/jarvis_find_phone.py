@@ -17,7 +17,7 @@ code.
 THE EVENT - a doorbell with no words
 `ring_phone` on the bus: {"id": "r" + 12 hex, "state": "ring" | "stop",
 "at": epoch on the PC, "until": epoch, "seconds": RING_SECONDS}. No words
-at all - the phone writes its own ("Jarvis is ringing this phone").
+at all - the phone writes its own ("Atlas is ringing this phone").
 
 A STALE OR REPLAYED EVENT NEVER RINGS
 The phone rings only when (net/FindPhone.kt, the phone's own check):
@@ -55,16 +55,16 @@ FRESH = 120
 #: Saying it twice in quick succession sends one ring, not two.
 AGAIN_AFTER = 5.0
 
-RINGING = ("Ringing your phone now - for up to a minute, even on silent, if the Jarvis app on "
+RINGING = ("Ringing your phone now - for up to a minute, even on silent, if the Atlas app on "
            "it is connected. Press Stop on the phone to stop it.")
-RINGING_NAMED = ("Jarvis cannot tell your phones apart yet - they share one pairing key - so "
-                 "every phone with the Jarvis app connected will ring, for up to a minute, even "
+RINGING_NAMED = ("Atlas cannot tell your phones apart yet - they share one pairing key - so "
+                 "every phone with the Atlas app connected will ring, for up to a minute, even "
                  "on silent. Press Stop on it to stop it.")
 ALREADY = "It is already ringing. Press Stop on the phone to stop it."
 STOPPED = "Stopped ringing your phone."
 NOT_RINGING = "Your phone is not ringing."
-NO_BUS = ("Jarvis could not send the ring to your phone just now - try again in a moment, or "
-          "restart Jarvis on the PC.")
+NO_BUS = ("Atlas could not send the ring to your phone just now - try again in a moment, or "
+          "restart Atlas on the PC.")
 
 _LOCK = threading.Lock()
 _LAST: dict = {}

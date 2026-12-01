@@ -92,7 +92,7 @@ The whole order, since 2026-09-23 (each step can only refuse, never add):
        second -> else refused, not checked, not transcribed. It can only
        say no. Not installed: the first decides alone, and status() says so.
        Just before it, since 2026-09-24: a SHORT clip that is the stop
-       word ("stop", "Jarvis, stop") answers `stop: true` and nothing
+       word ("stop", "Atlas, stop") answers `stop: true` and nothing
        else - the desktop silences Jarvis's reply. Stopping speech is
        harmless, so it needs no voice check; it is never transcribed, never
        sent to the chat, and does nothing but stop the speaking.
@@ -113,7 +113,7 @@ The whole order, since 2026-09-23 (each step can only refuse, never add):
     5. speech-to-text (its words are used only after step 4 said owner)
     6. wake word only: does the transcript START with "hey Jarvis"? The
        spotter heard something like it; this is the second opinion that
-       stops "the computer in that film was called Jarvis" counting.
+       stops "the computer in that film was called Atlas" counting.
     7. wake word only, since 2026-09-27: the same words heard by the
        owner's OTHER device (a passing clip from another microphone,
        within SAME_WAKE_SECONDS) and already acted on there -> refused
@@ -664,7 +664,7 @@ def vad_choice() -> dict:
     the choice could not be honoured."""
     raw = str(_cfg("vad_version", DEFAULT_VAD_VERSION) or DEFAULT_VAD_VERSION).strip().lower()
     chosen = raw if raw in VAD_FILES else DEFAULT_VAD_VERSION
-    note = "" if raw == chosen else (f"vad_version = {raw[:12]!r} is not one Jarvis knows "
+    note = "" if raw == chosen else (f"vad_version = {raw[:12]!r} is not one Atlas knows "
                                      f"(\"v4\" or \"v6\"), so v4 is used")
     configured = str(_cfg("vad_model", "") or "").strip()
     if configured:
@@ -736,7 +736,7 @@ VAD_PAD_SECONDS = 0.3
 def _speech_span(samples, sample_rate: int, cfg=_UNSET):
     """(start, end) in samples of `samples` holding speech, None when the
     VAD found none, or "skip" when there is no VAD to ask. `cfg`: another
-    VAD config (vad_config_for) - the bake-off's; hear() uses Jarvis's own."""
+    VAD config (vad_config_for) - the bake-off's; hear() uses Atlas's own."""
     if cfg is _UNSET:
         cfg = _vad_config()
     if cfg is None or jarvis_wakeword is None:
@@ -1647,7 +1647,7 @@ def _push_to_talk(voice: dict, stt_ok: bool, voice_loaded: bool):
         return False, ("The PC's voice check changed since you trained it. "
                        "Train your voice again.")
     if not broad and not voice.get("enrolled"):
-        return False, ("Jarvis has not learned your voice yet. Use Train my "
+        return False, ("Atlas has not learned your voice yet. Use Train my "
                        "voice on the Checks screen.")
     if not stt_ok:
         return False, ("The PC has no speech-to-text set up yet, so it cannot "
@@ -1661,11 +1661,11 @@ def _stt_state() -> tuple:
     kind, files = _stt_files()
     if sherpa_onnx is None:
         return (False, "not set up: the sherpa-onnx package is not installed",
-                "sherpa-onnx is not installed in the Python that runs Jarvis "
+                "sherpa-onnx is not installed in the Python that runs Atlas "
                 "(python -m pip install sherpa-onnx).")
     if name != STT_ENGINE:
         return (False, f"not set up: stt_engine is {name!r}; set it to \"sherpa-onnx\"",
-                f"Your jarvis-framework.toml says stt_engine = {name!r}. Jarvis "
+                f"Your jarvis-framework.toml says stt_engine = {name!r}. Atlas "
                 f"has no code for that engine and never had - change that line to "
                 f"stt_engine = \"sherpa-onnx\" (backend/README.md's speech-to-text "
                 f"install step does it for you).")
@@ -2125,7 +2125,7 @@ def _remember_said(text: str, mic: str = "") -> None:
 ECHO_TAIL_SECONDS = 0.25
 _SPEAKING_UNTIL: dict = {}       # mic ("" = every app) -> monotonic end
 _SPEAK_LOCK = threading.Lock()
-ECHO_REFUSAL = ("Jarvis is still speaking, or has just stopped, so this could be "
+ECHO_REFUSAL = ("Atlas is still speaking, or has just stopped, so this could be "
                 "its own voice through the speakers. The clip was not checked and "
                 "not acted on - say it again once it is quiet.")
 
@@ -2553,7 +2553,7 @@ def _live_refusal(mic: str, source: str) -> tuple:
         acc = jarvis_live.ENGINE.accepts(mic)
     except Exception as exc:
         return Heard(False, source=source, available=False, live="off",
-                     reason=f"Jarvis Live could not be read ({type(exc).__name__})"), False
+                     reason=f"Atlas Live could not be read ({type(exc).__name__})"), False
     if acc.get("ok"):
         return None, False
     if acc.get("check"):
@@ -2734,9 +2734,9 @@ def _live_started(out: dict, engine: str, wake: bool, common: dict,
                 pass
         return Heard(True, text="", engine=engine, wake_heard=wake, live="started",
                      live_say=str(out.get("say") or jarvis_live.SAY_STARTED),
-                     reason="Jarvis Live started", **common)
+                     reason="Atlas Live started", **common)
     return Heard(True, text="", engine=engine, wake_heard=wake, live="refused",
-                 reason=str(out.get("error") or "Jarvis Live could not start"), **common)
+                 reason=str(out.get("error") or "Atlas Live could not start"), **common)
 
 
 def _too_short_reason(spoken: float, need: float) -> str:
@@ -3289,7 +3289,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                     ago, said = echo
                     left = max(1, int(round(STOP_ECHO_SECONDS - ago)))
                     return Heard(False, source=source, seconds=seconds, stop_ignored=True,
-                                 reason=(f"that sounded like \"stop\", but Jarvis said the "
+                                 reason=(f"that sounded like \"stop\", but Atlas said the "
                                          f"word \"stop\" itself {int(ago)} seconds ago "
                                          f"(\"{said[:80]}\"), and its own voice may have "
                                          f"reached the microphone, so it was ignored. Say "
@@ -3694,7 +3694,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
             except Exception:
                 pass
             return Heard(True, text="", engine=engine, live="ended", live_ended="bye",
-                         live_say=jarvis_live.SAY_BYE, reason="Jarvis Live ended", **common)
+                         live_say=jarvis_live.SAY_BYE, reason="Atlas Live ended", **common)
         if said is not None and said[0] == "extend":
             try:
                 out = jarvis_live.ENGINE.extend(said[1])
@@ -3706,7 +3706,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
             return Heard(True, text="", engine=engine, reason="more time", **common, **fields)
         if said is not None and said[0] == "start":
             # Already on: nothing to start, and not a question either.
-            return Heard(True, text="", engine=engine, reason="Jarvis Live is already on",
+            return Heard(True, text="", engine=engine, reason="Atlas Live is already on",
                          **common, **_live_fields(mic))
         try:
             jarvis_live.ENGINE.note_owner(mic)
@@ -3900,7 +3900,7 @@ def tts_voice(voices_module=None, *, plain: bool = False) -> tuple:
     raises.
 
     THE OWNER'S CHOICE IS THE ONLY VOICE READ HERE (2026-10-28). Until then a
-    chosen personality with "switch Jarvis's spoken voice" on returned the
+    chosen personality with "switch Atlas's spoken voice" on returned the
     preset's fallback voice and speed BEFORE this function ever asked
     jarvis_voices - so the Voices screen in both apps, the `voices` event and
     `voices/state.json` all said one voice while the reply was spoken in
@@ -4070,7 +4070,7 @@ def _kokoro_generate(engine, text: str, sid: int, speed: float):
 
 def tts_speed(voices_module=None) -> float:
     """How fast the built-in voice speaks: the owner's speaking-speed setting
-    (jarvis_voices.speed(), both apps' "How fast Jarvis speaks") - times the
+    (jarvis_voices.speed(), both apps' "How fast Atlas speaks") - times the
     animal's own pace while "Voice follows the face" speaks for an animal
     face (jarvis_voices.builtin_voice()) - or, with an older
     jarvis_voices.py, or none, `[voice] tts_speed`, as before."""
@@ -4094,7 +4094,7 @@ def tts_speed(voices_module=None) -> float:
 
 def tts_speaker(voices_module=None) -> int:
     """Which of Kokoro's own voices the built-in voice uses: the owner's
-    voice-choice setting (jarvis_voices.speaker(), both apps' "Jarvis's
+    voice-choice setting (jarvis_voices.speaker(), both apps' "Atlas's
     built-in voice") - or the animal's own voice while "Voice follows the
     face" speaks for an animal face (jarvis_voices.builtin_voice()) - or,
     with an older jarvis_voices.py, or none, `[voice] tts_speaker_id`, as

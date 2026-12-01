@@ -74,13 +74,13 @@ object Topics {
     /** Every word of the shared fixture (`words`), in this app's source. `TopicsTest` holds them equal. */
     val WORDS: Map<String, String> = mapOf(
         "title" to "Topics",
-        "intro" to "A topic is a folder for things Jarvis knows. Pick what Jarvis may do with each folder. Switching the money topic off, or to \"Learn, but don't use\", also stops spending summaries and the retirement calculator.",
-        "sorted_guess" to "Jarvis sorted {n} of your {total} facts by guessing from the words. Check them so switching a topic off works as you expect.",
-        "sorted_guess_one" to "Jarvis sorted 1 fact by guessing from the words. Check it so switching a topic off works as you expect.",
+        "intro" to "A topic is a folder for things Atlas knows. Pick what Atlas may do with each folder. Switching the money topic off, or to \"Learn, but don't use\", also stops spending summaries and the retirement calculator.",
+        "sorted_guess" to "Atlas sorted {n} of your {total} facts by guessing from the words. Check them so switching a topic off works as you expect.",
+        "sorted_guess_one" to "Atlas sorted 1 fact by guessing from the words. Check it so switching a topic off works as you expect.",
         "check_button" to "Check these ({n})",
         "check_right" to "These are right",
         "check_held" to "Held back: might be about {name}",
-        "check_guessed" to "Jarvis guessed",
+        "check_guessed" to "Atlas guessed",
         "add_button" to "Add a topic",
         "private_tag" to "Private",
         "private_asks" to "This will ask for your OK first.",
@@ -93,14 +93,14 @@ object Topics {
         "skipped_one" to "1 new thing not saved this week",
         "left_out" to "Left out {n} facts because of your topic settings",
         "left_out_one" to "Left out 1 fact because of your topic settings",
-        "preview_left_out" to "{n} things Jarvis knows about {name} will be left out of answers.",
-        "preview_left_out_one" to "1 thing Jarvis knows about {name} will be left out of answers.",
-        "preview_none" to "Nothing Jarvis knows about {name} will change in answers.",
-        "preview_stop_learning" to "Jarvis will stop saving new things about {name}.",
+        "preview_left_out" to "{n} things Atlas knows about {name} will be left out of answers.",
+        "preview_left_out_one" to "1 thing Atlas knows about {name} will be left out of answers.",
+        "preview_none" to "Nothing Atlas knows about {name} will change in answers.",
+        "preview_stop_learning" to "Atlas will stop saving new things about {name}.",
         "preview_pinned" to "{n} pinned facts about {name} will pause until you switch it back on.",
         "preview_pinned_one" to "1 pinned fact about {name} will pause until you switch it back on.",
-        "help_plain" to "Topic names and facts are stored in the same plain file on this PC. Jarvis's sorting is a guess from the words, in English only; check it.",
-        "model_help" to "Let Jarvis's local model help sort",
+        "help_plain" to "Topic names and facts are stored in the same plain file on this PC. Atlas's sorting is a guess from the words, in English only; check it.",
+        "model_help" to "Let Atlas's local model help sort",
         "model_help_note" to "Uses the model on this PC, never a cloud one, on up to 20 facts a night. It only suggests; you check.",
         "confirm_delete" to "Delete this topic? Its facts are kept; pick where they go.",
         "screen_reader" to "{name}, {n} facts, {mode}, button: change mode",
@@ -108,13 +108,13 @@ object Topics {
         "hidden_row" to "Topic {index}, {n} facts, {mode}",
         "hidden_row_one" to "Topic {index}, 1 fact, {mode}",
         "moved_line" to "Done: {name} is {mode}. You can change it in Brain.",
-        "pick_line" to "Pick what Jarvis may do with {name}.",
+        "pick_line" to "Pick what Atlas may do with {name}.",
         "no_such_topic" to "I do not have a topic called {name}.",
         "topics_are" to "Your topics are: {names}.",
         "outside" to "I do not change your topics after I have read outside text, like an email or a web page. Use Brain, then Memory, then Topics.",
-        "missing" to "Your PC's Jarvis does not have topic controls yet - run apply-patches.ps1 on the PC.",
+        "missing" to "Your PC's Atlas does not have topic controls yet - run apply-patches.ps1 on the PC.",
         "waiting" to "Waiting for your approval.",
-        "sorting_now" to "Jarvis is still sorting {n} of your facts.",
+        "sorting_now" to "Atlas is still sorting {n} of your facts.",
         "pin_paused" to "Paused: {name} is off",
         "pin_paused_learn" to "Paused: {name} is set to Learn, but don't use",
         "used_left_out" to "A memory from a topic you have since switched off.",
@@ -125,11 +125,11 @@ object Topics {
         "words_label" to "Keywords (optional)",
         "words_pc_only" to "Keywords are set on your PC.",
         "delete_where" to "Where should its facts go?",
-        "delete_looser" to "That home is more open than {name}: Jarvis may learn about or use these facts more than it does now.",
+        "delete_looser" to "That home is more open than {name}: Atlas may learn about or use these facts more than it does now.",
     )
 
     val ERRORS: Map<String, String> = mapOf(
-        "bad_request" to "Jarvis could not understand that request.",
+        "bad_request" to "Atlas could not understand that request.",
         "bad_name" to "A topic needs a name of 1 to 24 letters or numbers.",
         "name_taken" to "You already have a topic with that name.",
         "too_many_topics" to "You can have up to 16 topics of your own. Delete one first.",
@@ -167,13 +167,13 @@ object Topics {
     }
 
     val MODES: List<Mode> = listOf(
-        Mode("both", "Learn and use", "Jarvis remembers new things about this and uses them in answers."),
-        Mode("use_only", "Use, but don't learn", "Jarvis keeps what it knows and uses it, but saves nothing new."),
-        Mode("learn_only", "Learn, but don't use", "Jarvis keeps learning quietly, but leaves this out of its answers. For the money topic, that also stops spending summaries and the retirement calculator."),
+        Mode("both", "Learn and use", "Atlas remembers new things about this and uses them in answers."),
+        Mode("use_only", "Use, but don't learn", "Atlas keeps what it knows and uses it, but saves nothing new."),
+        Mode("learn_only", "Learn, but don't use", "Atlas keeps learning quietly, but leaves this out of its answers. For the money topic, that also stops spending summaries and the retirement calculator."),
         Mode(
             "off",
             "Off",
-            "Jarvis neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. For the money topic, Off also stops spending summaries and the retirement calculator.",
+            "Atlas neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. For the money topic, Off also stops spending summaries and the retirement calculator.",
         ),
     )
 
@@ -234,7 +234,7 @@ object Topics {
     const val NAME_PLACEHOLDER = "Topic name"
     const val READING = "Reading\u2026"
     /** Said when the PC answered something that is not a topics list. */
-    const val READ_ODD = "Your PC sent an answer Jarvis could not read."
+    const val READ_ODD = "Your PC sent an answer Atlas could not read."
     const val NOT_HELD = "Not connected to the desktop, so changes wait until the link is back."
 
     /** Said when a write is refused because the memory lists are hidden (names and fact words are not on screen). */

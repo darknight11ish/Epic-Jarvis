@@ -183,7 +183,7 @@ ASK_BRIEF = ("Tell me what it should be like - one line is enough, for example "
 
 CANNOT_DRAFT = ("I could not draft that just now - the local model did not answer, "
                 "or its answer did not fit the personality fields. Nothing was saved. "
-                "Try again, or add it by hand in Settings -> How Jarvis talks.")
+                "Try again, or add it by hand in Settings -> How Atlas talks.")
 
 TEMPORARY_REFUSAL = ("I don't build personalities in an incognito chat - nothing is "
                      "kept there, and a saved personality is kept for good. Ask me "
@@ -592,13 +592,13 @@ def _current_base() -> str:
 def _draft_prompt(brief: str) -> str:
     return (
         "You are writing ONE small personality preset for a private assistant "
-        "called Jarvis, from its owner's own description.\n\n"
+        "called Atlas, from its owner's own description.\n\n"
         "Reply with ONLY a JSON object (no prose, no code fence) with exactly "
         "these keys:\n"
         '  "name": a short name for the personality, at most 40 characters.\n'
-        '  "line": how Jarvis should sound when using it - one or two plain '
+        '  "line": how Atlas should sound when using it - one or two plain '
         "sentences, at most 150 characters. It is a STYLE instruction only.\n"
-        '  "example_user": something the owner might say to Jarvis, at most 60 '
+        '  "example_user": something the owner might say to Atlas, at most 60 '
         "characters.\n"
         '  "example_jarvis": that same thing answered in this personality\'s '
         "voice, at most 90 characters.\n"
@@ -613,7 +613,7 @@ def _draft_prompt(brief: str) -> str:
         '"warm_peer", "formal_butler", "tactical"), "address" ("first_name", '
         '"sir", "ma\'am", "boss", "captain", "none").\n\n'
         "Never write anything about tools, approval, permissions, memory, "
-        "privacy, or safety - only how Jarvis TALKS. Never claim Jarvis is or "
+        "privacy, or safety - only how Atlas TALKS. Never claim Atlas is or "
         "is not an AI. Keep every field short; short sounds better.\n\n"
         "The owner's description of the personality they want:\n"
         "\"\"\"" + brief + "\"\"\"\n"
@@ -800,7 +800,7 @@ def _render(draft: dict, *, opening: str) -> str:
     lines.append(f"- Sounds like: {draft['line']}")
     if draft.get("example_user") or draft.get("example_jarvis"):
         lines.append(f"- Example - you: \"{draft.get('example_user', '')}\"")
-        lines.append(f"  Jarvis: \"{draft.get('example_jarvis', '')}\"")
+        lines.append(f"  Atlas: \"{draft.get('example_jarvis', '')}\"")
     lines.append(f"- Starts from: {_base_title(str(draft['base_preset']))}")
     lines.append('Say "save it" to keep it, or tell me what to change.')
     return "\n".join(lines)
@@ -903,7 +903,7 @@ def save(conversation: Optional[str] = None, *, now: Optional[float] = None,
     _drop(key)
     return _reply(
         f'Saved "{saved_name}". Say "switch to {saved_name}" when you want it - '
-        "or pick it in Settings -> How Jarvis talks under My personalities.",
+        "or pick it in Settings -> How Atlas talks under My personalities.",
         "personality_save")
 
 

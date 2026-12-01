@@ -101,7 +101,7 @@ await check("the sign never says more than the fixed words and minutes", () => {
 });
 
 await check("a refusal is plain words, never a bridge error", () => {
-  assert.equal(R.refusedWords(new Error("The connection to Jarvis is catching up.")), "The connection to Jarvis is catching up.");
+  assert.equal(R.refusedWords(new Error("The connection to Atlas is catching up.")), "The connection to Atlas is catching up.");
   assert.match(R.refusedWords(new Error("command screen_watch not allowed on window x")), /could not start/);
   assert.match(R.refusedWords({ message: "{\"error\":1}" }), /could not start/);
   assert.match(R.refusedWords(""), /could not start/);

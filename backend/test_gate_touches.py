@@ -242,8 +242,8 @@ def t_a_card_that_merely_names_a_protected_file_is_raisable():
     """THE CASE THAT HAS BITTEN THREE TIMES. The prompt is card prose; the
     target is clean (a settings write, a restore of the owner's own data).
     Before the fix every one of these was refused at "never"."""
-    card = ("Restore Jarvis from this backup?\n\n"
-            "This puts that day's copy of Jarvis's own program files (the .py files "
+    card = ("Restore Atlas from this backup?\n\n"
+            "This puts that day's copy of Atlas's own program files (the .py files "
             "beside jarvis_hud.py) back into the folder Jarvis runs from.\n\n"
             "If you say no: nothing changes.")
     v, rows = _raise_and_watch("restore_backup", {"text": card, "to": "x.jbak"}, card)
@@ -256,7 +256,7 @@ def t_a_card_that_merely_names_a_protected_file_is_raisable():
           bool(rows) and "beside jarvis_hud.py" in (rows[0].get("prompt") or ""),
           repr([(r.get("prompt") or "")[:60] for r in rows]))
 
-    loose = ('Let Jarvis read your calendar without asking you first?\n\n'
+    loose = ('Let Atlas read your calendar without asking you first?\n\n'
              'This changes one line of your settings file on this PC '
              '(jarvis-framework.toml): calendar_read = "auto".')
     v, rows = _raise_and_watch("loosen_what_asks_first", {"text": loose}, loose)
@@ -513,7 +513,7 @@ def t_the_cut_rule_only_reads_a_real_tool_call_line():
     as arguments. Here is a card that names three protected files, carries a
     brace that does not close, and even quotes a half-written tool call of
     its own: prose, and still raisable."""
-    card = ("Restore Jarvis from this backup?\n\n"
+    card = ("Restore Atlas from this backup?\n\n"
             "This puts the .py files beside jarvis_hud.py back, and it leaves "
             "jarvis-framework.toml and jarvis_gate.py exactly as they are.\n\n"
             "The line it would run: tool file_write {\"path\": \"notes/today.md\"\n")
@@ -530,7 +530,7 @@ def t_the_cut_rule_only_reads_a_real_tool_call_line():
 
     # The plainest form of the same thing: no braces at all, a protected name
     # in the prose, an action that touches nothing protected.
-    prose = ("Let Jarvis read your calendar without asking you first?\n\n"
+    prose = ("Let Atlas read your calendar without asking you first?\n\n"
              "This changes one line of your settings file (jarvis-framework.toml).")
     blobs = G._target_blobs("loosen_what_asks_first", {"text": prose}, prose)
     check("... and so is a plain card naming jarvis-framework.toml",

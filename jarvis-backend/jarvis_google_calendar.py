@@ -714,7 +714,7 @@ class _CallbackHandler(BaseHTTPRequestHandler):
     """Answers exactly one path: /callback. Everything else is a 404, and no
     request can make this handler tell anyone anything about the flow."""
 
-    server_version = "Jarvis"
+    server_version = "Atlas"
     sys_version = ""
 
     def log_message(self, fmt, *args):     # noqa: A003 - stdlib's name
@@ -740,8 +740,8 @@ class _CallbackHandler(BaseHTTPRequestHandler):
         # a real bad state (an old tab) simply expires.
         if not state_matches(flow.state, query.get("state")):
             _page(self, 400, "That sign-in did not start here",
-                  "Jarvis refused it because the code did not match the sign-in "
-                  "it started. Nothing was saved, and the sign-in Jarvis started "
+                  "Atlas refused it because the code did not match the sign-in "
+                  "it started. Nothing was saved, and the sign-in Atlas started "
                   "is still waiting - finish it in the tab that opened it, or "
                   "close this tab and start again from Jarvis.")
             return
@@ -791,7 +791,7 @@ class _CallbackHandler(BaseHTTPRequestHandler):
         flow.finish(outcome="connected",
                     account=result.get("account", ""),
                     expires_at=result.get("expires_at", 0.0))
-        _page(self, 200, "Jarvis is connected to your Google Calendar",
+        _page(self, 200, "Atlas is connected to your Google Calendar",
               "You can close this tab and go back to Jarvis.")
         self._stop()
 
@@ -832,7 +832,7 @@ def exchange_code(code: str, verifier: str, redirect_uri: str, *,
             str(body.get("error") or "Google answered with error number {}".format(status))[:60]))
     refresh = body.get("refresh_token")
     if not isinstance(refresh, str) or not refresh:
-        raise FlowError("Google did not send a refresh token, so Jarvis would stop "
+        raise FlowError("Google did not send a refresh token, so Atlas would stop "
                         "working when the first access token expired - connect again "
                         "and leave the consent screen's boxes ticked")
     if not _write_secret(TARGET_REFRESH, refresh):
@@ -1285,9 +1285,9 @@ def _spawn(fn: Callable[[], None]) -> None:
 
 
 CARD_TITLES = {
-    "create": "Jarvis wants to add an event to your Google Calendar",
-    "update": "Jarvis wants to change an event in your Google Calendar",
-    "delete": "Jarvis wants to delete an event from your Google Calendar",
+    "create": "Atlas wants to add an event to your Google Calendar",
+    "update": "Atlas wants to change an event in your Google Calendar",
+    "delete": "Atlas wants to delete an event from your Google Calendar",
 }
 
 CARD_WHY = ("Nothing is sent to Google until you say yes. The card shows the exact "
@@ -1617,7 +1617,7 @@ def disconnect(*, revoke: bool = True,
     if not refresh:
         message = "There was nothing to disconnect."
     elif not revoke:
-        message = ("Forgotten on this PC. Google still lists a permission for Jarvis - "
+        message = ("Forgotten on this PC. Google still lists a permission for Atlas - "
                    "remove it at myaccount.google.com/permissions if you want it gone "
                    "there too.")
     elif revoked:
@@ -1856,7 +1856,7 @@ def parse_meeting(text: str, *, now: Optional[datetime] = None) -> Optional[dict
 
 def connect_sentence() -> str:
     """The two real ways, and where each one lives. This is the answer that
-    replaces the old "Jarvis cannot connect to external calendars".
+    replaces the old "Atlas cannot connect to external calendars".
 
     It reports what is SAVED as well as what is CHOSEN: a saved private iCal
     link with the chosen way still off is set up, and saying "neither is set up

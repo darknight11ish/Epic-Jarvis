@@ -230,7 +230,7 @@ def t_recalled_facts_carry_a_date():
     # The sentence itself is the product's own wording, so there is nothing
     # structural to check - it is the data, and it is checked as data.
     check("and the block says what the date MEANS",
-          "when Jarvis was told" in src,
+          "when Atlas was told" in src,
           "an unexplained date invites the model to read it as when it became true")
 
     # Execute the helper rather than only reading it. Lifted by node, not by

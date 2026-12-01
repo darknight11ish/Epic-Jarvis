@@ -285,21 +285,21 @@ def t_the_two_voices_are_defined_plainly():
     check("every part is a voice of the pack, and none is Sky or Adam",
           all(n in K.V1_NAMES and n not in K.NEVER_FOR_ANIMALS
               for v in K.MIX for n, _w in K.MIX[v]["parts"]))
-    check("the parts are Jarvis's own sources (Kokoro voices) - none is a recorded voice",
+    check("the parts are Atlas's own sources (Kokoro voices) - none is a recorded voice",
           all(K.MIX[v]["parts"][0][0] in K.V1_NAMES for v in K.MIX))
     same = [i for i, (a, b) in enumerate(zip(K.V1_NAMES, K.V1MIX_NAMES)) if a != b]
     check("the copy's table differs from the pack's in exactly the two slots, and nothing moved",
           len(K.V1MIX_NAMES) == 54 and [K.V1_NAMES[i] for i in same] == ["pm_santa", "em_santa"]
           and K.V1MIX_NAMES[K.V1_NAMES.index("em_santa")] == "mix_ashby"
           and K.V1MIX_NAMES[K.V1_NAMES.index("pm_santa")] == "mix_clara")
-    check("the two slots are voices Jarvis never speaks with (not offered, not an animal's, not "
+    check("the two slots are voices Atlas never speaks with (not offered, not an animal's, not "
           "a part of a blend, not in the old numbering)",
           all(n not in K.V1_PICK + K.V019_PICK and n not in K.LEGACY_NAME.values()
               and all(n != p for v in K.MIX for p, _w in K.MIX[v]["parts"])
               for n in K.MIX_SLOTS.values()))
     check("labels and a plain line for each, and the family of the copy is the pack",
-          K.label_of("mix_ashby") == "Ashby (made for Jarvis)"
-          and K.label_of("mix_clara") == "Clara (made for Jarvis)"
+          K.label_of("mix_ashby") == "Ashby (made for Atlas)"
+          and K.label_of("mix_clara") == "Clara (made for Atlas)"
           and K.family(K.V1MIX) == K.V1 and K.family(K.V019) == K.V019
           and all(K.MIX[v]["detail"].endswith("not modelled on anyone.") for v in K.MIX))
     check("known() and normalise() take them; the animals' list does not",
@@ -359,7 +359,7 @@ def t_building_writes_only_the_pinned_file_beside_the_pack():
     made = tts / K.BLEND_FILE
     check("the file is made, is the pinned one, and says where it is and to restart",
           ok and made.is_file() and made.stat().st_size == V1_SIZE and sha(made) == K.BLEND_SHA256
-          and str(made) in words and "Restart Jarvis" in words, words)
+          and str(made) in words and "Restart Atlas" in words, words)
     check("the pack's own voices.bin was not touched (bytes and time)",
           (tts / "voices.bin").read_bytes() == before[0]
           and (tts / "voices.bin").stat().st_mtime_ns == before[1])
@@ -492,7 +492,7 @@ def t_the_picker_says_where_each_case_stands():
     ids = [c["id"] for c in view["choices"]]
     check("made and loaded: Ashby and Clara first, then the eleven, no note",
           ids == list(K.MIX_IDS) + list(K.V1_PICK) and view["note"] == ""
-          and view["choices"][0]["label"] == "Ashby (made for Jarvis)"
+          and view["choices"][0]["label"] == "Ashby (made for Atlas)"
           and view["choices"][0]["detail"] == K.MIX["mix_ashby"]["detail"]
           and view["pack"] == {"kind": "v1", "name": "Kokoro v1.0", "voices": 54}
           and view["choice"] == "af_heart" and view["default"] == "af_heart", view)
@@ -512,7 +512,7 @@ def t_the_picker_says_where_each_case_stands():
           and not any(c["id"] in K.MIX for c in V.speaker_view()["choices"]))
     reset("v1", "ready", engine_loaded="plain")
     view = V.speaker_view()
-    check("made while Jarvis runs (the engine loaded the pack's own file): not listed yet, and "
+    check("made while Atlas runs (the engine loaded the pack's own file): not listed yet, and "
           "the note says to restart",
           view["note"] == K.BLENDS_RESTART
           and not any(c["id"] in K.MIX for c in view["choices"]), view)
@@ -534,7 +534,7 @@ def t_choosing_one_runs_the_owner_check_first():
     check("Ashby: 200, saved by name, and the voice check ran once on a real-length sample",
           c == 200 and o["ok"] and json.loads((V._state_path()).read_text())["speaker"]
           == "mix_ashby" and len(CHECKED) == 1 and CHECKED[0] >= 12000
-          and o["message"] == "Jarvis's built-in voice is now Ashby (made for Jarvis).", (c, o))
+          and o["message"] == "Atlas's built-in voice is now Ashby (made for Atlas).", (c, o))
     check("the answer's speaker block is the new choice, Ashby listed and chosen",
           o["speaker"]["choice"] == "mix_ashby" and o["speaker"]["value"] == 53)
     check("no card, and the audit line carries a name and yes/no only",
@@ -560,8 +560,8 @@ def t_a_voice_that_sounds_like_the_owner_is_never_used():
     check("refused in plain words about a built-in voice (not the recording wording), and "
           "nothing was saved",
           c == 400 and o["error"] == ("Ashby sounds too close to your own voice, and a voice that "
-                                      "sounds like you could pass Jarvis's own voice check. "
-                                      "Jarvis will not use it, so the normal voice speaks.")
+                                      "sounds like you could pass Atlas's own voice check. "
+                                      "Atlas will not use it, so the normal voice speaks.")
           and not V._state_path().exists(), (c, o))
     view = V.speaker_view()
     check("it is not listed any more, and the note says why",
@@ -629,7 +629,7 @@ def t_not_being_able_to_check_is_not_a_pass():
         "why": "the voice check (jarvis_voice.py) is not installed on this PC"}
     c, o = choose("mix_clara")
     check("no voice check to compare with: refused, in words about the blend - not a pass",
-          c == 400 and o["error"] == ("Jarvis could not compare Clara with your saved voice, so it "
+          c == 400 and o["error"] == ("Atlas could not compare Clara with your saved voice, so it "
                                       "will not use it yet. Try again, or retrain your voice "
                                       "under Voice, Your voice.")
           and not V._state_path().exists(), (c, o))
@@ -861,16 +861,16 @@ def t_a_saved_choice_that_cannot_be_spoken_is_never_a_wrong_voice():
     view = V.speaker_view()
     check("chose Ashby, not made yet: the default speaks, and the note says it is not made yet",
           V.speaker() == 3 and view["choice"] == "af_heart"
-          and "You chose Ashby (made for Jarvis), which is not made yet" in view["note"]
+          and "You chose Ashby (made for Atlas), which is not made yet" in view["note"]
           and view["note"].endswith(K.BLENDS_TO_MAKE), view)
     check("... it does NOT speak the pack's own slot 53 (Spanish Santa)",
           S.tts_voice()[0] == 3)
     reset("v1", "ready", engine_loaded="plain")
     V._write_state(speaker="mix_ashby")
     view = V.speaker_view()
-    check("chose Ashby, made while Jarvis runs: the default speaks until the restart, and the "
-          "note says Jarvis has not loaded it yet (not that it is not made)",
-          V.speaker() == 3 and "which Jarvis has not loaded yet" in view["note"]
+    check("chose Ashby, made while Atlas runs: the default speaks until the restart, and the "
+          "note says Atlas has not loaded it yet (not that it is not made)",
+          V.speaker() == 3 and "which Atlas has not loaded yet" in view["note"]
           and view["note"].endswith(K.BLENDS_RESTART), view)
     reset("v019")
     V._write_state(speaker="mix_clara")

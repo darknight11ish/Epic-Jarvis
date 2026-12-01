@@ -473,7 +473,7 @@ object SecondCard {
         Read.NotAsked -> "Asking your PC…"
         is Read.Loaded -> null
         Read.OlderBackend ->
-            "Your PC's Jarvis is older than this screen, so it has no second-card " +
+            "Your PC's Atlas is older than this screen, so it has no second-card " +
                 "switches yet. Update the backend on the PC with apply-patches.ps1, then tap Refresh."
         Read.NotInstalled ->
             "Jarvis on your PC could not load its second-card part (jarvis_second_card.py). " +
@@ -807,7 +807,7 @@ object SecondCard {
                 card = null,
                 label = "Let Ollama decide",
                 detail = cc.leaveWords.ifBlank {
-                    "Jarvis does not pin a card, and Ollama picks one by itself."
+                    "Atlas does not pin a card, and Ollama picks one by itself."
                 },
                 selected = cc.chosen == null,
             ),

@@ -211,7 +211,7 @@ object Watch {
      * sentence rather than a blank, because a body no key of ours matches is
      * exactly the case that used to be drawn as the all-clear (2026-10-09).
      */
-    const val UNREADABLE = "your PC's Jarvis sent a list this app does not recognise"
+    const val UNREADABLE = "your PC's Atlas sent a list this app does not recognise"
 
     /**
      * One read of [REPORT_PATH], as [Report]. A failure never comes back as a
@@ -310,7 +310,7 @@ object Watch {
 
     /** The warning before Forget - the desktop's own, in plainer words. */
     fun forgetWarning(name: String): String =
-        "Forget \"$name\"? Everything Jarvis remembers about this topic goes with it - which " +
+        "Forget \"$name\"? Everything Atlas remembers about this topic goes with it - which " +
             "projects it has already seen, and what it already told you. Adding it back " +
             "starts from nothing."
 

@@ -13,7 +13,7 @@ a Reject click carries none of the owner's words (`jarvis_gate.decide` NULLs
 `prompt` and `detail`; the HUD's Reject sends only `{id, by}`), so the
 proposal may only ever be Jarvis's guess, plainly marked as one, with no
 reason invented - never the first-person sentence it used to write into the
-learner's mouth ("I do not want Jarvis to ... I just said no when it asked").
+learner's mouth ("I do not want Atlas to ... I just said no when it asked").
 The other good properties are held here too: never from a timeout, only ever
 through `propose()`, `_NO_RULE_FROM_DENIAL` still skips a one-card denial, and
 a failed proposal never turns a completed denial into an error.
@@ -195,7 +195,7 @@ _INVENTED_REASON = re.compile(r"\bI just\b|\byou said\b|\bbecause\b|\bsince\b",
 #: What the old sentence claimed, word for word. A test that only listed
 #: forbidden phrases could be satisfied by any wording at all; this pins the
 #: one claim that must never come back.
-_OLD_CLAIM = ("Remember this: I do not want Jarvis to delete file without "
+_OLD_CLAIM = ("Remember this: I do not want Atlas to delete file without "
               "asking me first. I just said no when it asked.")
 
 

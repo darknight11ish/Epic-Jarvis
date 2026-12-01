@@ -123,8 +123,8 @@ object Pictures {
      * what to do. Never a code, never a retry.
      */
     const val OLD_PC_WORDS =
-        "This PC's Jarvis is older than this phone and needs the newer Jarvis before the " +
-            "phone can set the chat aside. Update Jarvis on the PC by running " +
+        "This PC's Atlas is older than this phone and needs the newer Atlas before the " +
+            "phone can set the chat aside. Update Atlas on the PC by running " +
             "apply-patches.ps1 there, then ask again."
 
     /**
@@ -134,7 +134,7 @@ object Pictures {
      */
     val WORDS: Map<String, String> = mapOf(
         "title" to "Pictures",
-        "under" to "Ask for a picture in your own words. Jarvis draws it on this PC and keeps it here.",
+        "under" to "Ask for a picture in your own words. Atlas draws it on this PC and keeps it here.",
         "ask_label" to "What should the picture show?",
         "make" to "Make a picture",
         "another" to "Make another",
@@ -148,9 +148,9 @@ object Pictures {
         "seed_label" to "Seed",
         "no_record" to "The note beside this picture is gone, so what made it is not known.",
         "not_kept" to "A picture is never sent anywhere by Jarvis. Save to my phone copies it to your own phone.",
-        "missing" to "Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.",
-        "unreadable" to "Jarvis answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.",
-        "no_words" to "Say what the picture should show, and Jarvis will draw it.",
+        "missing" to "Your PC's Atlas does not have pictures yet - run apply-patches.ps1 on the PC.",
+        "unreadable" to "Atlas answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.",
+        "no_words" to "Say what the picture should show, and Atlas will draw it.",
         "show" to "Show",
         "show_title" to "Lift Hide memory lists for this screen",
         "still_hidden" to "Still hidden - turn off App lock, or turn off Hide memory lists, to see your pictures.",

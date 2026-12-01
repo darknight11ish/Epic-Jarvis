@@ -656,10 +656,10 @@ def t_the_about_generator_accepts_the_durable_kinds():
         "S1\ta symbol row is counted\tsymbol:backend/jarvis_agent.py::with_manner_note"
         "\tbuilt\tbackend/jarvis_agent.py::with_manner_note\n"
         "S2\ta changelog row is counted\t"
-        'changelog:"Cloud in the Presets menu, and one switch that lets Jarvis '
+        'changelog:"Cloud in the Presets menu, and one switch that lets Atlas '
         'escalate without asking first (2026-10-27)."'
         "\tbuilt\t"
-        'changelog:"Cloud in the Presets menu, and one switch that lets Jarvis '
+        'changelog:"Cloud in the Presets menu, and one switch that lets Atlas '
         'escalate without asking first (2026-10-27)."\n')
     values = module.counts(Path(path))
     check("gen_about_claims counts the durable kinds and their sources",
@@ -961,7 +961,7 @@ def t_every_kind_all_answers_on_a_real_row():
         "number": "number:docs/DECISIONS.md:tools/shader_size.py:60,000",
         "symbol": "symbol:backend/jarvis_agent.py::with_manner_note",
         "changelog": 'changelog:"Cloud in the Presets menu, and one switch that '
-                     'lets Jarvis escalate without asking first (2026-10-27)."',
+                     'lets Atlas escalate without asking first (2026-10-27)."',
     }
     for name, expr in rows.items():
         path = register_with(f"K-{name}\ta live {name} check\t{expr}\tbuilt\tCLAUDE.md:1\n")

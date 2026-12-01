@@ -38,7 +38,7 @@ object PrivateClipboard {
     /** The clip's plain label, shown nowhere the owner sees a preview -
      *  Android's clipboard inspector (Settings > Privacy) shows the label
      *  next to whichever app pastes it, never the system's own copy toast. */
-    private const val LABEL = "Jarvis answer"
+    private const val LABEL = "Atlas answer"
 
     /**
      * Copies `text` to the system clipboard, marked

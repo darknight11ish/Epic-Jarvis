@@ -61,7 +61,7 @@ function pngSize(file) {
   return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
 }
 
-/** One "Jarvis" origin: the page's static files plus a stand-in backend route. */
+/** One "Atlas" origin: the page's static files plus a stand-in backend route. */
 function startJarvis() {
   const calls = [];
   const server = http.createServer((req, res) => {
@@ -122,9 +122,9 @@ const swSource = fs.readFileSync(SW, "utf8");
 const iconOf = (file) => manifest.icons.find((icon) => icon.src === `icons/${file}`);
 
 /* ── 1. Manifest fields and colours ─────────────────────────────────── */
-await check("manifest: Jarvis, standalone, / start + scope, id and orientation", () => {
-  assert.equal(manifest.name, "Jarvis");
-  assert.equal(manifest.short_name, "Jarvis");
+await check("manifest: Atlas, standalone, / start + scope, id and orientation", () => {
+  assert.equal(manifest.name, "Atlas");
+  assert.equal(manifest.short_name, "Atlas");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");

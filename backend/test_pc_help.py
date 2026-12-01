@@ -165,9 +165,9 @@ def t_programs_merged():
     check("per-core figures become a share of the whole processor (160 / 4 cores = 40%)",
           abs(rows["chrome"]["cpu"] - 40.0) < 0.01, str(rows["chrome"]))
     check("_Total and Idle are not programs", "_Total" not in rows and "Idle" not in rows)
-    check("Ollama is Jarvis's AI model", PCH.MODEL_WORDS in rows
+    check("Ollama is Atlas's AI model", PCH.MODEL_WORDS in rows
           and rows[PCH.MODEL_WORDS]["model"] and rows[PCH.MODEL_WORDS]["gpu_bytes"] == 5.0 * GB)
-    check("this backend is Jarvis itself, not 'python'", PCH.SELF_WORDS in rows
+    check("this backend is Atlas itself, not 'python'", PCH.SELF_WORDS in rows
           and "python" not in rows)
     check("control characters and .exe are taken out of a name",
           any(n.startswith("evil") and "\x1b" not in n and not n.endswith(".exe")
@@ -230,7 +230,7 @@ def t_silent_microphone_check():
     section = out["sections"][-1]
     check("mic: three 0.0-RMS attempts add ONE section, id digital_zero_mic",
           len(out["sections"]) == 6 and section["id"] == "digital_zero_mic"
-          and section["title"] == "The microphone is giving Jarvis silence",
+          and section["title"] == "The microphone is giving Atlas silence",
           out["sections"])
     check("mic: the words name the input device, what was heard, and what to do",
           "this PC's microphone" in section["words"]
@@ -277,7 +277,7 @@ def t_silent_database_log_check():
           and PCH.safe_passive_checkpoint_statement() in section["words"]
           and "does not run" in section["words"], section["words"])
     check("db log: what to do is a restart, and nothing is deleted",
-          "Restart Jarvis" in section["words"]
+          "Restart Atlas" in section["words"]
           and "nothing is deleted" in section["words"], section["words"])
     check("db log boundary: 10 MiB does NOT fire",
           PCH.diagnose_silent_failures(fake(databases=[_wal_row("memory.db", 10)])) == [])
@@ -312,7 +312,7 @@ def t_silent_phone_check():
           and "7 days ago" in section["words"], section["words"])
     check("phone: it names the owner's two networks, the sync consequence and what to do",
           all(bit in section["words"] for bit in
-              ("Tailscale", "Meshnet", "synced", "Open Jarvis on the phone")), section["words"])
+              ("Tailscale", "Meshnet", "synced", "Open Atlas on the phone")), section["words"])
     check("phone: it says this PC cannot test the network itself",
           "cannot tell from this PC" in section["words"], section["words"])
     check("phone boundary: a healthy peer (heard an hour ago) does NOT fire",
@@ -417,7 +417,7 @@ def t_the_devices_paired_status_helper():
           st["devices"][1]["last_seen"] is None, st)
     check("paired_status: the shown name is the one both apps use",
           st["devices"][0]["name"] == "OnePlus 10T")
-    check("paired_status: every live device says it has remote reach (the real 'can reach Jarvis' fact)",
+    check("paired_status: every live device says it has remote reach (the real 'can reach Atlas' fact)",
           all(r["reach"] is True for r in st["devices"]), st)
     D.load = lambda: (doc, "unreadable (ValueError)")
     try:
@@ -434,25 +434,25 @@ def t_the_words():
     check("slow: the processor and memory (RAM), in numbers",
           said.startswith("Your processor is 93% busy and your memory (RAM) is 75% full "
                           "(12.0 GB of 16.0 GB)."), said)
-    check("slow: the top programs, Jarvis's model named", "Using the processor most: "
-          "Jarvis's AI model (50%), chrome (40%)" in said and names, said)
-    check("slow: the likely reason, and that Jarvis's model is one of them",
-          "nearly flat out" in said and "Jarvis's own AI model is one of them" in said, said)
+    check("slow: the top programs, Atlas's model named", "Using the processor most: "
+          "Atlas's AI model (50%), chrome (40%)" in said and names, said)
+    check("slow: the likely reason, and that Atlas's model is one of them",
+          "nearly flat out" in said and "Atlas's own AI model is one of them" in said, said)
     disk = PCH.disk_words(fake(disks=[{"drive": "C:", "total_bytes": 256 * GB,
                                        "free_bytes": 12 * GB}]))
     check("disk: free GB and %, and 'nearly full' under 10%",
           disk.startswith("C: has 12.0 GB free of 256 GB (5% free).") and "nearly full" in disk,
           disk)
     check("disk: no fixed drive says so",
-          PCH.disk_words(fake(disks=[])) == "Jarvis found no fixed drives on your PC.")
+          PCH.disk_words(fake(disks=[])) == "Atlas found no fixed drives on your PC.")
     gpu, gnames = PCH.gpu_words(fake(programs=PROGRAMS, cards=[CARD],
                                      models=[{"name": "qwen3:8b", "vram_bytes": 5.0 * GB}]))
     check("graphics card: memory in use, the model loaded, other programs",
           "5.9 GB of 8.0 GB of its memory in use, 50% busy." in gpu
-          and "Jarvis's AI model qwen3:8b (5.0 GB) is loaded." in gpu
+          and "Atlas's AI model qwen3:8b (5.0 GB) is loaded." in gpu
           and ("Other programs using graphics memory on this PC (their total, not one card): "
                "chrome (0.4 GB).") in gpu and gnames, gpu)
-    check("graphics card: Ollama's own process is not listed twice", gpu.count("Jarvis's AI") == 1,
+    check("graphics card: Ollama's own process is not listed twice", gpu.count("Atlas's AI") == 1,
           gpu)
     heat = PCH.heat_words(fake(cards=[dict(CARD, temp_c=88, hot_slowdown=True)]))
     check("heat: slowing down because hot", "88 °C" in heat and "slowing itself down" in heat,
@@ -617,7 +617,7 @@ def t_doctor_cards_every_card_in_plain_words():
     check("... the nearly full card says so, with what to do about it",
           "nearly full" in gpu and "smaller model in Brain > Model" in gpu, gpu)
     check("... each card lists the programs holding it",
-          "Programs holding it: Jarvis's AI model." in gpu
+          "Programs holding it: Atlas's AI model." in gpu
           and "Programs holding it: explorer." in gpu, gpu)
     check("... and no amount is invented when the driver reports none",
           "driver does not report how much graphics memory" in gpu
@@ -676,7 +676,7 @@ def t_doctor_slow_quiet_names_a_full_or_hot_card():
         programs=calm, memory={"total_bytes": 32 * GB, "available_bytes": 24 * GB},
         cards=[RESTING]))
     check("slow, calm PC: a nearly full card is named as the likely reason, with what to do",
-          "If Jarvis feels slow" in said and "nearly full" in said
+          "If Atlas feels slow" in said and "nearly full" in said
           and "smaller model in Brain > Model" in said, said)
     check("... and the card sentence names no program of its own",
           "Programs holding it" not in said)
@@ -772,7 +772,7 @@ def t_real_readers_off_windows():
 
 
 GOOD = {
-    "slow": ["why is my PC slow?", "Jarvis, why is my computer so slow", "my laptop is really slow",
+    "slow": ["why is my PC slow?", "Atlas, why is my computer so slow", "my laptop is really slow",
              "what's slowing down my PC", "whats using all my memory", "what is using my cpu",
              "how busy is my processor"],
     "disk": ["how full is my disk?", "how full are my drives", "how much space do I have left",

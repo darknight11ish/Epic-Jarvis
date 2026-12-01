@@ -312,7 +312,7 @@ def t_standby_asks_the_pooled_lane_to_sleep_too():
     asked = []
     real = L.sleep
 
-    def recorder(why="Jarvis is on standby"):
+    def recorder(why="Atlas is on standby"):
         asked.append(why)
         return {"stopped": True,
                 "sentence": "The pooled coding lane on port 11450 was stopped too."}
@@ -324,9 +324,9 @@ def t_standby_asks_the_pooled_lane_to_sleep_too():
     finally:
         L.sleep = real
     check("standby asks every engine its real list names, and the pooled lane is "
-          "in that list", asked == ["Jarvis is on standby"], (asked, code, out))
+          "in that list", asked == ["Atlas is on standby"], (asked, code, out))
     check("... and it is asked BEFORE the answer is given, for the reason every "
-          "other engine is asked: standby", asked == ["Jarvis is on standby"], asked)
+          "other engine is asked: standby", asked == ["Atlas is on standby"], asked)
     check("... and the owner is told the big coding model was freed too",
           "The pooled coding lane on port 11450 was stopped too." in " ".join(out.get("also") or [])
           and "11450" in out.get("message", ""), out)

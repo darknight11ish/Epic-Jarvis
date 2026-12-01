@@ -225,7 +225,7 @@ def pump_finding(now: Optional[float] = None, built_at: Optional[float] = None,
     return {"level": "alert", "check": "event stream",
             "message": ("The event stream is not running, so approvals, power "
                         "changes and persona changes will not reach your apps "
-                        "until Jarvis is restarted.")}
+                        "until Atlas is restarted.")}
 
 
 def pump_watch(built_at: Optional[float] = None) -> Callable[[], Optional[dict]]:
@@ -475,7 +475,7 @@ class Engine:
         if self._last_warm_at and at - self._last_warm_at <= WAKE_JUMP_S:
             return self._wake_out(False, "this wake was already warmed", at)
         if (standby or _on_standby)():
-            return self._wake_out(False, "Jarvis is on Standby, so nothing was loaded", at)
+            return self._wake_out(False, "Atlas is on Standby, so nothing was loaded", at)
         if not self._warm_lock.acquire(blocking=False):
             return self._wake_out(False, "another warm-up is already loading", at)
         try:

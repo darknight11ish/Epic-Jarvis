@@ -54,7 +54,7 @@ function pcAnswer() {
   return {
     available: true,
     manner: "warm",
-    title: "How Jarvis talks",
+    title: "How Atlas talks",
     detail: "PC detail",
     spoken: "PC spoken",
     choices: [{ id: "warm", label: "Warm and brief (default)", why: "Warm." },
@@ -309,7 +309,7 @@ await check("row actions name their personality; no list role, no pressed state 
 
 await check("an older PC shows the update sentence and disables the new controls", async () => {
   const page = await pageFor({
-    available: true, manner: "warm", title: "How Jarvis talks", detail: "PC detail",
+    available: true, manner: "warm", title: "How Atlas talks", detail: "PC detail",
     spoken: "PC spoken",
     choices: [{ id: "warm", label: "Warm and brief (default)", why: "Warm." },
               { id: "plain", label: "Plain", why: "Plain." }],
@@ -330,7 +330,7 @@ await check("an older PC shows the update sentence and disables the new controls
 
 await check("on an older PC the two choices still send exactly {manner}", async () => {
   const page = await pageFor({
-    available: true, manner: "warm", title: "How Jarvis talks", detail: "PC detail",
+    available: true, manner: "warm", title: "How Atlas talks", detail: "PC detail",
     spoken: "PC spoken",
     choices: [{ id: "warm", label: "Warm and brief (default)", why: "Warm." },
               { id: "plain", label: "Plain", why: "Plain." }],

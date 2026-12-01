@@ -290,7 +290,7 @@ def t_one_card_that_lists_everything():
           in prompt
           and "Urgent: yes." in prompt and "rings and vibrates until you look" in prompt, prompt)
     check("... what a match does - only telling - and what the lock screen shows",
-          "Jarvis only tells you: \"An email from Alex arrived.\"" in prompt
+          "Atlas only tells you: \"An email from Alex arrived.\"" in prompt
           and "never replies, never acts" in prompt
           and TM.LOCK_SCREEN in prompt and "If you say no: nothing is set up" in prompt, prompt)
     check("... and that the name is not sent to the mail server",
@@ -326,7 +326,7 @@ def t_one_card_that_lists_everything():
           and w4.mail.calls == [])
 
     w5 = World(now, name="nomail", tools=("home_read",))
-    check("email not set up for Jarvis: refused with the reason, no card",
+    check("email not set up for Atlas: refused with the reason, no card",
           _raises(lambda: TM.add(EMAIL), OverflowError, "email is not set up") and w5.cards == [])
     w6 = World(now, name="askmail", read_tier="ask")
     check("reads that ask each time: refused with the reason, no card",
@@ -665,7 +665,7 @@ def t_a_read_switched_to_ask_is_skipped():
     check("reads switched to ask later: the look is skipped, nothing read, no match",
           len(w.mail.calls) == 1 and w.matched() == [], w.mail.calls)
     check("... and Coming up says why",
-          "your settings ask for a yes each time Jarvis reads email" in v.get("note", ""), v)
+          "your settings ask for a yes each time Atlas reads email" in v.get("note", ""), v)
 
 
 # --------------------------------------------------------------------------
@@ -741,7 +741,7 @@ def t_the_fast_path_understands():
     now = local(2026, 9, 25, 12, 0)
     cases = {
         "tell me when an email from Alex arrives": ("tellme_email", {"who": "Alex"}),
-        "Jarvis, let me know when I get an email from Dr Patel": ("tellme_email",
+        "Atlas, let me know when I get an email from Dr Patel": ("tellme_email",
                                                                  {"who": "Dr Patel"}),
         "tell me when Sam emails me": ("tellme_email", {"who": "Sam"}),
         "urgently tell me when an email from the University arrives":
@@ -817,7 +817,7 @@ def t_the_fast_path_sets_one_up():
     w.tools = {"email_check"}
     res = Q.answer("tell me when the oven turns off", sched=w.s, now=now)
     check("Home Assistant not set up: says so, reads nothing",
-          "Home Assistant is not set up for Jarvis" in res.reply, res.reply)
+          "Home Assistant is not set up for Atlas" in res.reply, res.reply)
     body = {"messages": [{"role": "user", "content": "tell me when an email from Eve arrives",
                           "provenance": "pasted"}]}
     check("only the owner's own words: a pasted sentence goes to the model",
@@ -839,7 +839,7 @@ def t_no_reply_by_a_time():
     prompt = w.cards[-1][2]
     check("ONE card: the time, told only if none arrives, quiet if one does",
           len(w.cards) == 1 and "Watching for: an email from Alex, until Friday 25 September "
-          "at 17:00. If none has arrived by then, Jarvis tells you." in prompt
+          "at 17:00. If none has arrived by then, Atlas tells you." in prompt
           and "If one arrives first, the watch ends quietly." in prompt
           and "marked as missed" in prompt, prompt)
     v = w.s.job(j["id"])

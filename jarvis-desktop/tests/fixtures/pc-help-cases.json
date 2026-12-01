@@ -3,15 +3,15 @@
   "cases": {
     "busy": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
           "programs": true,
           "title": "Why is my PC slow?",
-          "words": "Your processor is 91% busy and your memory (RAM) is 81% full (13.0 GB of 16.0 GB). Using the processor most: Jarvis's AI model (38%), chrome (30%) and Teams (5%). Using memory (RAM) most: chrome (2.5 GB), Teams (0.7 GB) and Jarvis's AI model (0.4 GB). The processor is nearly flat out - that is the likely reason. Jarvis's own AI model is one of them - it works hardest while it is answering."
+          "words": "Your processor is 91% busy and your memory (RAM) is 81% full (13.0 GB of 16.0 GB). Using the processor most: Atlas's AI model (38%), chrome (30%) and Teams (5%). Using memory (RAM) most: chrome (2.5 GB), Teams (0.7 GB) and Atlas's AI model (0.4 GB). The processor is nearly flat out - that is the likely reason. Atlas's own AI model is one of them - it works hardest while it is answering."
         },
         {
           "id": "disk",
@@ -23,7 +23,7 @@
           "id": "gpu",
           "programs": true,
           "title": "What is using my graphics card?",
-          "words": "NVIDIA GeForce RTX 2080 SUPER: 6.1 GB of 8.0 GB of its memory in use, 88% busy. Jarvis's AI model qwen3:8b (5.4 GB) is loaded. Other programs using graphics memory on this PC (their total, not one card): chrome (0.3 GB) and Teams (0.2 GB)."
+          "words": "NVIDIA GeForce RTX 2080 SUPER: 6.1 GB of 8.0 GB of its memory in use, 88% busy. Atlas's AI model qwen3:8b (5.4 GB) is loaded. Other programs using graphics memory on this PC (their total, not one card): chrome (0.3 GB) and Teams (0.2 GB)."
         },
         {
           "id": "heat",
@@ -51,9 +51,9 @@
     },
     "calm": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
@@ -71,7 +71,7 @@
           "id": "gpu",
           "programs": false,
           "title": "What is using my graphics card?",
-          "words": "NVIDIA GeForce RTX 2080 SUPER: 6.1 GB of 8.0 GB of its memory in use, 88% busy. Jarvis's AI model is not loaded on a card right now."
+          "words": "NVIDIA GeForce RTX 2080 SUPER: 6.1 GB of 8.0 GB of its memory in use, 88% busy. Atlas's AI model is not loaded on a card right now."
         },
         {
           "id": "heat",
@@ -99,15 +99,15 @@
     },
     "full_quiet": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
           "programs": true,
           "title": "Why is my PC slow?",
-          "words": "Your processor is 6% busy and your memory (RAM) is 25% full (8.0 GB of 32.0 GB). Using the processor most: Code (3%) and explorer (2%). Using memory (RAM) most: Code (0.6 GB) and explorer (0.2 GB). Nothing looks very busy right now. If it still feels slow, it may be the disk or the internet, which PC help does not measure. If Jarvis feels slow, its AI model is on the NVIDIA GeForce RTX 2060, which is nearly full - use a smaller model in Brain > Model, or turn off a feature you are not using."
+          "words": "Your processor is 6% busy and your memory (RAM) is 25% full (8.0 GB of 32.0 GB). Using the processor most: Code (3%) and explorer (2%). Using memory (RAM) most: Code (0.6 GB) and explorer (0.2 GB). Nothing looks very busy right now. If it still feels slow, it may be the disk or the internet, which PC help does not measure. If Atlas feels slow, its AI model is on the NVIDIA GeForce RTX 2060, which is nearly full - use a smaller model in Brain > Model, or turn off a feature you are not using."
         },
         {
           "id": "disk",
@@ -119,7 +119,7 @@
           "id": "gpu",
           "programs": false,
           "title": "What is using my graphics card?",
-          "words": "NVIDIA GeForce RTX 2060: 11.6 GB of 12.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Programs holding it: Jarvis's AI model. This PC's driver does not report how much graphics memory each program uses, so Jarvis can only list the programs holding a card. Jarvis's AI model qwen3:8b (11.4 GB) is loaded."
+          "words": "NVIDIA GeForce RTX 2060: 11.6 GB of 12.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Programs holding it: Atlas's AI model. This PC's driver does not report how much graphics memory each program uses, so Atlas can only list the programs holding a card. Atlas's AI model qwen3:8b (11.4 GB) is loaded."
         },
         {
           "id": "heat",
@@ -147,15 +147,15 @@
     },
     "hot": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
           "programs": true,
           "title": "Why is my PC slow?",
-          "words": "Your processor is 91% busy and your memory (RAM) is 94% full (15.0 GB of 16.0 GB). Using the processor most: Jarvis's AI model (38%), chrome (30%) and Teams (5%). Using memory (RAM) most: chrome (2.5 GB), Teams (0.7 GB) and Jarvis's AI model (0.4 GB). The processor is nearly flat out - that is the likely reason. Jarvis's own AI model is one of them - it works hardest while it is answering."
+          "words": "Your processor is 91% busy and your memory (RAM) is 94% full (15.0 GB of 16.0 GB). Using the processor most: Atlas's AI model (38%), chrome (30%) and Teams (5%). Using memory (RAM) most: chrome (2.5 GB), Teams (0.7 GB) and Atlas's AI model (0.4 GB). The processor is nearly flat out - that is the likely reason. Atlas's own AI model is one of them - it works hardest while it is answering."
         },
         {
           "id": "disk",
@@ -167,7 +167,7 @@
           "id": "gpu",
           "programs": true,
           "title": "What is using my graphics card?",
-          "words": "NVIDIA GeForce RTX 2080 SUPER: 7.6 GB of 8.0 GB of its memory in use, 88% busy. It is slowing itself down to cool off, which makes answers slower. Stop the model that is running, or check the PC's fans and vents, then try again in a minute. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Jarvis's AI model qwen3:8b (5.4 GB) is loaded. Other programs using graphics memory on this PC (their total, not one card): chrome (0.3 GB) and Teams (0.2 GB)."
+          "words": "NVIDIA GeForce RTX 2080 SUPER: 7.6 GB of 8.0 GB of its memory in use, 88% busy. It is slowing itself down to cool off, which makes answers slower. Stop the model that is running, or check the PC's fans and vents, then try again in a minute. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Atlas's AI model qwen3:8b (5.4 GB) is loaded. Other programs using graphics memory on this PC (their total, not one card): chrome (0.3 GB) and Teams (0.2 GB)."
         },
         {
           "id": "heat",
@@ -195,9 +195,9 @@
     },
     "no_nvidia": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
@@ -215,13 +215,13 @@
           "id": "gpu",
           "programs": false,
           "title": "What is using my graphics card?",
-          "words": "Jarvis can only read an NVIDIA graphics card (through its nvidia-smi tool), and none answered."
+          "words": "Atlas can only read an NVIDIA graphics card (through its nvidia-smi tool), and none answered."
         },
         {
           "id": "heat",
           "programs": false,
           "title": "How hot is my graphics card?",
-          "words": "Jarvis could not read the graphics card's temperature - it needs an NVIDIA card and its nvidia-smi tool."
+          "words": "Atlas could not read the graphics card's temperature - it needs an NVIDIA card and its nvidia-smi tool."
         },
         {
           "id": "restart",
@@ -243,39 +243,39 @@
     },
     "nothing_read": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
           "programs": false,
           "title": "Why is my PC slow?",
-          "words": "Jarvis could not read this on your PC just now."
+          "words": "Atlas could not read this on your PC just now."
         },
         {
           "id": "disk",
           "programs": false,
           "title": "How full are my drives?",
-          "words": "Jarvis could not read this on your PC just now."
+          "words": "Atlas could not read this on your PC just now."
         },
         {
           "id": "gpu",
           "programs": false,
           "title": "What is using my graphics card?",
-          "words": "Jarvis could not read this on your PC just now."
+          "words": "Atlas could not read this on your PC just now."
         },
         {
           "id": "heat",
           "programs": false,
           "title": "How hot is my graphics card?",
-          "words": "Jarvis could not read this on your PC just now."
+          "words": "Atlas could not read this on your PC just now."
         },
         {
           "id": "restart",
           "programs": false,
           "title": "When did my PC last restart?",
-          "words": "Jarvis could not read this on your PC just now."
+          "words": "Atlas could not read this on your PC just now."
         }
       ],
       "silent": {
@@ -291,9 +291,9 @@
     },
     "silent_healthy": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
@@ -311,7 +311,7 @@
           "id": "gpu",
           "programs": false,
           "title": "What is using my graphics card?",
-          "words": "NVIDIA GeForce RTX 2080 SUPER: 6.1 GB of 8.0 GB of its memory in use, 88% busy. Jarvis's AI model is not loaded on a card right now."
+          "words": "NVIDIA GeForce RTX 2080 SUPER: 6.1 GB of 8.0 GB of its memory in use, 88% busy. Atlas's AI model is not loaded on a card right now."
         },
         {
           "id": "heat",
@@ -339,15 +339,15 @@
     },
     "three_cards_twin": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
           "programs": true,
           "title": "Why is my PC slow?",
-          "words": "Your processor is 6% busy and your memory (RAM) is 25% full (8.0 GB of 32.0 GB). Using the processor most: Code (3%) and explorer (2%). Using memory (RAM) most: Code (0.6 GB) and explorer (0.2 GB). Nothing looks very busy right now. If it still feels slow, it may be the disk or the internet, which PC help does not measure. If Jarvis feels slow, its AI model is on the NVIDIA GeForce RTX 2060, which is nearly full - use a smaller model in Brain > Model, or turn off a feature you are not using."
+          "words": "Your processor is 6% busy and your memory (RAM) is 25% full (8.0 GB of 32.0 GB). Using the processor most: Code (3%) and explorer (2%). Using memory (RAM) most: Code (0.6 GB) and explorer (0.2 GB). Nothing looks very busy right now. If it still feels slow, it may be the disk or the internet, which PC help does not measure. If Atlas feels slow, its AI model is on the NVIDIA GeForce RTX 2060, which is nearly full - use a smaller model in Brain > Model, or turn off a feature you are not using."
         },
         {
           "id": "disk",
@@ -359,7 +359,7 @@
           "id": "gpu",
           "programs": true,
           "title": "What is using my graphics card?",
-          "words": "NVIDIA GeForce RTX 2060: 11.6 GB of 12.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Programs holding it: Jarvis's AI model. NVIDIA GeForce RTX 2080 SUPER on your monitor: 2.0 GB of 8.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. Programs holding it: brave and explorer. NVIDIA GeForce RTX 2080 SUPER (headless): 2.0 GB of 8.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. Programs holding it: explorer. This PC's driver does not report how much graphics memory each program uses, so Jarvis can only list the programs holding a card. Jarvis's AI model qwen3:8b (11.4 GB) is loaded."
+          "words": "NVIDIA GeForce RTX 2060: 11.6 GB of 12.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Programs holding it: Atlas's AI model. NVIDIA GeForce RTX 2080 SUPER on your monitor: 2.0 GB of 8.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. Programs holding it: brave and explorer. NVIDIA GeForce RTX 2080 SUPER (headless): 2.0 GB of 8.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. Programs holding it: explorer. This PC's driver does not report how much graphics memory each program uses, so Atlas can only list the programs holding a card. Atlas's AI model qwen3:8b (11.4 GB) is loaded."
         },
         {
           "id": "heat",
@@ -387,15 +387,15 @@
     },
     "two_cards": {
       "at": 1790589600,
-      "changes": "PC help only reads. Changing Windows settings from Jarvis (Night light, dark mode, Do not disturb) is not built yet.",
+      "changes": "PC help only reads. Changing Windows settings from Atlas (Night light, dark mode, Do not disturb) is not built yet.",
       "ok": true,
-      "private": "Program names stay on your PC: Jarvis does not save, log or learn from them.",
+      "private": "Program names stay on your PC: Atlas does not save, log or learn from them.",
       "sections": [
         {
           "id": "slow",
           "programs": true,
           "title": "Why is my PC slow?",
-          "words": "Your processor is 91% busy and your memory (RAM) is 81% full (13.0 GB of 16.0 GB). Using the processor most: Jarvis's AI model (38%), chrome (30%) and Teams (5%). Using memory (RAM) most: chrome (2.5 GB), Teams (0.7 GB) and Jarvis's AI model (0.4 GB). The processor is nearly flat out - that is the likely reason. Jarvis's own AI model is one of them - it works hardest while it is answering."
+          "words": "Your processor is 91% busy and your memory (RAM) is 81% full (13.0 GB of 16.0 GB). Using the processor most: Atlas's AI model (38%), chrome (30%) and Teams (5%). Using memory (RAM) most: chrome (2.5 GB), Teams (0.7 GB) and Atlas's AI model (0.4 GB). The processor is nearly flat out - that is the likely reason. Atlas's own AI model is one of them - it works hardest while it is answering."
         },
         {
           "id": "disk",
@@ -407,7 +407,7 @@
           "id": "gpu",
           "programs": true,
           "title": "What is using my graphics card?",
-          "words": "NVIDIA GeForce RTX 2060: 11.6 GB of 12.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Programs holding it: Jarvis's AI model. NVIDIA GeForce RTX 2080 SUPER: 2.0 GB of 8.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. Programs holding it: brave and explorer. This PC's driver does not report how much graphics memory each program uses, so Jarvis can only list the programs holding a card. Jarvis's AI model qwen3:8b (11.4 GB) is loaded. Other programs using graphics memory on this PC (their total, not one card): chrome (0.3 GB) and Teams (0.2 GB)."
+          "words": "NVIDIA GeForce RTX 2060: 11.6 GB of 12.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. It is nearly full: only 0.4 GB free, so a bigger model will not fit. Use a smaller model in Brain > Model, or turn off a feature you are not using. Programs holding it: Atlas's AI model. NVIDIA GeForce RTX 2080 SUPER: 2.0 GB of 8.0 GB of its memory in use, 0% busy. It is not doing any work right now - that is normal. Programs holding it: brave and explorer. This PC's driver does not report how much graphics memory each program uses, so Atlas can only list the programs holding a card. Atlas's AI model qwen3:8b (11.4 GB) is loaded. Other programs using graphics memory on this PC (their total, not one card): chrome (0.3 GB) and Teams (0.2 GB)."
         },
         {
           "id": "heat",

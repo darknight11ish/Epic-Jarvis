@@ -10,11 +10,11 @@ fingerprint.
     POST /api/update/request    raise the ONE card and return; nothing else
 
 THE ACTION IS THE ONE THAT ALREADY EXISTS. `desktop_update`
-(`jarvis_quick.UPDATE_ACTION`) is the gate's name for "update Jarvis itself",
+(`jarvis_quick.UPDATE_ACTION`) is the gate's name for "update Atlas itself",
 tier "ask" in both shipped settings copies and in `jarvis_asks_first.MUST_ASK`
 and `.NEEDS_A_PERSON`. This module does not add a second name: it raises the
 same card, under the same action, with the same written words
-(`jarvis_card_words`: "update Jarvis, then restart it"). What changed is only
+(`jarvis_card_words`: "update Atlas, then restart it"). What changed is only
 WHERE the card may be answered - `jarvis_owner_check.PC_ONLY_ACTIONS` no longer
 holds it, exactly as the chatbot spending-limit card was taken out on
 2026-10-11 for the owner's "let the phone raise it too, with its own
@@ -166,12 +166,12 @@ IDLE = "idle"
 #: new build" is the desktop app, and every line says what the PC is doing.
 PHASE_WORDS = {
     IDLE: "Nothing is updating.",
-    "starting": "Jarvis on the PC is getting the update ready.",
-    "closing": "Jarvis on the PC is closing so the update can be applied.",
+    "starting": "Atlas on the PC is getting the update ready.",
+    "closing": "Atlas on the PC is closing so the update can be applied.",
     "patching": "The backend on the PC is being patched.",
-    "installing": "The new build of Jarvis is being installed on the PC.",
-    "restarting": "Jarvis is starting again on the PC.",
-    "checking": "Jarvis is checking itself after the update.",
+    "installing": "The new build of Atlas is being installed on the PC.",
+    "restarting": "Atlas is starting again on the PC.",
+    "checking": "Atlas is checking itself after the update.",
     DONE: "The update finished - the script's own last line is below.",
     FAILED: "The update did not finish - the reason is below.",
 }
@@ -675,7 +675,7 @@ def desktop_lock_words(now: Optional[float] = None) -> str:
     at = time.time() if now is None else float(now)
     started = _number(lock.get("started_at")) or at
     pace = lock.get("pace") if isinstance(lock.get("pace"), str) else "an update"
-    return (f"the PC is already updating Jarvis ({pace}), started "
+    return (f"the PC is already updating Atlas ({pace}), started "
             f"{_words_ago(at - started)}; wait for that one to finish")
 
 
@@ -725,7 +725,7 @@ def refresh_shared_lock(pid: int) -> None:
 #: What the card says the action is, in four words, beside the gate's own title
 #: ("update Jarvis, then restart it") and summary ("update Jarvis itself - the
 #: backend first, then this app", both in `jarvis_card_words`).
-CARD_WHAT = ("update Jarvis on this PC from the phone: the backend first, then the "
+CARD_WHAT = ("update Atlas on this PC from the phone: the backend first, then the "
              "desktop app, then a restart")
 
 
@@ -746,19 +746,19 @@ def describe(installed_version: str, target_version: str) -> str:
     here = str(installed_version or "").strip()
     move = f"from {here} to {target_version}" if here else f"to {target_version}"
     return (
-        f"Update Jarvis on the PC {move}?\n\n"
-        "If you say yes: Jarvis on the PC closes while the update is applied - a "
+        f"Update Atlas on the PC {move}?\n\n"
+        "If you say yes: Atlas on the PC closes while the update is applied - a "
         "few minutes, because every change is tried on a throwaway copy first "
         "and the tests run - and then starts again on the new version. This "
         "phone's link drops while that happens and comes back by itself; you do "
         "not need to pair again.\n\n"
-        "The desktop app's installer is checked against Jarvis's own signing key "
+        "The desktop app's installer is checked against Atlas's own signing key "
         "before it is run, and the backend folder is changed only by this "
         "repository's own update script, which keeps a backup and refuses to "
         "leave it half done.\n\n"
         "Nothing else on the PC changes: no other program is installed, and none "
         "of your documents, mail, notes, photos or saved memory is touched. Only "
-        "Jarvis's own files and its logs are written.\n\n"
+        "Atlas's own files and its logs are written.\n\n"
         "If you say no: nothing changes, and nothing is downloaded."
     )
 
@@ -852,8 +852,8 @@ def obstacle(*, installed_now=None, published_now=None, tier_of=None,
         return _refusal(409, f"an update is already running: {busy}")
     if backend() is None:
         return _refusal(409, "I cannot find the Jarvis backend folder on this PC",
-                        reason=("the folder Jarvis runs from was not found. Run the "
-                                "installer's backend step once - it tells Jarvis where "
+                        reason=("the folder Atlas runs from was not found. Run the "
+                                "installer's backend step once - it tells Atlas where "
                                 "that folder is - then ask again"))
     if script() is None:
         return _refusal(409,
@@ -886,7 +886,7 @@ def obstacle(*, installed_now=None, published_now=None, tier_of=None,
         # must not be raised at all.
         return _refusal(409,
                         f"{ACTION} is tier {tier!r} in jarvis-framework.toml; "
-                        "updating Jarvis needs a person to say yes, so it must be "
+                        "updating Atlas needs a person to say yes, so it must be "
                         "'ask'",
                         pending=False)
     return None
@@ -1223,7 +1223,7 @@ def _helper_args(argv=None) -> _HelperArgs:
 def phase_for_line(line: str) -> Optional[str]:
     """The phase an updater output line names, or None.
 
-    The updater prints `[3/6] Closing Jarvis` and its siblings; its own titles
+    The updater prints `[3/6] Closing Atlas` and its siblings; its own titles
     are the contract here, so the numbers (which a switched-off step changes)
     are not read. Case-insensitive and tolerant of prefix decoration, because
     this reads another program's prose - but the words it looks for are its own,

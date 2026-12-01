@@ -1,5 +1,5 @@
 {
- "_about": "The plain words both apps show when something goes wrong, the waits, and \"How Jarvis talks\"; the rules that pick them; and the Details scrubber's cases. Made by tools/gen_plain_error_cases.py - do not edit by hand.",
+ "_about": "The plain words both apps show when something goes wrong, the waits, and \"How Atlas talks\"; the rules that pick them; and the Details scrubber's cases. Made by tools/gen_plain_error_cases.py - do not edit by hand.",
  "buttons": {
   "connection": "Check the connection settings",
   "models": "Choose a model",
@@ -172,7 +172,7 @@
     "not_jarvis": true
    },
    "kind": "not_jarvis",
-   "name": "something that is not Jarvis"
+   "name": "something that is not Atlas"
   },
   {
    "input": {
@@ -249,8 +249,8 @@
   "backend_too_old": {
    "action": "none",
    "button": "",
-   "fix": "Update it: on the PC, run apply-patches.ps1, then restart Jarvis. The steps are in Help: \"How do I update Jarvis?\"",
-   "says": "Your PC's Jarvis is too old for this."
+   "fix": "Update it: on the PC, run apply-patches.ps1, then restart Jarvis. The steps are in Help: \"How do I update Atlas?\"",
+   "says": "Your PC's Atlas is too old for this."
   },
   "connection_dropped": {
    "action": "retry",
@@ -267,14 +267,14 @@
   "feature_off": {
    "action": "none",
    "button": "",
-   "fix": "Restart Jarvis on the PC. If it stays off, update it - the steps are in Help: \"How do I update Jarvis?\"",
-   "says": "That part of Jarvis isn't running on your PC right now."
+   "fix": "Restart Atlas on the PC. If it stays off, update it - the steps are in Help: \"How do I update Atlas?\"",
+   "says": "That part of Atlas isn't running on your PC right now."
   },
   "jarvis_not_running": {
    "action": "retry",
    "button": "Try again",
-   "fix": "The PC is on, but Jarvis is not started. On the PC, open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Jarvis for you\" (it needs \"Let Jarvis Desktop start and stop Jarvis\" on). Or start it in PowerShell, the way you set it up. Then try again.",
-   "says": "Jarvis isn't running on your PC."
+   "fix": "The PC is on, but Jarvis is not started. On the PC, open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Atlas for you\" (it needs \"Let Jarvis Desktop start and stop Jarvis\" on). Or start it in PowerShell, the way you set it up. Then try again.",
+   "says": "Atlas isn't running on your PC."
   },
   "key_store_refused": {
    "action": "retry",
@@ -298,12 +298,12 @@
    "action": "models",
    "button": "Choose a model",
    "fix": "Choose a model you have (Models, in the Brain on the PC or the phone), or install this one.",
-   "says": "The AI model Jarvis uses isn't installed on your PC."
+   "says": "The AI model Atlas uses isn't installed on your PC."
   },
   "model_not_running": {
    "action": "retry",
    "button": "Try again",
-   "fix": "Open Ollama on the PC (or restart Jarvis), then try again.",
+   "fix": "Open Ollama on the PC (or restart Atlas), then try again.",
    "says": "The AI model isn't running on your PC."
   },
   "model_stopped": {
@@ -351,14 +351,14 @@
   "server_error": {
    "action": "retry",
    "button": "Try again",
-   "fix": "Try again. If it keeps happening, restart Jarvis on the PC and send the Details with a bug report.",
-   "says": "Jarvis on your PC ran into a problem."
+   "fix": "Try again. If it keeps happening, restart Atlas on the PC and send the Details with a bug report.",
+   "says": "Atlas on your PC ran into a problem."
   },
   "timeout": {
    "action": "retry",
    "button": "Try again",
    "fix": "Try again in a moment. If it keeps happening, restart Ollama on the PC.",
-   "says": "Jarvis took too long to answer."
+   "says": "Atlas took too long to answer."
   },
   "token_wrong": {
    "action": "connection",
@@ -369,7 +369,7 @@
   "unreadable": {
    "action": "none",
    "button": "",
-   "fix": "Update both: run apply-patches.ps1 on the PC, and install the latest app. The steps are in Help: \"How do I update Jarvis?\"",
+   "fix": "Update both: run apply-patches.ps1 on the PC, and install the latest app. The steps are in Help: \"How do I update Atlas?\"",
    "says": "Your PC answered in a way this app can't read."
   }
  },
@@ -389,7 +389,7 @@
   ],
   "custom_personalities": [],
   "default": "warm",
-  "detail": "Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks you, or what it remembers.",
+  "detail": "Changes only how Atlas words its answers. It never changes what Atlas does, what it asks you, or what it remembers.",
   "dial_choices": {
    "address": [
     "first_name",
@@ -661,12 +661,12 @@
    "walk_queued"
   ],
   "said": {
-   "plain": "Jarvis will now answer plainly.",
-   "warm": "Jarvis will now answer warmly and briefly."
+   "plain": "Atlas will now answer plainly.",
+   "warm": "Atlas will now answer warmly and briefly."
   },
   "spoken": "Spoken answers stay short and easy to listen to either way.",
   "sync_voice_with_personality": true,
-  "title": "How Jarvis talks",
+  "title": "How Atlas talks",
   "user_personalities": [],
   "voice_sync": true
  },

@@ -5275,9 +5275,9 @@ object JarvisRuntime {
         if (skipped > 0) {
             Log.w(TAG, "$skipped approval row(s) could not be read")
             _notice.value = if (skipped == 1) {
-                "1 waiting approval could not be read on this phone. Open Jarvis on the desktop to see it."
+                "1 waiting approval could not be read on this phone. Open Atlas on the desktop to see it."
             } else {
-                "$skipped waiting approvals could not be read on this phone. Open Jarvis on the desktop to see them."
+                "$skipped waiting approvals could not be read on this phone. Open Atlas on the desktop to see them."
             }
         }
         // A model request whose card has been answered - approved,
@@ -5992,7 +5992,7 @@ object JarvisRuntime {
         }
         if (approve && item.needsChoice) {
             val msg = "This proposal offers ${item.options.size} options, and no " +
-                "Jarvis client can pick one yet. Deny still works."
+                "Atlas client can pick one yet. Deny still works."
             _notice.value = msg
             return ApiResult.Failed(ApiError.Unreachable(msg))
         }
@@ -10059,7 +10059,7 @@ object JarvisRuntime {
                 }
             }
             com.jarvis.client.voice.LiveRules.Action.REFUSED -> {
-                val why = heard.reason.ifBlank { "Jarvis Live could not start." }
+                val why = heard.reason.ifBlank { "Atlas Live could not start." }
                 liveNotice(why)
                 // Said aloud, in the PC's fixed words (the review's #7).
                 scope.launch { voice.sayLine(why) }
@@ -10634,7 +10634,7 @@ object JarvisRuntime {
         }
     }
 
-    private const val LIVE_MISSING = "This PC's Jarvis does not have Jarvis Live yet. Run " +
+    private const val LIVE_MISSING = "This PC's Atlas does not have Atlas Live yet. Run " +
         "scripts\\apply-patches.ps1 on the PC to add it."
 
     /**

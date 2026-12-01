@@ -60,7 +60,7 @@ internal object FaceBarPlan {
      * wording \"Ask Jarvis\" present"). The same words the chat's own box shows
      * above itself when it is empty, so the two boxes say the same thing.
      */
-    const val ASK_WORDS = "Ask Jarvis"
+    const val ASK_WORDS = "Ask Atlas"
 
     /**
      * Whether the box shows [ASK_WORDS]: while it holds nothing and the owner

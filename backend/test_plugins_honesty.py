@@ -71,7 +71,7 @@ def test_list_and_state_answers_from_a_fake_registry():
         check("the integrated question is answered by the fast path",
               r is not None and r.intent == "plugin_list", r.intent if r else "model")
         reply = r.reply if r else ""
-        check("... it says Jarvis has a real plug-in system", "real drop-in plug-in system" in reply,
+        check("... it says Atlas has a real plug-in system", "real drop-in plug-in system" in reply,
               reply[:250])
         check("... it lists the installed folders", "docker" in reply and "goals" in reply,
               reply[:250])
@@ -117,7 +117,7 @@ def test_list_and_state_answers_from_a_fake_registry():
               and "docker" in r.reply and "containers" in r.reply.lower(), r.reply if r else "model")
         r = ask("what does plugin nonsense do?")
         check("an unknown plug-in is refused with nearest real ones",
-              r is not None and "isn't a Jarvis plug-in" in r.reply, r.reply if r else "model")
+              r is not None and "isn't a Atlas plug-in" in r.reply, r.reply if r else "model")
     finally:
         Q._plugin_entries = lambda: None
 
@@ -142,7 +142,7 @@ def test_over_capture():
     for text in ("install obsidian plugin", "what plugins does my browser have",
                  "what plugins does Chrome have", "add a WordPress plugin"):
         r = Q.match(text)
-        check(f"not a Jarvis plug-in question: {text!r}",
+        check(f"not a Atlas plug-in question: {text!r}",
               r is None or not str(r.name).startswith("plugin_"), r.name if r else "model")
     r = Q.match("how do I add a plugin?")
     check("the real plug-in question is still ours", r is not None and r.name == "plugin_install",

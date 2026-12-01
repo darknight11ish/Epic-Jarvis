@@ -49,7 +49,7 @@ export const HW = {
   noLong: "Long conversations: no separate model.",
   noPictures: "Pictures: off.",
   restart: "Ollama has not picked these settings up yet. Quit Ollama (right-click its icon by the clock, then Quit Ollama) and start it again from the Start menu.",
-  update: "This PC's Jarvis does not have the hardware part yet. Update the backend by running apply-patches.ps1, then open this again.",
+  update: "This PC's Atlas does not have the hardware part yet. Update the backend by running apply-patches.ps1, then open this again.",
 };
 
 /** The same words the second card uses while its card waits. */
@@ -315,7 +315,7 @@ export async function loadHardware() {
     answer = await invoke("get_hardware");
   } catch (error) {
     if (mine !== seq) return;
-    showProblem(`Jarvis could not be asked about your graphics cards. ${problemWords(error)}`);
+    showProblem(`Atlas could not be asked about your graphics cards. ${problemWords(error)}`);
     return;
   }
   if (mine !== seq) return;
@@ -324,7 +324,7 @@ export async function loadHardware() {
     return;
   }
   if (!answer || typeof answer !== "object" || !Array.isArray(answer.presets)) {
-    showProblem(`Jarvis's answer about your graphics cards could not be read. ${HW.update}`);
+    showProblem(`Atlas's answer about your graphics cards could not be read. ${HW.update}`);
     return;
   }
   paint(answer);

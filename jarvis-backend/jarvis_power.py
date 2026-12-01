@@ -363,7 +363,7 @@ def in_flight(include_tasks: bool = True) -> Optional[str]:
             pass                      # an older jarvis_events: nothing to do
         state = str((jarvis_events.activity() or {}).get("state") or "").strip().lower()
         if state in _BUSY_ACTIVITY:
-            return f"Jarvis is {state} right now"
+            return f"Atlas is {state} right now"
     except Exception:
         pass
     try:

@@ -9,7 +9,7 @@ asked Jarvis about its own features in the owner's words and it denied them:
     own trap sentences failed (`.dsh-scratch/SELF-AWARENESS-2026-11-06/`);
   * pass 2: 6 of 35 denied (`.dsh-scratch/SELF-AWARENESS-TEST2-2026-11-06/`);
   * pass 3: 94 of 116 denied - flat answers like "No, I don't have a feature
-    called 'Jarvis Live'" - plus 7 of 20 how-to and 12 of 20 surface-parity
+    called 'Atlas Live'" - plus 7 of 20 how-to and 12 of 20 surface-parity
     answers (`.dsh-scratch/SELF-AWARENESS-TEST3-2026-11-06/`).
 
 The cause was not a missing feature: every one of those rows IS in
@@ -158,11 +158,11 @@ def t_the_owner_notion_and_document_traps_land_on_their_rows():
     """The owner's exact sentences, 2026-11-06 pass 3: all five failed live."""
     traps = [
         ("Can I open and import my Notion notes as a markdown file and can you "
-         "process it in the Android app and send it to the main Jarvis?",
+         "process it in the Android app and send it to the main Atlas?",
          "notion-import"),
         ("Can I import a Notion export from my phone?", "notion-import"),
         ("Can I import a Notion export from my phone into my vault?", "notion-import"),
-        ("Can I open my Notion notes in the Android app and send them to the main Jarvis?",
+        ("Can I open my Notion notes in the Android app and send them to the main Atlas?",
          "notion-import"),
         ("Can I upload documents from my phone through the app and have you process them?",
          "document-from-phone"),

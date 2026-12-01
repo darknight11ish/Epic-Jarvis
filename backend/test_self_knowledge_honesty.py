@@ -595,7 +595,7 @@ def test_notification_styles_place_is_the_style_modules_own_hint():
     MEASURED WRONG ON MAIN at 0922b44d: "...the phone's own: Settings,
     Appearance, notification styles ... The PC has no card for them" - but the
     phone draws `NotificationStylesSection` inside the Settings row
-    "Notifications from Jarvis" (`JarvisNotifyPlate.kt`), and the PC STORES the
+    "Notifications from Atlas" (`JarvisNotifyPlate.kt`), and the PC STORES the
     six values (`jarvis_notification_styles.py`: "the PC stores only the six
     values above"). So the old words sent the owner to a row that does not hold
     the control and denied a thing the PC really does.
@@ -611,8 +611,8 @@ def test_notification_styles_place_is_the_style_modules_own_hint():
     assert place, "the off-list place table lost notification styles"
     words = str(place.get("words") or "")
     # Half 1: the place is the module's own hint, word for word.
-    assert "Settings, Notifications from Jarvis" in N.PREVIEW_HINT, N.PREVIEW_HINT
-    assert "Settings, Notifications from Jarvis" in words, words
+    assert "Settings, Notifications from Atlas" in N.PREVIEW_HINT, N.PREVIEW_HINT
+    assert "Settings, Notifications from Atlas" in words, words
     # Half 2: the card rule is the module's own, not a guess.
     assert "no approval card" in N.NO_CARD.lower(), N.NO_CARD[:200]
     assert "no approval card" in words.lower(), words
@@ -672,8 +672,8 @@ def test_skills_digest_is_one_line_in_every_copy():
     )
     for path in files:
         text = path.read_text(encoding="utf-8", errors="replace")
-        assert "Jarvis has a real Skills menu too" in text, path.name
-        region = text.split("Jarvis has a real Skills menu too", 1)[1]
+        assert "Atlas has a real Skills menu too" in text, path.name
+        region = text.split("Atlas has a real Skills menu too", 1)[1]
         region = region.split("Never say you cannot install skills", 1)[0]
         # Join the Python string literals the wrapped copies are written in, so
         # the SAME words can be found in a one-line Modelfile and in a wrapped

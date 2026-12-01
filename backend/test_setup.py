@@ -852,7 +852,7 @@ def t_get_exposes_no_folder_or_account_data():
           all(isinstance(v, (bool, int, float, str, list, dict))
               for v in st["current"].values()), st["current"])
     check("...and the storage sentence is the folder's NAME, not its path",
-          st["storage"] == "setup.json in the Jarvis settings folder", st["storage"])
+          st["storage"] == "setup.json in the Atlas settings folder", st["storage"])
     where = json.dumps(st.get("in_progress"))
     check("...the new versioning keys hold no path and no account id",
           "in_progress" in st and "dismissed_at" in st

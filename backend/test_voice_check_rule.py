@@ -14,7 +14,7 @@ does to a Live session:
 
   (a) pressing the mic for one verbal input          - NEVER checks, whatever
       the setting says: the press on the paired phone is the act;
-  (b) "hi Jarvis" while the phone is LOCKED          - checks (the only check
+  (b) "hi Atlas" while the phone is LOCKED          - checks (the only check
       left); an UNLOCKED phone does not check, and a phone that did not say
       keeps the check;
   (c) Live started from an UNLOCKED phone            - no check;
@@ -153,7 +153,7 @@ def t_the_four_cases():
     check("(a) the mic press NEVER checks, locked or unlocked, setting on or off",
           all(need(L.TRIGGER_MIC_PRESS, device="phone", locked=locked, setting_on=on) is False
               for locked in (True, False, None) for on in (True, False)))
-    check("(b) \"hi Jarvis\" on a LOCKED phone checks",
+    check("(b) \"hi Atlas\" on a LOCKED phone checks",
           need(L.TRIGGER_WAKE, device="phone", locked=True, setting_on=True) is True)
     check("...on an UNLOCKED phone it does not (setting on)",
           need(L.TRIGGER_WAKE, device="phone", locked=False, setting_on=True) is False)

@@ -341,7 +341,7 @@ def t_an_unknown_person_is_an_empty_dossier_not_an_error():
                  commitments={"ok": True, "state": P.EMPTY, "why": "", "items": []},
                  next_event={"ok": True, "state": P.EMPTY, "why": "", "event": None})
     out = r.build("Nobody At All")
-    check("a person Jarvis knows nothing about: ok, not known",
+    check("a person Atlas knows nothing about: ok, not known",
           out["ok"] is True and out["known"] is False, repr(out)[:200])
     check("... and the dossier says plainly it has no facts",
           "no saved facts" in out["text"], out["text"])
@@ -690,7 +690,7 @@ def t_the_briefing_line_names_known_people_in_todays_events():
     unknown = P.briefing_people([{"summary": "Lunch with Someone New",
                                   "start": "20261018T140000Z"}], now=now,
                                 deps=P.Deps(known_people=lambda: known("Alex Smith")))
-    check("a name Jarvis does not know is never claimed", unknown is None, unknown)
+    check("a name Atlas does not know is never claimed", unknown is None, unknown)
 
 
 def t_the_briefing_line_is_bounded_and_counts_people():

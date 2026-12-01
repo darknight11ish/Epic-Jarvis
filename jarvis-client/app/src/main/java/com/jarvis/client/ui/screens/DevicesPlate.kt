@@ -111,7 +111,7 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
     Section("Devices") {
         Plate {
             Text(
-                "The devices that can reach Jarvis, each with its own key. Removing one cuts it off at " +
+                "The devices that can reach Atlas, each with its own key. Removing one cuts it off at " +
                     "once; the others carry on. To add a phone, press Pair a phone in Settings, Devices, " +
                     "on your PC.",
                 style = MaterialTheme.typography.bodySmall,

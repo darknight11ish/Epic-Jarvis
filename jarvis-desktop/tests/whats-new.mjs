@@ -83,7 +83,7 @@ await check("the pane shows the PC's own bullets, word for word, and nothing els
   const rows = await page.locator(".whats-new-list li").allInnerTexts();
   const version = await page.locator(".whats-new-version").innerText();
   await page.close();
-  assert.equal(heading, "What's new in Jarvis");
+  assert.equal(heading, "What's new in Atlas");
   assert.deepEqual(rows, ANSWER.bullets,
     "the pane did not draw exactly the record's bullets");
   assert.match(version, /0\.2\.320/, `the version line said "${version}"`);
@@ -126,7 +126,7 @@ await check("the pane still draws when the tutorials read fails early", async ()
   // the changes pane must not be left as a bare heading because of it.
   const page = await K.open(browser, base, "brain.html", {
     recentChanges: ANSWER,
-    tutorials: { available: false, why: "This PC's Jarvis does not have the tutorials yet." },
+    tutorials: { available: false, why: "This PC's Atlas does not have the tutorials yet." },
   }, SIZE);
   await page.locator("#tab-tutorials").click();
   await K.until(page, "the What's new pane to draw beside the failure",

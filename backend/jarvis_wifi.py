@@ -166,19 +166,19 @@ _WATCH = {"thread": None, "stop": None, "started_at": 0.0}
 # --------------------------------------------------------------------------
 
 STATE_ON = (
-    "On. Every 2 hours while this PC has no internet, Jarvis tries the saved "
+    "On. Every 2 hours while this PC has no internet, Atlas tries the saved "
     "password-protected Wi-Fi networks it already knows - the ones Windows has "
     "connected to before - and tells you what happened. It never asks for a "
     "password, never tries an open or new network, and does nothing while the "
-    "PC is online or while Jarvis is answering you."
+    "PC is online or while Atlas is answering you."
 )
 STATE_OFF = (
-    "Off. Jarvis never touches this PC's Wi-Fi choice. Turn it back on in "
+    "Off. Atlas never touches this PC's Wi-Fi choice. Turn it back on in "
     "Settings or by saying \"turn on the auto Wi-Fi reconnect\"."
 )
 SET_ON = (
     "The auto Wi-Fi reconnect is on now - every 2 hours while this PC has no "
-    "internet, Jarvis will try the saved password-protected networks it already "
+    "internet, Atlas will try the saved password-protected networks it already "
     "knows."
 )
 SET_OFF = (
@@ -196,7 +196,7 @@ ABOUT = (
     "are actually broadcasting in range, at most 3 of them, waits 10 seconds for "
     "each, stops as soon as the internet is back, and says what it did. It does "
     "nothing while the PC is online, while Lockdown is on, while the Wi-Fi was "
-    "turned off by you, while Jarvis is answering you, or while a task is "
+    "turned off by you, while Atlas is answering you, or while a task is "
     "running. It is on by default and you can turn it off in Settings or by "
     "asking me."
 )
@@ -205,7 +205,7 @@ SKIP_LOCKDOWN = ("Lockdown is on, and nothing that touches the network runs "
 SKIP_LOCKDOWN_UNKNOWN = ("I could not read whether Lockdown is on, so I will "
                          "not change the network. No Wi-Fi attempt was made.")
 SKIP_RADIO_OFF = ("The Wi-Fi was turned off (the adapter or the radio is "
-                  "disabled), so Jarvis will not turn it back on. No attempt "
+                  "disabled), so Atlas will not turn it back on. No attempt "
                   "was made.")
 SKIP_RADIO_UNKNOWN = ("I could not read the Wi-Fi radio state, so I will not "
                       "change the network. No Wi-Fi attempt was made.")
@@ -216,26 +216,26 @@ NO_IN_RANGE = ("The auto Wi-Fi reconnect is on, but none of this PC's saved "
                "password-protected networks is broadcasting in range just now. "
                "Nothing was tried.")
 ON_CARD = ("Turn on the auto Wi-Fi reconnect. While it is on, every 2 hours, "
-           "only when this PC has no internet, Jarvis may ask Windows to "
+           "only when this PC has no internet, Atlas may ask Windows to "
            "reconnect to a saved password-protected Wi-Fi network that is in "
            "range - never an open or new network, never a password, never "
-           "while Lockdown is on, and never while Jarvis is answering you. It "
+           "while Lockdown is on, and never while Atlas is answering you. It "
            "can drop the private link for a few seconds while Windows "
            "reconnects.")
-WAITING_CARD = ("A card is waiting in the Jarvis bar. The auto Wi-Fi reconnect "
+WAITING_CARD = ("A card is waiting in the Atlas bar. The auto Wi-Fi reconnect "
                 "stays off until you approve it.")
 NO_SAVED = (
     "The auto Wi-Fi reconnect is on, but this PC has no saved password-protected "
     "Wi-Fi network to try - Windows has no profile with a stored key on it, so "
-    "there is nothing Jarvis may connect to. Join a network once yourself and "
-    "it will be one of the ones Jarvis can use."
+    "there is nothing Atlas may connect to. Join a network once yourself and "
+    "it will be one of the ones Atlas can use."
 )
 NOT_WINDOWS = (
     "The auto Wi-Fi reconnect is only for this PC's Windows Wi-Fi link; this "
     "computer does not report a Wi-Fi adapter, so there is nothing for it to do."
 )
 DRY_RUN_LINE = (
-    "Dry run: Jarvis would try {what}, and would not call Windows."
+    "Dry run: Atlas would try {what}, and would not call Windows."
 )
 
 #: The chat answers for the state and the clock question. Both are read from
@@ -245,7 +245,7 @@ NO_CHECK_YET = "It has not checked yet."
 
 
 def _config_dir() -> Path:
-    """The Jarvis settings folder, the same order every shipped module uses."""
+    """The Atlas settings folder, the same order every shipped module uses."""
     try:
         import jarvis_framework  # type: ignore
         return Path(jarvis_framework.CONFIG_DIR)
@@ -259,7 +259,7 @@ def _config_dir() -> Path:
 
 
 def state_path() -> Path:
-    """`wifi_reconnect.json` in the Jarvis settings folder."""
+    """`wifi_reconnect.json` in the Atlas settings folder."""
     return _config_dir() / STATE_NAME
 
 
@@ -483,8 +483,8 @@ def when_words(now=None) -> str:
         profiles = 0
     if profiles <= 0:
         return ("It will not try - this PC has no saved password-protected Wi-Fi "
-                "network for Jarvis to reconnect to. Join one once yourself and "
-                "it becomes one of the networks Jarvis may use.")
+                "network for Atlas to reconnect to. Join one once yourself and "
+                "it becomes one of the networks Atlas may use.")
     if not found:
         return ("It has not tried yet. The first check is due within two hours, "
                 "and it only acts if this PC is offline.")
@@ -886,7 +886,7 @@ def diagnose(*, local: Local, probe=None, now=None) -> dict:
                 "profile": "", "ipv4": ipv4, "probed": False,
                 "wifi_broken": False,
                 "words": ("This PC reports no Wi-Fi adapter, so there is no "
-                          "wireless link for Jarvis to repair.")}
+                          "wireless link for Atlas to repair.")}
     if not up:
         return {"class": CLASS_WIFI_DISCONNECTED, "adapter": True, "up": False,
                 "profile": profile, "ipv4": ipv4, "probed": False,
@@ -910,7 +910,7 @@ def diagnose(*, local: Local, probe=None, now=None) -> dict:
             "words": ("The Wi-Fi link is fine and this PC's network says it has "
                       "internet, but a real connection to the internet failed - "
                       "so the problem is the VPN/private link or the internet "
-                      "upstream, not the Wi-Fi. Jarvis will not change the Wi-Fi.")}
+                      "upstream, not the Wi-Fi. Atlas will not change the Wi-Fi.")}
 
 
 # --------------------------------------------------------------------------
@@ -1034,7 +1034,7 @@ def _busy_words() -> str:
         pass
     try:
         if jarvis_bench.read_standby():
-            return "Jarvis is on standby"
+            return "Atlas is on standby"
     except Exception:
         pass
     try:
@@ -1187,7 +1187,7 @@ def check_once(*, now=None, local: Local = None, probe=None,
                 "words": "Not due yet; the last check is inside the two hours."}
     blocked = (busy() if callable(busy) else _busy_words())
     if blocked:
-        words = f"Check skipped: {blocked}, and Jarvis never changes the network then."
+        words = f"Check skipped: {blocked}, and Atlas never changes the network then."
         return _finish(doc, when, kind="skipped", words=words,
                        persist=persist, ran=False)
     # (b) Lockdown: never a way out while it is on; unreadable fails SAFE.
@@ -1254,7 +1254,7 @@ def check_once(*, now=None, local: Local = None, probe=None,
                              "profile_name": name, "auth_type": auth,
                              "dry_run": True,
                              "words": f"Dry run: would ask Windows to connect to {what}."})
-            final_words = ("Dry run: Jarvis would soon try " +
+            final_words = ("Dry run: Atlas would soon try " +
                            ", ".join(entry["words"] for entry in planned) +
                            ". It did not call Windows and nothing changed.")
             break
@@ -1272,13 +1272,13 @@ def check_once(*, now=None, local: Local = None, probe=None,
         doc = _receipt(doc, timestamp=when, profile_name=name,
                        auth_type=auth, result=result)
         if reconnected:
-            final_words = ("The desktop's Wi-Fi was down; Jarvis reconnected to "
+            final_words = ("The desktop's Wi-Fi was down; Atlas reconnected to "
                            "a saved password-protected network in range and the "
                            "internet is back.")
             break
     if not final_words:
         final_words = (
-            "The desktop's Wi-Fi is still down; Jarvis tried "
+            "The desktop's Wi-Fi is still down; Atlas tried "
             + str(len(attempts)) + " saved password-protected network(s) in "
               "range and none brought the internet back. It will try again in "
               "2 hours.")

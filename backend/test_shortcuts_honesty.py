@@ -94,7 +94,7 @@ def test_the_tables_are_the_real_source():
     keys = [a[1] for a in Q.SHORTCUT_ACTIONS]
     check("the fast path's default keys are hotkeys.rs's defaults",
           keys == [r[1] for r in rust], f"{keys} != {[r[1] for r in rust]}")
-    check("exactly two actions ship unbound (Watch with me, Jarvis Live)",
+    check("exactly two actions ship unbound (Watch with me, Atlas Live)",
           [a[0] for a in Q.SHORTCUT_ACTIONS if not a[1]] == ["toggle_watch", "toggle_live"])
 
     js = source_notes_shortcuts()
@@ -132,8 +132,8 @@ def test_open_and_quick_note():
     check("'how do I open you with the keyboard?' answers Alt+Space",
           r is not None and r.intent == "shortcuts_open" and "Alt+Space" in r.reply,
           r.reply if r else "model")
-    r = ask("how can I open Jarvis with the keyboard?")
-    check("'how can I open Jarvis with the keyboard?' is the same answer",
+    r = ask("how can I open Atlas with the keyboard?")
+    check("'how can I open Atlas with the keyboard?' is the same answer",
           r is not None and r.intent == "shortcuts_open", r.intent if r else "model")
     for prompt in ("what shortcut makes a quick note?",
                    "what is the shortcut for a quick note?",
@@ -170,7 +170,7 @@ def test_named_shortcuts_and_unknown():
     r = ask("what is the shortcut for highlighting?")
     check("a shortcut that does not exist is refused plainly, with the nearest real ones",
           r is not None and r.intent == "shortcuts_unknown"
-          and "isn't a Jarvis shortcut" in r.reply
+          and "isn't a Atlas shortcut" in r.reply
           and "Alt+Shift+N" in r.reply and "Ctrl+B" in r.reply, r.reply if r else "model")
     r = ask("what shortcut makes a sandwich?")
     check("an imagined shortcut is also refused, not invented",

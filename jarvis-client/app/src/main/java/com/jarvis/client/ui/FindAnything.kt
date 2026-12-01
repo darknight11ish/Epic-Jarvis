@@ -201,7 +201,7 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
-            id = "place.live", title = "Jarvis Live",
+            id = "place.live", title = "Atlas Live",
             about = "Talk back and forth, with no \"Hey Atlas\" needed.",
             screen = Screen.LIVE, section = null, words = "", menu = false,
             kind = "screen",
@@ -213,14 +213,14 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
-            id = "place.features", title = "Everything Jarvis can do",
+            id = "place.features", title = "Everything Atlas can do",
             about = "Every feature, in plain words. This screen only reads.",
             screen = Screen.FEATURES, section = null, words = "", menu = false,
             kind = "screen",
         ),
         Row(
             id = "place.train-voice", title = "Train my voice",
-            about = "Read short sentences so Jarvis learns your voice.",
+            about = "Read short sentences so Atlas learns your voice.",
             screen = Screen.VOICE, section = null, words = "", menu = false,
             kind = "screen",
         ),
@@ -512,7 +512,7 @@ object FindWords {
     const val BUTTON = "Find"
 
     /** The field's own name, for a screen reader. */
-    const val LABEL = "Search what Jarvis can do"
+    const val LABEL = "Search what Atlas can do"
     const val PLACEHOLDER = "Type a few letters - a screen, a setting, an action…"
 
     /**
@@ -527,8 +527,8 @@ object FindWords {
             "It only takes you there: nothing here changes anything."
 
     /** The list with nothing typed: a plain count, not a bare number. */
-    const val ALL_ONE = "1 thing Jarvis can do"
-    const val ALL_MANY = "{n} things Jarvis can do"
+    const val ALL_ONE = "1 thing Atlas can do"
+    const val ALL_MANY = "{n} things Atlas can do"
 
     /** A search that matched nothing. */
     const val NONE_TITLE = "Nothing matches that."

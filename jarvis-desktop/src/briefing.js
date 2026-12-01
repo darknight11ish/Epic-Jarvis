@@ -42,8 +42,8 @@ export const NOW_LABEL = "Brief me now";
 export const NOW_BUSY = "Putting it together…";
 export const BUILDING = "Putting your briefing together…";
 export const BRIEFING_MISSING =
-  "Your PC's Jarvis does not have the morning briefing yet - run apply-patches.ps1 on the PC.";
-export const KEPT = "Kept on your PC until Jarvis restarts. Nothing of it is written to disk.";
+  "Your PC's Atlas does not have the morning briefing yet - run apply-patches.ps1 on the PC.";
+export const KEPT = "Kept on your PC until Atlas restarts. Nothing of it is written to disk.";
 
 /**
  * "What did I miss?" (jarvis_briefing.build_missed, 2026-09-25): the same
@@ -53,13 +53,13 @@ export const KEPT = "Kept on your PC until Jarvis restarts. Nothing of it is wri
 export const MISSED_LABEL = "What did I miss?";
 export const MISSED_BUSY = "Looking…";
 export const MISSED_DETAIL =
-  "Since you last talked to Jarvis, on either app: what went off, approval cards waiting, " +
+  "Since you last talked to Atlas, on either app: what went off, approval cards waiting, " +
   "unread email and what is next. Put together on your PC without the AI model.";
 export const MISSED_MISSING =
-  "Your PC's Jarvis does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC.";
 
 /** All a notification ever says (jarvis_briefing.LOCK_SCREEN). */
-export const LOCK_SCREEN = "Jarvis: your morning briefing is ready.";
+export const LOCK_SCREEN = "Atlas: your morning briefing is ready.";
 export const TOAST_TITLE = "Morning briefing";
 
 /**
@@ -68,7 +68,7 @@ export const TOAST_TITLE = "Morning briefing";
  */
 export const OUTSIDE_LINE =
   "Weather and news: not available. The weather can come only from your own Home Assistant, " +
-  "and no news provider has been chosen, so Jarvis fetches nothing from the internet for this.";
+  "and no news provider has been chosen, so Atlas fetches nothing from the internet for this.";
 
 /** The last line of a briefing: the PC's own, or OUTSIDE_LINE from an older PC. */
 export function outsideLine(briefing) {
@@ -77,7 +77,7 @@ export function outsideLine(briefing) {
 
 /** Settings. */
 export const SETUP_DETAIL =
-  "Choose when your briefing arrives. It repeats, so Jarvis asks you once with an approval " +
+  "Choose when your briefing arrives. It repeats, so Atlas asks you once with an approval " +
   "card that lists the next three times; nothing is set up until you approve the card. Stopping it is " +
   "immediate. You can also say \"brief me every weekday at 7\", or \"brief me now\" at any time.";
 export const SETUP_NONE = "No briefing is set up.";
@@ -102,7 +102,7 @@ export const SENDERS_DETAIL =
   "it off happens at once.";
 export const SENDERS_WAITING = "Waiting for your yes on the approval card, on your PC or phone.";
 export const SENDERS_MISSING =
-  "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
 /** The repeats a briefing can be set up with - the scheduler's own rules. */
 export const EVERY = Object.freeze([

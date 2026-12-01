@@ -380,7 +380,7 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
 
 await check("the tool surface: groups, the vault row and the not-a-switch note", async () => {  const pc = readAsksFirst(C.pc_shipped);
   assert.equal(pc.tools.items.length, 89,
-    "every tool the model can be offered is a switch (87 at 2026-11-30, the three vault tools; 84 at 2026-11-24, cancel_scheduled from the scheduling batch; 83 at 2026-11-20, the eight plan-store tools; 75 at 2026-11-14, 74 at 2026-11-11, 65 at 2026-11-10: 62 at 2026-11-09, 60 at 2026-11-05, which was 48 at 2026-11-04 and 21 before it; the seven GitHub tools, send_text_message, the four pack tools and the approval-policy row joined the list; wave 13's github_create_repo made 61 and project_read, the read half of Jarvis taking over dev work, made 62; wave 16's read-only PR cockpit, carded merge and carded fix-and-push make 63, 64 and 65; wave 16E's two local review gates, the parity pass's pull-request read and six carded writes, and wave 20's android_app builder took it to 75; the plan store's eight typed tools (2026-11-20, PM2) took it to 83; cancel_scheduled took it to 84, and vault_read/vault_write/vault_delete are the 85th to the 87th)");
+    "every tool the model can be offered is a switch (87 at 2026-11-30, the three vault tools; 84 at 2026-11-24, cancel_scheduled from the scheduling batch; 83 at 2026-11-20, the eight plan-store tools; 75 at 2026-11-14, 74 at 2026-11-11, 65 at 2026-11-10: 62 at 2026-11-09, 60 at 2026-11-05, which was 48 at 2026-11-04 and 21 before it; the seven GitHub tools, send_text_message, the four pack tools and the approval-policy row joined the list; wave 13's github_create_repo made 61 and project_read, the read half of Atlas taking over dev work, made 62; wave 16's read-only PR cockpit, carded merge and carded fix-and-push make 63, 64 and 65; wave 16E's two local review gates, the parity pass's pull-request read and six carded writes, and wave 20's android_app builder took it to 75; the plan store's eight typed tools (2026-11-20, PM2) took it to 83; cancel_scheduled took it to 84, and vault_read/vault_write/vault_delete are the 85th to the 87th)");
   assert.ok(pc.tools.items.every((i) => i.group), "every item carries its group");
   const groups = toolGroupsView(pc.tools);
   assert.deepEqual(groups.map((g) => g.title), C.pc_shipped.tools.groups.map((g) => g.title));
@@ -597,7 +597,7 @@ await check("Settings: Lockdown - ON sent at once even on a stale link; OFF held
   assert.equal(none, 0, "not from the PC: no button to turn it off");
 });
 
-await check("The Jarvis bar says Lockdown is on, from the link, and nothing when it is off", async () => {
+await check("The Atlas bar says Lockdown is on, from the link, and nothing when it is off", async () => {
   let page = await K.open(browser, base, "index.html", { link: { lockdown: true } });
   await page.waitForTimeout(400);
   const shown = await page.locator("#lockdown-strip").isVisible();

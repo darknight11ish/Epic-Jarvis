@@ -273,7 +273,7 @@ def t_scan_reports_folders_and_disks():
               by_id[H.LIVE]["top_subfolders"])
         check("scan's summary is the one-liner a status line reads",
               inv.get("summary") == H.summary_line(inv)
-              and "Jarvis is using" in inv["summary"], inv.get("summary"))
+              and "Atlas is using" in inv["summary"], inv.get("summary"))
 
 
 def t_scan_finds_the_candidate_categories():
@@ -300,7 +300,7 @@ def t_scan_finds_the_candidate_categories():
           snaps["bytes"] == len(DEPLOY_FILE) + len(BEFORE_FILE) + len(OLD_FILE)
           + len(STATE_BEFORE), snaps["bytes"])
     temps = cands["temp_files"]
-    check("%TEMP%: only Jarvis's own prefixed entries (the folder and the file)",
+    check("%TEMP%: only Atlas's own prefixed entries (the folder and the file)",
           temps["count"] == 2
           and {os.path.basename(i["path"]) for i in temps["items"]}
           == {"jarvis-run-123", "f6-scratch.tmp"},
@@ -378,7 +378,7 @@ def t_dry_run_is_exactly_the_allowlist():
     with tempfile.TemporaryDirectory() as raw:
         world = build_world(Path(raw))
         young = H.plan_cleanup(["temp_files"], world["roots"], now=time.time())
-    check("Jarvis's own %TEMP% leftovers are age-gated on BOTH times (7 days)",
+    check("Atlas's own %TEMP% leftovers are age-gated on BOTH times (7 days)",
           young["ok"] and young["count"] == 0
           and any("younger than 7 days" in str(r.get("why") or "")
                   for r in young.get("refused") or ()), young.get("refused"))
@@ -688,7 +688,7 @@ def t_the_cleanup_card_is_a_replacing_card():
           G.replaces_for(H.CLEANUP_ACTION, {"text": "x"}) is False)
     check("... and the card's title reads the agreed sentence",
           W.title_for("storage_cleanup")
-          == "Jarvis wants to clear Jarvis's temporary files",
+          == "Atlas wants to clear Atlas's temporary files",
           W.title_for("storage_cleanup"))
 
 

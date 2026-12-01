@@ -80,7 +80,7 @@ LOWER_ACTION = "lower_the_voice_check_bar"
 
 #: What a loosening card says it lets through, when the entry names no line of
 #: its own.
-RAISE_MORE = "That lets Jarvis do more."
+RAISE_MORE = "That lets Atlas do more."
 
 ROUTE = "/api/limits/settings"
 
@@ -117,7 +117,7 @@ def _time_checked(value) -> str:
     quiet-hours row writes lives in `jarvis_notify_prefs.py`, so that module
     decides what a time is; this call is how the limits table asks."""
     if NP is None:
-        raise SettingsFileError("The PC's Jarvis does not have the notification "
+        raise SettingsFileError("The PC's Atlas does not have the notification "
                                "settings installed, so nothing was changed")
     try:
         return NP.check_time(value)
@@ -503,8 +503,8 @@ _NOTIFY_ROWS: tuple = (
     # still unfinished - the one `[notifications]` value that is about this
     # PC's own state rather than something Jarvis did. `Kind::Setup` in
     # notifications.rs, quiet-hours gated, ON when nothing is stored.
-    ("setup", "bool", "Say when Personalize Jarvis is unfinished (on your PC)",
-     "Reminds you once at launch, on the PC, that the Personalize Jarvis quiz "
+    ("setup", "bool", "Say when Personalize Atlas is unfinished (on your PC)",
+     "Reminds you once at launch, on the PC, that the Personalize Atlas quiz "
      "is still unfinished. Quiet hours hold it, and it stops for good once the "
      "quiz is finished."),
     ("quiet_enabled", "bool", "Be quiet during quiet hours (on your PC)",
@@ -577,7 +577,7 @@ def _notify_rows() -> tuple:
 # well as a switch. `card_more` says what the card is really about, because the
 # default line ("That lets Jarvis do more") would be the opposite of the truth:
 # this lets Jarvis do LESS, and that is the point.
-_CARD_MORE_HOURS = ("That is when Jarvis stops answering from the graphics card, "
+_CARD_MORE_HOURS = ("That is when Atlas stops answering from the graphics card, "
                     "so the next question after the window is slower while the model "
                     "loads again.")
 
@@ -588,7 +588,7 @@ _STANDBY_ROWS: tuple = (
     # `[power].schedule_enabled` - the switch. OFF is the shipped value and
     # means today's behaviour exactly: the window is not looked at at all.
     Limit("standby_hours_on", "power", "schedule_enabled",
-          "Keep Jarvis quiet during my hours",
+          "Keep Atlas quiet during my hours",
           "bool", False, app="both", always_asks=True,
           action="change_own_config",
           note="Off by default. While it is off, the hours below decide nothing.",
@@ -602,7 +602,7 @@ _STANDBY_ROWS: tuple = (
           action="change_own_config",
           on_text="standby", off_text="quiet",
           note="On: every model is unloaded when the hours begin, and the next "
-               "question loads it again (a few seconds slower). Off: Jarvis is "
+               "question loads it again (a few seconds slower). Off: Atlas is "
                "only quiet, and the models stay on the cards.",
           card_more=_CARD_MORE_HOURS),
     # `[power].quiet_start` / `quiet_end` - the same two keys the window has
@@ -618,7 +618,7 @@ _STANDBY_ROWS: tuple = (
           "My hours end",
           KIND_TIME, "07:00", app="both", always_asks=True,
           action="change_own_config",
-          note="The hour Jarvis stops being quiet - and, if the graphics cards "
+          note="The hour Atlas stops being quiet - and, if the graphics cards "
                "were unloaded for these hours, loads the chat model again.",
           card_more=_CARD_MORE_HOURS),
 )
@@ -695,7 +695,7 @@ LIMITS: tuple = (
     # The SPOKEN sentence is not limited to the step ("wait forty five seconds"
     # is set exactly), and the range check is the plain 30..600 every row gets.
     Limit("live_idle_seconds", "live", "quiet_s",
-          "How long Jarvis Live waits before it turns off",
+          "How long Atlas Live waits before it turns off",
           "int", 90, low=30, high=600, step=30,
           app="both", unit="seconds",
           note="How long Live keeps listening after it last hears you before it "
@@ -764,7 +764,7 @@ LIMITS: tuple = (
     # 25% is offered though a print whose model floor is 35% (the small model's
     # own balanced bar) refuses it: the floor is jarvis_voice's rule, read from
     # jarvis_voice and never overridden here, and the refusal is in its words.
-    Limit("voice_bar", "", "", "How sure Jarvis must be that it is your voice",
+    Limit("voice_bar", "", "", "How sure Atlas must be that it is your voice",
           "int", VOICE_BAR_DEFAULT, low=5, high=100,
           choices=(25, 35, 50, 65), loosening="down",
           app="both", pc_only=False, unit="%",
@@ -921,7 +921,7 @@ def _must_ask(limit: Limit, now, want) -> bool:
     """Does this change go to the owner on a card?
 
     Two ways to say yes, and they answer two different questions:
-    `loosening` - "does this let Jarvis do more?"; `always_asks` - "does this
+    `loosening` - "does this let Atlas do more?"; `always_asks` - "does this
     change the rules that put Jarvis under on their own?". The standby hours
     are the second: moving the window does not loosen anything, and it still
     decides when the graphics cards are freed.
@@ -1006,7 +1006,7 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
     `path` argument is the settings file's and is not this row's business."""
     limit = find(key)
     if limit is None:
-        raise SettingsFileError("That is not a limit Jarvis knows.")
+        raise SettingsFileError("That is not a limit Atlas knows.")
     want = _coerced(limit, value)
     now = value_of(limit)
     asks = _must_ask(limit, now, want)
@@ -1019,7 +1019,7 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
                 "loosening": bool(asks)}
     p = path or _toml_path()
     if p is None or not Path(p).is_file():
-        raise SettingsFileError("Jarvis could not find your settings file "
+        raise SettingsFileError("Atlas could not find your settings file "
                                 "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
     with _LOCK:
@@ -1121,7 +1121,7 @@ def _loosening_card(limit: Limit, old, new) -> tuple:
 
     The action is the entry's own when it names one, so a loosening that goes
     DOWN is never asked under a name that says "raise"; and the last line is the
-    entry's own when it names one, so the card cannot promise "Jarvis does more"
+    entry's own when it names one, so the card cannot promise "Atlas does more"
     about a lower bar, which lets more CLIPS through instead."""
     action = limit.asked_action
     if limit.always_asks:
@@ -1137,11 +1137,11 @@ def _loosening_card(limit: Limit, old, new) -> tuple:
     tier_of = _dep("tier_of", _tier)
     try:
         if tier_of(action) != "ask":
-            return (503, {"ok": False, "error": "Your PC's Jarvis cannot ask you about "
+            return (503, {"ok": False, "error": "Your PC's Atlas cannot ask you about "
                                                 "that yet, so nothing was changed."}), ""
         v = gate(action, detail, prompt)
     except Exception:
-        return (503, {"ok": False, "error": "Jarvis could not put that to you just now, "
+        return (503, {"ok": False, "error": "Atlas could not put that to you just now, "
                                             "so nothing was changed."}), ""
     if not _person_said_yes(v):
         outcome = getattr(v, "outcome", None)
@@ -1203,7 +1203,7 @@ def change(body, *, peer=None, local=None) -> tuple:
         return 400, {"ok": False, "error": "Send a limit and the number you want."}
     limit = find(key)
     if limit is None:
-        return 400, {"ok": False, "error": "That is not a limit Jarvis knows."}
+        return 400, {"ok": False, "error": "That is not a limit Atlas knows."}
     if limit.pc_only:
         from_here = True
         try:

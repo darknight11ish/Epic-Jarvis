@@ -283,8 +283,8 @@ ACTION_ENABLE = "web_search_enable"
 #: The on/off switch itself. Web search ships ON (the owner, 2026-09-25).
 ENABLED_LABEL = "Web search"
 ENABLED_DETAIL = (
-    "On (the default): Jarvis may search the web when it needs to, with the "
-    "search you chose below. Off: Jarvis searches nothing and the AI model is not "
+    "On (the default): Atlas may search the web when it needs to, with the "
+    "search you chose below. Off: Atlas searches nothing and the AI model is not "
     "offered the search at all. Turning it off is immediate; turning it back on "
     "asks you with an approval card.")
 OFF_SAID = ("Web search is switched off, so nothing was searched. Turn it on in "
@@ -292,7 +292,7 @@ OFF_SAID = ("Web search is switched off, so nothing was searched. Turn it on in 
 
 ASK_EVERY_TIME_LABEL = "Ask before every web search"
 ASK_EVERY_TIME_DETAIL = (
-    "Off (the default): Jarvis asks first only when private things could slip "
+    "Off (the default): Atlas asks first only when private things could slip "
     "into a search - after it has read your email, files, notes or other outside "
     "text, when the search words repeat something you told it, or when it used a "
     "sensitive saved fact - and shows you the exact search words. On: it asks "
@@ -336,7 +336,7 @@ def settings_path() -> Path:
 
 _SETTINGS_LOCK = threading.Lock()
 
-_DAMAGED = ("the web search settings file is damaged, so Jarvis does not know which "
+_DAMAGED = ("the web search settings file is damaged, so Atlas does not know which "
             "search you chose and searches nothing. Choose a search again in Settings, "
             "Web search, to rewrite it")
 
@@ -357,7 +357,7 @@ def settings() -> dict:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
                 "ask_every_time": True, "enabled": True,
                 "why": f"the web search settings file could not be read "
-                       f"({type(exc).__name__}), so Jarvis searches nothing"}
+                       f"({type(exc).__name__}), so Atlas searches nothing"}
     try:
         doc = json.loads(raw)
         if not isinstance(doc, dict):
@@ -439,7 +439,7 @@ def searxng_url_problem(url: str) -> str:
     if not (LH._own_network(host) and LH._own_network(LH._dialled_host(url))):
         return (f"{host or 'that address'} is not this PC or one of your own networks "
                 f"(your home network, Tailscale or NordVPN Meshnet). SearXNG runs on your "
-                f"own machine; Jarvis does not send searches to a SearXNG on the internet")
+                f"own machine; Atlas does not send searches to a SearXNG on the internet")
     return ""
 
 
@@ -877,7 +877,7 @@ def plan(query, *, s: Optional[dict] = None) -> Plan:
     kind = _secret_in(q)
     if kind == "unchecked":
         p.state, p.problem = "secret", (
-            "Refused: Jarvis could not check the search words for passwords or keys on "
+            "Refused: Atlas could not check the search words for passwords or keys on "
             "this PC (jarvis_router.py and jarvis_scrub.py are both missing), and a search "
             "sends its words to the internet. Nothing was sent.")
         return p
@@ -913,7 +913,7 @@ def describe(p: Plan) -> str:
                      f"{p.host} only.")
     lines += ["", f"What comes back - up to {MAX_RESULTS} results, each a title, a link and "
                   f"a short snippet - is read as outside text, like a web page.",
-              "", "If you say no: nothing is searched, and Jarvis answers from what it "
+              "", "If you say no: nothing is searched, and Atlas answers from what it "
                   "already knows."]
     return "\n".join(lines)
 
@@ -1137,7 +1137,7 @@ def fact_topic(text) -> str:
         check = getattr(jarvis_sensitive, "fact_topic", jarvis_sensitive.topic)
         return str(check(str(text or "")) or "")
     except Exception:
-        return "a topic Jarvis could not check"
+        return "a topic Atlas could not check"
 
 
 # --------------------------------------------------------------------------
@@ -1164,7 +1164,7 @@ class SearchError(Exception):
 def _read_capped(resp) -> bytes:
     body = resp.read(MAX_BODY + 1)
     if len(body) > MAX_BODY:
-        raise SearchError("failed", "The search answer was larger than Jarvis reads "
+        raise SearchError("failed", "The search answer was larger than Atlas reads "
                                     f"({MAX_BODY // 1000} KB), so it was not used.")
     return body
 
@@ -1262,7 +1262,7 @@ def _egress_refusal(req) -> str:
         decision = gate.check_egress("jarvis_search", req.full_url, req.data or b"",
                                      "web_search")
     except Exception:
-        return ("Nothing was sent: Jarvis could not check whether this search may leave "
+        return ("Nothing was sent: Atlas could not check whether this search may leave "
                 "this PC, so it kept it on this PC.")
     return "" if decision.allowed else decision.words
 
@@ -1316,7 +1316,7 @@ def _json(body: bytes, who: str):
     try:
         return json.loads(body.decode("utf-8", "replace"))
     except ValueError:
-        raise SearchError("failed", f"{who} answered, but not with search results Jarvis "
+        raise SearchError("failed", f"{who} answered, but not with search results Atlas "
                                     f"can read.") from None
 
 
@@ -1440,7 +1440,7 @@ def _connection_failed(provider: str, exc: BaseException, where: str) -> SearchE
     if provider == "searxng":
         return SearchError("not_running", _searxng_down_said(where))
     return SearchError("failed", (
-        f"Jarvis could not reach {name(provider)} ({type(reason).__name__}). Check the "
+        f"Atlas could not reach {name(provider)} ({type(reason).__name__}). Check the "
         f"PC's internet connection."))
 
 
@@ -1499,7 +1499,7 @@ def _searxng(p: Plan) -> list:
             "SearXNG refused: too many searches (its limiter is on). Set limiter: false in "
             "its settings.yml and restart it, or wait a minute."))
     if status in (301, 302, 303, 307, 308):
-        raise SearchError("failed", "SearXNG answered with a redirect, which Jarvis does not "
+        raise SearchError("failed", "SearXNG answered with a redirect, which Atlas does not "
                                     "follow. Check the SearXNG address in Settings.")
     if status != 200:
         raise SearchError("failed", f"SearXNG answered with an error (HTTP {status}).")
@@ -1706,7 +1706,7 @@ def _deepseek(p: Plan) -> list:
             "minute and try again."))
     if status != 200:
         raise SearchError("failed", (
-            "DeepSeek answered with an error Jarvis cannot use. Wait a minute and try "
+            "DeepSeek answered with an error Atlas cannot use. Wait a minute and try "
             "again."))
     doc = _json(body, "DeepSeek")
     rows = doc.get("results") if isinstance(doc, dict) else None
@@ -2035,29 +2035,29 @@ def handle_test(body=None) -> tuple:
 CARD_TEXT = "\n".join([
     "Stop asking before every web search.",
     "",
-    "Jarvis goes back to the default: a search that comes straight from your own "
+    "Atlas goes back to the default: a search that comes straight from your own "
     "question runs without a card. A search still shows you its exact words on a "
-    "card first after Jarvis has read your email, files, notes or other outside "
+    "card first after Atlas has read your email, files, notes or other outside "
     "text in this conversation, when the search words repeat something you told "
-    "Jarvis, or when it used a sensitive saved fact.",
+    "Atlas, or when it used a sensitive saved fact.",
     "",
     "Nothing is searched by this change, and nothing leaves this PC. You can turn "
     "\"Ask before every web search\" back on at any time, and that is instant.",
     "",
-    "If you say no: Jarvis keeps asking before every web search.",
+    "If you say no: Atlas keeps asking before every web search.",
 ])
 
 LAST_WORDS = {
-    "changed": "You approved the card, so Jarvis asks first only when private things could "
+    "changed": "You approved the card, so Atlas asks first only when private things could "
                "slip into a search.",
-    "denied": "The card was turned down, so Jarvis still asks before every web search.",
-    "timed_out": "Nobody answered the card in time, so Jarvis still asks before every web "
+    "denied": "The card was turned down, so Atlas still asks before every web search.",
+    "timed_out": "Nobody answered the card in time, so Atlas still asks before every web "
                  "search.",
-    "refused": "Your PC's settings do not let this be approved, so Jarvis still asks before "
+    "refused": "Your PC's settings do not let this be approved, so Atlas still asks before "
                "every web search.",
     "withdrawn": "You turned \"Ask before every web search\" on again while the card waited, "
                  "so approving it changed nothing.",
-    "failed": "It was approved, but the setting could not be saved, so Jarvis still asks "
+    "failed": "It was approved, but the setting could not be saved, so Atlas still asks "
               "before every web search.",
 }
 
@@ -2160,10 +2160,10 @@ def request_ask_every_time(on: bool, *, gate: Optional[Callable] = None,
                 return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
         _audit("web_search.ask_every_time", {"on": True})
         return 200, {"ok": True, "waiting": False,
-                     "said": "Jarvis now asks before every web search.", **view()}
+                     "said": "Atlas now asks before every web search.", **view()}
     if settings()["ask_every_time"] is False:
         return 200, {"ok": True, "waiting": False,
-                     "said": "Jarvis already asks only when private things could slip in.",
+                     "said": "Atlas already asks only when private things could slip in.",
                      **view()}
     tier = tier_of(ACTION_ASK_LESS)
     if tier != "ask":
@@ -2185,7 +2185,7 @@ def request_ask_every_time(on: bool, *, gate: Optional[Callable] = None,
             _PENDING.clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
     return 202, {"ok": True, "waiting": True,
-                 "said": "Waiting for your approval. Jarvis keeps asking before every web "
+                 "said": "Waiting for your approval. Atlas keeps asking before every web "
                          "search until you approve the card, on your PC or phone."}
 
 
@@ -2196,9 +2196,9 @@ def request_ask_every_time(on: bool, *, gate: Optional[Callable] = None,
 ENABLE_CARD_TEXT = "\n".join([
     "Turn web search back on?",
     "",
-    "Jarvis may search the web again, with the search you chose in Settings, Web "
+    "Atlas may search the web again, with the search you chose in Settings, Web "
     "search. The rules for when a search asks first are unchanged: a search shows "
-    "its exact words on a card after Jarvis has read your email, files, notes or "
+    "its exact words on a card after Atlas has read your email, files, notes or "
     "other outside text, when the words repeat something you told it, or when a "
     "sensitive saved fact was used - and always, if \"Ask before every web "
     "search\" is on.",
@@ -2297,7 +2297,7 @@ def request_enabled(on: bool, *, gate: Optional[Callable] = None,
                 return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
         _audit("web_search.enabled", {"on": False})
         return 200, {"ok": True, "waiting": False,
-                     "said": "Web search is off. Jarvis searches nothing.", **view()}
+                     "said": "Web search is off. Atlas searches nothing.", **view()}
     if settings()["enabled"] is True:
         return 200, {"ok": True, "waiting": False, "said": "Web search is already on.",
                      **view()}
@@ -2358,9 +2358,9 @@ def explain(which: Optional[str] = None) -> str:
         if which == DEFAULT_PROVIDER:
             out += f" {DEFAULT_WHY}"
         if now == which:
-            out += " It is the one Jarvis uses now."
+            out += " It is the one Atlas uses now."
         return out
-    lines = [f"Jarvis can search the web six ways. Now it uses "
+    lines = [f"Atlas can search the web six ways. Now it uses "
              f"{LABEL[now] if now else 'none'}."]
     if not now and s.get("why"):
         lines[0] += f" ({s['why']})"

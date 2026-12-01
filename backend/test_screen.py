@@ -10,7 +10,7 @@ the window's own text are whatever the test says):
 
   - every pause rule: a password box; a program or site on the Never look
     at list (built-in password managers and Windows sign-in, and the
-    owner's own); a window protected from capture; Jarvis's own windows,
+    owner's own); a window protected from capture; Atlas's own windows,
     the lock screen and an admin prompt; a browser whose site cannot be
     read while the list holds sites; and "cannot tell" is a pause, never a
     look;
@@ -172,11 +172,11 @@ def t_every_pause_rule():
           r(browser("https://my.1password.com/signin"), never) == "never_look")
     check("c. a window that asks not to be captured: paused",
           r(snap(capture_protected=True), never) == "protected")
-    check("d. Jarvis's own window (by program): paused",
+    check("d. Atlas's own window (by program): paused",
           r(snap(exe=r"C:\Program Files\Jarvis Desktop\jarvis-desktop.exe", title="x"),
             never) == "jarvis")
-    check("d. Jarvis's own window (by title): paused",
-          r(snap(title="Jarvis"), never) == "jarvis")
+    check("d. Atlas's own window (by title): paused",
+          r(snap(title="Atlas"), never) == "jarvis")
     check("d. the lock screen: paused",
           r(snap(exe=r"C:\Windows\SystemApps\LockApp.exe"), never) == "lock_screen")
     check("d. ... or Windows says it is locked",
@@ -748,7 +748,7 @@ def t_the_sign_and_the_shared_table():
                   | set(SC.END_WORDS.values()))
     sign = SC.sign(table["statuses"]["watching"])
     check("the sign says the title, the minutes and Stop",
-          sign["title"] == "Jarvis is watching" and sign["detail"] == "24 min left"
+          sign["title"] == "Atlas is watching" and sign["detail"] == "24 min left"
           and sign["stop"] == "Stop watching" and sign["more"] == "")
     check("... 20 more minutes only near the end",
           SC.sign(table["statuses"]["watching_short"])["more"] == "20 more minutes")
@@ -945,12 +945,12 @@ def t_heartbeat_ends_a_watch_whose_window_is_gone():
     w.clock.t += 1
     e.tick()
     st = e.status()
-    check("45 s of silence ends it: 'the Jarvis window stopped answering'",
+    check("45 s of silence ends it: 'the Atlas window stopped answering'",
           st["state"] == "ended" and st["ended"] == "no_heartbeat"
-          and st["ended_words"] == "the Jarvis window stopped answering", st)
+          and st["ended_words"] == "the Atlas window stopped answering", st)
     check("... and the ping now says it is over", e.heartbeat() == {"ok": True, "watching": False})
     check("the reason is a fixed word both apps can show",
-          SC.END_WORDS["no_heartbeat"] == "the Jarvis window stopped answering")
+          SC.END_WORDS["no_heartbeat"] == "the Atlas window stopped answering")
     e.start(30, source="desktop")
     w.clock.t += 60                          # the PC's clock jumps; pings keep coming
     mono.t += 10

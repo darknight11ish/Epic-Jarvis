@@ -47,9 +47,9 @@ object Manner {
     /** The backend's event kind for "how Jarvis talks" changed somewhere. */
     const val EVENT = "manner"
 
-    const val TITLE = "How Jarvis talks"
+    const val TITLE = "How Atlas talks"
     const val DETAIL =
-        "Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks " +
+        "Changes only how Atlas words its answers. It never changes what Atlas does, what it asks " +
             "you, or what it remembers."
     const val SPOKEN = "Spoken answers stay short and easy to listen to either way."
     val LABEL: Map<String, String> = linkedMapOf(
@@ -61,10 +61,10 @@ object Manner {
         "plain" to "Neutral and businesslike: just the answer, with no small talk.",
     )
     val SAID: Map<String, String> = linkedMapOf(
-        "warm" to "Jarvis will now answer warmly and briefly.",
-        "plain" to "Jarvis will now answer plainly.",
+        "warm" to "Atlas will now answer warmly and briefly.",
+        "plain" to "Atlas will now answer plainly.",
     )
-    const val MISSING = "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC."
 
     /**
      * The four dials are the desktop editor's (docs/ARCHITECTURE.md §8 says
@@ -72,8 +72,8 @@ object Manner {
      * control that could disagree with the PC's own.
      */
     const val DIALS_ON_PC =
-        "Wit, answer length, formality and how Jarvis addresses you are set on your PC, " +
-            "in Settings \u2192 How Jarvis talks."
+        "Wit, answer length, formality and how Atlas addresses you are set on your PC, " +
+            "in Settings \u2192 How Atlas talks."
 
     /** The list's heading on Mind, above the PC's presets. */
     const val PERSONALITIES_TITLE = "Personalities"
@@ -87,8 +87,8 @@ object Manner {
         "Off by default. Never as part of an approval, an error message, or a serious or " +
             "sensitive topic."
     val HUMOR_SAID: Map<Boolean, String> = mapOf(
-        true to "Jarvis may now use a little humour, when it fits.",
-        false to "Jarvis will not use humour.",
+        true to "Atlas may now use a little humour, when it fits.",
+        false to "Atlas will not use humour.",
     )
 
     data class Choice(val id: String, val label: String, val why: String)

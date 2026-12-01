@@ -17,7 +17,7 @@ is the measured strongest candidate:
   no model: "does jarvis have a feature for reading out loud?" answered
   `quick: capability_answer` from the `read-web-page` row -
   "Yes - Read one web page out loud. Fetch the one page you named ..."
-  - while the row he means is `read-aloud` ("Jarvis reads its answers aloud").
+  - while the row he means is `read-aloud` ("Atlas reads its answers aloud").
   Root cause: the read-web-page row's own alias is "read out loud", so its
   NAME beat the read-aloud row's words. The echo was DETERMINISTIC, not the
   model, and the LIVE build showed the same wrong row.
@@ -202,7 +202,7 @@ def t_the_measured_echo_is_gone():
           Q._cap_alias_normalise(sentence))
     res, _ = _answer(sentence)
     check("the answer is built from the read-aloud row",
-          res is not None and "Jarvis reads its answers aloud" in res.reply,
+          res is not None and "Atlas reads its answers aloud" in res.reply,
           res.reply[:200] if res else "no answer")
     check("... the unrelated read-web-page row is nowhere in it",
           res is not None and "Read one web page out loud" not in res.reply,

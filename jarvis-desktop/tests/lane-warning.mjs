@@ -240,7 +240,7 @@ await check("the widget draws it, from the shared file", async () => {
     "the widget's model row is not its own element");
 });
 
-await check("the Jarvis bar draws it too, and clears it", async () => {
+await check("the Atlas bar draws it too, and clears it", async () => {
   const bar = read("src/index.html");
   const js = read("src/main.js");
   assert.ok(bar.includes('id="model-warn"'), "the bar has no model line");

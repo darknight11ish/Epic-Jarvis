@@ -606,7 +606,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # when the owner explicitly attaches it, the same "shared text" door
     # every other outside-text source already uses. Turning it off again is
     # instant.
-    "phone_notifications_read": ("yes", "local", "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Jarvis when you attach it to a chat yourself; turning it off again is instant"),
+    "phone_notifications_read": ("yes", "local", "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Atlas when you attach it to a chat yourself; turning it off again is instant"),
     # devices.patch (jarvis_devices.py, docs/PAIRING-DESIGN.md; the owner's
     # decisions of 2026-09-24 and 2026-09-28). Pairing a phone gives it a
     # key of its own; only the key's SHA-256 is kept on this PC, and the
@@ -614,11 +614,11 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # off at once - so "yes" and "local". Both cards are also in
     # jarvis_owner_check.PC_ONLY_ACTIONS: approved on this PC only, always
     # with Windows Hello, whatever this line says.
-    "pair_device": ("yes", "local", "gives the phone named on the card its own key to talk to Jarvis, after you check it shows the same four words; you can remove it any time in Settings, Devices, and that cuts it off at once"),
+    "pair_device": ("yes", "local", "gives the phone named on the card its own key to talk to Atlas, after you check it shows the same four words; you can remove it any time in Settings, Devices, and that cuts it off at once"),
     # Bringing the old shared key back for other devices (a loosening):
     # retiring it again is instant, so "yes"; it only decides who may talk
     # to this PC, so "local".
-    "unretire_shared_key": ("yes", "local", "lets any device that still has the old shared key reach Jarvis again, not only this PC; you can retire it again any time, and that is instant"),
+    "unretire_shared_key": ("yes", "local", "lets any device that still has the old shared key reach Atlas again, not only this PC; you can retire it again any time, and that is instant"),
     # Phase 2 (docs/PAIRING-DESIGN.md section 11): a paired phone's signing
     # key, so its risky approvals need a fresh fingerprint or PIN on the
     # phone. Removing the device drops it again, so "yes" and "local";
@@ -656,7 +656,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # on the phone - but the ROUTES that raise them are: the SDK and the cable
     # are on this machine (jarvis_android_builder.handle_post, 403 pc_only).
     "app_build_android": ("no", "outbound", "runs Gradle on this PC in one task's own copy, and a first build downloads the Gradle distribution and the Android Gradle plugin from services.gradle.org, dl.google.com and repo.maven.apache.org - nothing of yours is sent, but build scripts are other people's code running with your own Windows permissions, and what they do cannot be taken back from here"),
-    "app_install_android": ("no", "local", "installs the .apk this build made onto your phone over its cable, replacing the copy already there; nothing reaches anyone else, but Jarvis has no uninstall button, so it stays on the phone until you remove it yourself"),
+    "app_install_android": ("no", "local", "installs the .apk this build made onto your phone over its cable, replacing the copy already there; nothing reaches anyone else, but Atlas has no uninstall button, so it stays on the phone until you remove it yourself"),
     # note-capture.patch (jarvis_note_capture.py). All three stay on this PC:
     # the Logseq journal and the Obsidian daily note are files here, and
     # Joplin's service must be at 127.0.0.1 or the plan refuses. All only ADD
@@ -666,7 +666,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # asked under write_notes_after_outside_text instead (jarvis_agent.py
     # NOTE_WRITES, the owner's decision of 2026-09-24): the same three
     # writes, so the same "stays on this PC".
-    "write_notes_after_outside_text": ("yes", "local", "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Jarvis read outside text in this conversation, or your message was not typed"),
+    "write_notes_after_outside_text": ("yes", "local", "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Atlas read outside text in this conversation, or your message was not typed"),
     "append_logseq_journal": ("yes", "local", "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed"),
     "create_joplin_note":    ("yes", "local", "creates one new note in Joplin on this PC; no existing note is changed"),
     "append_obsidian_daily": ("yes", "local", "adds one entry to the end of today's Obsidian daily note on this PC; nothing already there is changed"),
@@ -675,7 +675,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # offer its browser tool, which works real web pages on the internet -
     # so "outbound", not "local", and the notice interrupts. Each plan of
     # browser steps is still its own approval card.
-    "second_card_browser_enable": ("yes", "outbound", "lets Jarvis offer its browser tool, which works real web pages on the internet; each plan of steps there is its own card; turning the switch off takes the tool away"),
+    "second_card_browser_enable": ("yes", "outbound", "lets Atlas offer its browser tool, which works real web pages on the internet; each plan of steps there is its own card; turning the switch off takes the tool away"),
     # second-card.patch (jarvis_second_card.py): "One bigger model on both
     # cards" (COMBINED_ACTION). A THIRD copy of Ollama on THIS PC, on
     # 127.0.0.1 only, able to see both graphics cards at once - never at the
@@ -717,29 +717,29 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # It stops once no job switch that uses it is on. Without this line
     # the action would be read as "unknown", and the notice would say it
     # might leave the machine.
-    "big_model_enable": ("yes", "local", "lets Jarvis start colibri on this PC for background jobs, reachable from this PC only (127.0.0.1); it keeps running while any big-model job switch is on, and stops when the last one, or the main switch, is turned off"),
+    "big_model_enable": ("yes", "local", "lets Atlas start colibri on this PC for background jobs, reachable from this PC only (127.0.0.1); it keeps running while any big-model job switch is on, and stops when the last one, or the main switch, is turned off"),
     # voices.patch (jarvis_voices.py). Adding a custom voice keeps a
     # recording on THIS PC, and switching Jarvis to one makes it speak in
     # that voice; nothing is sent anywhere, and switching back or deleting
     # the voice never asks. Without these lines the actions would be read as
     # "unknown", and the notice would say they might leave the machine.
-    "custom_voice": ("yes", "local", "keeps a voice recording on this PC, or makes Jarvis speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate"),
+    "custom_voice": ("yes", "local", "keeps a voice recording on this PC, or makes Atlas speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate"),
     # The better voice: F5-TTS on the second graphics card, in its own
     # program that Jarvis talks to through pipes (no port), only while it
     # speaks in a custom voice; it stops when idle, in standby, and when
     # the switch is turned off.
-    "better_voice_enable": ("yes", "local", "lets Jarvis start F5-TTS on the second graphics card on this PC when it speaks in a custom voice, reachable by no network; it stops after idle minutes, in standby, and when the switch is turned off"),
+    "better_voice_enable": ("yes", "local", "lets Atlas start F5-TTS on the second graphics card on this PC when it speaks in a custom voice, reachable by no network; it stops after idle minutes, in standby, and when the switch is turned off"),
     # chat-history.patch (jarvis_chat_log.py). Turning chat history back on
     # keeps your chats with Jarvis, voice included, encrypted in a file on
     # THIS PC; nothing is sent anywhere, and turning it off never asks.
     # Without this line the action would be read as "unknown", and the
     # notice would say it might leave the machine.
-    "history_enable": ("yes", "local", "keeps your chats with Jarvis, including what you say by voice, encrypted on this PC; nothing is sent anywhere, turning it off is immediate, and each kept conversation can be deleted"),
+    "history_enable": ("yes", "local", "keeps your chats with Atlas, including what you say by voice, encrypted on this PC; nothing is sent anywhere, turning it off is immediate, and each kept conversation can be deleted"),
     # auto-learn.patch (jarvis_auto_learn.py). Automatic learning saves facts
     # about you from what you type or say, on THIS PC, without a card per
     # fact; every one can be forgotten, and turning it off never asks.
-    "learning_auto_enable": ("yes", "local", "lets Jarvis save facts about you and your projects from what you type or say to it, without asking about each one; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
-    "learning_sensitive_enable": ("yes", "local", "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
+    "learning_auto_enable": ("yes", "local", "lets Atlas save facts about you and your projects from what you type or say to it, without asking about each one; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
+    "learning_sensitive_enable": ("yes", "local", "lets Atlas also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
     # hardware.patch (jarvis_hardware.py). Making a tuned model (jarvis-chat,
     # jarvis-long, jarvis-vision) for a preset: Ollama on THIS PC makes it
     # from a model already downloaded. Nothing is downloaded and nothing is
@@ -755,7 +755,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # Turning "Ask before every web search" off: a setting on this PC. It
     # sends nothing; searches straight from the owner's own question then run
     # without a card again.
-    "stop_asking_before_every_web_search": ("yes", "local", "stops asking before every web search - a search straight from your own question runs without a card again, and a search after Jarvis has read email, files, notes or other outside text, one whose words repeat a saved fact, and one after a sensitive saved fact was used still ask; nothing is sent by this change"),
+    "stop_asking_before_every_web_search": ("yes", "local", "stops asking before every web search - a search straight from your own question runs without a card again, and a search after Atlas has read email, files, notes or other outside text, one whose words repeat a saved fact, and one after a sensitive saved fact was used still ask; nothing is sent by this change"),
     # email-send.patch (jarvis_email_send.py, jarvis_agent.py; the owner's
     # decision of 2026-09-25). ONE email, from the owner's own account, to
     # exactly the people on the card - who, the subject and every word are
@@ -787,7 +787,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # already-built-in notification bridging copy Jarvis's notifications to a
     # paired smartwatch too - not a Jarvis watch app, and nothing about it
     # reaches this PC. Turning it off again is instant.
-    "watch_notifications_enable": ("yes", "local", "lets your phone's own notification bridging copy Jarvis's notifications to a paired smartwatch too, instead of keeping them on the phone only; nothing about this reaches this PC, and turning it off again is instant"),
+    "watch_notifications_enable": ("yes", "local", "lets your phone's own notification bridging copy Atlas's notifications to a paired smartwatch too, instead of keeping them on the phone only; nothing about this reaches this PC, and turning it off again is instant"),
     # tools-enable.patch (jarvis_asks_first.py, the owner's answer of
     # 2026-09-27; made RISKY by the owner's ruling of 2026-11-10). A DIFFERENT
     # thing from loosen_what_asks_first, above: this offers ONE named tool -
@@ -808,7 +808,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # fresh recovery code shown once, so this restore can itself be undone.
     # jarvis_owner_check.PC_ONLY_ACTIONS makes its approval need Windows
     # Hello on this PC whatever this line says.
-    "restore_backup": ("yes", "local", "replaces your memory, chat history, settings and notes with an older backup, and puts back the key that unlocks your kept chat history; Jarvis backs up your CURRENT data first, with a fresh recovery code, so this restore can itself be undone"),
+    "restore_backup": ("yes", "local", "replaces your memory, chat history, settings and notes with an older backup, and puts back the key that unlocks your kept chat history; Atlas backs up your CURRENT data first, with a fresh recovery code, so this restore can itself be undone"),
     # chatbot.patch (jarvis_chatbot.py and jarvis_chatbot_gemini.py, the
     # owner's decisions of 2026-09-27 and 2026-09-28). ONE card per
     # conversation with an AI chatbot website (Gemini first): the goal, word
@@ -868,7 +868,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # new way onto the web, so "outbound" (a risky approval): the pages are on
     # the internet, and every page, click and box it fills is still its own
     # plan card first. Stealth is on. Turning it off is instant and stops it.
-    "obscura_enable": ("yes", "outbound", "lets Jarvis choose a browser with no window (Obscura, a program on this PC that Jarvis starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant"),
+    "obscura_enable": ("yes", "outbound", "lets Atlas choose a browser with no window (Obscura, a program on this PC that Atlas starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant"),
     # form-review.patch (jarvis_form_review.py, jarvis_agent.py; the owner's
     # decision of 2026-09-30: "fill out forms and book appointments for me
     # ... send me a screenshot of all the details it filled in for me to
@@ -877,20 +877,20 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # shows the site, every word typed and a picture of the page exactly as
     # it looks. What is typed goes to the site named on the card, and once
     # sent it cannot be taken back, so a risky approval.
-    "browser_form_submit": ("no", "outbound", "sends the form you were shown to the website named on the card, with every word typed into it; Jarvis clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved"),
+    "browser_form_submit": ("no", "outbound", "sends the form you were shown to the website named on the card, with every word typed into it; Atlas clicks only after you approve this card and only if the page is still exactly as it looked in the picture, and once sent it cannot be taken back; the picture goes to your own devices only and is not saved"),
     # web-search-switch.patch (jarvis_search.py; the settings audit of 2026-09-30).
     # Web search ships ON. The owner may switch it off at any time (instant, no
     # card); turning it back ON is this one card. The change itself sends nothing:
     # a search still follows every rule it had (its own card when private things
     # could slip in, never a password or key), so this is a setting on this PC.
-    "web_search_enable": ("yes", "local", "lets Jarvis search the web again, with the search you chose; the change itself sends nothing, every search keeps the rules it already had, and you can turn web search off again at any time, at once"),
+    "web_search_enable": ("yes", "local", "lets Atlas search the web again, with the search you chose; the change itself sends nothing, every search keeps the rules it already had, and you can turn web search off again at any time, at once"),
     # topics.patch (jarvis_topics.py, JARVIS-API section 107; the owner's decision of
     # 2026-09-30). ONE card when a private topic (Health, Money, or one the owner marked
     # private) is turned back on for learning or for answers, when its private mark is
     # cleared, when a batch of its facts is moved out to a looser topic, or when any
     # loosening is asked from outside text. It only changes which saved facts Jarvis may
     # learn about or use; nothing is sent anywhere. Turning a topic OFF is instant.
-    "topic_loosen": ("yes", "local", "lets Jarvis learn about or use a private topic again (health, money, or one you marked private), or move its facts to a more open topic; the facts stay on this PC, sensitive ones are still kept on screen and never read aloud, and new sensitive ones still wait for your yes; switching a topic off again is instant"),
+    "topic_loosen": ("yes", "local", "lets Atlas learn about or use a private topic again (health, money, or one you marked private), or move its facts to a more open topic; the facts stay on this PC, sensitive ones are still kept on screen and never read aloud, and new sensitive ones still wait for your yes; switching a topic off again is instant"),
     # referee.patch (jarvis_referee.py, JARVIS-API section 108; the owner's decision of
     # 2026-09-30). ONE card per goal step whose benchmark number reached its target: "This
     # looks done - tick it?", with the numbers on it. Yes ticks that one step, exactly as the
@@ -903,7 +903,7 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # support and AI-chat records), and one per suggested tag, which files ONE chat under a tag
     # that already exists when you tap Approve. Turning it off is instant; the tag can be moved
     # or removed at once, and no chat words are kept or logged.
-    "chat_tags_suggest_on": ("yes", "local", "lets Jarvis's model on this PC read the first few messages you wrote in a few old chats each night to suggest a tag; it never reads chats that read email or web pages, difficult moments, or Live, support and AI-chat records, it can only pick a tag you already made, nothing is filed without your Approve, and turning it off is instant"),
+    "chat_tags_suggest_on": ("yes", "local", "lets Atlas's model on this PC read the first few messages you wrote in a few old chats each night to suggest a tag; it never reads chats that read email or web pages, difficult moments, or Live, support and AI-chat records, it can only pick a tag you already made, nothing is filed without your Approve, and turning it off is instant"),
     "chat_tag_suggest": ("yes", "local", "files one chat under a tag you already made, exactly as if you had filed it yourself; you can move or remove the tag at once, and nothing else about the chat changes"),
     # youtube.patch (jarvis_youtube.py, JARVIS-API section 112; the owner's
     # decision of 2026-09-30, docs/STUDY-FROM-TEXT-DESIGN.md section 5). ONE
@@ -935,8 +935,8 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # lowers it again - which is instant and asks nothing. By that "no"
     # alone the card is a risky approval (Windows Hello on the PC, a screen
     # lock on the phone).
-    "raise_a_limit": ("no", "local", "lets Jarvis keep your Undo history longer, or lets a model read what you save to find the people and things in it; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but what the raise allowed may already have happened by then"),
-    "raise_attention_budget": ("no", "local", "lets Jarvis speak up more times a day than your budget allows; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but an interruption the raise allowed may already have happened by then"),
+    "raise_a_limit": ("no", "local", "lets Atlas keep your Undo history longer, or lets a model read what you save to find the people and things in it; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but what the raise allowed may already have happened by then"),
+    "raise_attention_budget": ("no", "local", "lets Atlas speak up more times a day than your budget allows; the new number is written into your own settings file and takes effect at once, nothing is sent anywhere, and lowering it again is instant - but an interruption the raise allowed may already have happened by then"),
     # readpage.patch (jarvis_readpage.py, JARVIS-API section 115; the owner's
     # request of 2026-10-05: "post a webpage into jarvis and it can read the
     # content out loud"). ONE card per address the owner hands over, showing
@@ -1073,10 +1073,10 @@ def notice_for(item: dict) -> dict:
     except Exception:
         _words = " ".join("".join(c if c.isascii() and c.isalnum() else " "
                                   for c in str(item.get("action") or "")).split())[:60].strip()
-        title = (f'Jarvis wants your OK for "{_words}"' if _words
-                 else "Jarvis is asking for your approval")
+        title = (f'Atlas wants your OK for "{_words}"' if _words
+                 else "Atlas is asking for your approval")
     if tool_name:
-        title = f'Jarvis wants to offer "{tool_name}" to the AI model'
+        title = f'Atlas wants to offer "{tool_name}" to the AI model'
 
     # Heavy means "interrupt them". Any one of three things earns it: it cannot
     # be undone, it leaves the machine, or outside text pushed the tier up.
@@ -1346,7 +1346,7 @@ def cloud_cost(action: str, detail: Any) -> Optional[dict]:
         except Exception:
             model = str(getattr(p, "model", "") or "")
         if limit is None:
-            return {"why": f"No monthly money limit is set for {p.company}, so Jarvis "
+            return {"why": f"No monthly money limit is set for {p.company}, so Atlas "
                             f"will not use {p.name}: there is no cap to show a "
                             f"ledger against"}
         row = ((data.get("months") or {}).get(api.month_key()) or {}).get(pid) or {}
@@ -1360,7 +1360,7 @@ def cloud_cost(action: str, detail: Any) -> Optional[dict]:
         else:
             estimate = api.cost_of(pid, model, 0, TYPICAL_ANSWER_TOKENS, data)
             if estimate is None:
-                return {"why": (f"Jarvis has no price for the model \"{model}\" on "
+                return {"why": (f"Atlas has no price for the model \"{model}\" on "
                                 f"{p.company}, so one answer cannot be priced. Set it "
                                 f"on the PC and this line appears")}
         return {"estimate_usd": round(float(estimate), 6),
@@ -2023,7 +2023,7 @@ def _propose_constraint_from_denial(action: str, detail: dict) -> None:
         return  # memory layer not importable - nothing to propose into
     readable = str(action or "an action").replace("_", " ").strip() or "an action"
     turns = [{"role": "user", "content":
-              f"Remember this: I do not want Jarvis to {readable} without "
+              f"Remember this: I do not want Atlas to {readable} without "
               f"asking me first. I just said no when it asked."}]
     try:
         jarvis_extract.propose(turns, source="gate_denial")
@@ -2058,7 +2058,7 @@ def _unstamped_approval(rid, tier, action, row):
         by = None
     _audit("gate.unstamped_approval", {"id": rid, "action": action, "by": by})
     return Verdict(False, tier, action,
-                   "it was marked approved, but not through Jarvis's own approval "
+                   "it was marked approved, but not through Atlas's own approval "
                    "check (POST /api/approve on this PC), so it was refused", rid,
                    outcome="refused")
 
@@ -2556,7 +2556,7 @@ def check(action: str,
         # broker. An ntfy.sh topic is a URL with no authentication: anyone who
         # knows or guesses the string reads every message. On this tier there
         # is no human in the loop at all, so nothing else was going to catch it.
-        _push(f"Jarvis did: {action}", risk_for(action)["why"])
+        _push(f"Atlas did: {action}", risk_for(action)["why"])
         return Verdict(True, tier, action, "tier is notify; you were told after",
                        outcome="notify")
 
@@ -2658,7 +2658,7 @@ def check(action: str,
     # payload at all. _safe_detail stays for callers that have no action name.
     _note = notice_for({"action": action, "raised": bool(raised)})
     _push(_note["title"],
-          _note["body"] + f"\n(id {rid}) - open Jarvis to decide")
+          _note["body"] + f"\n(id {rid}) - open Atlas to decide")
 
     # The wait is the row's own `waited_until`, written a few lines above from
     # this request's decision: the shipped wait, the caller's own `timeout=`,
@@ -3543,8 +3543,8 @@ _RISK.update({
     "github_search_run_authenticated": ("yes", "outbound", "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes"),
     # Posting in the owner's name. "no" for the same reason `send_email` is:
     # Jarvis cannot edit or withdraw a comment once GitHub has it.
-    "github_comment": ("no", "outbound", "posts a comment on GitHub in your name; Jarvis cannot edit or withdraw it afterwards"),
-    "github_open_issue": ("no", "outbound", "opens a new issue on GitHub in your name; Jarvis cannot close, edit or delete it afterwards"),
+    "github_comment": ("no", "outbound", "posts a comment on GitHub in your name; Atlas cannot edit or withdraw it afterwards"),
+    "github_open_issue": ("no", "outbound", "opens a new issue on GitHub in your name; Atlas cannot close, edit or delete it afterwards"),
     # "no", NOT "yes": a re-run changes nothing in the repository by itself, but
     # a workflow is free to deploy, publish or post notifications, and a run that
     # has started cannot be taken back. Calling that reversible would be a
@@ -3553,11 +3553,11 @@ _RISK.update({
     # Creating a repository (2026-11-09). "no" for the same reason opening an
     # issue is: Jarvis has no delete action, so a repository it makes cannot be
     # taken back by it, and nothing is pushed into it.
-    "github_create_repo": ("no", "outbound", "creates a new empty repository on your own GitHub account in your name; Jarvis cannot delete it afterwards and nothing is pushed into it"),
+    "github_create_repo": ("no", "outbound", "creates a new empty repository on your own GitHub account in your name; Atlas cannot delete it afterwards and nothing is pushed into it"),
     # Merging one pull request (2026-11-10). "no" because a merge cannot be
     # undone by Jarvis, and the words say merge-commit only: it cannot squash,
     # rebase, use an admin bypass or merge past a required check.
-    "github_merge_pr": ("no", "outbound", "merges one pull request with a merge commit, pinned to the exact head commit the card showed; refused with nothing sent if that commit has moved, it is a draft, it conflicts or is blocked, a check is still running or a required check did not pass; Jarvis cannot squash, rebase, force, use an admin bypass or bypass a required check, and a merge cannot be undone"),
+    "github_merge_pr": ("no", "outbound", "merges one pull request with a merge commit, pinned to the exact head commit the card showed; refused with nothing sent if that commit has moved, it is a draft, it conflicts or is blocked, a check is still running or a required check did not pass; Atlas cannot squash, rebase, force, use an admin bypass or bypass a required check, and a merge cannot be undone"),
     # Fix-and-push (2026-11-10). "no" for the same reason a comment is: a
     # pushed commit cannot be taken back. One ordinary push to the pull
     # request's own branch - never a force, never main, never a delete.
@@ -3573,7 +3573,7 @@ _RISK.update({
     # request being opened cannot be taken back by Jarvis (no close action), a
     # label change and a title/body edit CAN be changed back by the same tool,
     # and a review cannot be edited or withdrawn.
-    "github_open_pr": ("no", "outbound", "pushes ONE new branch to GitHub and opens ONE pull request from it into a base branch in your name; never a force-push, never main/master/release/hotfix, never a delete; a pushed branch and an opened pull request cannot be taken back by Jarvis"),
+    "github_open_pr": ("no", "outbound", "pushes ONE new branch to GitHub and opens ONE pull request from it into a base branch in your name; never a force-push, never main/master/release/hotfix, never a delete; a pushed branch and an opened pull request cannot be taken back by Atlas"),
     "github_workflow": ("no", "outbound", "cancels ONE running workflow run or re-runs only the failed jobs of ONE finished run on GitHub; a cancelled run cannot be resumed and a started run cannot be taken back, and it never dispatches a workflow"),
     "github_issue_labels": ("yes", "outbound", "adds and/or removes labels on ONE GitHub issue or pull request in your name; no other field changes, nothing is closed or reopened, and the whole new label set is sent in ONE request"),
     "github_edit_pr": ("yes", "outbound", "changes ONE pull request's title and/or body on GitHub in your name; no other field is editable and the same tool can change it back"),
@@ -3630,7 +3630,7 @@ _RISK.update({
     # approval (Windows Hello on the PC, a screen lock on the phone), never one
     # a lock screen may swipe through. Ending it is instant and asks nothing,
     # so "yes" - there is no window in which an undo is impossible.
-    "grant_web_search_conversation": ("yes", "outbound", "lets web searches in THIS one chat run without asking you each time, until you say stop, the chat ends, 8 hours pass or Jarvis restarts; the grant itself sends nothing, every other action still gets its own card, and saying stop is instant"),
+    "grant_web_search_conversation": ("yes", "outbound", "lets web searches in THIS one chat run without asking you each time, until you say stop, the chat ends, 8 hours pass or Atlas restarts; the grant itself sends nothing, every other action still gets its own card, and saying stop is instant"),
     # The instant stop, under its own action and tier line "auto": no card, and
     # nothing is asked. It has a row for the two reasons every action has one -
     # the notice's own words, and `check()`'s rule that an action with no row is
@@ -4173,7 +4173,7 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "price_radar_enable",  # jarvis_price_radar.py acts only on tier "ask": ONE card to turn the radar on; a denial answers that one card and must not become a standing rule (2026-11-27)
 }
 _RISK.update({
-    "price_radar_enable": ("yes", "local", "turns the read-only price and flight radar on, so Jarvis may read Google Flights' public search page - and a product page you hand it - when you ask it to check prices; it never books, holds a seat, adds to a cart or starts a checkout, sends no cookie, saved login or tracking tag, and turning it off again is instant and reads nothing more"),
+    "price_radar_enable": ("yes", "local", "turns the read-only price and flight radar on, so Atlas may read Google Flights' public search page - and a product page you hand it - when you ask it to check prices; it never books, holds a seat, adds to a cart or starts a checkout, sends no cookie, saved login or tracking tag, and turning it off again is instant and reads nothing more"),
 })
 
 # --------------------------------------------------------------------------

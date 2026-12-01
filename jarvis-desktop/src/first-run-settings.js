@@ -194,7 +194,7 @@ function say(box, text, tone) {
 /** The backend's own words, or a plain refusal - never a stack trace. */
 function problemWords(error) {
   const text = String((error && error.message) || error || "").trim();
-  return text || "Jarvis could not be asked about this just now.";
+  return text || "Atlas could not be asked about this just now.";
 }
 
 /**
@@ -222,7 +222,7 @@ async function paintChatCard(box, note) {
   const controls = box.querySelector(".fr-controls");
   controls.replaceChildren();
   if (!chat || typeof chat !== "object" || !Array.isArray(chat.cards)) {
-    say(box, "This copy of Jarvis cannot read which card runs your everyday chat, so there is nothing to choose here yet. Update the backend with apply-patches.ps1.");
+    say(box, "This copy of Atlas cannot read which card runs your everyday chat, so there is nothing to choose here yet. Update the backend with apply-patches.ps1.");
     return;
   }
   const chosen = typeof chat.chosen === "string" ? chat.chosen : "";
@@ -241,7 +241,7 @@ async function paintChatCard(box, note) {
     input.addEventListener("change", () => chooseChatCard(box, input, value, label));
     list.append(wrap);
   };
-  add("", "Let Ollama decide", "Jarvis pins nothing; Ollama picks a card by itself. Going back to this happens at once, with no card.", !chosen);
+  add("", "Let Ollama decide", "Atlas pins nothing; Ollama picks a card by itself. Going back to this happens at once, with no card.", !chosen);
   for (const card of cards) {
     const size = card.total_mb ? ` (${Math.round(card.total_mb / 1024)} GB)` : "";
     add(card.uuid, `Always use the ${card.name}${size}`,
@@ -274,7 +274,7 @@ async function chooseChatCard(box, input, value, label) {
     else if (out && typeof out.words === "string" && out.words) note = { text: out.words, tone: "ok" };
     else note = {
       text: leaving
-        ? "Jarvis leaves the card to Ollama again."
+        ? "Atlas leaves the card to Ollama again."
         : "Pinned. Quit Ollama and start it again for it to take effect.",
       tone: "ok",
     };
@@ -292,20 +292,20 @@ async function paintSupervise(box, note) {
   controls.replaceChildren();
   const backend = (status && status.backend) || {};
   const sw = switchRow("Let Jarvis Desktop start and stop Jarvis",
-    "With it on, opening this app starts Jarvis too. A Jarvis you started yourself is never taken over and never stopped.",
+    "With it on, opening this app starts Atlas too. A Atlas you started yourself is never taken over and never stopped.",
     (input) => setSupervise(box, input, status));
   sw._input.checked = Boolean(status && status.supervise);
   controls.append(sw);
   if (note) {
     say(box, note.text, note.tone);
   } else if (status && status.supervise && !status.configured) {
-    say(box, "Turned on, but no program is set yet, so there is nothing to start. Set it under More options, \"Starting Jarvis for you\".");
+    say(box, "Turned on, but no program is set yet, so there is nothing to start. Set it under More options, \"Starting Atlas for you\".");
   } else if (status && status.owned) {
     say(box, `On. Jarvis Desktop started Jarvis and it has been running for ${uptime(status.uptime_seconds)}.`, "ok");
   } else if (status && !status.supervise) {
     say(box, "Off. Jarvis Desktop will not start or stop Jarvis, so you start it yourself in PowerShell.");
   } else {
-    say(box, "On. Jarvis is not running from here right now.", "ok");
+    say(box, "On. Atlas is not running from here right now.", "ok");
   }
   // Kept for the write below: turning supervision on must not blank a program
   // the owner already set on the other card.
@@ -339,7 +339,7 @@ async function setSupervise(box, input, status) {
     // same on its own Save button).
     note = {
       text: wanted
-        ? "Saved. Jarvis will be started for you next time this app opens."
+        ? "Saved. Atlas will be started for you next time this app opens."
         : "Saved. Jarvis Desktop will not start or stop Jarvis.",
       tone: "ok",
     };
@@ -375,7 +375,7 @@ async function paintPhone(box, note) {
   }
   say(box, settings.bindAddress
     ? `On, at ${settings.bindAddress}. Only your own devices on that private network can reach Jarvis.`
-    : "Off. Jarvis is reachable from this computer alone, which is the default and the safe choice.", settings.bindAddress ? "ok" : "");
+    : "Off. Atlas is reachable from this computer alone, which is the default and the safe choice.", settings.bindAddress ? "ok" : "");
 }
 
 async function savePhone(box, input) {
@@ -431,7 +431,7 @@ async function clearPhone(box, input) {
   let note = null;
   try {
     await invoke("set_api_settings", { base: null, token: null, bindAddress: "" });
-    note = { text: "Off. Jarvis is reachable from this computer alone again.", tone: "ok" };
+    note = { text: "Off. Atlas is reachable from this computer alone again.", tone: "ok" };
   } catch (error) {
     note = { text: problemWords(error), tone: "bad" };
   }
@@ -446,12 +446,12 @@ async function paintReadAloud(box, note) {
   controls.replaceChildren();
   const view = readAloudView(status);
   if (!view) {
-    say(box, "This PC's Jarvis does not report this setting yet, so it cannot be changed from here. Update the backend with apply-patches.ps1, or use Settings, Voice.");
+    say(box, "This PC's Atlas does not report this setting yet, so it cannot be changed from here. Update the backend with apply-patches.ps1, or use Settings, Voice.");
     return;
   }
   controls.append(switchRow("Read remembered answers aloud",
     view.aloud
-      ? "On. Answers that use what Jarvis remembers are spoken when you ask by voice. Health, money, passwords and other people's private details still stay on screen."
+      ? "On. Answers that use what Atlas remembers are spoken when you ask by voice. Health, money, passwords and other people's private details still stay on screen."
       : "Off. Those answers are shown, not read aloud.",
     (input) => setReadAloud(box, input, view.aloud)));
   controls.querySelector("input").checked = view.aloud;
@@ -555,7 +555,7 @@ function paintHelp(box) {
   const rowEl = node("div", "row");
   rowEl.append(button("Read the FAQ", () => openTutorials(box)));
   rowEl.append(button("What asks first", () => goToCard("asks-first"), { ghost: true }));
-  rowEl.append(button("Is Jarvis reachable?", () => goToCard("connection"), { ghost: true }));
+  rowEl.append(button("Is Atlas reachable?", () => goToCard("connection"), { ghost: true }));
   controls.append(rowEl);
   say(box, "The FAQ answers the commonest questions in plain words. \"What asks first\" lists every action and whether it waits for your yes.");
 }
@@ -609,29 +609,29 @@ async function safely(box) {
   try {
     await box._paint(box);
   } catch (error) {
-    say(box, `${problemWords(error)} This card will read it once Jarvis is running.`, "bad");
+    say(box, `${problemWords(error)} This card will read it once Atlas is running.`, "bad");
   }
 }
 
 function prepareRows() {
   if (!dom.rows || dom.rows.dataset.built === "1") return;
   const chat = row("Which graphics card runs your everyday chat",
-    "Jarvis runs a model called jarvis-primary, and that is the model it uses. Which model is loaded is chosen in the Brain window, under Model — there is no model list on this page, on purpose. What you choose here is which graphics card that model runs on, and memory is the reason to care: the card with more memory holds more of the conversation before Jarvis has to forget the oldest part of it. The bigger the model, the more conversation it keeps and the slower each answer is.",
+    "Atlas runs a model called jarvis-primary, and that is the model it uses. Which model is loaded is chosen in the Brain window, under Model — there is no model list on this page, on purpose. What you choose here is which graphics card that model runs on, and memory is the reason to care: the card with more memory holds more of the conversation before Atlas has to forget the oldest part of it. The bigger the model, the more conversation it keeps and the slower each answer is.",
     []);
   chat.id = "fr-chat";
   chat._paint = paintChatCard;
-  const supervise = row("Start Jarvis for you",
-    "Off unless you turn it on. With it on, opening this app starts Jarvis too — unless Jarvis is already running, in which case this app uses that one instead of starting a second.",
+  const supervise = row("Start Atlas for you",
+    "Off unless you turn it on. With it on, opening this app starts Atlas too — unless Atlas is already running, in which case this app uses that one instead of starting a second.",
     []);
   supervise.id = "fr-supervise";
   supervise._paint = paintSupervise;
   const phone = row("Let your phone reach this PC",
-    "Only if you use Tailscale or NordVPN Meshnet and want your phone to talk to Jarvis too. It never opens Jarvis to the whole internet, or even to your home Wi-Fi — only to your own devices on that private network.",
+    "Only if you use Tailscale or NordVPN Meshnet and want your phone to talk to Atlas too. It never opens Atlas to the whole internet, or even to your home Wi-Fi — only to your own devices on that private network.",
     []);
   phone.id = "fr-phone";
   phone._paint = paintPhone;
   const aloud = row("Read aloud",
-    "Whether answers that use what Jarvis remembers are spoken out loud when you ask by voice, or kept on screen. Health, money, passwords and other people's private details always stay on screen, whichever you pick here.",
+    "Whether answers that use what Atlas remembers are spoken out loud when you ask by voice, or kept on screen. Health, money, passwords and other people's private details always stay on screen, whichever you pick here.",
     []);
   aloud.id = "fr-read-aloud";
   aloud._paint = paintReadAloud;
@@ -685,7 +685,7 @@ function markSeen() {
     // press.
     if (dom.status) {
       dom.status.dataset.tone = "bad";
-      dom.status.textContent = "This card could not remember that you are done, so it will open again next time. That is a browser storage problem, not a Jarvis one.";
+      dom.status.textContent = "This card could not remember that you are done, so it will open again next time. That is a browser storage problem, not a Atlas one.";
     }
     return false;
   }

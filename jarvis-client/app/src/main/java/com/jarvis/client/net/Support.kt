@@ -51,18 +51,18 @@ object Support {
 
     const val TITLE = "Chat with customer support for me"
     const val DETAIL =
-        "Jarvis chats with a company's customer support for you (Groupon first), in your name, " +
+        "Atlas chats with a company's customer support for you (Groupon first), in your name, " +
             "in a browser window on the PC. One approval card lists exactly which of your details " +
             "it may give. Every offer - a refund, a credit, a cancellation - gets its own card, and " +
             "nothing is accepted before you approve it."
     const val COMPANY_LABEL = "Company"
     const val ADDRESS_LABEL = "The company's help page (https://...)"
-    const val GOAL_LABEL = "What should Jarvis get done?"
-    const val GOAL_NOTE = "Jarvis writes its own messages from these words, in your name."
-    const val DETAILS_LABEL = "Details Jarvis may give (one per row: a name and its exact value)"
+    const val GOAL_LABEL = "What should Atlas get done?"
+    const val GOAL_NOTE = "Atlas writes its own messages from these words, in your name."
+    const val DETAILS_LABEL = "Details Atlas may give (one per row: a name and its exact value)"
     const val DETAILS_NOTE =
         "Never a password, PIN, security answer, card number or ID number: those are refused, " +
-            "and if the agent asks, Jarvis hands it to you."
+            "and if the agent asks, Atlas hands it to you."
     const val DETAIL_NAME = "Name (like Order number)"
     const val DETAIL_VALUE = "Exact value"
     const val ADD_DETAIL = "Add a detail"
@@ -75,10 +75,10 @@ object Support {
     const val TERMS_TITLE = "Terms risk"
     const val SIGN_IN_PC =
         "You sign in to your own account by hand in the window on the PC, and open the " +
-            "company's chat there yourself (its Chat or Help button). Jarvis never types, sees or " +
+            "company's chat there yourself (its Chat or Help button). Atlas never types, sees or " +
             "keeps a password."
     const val TAKE_OVER = "Take over"
-    const val TAKE_OVER_NOTE = "Jarvis stops sending; you type in the chat window on the PC."
+    const val TAKE_OVER_NOTE = "Atlas stops sending; you type in the chat window on the PC."
     const val RESUME = "Resume"
     const val STOP = "Stop"
     const val OFFER_TITLE = "An offer is waiting for your answer"
@@ -90,22 +90,22 @@ object Support {
     const val SAY_ELSE = "Say something else"
     const val SAY_SEND = "Send"
     const val SAY_NOTE =
-        "Your words go through the same check as Jarvis's. To accept, approve the card instead."
-    const val HOLDING = "Jarvis told the agent \"One moment please\" {holds} of {most} times."
+        "Your words go through the same check as Atlas's. To accept, approve the card instead."
+    const val HOLDING = "Atlas told the agent \"One moment please\" {holds} of {most} times."
     const val QUEUE_LINE = "In the queue: number {position}"
     const val QUEUE_WAITING = "Waiting in the queue"
     const val WAITING_FOR_CHAT =
         "Open the chat on the company's help page in the window on the PC (its Chat or Help " +
-            "button). Jarvis starts once it shows."
+            "button). Atlas starts once it shows."
     const val AGENT_LINE = "Talking with {agent}"
     const val QUESTION_TITLE = "Handed to you"
     const val QUESTION_NOTE =
-        "Jarvis never answers this. Answer it yourself in the chat window on the PC, then press " +
+        "Atlas never answers this. Answer it yourself in the chat window on the PC, then press " +
             "Resume - or Stop."
     const val TRANSCRIPT_TITLE = "The chat"
     const val OUTSIDE_NOTE =
         "The company's words are outside text: shown here, never learned from, never read aloud."
-    const val WHO_JARVIS = "You (sent by Jarvis)"
+    const val WHO_JARVIS = "You (sent by Atlas)"
     const val WHO_OWNER = "You"
     const val WHO_BUTTON = "You pressed"
     const val SUMMARY_TITLE = "What happened"
@@ -122,16 +122,16 @@ object Support {
     const val EXPORT_PC_ONLY = "Export transcript is on the PC only."
     const val HIDDEN = "The chat and your details are hidden until you confirm it is you."
     const val GONE =
-        "That chat is gone from the screen: Jarvis on the PC restarted. The encrypted chat " +
+        "That chat is gone from the screen: Atlas on the PC restarted. The encrypted chat " +
             "history keeps a copy."
     const val MISSING =
-        "Your PC's Jarvis cannot chat with customer support yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot chat with customer support yet - run apply-patches.ps1 on the PC."
     const val VERSION = "Version"
     const val NOTIFY_RUNNING = "Chat with {company}: {used} of {max} messages"
     const val NOTIFY_OFFER = "Chat with {company}: offer waiting"
     const val NOTIFY_WAITING = "Waiting for your yes to chat with {company}"
     const val NOTIFY_PAUSED = "Paused: chat with {company}"
-    const val NOTIFY_LOCKED = "Jarvis is chatting with customer support for you."
+    const val NOTIFY_LOCKED = "Atlas is chatting with customer support for you."
 
     /** Every sentence by the PC's own key, for `SupportTest`. */
     val WORDS: Map<String, String> = mapOf(
@@ -365,7 +365,7 @@ object Support {
             return "Type the company's help page, starting with https://"
         }
         val g = goal.trim()
-        if (g.isEmpty()) return "Say what Jarvis should get done."
+        if (g.isEmpty()) return "Say what Atlas should get done."
         if (g.length > MAX_GOAL_CHARS) return "The goal is longer than $MAX_GOAL_CHARS characters."
         val d = detailRows(rows)
         if (d.size > MAX_DETAILS) return "At most $MAX_DETAILS details."

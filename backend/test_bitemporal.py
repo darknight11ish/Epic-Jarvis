@@ -136,7 +136,7 @@ def t_a_fact_believed_then_but_not_now():
 
     three_days_ago = time.time() - 3 * DAY
     then = [f["id"] for f in s.known_at(three_days_ago)]
-    check("three days ago Jarvis believed it", fid in then, f"got {then}")
+    check("three days ago Atlas believed it", fid in then, f"got {then}")
     now_ids = [f["id"] for f in s.known_at(time.time())]
     check("today it does not", fid not in now_ids, f"got {now_ids}")
 

@@ -293,7 +293,7 @@ export const CARD_REGISTRY = Object.freeze([
   },
   {
     id: "composer",
-    label: "Ask Jarvis",
+    label: "Ask Atlas",
     region: "stage_main",
     order: 1,
     col_span: 12,

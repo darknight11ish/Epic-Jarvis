@@ -40,7 +40,7 @@ table (`jarvis_limits.LIMITS`) and ONE route. What this file proves:
    logged.
 8. **This PC's own notifications** (the owner's decision of 2026-10-08: they
    must be changeable from the phone too). Eight more rows - five toggles
-   (Wave B's "Personalize Jarvis" reminder joined them on 2026-11-03), the
+   (Wave B's "Personalize Atlas" reminder joined them on 2026-11-03), the
    quiet-hours switch and the window's two times - owned by
    `jarvis_notify_prefs.py` in the owner's `[notifications]` table. They are
    offered to BOTH apps on the wire, every title says plainly that the setting
@@ -299,7 +299,7 @@ def t_down_is_instant_and_up_asks_only_where_it_loosens():
 def t_every_refusal_leaves_the_file_as_it_was():
     cases = [("a denied card", Verdict(False, "denied"), "ask", "You said no"),
              ("a card that timed out", Verdict(False, "timed_out"), "ask", "not answered"),
-             ("a PC whose Jarvis cannot ask", Verdict(True, "approved"), "auto",
+             ("a PC whose Atlas cannot ask", Verdict(True, "approved"), "auto",
               "nothing was changed"),
              ("a gate that cannot be reached", RuntimeError("no gate"), "ask",
               "nothing was changed")]
@@ -529,7 +529,7 @@ def t_the_voice_bar_lowering_asks_and_raising_does_not():
     check("the card names the bar and both percentages",
           bool(cards) and "from 65 to 35" in cards[0][2] and "35 %" in cards[0][2],
           cards[0][2] if cards else "")
-    check("... and says what a LOWER bar lets through, not that Jarvis does more",
+    check("... and says what a LOWER bar lets through, not that Atlas does more",
           bool(cards) and "more clips count as your voice" in cards[0][2]
           and "lets Jarvis do more" not in cards[0][2],
           cards[0][2] if cards else "")
@@ -548,7 +548,7 @@ def t_the_voice_bar_lowering_refused_changes_nothing():
     for why, verdict, tier, words in (
             ("a denied card", Verdict(False, "denied"), "ask", "You said no"),
             ("a card that timed out", Verdict(False, "timed_out"), "ask", "not answered"),
-            ("a PC whose Jarvis cannot ask", Verdict(True, "approved"), "auto",
+            ("a PC whose Atlas cannot ask", Verdict(True, "approved"), "auto",
              "nothing was changed")):
         _make_print(0.65)
         reset(lambda action, detail, prompt, v=verdict: v, tier)
@@ -700,7 +700,7 @@ def t_the_voice_bar_loosening_is_wired_like_the_other_ones():
     import jarvis_card_words as W
     check("the card has its own plain words, and they say LOWER",
           W.title_for(L.LOWER_ACTION)
-          == "Jarvis wants to lower the bar for your voice check",
+          == "Atlas wants to lower the bar for your voice check",
           W.title_for(L.LOWER_ACTION))
     page = [a for _title, rows in AF.GROUPS for a in rows]
     check("the action is on the What asks first page", L.LOWER_ACTION in page)

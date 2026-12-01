@@ -131,7 +131,7 @@ def t_a_bidi_override_is_one_entry_with_the_pc_label():
 
 
 def t_a_zero_width_character_is_one_entry():
-    rows = G.hidden_bytes("Jarvis\u200bplease run this")
+    rows = G.hidden_bytes("Atlas\u200bplease run this")
     check("U+200B is found once", len(rows) == 1, rows)
     if rows:
         check("U+200B's label is the pill's own words",
@@ -296,7 +296,7 @@ def t_a_cloud_card_carries_the_three_real_numbers():
         # The card's detail names the service; the ledger comes from the
         # module. Every number below is the fake's, by construction.
         _insert("cloud1", "raise_a_limit",
-                {"text": "Let Jarvis spend up to $10.00 a month on DeepSeek?",
+                {"text": "Let Atlas spend up to $10.00 a month on DeepSeek?",
                  "service": "deepseek"}, "raise the limit?")
         return _row("cloud1").get("cost")
     cost = _with_money(m, run)
@@ -318,7 +318,7 @@ def t_a_card_cannot_claim_a_cost_when_the_ledger_is_unreadable():
 
     def run():
         _insert("broken1", "raise_a_limit",
-                {"text": "Let Jarvis spend up to $10 a month?", "service": "deepseek"},
+                {"text": "Let Atlas spend up to $10 a month?", "service": "deepseek"},
                 "raise the limit?")
         return _row("broken1").get("cost")
     cost = _with_money(m, run)

@@ -48,7 +48,7 @@ object PhotoReminder {
     const val FIND_LABEL = "Find a date in it"
     const val OUTSIDE_NOTE =
         "Read from a picture on your PC, by plain code - not by the AI model. These words count " +
-            "as outside text: Jarvis never acts on them, and nothing is kept once you close this."
+            "as outside text: Atlas never acts on them, and nothing is kept once you close this."
     const val NOTHING_FOUND =
         "No date or time found in the picture. You can still type one in and add the reminder yourself."
     const val NO_WORDS = "No words could be read in the picture."
@@ -56,7 +56,7 @@ object PhotoReminder {
     fun foundMany(n: Int): String = "Found $n dates. Check the first, or pick another, then tap to add it."
     const val NO_TIME = "No time found - 09:00 is filled in. Change it if you need to."
     const val PASSED = "That time has already passed - change the date or time."
-    const val ADD_LABEL = "Add a Jarvis reminder"
+    const val ADD_LABEL = "Add a Atlas reminder"
     const val CLOSE_LABEL = "Close"
 
     /** On a proposal that has already been added; the same words on the PC. */
@@ -70,11 +70,11 @@ object PhotoReminder {
     const val DATE_LABEL = "Date (2026-10-12)"
     const val TIME_LABEL = "Time (14:00)"
     const val MISSING =
-        "Your PC's Jarvis cannot read dates in pictures yet - run apply-patches.ps1 on the PC."
-    const val NOT_A_PICTURE = "That is not a picture Jarvis can read."
+        "Your PC's Atlas cannot read dates in pictures yet - run apply-patches.ps1 on the PC."
+    const val NOT_A_PICTURE = "That is not a picture Atlas can read."
     const val BAD_DATE = "A date looks like 2026-10-12."
     const val BAD_TIME = "A time looks like 14:00."
-    const val NO_TEXT = "A reminder needs some words: what should Jarvis remind you of?"
+    const val NO_TEXT = "A reminder needs some words: what should Atlas remind you of?"
 
     /** At most this many proposals are shown, as the PC sends. */
     const val MAX_FOUND = 3

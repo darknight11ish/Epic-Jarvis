@@ -145,7 +145,7 @@ check("the Brain shows it on a PAUSED session, as a status, pointing at the wind
   assert.match(fn.slice(0, 400), /setAttribute\("role", "status"\)/);
 });
 
-check("under the default, the PC says which window Jarvis is stuck on", () => {
+check("under the default, the PC says which window Atlas is stuck on", () => {
   // The real "Stop early" answer: offer_captcha is still available (the page is
   // still paused) and mode_idle_offer carries the PC's own stuck line.
   const h = readHandoff(CASES.mode_idle_offer);

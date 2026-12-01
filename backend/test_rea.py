@@ -145,7 +145,7 @@ PINNED_TOOLS = frozenset({
 
 
 class FakeDocs:
-    """The owner's 'Folders Jarvis may look in' list, as one allowed folder."""
+    """The owner's 'Folders Atlas may look in' list, as one allowed folder."""
 
     def __init__(self, roots=(TMP,)):
         self.roots = [str(Path(r).resolve()) for r in roots]
@@ -443,7 +443,7 @@ def t_the_retained_refusal_is_exactly_the_six_phone_mutators():
             refused = str(exc)
         check(f"refused before any session: {tool}", refused == R.DENIED, refused)
     check("... and none of them reached the session", conn.calls == [], str(conn.calls))
-    check("... and the refusal says the phone is changed by Jarvis's own tools",
+    check("... and the refusal says the phone is changed by Atlas's own tools",
           "phone" in R.DENIED, R.DENIED)
 
 
@@ -642,7 +642,7 @@ def t_the_workspace_environment_is_scrubbed():
               env_pairs.get("GHIDRA_INSTALL_DIR") == "C:/Tools/Ghidra", str(env_pairs))
         check("the startup budget for Ghidra is set when it is present",
               env_pairs.get("REA_GHIDRA_STARTUP_TIMEOUT_MS") == "900000", str(env_pairs))
-        check("Jarvis's own settings are never passed by this module",
+        check("Atlas's own settings are never passed by this module",
               not any(k in env_pairs for k in ("HUD_TOKEN", "JARVIS_TOKEN",
                                                "OPENAI_API_KEY", "JARVIS_GITHUB_TOKEN")),
               str(sorted(env_pairs)))
@@ -1319,7 +1319,7 @@ def t_the_vetted_skill_names_the_pins_and_carries_no_shell():
           "no one-card sentence")
     check("the skill says a remote address is not a target",
           "loopback" in text.lower() or "leaves this pc" in text.lower(), "missing")
-    check("the skill says the phone's own changes stay with Jarvis's phone tools",
+    check("the skill says the phone's own changes stay with Atlas's phone tools",
           "phone" in text.lower() and "allow-list" in text.lower(), "missing")
 
 
@@ -1616,7 +1616,7 @@ def t_windows_and_jarvis_programs_are_never_patched():
           R.system_write_hit(r"C:\Windows\System32\x.dll") == "windows"
           and R.system_write_hit(r"C:\Program Files\Windows Defender\MpCmdRun.exe")
           == "program files/windows defender", R.system_write_hit(r"C:\Windows\x"))
-    check("... nor is one of Jarvis's own programs",
+    check("... nor is one of Atlas's own programs",
           R.system_write_hit(r"C:\Python311\python.exe") == "python.exe"
           and R.system_write_hit(r"C:\Tools\notepad.exe") == "",
           R.system_write_hit(r"C:\Python311\python.exe"))

@@ -61,8 +61,8 @@ object Briefing {
     const val NOW_BUSY = "Putting it together…"
     const val BUILDING = "Putting your briefing together…"
     const val MISSING =
-        "Your PC's Jarvis does not have the morning briefing yet - run apply-patches.ps1 on the PC."
-    const val KEPT = "Kept on your PC until Jarvis restarts. Nothing of it is written to disk."
+        "Your PC's Atlas does not have the morning briefing yet - run apply-patches.ps1 on the PC."
+    const val KEPT = "Kept on your PC until Atlas restarts. Nothing of it is written to disk."
 
     /**
      * "What did I miss?" (jarvis_briefing.build_missed, 2026-09-25) - the
@@ -71,14 +71,14 @@ object Briefing {
     const val MISSED_LABEL = "What did I miss?"
     const val MISSED_BUSY = "Looking…"
     const val MISSED_DETAIL =
-        "Since you last talked to Jarvis, on either app: what went off, approval cards waiting, " +
+        "Since you last talked to Atlas, on either app: what went off, approval cards waiting, " +
             "unread email and what is next. Put together on your PC without the AI model."
     const val MISSED_MISSING =
-        "Your PC's Jarvis does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC."
     const val MISSED_BODY = "{\"missed\":true}"
 
     /** All a notification ever says (jarvis_briefing.LOCK_SCREEN). */
-    const val LOCK_SCREEN = "Jarvis: your morning briefing is ready."
+    const val LOCK_SCREEN = "Atlas: your morning briefing is ready."
 
     /**
      * The last line when the weather is not in the briefing
@@ -86,7 +86,7 @@ object Briefing {
      */
     const val OUTSIDE_LINE =
         "Weather and news: not available. The weather can come only from your own Home Assistant, " +
-            "and no news provider has been chosen, so Jarvis fetches nothing from the internet for this."
+            "and no news provider has been chosen, so Atlas fetches nothing from the internet for this."
 
     /** The last line of a briefing: the PC's own, or [OUTSIDE_LINE] from an older PC. */
     fun outsideLine(b: Brief): String = b.outsideLine.ifBlank { OUTSIDE_LINE }
@@ -94,7 +94,7 @@ object Briefing {
     /** Setting it up - the desktop's Settings, Morning briefing. */
     const val SETUP_TITLE = "When it arrives"
     const val SETUP_DETAIL =
-        "Choose when your briefing arrives. It repeats, so Jarvis asks you once with an approval " +
+        "Choose when your briefing arrives. It repeats, so Atlas asks you once with an approval " +
             "card that lists the next three times; nothing is set up until you approve the card. Stopping it is " +
             "immediate. You can also say \"brief me every weekday at 7\", or \"brief me now\" at any time."
     const val SETUP_NONE = "No briefing is set up."
@@ -115,7 +115,7 @@ object Briefing {
             "it off happens at once."
     const val SENDERS_WAITING = "Waiting for your yes on the approval card, on your PC or phone."
     const val SENDERS_MISSING =
-        "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC."
 
     /** The repeats a briefing can be set up with - the scheduler's own rules. */
     val EVERY = listOf(

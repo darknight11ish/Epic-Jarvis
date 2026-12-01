@@ -714,7 +714,7 @@ def preview(body, *, now: Optional[float] = None, chats=None, mem=None,
                      "message": ("this PC could not read its own history "
                                  f"({type(exc).__name__}), so nothing was deleted. "
                                  "Try again - and if it keeps happening, restart "
-                                 "Jarvis and ask it what went wrong."),
+                                 "Atlas and ask it what went wrong."),
                      "irreversible": True}
 
     got = log.overlapping(start, end, limit=100000)

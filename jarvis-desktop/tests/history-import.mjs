@@ -202,7 +202,7 @@ await check("the picker closed without a file: nothing sent, nothing changed", a
 
 await check("a refusal is the PC's sentence, as a toast; an old PC says update", async () => {
   const page = await brain({ status: [CASES.idle], startFails:
-    "Jarvis is already bringing in chats. Stop it first, or let it finish." });
+    "Atlas is already bringing in chats. Stop it first, or let it finish." });
   await reread(page);
   await page.click("#history-import-start");
   await page.waitForTimeout(150);

@@ -19,7 +19,7 @@ Found by a read-only audit of the update path (2026-09-30):
      most. docs/UPDATER-REDESIGN.md section 5, build step 1; the checks for it
      are t_mini_state_json_classifies_every_patch's.
 
-  5. "Jarvis is still running" named the wrong process (2026-10-08). The check
+  5. "Atlas is still running" named the wrong process (2026-10-08). The check
      was "a Python program whose command line contains the backend folder, OR
      contains jarvis_hud.py". The second half had no folder in it, so the
      owner's own app - running from ITS folder, while this suite patched copies
@@ -95,7 +95,7 @@ def md5(p: Path) -> str:
 
 def preimage(target: str) -> str:
     """The file the mini patches apply to: their own hunks' pre-images."""
-    lines = ["# fake backend file for a test - not Jarvis's", ""]
+    lines = ["# fake backend file for a test - not Atlas's", ""]
     for name in MINI_PATCHES:
         for _hunk, pre in _stack.hunks((HERE / name).read_text(encoding="utf-8"), target):
             lines += pre + ["", "# ----", ""]
@@ -352,8 +352,8 @@ def t_mini_locked_file():
     script = root / "scripts" / "apply-patches.ps1"
     code, out = run(script, be, "-SkipTests", "-SkipPackages", "-FixLineEndings")
     check("locked file: exit 1", code == 1, out[-600:])
-    check("locked file: names the file and says close Jarvis",
-          "jarvis_hud.py" in out and "Close Jarvis" in out and "locked" in out, out[-900:])
+    check("locked file: names the file and says close Atlas",
+          "jarvis_hud.py" in out and "Close Atlas" in out and "locked" in out, out[-900:])
     check("locked file: the already-converted file is back to CRLF exactly",
           md5(be / "jarvis_gate.py") == orig["jarvis_gate.py"])
     check("locked file: the locked one is untouched",
@@ -391,7 +391,7 @@ def t_mini_midway_failure_restore():
           "PARTLY updated" in out or "partly updated" in out)
     line = restore_line(out)
     check("mid-way failure: prints a one-line restore command", bool(line), out[-900:])
-    check("mid-way failure: says to restart Jarvis and not to start it yet",
+    check("mid-way failure: says to restart Atlas and not to start it yet",
           "Do NOT start it yet" in out and "start it again" in out)
     check("mid-way failure: the first patch really did change a file (so the restore matters)",
           md5(be / "jarvis_gate.py") != orig["jarvis_gate.py"])
@@ -417,14 +417,14 @@ def t_mini_running_jarvis():
     try:
         time.sleep(0.5)
         code, out = run(script, be, "-SkipTests", "-SkipPackages")
-        check("running Jarvis: the run refuses (exit 1)", code == 1, out[-600:])
-        check("running Jarvis: it names THAT process, not just 'something'",
+        check("running Atlas: the run refuses (exit 1)", code == 1, out[-600:])
+        check("running Atlas: it names THAT process, not just 'something'",
               str(p.pid) in out, out[-600:])
-        check("running Jarvis: says close Jarvis first and that nothing changed",
-              "Close Jarvis first" in out and "NOTHING HAS BEEN CHANGED" in out)
-        check("running Jarvis: nothing was touched", {n: md5(be / n) for n in MINI_TARGETS} == before)
+        check("running Atlas: says close Atlas first and that nothing changed",
+              "Close Atlas first" in out and "NOTHING HAS BEEN CHANGED" in out)
+        check("running Atlas: nothing was touched", {n: md5(be / n) for n in MINI_TARGETS} == before)
         code2, out2 = run(script, be, "-SkipTests", "-SkipPackages", "-Force")
-        check("running Jarvis: -Force goes ahead", code2 == 0, out2[-600:])
+        check("running Atlas: -Force goes ahead", code2 == 0, out2[-600:])
     finally:
         p.kill()
         p.wait()
@@ -468,7 +468,7 @@ def t_an_unrelated_python_is_not_jarvis():
              str(theirs / "jarvis_hud.py")]))
         time.sleep(1.5)
         said = running_backend_verdict(mine)
-        check("a Python program that is not this folder's Jarvis is NOT named: "
+        check("a Python program that is not this folder's Atlas is NOT named: "
               "neither the harness's own interpreter (a script inside the "
               "folder), nor another folder's jarvis_hud.py",
               named_pids(said) == [], f"the check said: {said!r}")
@@ -484,7 +484,7 @@ def t_an_unrelated_python_is_not_jarvis():
         # command line names. Without this, "not named" could be satisfied by
         # ignoring Python altogether, which is the one thing the fix must not do.
         for_theirs = running_backend_verdict(theirs)
-        check("CONTROL: the same process IS this backend's Jarvis for the folder "
+        check("CONTROL: the same process IS this backend's Atlas for the folder "
               "its command line names (so this is not 'ignore python')",
               str(sleepers[1].pid) in named_pids(for_theirs), for_theirs)
         # ... and a whole run against `mine` goes ahead with both of them alive.
@@ -493,7 +493,7 @@ def t_an_unrelated_python_is_not_jarvis():
                         "-SkipTests", "-SkipPackages")
         check("... so a whole run against that folder goes ahead (exit 0)",
               code == 0, out[-900:])
-        check("... and it never says Jarvis is still running",
+        check("... and it never says Atlas is still running",
               "still running" not in out, out[-700:])
     finally:
         for p in sleepers:
@@ -519,16 +519,16 @@ def t_the_live_jarvis_is_named_and_a_copy_is_not():
     live = live_jarvis_pids(default)
     if not live:
         print(f"      (not measured here: nothing is running {default} - close "
-              f"Jarvis and this check cannot say anything about the real one)")
+              f"Atlas and this check cannot say anything about the real one)")
         return
     said = running_backend_verdict(default)
     named = named_pids(said)
-    check("the real live Jarvis IS named for its own folder",
+    check("the real live Atlas IS named for its own folder",
           all(pid in named for pid in live), f"live pids {live}; the check said: {said!r}")
     copy = tmpdir() / "rehearsal-copy"
     build_backend(copy)
     elsewhere = named_pids(running_backend_verdict(copy))
-    check("... and the same live Jarvis is NOT named for a copy - which is what "
+    check("... and the same live Atlas is NOT named for a copy - which is what "
           "the 37 failures were about",
           all(pid not in elsewhere for pid in live),
           f"live pids {live}; the check said: {elsewhere!r}")
@@ -566,7 +566,7 @@ def t_the_running_rule_itself():
     whether these checks pass.
     """
     if not has_running_rule(REAL_PS1):
-        check("apply-patches.ps1 has a rule for THIS backend's Jarvis at all",
+        check("apply-patches.ps1 has a rule for THIS backend's Atlas at all",
               False, "there is no Test-NamesThisBackendsHud: the rule is the old, "
                      "folder-blind one, which names any python that mentions the "
                      "folder or jarvis_hud.py anywhere")

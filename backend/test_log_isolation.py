@@ -168,7 +168,7 @@ def t_the_runner_override_keeps_the_log_out_of_home():
                  _child_env(home, JARVIS_APPROVALS_DB=str(db),
                             JARVIS_LOG_DIR=str(logs)))
         check("the child ran", r.returncode == 0, r.stderr[-600:])
-        check("nothing of Jarvis's was written under HOME", _log_files(home) == [],
+        check("nothing of Atlas's was written under HOME", _log_files(home) == [],
               _log_files(home))
         files = _log_files(logs)
         check("the lines landed in JARVIS_LOG_DIR", len(files) == 1, files)
@@ -368,7 +368,7 @@ def t_a_hand_run_test_file_gets_a_throwaway_log():
         check("... the plain stderr notice was printed, naming the runner",
               "direct test run: audit log redirected to" in (r.stderr or "")
               and "backend/run_suites.py" in (r.stderr or ""), r.stderr[-600:])
-        check("... nothing of Jarvis's was written under HOME",
+        check("... nothing of Atlas's was written under HOME",
               _log_files(home) == [], _log_files(home))
         said = json.loads((r.stdout or "{}").splitlines()[0] or "{}")
         redirected = Path(said.get("log_dir") or "/nonexistent")

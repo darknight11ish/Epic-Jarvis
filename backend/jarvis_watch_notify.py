@@ -34,7 +34,7 @@ phone could flip on its own. See `docs/ARCHITECTURE.md` section 8,
 WHAT "SHOWING ON A WATCH" ACTUALLY MEANS HERE
 
 There is no Jarvis watch app, and the competitiveness audit says plainly
-that one is "not for Jarvis" (a Wear OS app would sync through Google's own
+that one is "not for Atlas" (a Wear OS app would sync through Google's own
 servers - rule 1). This setting does not build one. It only chooses what
 `.setLocalOnly(...)` the phone's own `NotificationCompat.Builder` calls get:
 `true` (the default) keeps Android's own, already-built-in notification
@@ -71,14 +71,14 @@ ACTION = "watch_notifications_enable"
 PATH = "/api/notifications/watch"
 
 CARD_TEXT = "\n".join([
-    "Show Jarvis's notifications on a paired smartwatch.",
+    "Show Atlas's notifications on a paired smartwatch.",
     "",
     "Right now every notification - approval cards, timers, reminders, "
     "\"tell me when\" alerts - stays on your phone. Turning this on lets "
     "your phone's own notification bridging copy them to a compatible "
     "watch too, the same as any other app that has not opted out.",
     "",
-    "Jarvis does not build or need a watch app for this - it is your "
+    "Atlas does not build or need a watch app for this - it is your "
     "phone's own feature. Nothing changes on this PC.",
     "",
     "You can turn it off again at any time, from either app, and that is "

@@ -52,13 +52,13 @@ object AsksFirst {
 
     const val TITLE = "What asks first"
     const val DETAIL =
-        "Everything Jarvis can do that might need your OK, and whether it asks you first. " +
+        "Everything Atlas can do that might need your OK, and whether it asks you first. " +
             "The PC writes this list from its own settings - the AI model does not write it. " +
             "\"Ask me first\" makes one ask every time, at once, from either app. Letting one " +
             "go ahead without asking is only for the short list below, only on the PC, and " +
             "takes an approval card and Windows Hello."
     const val MISSING =
-        "Your PC's Jarvis cannot show what asks first yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot show what asks first yet - run apply-patches.ps1 on the PC."
     const val SWITCH_LABEL = "Ask me first"
     const val WAITING =
         "Waiting for your yes on the approval card, and Windows Hello, on your PC."
@@ -67,9 +67,9 @@ object AsksFirst {
             "It takes an approval card and Windows Hello."
     const val LIGHTS_LABEL = "Lights, plugs and fans without a card"
     const val LIGHTS_DETAIL =
-        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis " +
+        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Atlas " +
             "switches it without an approval card. Locks, doors, alarms, covers and garage doors " +
-            "always ask, each with a card of its own, and so does everything after Jarvis has " +
+            "always ask, each with a card of its own, and so does everything after Atlas has " +
             "read outside text in the chat. Turning this on shows you an approval card first; " +
             "turning it off happens at once."
     const val LIGHTS_WAITING = "Waiting for your yes on the approval card, on your PC or phone."

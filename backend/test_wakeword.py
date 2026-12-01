@@ -10,7 +10,7 @@ No network, no microphone. What it proves:
   1. The spotter's streaming is chunk-size independent and ignores its first
      five scores, as openWakeWord does (a stand-in model, so this runs
      without the model files).
-  2. The transcript check: "hey Jarvis, ..." counts, "...called Jarvis" does
+  2. The transcript check: "hey Jarvis, ..." counts, "...called Atlas" does
      not, and the words after the phrase are what Jarvis is asked. Since
      2026-11-26 the shipped phrase ALSO accepts the old spoken name - ONE WAY
      ONLY, and `t_the_old_spoken_name_is_a_one_way_alias` proves the whole
@@ -213,9 +213,9 @@ def t_the_transcript_check():
     cases = {
         "Hey Jarvis, what time is it?": (True, "what time is it?"),
         "Hey, Jarvis. Turn off the lights.": (True, "Turn off the lights."),
-        "Jarvis what's on today": (True, "what's on today"),
+        "Atlas what's on today": (True, "what's on today"),
         "Hey Javis turn off the lights in the kitchen.": (True, "turn off the lights in the kitchen."),
-        "Okay Jarvis": (True, ""),
+        "Okay Atlas": (True, ""),
         "Hey Jarvis.": (True, ""),
         "so anyway hey Jarvis what's the weather": (True, "what's the weather"),
         "I watched a film where the computer was called Jarvis.": (False, ""),
@@ -534,7 +534,7 @@ def t_order_the_owner_is_heard_and_the_phrase_removed():
                 mock.patch.object(S, "_transcribe",
                                   return_value="The computer in that film was called Jarvis."):
             h = S.hear(tone(220.0), source="wake_word").as_dict()
-        check("a sentence that merely MENTIONS Jarvis is dropped, words and all",
+        check("a sentence that merely MENTIONS Atlas is dropped, words and all",
               h["owner"] and not h["wake_heard"] and h["text"] == "" and "ignored" in h["reason"], h)
 
 
@@ -747,7 +747,7 @@ def t_one_hey_jarvis_heard_by_two_devices():
         turn_on()
         noted = _hear("The computer in that film was called Jarvis.", "desktop")
         after = _hear("Hey Jarvis, what time is it?", "phone")
-        check("a clip that was not addressed to Jarvis claims nothing",
+        check("a clip that was not addressed to Atlas claims nothing",
               noted["text"] == "" and not noted["other_device"]
               and after["text"] == "what time is it?" and not after["other_device"], (noted, after))
 

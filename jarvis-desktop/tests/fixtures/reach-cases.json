@@ -4,7 +4,7 @@
   "blocked_and_no_key": {
    "asks_label": "Asks you first",
    "available": true,
-   "detail": "Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
+   "detail": "Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
    "enforcement": {
     "available": true,
     "line": "Approval enforcement is AVAILABLE but NOT WIRED into the older approval path - this app's own chat is gated, and the other path still approves by itself until patch_openjarvis.py is run on this PC.",
@@ -24,7 +24,7 @@
      "where": ""
     },
     {
-     "asks": "Only when private things could slip in - after Jarvis has read email, files, notes, saved memories or other outside text",
+     "asks": "Only when private things could slip in - after Atlas has read email, files, notes, saved memories or other outside text",
      "id": "web_search",
      "line": "Searches with Exa. Only the search words are sent, and never to another search quietly. No key is saved yet, so searches fail until one is.",
      "name": "Web search",
@@ -186,7 +186,7 @@
     {
      "asks": "-",
      "id": "chatbot",
-     "line": "Not set up (Gemini): Jarvis's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_gemini.py sign-in",
+     "line": "Not set up (Gemini): Atlas's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_gemini.py sign-in",
      "name": "Chatbot conversations",
      "on": false,
      "state": "not_set_up",
@@ -206,7 +206,7 @@
     {
      "asks": "-",
      "id": "support_chat",
-     "line": "Not set up: Playwright (the program Jarvis uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Jarvis's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
+     "line": "Not set up: Playwright (the program Atlas uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Atlas's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
      "name": "Customer-support chats",
      "on": false,
      "state": "not_set_up",
@@ -276,7 +276,7 @@
     {
      "asks": "-",
      "id": "screen_picture",
-     "line": "Off: Jarvis reads only the words on your screen. Switching it on asks you with an approval card.",
+     "line": "Off: Atlas reads only the words on your screen. Switching it on asks you with an approval card.",
      "name": "Picture mode",
      "on": false,
      "state": "off",
@@ -294,7 +294,7 @@
      "where": ""
     }
    ],
-   "title": "What Jarvis can reach",
+   "title": "What Atlas can reach",
    "tools": [
     {
      "id": "web_search",
@@ -321,7 +321,7 @@
   "damaged_search": {
    "asks_label": "Asks you first",
    "available": true,
-   "detail": "Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
+   "detail": "Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
    "enforcement": {
     "available": false,
     "line": "Approval enforcement is OFF on this PC: no tool call is being checked by the gate right now.",
@@ -343,7 +343,7 @@
     {
      "asks": "-",
      "id": "web_search",
-     "line": "Its settings file is damaged, so Jarvis searches nothing until it is fixed in Settings, Web search.",
+     "line": "Its settings file is damaged, so Atlas searches nothing until it is fixed in Settings, Web search.",
      "name": "Web search",
      "on": false,
      "state": "blocked",
@@ -503,7 +503,7 @@
     {
      "asks": "-",
      "id": "chatbot",
-     "line": "Not set up (Gemini): Jarvis's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_gemini.py sign-in",
+     "line": "Not set up (Gemini): Atlas's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_gemini.py sign-in",
      "name": "Chatbot conversations",
      "on": false,
      "state": "not_set_up",
@@ -523,7 +523,7 @@
     {
      "asks": "-",
      "id": "support_chat",
-     "line": "Not set up: Playwright (the program Jarvis uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Jarvis's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
+     "line": "Not set up: Playwright (the program Atlas uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Atlas's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
      "name": "Customer-support chats",
      "on": false,
      "state": "not_set_up",
@@ -593,7 +593,7 @@
     {
      "asks": "-",
      "id": "screen_picture",
-     "line": "Off: Jarvis reads only the words on your screen. Switching it on asks you with an approval card.",
+     "line": "Off: Atlas reads only the words on your screen. Switching it on asks you with an approval card.",
      "name": "Picture mode",
      "on": false,
      "state": "off",
@@ -611,7 +611,7 @@
      "where": ""
     }
    ],
-   "title": "What Jarvis can reach",
+   "title": "What Atlas can reach",
    "tools": [
     {
      "id": "web_search",
@@ -634,7 +634,7 @@
   "everyday": {
    "asks_label": "Asks you first",
    "available": true,
-   "detail": "Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
+   "detail": "Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
    "enforcement": {
     "available": false,
     "line": "Approval enforcement is OFF on this PC: no tool call is being checked by the gate right now.",
@@ -654,7 +654,7 @@
      "where": ""
     },
     {
-     "asks": "Only when private things could slip in - after Jarvis has read email, files, notes, saved memories or other outside text",
+     "asks": "Only when private things could slip in - after Atlas has read email, files, notes, saved memories or other outside text",
      "id": "web_search",
      "line": "Searches with SearXNG (on this PC). Only the search words are sent, and never to another search quietly.",
      "name": "Web search",
@@ -744,7 +744,7 @@
      "where": ""
     },
     {
-     "asks": "No - but yes after Jarvis has read an email, a web page, a file or other outside text",
+     "asks": "No - but yes after Atlas has read an email, a web page, a file or other outside text",
      "id": "notes_write",
      "line": "Can write to your Obsidian daily note.",
      "name": "Notes (writing)",
@@ -796,7 +796,7 @@
     {
      "asks": "Yes, every time",
      "id": "computer",
-     "line": "Can click and type in other programs on this PC, one approved plan at a time. It never touches Jarvis's own windows.",
+     "line": "Can click and type in other programs on this PC, one approved plan at a time. It never touches Atlas's own windows.",
      "name": "Computer control",
      "on": true,
      "state": "on",
@@ -816,7 +816,7 @@
     {
      "asks": "-",
      "id": "chatbot",
-     "line": "Not set up (Gemini): Jarvis's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_gemini.py sign-in",
+     "line": "Not set up (Gemini): Atlas's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_gemini.py sign-in",
      "name": "Chatbot conversations",
      "on": false,
      "state": "not_set_up",
@@ -836,7 +836,7 @@
     {
      "asks": "-",
      "id": "support_chat",
-     "line": "Not set up: Playwright (the program Jarvis uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Jarvis's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
+     "line": "Not set up: Playwright (the program Atlas uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Atlas's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
      "name": "Customer-support chats",
      "on": false,
      "state": "not_set_up",
@@ -906,7 +906,7 @@
     {
      "asks": "-",
      "id": "screen_picture",
-     "line": "Off: Jarvis reads only the words on your screen. Switching it on asks you with an approval card.",
+     "line": "Off: Atlas reads only the words on your screen. Switching it on asks you with an approval card.",
      "name": "Picture mode",
      "on": false,
      "state": "off",
@@ -924,7 +924,7 @@
      "where": ""
     }
    ],
-   "title": "What Jarvis can reach",
+   "title": "What Atlas can reach",
    "tools": [
     {
      "id": "calculator",
@@ -971,7 +971,7 @@
   "everything_on": {
    "asks_label": "Asks you first",
    "available": true,
-   "detail": "Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
+   "detail": "Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
    "enforcement": {
     "available": true,
     "line": "Approval enforcement is ON: tool calls go through the gate, and the older approval path is wired to it.",
@@ -983,7 +983,7 @@
     {
      "asks": "Yes, every question",
      "id": "cloud_model",
-     "line": "Jarvis may offer to send one question to a cloud model (jarvis-escalate). It goes only after you allow it - a yes for that one question, or the standing escalation switch if it is on - and never with your memory, a picture, or a conversation that has read private or outside text.",
+     "line": "Atlas may offer to send one question to a cloud model (jarvis-escalate). It goes only after you allow it - a yes for that one question, or the standing escalation switch if it is on - and never with your memory, a picture, or a conversation that has read private or outside text.",
      "name": "Cloud model",
      "on": true,
      "state": "on",
@@ -1043,7 +1043,7 @@
     {
      "asks": "Yes, every time",
      "id": "email_tidy",
-     "line": "Archives, stars, marks as read or moves to Trash the emails you name, in your own mailbox, only after you approve a card that lists every one of them - and for 10 minutes you can undo it with one tap. Nothing is ever deleted for good, and Jarvis never empties Trash.",
+     "line": "Archives, stars, marks as read or moves to Trash the emails you name, in your own mailbox, only after you approve a card that lists every one of them - and for 10 minutes you can undo it with one tap. Nothing is ever deleted for good, and Atlas never empties Trash.",
      "name": "Email (tidying)",
      "on": true,
      "state": "on",
@@ -1081,7 +1081,7 @@
      "where": "this PC (Joplin)"
     },
     {
-     "asks": "No - but yes after Jarvis has read an email, a web page, a file or other outside text",
+     "asks": "No - but yes after Atlas has read an email, a web page, a file or other outside text",
      "id": "notes_write",
      "line": "Can write to your Obsidian daily note, your Logseq journal and new Joplin notes.",
      "name": "Notes (writing)",
@@ -1123,7 +1123,7 @@
     {
      "asks": "-",
      "id": "phone_push",
-     "line": "When a card waits, it pushes \"Jarvis wants to ...\" to your phone - never the details, and never while the conversation holds private text.",
+     "line": "When a card waits, it pushes \"Atlas wants to ...\" to your phone - never the details, and never while the conversation holds private text.",
      "name": "Phone notifications (ntfy)",
      "on": true,
      "state": "on",
@@ -1133,7 +1133,7 @@
     {
      "asks": "Yes, every time",
      "id": "computer",
-     "line": "Can click and type in other programs on this PC, one approved plan at a time. It never touches Jarvis's own windows.",
+     "line": "Can click and type in other programs on this PC, one approved plan at a time. It never touches Atlas's own windows.",
      "name": "Computer control",
      "on": true,
      "state": "on",
@@ -1163,7 +1163,7 @@
     {
      "asks": "Yes, every time",
      "id": "chatbot_api",
-     "line": "Holds a conversation with an AI chatbot through its official API, with the key saved on this PC, sent only to that service: one approval card per conversation shows the service, the model, the goal word for word and the most messages and minutes, and about how much of the monthly money limit is left. Each message costs a little on that account; Jarvis stops using a service when the monthly limit you set on the PC is reached (an estimate from a price list you can correct there), and asks each service it can to keep every answer short enough to stay within it. Nothing private is sent, and what the chatbot says is outside text.",
+     "line": "Holds a conversation with an AI chatbot through its official API, with the key saved on this PC, sent only to that service: one approval card per conversation shows the service, the model, the goal word for word and the most messages and minutes, and about how much of the monthly money limit is left. Each message costs a little on that account; Atlas stops using a service when the monthly limit you set on the PC is reached (an estimate from a price list you can correct there), and asks each service it can to keep every answer short enough to stay within it. Nothing private is sent, and what the chatbot says is outside text.",
      "name": "Chatbot conversations with a key (API)",
      "on": true,
      "state": "on",
@@ -1173,7 +1173,7 @@
     {
      "asks": "Yes, every time",
      "id": "support_chat",
-     "line": "Chats with a company's customer support for you, in your name, on your own account there: one approval card per chat lists every detail Jarvis may give, and every offer (a refund, a credit, a cancellation) gets its own card - nothing is accepted without it. Identity checks and \"are you a bot?\" are handed to you. The company's words are outside text.",
+     "line": "Chats with a company's customer support for you, in your name, on your own account there: one approval card per chat lists every detail Atlas may give, and every offer (a refund, a credit, a cancellation) gets its own card - nothing is accepted without it. Identity checks and \"are you a bot?\" are handed to you. The company's words are outside text.",
      "name": "Customer-support chats",
      "on": true,
      "state": "on",
@@ -1183,7 +1183,7 @@
     {
      "asks": "Yes, every time",
      "id": "phone_control",
-     "line": "Can tap and type on your phone plugged into this PC, one approved plan at a time. It stops while a Jarvis app is in front.",
+     "line": "Can tap and type on your phone plugged into this PC, one approved plan at a time. It stops while a Atlas app is in front.",
      "name": "Phone control",
      "on": true,
      "state": "on",
@@ -1243,7 +1243,7 @@
     {
      "asks": "-",
      "id": "screen_picture",
-     "line": "Switched on: when you ask Jarvis to look at your screen, a small picture reader also looks at the picture, slowly. Secrets in it are blacked out first, it runs on your main chip (the CPU) and nothing leaves the PC or is saved.",
+     "line": "Switched on: when you ask Atlas to look at your screen, a small picture reader also looks at the picture, slowly. Secrets in it are blacked out first, it runs on your main chip (the CPU) and nothing leaves the PC or is saved.",
      "name": "Picture mode",
      "on": true,
      "state": "on",
@@ -1261,7 +1261,7 @@
      "where": ""
     }
    ],
-   "title": "What Jarvis can reach",
+   "title": "What Atlas can reach",
    "tools": [
     {
      "id": "calculator",
@@ -1289,15 +1289,15 @@
     },
     {
      "id": "phone_apps",
-     "name": "Managing the apps Jarvis may open on your phone (one card per app; the list itself stays in your settings file)"
+     "name": "Managing the apps Atlas may open on your phone (one card per app; the list itself stays in your settings file)"
     },
     {
      "id": "plugin_list",
-     "name": "Listing Jarvis's drop-in plugins and why one is off (read-only)"
+     "name": "Listing Atlas's drop-in plugins and why one is off (read-only)"
     },
     {
      "id": "plugin_switch",
-     "name": "Switching ONE of Jarvis's own drop-in plugins on (one card) or off (instant); it takes effect the next time Jarvis starts"
+     "name": "Switching ONE of Atlas's own drop-in plugins on (one card) or off (instant); it takes effect the next time Atlas starts"
     },
     {
      "id": "pack_list",
@@ -1373,7 +1373,7 @@
     },
     {
      "id": "github_open_pr",
-     "name": "Opening one pull request for a new branch Jarvis copies and prepares here (one card each)"
+     "name": "Opening one pull request for a new branch Atlas copies and prepares here (one card each)"
     },
     {
      "id": "github_workflow",
@@ -1437,7 +1437,7 @@
     },
     {
      "id": "protect_from_jarvis",
-     "name": "Protecting a folder, file or program from Jarvis (one card each)"
+     "name": "Protecting a folder, file or program from Atlas (one card each)"
     },
     {
      "id": "retirement_whatif",
@@ -1561,7 +1561,7 @@
     },
     {
      "id": "change_setting",
-     "name": "Changing one of Jarvis's own settings when you ask (only a loosening, or a switch that reads more, asks first)"
+     "name": "Changing one of Atlas's own settings when you ask (only a loosening, or a switch that reads more, asks first)"
     },
     {
      "id": "cloud_escalation",
@@ -1573,11 +1573,11 @@
     },
     {
      "id": "feature_guide",
-     "name": "Explaining and checking one of Jarvis's own features (read-only)"
+     "name": "Explaining and checking one of Atlas's own features (read-only)"
     },
     {
      "id": "setup_quiz",
-     "name": "Explaining your Personalize Jarvis quiz and staging a choice in it (read-only; you press Apply on the PC)"
+     "name": "Explaining your Personalize Atlas quiz and staging a choice in it (read-only; you press Apply on the PC)"
     },
     {
      "id": "refresh_abilities",
@@ -1628,7 +1628,7 @@
   "nothing_set_up": {
    "asks_label": "Asks you first",
    "available": true,
-   "detail": "Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
+   "detail": "Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
    "enforcement": {
     "available": false,
     "line": "Approval enforcement is OFF on this PC: no tool call is being checked by the gate right now.",
@@ -1810,7 +1810,7 @@
     {
      "asks": "-",
      "id": "chatbot",
-     "line": "Not set up (Gemini): Jarvis's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Jarvis: run this one line in PowerShell in Jarvis's folder: py -3 jarvis_chatbot_gemini.py sign-in",
+     "line": "Not set up (Gemini): Atlas's Gemini window has never been signed in. Sign in once, by hand, to the spare Google account used only by Atlas: run this one line in PowerShell in Atlas's folder: py -3 jarvis_chatbot_gemini.py sign-in",
      "name": "Chatbot conversations",
      "on": false,
      "state": "not_set_up",
@@ -1830,7 +1830,7 @@
     {
      "asks": "-",
      "id": "support_chat",
-     "line": "Not set up: Playwright (the program Jarvis uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Jarvis's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
+     "line": "Not set up: Playwright (the program Atlas uses to work a browser window) is not installed on this PC. To install it, run this one line in PowerShell in Atlas's folder: py -3 -m pip install playwright; py -3 -m playwright install chromium",
      "name": "Customer-support chats",
      "on": false,
      "state": "not_set_up",
@@ -1900,7 +1900,7 @@
     {
      "asks": "-",
      "id": "screen_picture",
-     "line": "Off: Jarvis reads only the words on your screen. Switching it on asks you with an approval card.",
+     "line": "Off: Atlas reads only the words on your screen. Switching it on asks you with an approval card.",
      "name": "Picture mode",
      "on": false,
      "state": "off",
@@ -1918,7 +1918,7 @@
      "where": ""
     }
    ],
-   "title": "What Jarvis can reach",
+   "title": "What Atlas can reach",
    "tools": [],
    "tools_none": "None: the AI model is offered no tools, so it can only write answers.",
    "tools_title": "Tools the AI model is offered",
@@ -1926,7 +1926,7 @@
    "written_by": "code"
   }
  },
- "detail": "Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
+ "detail": "Every way Atlas can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.",
  "everything_else": "Anything not on this list stays on this PC.",
  "ids": [
   "cloud_model",
@@ -1958,14 +1958,14 @@
   "screen_picture",
   "sky_weather"
  ],
- "missing": "Your PC's Jarvis cannot list what it can reach yet - run apply-patches.ps1 on the PC.",
+ "missing": "Your PC's Atlas cannot list what it can reach yet - run apply-patches.ps1 on the PC.",
  "states": {
   "blocked": "Blocked by your settings",
   "not_set_up": "Not set up",
   "off": "Off",
   "on": "On"
  },
- "title": "What Jarvis can reach",
+ "title": "What Atlas can reach",
  "tools_none": "None: the AI model is offered no tools, so it can only write answers.",
  "tools_title": "Tools the AI model is offered",
  "where_label": "Goes to"

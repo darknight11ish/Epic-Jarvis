@@ -63,7 +63,7 @@ COPIES = (DESKTOP, PHONE)
 #: something that must not be repeated back - a user name or password written
 #: into it ("me:pw@..."), or a space - the apps say MESSAGE_UNSHOWN instead:
 #: the same sentence without the address.
-MESSAGE = ("Jarvis's address {address} is not on your own networks, so this app will not "
+MESSAGE = ("Atlas's address {address} is not on your own networks, so this app will not "
            "send your pairing key there: use this PC (localhost), your home network (an "
            "address like 192.168.x.x or 10.x.x.x, or a name ending in .local), Tailscale "
            "(a name ending in .ts.net) or NordVPN Meshnet (a name ending in .nord).")
@@ -81,7 +81,7 @@ MESSAGE_UNSHOWN = MESSAGE.replace("{address} ", "")
 #: refused by the phone itself, in a sentence of its own
 #: (jarvis-client's data/PhoneAddress.kt; docs/ARCHITECTURE.md section 2,
 #: "Which addresses the phone can use") - not by this table.
-PHONE_MESSAGE = ("Jarvis's address {address} is not on your own networks, so this app will not "
+PHONE_MESSAGE = ("Atlas's address {address} is not on your own networks, so this app will not "
                  "send your pairing key there: on this phone, use your PC's Tailscale name "
                  "(ending in .ts.net) or its NordVPN Meshnet name (ending in .nord).")
 PHONE_MESSAGE_UNSHOWN = PHONE_MESSAGE.replace("{address} ", "")

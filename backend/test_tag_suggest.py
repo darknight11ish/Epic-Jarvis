@@ -383,7 +383,7 @@ def t_prompt_is_only_the_owners_first_six_within_1500():
     log, clk = new_log()
     words = [f"OWNERWORD{i} " + ("x" * 100) for i in range(9)]
     for w in words:
-        turn(log, "conv-prompt-00001", w, answer="ANSWERSECRET that Jarvis said")
+        turn(log, "conv-prompt-00001", w, answer="ANSWERSECRET that Atlas said")
     ask = Asker()
     turn_on(log)
     out = run(log, ask)
@@ -742,7 +742,7 @@ def t_hidden_lists_card():
     check("both start with the design's title and body",
           full.startswith("Suggested tag for a chat\n\nJarvis thinks this chat belongs under "
                           "\"Projects\". Approve to file it there. Nothing else changes. Deny "
-                          "and Jarvis will not suggest a tag for this chat again.")
+                          "and Atlas will not suggest a tag for this chat again.")
           and hidden.startswith(full.split("\n\nChat:")[0]))
     check("the card never says why the model chose the tag", "because" not in full.lower())
     log, _ = new_log()

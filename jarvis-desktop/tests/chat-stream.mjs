@@ -92,7 +92,7 @@ for (const c of FIXTURE.cases) {
           `the PC's sentence is not behind Details: ${got.details}`);
         return;
       }
-      assert.match(got.answer, /Jarvis could not answer\./);
+      assert.match(got.answer, /Atlas could not answer\./);
       // The card renders Markdown, so `ollama serve` shows as code, without
       // its backticks.
       const said = c.expect.error.replace(/`/g, "");

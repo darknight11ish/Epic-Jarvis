@@ -70,7 +70,7 @@ object WorkSetups {
     const val TITLE = "Work setups"
     const val KICKER = "What are you about to work on?"
     const val HOW_TO =
-        "Pick the one that matches the work. Jarvis shows what each one is for, which " +
+        "Pick the one that matches the work. Atlas shows what each one is for, which " +
             "models it uses and what it costs before you choose anything. Choosing only " +
             "remembers the choice - switching a model still asks you with its own card."
     const val NOT_A_CATALOGUE =
@@ -97,7 +97,7 @@ object WorkSetups {
 
     /** The PC's backend predates work.patch. */
     const val UPDATE =
-        "This PC's Jarvis does not have the work setups yet. Update the backend by " +
+        "This PC's Atlas does not have the work setups yet. Update the backend by " +
             "running apply-patches.ps1, then open this again."
 
     /** While a step's card waits. The same line as every other card on the phone. */

@@ -146,7 +146,7 @@ await check("the card renders the PC's own words and is OFF by default", async (
     label: document.getElementById("asf-enabled-label").textContent,
   }));
   await page.close();
-  assert.equal(got.inMannerCard, true, "the card must sit in How Jarvis talks");
+  assert.equal(got.inMannerCard, true, "the card must sit in How Atlas talks");
   assert.equal(got.title, "Anti-Slop filter");
   assert.ok(got.detail.length > 40, got.detail);
   assert.match(got.offNote, /0 prompt tokens/, "OFF must say what it costs: " + got.offNote);
@@ -441,7 +441,7 @@ await check("a refusal shows the PC's own sentence and springs the switch back",
 });
 
 await check("a failed read says so in words and draws no controls", async () => {
-  const page = await pageFor({ state: pcState(), failRead: "Jarvis is not answering on this PC." });
+  const page = await pageFor({ state: pcState(), failRead: "Atlas is not answering on this PC." });
   const got = await page.evaluate(() => ({
     state: document.getElementById("asf-state").textContent,
     tone: document.getElementById("asf-state").dataset.tone,

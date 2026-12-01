@@ -249,7 +249,7 @@ fun VoiceButton(
                 }
                 role = Role.Button
                 if (!enabled) disabled()
-                onClick(label = if (capturing) "Stop and send" else "Talk to Jarvis") {
+                onClick(label = if (capturing) "Stop and send" else "Talk to Atlas") {
                     if (capturing) onRelease() else onBegin()
                     true
                 }

@@ -869,7 +869,7 @@ CLOUD_MODEL_AS_LOCAL = (
     "refused: the everyday model {model} is one of Ollama's cloud models, answered "
     "on ollama.com, not on this PC, so nothing is sent to it. Switch the everyday "
     "model to one that runs on this PC; a cloud model belongs in a cloud lane, "
-    "where Jarvis asks you before each question")
+    "where Atlas asks you before each question")
 
 
 # ==========================================================================

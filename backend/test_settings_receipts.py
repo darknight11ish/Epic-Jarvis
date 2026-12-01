@@ -309,7 +309,7 @@ def t_browser_mode_change_leaves_one_receipt_and_undo_puts_it_back():
           ((row or {}).get("before"), (row or {}).get("after")))
     undo = _undo(conv)
     check("undo puts the previous mode back through the same setter",
-          undo is not None and "which browser Jarvis uses" in undo.reply
+          undo is not None and "which browser Atlas uses" in undo.reply
           and BE.settings().get("mode") == "visible",
           (None if undo is None else undo.reply, BE.settings()))
     BE.set_mode("auto")
@@ -819,7 +819,7 @@ def t_no_reader_means_no_receipt_and_the_answer_still_tells_the_truth():
         check("...and NO receipt is written for it",
               _receipt_count() == count, (count, _receipt_count()))
         check("...and the answer is the setter's own true sentence",
-              res is not None and "which browser Jarvis uses" in res.reply,
+              res is not None and "which browser Atlas uses" in res.reply,
               None if res is None else res.reply)
         check("...so 'undo' has nothing to guess at",
               _undo(conv) is not None and _undo(conv).reply == Q.UNDO_NOTHING_SAID,

@@ -277,7 +277,7 @@ def select_facts(query: str, facts: Sequence, text_of: Optional[Callable] = None
 def explain(query: str, facts: Sequence, text_of: Optional[Callable] = None) -> list:
     """Why each fact was or was not chosen. For the memory pane.
 
-    INFERRED. It exists because "why did Jarvis bring that up" is the question
+    INFERRED. It exists because "why did Atlas bring that up" is the question
     the memory pane is for, and a relevance score with no explanation is not
     an answer.
     """

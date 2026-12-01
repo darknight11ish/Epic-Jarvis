@@ -43,16 +43,16 @@ object FormReview {
     private const val ID_MOST = 128
 
     /** Screen reader text for the picture. */
-    const val PICTURE_DESCRIPTION = "The form as Jarvis filled it in"
+    const val PICTURE_DESCRIPTION = "The form as Atlas filled it in"
 
-    const val PICTURE_HEADING = "The form as Jarvis filled it in"
+    const val PICTURE_HEADING = "The form as Atlas filled it in"
     const val TAP_TO_ENLARGE = "Tap the picture to see it bigger."
     const val LOADING = "Loading the picture of the form..."
     const val CLOSE = "Close"
 
     /** The fetch failed (no link, an error): the wording the owner asked for. */
     const val COULD_NOT_LOAD =
-        "Jarvis could not load the picture of the form. Read the details below before you approve."
+        "Atlas could not load the picture of the form. Read the details below before you approve."
 
     /**
      * "Hide memory lists and chat history" is on (the owner, 2026-09-30): the

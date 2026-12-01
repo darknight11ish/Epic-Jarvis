@@ -217,7 +217,7 @@ export function initNotificationsSettings() {
       say("Sending…");
       try {
         await invoke("notify_user", {
-          title: "Jarvis",
+          title: "Atlas",
           body: "This is a test notification from Jarvis.",
         });
         say("Sent test notification.");

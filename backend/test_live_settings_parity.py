@@ -234,7 +234,7 @@ def skip(why):
 
 
 def body(text, live):
-    """The exact request shape: typed chat, and the marks Jarvis Live sends."""
+    """The exact request shape: typed chat, and the marks Atlas Live sends."""
     msg = {"role": "user", "content": text, "provenance": "voice"}
     if live:
         msg["live"] = True
@@ -423,7 +423,7 @@ def t_every_choice_changes_the_same_way_in_both_doors():
 # ------------------------------------------------------- 3. the one number row
 
 def t_the_one_number_setting_changes_the_same_way_in_both_doors():
-    """How long Jarvis Live waits: the same writer, the same seconds, one file."""
+    """How long Atlas Live waits: the same writer, the same seconds, one file."""
     if not R.NUMBER_SETTINGS:
         skip("this backend has no number setting")
         return
@@ -625,7 +625,7 @@ def t_spoken_lead_ins_reach_the_same_intent_as_typed():
          "hey jarvis, could you please go ahead and turn on anti-slop"),
         ("turn off the kitchen light", "hey jarvis, please turn off the kitchen light"),
         ("turn on the browser control tool",
-         "Jarvis; could you go ahead and turn on the browser control tool please"),
+         "Atlas; could you go ahead and turn on the browser control tool please"),
         ("set the hand-off to patient", "hey jarvis, can you set the hand-off to patient"),
         ("make jarvis live wait 3 minutes",
          "um, jarvis, make jarvis live wait 3 minutes please"),
@@ -660,7 +660,7 @@ def t_the_typed_sentences_still_resolve_exactly_as_before():
 
 # ------------------------------------------------------------ 7. the LP-3 answer
 
-LIVE_QUESTION = "Can you change your own settings by voice through Jarvis Live?"
+LIVE_QUESTION = "Can you change your own settings by voice through Atlas Live?"
 
 
 def t_the_self_answer_says_yes_plainly():
@@ -681,7 +681,7 @@ def t_the_self_answer_says_yes_plainly():
     low = reply.lower()
     for want, why in (
             ("yes", "it says yes"),
-            ("jarvis live", "it names Jarvis Live"),
+            ("jarvis live", "it names Atlas Live"),
             ("same", "it says the change is the same as typing"),
             ("card", "it names the approval card"),
             ("pc-only", "it says some settings are PC-only"),

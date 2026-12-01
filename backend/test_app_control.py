@@ -408,7 +408,7 @@ def t_refused_categories_before_any_card():
         # even though the phone's own list allows it.
         ("a bank package", doc(allowed=[APP, "com.bank.app"], app="com.bank.app",
                                app_name="My Bank", snapshot=snapshot(app="com.bank.app")),
-         "Jarvis will never act there"),
+         "Atlas will never act there"),
         ("a payment label", doc(app_name="Checkout"), A.MONEY_APP),
         ("a send step", doc(step={"action": "tap", "target": dict(TARGET),
                                   "why": "send the message"}), A.SEND_STEP),
@@ -482,7 +482,7 @@ def t_approved_step_is_the_plan_and_typed_text_stays_off_the_audit():
 def t_the_hard_denylist_refuses_even_when_the_phone_allows_it():
     """F17 (2026-10-20): the PC's own denylist, whatever either list says."""
     cases = [
-        ("Jarvis's own app", "com.jarvis.client", "Jarvis itself"),
+        ("Atlas's own app", "com.jarvis.client", "Atlas itself"),
         ("Android Settings", "com.android.settings", "Android Settings"),
         ("the permission controller", "com.google.android.permissioncontroller",
          "permission controller"),
@@ -502,8 +502,8 @@ def t_the_hard_denylist_refuses_even_when_the_phone_allows_it():
         ("the phone dialer", "com.google.android.dialer", "dialer"),
         ("Google Messages", "com.google.android.apps.messaging", "messages"),
         ("Samsung Messages", "com.samsung.android.messaging", "messages"),
-        ("Tailscale (Jarvis's own link)", "com.tailscale.ipn", "Tailscale"),
-        ("NordVPN (Jarvis's own link)", "com.nordvpn.android", "NordVPN"),
+        ("Tailscale (Atlas's own link)", "com.tailscale.ipn", "Tailscale"),
+        ("NordVPN (Atlas's own link)", "com.nordvpn.android", "NordVPN"),
     ]
     for label, pkg, human in cases:
         fresh()
@@ -600,7 +600,7 @@ def t_the_card_names_the_human_app_and_wears_the_F17_shape():
     _action, detail, prompt = gate.calls[0] if gate.calls else ("", {}, "")
     first = prompt.split("\n")[0]
     check("card: the first line has the human app, package, phone and origin",
-          first.startswith(f"Jarvis wants to perform 1 step in {LABEL} ({APP}) on "
+          first.startswith(f"Atlas wants to perform 1 step in {LABEL} ({APP}) on "
                            "your phone (allowed on phone): type into"),
           first)
     check("card: the first line names the exact verb and target label",
@@ -647,7 +647,7 @@ def t_plan_off_and_cheap_refusals_make_no_model_call():
         # The hard denylist applies to the snapshot's app too, before the model.
         ("denylisted app", plan_doc(allowed=[APP, "com.android.settings"],
                                     snapshot=snapshot(app="com.android.settings")), 409,
-         "Jarvis will never act there"),
+         "Atlas will never act there"),
     ]
     for label, document, want_code, want in cases:
         fresh()

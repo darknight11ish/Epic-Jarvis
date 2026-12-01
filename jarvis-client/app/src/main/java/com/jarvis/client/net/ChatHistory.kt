@@ -421,7 +421,7 @@ object ChatHistory {
     val IDLE_NEW_CHOICES: List<IdleNewChoice> = listOf(
         IdleNewChoice(
             "30m", IDLE_NEW_MS, "30 minutes (default)", "30 quiet minutes",
-            "What Jarvis has always done. The same words in both apps.",
+            "What Atlas has always done. The same words in both apps.",
         ),
         IdleNewChoice(
             "10m", 10L * 60 * 1000, "10 minutes", "10 quiet minutes",
@@ -487,13 +487,13 @@ object ChatHistory {
     const val LAST_IN_HISTORY = " The chat before it is in History."
 
     /** Jarvis Live started here, and the chat Home was in was kept (phone worst-three #1). */
-    const val LIVE_STARTED_NOTE = "Jarvis Live started a new conversation. The one before it is in History."
+    const val LIVE_STARTED_NOTE = "Atlas Live started a new conversation. The one before it is in History."
 
     /** Jarvis Live ended: its session is its own chat in History. */
     const val LIVE_ENDED_NOTE = "Live ended. If chat history is on, this session is in History."
 
     /** "Continue this chat" is refused while Live runs here: it would swap the chat under it. */
-    const val CONTINUE_LIVE = "Jarvis Live is on here. End Live first, then continue the chat."
+    const val CONTINUE_LIVE = "Atlas Live is on here. End Live first, then continue the chat."
 
     /** An id this PC could never have made. */
     const val CONTINUE_INVALID = "That is not a conversation this PC keeps."
@@ -512,7 +512,7 @@ object ChatHistory {
     /** "3 older questions were not loaded - ..." - with the count (the second chat audit, 2026-09-28). */
     fun continuedTrimmed(n: Int): String =
         (if (n == 1) "1 older question was" else "${n.coerceAtLeast(0)} older questions were") +
-            " not loaded - Jarvis reads back only the newest ones."
+            " not loaded - Atlas reads back only the newest ones."
 
     /** "2 earlier questions were left out: ..." - a pair whose answer was not kept is not carried on. */
     fun continuedSkipped(n: Int): String =
@@ -522,9 +522,9 @@ object ChatHistory {
             "${n.coerceAtLeast(0)} earlier questions were left out: their answers were not kept."
         }
     const val CONTINUED_TAINTED =
-        "Jarvis read outside text earlier in this chat, so writing notes and some other actions ask you first."
+        "Atlas read outside text earlier in this chat, so writing notes and some other actions ask you first."
     const val CONTINUED_NOTHING =
-        "None of its answers were kept, so Jarvis has nothing to read back. New questions are still " +
+        "None of its answers were kept, so Atlas has nothing to read back. New questions are still " +
             "filed with this chat."
     const val CONTINUED_TEMPORARY_OFF = "Incognito is off: a continued chat is kept."
 
@@ -559,7 +559,7 @@ object ChatHistory {
     fun keepsInThread(crisis: Boolean): Boolean = !crisis
     const val CONTINUE_BUSY = "Wait for the answer to finish, then continue the chat."
     const val CHAT_GONE =
-        "That chat was deleted, so this is a new conversation. Nothing from it is sent to Jarvis again."
+        "That chat was deleted, so this is a new conversation. Nothing from it is sent to Atlas again."
     const val MOVED_HERE = "Carrying on the same chat here."
     const val NEW_CONVERSATION = "New conversation."
 
@@ -651,7 +651,7 @@ object ChatHistory {
      * the model with the next one (the second chat audit, 2026-09-28). The
      * desktop's bar says the same.
      */
-    const val THREAD_READS_FROM = "Jarvis reads from here down. What is above stays on screen only."
+    const val THREAD_READS_FROM = "Atlas reads from here down. What is above stays on screen only."
 
     /**
      * How many of the thread's first pairs are above that line: the thread

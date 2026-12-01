@@ -364,7 +364,7 @@ def t_the_draft_shows_every_field_and_saves_nothing():
         got = _make()
         check("the reply names the draft", got["intent"] == "personality_create"
               and "Spanner" in got["reply"], got)
-        for label in ("Name:", "Sounds like:", "Example - you:", "Jarvis:",
+        for label in ("Name:", "Sounds like:", "Example - you:", "Atlas:",
                       "Starts from:"):
             check(f"the reply shows {label!r}", label in got["reply"], got["reply"])
         check("the reply says how to keep it", 'Say "save it"' in got["reply"])

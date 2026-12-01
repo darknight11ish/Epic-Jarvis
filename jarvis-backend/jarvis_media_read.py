@@ -89,7 +89,7 @@ CHILD_TIMEOUT = 180.0
 #: replace this with a lock they hold to prove the guard.
 READ_LOCK = threading.Lock()
 
-BUSY_WORDS = ("Not now: Jarvis is listening or speaking, so this recording was "
+BUSY_WORDS = ("Not now: Atlas is listening or speaking, so this recording was "
               "not opened. Ask again when the conversation is quiet.")
 NO_FFMPEG = ("This PC has no ffmpeg, so this file's sound cannot be read. A WAV "
              "file needs no ffmpeg; an MP3, M4A or video does.")
@@ -238,7 +238,7 @@ def _wav_samples(handle) -> tuple:
     elif width == 1:
         pcm = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
     else:
-        raise Refused("this WAV's sample size is not one Jarvis reads.")
+        raise Refused("this WAV's sample size is not one Atlas reads.")
     if channels > 1:
         pcm = pcm.reshape(-1, channels).mean(axis=1)
     return pcm, int(rate or 16000), len(pcm) / float(rate or 16000)
@@ -283,7 +283,7 @@ def _decode_default(path: str):
             width = handle.getsampwidth()
             raw = handle.readframes(handle.getnframes())
     except Exception:                             # noqa: BLE001
-        raise Refused("the decoder's sound was not the shape Jarvis reads, so "
+        raise Refused("the decoder's sound was not the shape Atlas reads, so "
                       "nothing was read.")
     try:
         import numpy as np

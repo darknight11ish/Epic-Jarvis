@@ -47,7 +47,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object LiveRules {
     const val ME = "phone"
-    const val TITLE = "Jarvis Live"
+    const val TITLE = "Atlas Live"
     const val DOT = " · "
     const val LINK_WORDS = "Paused: link lost - Live carries on when the link is back"
 
@@ -65,7 +65,7 @@ object LiveRules {
      * Jarvis notifier on this phone already replaces state with a fixed line
      * when the lock is on (`ScheduleNotifier.locked`). This is the same shape.
      */
-    const val LOCKED_LINE = "Jarvis is on."
+    const val LOCKED_LINE = "Atlas is on."
 
     /**
      * What a Live notice says: [title] and [text] as the session built them, or
@@ -123,15 +123,15 @@ object LiveRules {
      * Pure Kotlin (no Android), so the JVM tests run it: LiveStopReasonTest.kt.
      */
     const val STOP_FGS_REFUSED =
-        "Android did not let Jarvis Live use the microphone in the background. " +
-            "Open Jarvis, then start Live from the Live screen."
+        "Android did not let Atlas Live use the microphone in the background. " +
+            "Open Atlas, then start Live from the Live screen."
     const val STOP_MIC_PERMISSION =
-        "Jarvis needs the microphone for Jarvis Live. Allow it, then start Live again."
+        "Atlas needs the microphone for Atlas Live. Allow it, then start Live again."
     const val STOP_MIC_STOPPED =
-        "The microphone stopped. Start Jarvis Live again from the Live screen."
+        "The microphone stopped. Start Atlas Live again from the Live screen."
     const val ENDED_OWNER = "You ended it."
     const val ENDED_FGS_REFUSED =
-        "Android ended it: it would not let Jarvis Live use the microphone in the background."
+        "Android ended it: it would not let Atlas Live use the microphone in the background."
 
     /** What stopped this phone's Live, as THIS phone can tell it. */
     enum class LiveStop { OWNER, FGS_REFUSED, MIC_PERMISSION, MIC_STOPPED }
@@ -204,12 +204,12 @@ object LiveRules {
         // End Live is a button on the same card, so the sentence teaches only
         // the spoken phrase that ends Live by voice.
         "end_hint" to "To end, say \"Okay Atlas, that's all for now\".",
-        "call_unknown" to "Jarvis can't tell when you're on a call - use Mic off",
+        "call_unknown" to "Atlas can't tell when you're on a call - use Mic off",
         "move" to "Live is on your {device} - move it here?",
-        "elsewhere" to "Jarvis Live is on your {device}",
-        "not_for_me" to "(not for Jarvis)",
+        "elsewhere" to "Atlas Live is on your {device}",
+        "not_for_me" to "(not for Atlas)",
         "trouble" to "Heard you, but the words couldn't be made out - say it again",
-        "busy_mic" to "Jarvis Live is already listening - just talk",
+        "busy_mic" to "Atlas Live is already listening - just talk",
         "temporary_on" to "Incognito is on - this Live session will not be kept in History.",
     )
 
@@ -220,7 +220,7 @@ object LiveRules {
     const val CARD_WORDS = "Waiting for the card - approve or deny it, and Live carries on"
 
     /** How the PC's "no voice trained yet" refusal starts (jarvis_live.NEEDS_VOICE). */
-    const val NEEDS_VOICE = "Jarvis Live didn't start: it needs your voice trained first"
+    const val NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first"
 
     /** Fixed lines Jarvis SAYS (jarvis_live.LINES). */
     val LINES: Map<String, String> = linkedMapOf(
@@ -262,24 +262,24 @@ object LiveRules {
     /** One choice of "Interrupting Jarvis" - the same words as the PC's. */
     data class Choice(val id: String, val label: String, val recommended: Boolean, val detail: String)
 
-    const val INTERRUPT_TITLE = "Interrupting Jarvis"
+    const val INTERRUPT_TITLE = "Interrupting Atlas"
     const val INTERRUPT_VOICE = "voice"
     const val INTERRUPT_TAP = "tap"
     const val INTERRUPT_OFF = "off"
     val INTERRUPT: List<Choice> = listOf(
         Choice(
             INTERRUPT_VOICE, "Interrupt by voice", true,
-            "While Jarvis talks, say \"stop\" or just start talking, and it stops for your voice. " +
+            "While Atlas talks, say \"stop\" or just start talking, and it stops for your voice. " +
                 "The Stop talking button works too.",
         ),
         Choice(
             INTERRUPT_TAP, "By button only", false,
-            "Talking over Jarvis doesn't stop it - use the Stop talking button instead. Good for a " +
-                "noisy room. In Jarvis Live the microphone closes while Jarvis talks.",
+            "Talking over Atlas doesn't stop it - use the Stop talking button instead. Good for a " +
+                "noisy room. In Atlas Live the microphone closes while Atlas talks.",
         ),
         Choice(
             INTERRUPT_OFF, "Don't interrupt", false,
-            "Jarvis finishes what it is saying: talking over it doesn't stop it, and there is no " +
+            "Atlas finishes what it is saying: talking over it doesn't stop it, and there is no " +
                 "Stop talking button. End Live and Stop everything still stop it.",
         ),
     )

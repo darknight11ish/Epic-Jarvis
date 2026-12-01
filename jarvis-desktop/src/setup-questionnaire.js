@@ -66,9 +66,9 @@
  */
 
 /** This page's own words. Every question, option and sentence is the PC's. */
-export const TITLE = "Personalize Jarvis";
+export const TITLE = "Personalize Atlas";
 export const KICKER =
-  "\"Set up Jarvis\" above is the five choices that matter on day one; this " +
+  "\"Set up Atlas\" above is the five choices that matter on day one; this " +
   "is the longer pass through settings that already exist, in short sections. " +
   "Step through one at a time, or show them all. Every answer changes settings " +
   "that already exist; nothing here is a new kind of rule.";
@@ -84,17 +84,17 @@ export const NOTHING_CHANGED =
   "Nothing has been changed yet. Pick answers and read the plan below; " +
   "nothing is written until you press Apply and then confirm.";
 export const UPDATE_WORDS =
-  "This PC's Jarvis does not have the setup questionnaire yet. In PowerShell " +
+  "This PC's Atlas does not have the setup questionnaire yet. In PowerShell " +
   "on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then " +
-  "restart Jarvis and open this again.";
+  "restart Atlas and open this again.";
 export const BAD_READ_WORDS =
-  "Jarvis answered, but not in a way this app can read. Update the backend by " +
+  "Atlas answered, but not in a way this app can read. Update the backend by " +
   "running apply-patches.ps1.";
 export const BAD_PLAN_WORDS =
-  "Jarvis answered, but not with a readable plan. Update the backend by " +
+  "Atlas answered, but not with a readable plan. Update the backend by " +
   "running apply-patches.ps1.";
 export const APPLY_HELD =
-  "The connection to Jarvis is catching up. Applying your answers waits until " +
+  "The connection to Atlas is catching up. Applying your answers waits until " +
   "it is back - it changes settings, and a stale link must not carry a " +
   "write.";
 export const APPLY_BUSY =
@@ -162,7 +162,7 @@ export const STEP_END_WORDS =
  *  0): there is no completion record to write, so the press has nothing to
  *  offer - and says so instead of doing nothing. */
 export const STEP_END_NO_RECORD =
-  "That is the last question. This PC's Jarvis does not keep a record of a " +
+  "That is the last question. This PC's Atlas does not keep a record of a " +
   "finished pass, so there is nothing more to press here.";
 export const NOT_NOW = "Not now";
 export const KEEP_CURRENT = "Keep current settings";
@@ -175,14 +175,14 @@ export const DONE_WORDS =
  *  `completed_version` and NO answer at all - so it may not claim answers that
  *  do not exist (audit 2026-11-03, bug 5). */
 export const KEPT_WORDS =
-  "Jarvis will not offer this again. Questions you have not answered are " +
+  "Atlas will not offer this again. Questions you have not answered are " +
   "still unanswered - answer them above and Apply, or press \"Take it again\" " +
   "to walk the whole quiz from the first question.";
 export const KEEP_CURRENT_WORDS =
   "Keep current settings writes no answer and changes nothing: it just records " +
-  "that you are happy as things are, so Jarvis stops offering this.";
+  "that you are happy as things are, so Atlas stops offering this.";
 export const NOT_NOW_WORDS =
-  "Not now hides this offer. The card stays exactly where it is, and Jarvis " +
+  "Not now hides this offer. The card stays exactly where it is, and Atlas " +
   "will not offer it again for a day.";
 /** How long "Not now" hides the offer, in seconds - the same 24 hours the
  *  toast honours (`setup_offer::DISMISS_QUIET_SECS`), because one press must

@@ -340,7 +340,7 @@ def kotlin_source() -> str:
         "        val hide: Boolean,",
         "        val collapse: Boolean,",
         "        val why: String,",
-        "        /** The names Jarvis already answers to, so typing one finds it. */",
+        "        /** The names Atlas already answers to, so typing one finds it. */",
         "        val names: List<String>,",
         "    )",
         "",

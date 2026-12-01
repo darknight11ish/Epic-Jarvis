@@ -22,7 +22,7 @@ WHAT THIS PROVES
      answer says; a reader that raises, or a module that cannot answer, makes
      the answer SAY it could not read it - it never says "on"/"off" from a
      nothing. A feature with no switch says exactly that.
-  3. AN UNKNOWN FEATURE IS SAID PLAINLY. "Jarvis, what is the turbo feature"
+  3. AN UNKNOWN FEATURE IS SAID PLAINLY. "Atlas, what is the turbo feature"
      answers "I do not have a feature called ..." and offers the real groups.
      It never matches some other feature by a loose word.
   4. THE FIXED PHRASES DO NOT HIJACK OTHER QUESTIONS. "what is the weather",
@@ -30,7 +30,7 @@ WHAT THIS PROVES
      like still fall through to the model (or keep the intent they had), proven
      phrase by phrase. Since the 2026-10-20 hardening (Gemini §11.8.3) a
      feature phrase also needs an EXACT catalogue name, or explicit Jarvis
-     context ("Jarvis", "here", "my settings"): "what is a focus session in
+     context ("Atlas", "here", "my settings"): "what is a focus session in
      psychology?" and "how do I turn on dark mode in Chrome?" stay the
      model's, and "is my oven on?" finds no feature.
   5. SWITCHING BY CHAT STILL USES THE REAL SETTER. A fixed phrase that changes
@@ -54,7 +54,7 @@ WHAT THIS PROVES
      it does, where it lives, whether it asks first, which apps have it, and
      how to use or change it. "Can I change it?" never runs a setter. Every
      one-sided answer carries the row's own reason, and the two names that
-     carry "Jarvis" for real (not as an address) still resolve. Before this
+     carry "Atlas" for real (not as an address) still resolve. Before this
      section existed, three of those nine questions reached no feature intent
      at all (0/140), five rows could not be named, and 127 answers never said
      how to use or change the feature.
@@ -411,7 +411,7 @@ def t_the_fixed_phrases_answer_the_right_intent():
         "how do I train you to write like me": "feature_explain",
         "how do I teach you to write like me": "feature_explain",
         "is write like me on": "feature_state",
-        "Jarvis, what is the turbo feature": "feature_unknown",
+        "Atlas, what is the turbo feature": "feature_unknown",
         "is the prompt coach on": "feature_state",
         "is the prompt coach on right now": "feature_state",
         "is the prompt coach enabled": "feature_state",
@@ -470,7 +470,7 @@ def t_the_phrase_gate_requires_an_exact_name_or_jarvis_context():
     """Gemini's §11.8.3 gate, stated as its own check.
 
     The fixed phrases fire only when the sentence is explicitly about Jarvis
-    ("Jarvis", "here", "my settings") OR the subject after "what is [the] ..."
+    ("Atlas", "here", "my settings") OR the subject after "what is [the] ..."
     / "is [the] ... on" EXACTLY matches a catalogue name. A general question
     that merely CONTAINS a feature's word is not answered with that feature's
     facts - it falls through to the model."""
@@ -505,12 +505,12 @@ def t_the_phrase_gate_requires_an_exact_name_or_jarvis_context():
               f"got {got.name if got else 'the model'}")
     # ...and explicit Jarvis context still allows the honest unknown answer,
     # while a general question addressed to Jarvis does NOT get one.
-    got = match("Jarvis, what is the turbo feature")
+    got = match("Atlas, what is the turbo feature")
     check("...and explicit context still says an unknown feature is unknown",
           got is not None and got.name == "feature_unknown",
           got.name if got else "the model")
-    got = match("Jarvis, what is quantum physics")
-    check("...but a general question addressed to Jarvis stays the model's",
+    got = match("Atlas, what is quantum physics")
+    check("...but a general question addressed to Atlas stays the model's",
           got is None or got.name not in FEATURE_INTENTS,
           got.name if got else "the model")
 
@@ -527,7 +527,7 @@ def t_answering_works_without_a_model_and_says_the_facts():
     check("the groups answer names all 9 groups and the real count",
           out is not None and f"{len(SOURCE)} features" in out.reply
           and all(g["group"] in out.reply for g in FG.groups()), out.reply[:200] if out else None)
-    got = match("Jarvis, what is the turbo feature")
+    got = match("Atlas, what is the turbo feature")
     out = say(got)
     check("an unknown feature is said plainly, with the groups to pick from",
           out is not None and "turbo" in out.reply
@@ -1411,8 +1411,8 @@ def t_the_new_questions_do_not_swallow_other_questions():
              "how do I change my wifi password", "how does the weather work",
              "is my oven on", "what is a focus session in psychology",
              "how do I turn on dark mode in chrome",
-             "Jarvis, how do I use a chainsaw", "Jarvis, where is my passport",
-             "Jarvis, can I change my password")
+             "Atlas, how do I use a chainsaw", "Atlas, where is my passport",
+             "Atlas, can I change my password")
     for phrase in other:
         got = match(phrase)
         check(f"'{phrase}' is not answered as a feature",
@@ -1426,9 +1426,9 @@ def t_the_new_questions_do_not_swallow_other_questions():
     check("...while 'where is the prompt coach' IS the feature's own answer",
           got is not None and got.name == "feature_explain",
           got.name if got else None)
-    for phrase in ("Jarvis, where is the turbo feature",
-                   "Jarvis, how do I use the turbo feature",
-                   "Jarvis, can I change the turbo feature"):
+    for phrase in ("Atlas, where is the turbo feature",
+                   "Atlas, how do I use the turbo feature",
+                   "Atlas, can I change the turbo feature"):
         got = match(phrase)
         check(f"'{phrase}' says the feature is unknown, never a guess",
               got is not None and got.name == "feature_unknown",
@@ -1444,7 +1444,7 @@ def t_what_can_you_do_still_answers():
     out = say(got)
     check("...and it names the catalogue's groups and points at the whole list",
           out is not None and "features in" in out.reply
-          and "groups" in out.reply and "Everything Jarvis can do" in out.reply,
+          and "groups" in out.reply and "Everything Atlas can do" in out.reply,
           out.reply[:160] if out else None)
     # THE OWNER'S OWN SCREENSHOT QUESTION (2026-10-26). "what are you capable
     # of?" is the same fixed answer, and the sayable list keeps its own wordings.
@@ -1470,7 +1470,7 @@ def t_the_presets_question_reaches_the_guide():
     """The owner's other live question: "where do i change the jarvis presets?"
 
     It matched no phrase at all, so it went to the model, which told them to
-    look in the PC's system settings - a place Jarvis's presets are not.
+    look in the PC's system settings - a place Atlas's presets are not.
     "where do I change <x>" is now a where question (the same exact-name gate as
     every other fixed phrase), and the two kinds of preset carry the owner's own
     names as exact aliases on the rows that really own them.
@@ -1493,8 +1493,8 @@ def t_the_presets_question_reaches_the_guide():
           and "system settings" not in out.reply.lower(),
           out.reply[:160] if out else None)
     out = say(match("where do i change personality presets"))
-    check("...and the personality presets answer is Settings, How Jarvis talks",
-          out is not None and "Settings, How Jarvis talks" in out.reply,
+    check("...and the personality presets answer is Settings, How Atlas talks",
+          out is not None and "Settings, How Atlas talks" in out.reply,
           out.reply[:160] if out else None)
     # The aliases are the row's own words: the catalogue carries them, exactly
     # as it carries every other row's, and the generator refuses a short one.
@@ -1662,7 +1662,7 @@ BOTH_PHONE_WRITE_SENTENCES = {
     # Each app keeps its own, so the shared-document sentence above would be
     # wrong for it.
     "phone-floating": ("Its setting is in Settings, Floating Jarvis. On the phone, "
-                       "Settings, Floating Jarvis turns that phone's own bubble on "
+                       "Settings, Floating Atlas turns that phone's own bubble on "
                        "or off; the PC keeps its own floating face, in Appearance."),
 }
 #: The both-apps row that is TYPED on the PC since this branch, and the exact
@@ -2025,8 +2025,8 @@ def t_a_settings_path_is_a_place_not_a_sentence():
           FG._where_place({"where": 'Settings, Appearance, then Open Faces on the PC. '
                                     'On the phone, Appearance.'}))
     check("...and a row that opens with prose yields nothing",
-          FG._where_place({"where": "Scroll the Jarvis bar. Settings has it."}) == "",
-          FG._where_place({"where": "Scroll the Jarvis bar. Settings has it."}))
+          FG._where_place({"where": "Scroll the Atlas bar. Settings has it."}) == "",
+          FG._where_place({"where": "Scroll the Atlas bar. Settings has it."}))
     for fid, want in (("chat-thread", "Settings, A new conversation starts after"),
                       ("connection", "Settings, Connection"),
                       ("appearance", "Settings, Appearance"),
@@ -2035,7 +2035,7 @@ def t_a_settings_path_is_a_place_not_a_sentence():
                       # the registry's lowercase spoken alias ("Settings, how
                       # jarvis talks") while the `Where:` line under it said
                       # "Settings, How Jarvis talks" (finding 8).
-                      ("manner", "Settings, How Jarvis talks")):
+                      ("manner", "Settings, How Atlas talks")):
         got = FG.settings_path_words(FG.row_by_id(fid))
         check(f"{fid}'s Settings place is a real path", got == want, got)
     bad = []
@@ -2228,10 +2228,10 @@ def t_the_settings_place_is_written_like_the_control():
           mismatch[:8])
     words = FG.explain_words(FG.row_by_id("manner"))
     check("...so 'how jarvis talks' is not printed as a place any more",
-          "Settings: Settings, How Jarvis talks." in words
+          "Settings: Settings, How Atlas talks." in words
           and "Settings: Settings, how jarvis talks." not in words, words[:400])
     check("...the Where line says the same thing",
-          "Where: Settings, How Jarvis talks." in words, words[:400])
+          "Where: Settings, How Atlas talks." in words, words[:400])
     # Display only: the registry's own name is still the lowercase matching
     # alias, and the contract's section names are untouched.
     check("...and the registry's spoken name is unchanged",
@@ -2270,7 +2270,7 @@ def t_how_do_i_change_asks_the_same_question_as_where_do_i_change():
           out.reply[:200] if out else None)
     for phrase in ("how do i change my password",
                    "how do i change my wifi password",
-                   "Jarvis, how do i change my password",
+                   "Atlas, how do i change my password",
                    "how do i change my password in chrome",
                    "how do i change the layout presets"):
         got = match(phrase)
@@ -2762,7 +2762,7 @@ def t_the_wake_word_row_is_wired_and_not_planned():
     """The wake-word row says it is wired, in the catalogue's own words (2026-11-13).
 
     THE MEASURED WRONG ANSWER. The owner asked "How do I activate Hey Jarvis on
-    my Android app?" and Jarvis answered that saying "Hey Jarvis" out loud when
+    my Android app?" and Atlas answered that saying "Hey Jarvis" out loud when
     the app is open turns it on - the feature described as self-activating. It
     is not: the catalogue says "Turn it on in Settings, Voice, then tap Listen
     on the phone" and "Turning it on raises one approval card on the PC.

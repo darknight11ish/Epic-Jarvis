@@ -308,7 +308,7 @@ def t_only_inside_a_listed_folder():
              "so nothing was proved")
     check("no list: refused", D.allowed_path(str(root / "a.md"), []) is None)
     prog = D._program_folder()
-    check("Jarvis's own program folder is refused even inside a listed folder (the "
+    check("Atlas's own program folder is refused even inside a listed folder (the "
           "owner's backend folder is inside Documents)",
           D.protected(os.path.join(prog, "jarvis-framework.toml"))
           and D.allowed_path(os.path.join(prog, "jarvis_documents.py"),
@@ -371,7 +371,7 @@ def t_find_and_search():
           [r["name"] for r in got["results"]] == ["Trip plan.md"], got)
     check("no words: said so", D.find("  ", roots=roots)["ok"] is False)
     check("the tool with no folders says where to add one",
-          "Settings, Folders Jarvis may look in" in D.run_tool({"action": "find",
+          "Settings, Folders Atlas may look in" in D.run_tool({"action": "find",
                                                                 "words": "x"}, roots=[])["error"])
     big = [0]
     for i in range(30):
@@ -507,7 +507,7 @@ def t_a_link_out_private_places_and_zip_bombs_are_refused():
     real_private = D._private_roots
     D._private_roots = lambda: [os.path.realpath(str(private))]
     try:
-        check("a listed path in Jarvis's own private place: refused",
+        check("a listed path in Atlas's own private place: refused",
               D.allowed_path(str(private / "secret.md"),
                              [os.path.realpath(str(private))]) is None)
     finally:
@@ -1087,7 +1087,7 @@ def t_the_routes():
         pass
     line = D.install(H, origin_ok=lambda h: True, token_ok=lambda h: h.path != "/api/folders?bad",
                      read_body=lambda h: h.body)
-    check("the banner line names it", line.startswith("  folders    Folders Jarvis may look in"))
+    check("the banner line names it", line.startswith("  folders    Folders Atlas may look in"))
     h = H("/api/folders")
     H.do_GET(h)
     check("GET /api/folders answered here", h.sent[0] == 200 and h.sent[1]["title"] == D.TITLE)

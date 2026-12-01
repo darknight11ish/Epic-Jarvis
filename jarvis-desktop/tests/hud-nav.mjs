@@ -114,7 +114,7 @@ check("the areas the page chrome switches are the areas the Rust table sends", (
 check("the unknown-area sentence is the one the Rust table words, and it is shown", () => {
   assert.match(
     NAV_RS,
-    /Jarvis asked to open \\"\{area\}\\", but the desktop has no \\"\{area\}\\"/,
+    /Atlas asked to open \\"\{area\}\\", but the desktop has no \\"\{area\}\\"/,
     "hud_nav.rs no longer says the plain 'the desktop has no X' sentence"
   );
   assert.match(BOOT, /channel === "notice"\) handleNotice\(payload\)/,
@@ -265,7 +265,7 @@ check("the card's clean step line is carried from the runner, over the guards", 
   // NOT claimed in sync until the read-back with nothing running says so.
   assert.match(SETTINGS_JS, /not claimed to match yet/,
     "the card can claim IN SYNC while a run's checks are unfinished");
-  assert.match(SETTINGS_JS, /Restart[\s\S]{0,48}?Jarvis and it will read IN SYNC/,
+  assert.match(SETTINGS_JS, /Restart[\s\S]{0,48}?Atlas and it will read IN SYNC/,
     "the card has no read-back hint for a check the bound may end");
   // The page draws the newest step as the card's clean line, and it reads the
   // one field the Rust reader sets - no invented event shape.

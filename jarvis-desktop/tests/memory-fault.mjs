@@ -40,7 +40,7 @@ const check = async (name, fn) => {
 const FAULT = {
   active: true,
   reason: "the learning model is not on this PC",
-  headline: "Jarvis could not check the facts it was about to save: the learning " +
+  headline: "Atlas could not check the facts it was about to save: the learning " +
     "model is not on this PC. 2 facts are held back, unsaved, until that check " +
     "works again. This is the check failing, not your facts.",
   count: 2,

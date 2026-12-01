@@ -1701,7 +1701,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
         route = urllib.parse.urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in GET_PATHS:
             if get0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not a Atlas route"})
             return get0(self)
         if not _allowed(self):
             return None
@@ -1728,7 +1728,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
         route = urllib.parse.urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in POST_PATHS:
             if post0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not a Atlas route"})
             return post0(self)
         if not _allowed(self):
             return None

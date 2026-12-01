@@ -75,11 +75,11 @@ WHO MAY DO WHAT, AND WHICH NEED A CARD (ARCHITECTURE section 3)
     (jarvis_documents.request_add); there is no second folder list.
     Choosing a project's folder, and writing or changing a coding
     benchmark's command, are PC-only (jarvis_owner_check.from_this_pc,
-    the same check "Folders Jarvis may look in" uses): folders already are,
+    the same check "Folders Atlas may look in" uses): folders already are,
     and a command's words decide what would run on the PC
     (docs/PROJECTS-DESIGN.md section 6; ARCHITECTURE section 8).
   * The Shareable switch: OFF by default. Turning it ON is ONE approval
-    card (change_own_config, the same action "Folders Jarvis may look in"
+    card (change_own_config, the same action "Folders Atlas may look in"
     uses, so jarvis_gate needs no new line); turning it OFF is instant -
     the shape of every switch that loosens a rule (CLAUDE.md, 2026-09-24).
     Even on, nothing here sends anything; each future send gets its own
@@ -273,7 +273,7 @@ MAX_CHECKPOINT = 500
 CHECKPOINT_KINDS = ("checkpoint", "reflection")
 #: The one folder a hub note is written into when the project names no path.
 HUB_FOLDER = "Projects"
-HUB_NOTE_WORDS = ("This is a one-way copy of the project. Jarvis keeps the project "
+HUB_NOTE_WORDS = ("This is a one-way copy of the project. Atlas keeps the project "
                   "in its own store on this PC; edit it there, not here.")
 HUB_MAX_BYTES = 64 * 1024
 SEED_NOTHING = ("Nothing to import: no goal's step or work-list item can be "
@@ -362,7 +362,7 @@ TITLE = "Projects"
 EMPTY = "No projects yet."
 NOT_RUNNABLE = ("Running a benchmark's command comes in a later step - nothing runs yet. "
                 "The command is kept, word for word.")
-PC_ONLY_FOLDER = ("A project's folder is chosen on the PC only, from \"Folders Jarvis may "
+PC_ONLY_FOLDER = ("A project's folder is chosen on the PC only, from \"Folders Atlas may "
                   "look in\".")
 PC_ONLY_COMMAND = "A benchmark's command is written on the PC only."
 SHARE_WAITING = "Waiting for your yes on the approval card."
@@ -659,16 +659,16 @@ def check_folder(path, allowed: Optional[list] = None) -> str:
     """The real place of `path` when it is one of "Folders Jarvis may look
     in", or a folder inside one of them. ValueError, in words, otherwise."""
     if not isinstance(path, str) or not path.strip():
-        raise ValueError("choose a folder from \"Folders Jarvis may look in\"")
+        raise ValueError("choose a folder from \"Folders Atlas may look in\"")
     real = _real(path.strip())
     listed = _allowed_folders() if allowed is None else list(allowed)
     if not any(_inside(_real(f), real) for f in listed):
-        raise ValueError("that folder is not on \"Folders Jarvis may look in\" - add it "
+        raise ValueError("that folder is not on \"Folders Atlas may look in\" - add it "
                          "there first, on the PC (Settings)")
     if not os.path.isdir(real):
         raise ValueError("that folder does not exist on this PC")
     if _protected(real):
-        raise ValueError("that folder is one Jarvis never looks in")
+        raise ValueError("that folder is one Atlas never looks in")
     return real
 
 
@@ -1354,8 +1354,8 @@ class Projects:
             "folder": ({"path": folder, "name": _folder_name(folder),
                         "listed": bool(folder_ok),
                         "said": "" if folder_ok else
-                        "This folder is no longer on \"Folders Jarvis may look in\" (or is "
-                        "gone), so Jarvis does not look in it."} if folder else None),
+                        "This folder is no longer on \"Folders Atlas may look in\" (or is "
+                        "gone), so Atlas does not look in it."} if folder else None),
             "work_list": ({"name": wl, "title": _list_title(wl)} if wl else None),
             "goals": json.loads(r["goals"] or "[]"),
             "benchmarks": len(benches),
@@ -4815,7 +4815,7 @@ def share_card(name: str) -> str:
         "exact words, every time. Nothing is sent by turning this on, and nothing can be "
         "sent today: that part is not built yet.",
         "",
-        "Never shared, whatever this says: health or money numbers, anything Jarvis "
+        "Never shared, whatever this says: health or money numbers, anything Atlas "
         "remembers about you, your email, and passwords or keys.",
         "",
         "Turning it off again is instant, from either app.",
@@ -5202,7 +5202,7 @@ def auto_route_card(name: str) -> str:
         "nothing goes anywhere until you say yes to that card - every time.",
         "",
         "Never sent, whatever this says: health or money numbers, anything "
-        "Jarvis remembers about you, your email, and passwords or keys.",
+        "Atlas remembers about you, your email, and passwords or keys.",
         "",
         "Turning it off again is instant, from either app.",
         "",
@@ -5510,7 +5510,7 @@ def export_hub(project_id: str, *, gate_check=None, wait_s=None,
 _M_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}}
 
 UNMARK_WORDS = {
-    "off": "The private mark is off. Jarvis may read these numbers aloud now.",
+    "off": "The private mark is off. Atlas may read these numbers aloud now.",
     "denied": "The numbers stay private - you said no.",
     "timed_out": "The numbers stay private - the card timed out.",
     "refused": "The numbers stay private.",
@@ -5528,11 +5528,11 @@ def unmark_card(name: str, project: str, topic: str, unit: str = "") -> str:
     return "\n".join([
         f"Take the private mark off \"{name}\" in the project \"{project}\"?",
         "",
-        f"Jarvis marked this benchmark private by itself, because its name {words} "
+        f"Atlas marked this benchmark private by itself, because its name {words} "
         f"looked like {looks}. While it is marked, its numbers stay on screen: never read "
         "aloud, and never sent anywhere.",
         "",
-        "If you take the mark off, Jarvis may read these numbers aloud, like any other "
+        "If you take the mark off, Atlas may read these numbers aloud, like any other "
         "answer.",
         "",
         "Renaming the benchmark or changing its unit checks it again. You can mark it "
@@ -5625,7 +5625,7 @@ def request_unmark(pid: str, bid: str, body=None, *, store: Optional[Projects] =
         t = tier_of(CARD_ACTION)
         if t != "ask":
             return 503, {"ok": False, "error": (
-                f"{CARD_ACTION} is tier {t!r} in jarvis-framework.toml; taking Jarvis's own "
+                f"{CARD_ACTION} is tier {t!r} in jarvis-framework.toml; taking Atlas's own "
                 f"private mark off needs a person to say yes, so it must be 'ask'")}
         with _P_LOCK:
             if bid in _M_STATE["pending"]:

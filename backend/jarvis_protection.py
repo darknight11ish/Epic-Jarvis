@@ -28,7 +28,7 @@ WHY THIS IS A MODULE AND NOT A SETTING IN ONE FEATURE
 The request is "block access", which is only real if EVERY door asks. So the
 module exposes a small, boring API and the existing modules call it BEFORE they
 do anything (see ``ENFORCEMENT`` below). Protection WINS over every allow-list
-("Folders Jarvis may look in", app-control's list), over a chat request, and
+("Folders Atlas may look in", app-control's list), over a chat request, and
 over any default tier - a tier ``auto`` read is still refused. A damaged or
 missing store is **empty and safe**: it never crashes, never blocks the
 feature's own settings, and never means "protect everything".
@@ -198,8 +198,8 @@ CHANGE_CARD = ("Removing protection raises one approval card; adding in Settings
                "is immediate; asking in chat raises one card.")
 
 #: The one sentence a refused request gets when it did not come from this PC.
-PC_ONLY = ("This can only be set up on your PC: open Jarvis's Settings on the PC "
-           "and use \"Protected from Jarvis\".")
+PC_ONLY = ("This can only be set up on your PC: open Atlas's Settings on the PC "
+           "and use \"Protected from Atlas\".")
 
 _lock = threading.Lock()
 _jobs: dict = {}            # id -> public job record
@@ -351,8 +351,8 @@ def _forms_same(candidates, targets) -> bool:
 #: The file this list lives in, and every sibling name an atomic write can make
 #: (`.bak` by a backup tool, `.tmp` by `save()` itself): all are Jarvis's own
 #: keep-out record and are blocked against every caller, listed or not.
-SELF_SENTENCE = ("The file that holds your Protected from Jarvis list is Jarvis's "
-                 "own keep-out record, so Jarvis will not read or change it.")
+SELF_SENTENCE = ("The file that holds your Protected from Atlas list is Atlas's "
+                 "own keep-out record, so Atlas will not read or change it.")
 
 
 def _is_self_path(path) -> bool:
@@ -566,10 +566,10 @@ def job_state(job_id) -> dict:
 def _sentence(item: dict, what: str) -> str:
     mode = item.get("mode")
     if mode == "blocked":
-        return (f"{item.get('target')} is on your Protected from Jarvis list as "
-                f"{MODE_WORDS['blocked']}, so Jarvis will not {what}.")
-    return (f"{item.get('target')} is on your Protected from Jarvis list as "
-            f"{MODE_WORDS['readonly']}, so Jarvis may not {what}.")
+        return (f"{item.get('target')} is on your Protected from Atlas list as "
+                f"{MODE_WORDS['blocked']}, so Atlas will not {what}.")
+    return (f"{item.get('target')} is on your Protected from Atlas list as "
+            f"{MODE_WORDS['readonly']}, so Atlas may not {what}.")
 
 
 def path_refusal(path, *, write: bool = False, what: str = "") -> str:
@@ -751,8 +751,8 @@ def validate_request(kind, target, mode, *, known_programs=None) -> tuple:
             if not os.path.isfile(real):
                 return "", f"There is no file at {text} on this PC."
         if _is_self_path(real):
-            return "", ("That file is the Protected from Jarvis list itself; it is "
-                        "already kept out of Jarvis's reach and needs no entry.")
+            return "", ("That file is the Protected from Atlas list itself; it is "
+                        "already kept out of Atlas's reach and needs no entry.")
         # THE PATH AS IT REALLY IS, NOT THE COMPARISON KEY (2026-11-05).
         # `normal_path()` case-folds, which is right for deciding whether two
         # paths are the SAME and wrong for naming one: `add_item()` validates
@@ -823,7 +823,7 @@ def add_item(kind, target, mode, *, known_programs=None, added_by="owner") -> di
 
 
 def _duplicate_sentence(item: dict) -> str:
-    return (f"{item.get('target')} is already on your Protected from Jarvis list "
+    return (f"{item.get('target')} is already on your Protected from Atlas list "
             f"({MODE_WORDS.get(item.get('mode'), item.get('mode'))}).")
 
 
@@ -853,10 +853,10 @@ def mode_words(mode) -> str:
 def card_prompt(kind: str, target: str, mode: str, *, removal: bool = False) -> str:
     """The card's one line, naming the target and the mode in plain language."""
     if removal:
-        return (f"stop protecting {target} from Jarvis "
-                f"(it is on the list as {mode_words(mode)}; after this Jarvis may "
+        return (f"stop protecting {target} from Atlas "
+                f"(it is on the list as {mode_words(mode)}; after this Atlas may "
                 f"touch it again)")
-    return f"protect {target} from Jarvis ({mode_words(mode)})"
+    return f"protect {target} from Atlas ({mode_words(mode)})"
 
 
 def card_detail(kind: str, target: str, mode: str, *, item_id: str = "") -> dict:
@@ -868,7 +868,7 @@ def card_detail(kind: str, target: str, mode: str, *, item_id: str = "") -> dict
 
 
 def describe_for_tool(kind: str, target: str, mode: str) -> str:
-    return ("Protect this from Jarvis: " + str(target) + " as " +
+    return ("Protect this from Atlas: " + str(target) + " as " +
             mode_words(mode) + ". Nothing is stored until the owner approves "
             "the card.")
 
@@ -877,7 +877,7 @@ def tool_add(kind, target, mode) -> dict:
     """Called by the model tool AFTER its gate card was approved."""
     item = add_item(kind, target, mode, added_by="chat")
     return {"ok": True, "item": public_item(item),
-            "said": (f"Done - {item['target']} is on your Protected from Jarvis "
+            "said": (f"Done - {item['target']} is on your Protected from Atlas "
                      f"list as {mode_words(item['mode'])}.")}
 
 
@@ -914,7 +914,7 @@ def handle_add(body, *, from_this_pc: bool, known_programs=None) -> tuple:
     except Refused as exc:
         return _error(400, str(exc))
     return 200, {"ok": True, "item": public_item(item),
-                 "message": (f"Protecting {item['target']} from Jarvis "
+                 "message": (f"Protecting {item['target']} from Atlas "
                              f"({mode_words(item['mode'])}).")}
 
 
@@ -961,7 +961,7 @@ def _job_make(what: str, detail: dict, prompt: str, action: str, *,
                         message=("Done - the entry was removed from your protected "
                                  "list." if what == "remove" else
                                  f"Done - {detail.get('target')} is on your "
-                                 f"Protected from Jarvis list as "
+                                 f"Protected from Atlas list as "
                                  f"{mode_words(detail.get('mode'))}."))
         except Duplicate as exc:
             _job_finish(job_id, state="failed", message=str(exc),
@@ -1098,7 +1098,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(get0, "_jarvis_protection", False):
-        return "  protection  Protected from Jarvis (already on)"
+        return "  protection  Protected from Atlas (already on)"
 
     def _allowed(self) -> bool:
         try:
@@ -1166,8 +1166,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_protection = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
-    return ("  protection  Protected from Jarvis: the owner's list of folders, "
-            "files and programs Jarvis may not touch")
+    return ("  protection  Protected from Atlas: the owner's list of folders, "
+            "files and programs Atlas may not touch")
 
 
 def _reset_for_tests() -> None:

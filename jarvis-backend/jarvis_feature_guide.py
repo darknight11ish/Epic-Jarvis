@@ -434,7 +434,7 @@ def find_exact(words):
 
     THE FIXED PHRASES' GATE (Gemini's review, 2026-10-20, section 11.8.3).
     The spoken grammar must not swallow a general question, so a sentence with
-    no explicit Jarvis context ("here", "my settings", or the name "Jarvis")
+    no explicit Jarvis context ("here", "my settings", or the name "Atlas")
     only answers when the subject after "what is [the] ..." / "is [the] ... on"
     is EXACTLY a catalogue name - case, punctuation and a leading article are
     ignored, and nothing else is. No substring, no shared words:
@@ -817,9 +817,9 @@ def switches_for(row: dict) -> list:
         named in `SECTION_MATES_NOT_THIS_FEATURE` and dropped.
 
     An Always-On SAFETY RULE owns no switch (ALWAYS_ON_IDS, Lead's 2026-10-22
-    ruling): "Lock Jarvis" (app-lock) and the chat-history switch both live in
+    ruling): "Lock Atlas" (app-lock) and the chat-history switch both live in
     Settings, Security, so without that an Always-On title would find one
-    switch in its section and "turn on Lock Jarvis" would have turned chat
+    switch in its section and "turn on Lock Atlas" would have turned chat
     history on (2026-10-28, caught by tools/check_feature_controls.py guard 2).
     `_build_matrix` clears them again for the same reason; this keeps every
     other caller - including jarvis_quick.switch_target - on the same rule."""
@@ -1457,7 +1457,7 @@ def groups_words() -> str:
     if not got:
         return ("The feature list is not installed on this PC, so I cannot read it.")
     listed = "; ".join(f"{g['group']} ({g['count']})" for g in got)
-    return (f"Jarvis lists {feature_count()} features in {len(got)} groups: {listed}. "
+    return (f"Atlas lists {feature_count()} features in {len(got)} groups: {listed}. "
             f"Ask \"what is <a feature>\" for the exact facts about one, "
             f"or name a group to see what is in it.")
 
@@ -1480,7 +1480,7 @@ _CLOUD_SYNC_TOPICS = (
 )
 
 CLOUD_SYNC_WORDS = (
-    "Jarvis does not use cloud sync. Your PC and phone talk directly over your "
+    "Atlas does not use cloud sync. Your PC and phone talk directly over your "
     "private Tailscale or NordVPN Meshnet link, and backups are saved as encrypted "
     ".jbak files. Nothing is uploaded to OneDrive, Google Drive, Dropbox or iCloud."
 )
@@ -1642,7 +1642,7 @@ def list_features(words=None) -> dict:
 # a few rows match it names them and asks which one - it never guesses.
 
 CAPABILITY_NOT_A_FEATURE = "That is not one of my features on this PC."
-CAPABILITY_TAIL = ('Open "Everything Jarvis can do" - Brain, Tutorials and the '
+CAPABILITY_TAIL = ('Open "Everything Atlas can do" - Brain, Tutorials and the '
                    "FAQ - to read the whole list.")
 
 #: Words that belong to the QUESTION, not to the area being asked about.
@@ -2276,7 +2276,7 @@ def overview(words="") -> dict:
     got = groups()
     if not got:
         return _discussion_unknown()
-    lines = [f"Jarvis has {feature_count()} features in {len(got)} groups:"]
+    lines = [f"Atlas has {feature_count()} features in {len(got)} groups:"]
     for group in got:
         rows = [r for r in features() if r["group"] == group["group"]]
         shown = rows[:_OVERVIEW_CAP]
@@ -2507,7 +2507,7 @@ def _setting_by_own_label(text):
     switch nobody named), but it compares a lower-cased, punctuation-freed
     query against names kept as written. So a switch whose Settings label has
     a capital or an apostrophe could not be named by that label at all:
-    "saving facts in Jarvis's own words" (the label the owner read on the new
+    "saving facts in Atlas's own words" (the label the owner read on the new
     learning card) folded to "saving facts in s own words" once `_norm` and the
     generic-word filter both ran, and there is no other path to it - the guide
     said "I do not have a feature called ...". This compares the owner's words
@@ -3898,7 +3898,7 @@ BOTH_PHONE_WRITES = {
     "appearance": ("On the phone, Appearance changes the same face and state "
                    "colours and sends them to the PC; the theme itself stays on "
                    "each device."),
-    "phone-floating": ("On the phone, Settings, Floating Jarvis turns that phone's "
+    "phone-floating": ("On the phone, Settings, Floating Atlas turns that phone's "
                        "own bubble on or off; the PC keeps its own floating face, "
                        "in Appearance."),
 }
@@ -4034,7 +4034,7 @@ def _where_place(row: dict, *, section: str = "") -> str:
 #: as a place, "Settings: Settings, how jarvis talks." therefore disagreed with
 #: the "Where: Settings, How Jarvis talks." line directly under it (2026-10-26
 #: semantic read, finding 8: 107 of 405 answer heads).
-_PLACE_NAMES = {"jarvis": "Jarvis", "hud": "HUD", "api": "API"}
+_PLACE_NAMES = {"jarvis": "Atlas", "hud": "HUD", "api": "API"}
 
 
 def _place_display(name: str) -> str:
@@ -4058,7 +4058,7 @@ def settings_path_words(row: dict) -> str:
     The registry's section names come FIRST: they are the Settings cards this
     repository already knows how to open. When the row's own `where` names that
     SAME card, its words are used instead, because `where` is the sentence the
-    Settings page itself shows ("Settings, How Jarvis talks.") and the two lines
+    Settings page itself shows ("Settings, How Atlas talks.") and the two lines
     of one answer must not disagree about capitalisation (2026-10-26 semantic
     read, finding 8). A section name with no such place is written out by
     `_place_display()`. When a row covers no card, its own `where` may still open
@@ -4422,7 +4422,7 @@ def _github_connect_fact() -> dict:
         writes = GH.capabilities_breath("write")
         code = GH.CODE_WORDS
     except Exception:                       # noqa: BLE001 - an older PC
-        said = (proof + " This PC's Jarvis cannot list its GitHub tools just now, "
+        said = (proof + " This PC's Atlas cannot list its GitHub tools just now, "
                 "so it will not guess what they can do.")
         return {"family": "github_connect", "digest": said, "sentence": said,
                 "short": said, "never": said}
@@ -4434,7 +4434,7 @@ def _github_connect_fact() -> dict:
              "push to main "
              "or approve a pull request. Say \"what GitHub tools do you have\" for "
              "the list.")
-    digest = (proof + " A saved token lets Jarvis search GitHub, see private "
+    digest = (proof + " A saved token lets Atlas search GitHub, see private "
               "repositories and watch CI. With the GitHub tools switched on (all "
               f"off by default) it has {counts}. Reads, which do not ask by "
               f"default: {reads}. Writes, each on its own approval card: {writes}. "
@@ -4589,7 +4589,7 @@ HERITAGE = {
                      "wrong answer. From Meta's Muse (the 2026-09-25 audit): sending email "
                      "with one approval card per email showing the exact recipients, "
                      "subject and text; hiding one-time codes (OTP) from screen capture; "
-                     "and /api/reach, one place that says what Jarvis can reach. From "
+                     "and /api/reach, one place that says what Atlas can reach. From "
                      "OpenMuse: a durable job queue - the Long Fuse pattern - with frozen "
                      "capabilities per job and a job that parks on an approval instead of "
                      "acting. From OpenAI's ChatGPT Dots: the compact ambient presence "

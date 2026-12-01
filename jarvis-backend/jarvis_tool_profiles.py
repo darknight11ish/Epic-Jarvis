@@ -163,7 +163,7 @@ PLAN_STORE        = "backend/jarvis_projects.py"
 #: either app. One shared sentence, so the ten cannot drift.
 GITHUB_TOOL_ENABLE_HINT = (
     'Turn on its own switch in Settings, "What asks first", under "Let the AI '
-    'use this" ("Jarvis\'s own tools" holds one switch per GitHub tool): ON asks '
+    'use this" ("Atlas\'s own tools" holds one switch per GitHub tool): ON asks '
     'one card and Windows Hello on the PC.')
 
 #: The two LOCAL review gates (2026-11-10, wave 16E) ship off with their own
@@ -173,7 +173,7 @@ GITHUB_TOOL_ENABLE_HINT = (
 #: above.
 REVIEW_TOOL_ENABLE_HINT = (
     'Turn on its own switch in Settings, "What asks first", under "Let the AI '
-    'use this" (group "Jarvis\'s own tools"). It raises NO card, because it only '
+    'use this" (group "Atlas\'s own tools"). It raises NO card, because it only '
     'reads a folder on this PC and writes nothing; it needs JARVIS_REVIEW_REPO '
     'set to your checkout, or the folder named when you ask.')
 
@@ -184,12 +184,12 @@ PROFILES: dict = {
         "title": "Calculator (exact arithmetic)",
         "what": "A small arithmetic calculator. You give it one expression - "
                 "18 * 4.5 + 12 - and it returns one number worked out by code. "
-                "It exists so a figure Jarvis uses is computed rather than "
+                "It exists so a figure Atlas uses is computed rather than "
                 "guessed at by the language model.",
         "gives": [
             "Work out a sum, a percentage or an average exactly, instead of "
             "letting the model estimate it",
-            "Check a number Jarvis quoted, with a second and separate calculation",
+            "Check a number Atlas quoted, with a second and separate calculation",
             "Turn one figure into another - a discount off a price, a monthly "
             "share of a yearly cost",
             "Do a quick what-if on numbers you are reading from a bill or a table",
@@ -219,8 +219,8 @@ PROFILES: dict = {
 
     "memory_search": {
         "id": "memory_search",
-        "title": "Memory search (what Jarvis has learned about you)",
-        "what": "Searches the facts Jarvis has learned about the owner from the "
+        "title": "Memory search (what Atlas has learned about you)",
+        "what": "Searches the facts Atlas has learned about the owner from the "
                 "owner's own words - a preference, a name, a project detail, "
                 "something they once said. It is the same recall a chat turn "
                 "uses, including the people layer, so \"my sister\" can find the "
@@ -230,7 +230,7 @@ PROFILES: dict = {
             "of from the model's imagination",
             "Find whether the owner ever mentioned something, and when they said it",
             "Look a fact up by a name the owner uses rather than a keyword",
-            "Keep an answer consistent with what the owner already told Jarvis",
+            "Keep an answer consistent with what the owner already told Atlas",
         ],
         "touches": "memory",
         "limits": [
@@ -258,7 +258,7 @@ PROFILES: dict = {
         "title": "Read one text file",
         "what": "Opens one plain-text file at a path the owner gives it and "
                 "returns the words inside. It is the simplest reading door "
-                "Jarvis has, and its action name is also the one the folder "
+                "Atlas has, and its action name is also the one the folder "
                 "tools are decided under.",
         "gives": [
             "Read a configuration file, a log or a CSV as text and quote it back",
@@ -309,7 +309,7 @@ PROFILES: dict = {
             "No network, writes nothing, no imports beyond a fixed list (math, "
             "statistics, decimal, fractions, datetime, collections, itertools, "
             "re, json, csv), and a timeout and memory cap apply",
-            "Reading an owner file needs the file inside \"Folders Jarvis may "
+            "Reading an owner file needs the file inside \"Folders Atlas may "
             "look in\" and puts that run on its own approval card showing the "
             "code and the resolved file names",
         ],
@@ -333,7 +333,7 @@ PROFILES: dict = {
         "what": "Runs one command line on this PC and returns what it printed. "
                 "It is the door to every tool that already exists on the "
                 "machine - git, pip, a build script, a CLI utility - and the "
-                "most powerful thing Jarvis can be given.",
+                "most powerful thing Atlas can be given.",
         "gives": [
             "Run an installed program or a build tool and read its output",
             "Check a repository's state (git status, git diff)",
@@ -344,7 +344,7 @@ PROFILES: dict = {
         "limits": [
             "Every run is decided under the `run_shell_on_host` action, which "
             "ships as tier \"ask\": a person approves the exact command each time",
-            "The command runs with an allow-listed environment, not Jarvis's own, "
+            "The command runs with an allow-listed environment, not Atlas's own, "
             "so service passwords and the pairing token are not passed to it",
             "One command per call, with a timeout clamped between 1 and 120 "
             "seconds; only the tail of the output comes back",
@@ -387,7 +387,7 @@ PROFILES: dict = {
             "refusal - never guessed at",
             "It runs the steps a person approved; it does not loop and decide "
             "what to click next on its own",
-            "A program on the \"Protected from Jarvis\" list is refused, and it "
+            "A program on the \"Protected from Atlas\" list is refused, and it "
             "must be switched on in Settings -> Tools first (tier \"ask\")",
         ],
         "combines": {
@@ -424,7 +424,7 @@ PROFILES: dict = {
         "limits": [
             "Only apps on the `[phone_apps]` list - and that table ships EMPTY, "
             "so nothing is allowed until the owner fills it in",
-            "App search only works for apps Jarvis has a search address for; "
+            "App search only works for apps Atlas has a search address for; "
             "today that is YouTube Music, and other apps can be opened but not "
             "asked to search",
             "Exactly one phone must be connected over adb; zero or several "
@@ -437,25 +437,25 @@ PROFILES: dict = {
                           "without it the phone tool can open nothing.",
             "send_file_to_phone": "control_phone drives the phone; "
                                   "send_file_to_phone puts a file from the PC onto "
-                                  "the Jarvis phone app.",
+                                  "the Atlas phone app.",
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Phone control\" in Settings -> Tools under \"Raw "
                        "and powerful\" (it is an in-app switch), and add the apps you "
-                       "allow to its phone-app list (or ask Jarvis to add them). Its "
+                       "allow to its phone-app list (or ask Atlas to add them). Its "
                        "tier is \"ask\".",
         "sources": [AGENT, ANDROID_CONTROL, PHONE_APPS, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
     "phone_apps": {
         "id": "phone_apps",
-        "title": "Which apps Jarvis may use on the phone",
+        "title": "Which apps Atlas may use on the phone",
         "what": "Reads and edits the saved list of phone apps - the friendly name and "
-                "Android package of each app Jarvis is allowed to open on the "
+                "Android package of each app Atlas is allowed to open on the "
                 "owner's phone. It is the one way to fill that list by talking, "
                 "instead of hand-editing a settings file.",
         "gives": [
-            "List which phone apps Jarvis is allowed to open, in the owner's own names",
+            "List which phone apps Atlas is allowed to open, in the owner's own names",
             "Allow a new app by name and package, after one card",
             "Remove an app from the list, after one card",
             "Keep the phone permission in one place instead of scattered settings",
@@ -480,10 +480,10 @@ PROFILES: dict = {
 
     "plugin_list": {
         "id": "plugin_list",
-        "title": "List Jarvis's drop-in plugins",
-        "what": "Lists every plugin folder beside Jarvis, says whether each one "
+        "title": "List Atlas's drop-in plugins",
+        "what": "Lists every plugin folder beside Atlas, says whether each one "
                 "is on, and gives the reason when one is off - switched off, "
-                "failed to load, a broken plugin.json, or added after Jarvis "
+                "failed to load, a broken plugin.json, or added after Atlas "
                 "started. Read-only: it lists the folder and changes nothing.",
         "gives": [
             "See which optional features are installed as plugins",
@@ -524,8 +524,8 @@ PROFILES: dict = {
         "limits": [
             "One plugin per call, and only a name plugin_list really shows - it "
             "never invents, deletes or moves one",
-            "Either change takes effect the NEXT time Jarvis starts; it never "
-            "offers to restart Jarvis itself",
+            "Either change takes effect the NEXT time Atlas starts; it never "
+            "offers to restart Atlas itself",
             "\"on\" is the carded half (modify_own_code); \"off\" is immediate",
         ],
         "combines": {
@@ -774,7 +774,7 @@ PROFILES: dict = {
         "title": "Read one file - or scan a whole repository - from your own GitHub",
         "what": "Reads ONE file's text from a repository the saved token can "
                 "see, at an optional branch or commit. GitHub sends the file "
-                "in base64 and Jarvis decodes it, so what comes back is the "
+                "in base64 and Atlas decodes it, so what comes back is the "
                 "file's text, capped at 40,000 characters. With `scan` true it "
                 "instead walks the repository's folders under explicit caps and "
                 "reads the start of a few text files, and its answer always "
@@ -933,7 +933,7 @@ PROFILES: dict = {
         "limits": [
             "One repository per call, on your own account - never an organization's",
             "Nothing is pushed into it: no code, no files, no commit",
-            "Jarvis cannot delete it afterwards - there is no delete action",
+            "Atlas cannot delete it afterwards - there is no delete action",
             "A name may use only letters, numbers, dot, dash and underscore",
         ],
         "combines": {
@@ -1002,7 +1002,7 @@ PROFILES: dict = {
             "Merge commit only: never squash, rebase, admin bypass or auto-merge",
             "Never merges past a required check, and never merges a draft",
             "The head commit must still be the one on the card, or nothing is sent",
-            "A merge cannot be undone by Jarvis, and it never pushes to a branch",
+            "A merge cannot be undone by Atlas, and it never pushes to a branch",
         ],
         "combines": {
             "github_pr_scan": "github_pr_scan says which pull request is ready and "
@@ -1034,10 +1034,10 @@ PROFILES: dict = {
         "limits": [
             "Pushes only to the pull request's OWN branch - never main, master, "
             "release/* or hotfix/*, and never a force-push or a delete",
-            "Refuses a folder outside Jarvis's scratch root, a dirty folder, a "
+            "Refuses a folder outside Atlas's scratch root, a dirty folder, a "
             "branch mismatch and a changed file that looks like a credential",
-            "Jarvis only pushes commits: it never commits for you",
-            "A pushed commit cannot be taken back by Jarvis",
+            "Atlas only pushes commits: it never commits for you",
+            "A pushed commit cannot be taken back by Atlas",
         ],
         "combines": {
             "github_pr_scan": "github_pr_scan shows which pull request is failing; "
@@ -1168,9 +1168,9 @@ PROFILES: dict = {
 
     "github_open_pr": {
         "id": "github_open_pr",
-        "title": "Open one pull request for a new branch Jarvis prepares",
+        "title": "Open one pull request for a new branch Atlas prepares",
         "what": "Two stages, two cards. \"prepare\" copies a repository at a base "
-                "branch into Jarvis's scratch root and makes a NEW branch there; "
+                "branch into Atlas's scratch root and makes a NEW branch there; "
                 "\"open\" shows every commit, every changed file, the exact push "
                 "command, the title and the whole body on one card, then pushes "
                 "that ONE new branch and creates the pull request into the base.",
@@ -1296,13 +1296,13 @@ PROFILES: dict = {
         "gives": [
             "Leave a review or ask for changes in chat",
             "See the whole review text and the verdict on the card first",
-            "Know Jarvis can never hand your own sign-off to the assistant",
+            "Know Atlas can never hand your own sign-off to the assistant",
         ],
         "touches": "network service",
         "limits": [
             "COMMENT or REQUEST_CHANGES only - APPROVE is refused by name",
             "One review per call, at most 2,000 characters of text",
-            "A posted review cannot be edited or taken back by Jarvis",
+            "A posted review cannot be edited or taken back by Atlas",
         ],
         "combines": {
             "github_pr_detail": "github_pr_detail shows the pull request and its "
@@ -1319,7 +1319,7 @@ PROFILES: dict = {
         "what": "Closes ONE issue on a repository, or reopens ONE closed issue - "
                 "one issue per card, never a pull request, never in bulk. The card "
                 "shows the repository, the issue number and its title, the "
-                "direction and an optional reason, and Jarvis re-reads the issue "
+                "direction and an optional reason, and Atlas re-reads the issue "
                 "first and refuses if its title changed.",
         "gives": [
             "Close a finished issue without a browser",
@@ -1385,7 +1385,7 @@ PROFILES: dict = {
         "id": "read_web_page",
         "title": "Read one web page out loud",
         "what": "Fetches ONE web page whose address the owner named and returns "
-                "the words a reader would actually see, so Jarvis can read them "
+                "the words a reader would actually see, so Atlas can read them "
                 "out or answer from them. The owner sees the exact address on a "
                 "card before anything is fetched.",
         "gives": [
@@ -1494,7 +1494,7 @@ PROFILES: dict = {
         "gives": [
             "See what has arrived, unread only by default",
             "Find one message from a sender or a subject",
-            "Have Jarvis summarise the state of the inbox",
+            "Have Atlas summarise the state of the inbox",
         ],
         "touches": "network service",
         "limits": [
@@ -1741,11 +1741,11 @@ PROFILES: dict = {
         ],
         "touches": "files",
         "limits": [
-            "Only inside \"Folders Jarvis may look in\". With no folder listed the "
+            "Only inside \"Folders Atlas may look in\". With no folder listed the "
             "tool is not offered at all",
             "One part of one file per call - a long document comes back in pieces",
             "Reading only: it never writes, renames, moves or deletes a file",
-            "A file or folder on the \"Protected from Jarvis\" list is refused "
+            "A file or folder on the \"Protected from Atlas\" list is refused "
             "before it is opened",
         ],
         "combines": {
@@ -1766,7 +1766,7 @@ PROFILES: dict = {
         "id": "project_read",
         "title": "Read one code file inside a folder you listed",
         "what": "Opens ONE file of code, config or docs inside a folder the owner has "
-                "already put on \"Folders Jarvis may look in\", or inside one of their "
+                "already put on \"Folders Atlas may look in\", or inside one of their "
                 "registered projects, and returns the words inside it. It is the bounded "
                 "way to read source: file_read has no folder check at all, and my_files "
                 "reads documents but refuses code files.",
@@ -1777,14 +1777,14 @@ PROFILES: dict = {
         ],
         "touches": "files",
         "limits": [
-            "Only inside \"Folders Jarvis may look in\", or a project's folder that is on "
+            "Only inside \"Folders Atlas may look in\", or a project's folder that is on "
             "that same list - a folder taken off the list stops being readable",
             "One file per call. A whole-file read stops at 512 KB; a longer file is read "
             "a line range at a time (start_line and lines), and the answer's \"more\" "
             "field says which range to ask for next",
             "A path that climbs out with \"..\", a link that leads outside, a hidden folder, "
             "a credential file (a private key, a saved password or a token) and a "
-            "\"Protected from Jarvis\" item are all refused",
+            "\"Protected from Atlas\" item are all refused",
             "Reading only: it never writes, renames or deletes anything, and nothing is "
             "sent anywhere",
         ],
@@ -1805,7 +1805,7 @@ PROFILES: dict = {
     "send_file_to_phone": {
         "id": "send_file_to_phone",
         "title": "Send one file to your phone",
-        "what": "Sends ONE file from the owner's own listed folders to the Jarvis "
+        "what": "Sends ONE file from the owner's own listed folders to the Atlas "
                 "app on the phone, after one card that shows the filename, the "
                 "folder and the size. The phone gets an opaque id, never a raw "
                 "path, and nothing is fetchable until the owner approves.",
@@ -1858,7 +1858,7 @@ PROFILES: dict = {
             "failed",
         ],
         "combines": {
-            "phone_apps": "Listing which apps Jarvis may open comes first; then "
+            "phone_apps": "Listing which apps Atlas may open comes first; then "
                           "one approved message is handed to the phone's own SMS "
                           "app.",
         },
@@ -1870,14 +1870,14 @@ PROFILES: dict = {
 
     "protect_from_jarvis": {
         "id": "protect_from_jarvis",
-        "title": "Protect something from Jarvis",
+        "title": "Protect something from Atlas",
         "what": "Adds a folder, a file or a program to the owner's \"Protected "
-                "from Jarvis\" list, either blocked entirely or read-only. Every "
+                "from Atlas\" list, either blocked entirely or read-only. Every "
                 "other module asks this one check before it reads, writes, opens "
                 "or controls anything.",
         "gives": [
-            "Stop Jarvis reading or writing a folder or file at all",
-            "Let Jarvis see a program but never click, type in or control it",
+            "Stop Atlas reading or writing a folder or file at all",
+            "Let Atlas see a program but never click, type in or control it",
             "Keep a credentials store, a browser profile or a private folder out "
             "of reach of every other tool",
         ],
@@ -1885,7 +1885,7 @@ PROFILES: dict = {
         "limits": [
             "It only adds or updates one entry per card; it does not encrypt, "
             "hide or back anything up",
-            "Protection is a rule Jarvis obeys, not a Windows permission: it does "
+            "Protection is a rule Atlas obeys, not a Windows permission: it does "
             "not stop any other program on the PC",
             "\"Read only\" for a program means its title or a screenshot may be "
             "read; clicking, typing, opening or controlling it is refused",
@@ -1907,7 +1907,7 @@ PROFILES: dict = {
         "id": "my_spending",
         "title": "Add up your spending",
         "what": "Adds up and audits spending from a bank export the owner dropped "
-                "into a folder Jarvis may look in. It can summarise by category "
+                "into a folder Atlas may look in. It can summarise by category "
                 "and month, suggest categories for shops it does not recognise, "
                 "and find recurring charges, price rises and double charges.",
         "gives": [
@@ -1932,7 +1932,7 @@ PROFILES: dict = {
                           "what-if on them.",
             "run_data_script": "For a bank file with no saved layout, a small "
                                "script can compute over it in the sandbox.",
-            "my_files": "Find the exported file first if Jarvis does not already "
+            "my_files": "Find the exported file first if Atlas does not already "
                         "know which one it is.",
         },
         "tier": "switchable",
@@ -2121,7 +2121,7 @@ PROFILES: dict = {
     "propose_plan": {
         "id": "propose_plan",
         "title": "One card, several steps",
-        "what": "Proposes a short plan of up to eight steps that use Jarvis's "
+        "what": "Proposes a short plan of up to eight steps that use Atlas's "
                 "other tools, and shows the whole sequence on ONE approval card. "
                 "A step the model marks risky, or a step that depends on an "
                 "earlier step's result, gets its own separate card as well.",
@@ -2159,7 +2159,7 @@ PROFILES: dict = {
         "id": "set_timer",
         "title": "Start a countdown timer",
         "what": "Starts a countdown timer on this PC, with an optional short "
-                "label like \"pasta\". Jarvis usually answers a plain timer from "
+                "label like \"pasta\". Atlas usually answers a plain timer from "
                 "the owner's own words before any model is asked; this tool is "
                 "for the phrasings that small grammar does not understand.",
         "gives": [
@@ -2172,7 +2172,7 @@ PROFILES: dict = {
             "It runs on this PC's clock: with the PC asleep or off, the timer "
             "does not fire on time",
             "The tool is not put to the approval gate: a plain timer needs no card, "
-            "because it changes nothing Jarvis holds",
+            "because it changes nothing Atlas holds",
             "In a turn shaped by outside text (a page or an email was read) it "
             "sets nothing, so a web page cannot set an alarm",
             "Not in the shipped `[tools].enabled` list",
@@ -2329,11 +2329,11 @@ PROFILES: dict = {
         "gives": [
             "Ask what is pending and get one real list",
             "Check a reminder landed before relying on it",
-            "See the day's commitments that Jarvis itself is holding",
+            "See the day's commitments that Atlas itself is holding",
         ],
         "touches": "settings",
         "limits": [
-            "It reads only what Jarvis holds on this PC - not the calendar and not "
+            "It reads only what Atlas holds on this PC - not the calendar and not "
             "the phone's alarms",
             "Read-only: it changes nothing",
             "In a turn shaped by outside text it still reads, but sets nothing",
@@ -2394,7 +2394,7 @@ PROFILES: dict = {
         "touches": "settings",
         "limits": [
             "Read-only: it changes no goal",
-            "It shows the goals Jarvis holds on this PC, not anything from a "
+            "It shows the goals Atlas holds on this PC, not anything from a "
             "calendar or a project tool",
             "Done and stopped goals are left out unless they are asked for",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
@@ -2406,7 +2406,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Reading your goals and what you have recorded on "
-                       "them\" in Settings -> Tools under \"Jarvis's own tools\" (it "
+                       "them\" in Settings -> Tools under \"Atlas's own tools\" (it "
                        "is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2438,7 +2438,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Adding a goal, in your words\" in Settings -> Tools "
-                       "under \"Jarvis's own tools\" (it is an in-app switch).",
+                       "under \"Atlas's own tools\" (it is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
 
@@ -2468,7 +2468,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Recording one progress line on one of your goals\" "
-                       "in Settings -> Tools under \"Jarvis's own tools\" (it is an "
+                       "in Settings -> Tools under \"Atlas's own tools\" (it is an "
                        "in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2498,21 +2498,21 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Marking one of your goals done (kept, with its "
-                       "progress)\" in Settings -> Tools under \"Jarvis's own tools\" "
+                       "progress)\" in Settings -> Tools under \"Atlas's own tools\" "
                        "(it is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
 
     "change_setting": {
         "id": "change_setting",
-        "title": "Change one of Jarvis's own settings",
+        "title": "Change one of Atlas's own settings",
         "what": "Changes one setting by the name the owner uses - a switch on or "
                 "off, a setting with named choices like faster/normal/headless, "
-                "the wake word, or which browser Jarvis uses.",
+                "the wake word, or which browser Atlas uses.",
         "gives": [
             "Turn a feature on or off by talking, without hunting for the screen",
             "Change a mode or a choice without editing a file",
-            "Change the wake word or the browser Jarvis drives",
+            "Change the wake word or the browser Atlas drives",
         ],
         "touches": "settings",
         "limits": [
@@ -2561,7 +2561,7 @@ PROFILES: dict = {
             "It never sends anything to a cloud service by itself - it only moves the "
             "standing switch, and every privacy gate still runs in front of a cloud "
             "turn - and a turn shaped by outside text changes nothing here",
-            "It rides along with \"Change one of Jarvis's own settings\" rather "
+            "It rides along with \"Change one of Atlas's own settings\" rather "
             "than being a switch of its own, because it is the only door in chat to "
             "this PRESETS row (see jarvis_agent.RIDES_WITH_SETTINGS)",
         ],
@@ -2571,7 +2571,7 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Always available wherever the setting tool is - it rides "
-                       "with \"Change one of Jarvis's own settings\", and the switch "
+                       "with \"Change one of Atlas's own settings\", and the switch "
                        "it moves is the Presets menu's Cloud row.",
         "sources": [AGENT, PRESETS],
     },
@@ -2601,7 +2601,7 @@ PROFILES: dict = {
             "mode removes only the per-file fix card, in one chat, for 8 hours; "
             "email, files, credentials and stored memory still never leave the PC",
             "A turn shaped by outside text changes nothing here, and it rides along "
-            "with \"Change one of Jarvis's own settings\" rather than being a "
+            "with \"Change one of Atlas's own settings\" rather than being a "
             "switch of its own (see jarvis_agent.RIDES_WITH_SETTINGS)",
         ],
         "combines": {
@@ -2611,13 +2611,13 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Always available wherever the setting tool is - it rides "
-                       "with \"Change one of Jarvis's own settings\".",
+                       "with \"Change one of Atlas's own settings\".",
         "sources": [AGENT, ASKS_FIRST, PRESETS, REBUILT_FRAMEWORK],
     },
 
     "feature_guide": {
         "id": "feature_guide",
-        "title": "Explain one of Jarvis's features",
+        "title": "Explain one of Atlas's features",
         "what": "Answers \"what is this feature?\", \"where is it?\" and \"is it "
                 "on?\" from the owner's own feature list - 184 rows in 9 groups, "
                 "turned into a shipped module - rather than from a guess. The "
@@ -2648,8 +2648,8 @@ PROFILES: dict = {
 
     "setup_quiz": {
         "id": "setup_quiz",
-        "title": "Explain the Personalize Jarvis quiz",
-        "what": "Explains the questions in the \"Personalize Jarvis\" questionnaire "
+        "title": "Explain the Personalize Atlas quiz",
+        "what": "Explains the questions in the \"Personalize Atlas\" questionnaire "
                 "- 25 questions in seven sections - and can record ONE answer as a "
                 "draft of the owner's choice. It records the draft; it never "
                 "applies a setting.",
@@ -2675,7 +2675,7 @@ PROFILES: dict = {
             "feature_guide": "Understand a feature, then answer the question about it.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on the quiz row in Settings -> Tools under \"Jarvis's "
+        "enable_hint": "Turn on the quiz row in Settings -> Tools under \"Atlas's "
                        "own tools\" (it is an in-app switch). The quiz's own card in "
                        "the apps is still the normal way in.",
         "sources": [AGENT, SETUP, ASKS_FIRST],
@@ -2683,13 +2683,13 @@ PROFILES: dict = {
 
     "refresh_abilities": {
         "id": "refresh_abilities",
-        "title": "Re-read what Jarvis can do",
-        "what": "Tells Jarvis to re-read its own list of abilities from what is "
+        "title": "Re-read what Atlas can do",
+        "what": "Tells Atlas to re-read its own list of abilities from what is "
                 "actually on this PC, so the next answer is built from the current "
                 "code rather than from a list read at start-up. It refreshes the "
                 "stored self-portrait and hands back its one-sentence summary.",
         "gives": [
-            "Pick up a change that landed while Jarvis was running",
+            "Pick up a change that landed while Atlas was running",
             "Stop answering from an out-of-date idea of what it can do",
             "Have the next answer use the real set of abilities",
         ],
@@ -2711,8 +2711,8 @@ PROFILES: dict = {
 
     "self_portrait": {
         "id": "self_portrait",
-        "title": "What Jarvis is made of on this PC",
-        "what": "Reports what Jarvis is made of right now - the settings cards, the "
+        "title": "What Atlas is made of on this PC",
+        "what": "Reports what Atlas is made of right now - the settings cards, the "
                 "menu areas and the abilities that are really installed - by "
                 "importing the two registries that already exist, so it cannot "
                 "describe a place the apps do not have.",
@@ -2730,7 +2730,7 @@ PROFILES: dict = {
             "It describes; it does not open, change or switch anything",
         ],
         "combines": {
-            "conversation_find": "See what Jarvis is made of, then find the chat "
+            "conversation_find": "See what Atlas is made of, then find the chat "
                                  "where it was discussed.",
             "refresh_abilities": "Re-read the abilities first, then read the portrait.",
         },
@@ -2742,7 +2742,7 @@ PROFILES: dict = {
     "approval_policy": {
         "id": "approval_policy",
         "title": "What needs a card, a second yes, or Windows Hello",
-        "what": "Changes what Jarvis asks you about, one named action and one thing "
+        "what": "Changes what Atlas asks you about, one named action and one thing "
                 "at a time: whether that action raises an approval card at all, "
                 "whether it takes one yes or two, and whether a yes must also meet "
                 "Windows Hello on this PC. It can also read the current answers back, "
@@ -2806,7 +2806,7 @@ PROFILES: dict = {
         "id": "conversation_open",
         "title": "Open an old conversation",
         "what": "Opens one kept conversation by the id the conversation search returned "
-                "and hands its turns back - the newest few, bounded - so Jarvis can "
+                "and hands its turns back - the newest few, bounded - so Atlas can "
                 "read what was actually said instead of guessing.",
         "gives": [
             "Read a past conversation instead of guessing what was said",
@@ -2871,7 +2871,7 @@ PROFILES: dict = {
         "title": "Inspect a program, app or binary (reverse engineering)",
         "what": "REA stands for \"Reverse Engineer Anything\", a real tool server "
                 "(pinned at npm rea-agents 6.7.0, MIT) with 207 tools of its own. "
-                "Jarvis exposes ONE tool whose named actions each map to exactly one "
+                "Atlas exposes ONE tool whose named actions each map to exactly one "
                 "of those tools, so the owner can statically inspect a program, an "
                 "Android app, a captured session or a database - what it is built "
                 "from, without running it - and can also run ONE bounded live "
@@ -2895,11 +2895,11 @@ PROFILES: dict = {
             "before a person's yes",
             "Live capture is allowed, and bounded: the four capture actions run "
             "only through a card and only against local targets inside \"Folders "
-            "Jarvis may look in\"; the module refuses by name only the six phone "
+            "Atlas may look in\"; the module refuses by name only the six phone "
             "commands that would install, remove, push a file to, start or stop "
             "something on the phone, because the owner already has a separate "
-            "approved path for those",            "Targets must be inside \"Folders Jarvis may look in\" and must not be "
-            "a private place - a credentials store, a browser profile or Jarvis's "
+            "approved path for those",            "Targets must be inside \"Folders Atlas may look in\" and must not be "
+            "a private place - a credentials store, a browser profile or Atlas's "
             "own data folder is refused",
             "The pinned REA package is a one-time hand install at exactly 6.7.0 "
             "with Node 22.19 or newer; APK and native decompilation also need JADX "
@@ -2995,7 +2995,7 @@ PROFILES: dict = {
         "id": "android_app",
         "title": "Build an Android app, or put it on your phone",
         "what": "Makes a real, small Android app in one of the owner's app "
-                "projects: Jarvis writes its own fixed project - the Gradle files, "
+                "projects: Atlas writes its own fixed project - the Gradle files, "
                 "a manifest with no permission at all, and one Kotlin activity - "
                 "and the local model supplies only the page (index.html, app.js, "
                 "app.css) or one validated app.json of native screens, plus the "
@@ -3012,7 +3012,7 @@ PROFILES: dict = {
             "ONE card before Gradle runs and ONE before adb runs, each naming the "
             "exact command, folder, SDK and JDK; nothing runs before a person's yes",
             "The model writes no Kotlin, no manifest and no Gradle file, so the app "
-            "gets no permission at all - not even INTERNET - and never reaches Jarvis",
+            "gets no permission at all - not even INTERNET - and never reaches Atlas",
             "A first build downloads about 130 MB of Gradle and the Android Gradle "
             "plugin; nothing of the owner's is sent. Debug key only, sideload only, "
             "never the Play Store",
@@ -3022,7 +3022,7 @@ PROFILES: dict = {
         "combines": {
             "project_read": "project_read shows a task's own files; android_app "
                             "builds the app in that task's copy.",
-            "phone_apps": "phone_apps manages which apps Jarvis may OPEN on the "
+            "phone_apps": "phone_apps manages which apps Atlas may OPEN on the "
                           "phone; android_app makes and installs a new app.",
         },
         "tier": "switchable",
@@ -3276,12 +3276,12 @@ PROFILES: dict = {
 FAMILIES: dict = {
 
     "memory": {
-        "title": "Memory - what Jarvis has learned about you",
-        "what": "The facts Jarvis has picked up from the owner's own words: names, "
+        "title": "Memory - what Atlas has learned about you",
+        "what": "The facts Atlas has picked up from the owner's own words: names, "
                 "preferences, projects, how they like things done. This family is "
                 "the read side of that store.",
         "tools": ["memory_search"],
-        "impact": "Without it Jarvis can only answer from the current conversation "
+        "impact": "Without it Atlas can only answer from the current conversation "
                   "and the model's general knowledge. With it, an answer can be "
                   "built on something the owner said weeks ago - their sister's "
                   "name, the model they prefer, a decision already made - so the "
@@ -3302,12 +3302,12 @@ FAMILIES: dict = {
                 "the folder list the owner sets.",
         "tools": ["my_files", "file_read", "project_read", "run_data_script",
                   "send_file_to_phone"],
-        "impact": "This is the difference between Jarvis talking about documents and "
-                  "Jarvis using them: it can find the right PDF, read one part of a "
+        "impact": "This is the difference between Atlas talking about documents and "
+                  "Atlas using them: it can find the right PDF, read one part of a "
                   "long report, add up a CSV exactly, and put the finished file on "
                   "the phone. In practice that removes the copy-paste step - the "
                   "owner asks a question and the answer comes from the file itself.",
-        "limits": ["Only inside \"Folders Jarvis may look in\"; a protected item is "
+        "limits": ["Only inside \"Folders Atlas may look in\"; a protected item is "
                    "refused before it is opened",
                    "Reading is read-only, and the script sandbox has no network and "
                    "writes nothing",
@@ -3323,7 +3323,7 @@ FAMILIES: dict = {
         "tools": ["web_search", "read_web_page", "product_check",
                   "approve_web_search_for_conversation",
                   "stop_web_search_approval"],
-        "impact": "It lets Jarvis answer something it cannot know from the PC - a "
+        "impact": "It lets Atlas answer something it cannot know from the PC - a "
                   "current version, a price, a fact from outside. The split matters: "
                   "a search is cheap and returns snippets, while reading a whole page "
                   "is a named way out of the PC and asks every time. Because the "
@@ -3344,7 +3344,7 @@ FAMILIES: dict = {
                 "connects an account.",
         "tools": ["calendar_read", "email_check", "send_email", "draft_email",
                   "tidy_inbox", "connect_account"],
-        "impact": "This is where Jarvis stops being a chat window: it can tell the "
+        "impact": "This is where Atlas stops being a chat window: it can tell the "
                   "owner what arrived and what is on, then act on it - answer a "
                   "message, save a draft they can check in their own mail program, "
                   "or quieten a noisy inbox. Every write is one card that shows the "
@@ -3362,11 +3362,11 @@ FAMILIES: dict = {
         "title": "Your home and your phone",
         "what": "Reading and changing Home Assistant devices, driving the paired "
                 "Android phone with individual adb commands, managing the list of "
-                "apps Jarvis may open there, and sending one text message from the "
+                "apps Atlas may open there, and sending one text message from the "
                 "phone after the owner approves one card.",
         "tools": ["home_read", "home_control", "control_phone", "phone_apps",
                   "send_text_message"],
-        "impact": "It extends Jarvis past the PC into the two places the owner "
+        "impact": "It extends Atlas past the PC into the two places the owner "
                   "actually lives: the house and the phone in their pocket. Asking "
                   "whether the back door is locked, turning a light off, or opening "
                   "an allowed app on the phone all become one sentence - each one "
@@ -3385,7 +3385,7 @@ FAMILIES: dict = {
                 "browser tab - both by naming an element rather than guessing a "
                 "screen position, and both planned fully before anything happens.",
         "tools": ["control_computer", "browser_control"],
-        "impact": "This is what lets Jarvis finish a job that has no API: a form in "
+        "impact": "This is what lets Atlas finish a job that has no API: a form in "
                   "a desktop program, a support widget on a web page. Because the "
                   "whole plan is printed on one card and a missing element is "
                   "reported rather than guessed, the owner can see the job before it "
@@ -3405,7 +3405,7 @@ FAMILIES: dict = {
                 "it, or move notes out of the owner's own Obsidian vault.",
         "tools": ["notes_search", "append_logseq_journal", "append_obsidian_daily",
                   "create_joplin_note", "vault_read", "vault_write", "vault_delete"],
-        "impact": "It makes the owner's notes a place Jarvis can read from and write "
+        "impact": "It makes the owner's notes a place Atlas can read from and write "
                   "to, without becoming a second notebook. An answer can quote what "
                   "the owner actually wrote, a thought can be captured into the "
                   "vault they already read each day, and a change or a deletion of "
@@ -3437,11 +3437,11 @@ FAMILIES: dict = {
                   "project_decompose_plan", "work_item_add",
                   "work_item_update_status", "work_item_link_dependency",
                   "project_checkpoint_reflect", "project_export_obsidian_hub"],
-        "impact": "This is the family that makes Jarvis useful when nothing is "
+        "impact": "This is the family that makes Atlas useful when nothing is "
                   "happening: it remembers the thing at 6pm, keeps the list, and "
                   "keeps a goal's history so progress is visible rather than felt. "
                   "Most of it needs no approval card at all, because it changes "
-                  "nothing Jarvis holds - and the one delete here takes a scheduled "
+                  "nothing Atlas holds - and the one delete here takes a scheduled "
                   "job off the list, never a goal, a progress line or a project.",
         "limits": ["Everything here runs on this PC's clock, so nothing fires while "
                    "the PC is off",
@@ -3488,7 +3488,7 @@ FAMILIES: dict = {
                   "github_issue_state",
                   "review_changes", "check_records"],
         "impact": "This is the family the owner uses to actually build things with "
-                  "Jarvis: it answers \"has someone already built this?\" with a "
+                  "Atlas: it answers \"has someone already built this?\" with a "
                   "graded verdict, runs the installer or the build, and can inspect "
                   "a binary or an APK to see what it is made of. The plan card is "
                   "what makes a multi-step job approvable in one read instead of ten "
@@ -3508,7 +3508,7 @@ FAMILIES: dict = {
                    "ask, GitHub research needs an approved plan, a look at your "
                    "own GitHub asks every time, each of its write actions has its "
                    "own card, a repository it creates is empty and cannot be "
-                   "deleted by Jarvis, a merge is merge-commit only and pinned to "
+                   "deleted by Atlas, a merge is merge-commit only and pinned to "
                    "one commit, and a push goes only to a pull request's own "
                    "branch from a scratch folder",
                    "REA refuses live process capture, device changes and debugger "
@@ -3518,17 +3518,17 @@ FAMILIES: dict = {
     },
 
     "self-knowledge": {
-        "title": "Jarvis about itself, and what it may not touch",
+        "title": "Atlas about itself, and what it may not touch",
         "what": "Explaining its own features and quiz, reporting what it is made of "
                 "and what is installed, reading old conversations, listing and "
                 "switching plugins, adding and removing skill packs, changing one "
-                "of its own settings, and the \"Protected from Jarvis\" list.",
+                "of its own settings, and the \"Protected from Atlas\" list.",
         "tools": ["plugin_list", "plugin_switch", "change_setting",
                   "cloud_escalation", "github_mode", "feature_guide",
                   "setup_quiz", "refresh_abilities", "self_portrait",
                   "conversation_find", "conversation_open", "protect_from_jarvis",
                   "pack_list", "pack_inspect", "pack_install", "pack_remove", "approval_policy"],
-        "impact": "It is what lets the owner change Jarvis by talking to Jarvis: to "
+        "impact": "It is what lets the owner change Atlas by talking to Atlas: to "
                   "understand a feature, find the setting, switch it, and see the "
                   "difference - and to look back at what was said last month. The "
                   "protection half is the counterweight: the owner can fence off a "

@@ -1159,7 +1159,7 @@ def t_the_live_row_is_checked_again_after_the_wait():
     exercised - the test would pass on the unfixed code."""
     before = _risky_row("lr1", expires_in=900)
     after = _risky_row("lr1", expires_in=900, action="send_email")
-    after["notice"] = dict(after["notice"], title="Jarvis wants to send an email")
+    after["notice"] = dict(after["notice"], title="Atlas wants to send an email")
 
     def labelled_first_then(row):
         """The pre-wait read sees `before`; every later read sees `row`."""
@@ -1928,7 +1928,7 @@ def _money_raise_row(rid="money1"):
     `_tool_enable_row` does) and the card's own words in `detail`."""
     import test_approval_contract as AC
     rev, reach, why = AC._risk_table()[MONEY_RAISE]
-    asked = ("Let Jarvis spend up to $15.00 a month on DeepSeek, instead of "
+    asked = ("Let Atlas spend up to $15.00 a month on DeepSeek, instead of "
              "$5.00?")
     return {"id": rid, "action": MONEY_RAISE, "tier": "ask",
             "created": time.time() - 5, "expires_in": 150,
@@ -2040,7 +2040,7 @@ def t_both_apps_say_the_same_thing():
     # Kotlin writes a long sentence as pieces joined with +; read it whole.
     kt = re.sub(r'"\s*\+\s*\n\s*"', "", SECURITY_KT.read_text(encoding="utf-8"))
     check("the phone's says the same about its screen lock",
-          "so Jarvis cannot check it is you, and risky approvals are refused until it has one" in kt)
+          "so Atlas cannot check it is you, and risky approvals are refused until it has one" in kt)
     for s in (OC.NOT_SET_UP, OC.CANCELLED, OC.FAILED, OC.GONE, OC.QUEUE_UNREADABLE):
         check(f"no 'already' or '409' in {s[:40]!r}... (the desktop reads those as answered)",
               "already" not in s.lower() and "409" not in s)

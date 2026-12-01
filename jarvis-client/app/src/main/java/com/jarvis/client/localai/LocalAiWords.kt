@@ -32,8 +32,8 @@ object LocalAiWords {
 
     /** What the screen is, before the switch. */
     const val INTRO =
-        "Jarvis can run a small model on this phone by itself, with no PC and no internet. " +
-            "It is a separate chat: it never replaces the Jarvis chat that uses your PC, and " +
+        "Atlas can run a small model on this phone by itself, with no PC and no internet. " +
+            "It is a separate chat: it never replaces the Atlas chat that uses your PC, and " +
             "nothing on this screen is sent anywhere."
 
     /** Off is the shipped state, said plainly. */
@@ -48,12 +48,12 @@ object LocalAiWords {
     const val SWITCH_ON_DETAIL = "On. Models stay on this phone."
 
     /** Beside the switch when off. */
-    const val SWITCH_OFF_DETAIL = "Off. The ordinary Jarvis chat that uses your PC is unchanged."
+    const val SWITCH_OFF_DETAIL = "Off. The ordinary Atlas chat that uses your PC is unchanged."
 
     /** Where a model comes from. */
     const val BRING_YOUR_OWN =
         "The model is a .gguf file you bring yourself - copy it to this phone over USB, or " +
-            "download it on another device and copy it across. Jarvis never downloads a model."
+            "download it on another device and copy it across. Atlas never downloads a model."
 
     /** The import button. */
     const val IMPORT = "Import a model"
@@ -65,7 +65,7 @@ object LocalAiWords {
      */
     const val IMPORT_HELP =
         "Tap Import a model, choose the .gguf file in the file picker, then tap Open. " +
-            "Jarvis copies it into its own folder on this phone."
+            "Atlas copies it into its own folder on this phone."
 
     /** The import button's label while a copy is running. */
     const val IMPORTING = "Copying…"
@@ -156,12 +156,12 @@ object LocalAiWords {
      * window now.
      */
     const val IDLE_UNLOAD_NOTE =
-        "Jarvis unloaded the model after 5 minutes with nothing asked, to give the phone its " +
+        "Atlas unloaded the model after 5 minutes with nothing asked, to give the phone its " +
             "memory back."
 
     /** Said when the native library is not in this build. */
     const val NO_ENGINE_NOTE =
-        "This build of Jarvis does not have the on-device engine yet. The screen is ready; " +
+        "This build of Atlas does not have the on-device engine yet. The screen is ready; " +
             "the engine arrives with a later build."
 
     /** A line under the model's size and quant. */
@@ -186,7 +186,7 @@ object LocalAiWords {
 
     /** The line under a too-big model's verdict, in the screen's own voice. */
     const val TOO_BIG_ACTION =
-        "Jarvis will not load this one, so the phone cannot be pushed into closing the app."
+        "Atlas will not load this one, so the phone cannot be pushed into closing the app."
 
     /**
      * The line under a file whose header could not be read. Its own sentence,
@@ -194,7 +194,7 @@ object LocalAiWords {
      * refusal is about the unreadable file rather than a measured size.
      */
     const val UNREADABLE_ACTION =
-        "Jarvis will not load a file whose header it cannot read, because it cannot " +
+        "Atlas will not load a file whose header it cannot read, because it cannot " +
             "check whether the model would fit."
 
     /**

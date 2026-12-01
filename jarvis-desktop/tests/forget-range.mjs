@@ -675,7 +675,7 @@ await check("hidden with the private lists: counts and Show only", async () => {
   assert.equal(after, 4);
 });
 
-await check("the Jarvis bar's request opens History here, with the days filled in", async () => {
+await check("the Atlas bar's request opens History here, with the days filled in", async () => {
   const page = await historyTab({ status: C.status_asked.body, place: true });
   const view = await page.locator("#view-history").isVisible();
   const asked = await page.locator(".fr-asked").innerText();

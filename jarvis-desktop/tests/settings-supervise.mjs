@@ -45,7 +45,7 @@ const SUPERVISOR_OFF = {
   backend: {
     program: "C:\\Python312\\python.exe",
     args: ["C:\\Jarvis\\jarvis_hud.py"],
-    cwd: "C:\\Jarvis",
+    cwd: "C:\\Atlas",
   },
 };
 

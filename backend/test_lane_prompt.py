@@ -149,7 +149,7 @@ def t_the_main_lane_request_starts_with_the_rules():
     """THE test that fails if the main lane loses its prompt again."""
     url, body = first_request([dict(QUESTION)])
     got = body["messages"]
-    check("a fresh main-lane turn is sent with the Jarvis rules as message 0",
+    check("a fresh main-lane turn is sent with the Atlas rules as message 0",
           got[:1] == [RULES], got[:2])
     check("... and the owner's own question still follows it, unchanged",
           got[1:] == [QUESTION], got[1:])
@@ -179,7 +179,7 @@ def t_the_second_card_lane_still_carries_the_rules_once():
                          "long_context", "test")
     url, body = first_request([dict(QUESTION)], lane=lane)
     got = body["messages"]
-    check("a second-card turn starts with the Jarvis rules", got[:1] == [RULES], got[:2])
+    check("a second-card turn starts with the Atlas rules", got[:1] == [RULES], got[:2])
     check("... and carries exactly ONE rules block (the fix must not double it there)",
           rules_in(got) == 1, rules_in(got))
     check("... and the question still follows it", got[1:] == [QUESTION], got[1:])

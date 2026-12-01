@@ -126,12 +126,12 @@ OK, EMPTY, OFF, ASKS, FAILED = "ok", "empty", "off", "asks", "failed"
 FACTS_OFF = "Not read: saved facts could not be read on this PC."
 CHAT_OFF = "Not read: chat history is not set up on this PC."
 CHAT_FAILED = "Not read: the kept chat turns could not be searched."
-EMAIL_OFF = "Not read: email is not set up for Jarvis on this PC."
-EMAIL_ASKS = ("Not read: your settings ask for a yes each time Jarvis reads email, "
+EMAIL_OFF = "Not read: email is not set up for Atlas on this PC."
+EMAIL_ASKS = ("Not read: your settings ask for a yes each time Atlas reads email, "
               "and a dossier does not raise a card for that.")
 EMAIL_FAILED = "Not read: the mail server did not answer."
-CALENDAR_OFF = "Not read: the calendar is not set up for Jarvis on this PC."
-CALENDAR_ASKS = ("Not read: your settings ask for a yes each time Jarvis reads the "
+CALENDAR_OFF = "Not read: the calendar is not set up for Atlas on this PC."
+CALENDAR_ASKS = ("Not read: your settings ask for a yes each time Atlas reads the "
                  "calendar, and a dossier does not raise a card for that.")
 CALENDAR_FAILED = "Not read: the calendar server did not answer."
 COMMITMENTS_OFF = "Not read: the to-do list could not be read on this PC."
@@ -837,7 +837,7 @@ def render(dossier: dict) -> str:
             lines.append("No longer true:")
             lines.extend(f"- {f['text']}" for f in retired)
     else:
-        lines.append("Jarvis has no saved facts about them.")
+        lines.append("Atlas has no saved facts about them.")
     for turn in dossier.get("recent_chat") or []:
         when = _when_line(turn.get("when"))
         where = f" in \"{turn['conversation']}\"" if turn.get("conversation") else ""

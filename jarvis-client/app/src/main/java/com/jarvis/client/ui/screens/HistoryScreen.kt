@@ -1301,7 +1301,7 @@ fun HistoryScreen(
                         Setting(
                             ChatLog.KEEP_TITLE,
                             caption = "Counted from a conversation's last message. Checked when " +
-                                "Jarvis starts and once a day.",
+                                "Atlas starts and once a day.",
                         ) {
                             Choices(
                                 options = ChatLog.KEEP_DAYS,
@@ -2639,7 +2639,7 @@ internal fun HistoryEntrySection(
     Section("Chat history") {
         Plate {
             Text(
-                "Your conversations with Jarvis, as your PC keeps them. Read or delete " +
+                "Your conversations with Atlas, as your PC keeps them. Read or delete " +
                     "one, or choose whether they are kept and for how long.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,

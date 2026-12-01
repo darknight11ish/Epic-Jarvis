@@ -125,7 +125,7 @@ object Schedule {
     const val MODE_DETAIL =
         "Whether yesterday's unfinished items join today's list, each one saying how old it " +
             "is, or each day keeps its own list. Nothing is moved or lost by changing it."
-    const val MODE_SAVED_ON_PC = "Saved on your PC, so both apps and anything you say to Jarvis agree."
+    const val MODE_SAVED_ON_PC = "Saved on your PC, so both apps and anything you say to Atlas agree."
 
     /**
      * Nothing on a list. It names only what the surfaces that draw it can do:
@@ -139,7 +139,7 @@ object Schedule {
 
     /** A PC without the scheduler: a 404 or 501 on the read. */
     const val MISSING =
-        "Your PC's Jarvis does not have timers and reminders yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have timers and reminders yet - run apply-patches.ps1 on the PC."
 
     /** The buttons. */
     const val PAUSE = "Pause"
@@ -241,7 +241,7 @@ object Schedule {
         "They go off on your PC. This phone shows them while it is connected to it."
 
     /** A change the PC could not make at all (no route). */
-    const val TOO_OLD = "Not changed: your PC's Jarvis does not have timers and reminders yet."
+    const val TOO_OLD = "Not changed: your PC's Atlas does not have timers and reminders yet."
 
     /** A 404 that said "no such job". */
     const val ALREADY_GONE = "That is not on the list any more."
@@ -256,7 +256,7 @@ object Schedule {
     const val STANDBY_TITLE = "Standby schedule"
     const val REVIEW_JOB_TITLE = "Card review"
     const val STANDBY_DETAIL =
-        "Jarvis goes on standby at night and wakes in the morning - but it wakes only if the " +
+        "Atlas goes on standby at night and wakes in the morning - but it wakes only if the " +
             "schedule put it on standby: if you chose Standby yourself, it stays on until you choose " +
             "Active. Standby unloads its models and frees the graphics card; waking loads the chat " +
             "model again, so the first answer is quick. Timers and reminders still go off. Setting " +
@@ -266,7 +266,7 @@ object Schedule {
     const val STANDBY_ADD = "Set up"
     const val STANDBY_IS_SET =
         "Your standby schedule is in the list above. Pause skips it and Delete turns it off. " +
-            "Neither wakes Jarvis - choose Active for that."
+            "Neither wakes Atlas - choose Active for that."
     const val STANDBY_BAD_TIMES = "Write each time as HH:MM, like 01:00, and pick two different times."
     const val STANDBY_DEFAULT_START = "01:00"
     const val STANDBY_DEFAULT_END = "07:00"
@@ -279,16 +279,16 @@ object Schedule {
             "machine finishes\", \"tell me when a search for Kokoro voices shows something new\", " +
             "\"tell me when the price on https://example.com/kettle drops below 25\" or \"tell me when " +
             "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
-            "asks once with an approval card; when it happens, Jarvis only tells you. If a watch stops " +
-            "working, Jarvis tells you once."
-    const val TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about happened."
+            "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
+            "working, Atlas tells you once."
+    const val TELLME_LOCK_SCREEN = "Atlas: something you asked to be told about happened."
 
     /**
      * A "tell me when" that cannot look (2026-09-28): all a notification says
      * while App lock or "Hide memory lists and chat history" is on, and all a
      * locked phone shows. The desktop's `TELLME_BROKEN_LOCK_SCREEN`.
      */
-    const val TELLME_BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look right now."
+    const val TELLME_BROKEN_LOCK_SCREEN = "Atlas: a \"tell me when\" cannot look right now."
 
     /**
      * "Remind me next time I talk about ..." (backend `jarvis_next_time.py`,
@@ -301,7 +301,7 @@ object Schedule {
     const val NEXT_TIME_TITLE = "Reminder for next time"
     const val NEXT_TIME_HINT =
         "Say or type \"remind me next time I talk about the dentist to ask about the bill\". " +
-            "Jarvis brings it up in the chat when your own words mention it - at most 3 times, a day " +
+            "Atlas brings it up in the chat when your own words mention it - at most 3 times, a day " +
             "apart at least - and it is gone after 90 days. No card; Delete stops it."
 
     /**
@@ -323,7 +323,7 @@ object Schedule {
      */
     const val QUOTE = "quote"
     const val QUOTE_TITLE = "Quote of the day"
-    const val QUOTE_LOCK_SCREEN = "Jarvis: a quote is ready."
+    const val QUOTE_LOCK_SCREEN = "Atlas: a quote is ready."
 
     /** A notification's title, by kind. The desktop's toast says the same. */
     fun title(kind: String): String = when (kind) {
@@ -334,19 +334,19 @@ object Schedule {
         Briefing.KIND -> Briefing.TITLE
         TELLME -> TELLME_TITLE
         QUOTE -> QUOTE_TITLE
-        else -> "Jarvis"
+        else -> "Atlas"
     }
 
     /** What a locked screen may show, by kind, when the PC did not say. */
     fun lockScreen(kind: String): String = when (kind) {
-        "timer" -> "Jarvis: your timer is done."
-        "alarm" -> "Jarvis: alarm."
-        "reminder" -> "Jarvis: a reminder is due."
-        "todo" -> "Jarvis: a to-do item is due."
+        "timer" -> "Atlas: your timer is done."
+        "alarm" -> "Atlas: alarm."
+        "reminder" -> "Atlas: a reminder is due."
+        "todo" -> "Atlas: a to-do item is due."
         Briefing.KIND -> Briefing.LOCK_SCREEN
         TELLME -> TELLME_LOCK_SCREEN
         QUOTE -> QUOTE_LOCK_SCREEN
-        else -> "Jarvis: something is due."
+        else -> "Atlas: something is due."
     }
 
     /** The tag on a row, by kind. */
@@ -1500,7 +1500,7 @@ object Schedule {
      * approval envelope keeps for Approve, without pretending an answer is an
      * approval.
      */
-    const val ASK_ON_LOCK_SCREEN = "Jarvis: something you asked yourself about is due."
+    const val ASK_ON_LOCK_SCREEN = "Atlas: something you asked yourself about is due."
 
     /**
      * How late (seconds after it went off) the phone may still ring for a job

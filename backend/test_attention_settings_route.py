@@ -144,7 +144,7 @@ def t_every_refusal_leaves_the_file_exactly_as_it_was():
         ("a card that timed out", Gate(Verdict(False, "timed_out")), "ask", 6, "times a day"),
         # These two never reached the owner at all, so the words are about the
         # card, not about the budget: the budget was not the thing that failed.
-        ("a PC whose Jarvis cannot ask", Gate(Verdict(True, "approved")), "auto", 6,
+        ("a PC whose Atlas cannot ask", Gate(Verdict(True, "approved")), "auto", 6,
          "nothing was changed"),
         ("a gate that cannot be reached", Gate(raises=True), "ask", 6,
          "nothing was changed"),

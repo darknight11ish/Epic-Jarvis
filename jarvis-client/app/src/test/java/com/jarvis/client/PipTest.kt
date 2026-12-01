@@ -350,7 +350,7 @@ class PipTest {
         }
         assertTrue("the only action word is Expand", PipWords.EXPAND == "Expand")
         assertEquals("the fixed words are the owner's own sentences",
-            "Hidden while Jarvis is locked.", PipWords.LOCKED)
+            "Hidden while Atlas is locked.", PipWords.LOCKED)
         assertEquals("Live is off. Start it and it shows here.", PipWords.LIVE_OFF)
     }
 

@@ -460,9 +460,9 @@ def t_a_real_goal_step_is_counted_from_the_goals_store():
         goals_db = _TMP / f"goals-{w.n}.db"
         os.environ["JARVIS_GOALS_DB"] = str(goals_db)
         store = G.Goals(goals_db, clock=w.clock, scheduler=w.sched)
-        S.register_kind(H.KIND, "habit check-in", "Jarvis: a habit check-in is due.",
+        S.register_kind(H.KIND, "habit check-in", "Atlas: a habit check-in is due.",
                         on_fire=lambda j: None, note=lambda j: "", **H.KIND_OPTIONS)
-        S.register_kind(G.KIND, "goal check-in", "Jarvis: a goal check-in is due.",
+        S.register_kind(G.KIND, "goal check-in", "Atlas: a goal check-in is due.",
                         on_fire=lambda j: None, note=lambda j: "", **G.KIND_OPTIONS)
         goal = store.create("Get the garage insulated")
         store.accept(goal["id"])

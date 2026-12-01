@@ -204,7 +204,7 @@ export const IDLE_NEW_TAIL = "Saved on this app. Your phone keeps its own choice
 export const IDLE_NEW_CHOICES = Object.freeze([
   Object.freeze({
     id: "30m", ms: IDLE_NEW_MS, label: "30 minutes (default)", wait: "30 quiet minutes",
-    why: "What Jarvis has always done. The same words in both apps.",
+    why: "What Atlas has always done. The same words in both apps.",
   }),
   Object.freeze({
     id: "10m", ms: 10 * 60 * 1000, label: "10 minutes", wait: "10 quiet minutes",
@@ -301,7 +301,7 @@ export const EARLIER_CHATS_TITLE = "Your kept chats, in History.";
 export function continuedTrimmed(n) {
   const count = Number.isInteger(n) && n > 0 ? n : 0;
   return `${count === 1 ? "1 older question was" : `${count} older questions were`} not loaded ` +
-    "- Jarvis reads back only the newest ones.";
+    "- Atlas reads back only the newest ones.";
 }
 /** "2 earlier questions were left out: ..." - a pair whose answer was not
  *  kept is not carried on, and now says so. */
@@ -312,10 +312,10 @@ export function continuedSkipped(n) {
     : `${count} earlier questions were left out: their answers were not kept.`;
 }
 export const CONTINUED_TAINTED =
-  "Jarvis read outside text earlier in this chat, so writing notes and some other actions ask " +
+  "Atlas read outside text earlier in this chat, so writing notes and some other actions ask " +
   "you first.";
 export const CONTINUED_NOTHING =
-  "None of its answers were kept, so Jarvis has nothing to read back. New questions are still " +
+  "None of its answers were kept, so Atlas has nothing to read back. New questions are still " +
   "filed with this chat.";
 export const CONTINUED_TEMPORARY_OFF = "Incognito is off: a continued chat is kept.";
 /** Chat history is off, or cannot keep anything right now: what was said in
@@ -349,9 +349,9 @@ export function crisisRoute(route) {
 }
 export const CONTINUE_BUSY = "Wait for the answer to finish, then continue the chat.";
 /** Jarvis Live is on here: its words are filed in its own chat. */
-export const CONTINUE_LIVE = "Jarvis Live is on here. End Live first, then continue the chat.";
+export const CONTINUE_LIVE = "Atlas Live is on here. End Live first, then continue the chat.";
 export const CHAT_GONE =
-  "That chat was deleted, so this is a new conversation. Nothing from it is sent to Jarvis again.";
+  "That chat was deleted, so this is a new conversation. Nothing from it is sent to Atlas again.";
 export const MOVED_HERE = "Carrying on the same chat here.";
 export const ESC_LABEL = "Esc: end chat";
 export const ENDED_SAVED = "Chat ended. Kept chats are in Brain > History.";
@@ -401,7 +401,7 @@ export function settleAnswer(list, question, from, to) {
 /** The line drawn in the thread where what Jarvis reads back begins: the
  *  thread shows the whole conversation, but only the newest questions go to
  *  the model with the next one (the second chat audit, 2026-09-28). Both apps. */
-export const THREAD_READS_FROM = "Jarvis reads from here down. What is above stays on screen only.";
+export const THREAD_READS_FROM = "Atlas reads from here down. What is above stays on screen only.";
 
 /** How many of the thread's first pairs are above the line: the thread
  *  holds `threadLen` pairs and the model is re-sent the newest `windowLen`
@@ -416,7 +416,7 @@ export function pairsAboveReadLine(threadLen, windowLen) {
  *  deleted (the second chat audit, 2026-09-28): the same sentences in every
  *  delete dialog, on both apps. */
 export const DELETE_STAYS =
-  "Facts Jarvis learned stay. Copies in older backups stay until they age out.";
+  "Facts Atlas learned stay. Copies in older backups stay until they age out.";
 /** The same, when the owner is also ticking facts to forget. */
 export const DELETE_STAYS_TICKED =
   "Facts you did not tick stay. Copies in older backups stay until they age out.";
@@ -468,7 +468,7 @@ export function idleExpired(lastAtMs, nowMs, hasConversation, thresholdMs = IDLE
     && nowMs - lastAtMs >= limit;
 }
 
-const SIDE_TALK_SHOWN = "(not for Jarvis)";
+const SIDE_TALK_SHOWN = "(not for Atlas)";
 
 function sideTalk(answer) {
   const a = String(answer || "").trim().toLowerCase().replace(/\.+$/, "").trim();

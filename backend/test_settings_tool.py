@@ -2,7 +2,7 @@
 
     python3 backend/test_settings_tool.py
 
-WHY THIS SUITE EXISTS. "Jarvis can change all settings if I ask" was false. A
+WHY THIS SUITE EXISTS. "Atlas can change all settings if I ask" was false. A
 settings request reached a setting only when the sentence fitted the fixed
 phrase grammar in jarvis_quick.py, checked BEFORE the model ran, and
 jarvis_agent.TOOLS had no settings tool at all - so a sentence that missed the
@@ -1008,20 +1008,20 @@ def t_a_setting_with_named_choices_can_be_changed_too():
     R.CHOICE_SETTINGS = tuple(dataclasses.replace(c, set=spy)
                               if c.key == "voice_speed" else c for c in real)
     try:
-        got, _steps, _events, _w = run_tool("how fast Jarvis speaks", "faster")
+        got, _steps, _events, _w = run_tool("how fast Atlas speaks", "faster")
         check("a named choice resolves from the model's own wording",
               calls == ["faster"], repr(calls))
         check("it reports the change, with the setter's own sentence",
               got.get("changed") is True and got.get("said") == "spy said it changed",
               repr(got))
-        got, steps, _events, _w = run_tool("how fast Jarvis speaks", "zzz")
+        got, steps, _events, _w = run_tool("how fast Atlas speaks", "zzz")
         check("a value the setting does not have changes nothing",
               calls == ["faster"], repr(calls))
         check("...and the refusal lists the setting's real choices",
               "not one of the choices" in str(got.get("error", "")), repr(got))
         check("...and it is recorded as a refusal, not a run",
               steps and steps[0].get("ran") is False, repr(steps))
-        got, _steps, _events, _w = run_tool("how fast Jarvis speaks", "on")
+        got, _steps, _events, _w = run_tool("how fast Atlas speaks", "on")
         check("'on' is not a value of a named choice, and is refused the same way",
               calls == ["faster"] and "not one of the choices" in str(got.get("error", "")),
               repr(got))
@@ -1100,8 +1100,8 @@ def t_the_wake_word_and_the_browser_mode_are_reachable_by_the_tool():
         check("a value that is not on/off is refused and nothing runs",
               wcalls == [False, True] and "on" in str(got.get("error", "")),
               repr((wcalls, got)))
-        got, _s, _e, _w = run_tool("which browser Jarvis uses", "headless")
-        check("which browser Jarvis uses is reachable, by name",
+        got, _s, _e, _w = run_tool("which browser Atlas uses", "headless")
+        check("which browser Atlas uses is reachable, by name",
               bcalls == ["headless"] and got.get("changed") is True, repr((bcalls, got)))
         got, _s, _e, _w = run_tool("the browser mode", "the windowless one")
         check("and by the apps' own word for the mode",
@@ -1149,7 +1149,7 @@ def t_the_one_moment_switch_is_reachable_and_cardless():
     check("the answer is the setter's own sentence, never invented here",
           "One moment" in str(got.get("said") or ""), repr(got.get("said")))
     check("the clip route now refuses it, with the reason",
-          VF.moment().get("ok") is False and "asked Jarvis" in VF.moment().get("why", ""),
+          VF.moment().get("ok") is False and "asked Atlas" in VF.moment().get("why", ""),
           repr(VF.moment()))
     got2, _s2, _e2, w2 = run_tool("the one moment message", "on")
     check("...and the other direction puts it back",

@@ -110,7 +110,7 @@ WHAT IT WILL NOT DO
     they answer through the core's own origin + token checks; not one byte of
     a note's text is put in a message, an audit line or a log (the audit
     records the path, the sizes and the job id only).
-  - Touch a note the owner put on the "Protected from Jarvis" list (2026-10-31):
+  - Touch a note the owner put on the "Protected from Atlas" list (2026-10-31):
     a BLOCKED folder or file is never listed, never read and never saved; a
     READ-ONLY one is read normally and refused on save. The refusal is a plain
     sentence and raises NO card - it is a keep-out, not an approval question.
@@ -435,7 +435,7 @@ def _inside(root: Path, path: Path) -> bool:
 def _protection():
     """jarvis_protection, or None when that module is not on this backend.
 
-    The "Protected from Jarvis" list (2026-10-31) is a separate drop-in module.
+    The "Protected from Atlas" list (2026-10-31) is a separate drop-in module.
     On a backend that has it, `path_refusal` is the ONE keep-out check every
     door asks before it reads, writes, opens or controls anything; on a backend
     that does not (an older install, or this branch before the list merges) this

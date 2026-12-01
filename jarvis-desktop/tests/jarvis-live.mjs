@@ -235,7 +235,7 @@ await check("the commands are registered, allowed and held by the bar and the ba
   }
 });
 
-await check("talk-to-type and Live on the microphone: two-sided, and the words name Jarvis Live (audit #1)", () => {
+await check("talk-to-type and Live on the microphone: two-sided, and the words name Atlas Live (audit #1)", () => {
   const tt = read("src-tauri/src/talk_type.rs");
   const free = tt.slice(tt.indexOf("fn mic_free"), tt.indexOf("/// Is the switch on?"));
   const liveAt = free.indexOf("LIVE_MODE");
@@ -243,7 +243,7 @@ await check("talk-to-type and Live on the microphone: two-sided, and the words n
   assert.ok(free.includes("Err(MIC_LIVE)"));
   const rules = read("src-tauri/src/talk_type/rules.rs");
   const m = rules.match(/const MIC_LIVE: &str = "([^;]*)";/s);
-  assert.ok(m && m[1].includes("Jarvis Live") && !m[1].includes("hey Jarvis"), "MIC_LIVE names Jarvis Live");
+  assert.ok(m && m[1].includes("Atlas Live") && !m[1].includes("hey Jarvis"), "MIC_LIVE names Atlas Live");
   // A pause ending while talk-to-type holds the microphone makes Live wait, not end.
   const live = read("src-tauri/src/live.rs");
   const hold = live.slice(live.indexOf("fn apply_hold"), live.indexOf("fn spawn_watcher"));
@@ -255,7 +255,7 @@ await check("talk-to-type and Live on the microphone: two-sided, and the words n
   assert.ok(emitAt > 0 && emitAt < start.indexOf("open_microphone(opener"), "Try it stops first");
   // #2: Settings recording during Live says Live ended.
   const vt = read("src-tauri/src/voice_training.rs");
-  assert.ok(vt.includes('"Jarvis Live ended because Settings is recording."'));
+  assert.ok(vt.includes('"Atlas Live ended because Settings is recording."'));
   assert.ok(vt.includes("LIVE_MODE") && vt.includes("LIVE_ENDED_FOR_SETTINGS"));
 });
 
@@ -291,7 +291,7 @@ await check("Settings -> Voice: the Live trust setting's three choices, the same
   assert.ok(kt.includes(VT.LIVE_ONLY_WHEN_STRICT_NOTE));
   const html = read("src/settings.html");
   assert.ok(html.includes('id="vt-live"') && html.includes('id="vt-live-end"'));
-  assert.ok(html.includes("How far Jarvis Live is trusted"), "the heading says what it is");
+  assert.ok(html.includes("How far Atlas Live is trusted"), "the heading says what it is");
   // The ONE interrupt setting sits where the old switch was, outside the
   // part that needs the PC to answer (it is this PC's own), and not above
   // the "looser shows you an approval card" footnote.
@@ -310,13 +310,13 @@ await check("Settings -> Voice: the Live trust setting's three choices, the same
   assert.equal(VT.loosens("live_end", "live_end_app_lock"), false);
 });
 
-/* ── 3. The Jarvis bar ───────────────────────────────────────────────── */
+/* ── 3. The Atlas bar ───────────────────────────────────────────────── */
 
 let K;
 try {
   K = await import("./uikit.mjs");
 } catch (e) {
-  console.log(`skip  the Jarvis bar (${e.message.split("\n")[0]})`);
+  console.log(`skip  the Atlas bar (${e.message.split("\n")[0]})`);
 }
 
 if (K) {
@@ -340,7 +340,7 @@ if (K) {
 
   await check("talk-to-type holding the microphone: the sign says Live is waiting for it", async () => {
     const page = await K.open(browser, base, "index.html", { chatReplies: [] });
-    const WAIT = "Talk-to-type is using the microphone. Jarvis Live listens again when you let go of its key.";
+    const WAIT = "Talk-to-type is using the microphone. Atlas Live listens again when you let go of its key.";
     await page.evaluate(([st, w]) => window.__emit("live-status", { status: st, stale: false, micWait: w }), [ON, WAIT]);
     await page.waitForTimeout(100);
     assert.equal((await page.textContent("#jarvis-live-detail")).trim(), WAIT);
@@ -355,13 +355,13 @@ if (K) {
     await page.evaluate(() => {
       const real = window.__TAURI__.core.invoke;
       window.__TAURI__.core.invoke = (cmd, args) => cmd === "live_stop"
-        ? Promise.reject(new Error("The connection to Jarvis is catching up.")) : real(cmd, args);
+        ? Promise.reject(new Error("The connection to Atlas is catching up.")) : real(cmd, args);
     });
     await page.evaluate((st) => window.__emit("live-status", { status: st, stale: false }), ON);
     await page.waitForTimeout(50);
     await page.click("#stop");
     await page.waitForTimeout(50);
-    const WORDS = "The connection to Jarvis is catching up.";
+    const WORDS = "The connection to Atlas is catching up.";
     assert.equal((await page.textContent("#detail")).trim(), WORDS);
     // The watcher repaints every second: the words stay.
     await page.evaluate((st) => window.__emit("live-status", { status: st, stale: false }), ON);
@@ -377,7 +377,7 @@ if (K) {
   await check("the sign in the bar: title, minutes, End Live and Mic off, the end hint; the Live button pressed", async () => {
     const page = await bar([]);
     assert.equal(await page.isHidden("#jarvis-live-strip"), false);
-    assert.equal((await page.textContent("#jarvis-live-title")).trim(), "Jarvis Live · 30 min left");
+    assert.equal((await page.textContent("#jarvis-live-title")).trim(), "Atlas Live · 30 min left");
     assert.equal((await page.textContent("#jarvis-live-end")).trim(), "End Live");
     assert.equal((await page.textContent("#jarvis-live-mute")).trim(), "Mic off");
     assert.equal(await page.getAttribute("#jarvis-live-toggle", "aria-pressed"), "true");
@@ -435,13 +435,13 @@ if (K) {
     await page.close();
   });
 
-  await check("side talk: \"[not for me]\" is never spoken, shows (not for Jarvis), and is not kept", async () => {
+  await check("side talk: \"[not for me]\" is never spoken, shows (not for Atlas), and is not kept", async () => {
     const page = await bar([[delta("[not "), delta("for me]")], [delta("Sure. ")]]);
     await hear(page, { ...HEARD, text: "no I said the blue one" });
     await page.waitForTimeout(500);
     assert.deepEqual(await speakCalls(page), []);
     assert.ok((await page.textContent("#answer")).includes(R.SEEN.not_for_me));
-    await hear(page, { ...HEARD, text: "Jarvis, what time is it" });
+    await hear(page, { ...HEARD, text: "Atlas, what time is it" });
     await page.waitForTimeout(500);
     const sent = await chats(page);
     assert.equal(sent.length, 2);
@@ -572,7 +572,7 @@ if (K) {
     await page.close();
   });
 
-  await check("side talk after an answer: the answer (and a crisis panel) stays on screen, the sign says (not for Jarvis)", async () => {
+  await check("side talk after an answer: the answer (and a crisis panel) stays on screen, the sign says (not for Atlas)", async () => {
     const page = await bar([[delta("It is sunny today.")], [delta("[not for me]")]]);
     await hear(page, { ...HEARD, text: "what's the weather" });
     await page.waitForTimeout(500);
@@ -622,7 +622,7 @@ if (K) {
     await page.click("#jarvis-live-more");
     await page.evaluate((st) => window.__emit("live-status", { status: st, stale: false }), S.phone_on);
     await page.waitForTimeout(50);
-    assert.equal((await page.textContent("#jarvis-live-title")).trim(), "Jarvis Live is on your phone");
+    assert.equal((await page.textContent("#jarvis-live-title")).trim(), "Atlas Live is on your phone");
     assert.equal(await page.isHidden("#jarvis-live-move"), false);
     assert.equal(await page.isHidden("#jarvis-live-end"), true);
     const acts = await page.evaluate(() =>
@@ -639,7 +639,7 @@ if (K) {
     await page.evaluate((st) => window.__emit("jarvis-event", { kind: "live", id: 7, data: st }), S.phone_on);
     await page.waitForTimeout(100);
     assert.equal(await page.isHidden("#jarvis-live-strip"), false);
-    assert.equal((await page.textContent("#jarvis-live-title")).trim(), "Jarvis Live is on your phone");
+    assert.equal((await page.textContent("#jarvis-live-title")).trim(), "Atlas Live is on your phone");
     await page.click("#jarvis-live-move");
     const calls = await page.evaluate(() => (window.__calls || []).filter((c) => c[0] === "live_start"));
     assert.equal(calls.length, 1);
@@ -674,13 +674,13 @@ if (K) {
         }
         return real(cmd, args);
       };
-    }, "Jarvis Live didn't start: it needs your voice trained first - Settings, then Voice.");
+    }, "Atlas Live didn't start: it needs your voice trained first - Settings, then Voice.");
     await page.click("#jarvis-live-toggle");
     await page.waitForTimeout(150);
     const detail = (await page.textContent("#jarvis-live-detail")).trim();
     assert.ok(detail.startsWith(R.NEEDS_VOICE), detail);
     assert.equal(await page.isHidden("#jarvis-live-fix"), false);
-    assert.equal(await page.isHidden("#answer-problem"), true, 'not "Jarvis could not answer"');
+    assert.equal(await page.isHidden("#answer-problem"), true, 'not "Atlas could not answer"');
     await page.click("#jarvis-live-fix");
     const opened = await page.evaluate(() => (window.__calls || []).some((c) => c[0] === "open_fix_place"));
     assert.ok(opened);

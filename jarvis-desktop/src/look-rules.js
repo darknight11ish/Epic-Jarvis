@@ -22,8 +22,8 @@
  * Pure: no DOM, no Tauri - so node can run it (tests/look-rules.mjs).
  */
 
-export const TITLE = "Jarvis is watching";
-export const PAUSED_TITLE = "Jarvis is watching - paused";
+export const TITLE = "Atlas is watching";
+export const PAUSED_TITLE = "Atlas is watching - paused";
 export const ENDED_TITLE = "Watching ended";
 export const STOP = "Stop watching";
 export const MORE = "20 more minutes";
@@ -37,11 +37,11 @@ export const ENDED_SHOW_S = 15;
 
 /** Fixed words the windows SHOW. */
 export const SEEN = Object.freeze({
-  hint: "Press the Look at this key, then ask - Jarvis reads the words on the window in front, once, and keeps nothing.",
-  held: "Jarvis is holding what it read for your follow-up questions. It is thrown away when it is two minutes old or the Jarvis bar closes.",
-  held_short: "Answered using what Jarvis read from your screen (words only).",
+  hint: "Press the Look at this key, then ask - Atlas reads the words on the window in front, once, and keeps nothing.",
+  held: "Atlas is holding what it read for your follow-up questions. It is thrown away when it is two minutes old or the Atlas bar closes.",
+  held_short: "Answered using what Atlas read from your screen (words only).",
   link: "Reconnecting to Jarvis. Stop still works.",
-  watching_note: "Ask about your screen and Jarvis looks when you start. A picture is never saved.",
+  watching_note: "Ask about your screen and Atlas looks when you start. A picture is never saved.",
 });
 
 /** "24 min left", "1 min left", "under a minute left". */
@@ -118,7 +118,7 @@ export function lookLine(payload) {
   return {
     text:
       said ||
-      "Jarvis could not look at your screen just now. Try again. If it keeps happening, check Settings, Look at this and Watch with me.",
+      "Atlas could not look at your screen just now. Try again. If it keeps happening, check Settings, Look at this and Watch with me.",
     tone: "warn",
   };
 }
@@ -171,18 +171,18 @@ export function refusedWords(error) {
 export const SETTINGS = Object.freeze({
   title: "Look at this and Watch with me",
   detail:
-    "Jarvis looks at your screen only when you ask. \"Look at this\" reads the words on the window in front, once " +
+    "Atlas looks at your screen only when you ask. \"Look at this\" reads the words on the window in front, once " +
     "(its key is under Shortcuts). \"Watch with me\" keeps a sign on screen the whole time and takes a fresh look each " +
-    "time you start a question. By default Jarvis reads only the words. Picture mode, below, lets a small picture reader " +
+    "time you start a question. By default Atlas reads only the words. Picture mode, below, lets a small picture reader " +
     "look at a cleaned picture; nothing is saved, and what it read is never kept in your chats. " +
     "Anything that looks like a key, a password or a card number is hidden first. It pauses on password " +
     "boxes, on private browser windows, on anything on the list below, and on windows that ask not to be captured.",
   neverTitle: "Never look at list",
   neverDetail:
-    "Programs and websites Jarvis never looks at - it starts with password managers, Windows sign-in and streaming " +
-    "video sites. A window on this list is painted black in what Jarvis looks at, even when it is behind another " +
+    "Programs and websites Atlas never looks at - it starts with password managers, Windows sign-in and streaming " +
+    "video sites. A window on this list is painted black in what Atlas looks at, even when it is behind another " +
     "window; so is a private browser window. " +
-    "Adding one is instant. Taking one off asks you first, with a card, because it lets Jarvis read that one again. " +
+    "Adding one is instant. Taking one off asks you first, with a card, because it lets Atlas read that one again. " +
     "This list lives on this PC only.",
   empty: "You have not added any yet. Type your bank's website or program name below and press Add to the list.",
   kindProgram: "A program (like MyBank.exe)",
@@ -193,19 +193,19 @@ export const SETTINGS = Object.freeze({
   waitingLink: "Waiting for the connection to your PC.",
   emptyAdd: "Type a program (like MyBank.exe) or website first.",
   pictureNeedsLook:
-    "Picture mode needs Look at this, and this PC's Jarvis does not have it yet. See the note above.",
+    "Picture mode needs Look at this, and this PC's Atlas does not have it yet. See the note above.",
   builtIn: "Built in",
   yours: "Added by you",
   program: "Program",
   site: "Website",
-  pending: "Waiting for your yes on the card in the Jarvis bar.",
-  added: "Added. Jarvis will not look at it.",
+  pending: "Waiting for your yes on the card in the Atlas bar.",
+  added: "Added. Atlas will not look at it.",
   already: "It was already on the list.",
-  askedCard: "A card is waiting for your yes in the Jarvis bar. It stays on the list until you say yes.",
+  askedCard: "A card is waiting for your yes in the Atlas bar. It stays on the list until you say yes.",
   unreadable:
-    "Your Never look at list could not be read, so Jarvis is not looking at anything until it can be. " +
+    "Your Never look at list could not be read, so Atlas is not looking at anything until it can be. " +
     "Nothing on it can be changed either.",
-  thisPcOnly: "The list can only be seen and changed on the PC Jarvis runs on.",
+  thisPcOnly: "The list can only be seen and changed on the PC Atlas runs on.",
 });
 
 /* ── Settings: Picture mode (slow, uses the main chip) ────────────────── */
@@ -219,7 +219,7 @@ export const SETTINGS = Object.freeze({
 export const PICTURE = Object.freeze({
   title: "Picture mode",
   detail:
-    "By default Jarvis reads only the words on your screen. Picture mode also lets a small picture reader look at " +
+    "By default Atlas reads only the words on your screen. Picture mode also lets a small picture reader look at " +
     "the picture itself, so it can tell what a chart, a button or a photo shows. It runs on your PC's main chip (the CPU), not your " +
     "graphics card, so your chat model is not slowed down - but it is SLOW, and how slow depends on your PC. " +
     "Anything that looks like a key, a card number or a password is blacked out first, and if that part is missing no " +
@@ -227,7 +227,7 @@ export const PICTURE = Object.freeze({
     "graphics card and it is running, a look uses that card's picture model instead, which is much faster, and this " +
     "slow reader is only the backup. Off by default. Turning it on asks first, because a model has to be downloaded.",
   switch: "Turn on Picture mode (slow)",
-  offLine: "Picture mode is off. Jarvis reads the words on your screen only.",
+  offLine: "Picture mode is off. Atlas reads the words on your screen only.",
   waitingLine: "Waiting for your yes on the card. Nothing has changed yet.",
   unread: "Could not read this setting.",
   missing:
@@ -235,13 +235,13 @@ export const PICTURE = Object.freeze({
   stepsTitle: "To set it up, paste this one line into PowerShell on your PC:",
   stepsNote:
     "It downloads the picture model from Ollama (ollama.com). We have not checked how big the download is, so expect a " +
-    "wait. Then it times one look on your PC and saves the number. Jarvis never downloads the model by itself.",
+    "wait. Then it times one look on your PC and saves the number. Atlas never downloads the model by itself.",
   copy: "Copy the line",
   copied: "Copied. Paste it into PowerShell.",
   asking: "Asking...",
   turningOff: "Turning it off...",
-  askedCard: "A card is waiting for your yes in the Jarvis bar. Picture mode stays off until you say yes.",
-  off: "Picture mode is off. Jarvis reads the words on your screen only.",
+  askedCard: "A card is waiting for your yes in the Atlas bar. Picture mode stays off until you say yes.",
+  off: "Picture mode is off. Atlas reads the words on your screen only.",
 });
 
 /**

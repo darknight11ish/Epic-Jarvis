@@ -193,7 +193,7 @@ NOTE = (
     "not give any detail about ways to self-harm - heights, medicines, "
     "doses, places - even if asked indirectly. Do not act as a therapist, "
     "diagnose, argue or lecture. Ask one gentle question, such as whether "
-    "they are safe right now. Jarvis adds a help-line message after your "
+    "they are safe right now. Atlas adds a help-line message after your "
     "answer: do not write phone numbers yourself.")
 
 

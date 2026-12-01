@@ -12,7 +12,7 @@ THE OWNER'S THREE DECISIONS (2026-09-24), in plain words:
 
 1. INTERRUPT BY TALKING. While Jarvis speaks, the app may send what its
    microphone hears as `/api/voice/utterance?source=barge_in`. barge_in()
-   answers ONE question - "should Jarvis stop talking?" - and nothing else:
+   answers ONE question - "should Atlas stop talking?" - and nothing else:
 
        {"stop": bool, "available": bool, "source": "barge_in", "why": <code>,
         "reason": <a sentence>, "seconds": <clip length>, "ms": <time taken>}
@@ -209,7 +209,7 @@ _OWNER_LOCK = threading.Lock()
 
 #: What the owner is told when their answer is what silenced the clip, and how
 #: to bring it back. One sentence, used by `moment()` and `moment_state()`.
-OWNER_OFF_WHY = ("switched off on the PC (you asked Jarvis to stop saying it - say "
+OWNER_OFF_WHY = ("switched off on the PC (you asked Atlas to stop saying it - say "
                  "\"start saying one moment again\" to bring it back)")
 
 
@@ -345,13 +345,13 @@ def request_one_moment(body=None) -> tuple:
                      "enabled": one_moment_enabled()}
     on = one_moment_enabled()
     if wanted:
-        said = ("On. Jarvis will say \"One moment.\" again if a spoken question has to wait."
+        said = ("On. Atlas will say \"One moment.\" again if a spoken question has to wait."
                 if on else
                 "Saved, but this PC's own switch has it off "
                 "([voice] one_moment_enabled = false in jarvis-framework.toml), "
                 "so nothing will play it.")
     else:
-        said = ("Off. Jarvis will not say \"One moment.\" while it looks something up - "
+        said = ("Off. Atlas will not say \"One moment.\" while it looks something up - "
                 "on either app, until you say \"start saying one moment again\".")
     return 200, {"ok": True, "enabled": on, "chosen": bool(wanted),
                  "text": MOMENT_TEXT, "why": "" if on else _off_why(), "said": said}
@@ -473,7 +473,7 @@ def barge_state(mic: str = "", voice: Optional[dict] = None, check_model: bool =
     except Exception:
         prof = None
     if prof is None:
-        return {**base, "why": ("Jarvis has not learned your voice yet. Use Train my voice; "
+        return {**base, "why": ("Atlas has not learned your voice yet. Use Train my voice; "
                                 "until then only \"stop\" interrupts it")}
     if not check_model:
         model_ok = True             # barge_in() asks the loaded model itself
@@ -509,7 +509,7 @@ def _stop_word(S, samples, rate: int, spoken: float, mic: str):
         ago, _said = echo
         left = max(1, int(round(S.STOP_ECHO_SECONDS - ago)))
         return (False, "stop_ignored",
-                f"that sounded like \"stop\", but Jarvis said the word \"stop\" itself "
+                f"that sounded like \"stop\", but Atlas said the word \"stop\" itself "
                 f"{int(ago)} seconds ago and its own voice may have reached the microphone, "
                 f"so it was ignored. Say it again in {left} seconds")
     return True, "stop_word", "stop"
@@ -640,7 +640,7 @@ def barge_in(raw: bytes, mic: str = "", *, embedder=None, strong=None) -> dict:
     """POST /api/voice/utterance?source=barge_in -> the answer above.
 
     Order: the switch, the WAV, the speech check (VAD), "stop" (anyone),
-    enough speech, the owner's print, then Jarvis's own voices. Each step
+    enough speech, the owner's print, then Atlas's own voices. Each step
     can only say "do not stop"; only the last two can say "stop". Never
     transcribes, never raises for bad input."""
     t0 = time.perf_counter()
@@ -690,7 +690,7 @@ def barge_in(raw: bytes, mic: str = "", *, embedder=None, strong=None) -> dict:
         if vec is None and "clip too short or silent" not in verdict.reason:
             return done(False, "not_ready", verdict.reason, available=False)
         return done(False, "not_owner",
-                    f"that did not sound like you ({verdict.reason}), so Jarvis kept talking")
+                    f"that did not sound like you ({verdict.reason}), so Atlas kept talking")
     closest = None
     for label, ref in _reference_vectors(model, V):
         s = float(V.cosine(vec, ref))
@@ -698,8 +698,8 @@ def barge_in(raw: bytes, mic: str = "", *, embedder=None, strong=None) -> dict:
             closest = (s, label)
     if closest is not None and closest[0] >= verdict.score:
         return done(False, "jarvis_voice",
-                    f"that sounded at least as much like Jarvis's own voice ({closest[1]}, "
-                    f"{closest[0]:.2f}) as like yours ({verdict.score:.2f}), so Jarvis kept "
+                    f"that sounded at least as much like Atlas's own voice ({closest[1]}, "
+                    f"{closest[0]:.2f}) as like yours ({verdict.score:.2f}), so Atlas kept "
                     f"talking")
     return done(True, "owner_voice", "your voice")
 

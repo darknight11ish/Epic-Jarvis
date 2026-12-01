@@ -50,9 +50,9 @@ class PendingRowsContractTest {
     }
 
     @Test
-    fun `the card says what Jarvis wants, from the notice`() {
-        assertEquals("Jarvis wants to send an email", byId("a1").title)
-        assertEquals("Jarvis wants to run a command on this PC", byId("12").title)
+    fun `the card says what Atlas wants, from the notice`() {
+        assertEquals("Atlas wants to send an email", byId("a1").title)
+        assertEquals("Atlas wants to run a command on this PC", byId("12").title)
         // Never the old default.
         read.items.forEach { assertFalse(it.title == "Approval required") }
     }
@@ -144,8 +144,8 @@ class PendingRowsContractTest {
 
     @Test
     fun `an action name with nothing in it still gets a sentence`() {
-        assertEquals("Jarvis is asking for your approval", titleForAction(null))
-        assertEquals("Jarvis is asking for your approval", titleForAction("  "))
+        assertEquals("Atlas is asking for your approval", titleForAction(null))
+        assertEquals("Atlas is asking for your approval", titleForAction("  "))
     }
 
     // --- the replaces guard's wire shape (measured 2026-10-27) -----------------
@@ -181,7 +181,7 @@ class PendingRowsContractTest {
             ),
             "notice" to JsonObject(
                 mapOf(
-                    "title" to JsonPrimitive("Jarvis wants to read pictures of your screen"),
+                    "title" to JsonPrimitive("Atlas wants to read pictures of your screen"),
                     "body" to JsonPrimitive("Slow, local, nothing saved."),
                     "summary" to JsonPrimitive("let it read pictures of your screen"),
                     "full" to JsonPrimitive("Slow, local, nothing saved."),
@@ -206,7 +206,7 @@ class PendingRowsContractTest {
         val item = got.items.single()
         assertEquals("", item.replacesKind)
         assertFalse(item.replaces)
-        assertEquals("Jarvis wants to read pictures of your screen", item.title)
+        assertEquals("Atlas wants to read pictures of your screen", item.title)
         assertTrue(item.summary.contains("read pictures of your screen"))
     }
 

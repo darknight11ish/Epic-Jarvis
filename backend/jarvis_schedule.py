@@ -334,9 +334,9 @@ _JOB_SHELL_EXT = (".exe", ".bat", ".cmd", ".ps1", ".sh", ".com")
 
 JOB_SHELL_REFUSAL = (
     "A scheduled task cannot run a program, a command or a script - that is your "
-    "decision of 2026-11-02. Jarvis will only do something it can do itself.")
+    "decision of 2026-11-02. Atlas will only do something it can do itself.")
 JOB_UNKNOWN = (
-    "Jarvis does not know how to do that on its own, so it was not saved. Try the "
+    "Atlas does not know how to do that on its own, so it was not saved. Try the "
     "wording you would use in chat, or set it up from chat when you want it now.")
 JOB_TOO_LONG = "A job is up to {0} characters of plain words.".format(MAX_JOB_WORDS)
 JOB_PLAIN_WORDS = "plain words only - that one has a character a job cannot hold."
@@ -448,7 +448,7 @@ _JOB_CARD_WORDS = {
     "settings_wake_word": "change the wake word",
     "settings_tool": "change what the AI may use",
     "settings_asks_first": "change what asks first",
-    "settings_budget": "change how often Jarvis may interrupt",
+    "settings_budget": "change how often Atlas may interrupt",
     "settings_bool": "change a setting",
     "settings_choice": "change a setting",
     "control_set": "change a setting",
@@ -486,7 +486,7 @@ JOB_CAN_NEED_APPROVAL = (
     "That job can need your approval each time it runs, so it cannot be scheduled as "
     "one card. Your words matched: {0}. It was not saved.")
 JOB_UNCONFIRMED = (
-    "Jarvis cannot tell whether that job would ask for your approval each time, so it "
+    "Atlas cannot tell whether that job would ask for your approval each time, so it "
     "cannot be scheduled as one card. Your words matched: {0}. It was not saved.")
 
 #: `_job_own_card`'s "this build cannot say" answer, distinct from "" (no card).
@@ -545,7 +545,7 @@ def resolve_job(words: str):
     instead of running whatever it now means.
     """
     if not isinstance(words, str) or not words.strip():
-        return None, "Write what Jarvis should do, or choose Nothing."
+        return None, "Write what Atlas should do, or choose Nothing."
     text = " ".join(words.split())
     if len(text) > MAX_JOB_WORDS:
         return None, JOB_TOO_LONG
@@ -556,7 +556,7 @@ def resolve_job(words: str):
     try:
         import jarvis_quick
     except Exception:                           # noqa: BLE001 - module absent
-        return None, ("The chat resolver is not on this PC, so Jarvis cannot check "
+        return None, ("The chat resolver is not on this PC, so Atlas cannot check "
                       "what that job would do.")
     try:
         intent = jarvis_quick.match(text)
@@ -629,9 +629,9 @@ ACTION_FILE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".pdf",
 
 #: The sentences. Each one is a whole sentence with no code in it, because
 #: every one of them is shown to the owner as it is.
-NOT_IN_FOLDERS = ("That file is not in a folder Jarvis may look in. Add its folder "
+NOT_IN_FOLDERS = ("That file is not in a folder Atlas may look in. Add its folder "
                   "in Settings, Folders.")
-NOT_A_FILE = ("Jarvis can open pictures, PDFs, text and Office files. It will not "
+NOT_A_FILE = ("Atlas can open pictures, PDFs, text and Office files. It will not "
               "start a program from a file.")
 NOT_HTTPS = ("A web address starts with https:// - copy it from your browser's "
              "address bar.")
@@ -988,11 +988,11 @@ def _repeatable(kind: str) -> bool:
     return kind in ("alarm", "reminder") or bool(k is not None and k.repeatable)
 
 
-register_kind("timer", "timer", "Jarvis: your timer is done.", has_text=True)
-register_kind("alarm", "alarm", "Jarvis: alarm.", has_text=True, plain_repeat=True)
-register_kind("reminder", "reminder", "Jarvis: a reminder is due.", has_text=True,
+register_kind("timer", "timer", "Atlas: your timer is done.", has_text=True)
+register_kind("alarm", "alarm", "Atlas: alarm.", has_text=True, plain_repeat=True)
+register_kind("reminder", "reminder", "Atlas: a reminder is due.", has_text=True,
               plain_repeat=True)
-register_kind("todo", "to-do", "Jarvis: a to-do item is due.", has_text=True)
+register_kind("todo", "to-do", "Atlas: a to-do item is due.", has_text=True)
 
 # --------------------------------------------------------------------------
 #   Where
@@ -2086,7 +2086,7 @@ def _project_todos(now: float) -> list:
             "executor": str(row.get("executor") or "owner"),
             "status": str(row.get("status") or ""),
             "read_only": True,
-            "lock_screen": "Jarvis: a work item is due.",
+            "lock_screen": "Atlas: a work item is due.",
         }
         carry = carry_words(entry["created_date"], now)
         if carry:
@@ -2413,7 +2413,7 @@ class Scheduler:
         if len(t) > MAX_TEXT:
             raise ValueError(f"that is longer than {MAX_TEXT} characters - say it more briefly")
         if kind in ("reminder", "todo") and not t:
-            raise ValueError("a reminder needs some words: what should Jarvis remind you of?")
+            raise ValueError("a reminder needs some words: what should Atlas remind you of?")
         return t
 
     def _room(self, c, kind: str) -> None:
@@ -3115,7 +3115,7 @@ class Scheduler:
         import jarvis_quick
         result = jarvis_quick.run(intent, self, self.now())
         if result is None:
-            raise ValueError("the job is no longer one Jarvis can do")
+            raise ValueError("the job is no longer one Atlas can do")
         self._publish("schedule", {"id": jid, "kind": "job", "state": "ran"})
 
     def _run_task(self, task: str, jid: str) -> None:
@@ -4661,7 +4661,7 @@ class Scheduler:
             # D-1.4 gate: the marker never means done. Said as a field too, so
             # an app/test can assert the owner-only rule without reading state.
             v["done"] = False
-        v["lock_screen"] = k.lock_screen if k else "Jarvis: something is due."
+        v["lock_screen"] = k.lock_screen if k else "Atlas: something is due."
         # A reminder's ONE action (2026-10-27). Handed out only when it decodes
         # to a known kind and exactly its one payload key, so a row without one
         # grows NO key at all and an old payload is byte for byte what it was.
@@ -5615,7 +5615,7 @@ def _task_problem(task) -> str:
         return "Pick what the reminder should do, or choose Nothing."
     task = task.strip()
     if task not in ACTION_TASKS:
-        return ("Jarvis can put your briefing together. That is all a reminder can do "
+        return ("Atlas can put your briefing together. That is all a reminder can do "
                 "on its own.")
     if task == "backup":
         return ("A reminder cannot make a backup: the file would be locked with a new "
@@ -7041,14 +7041,14 @@ def enrich_and_check_condition(reminder, *, readers=None, hide_memory_lists=Fals
 # ---- snooze presets, the stuck threshold and the opt-in micro-steps --------
 
 _MICRO_STEPS = {
-    "email": ["Open the last message", "Draft a two-sentence reply with Jarvis "
+    "email": ["Open the last message", "Draft a two-sentence reply with Atlas "
               "in chat", "Read it once, then send"],
     "call": ["Open the contact's details", "Write the two things to say in chat "
-             "with Jarvis", "Make the call"],
-    "file": ["Open the document", "Ask Jarvis to sum up what needs doing in it",
+             "with Atlas", "Make the call"],
+    "file": ["Open the document", "Ask Atlas to sum up what needs doing in it",
              "Do the first small edit"],
     "default": ["Open what this reminder is about", "Write the first small step "
-                "in chat with Jarvis", "Do it for five minutes"],
+                "in chat with Atlas", "Do it for five minutes"],
 }
 
 

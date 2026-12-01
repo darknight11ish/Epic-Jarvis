@@ -352,7 +352,7 @@ def _target_texts(step: dict, el: dict) -> list:
 
 
 def own_window_reason(*texts: Any) -> str:
-    """The marker that says a piece of text is Jarvis itself, or "".
+    """The marker that says a piece of text is Atlas itself, or "".
 
     Public because the check is worth reusing and worth testing on its own -
     a caller about to aim a step at a window should be able to ask first.
@@ -452,8 +452,8 @@ def _target_reason(lease: TaskLease, step: dict, el: dict) -> str:
     is refused as that rather than as an unlisted host."""
     hit = own_window_reason(*_target_texts(step, el))
     if hit:
-        return (f"this target is Jarvis's own (matched {hit!r}), and a lease "
-                f"never covers Jarvis itself")
+        return (f"this target is Atlas's own (matched {hit!r}), and a lease "
+                f"never covers Atlas itself")
 
     if lease.surface == "browser":
         url = _norm(step.get("url") or el.get("url"))
@@ -708,7 +708,7 @@ def create(goal: str,
 
     # ---- the person is asked BEFORE anything is recorded ----
     detail = {
-        "what": ("open a task lease: a bounded set of steps Jarvis may take "
+        "what": ("open a task lease: a bounded set of steps Atlas may take "
                  "without a card for each one"),
         "goal": goal[:300],
         "surface": surface,

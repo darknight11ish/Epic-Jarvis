@@ -49,16 +49,16 @@ object NotificationStyle {
 
     const val TITLE = "Notification styles"
     const val DETAIL =
-        "Describe how Jarvis' notifications should look and Jarvis makes a preview: a colour, " +
+        "Describe how Atlas' notifications should look and Atlas makes a preview: a colour, " +
             "a figure, an animation and a speed, from a fixed menu. You see the preview first, " +
             "and nothing changes until you tap Add."
     const val PHONE_HINT =
         "For example: \"warm orange, a spark, pulsing, for reminders\". You can also say " +
             "\"make my notifications look like ...\" to Jarvis. A style never changes what a " +
             "notification says, what it offers, or whether it makes a sound - and while your " +
-            "phone is locked, or App lock is on, Jarvis uses the plain notification instead."
+            "phone is locked, or App lock is on, Atlas uses the plain notification instead."
     const val EMPTY = "No styles yet."
-    const val MISSING = "Your PC's Jarvis cannot style notifications yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot style notifications yet - run apply-patches.ps1 on the PC."
     const val PREVIEW_TITLE = "Preview - not added yet"
     const val MAKE_LABEL = "Make a preview"
     const val MAKING_LABEL = "Making…"
@@ -70,11 +70,11 @@ object NotificationStyle {
         "Say how the notifications should look - for example, warm orange, a spark, pulsing."
     const val MAX_WORDS = 300
     const val MAX_NAME = 40
-    const val HIDDEN_WORDS = "Hidden - open Jarvis to see it."
+    const val HIDDEN_WORDS = "Hidden - open Atlas to see it."
     const val STILL = "still"
     const val CARD_NOTE =
         "A style is not an approval card: it shows nothing new, adds no button, and changes " +
-            "nothing about what Jarvis may do."
+            "nothing about what Atlas may do."
 
     // ---------------------------------------------------------------- kinds
 
@@ -373,7 +373,7 @@ object NotificationStyle {
             code in 200..299 -> true to (str(obj?.get("said")) ?: "Done.")
             error != null && obj?.get("ok")?.let { !isTrue(it) } == true -> false to error
             code == 404 || code == 501 -> false to MISSING
-            else -> false to "Jarvis could not do that just now."
+            else -> false to "Atlas could not do that just now."
         }
     }
 

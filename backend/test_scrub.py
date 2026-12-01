@@ -141,7 +141,7 @@ def t_shapes():
     check("a bearer header keeps its name and loses its value",
           out.startswith("Authorization: Bearer [redacted") and "1234567890" not in out, out)
     out = S.scrub_text("X-Jarvis-Token: " + PAIRING)
-    check("the Jarvis header loses its value by shape, as CrashLog.kt does on Android",
+    check("the Atlas header loses its value by shape, as CrashLog.kt does on Android",
           PAIRING not in out and "X-Jarvis-Token:" in out, out)
     out = S.scrub_text("could not reach postgres://jarvis:hunter2hunter2@db.local:5432/x")
     check("a password inside a URL is removed, the host is kept",

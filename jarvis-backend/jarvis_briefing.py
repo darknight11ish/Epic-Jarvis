@@ -30,7 +30,7 @@ WHAT IS IN IT - only what Jarvis can already read on this PC
   * Today's alarms, reminders and timers still to come, and the open to-do
     items (jarvis_schedule.py).
   * How many approval cards are waiting (jarvis_gate.pending()). A number,
-    and "open Jarvis to answer" - never an Approve.
+    and "open Atlas to answer" - never an Approve.
   * Only when email is set up the same way (JARVIS_IMAP_HOST, `email_check`
     in [tools].enabled, `email_read` not "ask"): HOW MANY unread emails,
     and WHO the newest five are from (the owner's decision of 2026-09-25:
@@ -170,14 +170,14 @@ NOUN = "morning briefing"
 TITLE = "Morning briefing"
 
 #: All a lock screen, a Windows toast or a phone notification ever shows.
-LOCK_SCREEN = "Jarvis: your morning briefing is ready."
+LOCK_SCREEN = "Atlas: your morning briefing is ready."
 
 #: The last line of a briefing when NEITHER the weather NOR news is in it
 #: (both apps show this line from an older PC that sends no `outside_line`
 #: at all - see briefing.js/Briefing.kt's own OUTSIDE_LINE, which they keep
 #: unchanged on purpose: it describes a PC from before news feeds existed).
 OUTSIDE_LINE = ("Weather and news: not available. The weather can come only from your own "
-                "Home Assistant, and no news feeds are listed, so Jarvis fetches nothing "
+                "Home Assistant, and no news feeds are listed, so Atlas fetches nothing "
                 "from the internet for this.")
 #: ... when the weather IS in it but news is not (2026-09-27, I49: news is
 #: now a real feature, so this only means "no feeds are listed yet", never
@@ -188,16 +188,16 @@ OUTSIDE_LINE = ("Weather and news: not available. The weather can come only from
 #: (setup/recovery audit, 2026-09-27).
 NEWS_LINE = ("News: not available. No news feeds are listed yet (to add one, say \"add this "
              "feed:\" and the feed's address), so "
-             "Jarvis fetches nothing from the internet for this.")
+             "Atlas fetches nothing from the internet for this.")
 #: ... the other way round: news IS in it but the weather is not.
 WEATHER_LINE = ("Weather: not available. It can come only from your own Home Assistant, "
-                "which is not set up for Jarvis on this PC.")
+                "which is not set up for Atlas on this PC.")
 
 #: The weather's line under "What it includes" (sources()), by state.
 WEATHER_ON = "Included: the weather, from your own Home Assistant ({entity})."
 WEATHER_OFF = ("Not included: the weather. It comes only from your own Home Assistant, which "
-               "is not set up for Jarvis on this PC.")
-WEATHER_ASKS = ("Not included: the weather. Your settings ask for a yes each time Jarvis "
+               "is not set up for Atlas on this PC.")
+WEATHER_ASKS = ("Not included: the weather. Your settings ask for a yes each time Atlas "
                 "reads Home Assistant, and a briefing does not raise a card for that.")
 WEATHER_TITLE = "Weather"
 WEATHER_ACTION = "home_read"
@@ -221,21 +221,21 @@ EMPTY = "No briefing yet. Say \"brief me now\", or set one up to arrive each mor
 
 #: The lines on the schedule_repeat card, in place of its usual paragraph.
 CARD_NOTE = (
-    "Each time, Jarvis puts together a short list on this PC, without the AI model:",
-    "  - today's calendar events, if your calendar is set up for Jarvis",
+    "Each time, Atlas puts together a short list on this PC, without the AI model:",
+    "  - today's calendar events, if your calendar is set up for Atlas",
     "  - people you already know who are named in today's calendar events (the names "
     "are hidden with your memory lists)",
     "  - today's alarms, reminders and timers, and your to-do list",
     "  - how many approval cards are waiting",
     "  - how many unread emails you have and who the newest are from (the number "
     "only, if you turned that off), if email is set up",
-    "  - the weather, from your own Home Assistant, if it is set up for Jarvis",
+    "  - the weather, from your own Home Assistant, if it is set up for Atlas",
     "News is not included: no provider has been chosen.",
     "It only reads. It changes nothing and approves nothing.",
     "",
     "It runs on this PC, by this PC's clock. Reading your calendar, email and Home "
     "Assistant is a request to your own calendar, mail server and Home Assistant, the "
-    "same as asking Jarvis to read them, under the same settings. Nothing else is sent "
+    "same as asking Atlas to read them, under the same settings. Nothing else is sent "
     "anywhere, and nothing goes to the AI model.",
     "The apps say only \"" + LOCK_SCREEN + "\"; the briefing is in the app. It is "
     "read aloud only when you ask (\"read my briefing\").",
@@ -251,10 +251,10 @@ SOURCE_COUNT_ONLY = "Included: how many unread emails you have (the number only)
 
 #: "What did I miss?" - both apps' words (briefing.js, net/Briefing.kt).
 MISSED_LABEL = "What did I miss?"
-MISSED_DETAIL = ("Since you last talked to Jarvis, on either app: what went off, approval "
+MISSED_DETAIL = ("Since you last talked to Atlas, on either app: what went off, approval "
                  "cards waiting, unread email and what is next. Put together on your PC "
                  "without the AI model.")
-MISSED_MISSING = ("Your PC's Jarvis does not have \"What did I miss?\" yet - run "
+MISSED_MISSING = ("Your PC's Atlas does not have \"What did I miss?\" yet - run "
                   "apply-patches.ps1 on the PC.")
 #: With no earlier message known (Jarvis restarted), this far back.
 MISSED_FALLBACK = 12 * 3600.0
@@ -554,11 +554,11 @@ def sources(deps: Optional[Deps] = None) -> dict:
             is_set = any(_env(deps, n) for n in names)
         if tool not in enabled or not is_set:
             return {"state": "off",
-                    "said": f"Not included: {what} is not set up for Jarvis on this PC."}
+                    "said": f"Not included: {what} is not set up for Atlas on this PC."}
         tier = deps.tier_of(action)
         if tier not in ("auto", "notify"):
             return {"state": "asks",
-                    "said": f"Not included: your settings ask for a yes each time Jarvis "
+                    "said": f"Not included: your settings ask for a yes each time Atlas "
                             f"reads {what}, and a briefing does not raise a card for that."}
         return {"state": "on", "said": f"Included: {what}."}
 
@@ -591,7 +591,7 @@ def _news_source(deps: Deps) -> dict:
                                         "address."}
     if deps.tier_of(NEWS_TOOL) not in ("auto", "notify"):
         return {"state": "asks", "said": "Not included: your settings ask for a yes each "
-                                         "time Jarvis reads a news feed, and a briefing does "
+                                         "time Atlas reads a news feed, and a briefing does "
                                          "not raise a card for that."}
     return {"state": "on", "said": f"Included: headlines from {len(listed)} feed"
                                    f"{'s' if len(listed) != 1 else ''}."}
@@ -705,21 +705,21 @@ def weather_now(*, now: Optional[float] = None, deps: Optional[Deps] = None) -> 
     thread, box = _in_thread(_read_weather, now, deps, "\"what's the weather?\"")
     thread.join(deps.deadline)
     if thread.is_alive():
-        return {"text": "Jarvis could not read the weather: your Home Assistant did not answer "
+        return {"text": "Atlas could not read the weather: your Home Assistant did not answer "
                         "in time.", "read": []}
     s = box.get("out") or _section("weather", WEATHER_TITLE, "failed",
                                    f"Not read: something went wrong ({box.get('error', 'unknown')}).")
     if s["state"] != "ok":
-        return {"text": f"Jarvis could not read the weather. {s['summary']}", "read": []}
+        return {"text": f"Atlas could not read the weather. {s['summary']}", "read": []}
     lines = [s["summary"]] + [i + "." for i in s["items"]]
     return {"text": " ".join(lines) + " (From your own Home Assistant.)",
             "read": [WEATHER_TOOL]}
 
 
-WEATHER_NOT_HERE = ("Jarvis has no weather to tell you: it comes only from your own Home "
-                    "Assistant, which is not set up for Jarvis on this PC, and Jarvis looks "
+WEATHER_NOT_HERE = ("Atlas has no weather to tell you: it comes only from your own Home "
+                    "Assistant, which is not set up for Atlas on this PC, and Atlas looks "
                     "nothing up on the internet for it.")
-WEATHER_ASKS_NOW = ("The weather was not read: your settings ask for a yes each time Jarvis "
+WEATHER_ASKS_NOW = ("The weather was not read: your settings ask for a yes each time Atlas "
                     "reads Home Assistant (\"What asks first\"), and a quick answer does not "
                     "raise a card for that.")
 
@@ -837,7 +837,7 @@ def _read_calendar(now: float, deps: Deps, seen: Optional[dict] = None) -> dict:
     items = calendar_items(events, now)
     if not items:
         return _section("calendar", title, "empty", "Nothing on your calendar today." + (
-            " Some events may be missing: the calendar is larger than Jarvis reads at once."
+            " Some events may be missing: the calendar is larger than Atlas reads at once."
             if out.get("incomplete") else ""))
     shown = items[:MAX_ITEMS]
     more = len(items) - len(shown)
@@ -846,7 +846,7 @@ def _read_calendar(now: float, deps: Deps, seen: Optional[dict] = None) -> dict:
     if out.get("incomplete"):
         # A private calendar link hands over the whole calendar; past
         # jarvis_calendar's cap the rest is not read.
-        summary += (". Some may be missing: the calendar is larger than Jarvis "
+        summary += (". Some may be missing: the calendar is larger than Atlas "
                     "reads at once")
     if more > 0:
         shown.append(f"... and {more} more")
@@ -1134,11 +1134,11 @@ def _read_email(deps: Deps, purpose: str = "the morning briefing") -> dict:
     where = ("the \"" + p.mailbox + "\" mailbox on " + p.host + ":" + str(p.port)
              + " for " + purpose + ": one connection, search UNSEEN")
     if with_senders:
-        text = ("Jarvis would like to count the unread messages in " + where
+        text = ("Atlas would like to count the unread messages in " + where
                 + ", then read the From line only of the newest " + str(SENDERS_MAX)
                 + " (with PEEK, so nothing is marked as read) - no subject or text is read.")
     else:
-        text = ("Jarvis would like to count the unread messages in " + where
+        text = ("Atlas would like to count the unread messages in " + where
                 + ", the number only - no sender, subject or text is read.")
     try:
         v = deps.gate(EMAIL_ACTION, {"text": text, "for": purpose}, text)
@@ -1253,7 +1253,7 @@ def _approvals_section(deps: Deps) -> dict:
         return _section("approvals", "Approvals", "empty", "No approval cards waiting.")
     return _section("approvals", "Approvals", "ok",
                     ("1 card is" if n == 1 else f"{n} cards are")
-                    + " waiting for your yes or no. Open Jarvis to answer.")
+                    + " waiting for your yes or no. Open Atlas to answer.")
 
 
 def _read_news(deps: Deps) -> dict:
@@ -1600,9 +1600,9 @@ def _waiting_section(deps: Deps, since: float) -> dict:
         new = sum(1 for t in created if t >= since)
         if new:
             s["summary"] = s["summary"].replace(
-                " Open Jarvis to answer.",
+                " Open Atlas to answer.",
                 (" 1 of them came up" if new == 1 else f" {new} of them came up")
-                + " since then. Open Jarvis to answer.")
+                + " since then. Open Atlas to answer.")
     return s
 
 
@@ -1690,12 +1690,12 @@ def build_missed(*, sched=None, now: Optional[float] = None, deps: Optional[Deps
                                                                   f"({box.get('error', 'unknown')})."))
     sections.append(_next_section(sched, now))
     if cut:
-        heading = ("What you missed in the last 24 hours. You last talked to Jarvis before "
+        heading = ("What you missed in the last 24 hours. You last talked to Atlas before "
                    "that, and what went off earlier is not kept.")
     elif known:
         heading = f"What you missed since {_since_words(start, now)}, when you last talked to Jarvis."
     else:
-        heading = ("What you missed in the last 12 hours. Jarvis restarted since you last "
+        heading = ("What you missed in the last 12 hours. Atlas restarted since you last "
                    "talked to it, so it does not know when that was.")
     b = {
         "id": "b" + uuid.uuid4().hex[:10],
@@ -1806,11 +1806,11 @@ SENDERS_CARD = "\n".join([
     "Show who your new emails are from in the morning briefing?",
     "",
     f"The briefing will list the names your newest unread emails are from (up to "
-    f"{SENDERS_MAX}), next to how many there are. To get them, Jarvis asks your mail "
+    f"{SENDERS_MAX}), next to how many there are. To get them, Atlas asks your mail "
     "server for each email's From line only - never its subject or text - and nothing "
     "is marked as read.",
     "",
-    "The names show only inside the Jarvis apps, and are hidden with your memory lists "
+    "The names show only inside the Atlas apps, and are hidden with your memory lists "
     "and chat history when those are hidden. The notification still says only \""
     + LOCK_SCREEN + "\" Nothing goes to the AI model.",
     "",

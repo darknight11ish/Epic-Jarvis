@@ -249,7 +249,7 @@ def t_the_speed_choices_come_from_the_pc():
     check("normal by default, and speed() is 1.0", view["choice"] == "normal"
           and V.speed() == 1.0 and not view["note"], view)
     check("the title and the detail say what it does, and that it never asks",
-          view["title"] == "How fast Jarvis speaks" and "never asks" in view["detail"])
+          view["title"] == "How fast Atlas speaks" and "never asks" in view["detail"])
     check("GET /api/voice/voices carries it", V.status()["speed"] == V.speed_view())
     check("Slower is slower and Faster is faster",
           V.SPEED_VALUE["slower"] < 1.0 < V.SPEED_VALUE["faster"])
@@ -263,7 +263,7 @@ def t_setting_it_asks_nothing_and_says_so():
     check("it is kept, and speed() follows it",
           V._read_state()["speed"] == "faster" and V.speed() == V.SPEED_VALUE["faster"])
     check("the answer says it in words and carries the new view",
-          out["message"] == "Jarvis now speaks faster." and out["speed"]["choice"] == "faster")
+          out["message"] == "Atlas now speaks faster." and out["speed"]["choice"] == "faster")
     check("both apps are told to read again (a `voices` event, no words)",
           EVENTS == [{"what": "speed", "outcome": "set"}], EVENTS)
     check("the audit line has the choice only", AUDIT == [("voices.speed", {"speed": "faster"})],
@@ -352,7 +352,7 @@ def t_the_speaker_choices_come_from_the_pc():
                if PACK in ("", "v019") else bool(view["choices"][0]["label"])),
           view["choices"][0])
     check("the title and the detail say what it is",
-          view["title"] == "Jarvis's built-in voice" and "Kokoro (the voice program Jarvis speaks with)" in view["detail"])
+          view["title"] == "Atlas's built-in voice" and "Kokoro (the voice program Atlas speaks with)" in view["detail"])
     check("GET /api/voice/voices carries it", V.status()["speaker"] == V.speaker_view())
     # The detail points at the "Voices" list, which both apps draw BELOW this
     # choice - it said "above" (play tester, 2026-09-27). Read from the two
@@ -378,7 +378,7 @@ def t_setting_the_speaker_asks_nothing_and_says_so():
           and V.speaker() == V.K.sid_of(V.pack_kind(), "bm_george")
           and V.speaker_name() == "bm_george")
     check("the answer names the voice and carries the new view",
-          out["message"] == "Jarvis's built-in voice is now British (male) - George."
+          out["message"] == "Atlas's built-in voice is now British (male) - George."
           and out["speaker"]["choice"] == "bm_george")
     check("both apps are told to read again (a `voices` event, no words)",
           EVENTS == [{"what": "speaker", "outcome": "set"}], EVENTS)
@@ -1395,7 +1395,7 @@ def t_nothing_leaves_the_pc():
           urls == {"http://127.0.0.1:11434/api/ps"}, urls)
     check("through jarvis_local_http (no proxy), never urllib's own urlopen",
           "H.urlopen(" in src and "urllib.request.urlopen" not in src and "socket" not in src)
-    check("it changes no setting: it never writes Jarvis's state or config",
+    check("it changes no setting: it never writes Atlas's state or config",
           "_write_state" not in src and "set_speed" not in src and ".toml" not in src)
 
 

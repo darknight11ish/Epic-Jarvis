@@ -152,7 +152,7 @@ object ProjectPlan {
         "ready_under" to "Up to 3 you can start now, across your projects.",
         "ready_empty" to "Nothing is ready to work on right now.",
         "ready_more" to "And {n} more ready on your PC.",
-        "ready_missing" to "Your PC's Jarvis does not have the project plan read yet - " +
+        "ready_missing" to "Your PC's Atlas does not have the project plan read yet - " +
             "run apply-patches.ps1 on the PC.",
         "ready_unreadable" to "Couldn't read what's ready: {why}",
         "done" to "Done",

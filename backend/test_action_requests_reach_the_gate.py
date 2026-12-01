@@ -33,7 +33,7 @@ card:
     suite's probe sees - and the agent-side half - a model that CLAIMS the
     delete - is still corrected.
   * THE PHONE'S READ-ALOUD SWITCH is phone-local (`jarvis-client`'s
-    `MemoryAloud`, "Read out answers that use what Jarvis remembers"). The PC
+    `MemoryAloud`, "Read out answers that use what Atlas remembers"). The PC
     cannot change it, `docs/ARCHITECTURE.md` section 8 records that the desktop
     has no matching switch on purpose, so the answer names the phone switch and
     raises nothing.
@@ -395,7 +395,7 @@ def t_4_the_phone_switch_is_answered_in_words_and_raises_nothing():
         gate=gate, enabled={"change_setting", "memory_search"})
     check("phone-aloud: no card is raised", gate.calls == [], gate.actions)
     check("phone-aloud: the answer names the phone's own switch",
-          "Read out answers that use what Jarvis remembers" in result["answer"],
+          "Read out answers that use what Atlas remembers" in result["answer"],
           result["answer"][-360:])
     check("phone-aloud: ...says it is on the phone, not this PC",
           "on your phone, not on this PC" in result["answer"],

@@ -114,7 +114,7 @@ function paintChoice() {
   if (programs) {
     el.choiceTitle.textContent = ADD_PROGRAM;
     el.choiceTarget.textContent =
-      "Programs running on this PC right now. Pick the one Jarvis must leave alone.";
+      "Programs running on this PC right now. Pick the one Atlas must leave alone.";
     el.programs.hidden = false;
     el.programs.replaceChildren(...programs.map((name) => {
       const b = node("button", "btn small pr-program", name);
@@ -237,7 +237,7 @@ async function loadPrograms() {
     choice = null;
     if (!programs.length) {
       programs = null;
-      say("No programs are running that Jarvis can name. Open one, then try again.", "bad");
+      say("No programs are running that Atlas can name. Open one, then try again.", "bad");
     } else {
       say("");
     }

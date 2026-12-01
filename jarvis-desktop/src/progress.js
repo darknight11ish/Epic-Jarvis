@@ -47,7 +47,7 @@ export const WORDS = Object.freeze({
   read_failed: "Could not read the Progress pictures: ",
   refresh: "Refresh",
   show: "Show",
-  still_hidden: "Still hidden. If Jarvis is locked, unlock it first, then press Show.",
+  still_hidden: "Still hidden. If Atlas is locked, unlock it first, then press Show.",
   summary_heat: "Activity, last {weeks} weeks. {total}",
   summary_balance: "Balance chart, {n} areas. {items} No overall score.",
 });

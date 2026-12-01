@@ -46,7 +46,7 @@ class MoneyTest {
           "ok": true,
           "available": true,
           "title": "Chatbot money limits",
-          "about": "How much Jarvis may spend on this service's account in one calendar month. Raising it lets Jarvis spend more of your money than it could before.",
+          "about": "How much Atlas may spend on this service's account in one calendar month. Raising it lets Atlas spend more of your money than it could before.",
           "can_change": true,
           "can_change_prices": true,
           "pc_only": "The API key itself is still typed on the PC. A limit and a price can be changed from either app: raising a limit asks you on a card, and lowering one, removing one or correcting a price changes at once, with no card.",
@@ -145,7 +145,7 @@ class MoneyTest {
         val read = Money.readBody(ok)
         val view = (read as Money.Read.Shown).view
         assertEquals("Chatbot money limits", view.title)
-        assertTrue(view.about.startsWith("How much Jarvis may spend"))
+        assertTrue(view.about.startsWith("How much Atlas may spend"))
         assertTrue(view.estimates.contains("ESTIMATE"))
         assertTrue(view.pcOnly.contains("API key itself is still typed on the PC"))
         assertEquals(2, view.services.size)

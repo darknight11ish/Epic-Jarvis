@@ -320,7 +320,7 @@ def unseal_envelope(doc, *, what: str = "the file") -> bytes:
     BiometricKeyUnavailable with a plain sentence (GCM's own exception is never
     allowed out)."""
     if not is_sealed_doc(doc):
-        raise _biometric_refusal(f"{what} is not one of Jarvis's sealed voice files")
+        raise _biometric_refusal(f"{what} is not one of Atlas's sealed voice files")
     aesgcm = _seal_aes()
     if aesgcm is None:
         raise _biometric_refusal("the `cryptography` package is not installed")
@@ -1435,7 +1435,7 @@ def cohort_for(name: str):
         if hit is None:
             vecs = decode_bank(doc)
             hit = (vecs, {"speakers": len(vecs), "source": str(doc.get("source", ""))[:200],
-                          "where": "shipped with Jarvis"})
+                          "where": "shipped with Atlas"})
             _BANKS[("shipped", name)] = hit
     return hit if hit[0] else (None, "the comparison voices could not be read")
 
@@ -2018,7 +2018,7 @@ class Verdict:
 
 #: Said when no speaker model is installed. The fallback cannot tell two
 #: people apart, so it never decides who is the owner.
-NO_MODEL_REASON = ("no voice-ID model is installed, so Jarvis cannot tell your voice from "
+NO_MODEL_REASON = ("no voice-ID model is installed, so Atlas cannot tell your voice from "
                    "anyone else's and will not take spoken commands - install the voice-ID "
                    "model (backend/README.md, \"Install the better voice check\")")
 
@@ -2674,12 +2674,12 @@ def status() -> dict:
         notes.append(n)
     if speaker_model and not bars_for(model)["known"]:
         notes.append("the voice-ID model installed is not one whose bars were measured, so "
-                     "Jarvis cannot say how well it keeps other people out")
+                     "Atlas cannot say how well it keeps other people out")
     chosen = s.get("voice_id_model", MODEL_TITANET)
     rn = resnet_state()
     if strong_name and not bars_for(strong_name)["known"]:
         notes.append("the stronger voice-ID model in use has not been measured on real "
-                     "voices yet, so Jarvis holds it to general bars and cannot say how well "
+                     "voices yet, so Atlas holds it to general bars and cannot say how well "
                      "it keeps other people out. Like every voice check, it cannot tell your "
                      "voice from a recording or a copy of it")
     if chosen == MODEL_RESNET and not rn["ok"] and not str(
@@ -2691,7 +2691,7 @@ def status() -> dict:
                      "installed now, so it will be refused until you train it again")
     elif strong_missing_in_print and _is_resnet(strong):
         notes.append("your voice print has nothing from the newer voice-ID model you chose, "
-                     "so Jarvis refuses spoken commands until you train your voice again")
+                     "so Atlas refuses spoken commands until you train your voice again")
     elif strong_missing_in_print:
         notes.append("your voice print was made before the stronger voice-ID model was "
                      "installed, so very strict refuses it until you train your voice again")
@@ -2898,7 +2898,7 @@ def build_cohort(folder, embedders: Optional[list] = None, speakers: int = 300,
             shipped = []
         source = f"{len(vecs)} real speakers from {root.name}"
         if shipped:
-            source += f" + {len(shipped)} voices shipped with Jarvis (Speech Commands)"
+            source += f" + {len(shipped)} voices shipped with Atlas (Speech Commands)"
         doc = encode_bank(e.name, vecs + shipped, source)
         p = (Path(out_dir) / f"{_short(e.name)}.json") if out_dir else cohort_path(e.name)
         p.parent.mkdir(parents=True, exist_ok=True)

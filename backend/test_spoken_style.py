@@ -218,7 +218,7 @@ def t_trimming_cannot_leave_the_note_first():
                    if str(m.get("content", "")).startswith("[EARLIER IN THIS CONVERSATION]")),
                   None)
     trimmed = sum(1 for m in long_history if m.get("role") == "user")
-    check("everything earlier trimmed away: the Jarvis block first, then the digest, "
+    check("everything earlier trimmed away: the Atlas block first, then the digest, "
           "then the note",
           digest is not None and msgs == [BLOCK, digest, NOTE, passed[-1]],
           json.dumps(msgs)[:400])

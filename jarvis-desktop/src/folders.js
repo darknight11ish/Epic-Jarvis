@@ -26,12 +26,12 @@
  * @module folders
  */
 
-export const TITLE = "Folders Jarvis may look in";
+export const TITLE = "Folders Atlas may look in";
 /** What a PC without jarvis_documents.py / documents.patch says (Rust FOLDERS_MISSING). */
 export const MISSING =
-  "Your PC's Jarvis cannot look in folders yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot look in folders yet - run apply-patches.ps1 on the PC.";
 export const STALE =
-  "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+  "The connection to Atlas is catching up, so nothing can be sent until it does.";
 export const ADD_LABEL = "Add a folder…";
 export const REMOVE_LABEL = "Remove";
 export const NOTION_LABEL = "Choose the .zip…";

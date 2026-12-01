@@ -55,7 +55,7 @@ import javax.crypto.spec.SecretKeySpec
 class WrongBackupPasswordException : IOException("That password does not open this backup")
 
 /** The file is well-formed enough to read a version, and it was made by a newer app. */
-class NewerBackupException : IOException("This backup was made by a newer version of the Jarvis app")
+class NewerBackupException : IOException("This backup was made by a newer version of the Atlas app")
 
 /** Not a Jarvis backup, or damaged/tampered. Never carries the password. */
 open class InvalidBackupException(message: String) : IOException(message)
@@ -141,9 +141,9 @@ object EncryptedBackup {
         try {
             data.readFully(magic)
         } catch (_: EOFException) {
-            throw InvalidBackupException("Not a Jarvis settings backup")
+            throw InvalidBackupException("Not a Atlas settings backup")
         }
-        if (!magic.contentEquals(MAGIC)) throw InvalidBackupException("Not a Jarvis settings backup")
+        if (!magic.contentEquals(MAGIC)) throw InvalidBackupException("Not a Atlas settings backup")
         val version = data.readUnsignedByte()
         if (version > FORMAT_VERSION) throw NewerBackupException()
         if (version < 1) throw InvalidBackupException("Damaged backup header")
@@ -151,7 +151,7 @@ object EncryptedBackup {
         if (flags and FLAG_ENCRYPTED == 0) {
             // Every file this app writes is encrypted. An unencrypted one is
             // either foreign or stripped, and either way it is not accepted.
-            throw InvalidBackupException("This file is not encrypted, so it is not a Jarvis settings backup")
+            throw InvalidBackupException("This file is not encrypted, so it is not a Atlas settings backup")
         }
         val salt = ByteArray(SALT_BYTES).also(data::readFully)
         val iterations = data.readInt()

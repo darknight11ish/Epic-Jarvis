@@ -393,7 +393,7 @@ def private_fetch_problem(url: str) -> str:
 def _private_words(host, ip) -> str:
     return (f"{host} leads to {ip}, which is this PC or a private network address, "
             f"not somewhere on the open internet. Refused, so a web address could "
-            f"never be used to make Jarvis fetch something from its own network.")
+            f"never be used to make Atlas fetch something from its own network.")
 
 
 # --------------------------------------------------------------------------

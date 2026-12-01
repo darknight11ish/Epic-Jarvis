@@ -62,13 +62,13 @@ object Handoff {
 
     const val TITLE = "Solve it here"
     const val ALERT_TITLE = "{site} needs you"
-    const val ALERT_LOCKED = "A website Jarvis is using needs you"
-    const val ALERT_TEXT = "Jarvis paused: {reason}. Solve it here, or in the window on the PC."
+    const val ALERT_LOCKED = "A website Atlas is using needs you"
+    const val ALERT_TEXT = "Atlas paused: {reason}. Solve it here, or in the window on the PC."
     const val HERE_BUTTON = "Solve it here"
     const val PC_BUTTON = "Solve it on the PC instead"
     const val DETAIL = "A live picture of that one browser window on your PC, sent only to this " +
         "phone and never saved. Your taps and typing go to that window only, and only while " +
-        "Jarvis is paused there. Jarvis never solves it for you."
+        "Atlas is paused there. Atlas never solves it for you."
     const val MAY_REFUSE = "Some captchas refuse taps passed on from a phone this way. If it " +
         "keeps saying no, solve it on the PC instead."
     const val THEN_RESUME = "When it is done, press Resume. Resume asks with a card, as always."
@@ -80,7 +80,7 @@ object Handoff {
     const val END = "End"
     const val HELD_STALE = "The link to your PC is catching up, so your taps and typing are " +
         "held until it is back."
-    const val LOCKED = "Unlock Jarvis to see the page."
+    const val LOCKED = "Unlock Atlas to see the page."
     const val WAITING = "Getting the picture..."
     const val NEW_WINDOW = "If the site opens a new window or tab, finish there on the PC - only " +
         "the first window is passed on."
@@ -108,7 +108,7 @@ object Handoff {
         "locked" to LOCKED,
         "waiting" to WAITING,
         "pc_title" to "{site} needs you on this PC",
-        "pc_text" to "Jarvis paused: {reason}. Deal with it in the browser window, then press " +
+        "pc_text" to "Atlas paused: {reason}. Deal with it in the browser window, then press " +
             "Resume. Your phone can do it too (Solve it here).",
         "new_window" to NEW_WINDOW,
     )
@@ -160,7 +160,7 @@ object Handoff {
      */
     val STUCK: Map<String, String> = linkedMapOf(
         "title" to "{site} is waiting on this PC",
-        "text" to "Jarvis is stuck on {reason} in that window, so the hand-off to your phone has " +
+        "text" to "Atlas is stuck on {reason} in that window, so the hand-off to your phone has " +
             "ended. Solve it in the browser window on this PC, then press Resume. Your phone " +
             "can start it again (Solve it here) if you need it.",
     )

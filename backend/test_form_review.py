@@ -423,7 +423,7 @@ def t_the_second_card_shows_the_site_every_word_and_the_button():
     check("the site is named", "clinic.example" in card, card)
     check("every typed value is on the card as text", "'Alex Kim'" in card and "'555 0100'" in card, card)
     check('it ends with what will be clicked and that it cannot be undone',
-          'Jarvis will now click button "Submit". It cannot be undone.' in card, card)
+          'Atlas will now click button "Submit". It cannot be undone.' in card, card)
     check("it says the picture is unhidden and to check every detail",
           "nothing in it is hidden" in card, card)
     check("it says what a no does", "If you say no: nothing is sent" in card, card)
@@ -1043,7 +1043,7 @@ def t_the_submit_card_lists_every_page_of_the_same_form():
           and "'Jo Smith'" in text and "E1." in text and "E4." in text, text)
     check("...and never a saved secret's value", "<secret>" not in text and "saved secret 'clinic_pw'" in text)
     check("...and still the current page and the final click",
-          "1. clicked" in text and 'Jarvis will now click button "Submit"' in text)
+          "1. clicked" in text and 'Atlas will now click button "Submit"' in text)
     check("with no earlier pages the card is as it was", "Earlier pages" not in
           FR.card_text(dict(info, earlier=[]), has_picture=False))
     # the agent passes them through to the card, from earlier calls of this turn
@@ -1126,7 +1126,7 @@ def t_the_tool_schema_offers_final_and_the_tables_know_the_action():
     import jarvis_card_words as W
     import jarvis_asks_first as AF
     check("the card has plain words", "browser_form_submit" in W.TITLES
-          and W.title_for("browser_form_submit").startswith("Jarvis wants to "), W.title_for("browser_form_submit"))
+          and W.title_for("browser_form_submit").startswith("Atlas wants to "), W.title_for("browser_form_submit"))
     check("it is on the page's must-ask and never-loosen lists",
           "browser_form_submit" in AF.MUST_ASK and "browser_form_submit" in AF.HARD_LIMITS)
     check("the tool's own plan step is unchanged", AG.NEEDS_A_PERSON.get("browser_control"))

@@ -21,7 +21,7 @@ WHAT EACH BLOCK PROVES
   * spill is reported as spill: `size_vram` below `size` becomes a percent and
     a MiB figure in words, and 100% / equal sizes say nothing spilled.
   * cards: per-card total/used/free come from nvidia-smi, and the local model
-    servers' `used_memory` is added up per card so "how much of this is Jarvis's
+    servers' `used_memory` is added up per card so "how much of this is Atlas's
     own models" is a measured number - the rest is left as other programs' use.
   * Jarvis's own process: resident memory, private memory, processor seconds and
     an average percent, handles and uptime come from the OS. An unreadable
@@ -427,7 +427,7 @@ def t_cards_and_jarvis_share_are_measured():
     check("other programs' use is the remainder, never negative",
           gpus[1]["other_mb"] == 131, gpus[1])
     jarvis = answer["jarvis"]
-    check("Jarvis's own resident memory is the process's real number",
+    check("Atlas's own resident memory is the process's real number",
           jarvis["available"] is True and jarvis["rss_mb"] == 210.5, jarvis)
     check("... and its processor use is an average, labelled in the words",
           jarvis["cpu_percent"] == 3.0 and "3.0% of the processor" in jarvis["words"],
@@ -444,7 +444,7 @@ def t_an_unreadable_process_is_said_not_invented():
     answer = run_collect(process_stats=lambda pid: {
         "available": False, "why": "the process could not be opened for a read"})
     jarvis = answer["jarvis"]
-    check("an unreadable Jarvis process says so in words",
+    check("an unreadable Atlas process says so in words",
           jarvis["available"] is False and "could not be read" in jarvis["words"],
           jarvis)
     check("... and no 0 is shown as its memory use", jarvis.get("rss_mb") is None)

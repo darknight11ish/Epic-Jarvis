@@ -399,7 +399,7 @@ await check("logging: ONE number; a private one is never put into anything spoke
   assert.equal(said, "Type a number, like 5 or 72.5.");
 });
 
-await check("the private mark: a card for Jarvis's own, instant for yours, Mark private", async () => {
+await check("the private mark: a card for Atlas's own, instant for yours, Mark private", async () => {
   const page = await projectsTab({ answers: { unmark: POSTS.unmark_card } });
   await openLife(page);
   const five = page.locator(".pj-bench", { hasText: "5k time" });
@@ -789,7 +789,7 @@ await check("a11y: on the rail's arrow keys, every control named, the chart is a
 });
 
 
-/* ── An app Jarvis builds (docs/APPS-IN-PROJECTS-DESIGN.md sections 5 and 7.3) ──
+/* ── An app Atlas builds (docs/APPS-IN-PROJECTS-DESIGN.md sections 5 and 7.3) ──
  * There is no backend or shared fixture for this in this tree yet, so the
  * answers below are built by hand, exactly to the frozen shapes of section 7.1.
  * AFTER THE MERGE: re-point these at the shared fixture projects-cases.json
@@ -814,7 +814,7 @@ const summary = (task, title, extra = {}) => ({
   older_main: false, waiting: false, ...extra });
 const appObj = (over = {}) => ({
   name: "notes", type: "web", title: "Notes app", git_ok: true, said: "",
-  main: { head: "a1b2c3d", subject: "Jarvis: Add a dark mode", at: 1759000000.0, versions: 7 },
+  main: { head: "a1b2c3d", subject: "Atlas: Add a dark mode", at: 1759000000.0, versions: 7 },
   tasks: [summary(T1, "Add a search box"), summary(T2, "Rename the header",
     { files: 1, added: 1, removed: 1, older_main: true, source: "pasted" })],
   merge: { waiting: null, last: null }, ...over });
@@ -853,9 +853,9 @@ const openTask = async (page, title = "Add a search box") => {
 await check("app words and readers: shapes of section 7.1, plain sentences", async () => {
   assert.equal(APP_WORDS.merge_how, "Approve the card that appears - it needs Windows Hello.");
   assert.equal(APP_WORDS.merge_pasted, "You pasted this change in on your PC.");
-  assert.equal(APP_WORDS.cant_run, "Jarvis cannot run this yet. Run it yourself and log the number.");
+  assert.equal(APP_WORDS.cant_run, "Atlas cannot run this yet. Run it yourself and log the number.");
   assert.equal(APP_WORDS.only_here, "This app's files are only on this PC.");
-  assert.equal(APP_WORDS.new_app, "An app Jarvis builds");
+  assert.equal(APP_WORDS.new_app, "An app Atlas builds");
   assert.equal(APP_WORDS.adopt_title, "Add an app I already have");
   const a = readApp(appObj({ merge: { waiting: T1, last: { task: T2, outcome: "merged", message: OUTCOMES.merged, at: 1 } } }));
   assert.equal(a.full, true);
@@ -873,7 +873,7 @@ await check("app words and readers: shapes of section 7.1, plain sentences", asy
   assert.equal(readProject(C.coding.project).app, null, "a folder project has no app");
   assert.equal(readApp(appObj({ merge: { waiting: null, last: { outcome: "odd", message: "x" } } })).last.outcome, "failed");
   const lines = versionLines(readApp(appObj()));
-  assert.match(lines[0], /^Latest version: Jarvis: Add a dark mode, /);
+  assert.match(lines[0], /^Latest version: Atlas: Add a dark mode, /);
   assert.equal(lines[1], "7 saved versions");
   assert.deepEqual(versionLines(readApp(appObj({ main: null }))), [APP_WORDS.no_versions]);
   const nogit = versionLines(readApp(appObj({ git_ok: false, said: "git is not installed on this PC ...", main: null, tasks: [] })));
@@ -986,7 +986,7 @@ await check("the App section: version, files kept here, open tasks, no folder pi
   const folder = await page.getByRole("button", { name: WORDS.folder_choose }).count();
   await page.close();
   assert.match(text, /Web app - Notes app/);
-  assert.match(text, /Latest version: Jarvis: Add a dark mode, /);
+  assert.match(text, /Latest version: Atlas: Add a dark mode, /);
   assert.match(text, /7 saved versions/);
   assert.ok(text.includes(APP_WORDS.files_where) && text.includes(APP_WORDS.only_here));
   assert.equal(rows.length, 2);
@@ -1052,7 +1052,7 @@ await check("the Task view shows the WHOLE change as text, green and red; nothin
 });
 
 await check("Merge sends ONE app_task_merge and shows the PC's words; the page never approves", async () => {
-  const say = "A card is waiting for your yes. Approve it in the Jarvis bar.";
+  const say = "A card is waiting for your yes. Approve it in the Atlas bar.";
   const page = await appPage(appObj(), { answers: { app_task_merge: { status: 202,
     body: { ok: true, waiting: true, message: say } } } });
   await openTask(page);
@@ -1144,7 +1144,7 @@ await check("every merge outcome shows the PC's fixed sentence, in the project a
 });
 
 await check("a change that cannot be shown whole raises no card: Merge greyed with the reason", async () => {
-  const why = "This change is too big to show on one card - ask Jarvis to split it into smaller steps.";
+  const why = "This change is too big to show on one card - ask Atlas to split it into smaller steps.";
   const page = await appPage(appObj(), { tasks: { [T1]: detail(T1, { diff: "", too_big: true, refused: why }) } });
   await openTask(page);
   const merge = await page.locator("#projects-task-merge").isDisabled();
@@ -1215,7 +1215,7 @@ await check("Delete on an app project: the words say the files stay, and the ans
   assert.equal(said, APP_WORDS.deleted_app_kept);
 });
 
-await check("a command benchmark of an app project says Jarvis cannot run it yet", async () => {
+await check("a command benchmark of an app project says Atlas cannot run it yet", async () => {
   const p = appProject(appObj(), { benchmarks: 1, benchmark_list: [CODING.benchmark_list.find((b) => b.kind === "command")] });
   const page = await projectsTab({ list: appList(), projects: { [LIFE.id]: C.life, [CODING.id]: C.coding, [APP_ID]: wrap(p) },
     tasks: {} });
@@ -1468,7 +1468,7 @@ await check("a card opens its objective anchor, dependencies, linked PR/note and
   assert.match(detail, /Blocks[\s\S]*Publish it/);
   assert.match(detail, /Pull request #12 - merged, checks green/);
   assert.match(detail, /Note: Projects\/Half marathon\.md/);
-  assert.match(detail, /Jarvis, on this PC/);
+  assert.match(detail, /Atlas, on this PC/);
   assert.deepEqual(blocked, ["Write the outline"]);
   assert.deepEqual(blocks, ["Publish it"]);
   assert.equal(events.length, 2, "the card's own timeline is not shown");
@@ -1587,7 +1587,7 @@ await check("quick add sends ONE new work item with its title", async () => {
 });
 
 await check("a PC without the plan route says so, and the old list is still there", async () => {
-  const why = "Your PC's Jarvis cannot show a project's plan yet - update it by running "
+  const why = "Your PC's Atlas cannot show a project's plan yet - update it by running "
     + "apply-patches.ps1 on the PC.";
   const page = await projectsTab({ plans: {}, planDefault: { ok: true, available: false, why } });
   const board = await page.locator("#projects-board").innerText();

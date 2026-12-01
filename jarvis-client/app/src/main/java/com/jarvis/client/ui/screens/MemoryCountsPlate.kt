@@ -77,7 +77,7 @@ internal fun MemoryCountsSection(
         learning = JarvisRuntime.memoryLearning()
     }
 
-    Section("What Jarvis remembers", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
+    Section("What Atlas remembers", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             val shown = rows
             val err = readError

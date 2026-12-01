@@ -280,7 +280,7 @@ def main() -> int:
     print()
     print("      Focus-session phrases (need a focus session running): pause,")
     print("      resume, extend, lock on, how am I doing, call me out ...")
-    print("      Live phrases (need Jarvis Live running): bye, that's all,")
+    print("      Live phrases (need Atlas Live running): bye, that's all,")
     print("      that's it, end live, I'm done ...")
     print("      These need the live backend, so they are not counted as passes.")
     print()

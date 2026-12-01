@@ -454,24 +454,24 @@ def describe(count: int, seconds: float, mic: str = "", rounds: int = 1,
     parts = f"{count} clips in {rounds} rounds" if rounds > 1 else f"{count} clips"
     if add:
         return (
-            f"Add the recordings just made {where} to the voice Jarvis listens for on "
+            f"Add the recordings just made {where} to the voice Atlas listens for on "
             f"{words}? {parts}, {seconds:.0f} seconds in all.\n\n"
-            f"If you say yes: Jarvis learns more about how you sound on {words}, from "
+            f"If you say yes: Atlas learns more about how you sound on {words}, from "
             f"these recordings as well as the ones it already had. Nothing it had is "
             f"deleted. A voice that matches these clips can talk to Jarvis.\n\n"
             f"If you did not just do this {where}, say no - someone else may be "
-            f"trying to make Jarvis obey their voice.\n\n"
+            f"trying to make Atlas obey their voice.\n\n"
             f"If you say no: nothing changes, and the recordings are deleted."
         )
     return (
-        f"Replace the voice Jarvis listens for on {words} with the one just "
+        f"Replace the voice Atlas listens for on {words} with the one just "
         f"recorded {where}? {parts}, {seconds:.0f} seconds in all.\n\n"
         f"If you say yes: from now on only a voice that matches these clips "
-        f"can talk to Jarvis through {words}. Any voice trained before for it "
+        f"can talk to Atlas through {words}. Any voice trained before for it "
         f"is replaced. The sentences that start with \"{wake_phrase_words()}\" also "
         f"teach it how you say that.\n\n"
         f"If you did not just do this {where}, say no - someone else may be "
-        f"trying to make Jarvis obey their voice.\n\n"
+        f"trying to make Atlas obey their voice.\n\n"
         f"If you say no: nothing changes, and the recordings are deleted."
     )
 
@@ -482,7 +482,7 @@ def describe_threshold(mic: str, old: float, new: float, which: str = "small") -
     stricter = new > old
     model = " (on the stronger voice-ID model)" if which == "strong" else ""
     return (
-        f"Make Jarvis {'stricter' if stricter else 'less strict'} about your voice "
+        f"Make Atlas {'stricter' if stricter else 'less strict'} about your voice "
         f"on {words}? From {old:.2f} to {new:.2f}{model}.\n\n"
         f"This is how closely a voice must match yours to be obeyed. "
         + ("Higher turns other people away more often, and may sometimes "
@@ -1104,8 +1104,8 @@ def describe_clear(kinds: dict) -> str:
         f"It does not delete your custom speaking voices, your chat history, "
         f"or your phone pairing.\n\n"
         f"Nothing is deleted until you say yes on this card.\n\n"
-        f"Jarvis will not recognise your voice after this: voice commands will "
-        f"be refused and Jarvis Live will not start until you train your voice "
+        f"Atlas will not recognise your voice after this: voice commands will "
+        f"be refused and Atlas Live will not start until you train your voice "
         f"again in Settings, Voice.\n\n"
         f"If you did not just do this, say no.\n\n"
         f"If you say no: nothing changes, and every saved file stays."
@@ -1514,7 +1514,7 @@ def state() -> dict:
 
 _SETTING_WORDS = {
     ("strictness", "balanced"): (
-        "Make Jarvis's voice check less strict? From \"very strict\" to \"balanced\".\n\n"
+        "Make Atlas's voice check less strict? From \"very strict\" to \"balanced\".\n\n"
         "Balanced checks your voice at a lower bar, and takes shorter sentences. You "
         "will be asked to repeat yourself less often - and someone whose voice is close "
         "to yours gets through more easily too. Private answers (email, calendar, "
@@ -1523,15 +1523,15 @@ _SETTING_WORDS = {
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes, and it stays very strict."),
     ("privacy", "voice_is_enough"): (
-        "Let Jarvis read private answers aloud when you ask by voice?\n\n"
-        "Email, your calendar, your notes and what Jarvis remembers about you would be "
+        "Let Atlas read private answers aloud when you ask by voice?\n\n"
+        "Email, your calendar, your notes and what Atlas remembers about you would be "
         "spoken out loud whenever your voice passes the very strict check. Anyone near "
         "the speaker will hear them. This is only allowed while the check is very "
         "strict; making it less strict later turns this off again.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - private answers stay on your screen."),
     ("memory", "memory_aloud"): (
-        "Let Jarvis read answers that use what it remembers about you aloud, when you "
+        "Let Atlas read answers that use what it remembers about you aloud, when you "
         "ask by voice?\n\n"
         "Anyone near the speaker will hear them. Questions about email, your calendar, "
         "your notes, health or money still stay on your screen.\n\n"
@@ -1540,7 +1540,7 @@ _SETTING_WORDS = {
     # The owner's decision, 2026-09-24: answers that use a sensitive saved
     # fact stay on screen unless this card is approved.
     ("sensitive_memory", "sensitive_aloud"): (
-        "Let Jarvis read answers that use a saved fact about your health, money, "
+        "Let Atlas read answers that use a saved fact about your health, money, "
         "passwords or other people's private details aloud, when you ask by voice?\n\n"
         "Anyone near the speaker will hear them.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -1552,7 +1552,7 @@ _SETTING_WORDS = {
         "Let a question started with \"Hey Jarvis\" count the same as pressing the "
         "talk button?\n\n"
         "Then a recording or a copy of your voice played near the microphone could "
-        "have Jarvis remember things, or read memory and private answers aloud.\n\n"
+        "have Atlas remember things, or read memory and private answers aloud.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - \"Hey Jarvis\" questions stay on the "
         "stricter setting."),
@@ -1562,11 +1562,11 @@ _SETTING_WORDS = {
     # Jarvis" question stays on screen; this card lets those be read aloud
     # even then.
     ("hands_free_screen", "screen_aloud"): (
-        "Let Jarvis read answers about your screen or the camera aloud after \"Hey "
-        "Jarvis\", even while \"Only trust the talk button\" is chosen?\n\n"
-        "Anyone near the speaker will hear what Jarvis says about your screen or what "
+        "Let Atlas read answers about your screen or the camera aloud after \"Hey "
+        "Atlas\", even while \"Only trust the talk button\" is chosen?\n\n"
+        "Anyone near the speaker will hear what Atlas says about your screen or what "
         "the camera sees. A recording or a copy of your voice played near the "
-        "microphone while Jarvis is looking could hear it too.\n\n"
+        "microphone while Atlas is looking could hear it too.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - those answers stay on your screen."),
     # The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "only
@@ -1574,18 +1574,18 @@ _SETTING_WORDS = {
     # default however it was started, with two stricter choices. A stricter
     # one is immediate; each looser one is this card.
     ("hands_free_live", "live_trust_fully"): (
-        "Trust what you say in Jarvis Live like the talk button, however Live was "
+        "Trust what you say in Atlas Live like the talk button, however Live was "
         "started, even while \"Only trust the talk button\" is chosen?\n\n"
-        "During Jarvis Live the microphone stays open. A recording or a copy of your "
+        "During Atlas Live the microphone stays open. A recording or a copy of your "
         "voice played near it could pass the voice check, and would then be trusted "
-        "like you pressing the talk button: Jarvis could remember things from it, or "
+        "like you pressing the talk button: Atlas could remember things from it, or "
         "read memory and private answers aloud.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes."),
     ("hands_free_live", "live_button_start_only"): (
-        "Trust what you say in Jarvis Live like the talk button when you start Live "
+        "Trust what you say in Atlas Live like the talk button when you start Live "
         "with the button, even while \"Only trust the talk button\" is chosen?\n\n"
-        "During Jarvis Live the microphone stays open. A recording or a copy of your "
+        "During Atlas Live the microphone stays open. A recording or a copy of your "
         "voice played near it could pass the voice check, and would then be trusted "
         "like you pressing the talk button. A Live started by \"Hey Jarvis, let's "
         "talk\" keeps the extra caution.\n\n"
@@ -1595,10 +1595,10 @@ _SETTING_WORDS = {
     # Live when App lock would ask again, by default; this card lets it end
     # only when Windows itself locks. Going back is immediate.
     ("live_end", "live_end_windows_lock"): (
-        "Keep Jarvis Live going on this PC until Windows itself locks, even after App "
+        "Keep Atlas Live going on this PC until Windows itself locks, even after App "
         "lock would ask for Windows Hello again?\n\n"
         "Then someone else who sits down at this PC before Windows locks could talk to "
-        "Jarvis through the open microphone. Your voice is checked once per Live session, "
+        "Atlas through the open microphone. Your voice is checked once per Live session, "
         "not on each sentence, and that one check cannot tell a recording of you from "
         "you.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -1608,12 +1608,12 @@ _SETTING_WORDS = {
     ("talk_to_type", "on"): (
         "Turn on talk-to-type on this PC?\n\n"
         "Then you can hold the talk-to-type key on this PC (Settings, Shortcuts - "
-        "Alt+Shift+T unless you changed it), speak, and Jarvis types what you said "
+        "Alt+Shift+T unless you changed it), speak, and Atlas types what you said "
         "into the program in front: an email, a document, a chat box. There is no "
         "card each time.\n\n"
         "Your voice is checked first, then turned into words on this PC only - "
         "nothing is sent anywhere, and the words are not kept in chat history. "
-        "Jarvis will not type into a password box, and does not type while it is "
+        "Atlas will not type into a password box, and does not type while it is "
         "locked.\n\n"
         "You can turn it off again at any time, and that is instant.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -1623,7 +1623,7 @@ _SETTING_WORDS = {
     ("wake_confirm", "one"): (
         "Go back to ONE \"hey Jarvis\" detector?\n\n"
         "Now two different detectors must both hear \"hey Jarvis\" before Jarvis "
-        "wakes. With one, Jarvis wakes more easily - on the phrase, and more often by "
+        "wakes. With one, Atlas wakes more easily - on the phrase, and more often by "
         "mistake on something that only sounds like it. Your voice is still checked "
         "every time before anything is written down or done.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -1633,13 +1633,13 @@ _SETTING_WORDS = {
     ("voice_id_model", "resnet221"): (
         "Use the newer voice-ID model to tell your voice from other people's?\n\n"
         "It is WeSpeaker's ResNet221. It has NOT been measured on real voices here, so "
-        "Jarvis holds it to general bars and cannot say how well it keeps other people "
+        "Atlas holds it to general bars and cannot say how well it keeps other people "
         "out. Tried on computer-made voices, at those general bars it let in far more "
         "of the other voices than the model you use now - run the measurement in "
         "backend/README.md (\"Better voice\") before choosing it. It is also slower "
         "(about half a second a sentence on a small processor). Like every voice "
         "check, it cannot tell your voice from a recording or a copy of it.\n\n"
-        "If your voice print has nothing from this model yet, Jarvis will ask you to "
+        "If your voice print has nothing from this model yet, Atlas will ask you to "
         "train your voice again before very strict lets you in.\n\n"
         "You can go back to the measured one at any time, and that is instant.\n\n"
         "If you did not just do this, say no.\n\n"
@@ -2094,7 +2094,7 @@ def stage_threshold(doc: dict, *, gate: Callable, tier_of: Callable,
         tier = f"unreadable ({type(exc).__name__})"
     if tier != "ask":
         return 409, {"error": (f"{ACTION} is tier {tier!r} in jarvis-framework.toml; "
-                               f"changing how strict Jarvis is about your voice needs "
+                               f"changing how strict Atlas is about your voice needs "
                                f"a person to say yes, so it must be 'ask'"),
                      "pending": False}
     pid = uuid.uuid4().hex

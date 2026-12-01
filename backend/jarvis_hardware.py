@@ -1263,7 +1263,7 @@ def _unused_row(name, total, vendor, log, sources, *, uuid="", pci_id="", monito
     elif vendor == "nvidia":
         why = "nvidia-smi sees it, but it could not be matched to anything else"
     else:
-        why = ("Ollama's log was not found, so Jarvis cannot tell whether Ollama can use it. "
+        why = ("Ollama's log was not found, so Atlas cannot tell whether Ollama can use it. "
                "Start Ollama once, then look again")
     return {"name": name, "total_gib": total, "vendor": vendor, "route": "", "compute": "",
             "uuid": uuid, "pci_id": pci_id or "", "monitor": monitor, "free_gib": None,
@@ -1703,11 +1703,11 @@ def _now(det: dict, planned: list, ch: dict, current: Optional[str], user: dict,
                            if over > 0.005 else "."))
         if not known:
             out["words"] += (" (Worked out for the larger conversation format, Ollama's own "
-                             "default: Jarvis could not see which one Ollama uses here.)")
+                             "default: Atlas could not see which one Ollama uses here.)")
     elif current:
         out["words"] = f"Everyday chat uses {current}."
     else:
-        out["words"] = "Jarvis could not tell which model everyday chat uses."
+        out["words"] = "Atlas could not tell which model everyday chat uses."
     if out["on_card_percent"] is not None and out["on_card_percent"] < 100:
         out["words"] += (f" Measured now: only {out['on_card_percent']}% of it is on the card; "
                          f"the rest runs on the processor, much more slowly.")
@@ -1825,7 +1825,7 @@ def status() -> dict:
         return _status()
     except Exception as exc:
         return {"available": True, "cards": [], "presets": [], "found":
-                f"Jarvis could not work out the presets ({type(exc).__name__}).",
+                f"Atlas could not work out the presets ({type(exc).__name__}).",
                 "error": type(exc).__name__}
 
 
@@ -2075,7 +2075,7 @@ def request_create(name, *, gate: Optional[Callable] = None,
     spawn = spawn or _spawn
     create = create or _ollama_create
     if name not in P.TUNED.values():
-        return 400, {"error": f"Jarvis only makes {', '.join(P.TUNED.values())}"}
+        return 400, {"error": f"Atlas only makes {', '.join(P.TUNED.values())}"}
     r, lay, why = _chosen_role(name)
     if r is None:
         return 409, {"error": why}
@@ -2222,8 +2222,8 @@ def request_measure(*, spawn: Optional[Callable] = None,
     spawn = spawn or _spawn
     measure = measure or _speed_measure
     if _standby():
-        return 409, {"error": ("Jarvis is on standby, which keeps the graphics card free; "
-                               "measuring would load models onto it. Wake Jarvis first")}
+        return 409, {"error": ("Atlas is on standby, which keeps the graphics card free; "
+                               "measuring would load models onto it. Wake Atlas first")}
     with _MEASURE_LOCK:
         if _MEASURE["state"] == "running":
             return 409, {"error": "a measurement is already running; it takes about a minute"}
@@ -2304,7 +2304,7 @@ def _run_measure(measure: Callable[[str, str], dict]) -> dict:
     ok = bool(roles) and all("tokens_per_s" in r and not r.get("spilled") for r in roles)
     spilled = [r for r in roles if r.get("spilled")]
     if not roles:
-        words = "Nothing to measure: Jarvis could not tell which model chat uses."
+        words = "Nothing to measure: Atlas could not tell which model chat uses."
     elif spilled:
         words = ("Part of " + " and ".join(r["model"] for r in spilled) +
                  " is on the processor, which is much slower. "

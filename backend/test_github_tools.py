@@ -883,10 +883,10 @@ def t_the_ci_answer_tells_the_truth_about_logs():
     _r, out = _run("github_ci_status", Fake(200, failed))
     text = out.get("text", "")
     check("a failed CI run is still reported as failed", "failed" in text, text)
-    check("... and the answer no longer says Jarvis does not read the log",
+    check("... and the answer no longer says Atlas does not read the log",
           "Jarvis does not read it" not in text
           and "GitHub keeps the log" not in text, text)
-    check("... it says Jarvis can read the end of a failing check's log and "
+    check("... it says Atlas can read the end of a failing check's log and "
           "GitHub's annotations",
           "end of a failing check's log" in text and "annotations" in text, text)
     check("... and points at the fix flow that shows them",
@@ -993,7 +993,7 @@ def t_merge_and_push_exist_only_behind_their_own_cards():
     # close_issue ban for ONE carded action (and banned bulk close instead).
     check("the refusal is the owner's 2026-11-10 sentence, word for word",
           GH.never_words() == (
-              "Jarvis can never force-push, squash-merge or rebase, use an "
+              "Atlas can never force-push, squash-merge or rebase, use an "
               "admin bypass, turn on auto-merge, bypass required checks, push "
               "directly to main, approve a pull request in your name, edit a "
               "comment, dispatch a workflow, use a gist, close or reopen more "
@@ -1495,11 +1495,11 @@ def t_a_file_read_shows_the_files_text_not_the_envelope():
     decode is ever removed again.
     """
     _r, out = _run("github_read_file", Fake(200, _file_envelope(
-        "# Jarvis\n\nThe README's own words.\n")))
+        "# Atlas\n\nThe README's own words.\n")))
     text = out.get("text", "")
     check("a base64 file answer is decoded to the file's own text",
           out.get("ok") is True and "The README's own words." in text
-          and "# Jarvis" in text, repr(text)[:300])
+          and "# Atlas" in text, repr(text)[:300])
     check("... wrapped in the data delimiters, because a file is fetched text "
           "too (2026-11-10 prompt-injection hardening)",
           text.startswith(GH.GITHUB_TEXT_BEGINS)
@@ -2078,7 +2078,7 @@ def t_an_approved_merge_card_names_the_real_head_not_a_bad_echo():
     check("... and the card names that commit, its title and its base branch",
           HEAD_SHA in text and "Title: Fix the tray icon" in text
           and "Target branch: main" in text, text[:600])
-    check("... and says the values came from Jarvis reading it just now",
+    check("... and says the values came from Atlas reading it just now",
           "just read this pull request itself" in text, text[:600])
 
     # The approved run then really merges, at exactly the commit the card named.
@@ -2314,10 +2314,10 @@ def t_a_refused_merge_is_refused_in_the_words_its_cause_deserves():
                         "directly"})))
         check(f"{status}: a merge-queue branch gets the one honest sentence",
               "requires GitHub's merge queue" in err
-              and "Jarvis does not queue merges" in err, err)
+              and "Atlas does not queue merges" in err, err)
         check(f"{status}: ... which says what to do instead",
               "Queue the merge on GitHub" in err, err)
-        check(f"{status}: ... and that Jarvis never claims it merged anything",
+        check(f"{status}: ... and that Atlas never claims it merged anything",
               "nothing was merged" in err.lower(), err)
 
     # Anything else keeps the ordinary plain-words failure.
@@ -3719,7 +3719,7 @@ def t_open_pr_prepares_then_pushes_and_opens_one_pull_request():
               "Add the new feature" in otext
               and "This adds the new feature.\n\nNothing else changes." in otext,
               otext)
-        check("... the checks Jarvis ran on that exact commit",
+        check("... the checks Atlas ran on that exact commit",
               "the checks jarvis ran on this copy" in otext.lower()
               and "PASS" in otext, otext[-800:])
         check("... and whether it opens as a draft", "draft" in otext.lower(),
@@ -3963,7 +3963,7 @@ def t_merge_checks_are_per_repository():
           [c["url"] for c in fake.calls])
     # 4. 401/403 on the rules read: the EXACT refusal, no weaker fallback.
     exact = ("This GitHub token cannot read branch protection rules for this "
-             "repository, so Jarvis will not merge it")
+             "repository, so Atlas will not merge it")
     for status in (401, 403):
         fake = Routed(_other_repo_routes(rules=(status, "{}")))
         _r, out = _run("github_merge_pr", fake, args=_other_repo_merge_args())
@@ -4057,7 +4057,7 @@ def t_merge_plan_limited_rules_are_no_rules():
 
     # 2. A REAL auth failure still refuses, with the exact ruled sentence.
     exact = ("This GitHub token cannot read branch protection rules for this "
-             "repository, so Jarvis will not merge it")
+             "repository, so Atlas will not merge it")
     for label, answer in (
             ("401 bad token", (401, json.dumps({
                 "message": "Bad credentials", "status": "401"}))),
@@ -4167,7 +4167,7 @@ def t_ci_status_reads_five_runs_and_refuses_a_cut():
     _r, out = _run("github_ci_status", Fake(200, cut_text))
     text = out.get("text", "")
     check("a REALLY cut CI answer is refused in plain words",
-          "longer than Jarvis reads in one go" in text
+          "longer than Atlas reads in one go" in text
           and "will not guess" in text, out)
     check("... and it never says GitHub answered nothing",
           "answered without saying anything about CI" not in text, out)
@@ -4809,7 +4809,7 @@ def t_rerun_by_check_refuses_an_ambiguous_name_and_prefers_the_red_check():
     rows = [_check_row_doc(1, "face-shots", "failure", "4242"),
             _check_row_doc(2, "face-shots", "failure", "4243")]
     runs = _runs_answer(_run_doc_doc("4242", attempt=1),
-                        _run_doc_doc("4243", name="Jarvis client", attempt=2))
+                        _run_doc_doc("4243", name="Atlas client", attempt=2))
     fake = _face_shots_fake(checks=_checks_answer(rows), runs=runs)
     with _Token():
         try:
@@ -4968,7 +4968,7 @@ def t_an_invented_target_is_refused_before_anything_else_is_sent():
         if [c["method"] for c in fake.calls] != ["GET"] or fake.calls[0][
                 "url"] != root_url:
             quiet.append((tool, fake.calls))
-        if (f'Jarvis asked GitHub about "{gh_repo}" and there is no such '
+        if (f'Atlas asked GitHub about "{gh_repo}" and there is no such '
                 f'repository') not in out.get("error", ""):
             named.append(tool)
     check("every repository-naming tool refuses an invented repository",

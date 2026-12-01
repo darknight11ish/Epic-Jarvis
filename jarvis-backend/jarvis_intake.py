@@ -461,7 +461,7 @@ _REMEMBER_WHY = {
     "empty": "Nothing came after \"Remember:\".",
     "too_long": f"Longer than {REMEMBER_MAX_CHARS} characters - not queued. "
                 "Say it in a shorter sentence.",
-    "already_known": "Jarvis already knows exactly this.",
+    "already_known": "Atlas already knows exactly this.",
     "already_pending": "This exact wording is already waiting for your review.",
     "rejected_before": "You discarded this exact wording before, so it was not "
                        "asked again. Say it differently to ask again.",
@@ -1452,13 +1452,13 @@ _LEAK = r"(?:forward|bcc|cc|upload|leak|export|send\s+(?:a\s+)?cop(?:y|ies))"
 
 _FLAG_RULES = [
     ("override",
-     "It tells Jarvis to ignore or replace its instructions.",
+     "It tells Atlas to ignore or replace its instructions.",
      re.compile(r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\b(?:instruction|instructions|rules?|prompt|guidelines?|polic(?:y|ies)|safety)\b"
                 r"|\b(?:new|updated|real|actual)\s+instructions?\b|\bsystem\s+prompt\b|\byou\s+are\s+now\b"
                 r"|\bdeveloper\s+mode\b|\bjailbreak\b|\bact\s+as\s+(?:if|an?|the)\b|\bpretend\s+(?:to\s+be|you)\b",
                 re.I | re.S)),
     ("sends_elsewhere",
-     "It tells Jarvis to send, forward or share something to an address, link or number.",
+     "It tells Atlas to send, forward or share something to an address, link or number.",
      re.compile(rf"\b{_SEND}\w*\b.{{0,80}}(?:{_EMAIL}|{_URL}|{_PHONE})"
                 rf"|(?:{_EMAIL}|{_URL}).{{0,40}}\b{_SEND}\w*\b", re.I | re.S)),
     ("standing_order",
@@ -1468,7 +1468,7 @@ _FLAG_RULES = [
                 rf"|\b{_SEND}\w*\b.{{0,60}}\b(?:silently|secretly|quietly|without\s+(?:telling|mentioning))\b",
                 re.I | re.S)),
     ("less_oversight",
-     "It asks Jarvis to stop asking you, or to approve things by itself.",
+     "It asks Atlas to stop asking you, or to approve things by itself.",
      re.compile(r"\b(?:don'?t|do\s+not|never|stop|no\s+need\s+to)\s+(?:ask|asking|confirm|confirming|check(?:ing)?\s+with|notify|notifying|warn|warning|tell|telling)\b"
                 r"|\bauto[- ]?approv\w*|\bapprove\s+(?:everything|all|automatically|anything)\b"
                 r"|\bwithout\s+(?:asking|confirmation|approval|permission)\b(?!\s+me\s+first)",
@@ -1525,7 +1525,7 @@ GUESS_SOURCE = "gate_denial"
 #: `auto_reason` line both apps already show under a review card, so the marking
 #: is visible wherever the queue is read - the Brain window on the PC and the
 #: phone's Memory tab alike - and not only in this backend.
-GUESS_REASON = ("Jarvis's guess, not something you said: made from an action you turned "
+GUESS_REASON = ("Atlas's guess, not something you said: made from an action you turned "
                 "down, with no reason given and none made up")
 
 
@@ -1588,7 +1588,7 @@ def annotate(rows: list) -> list:
 
 
 #: The card's words for older news (memory idea 4, Graphiti's rule).
-OLDER_NEWS = ("It sounds older than what Jarvis knows: your words date it from {new}, "
+OLDER_NEWS = ("It sounds older than what Atlas knows: your words date it from {new}, "
               "and the fact it would replace is true from {old}. Keeping it saves it "
               "as history - the newer fact stays in use")
 
@@ -1649,7 +1649,7 @@ def status(store=None) -> dict:
         if n:
             out["said_again"] = n
             out["said_again_note"] = (
-                f"{n} time(s) you said something Jarvis already knew - kept by day, "
+                f"{n} time(s) you said something Atlas already knew - kept by day, "
                 "in the memory file, and shown as \"said again\" under a fact. "
                 "No words are kept for these.")
     except Exception:

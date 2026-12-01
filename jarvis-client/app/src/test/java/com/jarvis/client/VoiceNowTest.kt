@@ -54,7 +54,7 @@ class VoiceNowTest {
           "timings": [],
           "sentences": [],
           ${if (choice == null) "" else """
-          "speaker": {"choice": "$choice", "note": "", "title": "Jarvis's built-in voice",
+          "speaker": {"choice": "$choice", "note": "", "title": "Atlas's built-in voice",
                       "detail": "", "make_line": "",
                       "choices": [
                         {"id": "af_bella", "label": "American (female) - Bella"},
@@ -63,7 +63,7 @@ class VoiceNowTest {
                       ]},
           """}
           "speed": {"choice": "$speed", "value": 1.0, "default": "normal", "note": "",
-                    "title": "How fast Jarvis speaks", "detail": "",
+                    "title": "How fast Atlas speaks", "detail": "",
                     "choices": [{"id": "slower", "label": "Slower"},
                                 {"id": "normal", "label": "Normal"},
                                 {"id": "faster", "label": "Faster"}]},

@@ -259,7 +259,7 @@ NOUN = "\"tell me when\""
 
 #: All a lock screen shows - and all either app shows while App lock or
 #: "Hide memory lists and chat history" is on.
-LOCK_SCREEN = "Jarvis: something you asked to be told about happened."
+LOCK_SCREEN = "Atlas: something you asked to be told about happened."
 
 EMAIL_MINUTES = 5
 HOME_MINUTES = 1
@@ -364,7 +364,7 @@ BROKEN_AGAIN_HOURS = 12
 BROKEN_AFTER_LOOKS = 2
 #: What a lock screen (and either app, while App lock or "Hide memory lists
 #: and chat history" is on) shows for it.
-BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look right now."
+BROKEN_LOCK_SCREEN = "Atlas: a \"tell me when\" cannot look right now."
 
 #: What the owner may say a device does, and the Home Assistant states that
 #: count as it. The card lists the states in full.
@@ -482,7 +482,7 @@ def _env(name: str) -> str:
 def _github_token() -> str:
     """The GitHub token a watch uses: `GITHUB_TOKEN_ENV` if the owner set it,
     else Windows Credential Manager under `jarvis_research.TOKEN_TARGET`
-    (2026-10-28, the owner's "connect my accounts by talking to Jarvis" ask -
+    (2026-10-28, the owner's "connect my accounts by talking to Atlas" ask -
     the token used to be a plain-text environment variable only, which is the
     rule 3 breach that ask made worth fixing). The environment variable still
     wins, so an installation that already works keeps working.
@@ -513,13 +513,13 @@ def readiness(source: str, deps: Optional[Deps] = None) -> str:
     enabled = deps.tools_enabled()
     if source == "email":
         if not _env("JARVIS_IMAP_HOST") or EMAIL_TOOL not in enabled:
-            return ("Email is not set up for Jarvis on this PC, so there is no inbox to "
+            return ("Email is not set up for Atlas on this PC, so there is no inbox to "
                     "watch.")
         return _tier_words(deps.tier_of(EMAIL_ACTION), "email", "every 5 minutes", "email")
     if source == "home":
         url = _env("JARVIS_HOME_URL")
         if not url or HOME_TOOL not in enabled:
-            return ("Home Assistant is not set up for Jarvis on this PC, so there is no "
+            return ("Home Assistant is not set up for Atlas on this PC, so there is no "
                     "device to watch.")
         try:
             import jarvis_local_http
@@ -550,7 +550,7 @@ def readiness(source: str, deps: Optional[Deps] = None) -> str:
             why += (" To allow it, add the line github_read = \"auto\" under [autonomy.tiers] "
                     "in jarvis-framework.toml on the PC.")
         return why
-    return ("Jarvis can watch for an email from someone, a Home Assistant device, a web page, "
+    return ("Atlas can watch for an email from someone, a Home Assistant device, a web page, "
             "a price, a web search, or GitHub.")
 
 
@@ -579,7 +579,7 @@ def _search_readiness(deps: "Deps") -> str:
     try:
         import jarvis_search as WS
     except Exception:
-        return ("Web search is not on this PC's Jarvis yet - run apply-patches.ps1 on the "
+        return ("Web search is not on this PC's Atlas yet - run apply-patches.ps1 on the "
                 "PC.")
     if deps.tier_of(WS.ACTION_SEARCH) == "never":
         return ("Web search is switched off on this PC (your settings say never), so there "
@@ -587,7 +587,7 @@ def _search_readiness(deps: "Deps") -> str:
     try:
         s = WS.settings()
     except Exception:
-        return "Jarvis could not read the web search settings on this PC."
+        return "Atlas could not read the web search settings on this PC."
     if s.get("ask_every_time"):
         return ("You chose \"Ask before every web search\", and a \"tell me when\" cannot ask "
                 "you every day - so it cannot watch a search.")
@@ -597,14 +597,14 @@ def _search_readiness(deps: "Deps") -> str:
 
 def _tier_words(tier: str, what: str, often: str, watched: str) -> str:
     """Only tier "auto" lets a watch look: "ask" would mean a card every few
-    minutes, and "notify" a "Jarvis read your email" message every few
+    minutes, and "notify" a "Atlas read your email" message every few
     minutes - so both are refused, with the reason, rather than obeyed badly."""
     if tier == "auto":
         return ""
     if tier == "notify":
-        return (f"Your settings tell you each time Jarvis reads {what}, and a \"tell me "
+        return (f"Your settings tell you each time Atlas reads {what}, and a \"tell me "
                 f"when\" would then tell you {often} - so it cannot watch {watched}.")
-    return (f"Your settings ask for a yes each time Jarvis reads {what}, and a \"tell me "
+    return (f"Your settings ask for a yes each time Atlas reads {what}, and a \"tell me "
             f"when\" cannot ask you {often} - so it cannot watch {watched}.")
 
 
@@ -698,7 +698,7 @@ def check_watch(w) -> dict:
         words = clean_search_words(w.get("words"))
         provider = str(w.get("provider") or "").strip().lower()
         if provider and provider not in SEARCH_PROVIDERS:
-            raise ValueError("that is not a web search Jarvis knows")
+            raise ValueError("that is not a web search Atlas knows")
         return {"source": "search", "words": words, "provider": provider, "urgent": urgent,
                 "once": once}
     if source == "github":
@@ -729,7 +729,7 @@ def check_watch(w) -> dict:
             raise ValueError("that is not a branch name GitHub would have, like main")
         out.update(branch=branch, once=once)
         return out
-    raise ValueError("Jarvis can watch for an email from someone, a Home Assistant device, a web "
+    raise ValueError("Atlas can watch for an email from someone, a Home Assistant device, a web "
                      "page, a price, a web search, or GitHub")
 
 
@@ -827,7 +827,7 @@ def check_rule(rule, now: float) -> dict:
         # told (as missed) rather than never.
         by = float(watch["by"])
         if by <= now + n * 60:
-            raise ValueError("that time is too soon - Jarvis could not look even once before "
+            raise ValueError("that time is too soon - Atlas could not look even once before "
                              "it")
         if by > days_later(now, MAX_DAYS) + 60:
             raise ValueError(f"a \"tell me when\" can run for up to {MAX_DAYS} days")
@@ -962,20 +962,20 @@ def card(rule: dict, text: str, now: float) -> str:
         if w.get("missing"):
             lines += [
                 f"Watching for: an email from {w['sender']}, until "
-                f"{S.long_date(float(w['by']))}. If none has arrived by then, Jarvis tells "
+                f"{S.long_date(float(w['by']))}. If none has arrived by then, Atlas tells "
                 "you. If one arrives first, the watch ends quietly.",
             ]
         else:
             lines += [f"Watching for: an email from {w['sender']}."]
         lines += [
-            f"How: {every}, Jarvis signs in to your mail server ({where}) and reads only "
+            f"How: {every}, Atlas signs in to your mail server ({where}) and reads only "
             "the From line of mail that arrived since it last looked - with PEEK, so nothing "
             "is marked as read. No subject, no text and no attachment is read, and nothing "
             "goes to the AI model.",
-            "Instantly, too: while Jarvis is running and not on standby, it keeps one "
+            "Instantly, too: while Atlas is running and not on standby, it keeps one "
             "connection open to that server, which tells it the moment new mail arrives "
             "(IMAP IDLE); it then reads the From line straight away, the same way. That "
-            "connection closes when Jarvis goes on standby or you press Stop everything, "
+            "connection closes when Atlas goes on standby or you press Stop everything, "
             f"and if it drops, the looks {every} carry on.",
             f"It matches when the sender's name or address has \"{w['sender']}\" in it, as "
             "whole words. Your words stay on this PC: they are not sent to the mail server.",
@@ -983,7 +983,7 @@ def card(rule: dict, text: str, now: float) -> str:
     elif w["source"] == "page":
         lines += [
             f"Watching for: {w['url']} - when its text changes.",
-            f"How: {every}, Jarvis fetches that address (a plain GET, never a link on the "
+            f"How: {every}, Atlas fetches that address (a plain GET, never a link on the "
             "page - it never follows anything else there) and compares a short fingerprint "
             "of its words, with timestamps, view counts, session nonces, tracking parameters "
             "and the site's own chrome stripped out first, plus every price (in whole cents), "
@@ -999,14 +999,14 @@ def card(rule: dict, text: str, now: float) -> str:
         lines += [
             f"Watching for: the price on {w['url']} - when it drops below "
             f"{money(w['below'], w)}.",
-            f"How: {every}, Jarvis fetches that address (a plain GET, never a link on the "
+            f"How: {every}, Atlas fetches that address (a plain GET, never a link on the "
             "page) and reads the price with plain code, never the AI model: the price the "
             "page marks for shops' machines (schema.org), or else the first price shown on the "
             "page. Only that number is kept. It never buys anything and never presses "
             "anything on the page.",
             "It tells you when the price it reads is below that - straight away, if it "
             "already is at the first look. The number is shown under the watch after each "
-            "look, so you can check Jarvis read the right one.",
+            "look, so you can check Atlas read the right one.",
             "Refused if that address turns out to lead to this PC or a private network "
             "address, checked again on every look.",
         ]
@@ -1024,7 +1024,7 @@ def card(rule: dict, text: str, now: float) -> str:
         named = f"the {w['name']} ({w['entity']})" if w.get("name") else w["entity"]
         lines += [
             f"Watching for: {named} - when it {w['say']}.",
-            f"How: {every}, Jarvis reads that one device's state from your Home Assistant: "
+            f"How: {every}, Atlas reads that one device's state from your Home Assistant: "
             f"GET {url}. Nothing in your home is changed.",
             "It matches when the state CHANGES to: " + ", ".join(w["states"]) + ".",
         ]
@@ -1041,7 +1041,7 @@ def card(rule: dict, text: str, now: float) -> str:
          "alarm sound until you dismiss it." if w["urgent"] else
          "Urgent: no. An ordinary notification on both apps."),
         "",
-        f"When it happens, Jarvis only tells you: \"{alert_words(w)}\" It never replies, never "
+        f"When it happens, Atlas only tells you: \"{alert_words(w)}\" It never replies, never "
         "acts, and never opens or reads out the email or anything else.",
         f"A locked phone shows only: \"{LOCK_SCREEN}\"",
         "",
@@ -1051,10 +1051,10 @@ def card(rule: dict, text: str, now: float) -> str:
            "price": "that one address on the internet",
            "search": "the web search service you chose",
            "github": "GitHub (api.github.com)"}[w["source"]]
-        + (", under the same settings as asking Jarvis to read it"
+        + (", under the same settings as asking Atlas to read it"
            if w["source"] in ("email", "home") else "")
         + "; the notification goes only to your own apps. Nothing else is sent anywhere.",
-        "If a look cannot happen (a server down, a setting changed), Jarvis tells you once, "
+        "If a look cannot happen (a server down, a setting changed), Atlas tells you once, "
         f"not at every look, and at most every {BROKEN_AGAIN_HOURS} hours after that while it "
         "stays that way.",
         "Stopping or deleting it is immediate, from either app.",
@@ -1092,8 +1092,8 @@ def _search_card_lines(w: dict, every: str) -> list:
     except Exception:
         label, where = "the web search you chose", "the web search you chose in Settings"
     return [
-        f"Watching for: new results when Jarvis searches the web for “{w['words']}”.",
-        f"How: {every}, Jarvis searches for exactly those words with {label} - the web search "
+        f"Watching for: new results when Atlas searches the web for “{w['words']}”.",
+        f"How: {every}, Atlas searches for exactly those words with {label} - the web search "
         f"you chose in Settings - the same way as when you ask it. What leaves this PC: those "
         f"words, and nothing else, to {where}.",
         "It compares the addresses of the results (up to 5) with the ones it has seen before, "
@@ -1110,7 +1110,7 @@ def _github_card_lines(w: dict, every: str) -> list:
     keyed = bool(_github_token())
     if w["event"] == "pr_merged":
         what = (f"Watching for: pull request #{w['pr']} on {w['repo']} - when it is merged "
-                "(or closed without being merged, which Jarvis tells you too, and then stops).")
+                "(or closed without being merged, which Atlas tells you too, and then stops).")
     elif w["event"] == "ci_failed":
         what = (f"Watching for: CI (GitHub Actions) on {w['repo']}"
                 + (f", branch {w['branch']}" if w.get("branch") else ", any branch")
@@ -1122,7 +1122,7 @@ def _github_card_lines(w: dict, every: str) -> list:
                   "passed or something failed).")
     return [
         what,
-        f"How: {every}, Jarvis asks GitHub one read-only question: GET {github_url(w)}. "
+        f"How: {every}, Atlas asks GitHub one read-only question: GET {github_url(w)}. "
         "Nothing on GitHub is changed, and nothing goes to the AI model.",
         ("Your GitHub key (saved on this PC for GitHub research) goes with each request, to "
          "api.github.com only - never anywhere else, never written down, never shown."
@@ -1353,11 +1353,11 @@ def _look_email(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple:
     p = MAIL.plan(1, unread_only=False)
     if not p.configured:
         return 0, "Could not look: email's settings on this PC need a look."
-    text = (f"Jarvis would like to look for new mail in the \"{p.mailbox}\" mailbox on "
+    text = (f"Atlas would like to look for new mail in the \"{p.mailbox}\" mailbox on "
             f"{p.host}:{p.port} for a \"tell me when\": one connection, the From line only of "
             "mail that arrived since the last look, with PEEK - no subject or text is read.")
     if not _ok_to_read(EMAIL_ACTION, "look for an email from a named sender", text, deps):
-        return 0, ("Could not look: your settings ask for a yes each time Jarvis reads "
+        return 0, ("Could not look: your settings ask for a yes each time Atlas reads "
                    "email.")
     look = deps.email_look or _default_email_look
     try:
@@ -1378,7 +1378,7 @@ def _look_home(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple:
         return 0, "Could not look: Home Assistant's settings on this PC need a look."
     text = HOME.describe(p)
     if not _ok_to_read(HOME_ACTION, "look at one device for a \"tell me when\"", text, deps):
-        return 0, ("Could not look: your settings ask for a yes each time Jarvis reads "
+        return 0, ("Could not look: your settings ask for a yes each time Atlas reads "
                    "Home Assistant.")
     out = HOME.run(p, fetch=deps.home_fetch, approved=True)
     if not out.get("ok"):
@@ -1513,7 +1513,7 @@ def _default_page_fetch(url: str) -> str:
     noise-stripped words, prices in whole cents, versions and stock. The
     bytes and the words themselves are never kept or returned."""
     import jarvis_local_http as LH
-    req = urllib.request.Request(url, headers={"User-Agent": "Jarvis (tell me when this page "
+    req = urllib.request.Request(url, headers={"User-Agent": "Atlas (tell me when this page "
                                                               "changes)"})
     # public_urlopen: the private-address check is made again on the
     # connection itself (DNS rebinding between _look_page's check and this
@@ -1544,13 +1544,13 @@ def _look_page(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple:
     problem = LH.private_fetch_problem(url)
     if problem:
         return 0, f"Could not look: {problem}"
-    text = (f"Jarvis would like to fetch {url} for a \"tell me when\": one plain GET, to see "
+    text = (f"Atlas would like to fetch {url} for a \"tell me when\": one plain GET, to see "
             "what changed since the look before - the page's price, version and stock state "
             "read by plain code, and a fingerprint of its words with timestamps, session "
             "nonces, view counts and site chrome stripped out first. Never a link on the page, "
             "and the page's own words are never read out, kept, or shown.")
     if not _ok_to_read(PAGE_ACTION, "fetch a web page for a \"tell me when\"", text, deps):
-        return 0, ("Could not look: your settings ask for a yes each time Jarvis fetches a "
+        return 0, ("Could not look: your settings ask for a yes each time Atlas fetches a "
                    "web page.")
     fetch = deps.page_fetch or _default_page_fetch
     try:
@@ -1709,7 +1709,7 @@ def _page_get(url: str, agent: str) -> tuple:
 
 
 def _default_price_fetch(url: str) -> Optional[float]:
-    body, content_type = _page_get(url, "Jarvis (tell me when a price drops)")
+    body, content_type = _page_get(url, "Atlas (tell me when a price drops)")
     return price_of(body, content_type)
 
 
@@ -1966,12 +1966,12 @@ def _look_price(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple:
     problem = LH.private_fetch_problem(url)
     if problem:
         return 0, f"Could not look: {problem}"
-    text = (f"Jarvis would like to fetch {url} for a \"tell me when\": one plain GET, to read "
+    text = (f"Atlas would like to fetch {url} for a \"tell me when\": one plain GET, to read "
             "the price on it with plain code - never a link on the page, never a purchase; "
             "only the number is kept.")
     if not _ok_to_read(PAGE_ACTION, "read a price on a web page for a \"tell me when\"", text,
                        deps):
-        return 0, ("Could not look: your settings ask for a yes each time Jarvis fetches a "
+        return 0, ("Could not look: your settings ask for a yes each time Atlas fetches a "
                    "web page.")
     fetch = deps.price_fetch or _default_price_fetch
     try:
@@ -1979,7 +1979,7 @@ def _look_price(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple:
     except Exception as exc:
         return 0, f"Could not look: the page did not answer ({type(exc).__name__})."
     if price is None:
-        return 0, "Could not look: Jarvis could not find a price on that page."
+        return 0, "Could not look: Atlas could not find a price on that page."
     before = _price_of_state(st.get("last_state"))
     _save(job_id, sched, last_state=f"{PRICE_PRINT}{float(price):.2f}")
     below = float(watch["below"])
@@ -2591,7 +2591,7 @@ def _look_search(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple
     try:
         s = WS.settings()
     except Exception:
-        return 0, "Could not look: Jarvis could not read the web search settings on this PC."
+        return 0, "Could not look: Atlas could not read the web search settings on this PC."
     provider = s.get("provider") or ""
     p = WS.plan(watch["words"], s=s)
     if p.problem:
@@ -2746,11 +2746,11 @@ def _look_github(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple
     One read-only GET to api.github.com, through the gate as github_read.
     Errors are said in fixed words - never GitHub's own text, never the key."""
     url = github_url(watch)
-    text = (f"Jarvis would like to ask GitHub one read-only question for a \"tell me when\": "
+    text = (f"Atlas would like to ask GitHub one read-only question for a \"tell me when\": "
             f"GET {url}. Nothing on GitHub is changed.")
     if not _ok_to_read(GITHUB_ACTION, "read one GitHub status for a \"tell me when\"", text,
                        deps):
-        return 0, "Could not look: your settings ask for a yes each time Jarvis reads GitHub."
+        return 0, "Could not look: your settings ask for a yes each time Atlas reads GitHub."
     get = deps.github_get or _default_github_get
     try:
         status, doc = get(url)
@@ -2945,7 +2945,7 @@ def broken_words(watch: dict, said: str) -> str:
     why = str(said or "")
     if why.startswith("Could not look: "):
         why = why[len("Could not look: "):]
-    why = why[:1].upper() + why[1:] if why else "Jarvis could not look."
+    why = why[:1].upper() + why[1:] if why else "Atlas could not look."
     return f"Your \"tell me when\" ({what_words(watch)}) cannot look right now. {why}"
 
 
@@ -2988,7 +2988,7 @@ def note(job_id: str) -> str:
         if seen is not None:
             parts.append(f"Price at the last look: {money(seen, watch)}.")
     if st.get("broken_kind") and st.get("broken_told"):
-        parts.append(f"Jarvis told you at {S.clock(float(st['broken_told']))} that it cannot "
+        parts.append(f"Atlas told you at {S.clock(float(st['broken_told']))} that it cannot "
                      "look; that clears by itself at the next look that works.")
     if watch.get("source") == "email" and row["state"] == "active":
         line = IDLE.note_words()
@@ -3223,14 +3223,14 @@ def find_device(name: str, say: str, *, deps: Optional[Deps] = None) -> dict:
         text = HOME.describe(p)
         if not _ok_to_read(HOME_ACTION, "find a device for a \"tell me when\"", text, deps):
             return {"found": [], "tried": tried,
-                    "why": readiness("home", deps) or "The approval gate did not let Jarvis "
+                    "why": readiness("home", deps) or "The approval gate did not let Atlas "
                                                       "read Home Assistant."}
         out = HOME.run(p, fetch=deps.home_fetch, approved=True)
         if out.get("ok"):
             found.append(eid)
         elif not _not_found(out):
             return {"found": [], "tried": tried,
-                    "why": "Home Assistant did not answer, so Jarvis could not look for it."}
+                    "why": "Home Assistant did not answer, so Atlas could not look for it."}
     return {"found": found, "tried": tried, "why": ""}
 
 
@@ -3471,11 +3471,11 @@ def _default_standby() -> bool:
 
 #: What the line under an email watch says about the instant watch.
 IDLE_WORDS = {
-    "on": "Instant: your mail server tells Jarvis the moment mail arrives.",
-    "standby": "Jarvis is on standby, so it looks every few minutes, not instantly.",
+    "on": "Instant: your mail server tells Atlas the moment mail arrives.",
+    "standby": "Atlas is on standby, so it looks every few minutes, not instantly.",
     "stopped": "Stop everything closed the instant connection; it opens again at the next "
                "look.",
-    "unsupported": "Your mail server does not offer instant notice, so Jarvis looks every "
+    "unsupported": "Your mail server does not offer instant notice, so Atlas looks every "
                    "few minutes.",
 }
 STOPPED_WORDS = ("The instant email watch closed its connection to your mail server; your "
@@ -3593,7 +3593,7 @@ class _IdleWatch:
             if not _email_jobs(sched) or readiness("email", deps):
                 return self._set(ev, "off")
             p = MAIL.plan(1, unread_only=False)
-            text = (f"Jarvis would like to keep one connection open to your mail server "
+            text = (f"Atlas would like to keep one connection open to your mail server "
                     f"({p.host}:{p.port}, mailbox \"{p.mailbox}\") so it hears the moment new "
                     "mail arrives, for a \"tell me when\". It reads nothing over it: each new "
                     "email's From line is then read the usual way, with PEEK.")

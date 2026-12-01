@@ -115,14 +115,14 @@ object QuickTiles {
             "Stop everything always works."
 
     const val LOCK_NOTE =
-        "With App lock on: \"Open briefing\" opens Jarvis, which asks for your fingerprint " +
+        "With App lock on: \"Open briefing\" opens Atlas, which asks for your fingerprint " +
             "first. The timer, focus and play/pause tiles ask you to unlock the phone " +
             "first when it is locked. Stop everything never asks."
 
     const val NOTHING = "Nothing"
 
     // The tile's second line.
-    const val SUB_READY = "Jarvis"
+    const val SUB_READY = "Atlas"
     const val SUB_OFFLINE = "Offline"
     const val SUB_STALE = "Catching up"
     const val SUB_UNPAIRED = "Not paired"
@@ -289,7 +289,7 @@ object QuickTiles {
     }
 
     /** Said when a widget button is tapped under App lock before the widget redrew. */
-    const val WIDGET_LOCKED = "App lock is on - open Jarvis first, then use it there."
+    const val WIDGET_LOCKED = "App lock is on - open Atlas first, then use it there."
 
     /** Whether the tile shows as lit (ready to use now) or dimmed. */
     fun ready(action: TileAction?, paired: Boolean, connected: Boolean, stale: Boolean): Boolean = when {
@@ -342,9 +342,9 @@ object QuickTiles {
         !ok -> said
         !private -> said
         else -> when (action) {
-            TileAction.FOCUS -> "Focus session started. Open Jarvis for the details."
+            TileAction.FOCUS -> "Focus session started. Open Atlas for the details."
             TileAction.TIMER -> TIMER_SET
-            TileAction.STOP_EVERYTHING -> "Stop everything sent. Open Jarvis to see what stopped."
+            TileAction.STOP_EVERYTHING -> "Stop everything sent. Open Atlas to see what stopped."
             TileAction.PC_PLAY_PAUSE -> said
             TileAction.BRIEF_ME -> said
         }

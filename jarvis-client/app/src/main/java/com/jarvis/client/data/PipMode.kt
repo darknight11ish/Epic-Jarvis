@@ -59,7 +59,7 @@ enum class PipMode(val wire: String, val label: String, val about: String) {
     ),
     LIVE(
         "live",
-        "Jarvis Live",
+        "Atlas Live",
         "The Live session, if one is running.",
     ),
     ;
@@ -230,7 +230,7 @@ object PipWords {
     const val TITLE = "Picture-in-picture"
 
     /** §9.1, the owner's own words. Shown INSTEAD OF any content. */
-    const val LOCKED = "Hidden while Jarvis is locked."
+    const val LOCKED = "Hidden while Atlas is locked."
 
     /** §2.4, the owner's own words. Shown when the Live setting has no session. */
     const val LIVE_OFF = "Live is off. Start it and it shows here."

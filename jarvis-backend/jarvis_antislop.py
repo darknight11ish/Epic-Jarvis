@@ -273,7 +273,7 @@ def _config_dir() -> Path:
 
 
 def state_path() -> Path:
-    """antislop.json in the Jarvis settings folder."""
+    """antislop.json in the Atlas settings folder."""
     return _config_dir() / STATE_NAME
 
 
@@ -557,7 +557,7 @@ def set_allow_em_dashes(on: bool) -> dict:
     and nothing else, so there is nothing for a card to decide.
     """
     on = bool(on)
-    summary = ("Em dashes allowed in Jarvis's replies (R-02 off; the generic "
+    summary = ("Em dashes allowed in Atlas's replies (R-02 off; the generic "
                "CTAs and buzzword checks stay on)." if on else
                "Em dashes are back under R-02 (a comma, a colon or a full "
                "stop instead).")

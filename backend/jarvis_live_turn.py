@@ -51,10 +51,10 @@ CHAT_TIMEOUT_S = 900.0
 
 #: Plain sentences the phone may show; the same shape as jarvis_live_stream.WORDS.
 WORDS = {
-    "no_voice": "Jarvis can't speak the answer yet - the voice engine is not "
+    "no_voice": "Atlas can't speak the answer yet - the voice engine is not "
                 "installed here.",
-    "chat_failed": "Jarvis could not finish that answer - try once more.",
-    "no_link": "Jarvis lost the link to its own brain - press Live again.",
+    "chat_failed": "Atlas could not finish that answer - try once more.",
+    "no_link": "Atlas lost the link to its own brain - press Live again.",
 }
 
 #: Hooks, injected by the suite so the whole path runs with no model, no voice

@@ -60,12 +60,12 @@ THIS BENDS RULE 1 (docs/ARCHITECTURE.md invariant 1), on purpose, for this
 one file only: a folder the owner picks can be one a cloud-sync program
 (NordLocker, OneDrive, ...) uploads. Jarvis itself sends nothing anywhere -
 it only writes one encrypted file to a folder on this PC, exactly as
-"Folders Jarvis may look in" does - but if that folder is synced, the sync
+"Folders Atlas may look in" does - but if that folder is synced, the sync
 program uploads it, the same as anything else the owner puts there. That is
 the whole exception: one named file, encrypted before it is written, never
 readable without a recovery code only the owner ever holds.
 
-THE FOLDER - reused exactly, "Folders Jarvis may look in"'s own picker
+THE FOLDER - reused exactly, "Folders Atlas may look in"'s own picker
   * Setting it: only from this PC (jarvis_owner_check.from_this_pc), ONE
     approval card (action `change_own_config`, tier "ask" only - the same
     action jarvis_documents.py uses for adding a folder). Refused for the
@@ -417,7 +417,7 @@ DISMISS_ROUTE = "/api/backup/restore/dismiss"
 DISMISS_CODE_PENDING = ("Read it on the PC first: this restore made a safety backup whose "
                         "recovery code is shown only once, on the PC (Settings, Backups), "
                         "and clearing the notice from here would throw that code away. "
-                        "Nothing was cleared - open Jarvis on the PC and read the code, "
+                        "Nothing was cleared - open Atlas on the PC and read the code, "
                         "then dismiss the notice from wherever you like.")
 #: A safety backup that could not be verified before the restore would touch
 #: anything. The audit record of such a refusal carries this exact reason.
@@ -754,7 +754,7 @@ NOT_BACKED_UP = {
     # test_backup.py scans every quoted `.db` name in a backend module and must
     # be able to see that the name was considered: backing up somebody else's
     # browser key store is exactly what this archive must never do (2026-11-05).
-    "key4.db": "not a Jarvis store - Firefox's own key database, named only as a credential target REA refuses",
+    "key4.db": "not a Atlas store - Firefox's own key database, named only as a credential target REA refuses",
     # The personal data removal tool's tracker (2026-11-26, PR 1 of 3):
     # <settings>/privacy/tracker.db. TWO reasons, and both are written down
     # because the second one has an owner.
@@ -900,9 +900,9 @@ PC_ONLY = "Backups are set up on the PC only (Settings, Backups)."
 #: in jarvis_owner_check.PC_ONLY_ACTIONS, so such a caller can never approve
 #: it, and the route already knows that (the same `_from_this_pc` the folder
 #: route uses). No address and no port is named here.
-RESTORE_PC_ONLY = ("Restoring has to be done in Jarvis on your PC, so nothing was restored. "
-                   "Open Jarvis there, then Settings, Backups.")
-LOST_CODE = ("Write this down or save it somewhere safe now - Jarvis will not show it "
+RESTORE_PC_ONLY = ("Restoring has to be done in Atlas on your PC, so nothing was restored. "
+                   "Open Atlas there, then Settings, Backups.")
+LOST_CODE = ("Write this down or save it somewhere safe now - Atlas will not show it "
              "again, and cannot recover it. If it is lost, this backup can never be "
              "opened again; there is no other way in.")
 #: WHY a database is not in the archive, in the brackets each `excluded_dbs`
@@ -959,16 +959,16 @@ COMMIT_OTHER_DEVICE = (
 #: `verify.why` values, in the phone's own words. Each says what was ACTUALLY
 #: checked: the file's own bytes, never that it can be opened.
 CHECK_WORDS = {
-    "complete": "Jarvis checked this file just now: it is a complete, well-formed backup, "
+    "complete": "Atlas checked this file just now: it is a complete, well-formed backup, "
                 "and nothing about it has changed since it was written.",
-    "missing": "Jarvis cannot find that backup file in the folder any more. Look in the "
+    "missing": "Atlas cannot find that backup file in the folder any more. Look in the "
                "folder on your PC.",
     "too_small": "That backup file is smaller than a real backup can be, so it is not "
                  "usable. Something may have cut the copy short - make a new backup on "
                  "your PC.",
-    "not_a_backup": "That file is not one of Jarvis's own backup files. Something else has "
+    "not_a_backup": "That file is not one of Atlas's own backup files. Something else has "
                     "taken its name in the folder - look at the folder on your PC.",
-    "unreadable": "Jarvis could not read that backup file just now. It may be locked by "
+    "unreadable": "Atlas could not read that backup file just now. It may be locked by "
                   "another program (a sync program, or an antivirus scan). More backups are "
                   "still kept; look at the folder on your PC.",
     "no_folder": "No folder has been chosen on your PC yet, so there is nothing to check.",
@@ -977,9 +977,9 @@ CHECK_WORDS = {
 #: Always drawn beside the check line. The one thing a check CANNOT prove, said
 #: rather than left to be inferred: only the code opens a backup, and only the
 #: PC can try a code.
-CHECK_LIMIT = ("Jarvis cannot prove from your phone that a backup OPENS - that needs the "
+CHECK_LIMIT = ("Atlas cannot prove from your phone that a backup OPENS - that needs the "
                "recovery code, and codes are only ever typed on your PC. To prove one "
-               "opens, open Jarvis there, Settings, Backups, and check it with its code.")
+               "opens, open Atlas there, Settings, Backups, and check it with its code.")
 
 
 class WrongCode(Exception):
@@ -1052,7 +1052,7 @@ def _medical_db() -> Path:
 
 
 def settings_path() -> Path:
-    """backup.json in the Jarvis settings folder: {"folder": str|None}. The
+    """backup.json in the Atlas settings folder: {"folder": str|None}. The
     LAST backup's own outcome is kept in memory only (_B_STATE), never here -
     it can carry a one-time recovery code, which must never touch disk."""
     return _config_dir() / "backup.json"
@@ -1095,7 +1095,7 @@ LAST_RESTORE_FILE = "last-restore.json"
 #: code, and says so rather than looking silently incomplete.
 RECOVERY_CODE_HINT = ("The safety backup's recovery code was shown once, in the panel, when "
                       "the restore finished. It is deliberately NOT stored on disk by "
-                      "Jarvis (a stored code would open the safety backup for anyone who "
+                      "Atlas (a stored code would open the safety backup for anyone who "
                       "read the file), so write it down when you see it.")
 
 #: The short record left when the FULL `last-restore.json` could not be written
@@ -1103,7 +1103,7 @@ RECOVERY_CODE_HINT = ("The safety backup's recovery code was shown once, in the 
 #: otherwise stay there and be reported as the current one after a restart
 #: (audit 2026-10-21, M3), so the fallback says plainly what happened and keeps
 #: only the outcome it knows; the names of restored files are what is lost.
-PERSIST_FAILED_WORDS = ("The restore finished, but Jarvis could not save its full record to "
+PERSIST_FAILED_WORDS = ("The restore finished, but Atlas could not save its full record to "
                         "disk (a full disk, or the settings folder could not be written). "
                         "What is known is shown here; after a restart only this short notice "
                         "remains, without the list of restored files. The safety backup's "
@@ -1223,7 +1223,7 @@ def check_folder(path) -> str:
     """The folder, as it would be kept, or ValueError with a sentence.
 
     Reused from jarvis_documents.py - not copied - so backups are refused
-    the same places "Folders Jarvis may look in" is (a drive's top, the
+    the same places "Folders Atlas may look in" is (a drive's top, the
     whole user folder, Windows' own folders, anywhere file_read refuses):
     one list of unsafe places, never two that can drift apart.
     """
@@ -2048,7 +2048,7 @@ _F_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
 _F_SWITCH = threading.Lock()
 
 LAST_WORDS = {
-    "set": "Set. Jarvis will back up into that folder.",
+    "set": "Set. Atlas will back up into that folder.",
     "denied": "You said no, so the folder was not changed.",
     "timed_out": "Nobody answered the card in time, so the folder was not changed.",
     "withdrawn": "You changed your mind before the card was answered, so nothing changed.",
@@ -2066,7 +2066,7 @@ def folder_card(path: str) -> str:
         "",
         "From now on, \"Back up now\" writes one locked file here - your memory, chat "
         "history, settings and notes, encrypted, with a recovery code shown once that "
-        "only you will have. Jarvis keeps the newest "
+        "only you will have. Atlas keeps the newest "
         f"{KEEP} backups here and deletes older ones.",
         "",
         "If this folder is synced by NordLocker, OneDrive or a similar program, that "
@@ -2539,7 +2539,7 @@ _D_SWITCH = threading.Lock()
 DELETE_ROUTE = "/api/backup/delete-older"
 
 DELETE_LAST_WORDS = {
-    "deleted": "Done. Jarvis made one fresh backup and deleted the older ones. Write down the "
+    "deleted": "Done. Atlas made one fresh backup and deleted the older ones. Write down the "
                "new backup's recovery code now - it is shown once.",
     "denied": "You said no, so no backup was deleted.",
     "timed_out": "Nobody answered the card in time, so no backup was deleted.",
@@ -2554,7 +2554,7 @@ def delete_older_card(names: list) -> str:
     return "\n".join([
         "Delete your older backups?",
         "",
-        f"Jarvis will make one fresh, locked backup now, then delete {len(names)} older "
+        f"Atlas will make one fresh, locked backup now, then delete {len(names)} older "
         f"backup file{'s' if len(names) != 1 else ''} from your backup folder.",
         "",
         "Why: words you erased can still be readable in a backup made before you erased "
@@ -2758,9 +2758,9 @@ RESTORE_LAST_WORDS = {
     # safety backup's code is shown once, in this same panel, and lives only
     # in this process's memory - so it comes before the restart.
     "restored": "Restored. First write down the safety backup's recovery code (\"Your data "
-               "just before the restore\", in Settings, Backups). Then restart Jarvis so every part of it uses the restored data - "
+               "just before the restore\", in Settings, Backups). Then restart Atlas so every part of it uses the restored data - "
                "some of it was already open while the files underneath it changed: tray "
-               "icon, Stop the backend, then Start the backend (or, if you started Jarvis "
+               "icon, Stop the backend, then Start the backend (or, if you started Atlas "
                "yourself in PowerShell, close that window and start it again).",
     "denied": "You said no, so nothing was restored.",
     "timed_out": "Nobody answered the card in time, so nothing was restored.",
@@ -2774,8 +2774,8 @@ RESTORE_LAST_WORDS = {
     # plain words with the next step in it. The technical reason for the
     # refusal stays in the record's own `why` (GET /api/backup), for a bug
     # report: it is never what the owner is shown.
-    "refused": "Nothing was restored. Restoring has to be done in Jarvis on your PC - open "
-               "Jarvis there, then Settings, Backups, and start the restore again.",
+    "refused": "Nothing was restored. Restoring has to be done in Atlas on your PC - open "
+               "Atlas there, then Settings, Backups, and start the restore again.",
     "failed": "It was approved, but the restore itself failed. Everything it had already "
               "changed was put back, so your data is as it was - the safety backup made just "
               "before it is still there.",
@@ -2837,23 +2837,23 @@ def restore_card(name: str, manifest: dict) -> str:
     # instead of the file, which is also plainer; test_backup.py keeps it that
     # way by checking this text against the gate's own list.
     return "\n".join([
-        "Restore Jarvis from this backup?",
+        "Restore Atlas from this backup?",
         "",
         f"Backup: {name}",
         f"Made: {when_text}",
         "",
         "This REPLACES your memory and chat files, your knowledge and trace stores, review "
         "decks, settings and notes with that day's "
-        "copies, and puts that day's copy of Jarvis's own program files (the .py files in the "
-        "folder Jarvis runs from) back into it. Anything you added or changed in "
-        "them since is lost - unless it is in the safety backup Jarvis makes first. Only files "
+        "copies, and puts that day's copy of Atlas's own program files (the .py files in the "
+        "folder Atlas runs from) back into it. Anything you added or changed in "
+        "them since is lost - unless it is in the safety backup Atlas makes first. Only files "
         "the backup does not have at all are left as they are.",
         "",
         "Because the program files are included from 2026-10-05 on, restoring an OLDER backup "
         "also puts back the older program and undoes any updates applied to the code since. "
         "Run apply-patches.ps1 again afterwards if you want those back.",
         "",
-        "Before doing this, Jarvis will back up your CURRENT data first, with a fresh "
+        "Before doing this, Atlas will back up your CURRENT data first, with a fresh "
         "recovery code shown once, so this restore itself can be undone.",
         "",
         # Said BEFORE the owner approves it, when the archive has no chat
@@ -3905,9 +3905,9 @@ def request_restore(body, *, peer=None, local=None, here: Optional[bool] = None,
     if not st["folder"]:
         return 409, {"ok": False, "error": NO_FOLDER}
     if not armed():
-        return 503, {"ok": False, "error": "Jarvis cannot check it is you on this PC yet "
+        return 503, {"ok": False, "error": "Atlas cannot check it is you on this PC yet "
                                            "(Windows Hello), so a restore is refused until "
-                                           "it can - restart Jarvis after setting up Windows "
+                                           "it can - restart Atlas after setting up Windows "
                                            "Hello."}
     path = Path(st["folder"]) / body["name"]
     if ".." in body["name"] or "/" in body["name"] or "\\" in body["name"] or not path.is_file():

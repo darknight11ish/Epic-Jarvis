@@ -16,9 +16,9 @@
 
 export const MANNERS = Object.freeze(["warm", "plain"]);
 export const DEFAULT = "warm";
-export const TITLE = "How Jarvis talks";
+export const TITLE = "How Atlas talks";
 export const DETAIL =
-  "Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks you, or what it remembers.";
+  "Changes only how Atlas words its answers. It never changes what Atlas does, what it asks you, or what it remembers.";
 export const SPOKEN = "Spoken answers stay short and easy to listen to either way.";
 export const LABEL = Object.freeze({
   warm: "Warm and brief (default)",
@@ -29,11 +29,11 @@ export const WHY = Object.freeze({
   plain: "Neutral and businesslike: just the answer, with no small talk.",
 });
 export const SAID = Object.freeze({
-  warm: "Jarvis will now answer warmly and briefly.",
-  plain: "Jarvis will now answer plainly.",
+  warm: "Atlas will now answer warmly and briefly.",
+  plain: "Atlas will now answer plainly.",
 });
 export const MISSING =
-  "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
 // Humour (the owner's decision, 2026-09-27): "a switch in 'How Jarvis talks',
 // off to start; never on cards, errors or serious topics." A second,
@@ -43,8 +43,8 @@ export const HUMOR_TITLE = "Humour";
 export const HUMOR_DETAIL =
   "Off by default. Never as part of an approval, an error message, or a serious or sensitive topic.";
 export const HUMOR_SAID = Object.freeze({
-  true: "Jarvis may now use a little humour, when it fits.",
-  false: "Jarvis will not use humour.",
+  true: "Atlas may now use a little humour, when it fits.",
+  false: "Atlas will not use humour.",
 });
 
 /**

@@ -293,22 +293,22 @@ WAITING = "Waiting for your yes on the approval card."
 APPROVED = "Approved. Send the file now."
 DENIED = "You said no, so that file was not saved."
 EXPIRED = "That upload expired, so nothing was saved. Start it again."
-UNKNOWN = "Jarvis does not know that upload. Start it again."
+UNKNOWN = "Atlas does not know that upload. Start it again."
 NOT_READY = "That upload is not ready for that step yet."
 FINISHED = "That upload has already been put together."
 OUT_OF_ORDER = ("That piece arrived out of turn, so the file cannot be put together. "
                 "Start it again.")
 CHUNK_TOO_BIG = "That piece is too big to send - send the file in smaller pieces."
 BUSY = "Another file is still on its way - let it finish first."
-FULL = ("Jarvis is already holding as many files as it will hold at once - let one "
+FULL = ("Atlas is already holding as many files as it will hold at once - let one "
         "finish first.")
-NAME_BAD = ("That file's name is not one Jarvis can save. A name with no folder part, "
+NAME_BAD = ("That file's name is not one Atlas can save. A name with no folder part, "
             "no dot at the front and under 150 characters is what it needs.")
 NOTION_KIND_BAD = "The Notion export must be the .zip file Notion made."
 FOLDER_NOT_LISTED = "It can only go into a folder on the list - add the folder first."
 FOLDER_GONE = "That folder is not there any more."
-NOT_A_PLACE = "Jarvis does not save files in that place."
-MISSING = ("Your PC's Jarvis cannot take a file from your phone yet - run "
+NOT_A_PLACE = "Atlas does not save files in that place."
+MISSING = ("Your PC's Atlas cannot take a file from your phone yet - run "
            "apply-patches.ps1 on the PC.")
 TOO_BIG_DOC = "That file is {size}. Files up to {cap} can be sent from your phone."
 TOO_BIG_NOTION = "That export is {size}. Exports up to {cap} can be sent from your phone."
@@ -316,22 +316,22 @@ DID_NOT_ARRIVE = "The file did not arrive whole, so nothing was saved. Send it a
 SHA_BAD = "The file did not arrive exactly as it left your phone, so nothing was saved."
 NOT_WHAT_NAME = "It says it is {kind} but it is not one, so nothing was saved."
 ENCRYPTED_PDF = "That PDF is locked with a password, so nothing was saved."
-ZIP_PROBLEM = "Jarvis will not open that file: {why}"
+ZIP_PROBLEM = "Atlas will not open that file: {why}"
 NOT_PLAIN_TEXT = "It is not plain text, so nothing was saved."
 NO_BYTES = "There were no bytes in it, so nothing was saved."
 LINK_REFUSED = "One of the places that would be written is a link, so nothing was saved."
 COULD_NOT_SAVE = "It could not be saved on this PC just now. Nothing was changed."
-SAVED = ('Saved in "{folder}", in the "{sub}" folder inside it. Ask Jarvis about it '
+SAVED = ('Saved in "{folder}", in the "{sub}" folder inside it. Ask Atlas about it '
          'whenever you like.')
-EXPORT_ARRIVED = ("Your export arrived. Choose the vault to bring it into, and Jarvis "
+EXPORT_ARRIVED = ("Your export arrived. Choose the vault to bring it into, and Atlas "
                   "will show you what is in it before anything is written.")
-CARD_HOW = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Jarvis "
+CARD_HOW = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Atlas "
             "can find it by name in your listed folders and read it when you ask - exactly "
             "as a file you put there yourself.")
 #: The same promise for a file Jarvis will NOT read: it is found by name and that
 #: is all. Used for a photo, an unfamiliar type, and a document bigger than the
 #: reader's own cap; [_card_safety] then says what is (not) done with the bytes.
-CARD_HOW_ANY = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Jarvis "
+CARD_HOW_ANY = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from then on Atlas "
                 "can find it by name in your listed folders.")
 
 
@@ -340,7 +340,7 @@ CARD_HOW_ANY = ("It goes in the \"{sub}\" folder inside \"{folder}\", and from t
 # --------------------------------------------------------------------------
 
 def _config_dir() -> Path:
-    """Jarvis's settings folder - the two variables every module here reads."""
+    """Atlas's settings folder - the two variables every module here reads."""
     env = os.environ.get("OPENJARVIS_CONFIG_DIR") or os.environ.get("JARVIS_CONFIG_DIR")
     if env:
         return Path(os.path.expanduser(env))
@@ -364,8 +364,8 @@ def uploads_root() -> Path:
         return Path(os.path.expanduser(override))
     base = os.environ.get("LOCALAPPDATA", "").strip()
     if base and os.path.isabs(base):
-        return Path(base) / "Jarvis" / "uploads"
-    return Path(os.path.expanduser("~")) / "AppData" / "Local" / "Jarvis" / "uploads"
+        return Path(base) / "Atlas" / "uploads"
+    return Path(os.path.expanduser("~")) / "AppData" / "Local" / "Atlas" / "uploads"
 
 
 def _tier(action: str) -> str:
@@ -689,17 +689,17 @@ def _readable_kind(name: str, size: int) -> bool:
 def _card_safety(name: str, size: int, readable: bool) -> str:
     """The one sentence on the card that says what happens to the bytes."""
     if _is_photo(name):
-        return ("It is a photo, so it is saved exactly as it is: Jarvis does not open it, "
+        return ("It is a photo, so it is saved exactly as it is: Atlas does not open it, "
                 "read words from it or show it to a model on this path (only its first few "
                 "bytes are checked, to be sure it really is a picture), and nothing in it is "
                 "saved as a fact about you.")
     if _ext(name) in _kinds() and not readable:
         cap = int(getattr(docs, "MAX_DOC_BYTES", 0) or 0) if docs is not None else 0
-        return (f"It is bigger than the {_said_size(cap)} the reader opens, so Jarvis will "
+        return (f"It is bigger than the {_said_size(cap)} the reader opens, so Atlas will "
                 "not read its contents. It is never run or sent anywhere, and nothing in it "
                 "is saved as a fact about you.")
     if not readable:
-        return ("It is not a kind Jarvis reads, so it is saved exactly as it is: Jarvis does "
+        return ("It is not a kind Atlas reads, so it is saved exactly as it is: Atlas does "
                 "not open it, run it, read it, index it or show it to a model on this path, "
                 "and nothing in it is saved as a fact about you.")
     return ("It is never opened, run or sent anywhere while it is being saved, and the words "
@@ -716,14 +716,14 @@ def card(name: str, size: int, folder: str, purpose: str = "document") -> str:
     folder_name = _folder_name(folder)
     if purpose == "notion":
         return "\n".join([
-            "Let Jarvis hold this Notion export?",
+            "Let Atlas hold this Notion export?",
             "",
             f"File: {name}",
             f"Size: {_said_size(size)}",
             f"Exports up to {_cap_words(purpose)} can be sent from your phone.",
             "",
-            "Your phone sent Jarvis a zip of your own Notion export. It waits in Jarvis's "
-            "own temporary folder, and Jarvis shows you what is inside it - how many "
+            "Your phone sent Atlas a zip of your own Notion export. It waits in Atlas's "
+            "own temporary folder, and Atlas shows you what is inside it - how many "
             "notes, pictures and databases - before anything is written into your vault.",
             "",
             "Bringing it in is a second card of its own, and Undo takes the new folder "
@@ -737,7 +737,7 @@ def card(name: str, size: int, folder: str, purpose: str = "document") -> str:
     how = _card_safety(name, size, readable)
     where = CARD_HOW if readable else CARD_HOW_ANY
     return "\n".join([
-        "Let Jarvis save this file from your phone?",
+        "Let Atlas save this file from your phone?",
         "",
         f"File: {name}",
         f"Size: {_said_size(size)}",
@@ -1162,7 +1162,7 @@ def _notion_zip_problem(path: str) -> str:
             if why:
                 return ZIP_PROBLEM.format(why=why)
     except zipfile.BadZipFile:
-        return "That is not a zip Jarvis can open, so nothing was saved."
+        return "That is not a zip Atlas can open, so nothing was saved."
     except OSError:
         return COULD_NOT_SAVE
     return ""
@@ -1607,5 +1607,5 @@ if __name__ == "__main__":
     print(f"  {TITLE}: {len(ROUTES)} routes, any file up to {_cap_words('document')}, "
           f"a Notion export up to {_cap_words('notion')}")
     print(f"  the Notion staging folder is {uploads_root()}")
-    print(f"  the parts of Jarvis this needs are "
+    print(f"  the parts of Atlas this needs are "
           + ("here" if (docs is not None and attached is not None) else "NOT here"))

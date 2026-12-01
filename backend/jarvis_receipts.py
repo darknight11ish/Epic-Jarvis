@@ -135,7 +135,7 @@ This module does NOT read that table itself and does not force the tier, and
 that is deliberate rather than an omission. `jarvis_gate.py` carries a list,
 `_NO_RULE_FROM_DENIAL`, of the actions where a "no" must not become a proposed
 standing rule - actions that ALWAYS ask and that the owner started with a
-button, for which "I do not want Jarvis to X without asking me first" says
+button, for which "I do not want Atlas to X without asking me first" says
 nothing. `backend/test_gate_denial_rule.py` reads every module that refuses to
 act on any tier but "ask" and requires its action to be on that list. Joining
 that list means editing `jarvis_gate.py`, which is one of the files this
@@ -247,7 +247,7 @@ WORDS = {
 
 #: Fixed card words. No emoji, no "!", and the last line is what refusing
 #: costs - the one thing a permission request must never leave out.
-CARD_HEAD = "Put back a change Jarvis made?"
+CARD_HEAD = "Put back a change Atlas made?"
 CARD_TAIL = ("If you say no, nothing changes: this stays exactly as it is now.")
 CARD_NOTE = ("Undo puts back the receipt's own before snapshot - what the thing looked like "
              "before the change, captured at the moment it was made. Nothing else is touched.")
@@ -907,9 +907,9 @@ def card_text(receipt: dict) -> str:
     lines = [CARD_HEAD, ""]
     summary = str(receipt.get("summary") or "").strip()
     if summary:
-        lines += [f"Jarvis: {summary}"]
+        lines += [f"Atlas: {summary}"]
     else:
-        lines += [f"Jarvis: {receipt.get('tool_name', 'an action')} changed something."]
+        lines += [f"Atlas: {receipt.get('tool_name', 'an action')} changed something."]
     if when:
         lines += [f"  (made at {when})"]
     lines += ["", CARD_NOTE, "", CARD_TAIL]

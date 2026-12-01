@@ -672,7 +672,7 @@ def collect(*, config_dir=None, preset_rows=None, lanes=None, active_lane=None,
         "known": share_known,
         "why": ("" if share_known else
                 "the graphics driver does not report how much video memory "
-                "each program is using, so Jarvis's share of each card is not "
+                "each program is using, so Atlas's share of each card is not "
                 "guessed"),
         "loaded_vram_gib": (round(loaded_vram_bytes / (1024 ** 3), 1)
                             if loaded_vram_bytes else None),
@@ -718,7 +718,7 @@ def collect(*, config_dir=None, preset_rows=None, lanes=None, active_lane=None,
         "notes": ([
             "Read-only: this answer only looked. Nothing was loaded, switched or started.",
         ] + ([] if gpu_share["known"] else [
-            "The per-card amount Jarvis is using is not reported by this PC's "
+            "The per-card amount Atlas is using is not reported by this PC's "
             "graphics driver; the loaded model's total video memory is Ollama's "
             "own measured figure and is shown instead.",
         ])),
@@ -841,7 +841,7 @@ def _headline_words(active: dict, lanes, gpus, jarvis: dict) -> list:
             f"{l['model']} on {l['label']} ({context_words(l.get('context_length'))})"
             for l in loaded))
     else:
-        words.append("Nothing is loaded into Jarvis right now.")
+        words.append("Nothing is loaded into Atlas right now.")
     card_bits = []
     for gpu in gpus:
         free = gb_words(gpu.get("free_mb"))
@@ -851,7 +851,7 @@ def _headline_words(active: dict, lanes, gpus, jarvis: dict) -> list:
         bit = f"card {gpu['index']} has {free or 'an unknown amount'} free of {total}"
         used = gb_words(gpu.get(JARVIS_MB_FIELD))
         if used:
-            bit += f" (Jarvis's models use {used})"
+            bit += f" (Atlas's models use {used})"
         card_bits.append(bit)
     if card_bits:
         words.append("Cards: " + "; ".join(card_bits) + ".")
@@ -859,9 +859,9 @@ def _headline_words(active: dict, lanes, gpus, jarvis: dict) -> list:
     loaded_vram = sum(float(l.get("size_vram_bytes") or 0)
                       for l in lanes if l.get("loaded"))
     if not share_known and loaded_vram > 0:
-        words.append("Jarvis's loaded model holds " + gib_words(loaded_vram)
+        words.append("Atlas's loaded model holds " + gib_words(loaded_vram)
                      + " of video memory in total; this PC's graphics driver "
-                     "does not report how much of each card is Jarvis's.")
+                     "does not report how much of each card is Atlas's.")
     if jarvis.get("available"):
         words.append(str(jarvis.get("words") or ""))
     return [w for w in words if w]
@@ -873,7 +873,7 @@ def _jarvis_block(process: Callable, jarvis_pid, lane_servers) -> dict:
     if not stats.get("available"):
         return {"available": False, "pid": pid,
                 "why": str(stats.get("why") or "the process numbers were not readable"),
-                "words": "Jarvis's own memory and processor use could not be read."}
+                "words": "Atlas's own memory and processor use could not be read."}
     rss = stats.get("rss_mb")
     cpu = stats.get("cpu_percent")
     bits = []
@@ -881,8 +881,8 @@ def _jarvis_block(process: Callable, jarvis_pid, lane_servers) -> dict:
         bits.append(f"{rss:.0f} MiB of RAM")
     if cpu is not None:
         bits.append(f"{cpu:.1f}% of the processor on average since it started")
-    words = ("Jarvis itself is using " + " and ".join(bits) + "." if bits
-             else "Jarvis's own memory use is not reported on this PC.")
+    words = ("Atlas itself is using " + " and ".join(bits) + "." if bits
+             else "Atlas's own memory use is not reported on this PC.")
     out = {"available": True, "pid": pid, "name": "jarvis",
            "rss_mb": rss, "private_mb": stats.get("private_mb"),
            "cpu_seconds": stats.get("cpu_seconds"), "cpu_percent": cpu,
@@ -1035,7 +1035,7 @@ def _empty_reason(what: str, store: dict, rows: int, read_failed: bool,
         return ""
     if not store.get("exists"):
         return (f"No {what} is on file yet: there is no {store['name']} beside "
-                f"Jarvis's saved files. {start}")
+                f"Atlas's saved files. {start}")
     return (f"{store['name']} exists, but it holds no readable {what} yet, so "
             "there is nothing measured to show.")
 
@@ -1114,11 +1114,11 @@ def measured(*, limit_runs: int = MEASURED_RUNS_SHOWN,
     answer["empty"]["runs"] = _empty_reason(
         "speed run", answer["stores"]["speed"], len(run_rows), runs_failed,
         'A speed run is started by "Benchmark on this PC" on a model, or by '
-        "asking Jarvis to start a benchmark.")
+        "asking Atlas to start a benchmark.")
     answer["empty"]["scorecards"] = _empty_reason(
         "five-suite scorecard", answer["stores"]["scores"], len(score_rows),
         scores_failed,
-        'Ask Jarvis to "start the benchmark suites" to measure all five.')
+        'Ask Atlas to "start the benchmark suites" to measure all five.')
 
     words = []
     newest_run = answer["runs"][0] if answer["runs"] else None

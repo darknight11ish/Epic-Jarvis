@@ -96,7 +96,7 @@ await check("every real status reads as sentences, with no raw data", async () =
 
 await check("not trained: every print says so, and the talk button's reason is the PC's own", async () => {
   const st = C.not_trained;
-  assert.equal(W.summaryLine(st, WHERE), "Not trained yet. Until it is, Jarvis will not act on anyone's voice.");
+  assert.equal(W.summaryLine(st, WHERE), "Not trained yet. Until it is, Atlas will not act on anyone's voice.");
   const prints = W.printLines(st);
   assert.deepEqual(prints.map((p) => p.id), ["phone", "desktop"], "the older print is shown although untrained");
   assert.equal(prints[0].text, "not trained yet.");
@@ -227,7 +227,7 @@ await check("the section shows the real status, and offers training on this PC",
   // every voice, and that is the first reason the PC gives.
   assert.match(s.talk, /not ready yet\. The PC has no voice-ID model installed/);
   assert.equal(s.wakeState, "off");
-  assert.match(s.wake, /^Off\. Nothing can wake Jarvis by speaking a phrase/);
+  assert.match(s.wake, /^Off\. Nothing can wake Atlas by speaking a phrase/);
   assert.match(s.verifier, /not built\. Not trained yet/);
   assert.match(s.stopWord, /cannot hear it yet/);
   assert.match(s.turn, /not installed on this PC/);
@@ -250,7 +250,7 @@ await check("everything ready: the PC's own print, the \"hey Atlas\" check, stop
   assert.match(s.talk, /ready\.$/);
   assert.match(s.verifier, /built from your training/);
   assert.match(s.stopWord, /this PC can hear it/);
-  assert.match(s.turn, /on\. Jarvis waits until you have finished/);
+  assert.match(s.turn, /on\. Atlas waits until you have finished/);
   assert.ok(s.buttons.includes("Train my voice"), `no training button: ${s.buttons}`);
   noRaw(s.all);
 });
@@ -274,11 +274,11 @@ await check("an older backend, or no answer, is a sentence and nothing else", as
   assert.equal(s.bodyHidden, true);
   assert.equal(s.stateHidden, false);
   assert.match(s.state, /does not report its voice settings yet\. Update the backend by running apply-patches\.ps1/);
-  const down = await open({ getFails: "Jarvis is not answering at http://127.0.0.1:4719. Is it running?" });
+  const down = await open({ getFails: "Atlas is not answering at http://127.0.0.1:4719. Is it running?" });
   const d = await section(down);
   await down.close();
   assert.equal(d.bodyHidden, true);
-  assert.match(d.state, /^Jarvis could not be asked about voice\. Jarvis is not answering at/);
+  assert.match(d.state, /^Atlas could not be asked about voice\. Atlas is not answering at/);
   noRaw(s.state);
 });
 

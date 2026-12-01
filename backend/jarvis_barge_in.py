@@ -44,11 +44,11 @@ microphone, so it is treated like every other clip in this project:
   * the reference is Jarvis's own voice, not the owner's.
 
 WHY IT IS SEPARATE FROM THE SHIPPED BARGE-IN. ``jarvis_voice_flow.barge_in()``
-(2026-09-24) answers "should Jarvis stop talking?" for a 2-second clip the
+(2026-09-24) answers "should Atlas stop talking?" for a 2-second clip the
 desktop sends when it thinks the owner is talking over a reply. That path is
 already live and unchanged: the desktop's own loudness trigger, Windows'
 communications echo cancelling when the machine has it (``aec.rs``), the
-server's owner-print check, its "Jarvis's own voices" comparison, and the
+server's owner-print check, its "Atlas's own voices" comparison, and the
 ``_SPEAKING_UNTIL`` self-echo gate in ``jarvis_speech``. This prototype is the
 next step the audit asked for: use the EXACT reference we generate so the
 residual is clean enough to judge 350 ms of speech and cut in one round trip

@@ -157,7 +157,7 @@ await check("the recordings left out are asked for again, topped up to three, an
   const last = S.trained_outliers.gate.training.last;
   assert.deepEqual(last.outliers, [{ clip: 2, round: 2 }, { clip: 5, round: 2 }]);
   assert.equal(VT.outlierLine(last),
-    "Jarvis left out 2 recordings because they did not sound like the rest: round 2, recording 2 and round 2, recording 5. Record them again so it knows your voice in those conditions too.");
+    "Atlas left out 2 recordings because they did not sound like the rest: round 2, recording 2 and round 2, recording 5. Record them again so it knows your voice in those conditions too.");
   const plan = VT.outlierPlan(S.trained_outliers, last.outliers);
   assert.equal(plan.add, true);
   assert.equal(plan.again, true);
@@ -230,7 +230,7 @@ await check("how a strictness, privacy or memory card ended: the words both apps
     assert.doesNotMatch(got, /training|recommended/i);
   }
   assert.equal(W.lastTrainingLine(card("memory", "memory_on_screen", "failed")),
-    "The change to answers that use what Jarvis remembers failed.");
+    "The change to answers that use what Atlas remembers failed.");
   // No status to name what stayed: still not a training's words.
   assert.equal(W.lastTrainingLine(card("memory", "memory_aloud", "denied")), "You said no, so nothing changed.");
   // The buttons say which is recommended; the sentences above do not.
@@ -250,12 +250,12 @@ await check("how a strictness, privacy or memory card ended: the words both apps
 
 await check("\"asked you to repeat\" and the guided test, in plain words", async () => {
   assert.deepEqual(VT.repeatLines(S.measured_and_counted).map((l) => l.text),
-    ["Very strict: Jarvis asked you to repeat 2 of the last 5 times. (3 turned away, 1 too short.)"]);
+    ["Very strict: Atlas asked you to repeat 2 of the last 5 times. (3 turned away, 1 too short.)"]);
   assert.equal(VT.repeatLines(S.strong_ready)[0].id, "none");
   const lines = VT.measureLines(S.measured_and_counted.gate.training.measure_last);
   assert.deepEqual(lines, [
     "Very strict let 15 of 20 through; balanced 17 of 20.",
-    "So at very strict, Jarvis would have asked you to repeat 5 of 20 sentences; at balanced, 3.",
+    "So at very strict, Atlas would have asked you to repeat 5 of 20 sentences; at balanced, 3.",
     "2 of them were too short for very strict, which needs about 2 seconds of speech. Saying a little more helps.",
   ]);
   assert.deepEqual(VT.measureReply(A("measure")).lines, lines);
@@ -397,7 +397,7 @@ await check("on a stale link the round that raises the card is held, and says wh
   const words = await text(page, "vt-train");
   await page.close();
   assert.equal(send, true);
-  assert.match(words, /The connection to Jarvis is catching up, so this cannot be sent until it does\./);
+  assert.match(words, /The connection to Atlas is catching up, so this cannot be sent until it does\./);
 });
 
 await check("rounds the PC already holds: carry on from the next, or delete them", async () => {
@@ -443,7 +443,7 @@ await check("the left-out recordings are offered again only after THIS PC's trai
   await ours.reload();
   await ours.waitForTimeout(300);
   const said = await text(ours, "vt-train");
-  assert.match(said, /Jarvis left out 2 recordings/);
+  assert.match(said, /Atlas left out 2 recordings/);
   await click(ours, "vt-train", "Record those again");
   await click(ours, "vt-train", "Start");
   assert.match(await text(ours, "vt-train"), /^Round 2 again: about two to three[\s\S]*Sentence 1 of 2\s+Six thick sticks stand beside the strong tree\./);
@@ -467,7 +467,7 @@ await check("the left-out recordings are offered again only after THIS PC's trai
   assert.doesNotMatch(laterWords, /left out/, "only the first outcome after this PC's training is its own");
 });
 
-await check("loosening is a card and says so; tightening is at once; the choice shows what Jarvis says", async () => {
+await check("loosening is a card and says so; tightening is at once; the choice shows what Atlas says", async () => {
   const page = await open(S.strong_ready);
   await page.click('#vt-strictness button[data-value="balanced"]');
   await page.waitForTimeout(150);
@@ -699,7 +699,7 @@ await check("hands-free (\"Hey Atlas\"): same as the talk button by default, the
   assert.equal(VT.handsFree(PHRASE)[0].detail,
     "A question started with \"Hey Atlas\" is trusted like one where you press the button.");
   assert.equal(VT.handsFree(PHRASE)[1].detail,
-    "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.");
+    "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.");
   assert.equal(VT.loosens("hands_free", "same_as_button"), true);
   assert.equal(VT.loosens("hands_free", "button_only"), false);
   // The REAL status (the backend's own, regenerated) carries it.
@@ -1071,7 +1071,7 @@ await check("the guided test: 20 sentences, one request, the result and the held
   const last = await text(counted, "vt-test");
   const kept = await text(counted, "vt-held");
   await counted.close();
-  assert.match(rep, /Very strict: Jarvis asked you to repeat 2 of the last 5 times\./);
+  assert.match(rep, /Very strict: Atlas asked you to repeat 2 of the last 5 times\./);
   assert.match(last, /The last guided test:\s+Very strict let 15 of 20 through/);
   // The status keeps only the reduced report; it still never invents a number.
   assert.match(kept, /Not enough held-out scores yet; no threshold was chosen\./);

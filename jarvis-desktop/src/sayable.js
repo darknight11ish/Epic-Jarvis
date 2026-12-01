@@ -32,7 +32,7 @@
 
 /** The words above the list. */
 export const TITLE = "Things you can say";
-export const DETAIL = "Real sentences Jarvis already answers without the AI model. Tap one to " +
+export const DETAIL = "Real sentences Atlas already answers without the AI model. Tap one to " +
   "put it in the box - it does not send.";
 
 /** The line closing the list, pointing at Settings -> Shortcuts, where the
@@ -42,7 +42,7 @@ export const DETAIL = "Real sentences Jarvis already answers without the AI mode
  *  do?", and a phone cannot right-click a PC tray icon - so the line names
  *  where the action lives. The desktop reading is still true: it IS the PC,
  *  and both apps carry these words as a contract constant. */
-export const FOOTER = "More: right-click the Jarvis icon by the clock on the PC.";
+export const FOOTER = "More: right-click the Atlas icon by the clock on the PC.";
 
 /** The list itself, in the order it is shown - jarvis_sayable.SENTENCES,
  *  word for word (test_sayable.py proves every one really works). */
@@ -69,7 +69,7 @@ export const WALKTHROUGH_EXAMPLES = Object.freeze([
 
 /** The Help/FAQ answer - jarvis_sayable.HELP_TITLE / HELP_BODY. */
 export const HELP_TITLE = "What can I say?";
-export const HELP_BODY = "Jarvis answers some sentences straight away, without the AI model - " +
+export const HELP_BODY = "Atlas answers some sentences straight away, without the AI model - " +
   "so they work even when the model is slow, unloaded or asleep. A few real ones: " +
   SENTENCES.join(" ") + " Type \"what can you do?\" any time to see this list again. " +
   "Anything else goes to the AI model as before.";

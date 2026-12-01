@@ -161,7 +161,7 @@ object Devices {
 
     // ── Words ─────────────────────────────────────────────────────────────
 
-    const val MISSING = "Your PC's Jarvis does not have a device list yet."
+    const val MISSING = "Your PC's Atlas does not have a device list yet."
 
     /**
      * What this card says when the phone has NOT reached the PC at all, which
@@ -224,9 +224,9 @@ object Devices {
     /** "Remove Pixel 9? ..." - asked in place before anything is sent. */
     fun removeQuestion(device: Device): String =
         if (device.thisDevice) {
-            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen."
+            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen."
         } else {
-            "Remove ${device.displayName}? It stops reaching Jarvis at once. To use it again, pair it again with " +
+            "Remove ${device.displayName}? It stops reaching Atlas at once. To use it again, pair it again with " +
                 "the QR code."
         }
 
@@ -284,7 +284,7 @@ object Devices {
     /** Asked in place before "Retire for other devices". */
     fun retireQuestion(shared: Shared, nowSec: Long): String {
         val recent = shared.lastOtherSeen != null && nowSec - shared.lastOtherSeen < 30L * 86_400L
-        val base = "Retire the old shared key for other devices? Any device still using it stops reaching Jarvis " +
+        val base = "Retire the old shared key for other devices? Any device still using it stops reaching Atlas " +
             "at once. This PC keeps using it."
         return if (recent && shared.lastOtherAddress != null) {
             "$base It was used from ${shared.lastOtherAddress} " + ago(nowSec - shared.lastOtherSeen!!) + "."
@@ -333,7 +333,7 @@ object Devices {
         "This forgets the desktop on this phone and clears its pairing token now. " +
             "If the PC can be reached, this device is also removed from its list. " +
             "You will need to pair again with the PC's token (or QR code). " +
-            "Your PC's own settings are kept - the voice Jarvis speaks in, its speed and " +
+            "Your PC's own settings are kept - the voice Atlas speaks in, its speed and " +
             "any animal's voice stay exactly as you chose them."
 
     /** What [removeSaid] plus the local half said, once the token is gone. */
@@ -364,7 +364,7 @@ object Devices {
     const val LABEL_BUTTON = "Name this device..."
 
     const val LABEL_PROMPT =
-        "What should Jarvis call this device? Leave it empty to go back to the name it gave itself."
+        "What should Atlas call this device? Leave it empty to go back to the name it gave itself."
 
     const val LABEL_BAD =
         "Use a shorter label, with letters, numbers, spaces and - _ . ' ( ) only. Leave it empty to go back " +
@@ -430,7 +430,7 @@ object KeyRefusal {
     const val SHARED_FIRST_PAIR_ONLY = "shared_first_pair_only"
 
     const val DEVICE_REMOVED_WORDS =
-        "This phone's key was removed on your PC, so Jarvis no longer answers it. Pair again with the QR " +
+        "This phone's key was removed on your PC, so Atlas no longer answers it. Pair again with the QR " +
             "code in Settings, Devices, on your PC."
     const val SHARED_RETIRED_WORDS =
         "This phone was using the old shared key, which has been retired on your PC. Pair it with the QR " +

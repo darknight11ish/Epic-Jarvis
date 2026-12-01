@@ -244,12 +244,12 @@ def full(app: str) -> dict:
            "said": "", "main": None, "tasks": [],
            "merge": {"waiting": waiting, "last": _last(app)}}
     if not folder:
-        out.update(git_ok=False, said="This app's folder is missing from Jarvis's apps "
+        out.update(git_ok=False, said="This app's folder is missing from Atlas's apps "
                                       "folder, so its versions cannot be shown.")
         return out
     if not _git_present():
         out.update(git_ok=False, said=_sentence(W.GitUnavailable(
-            "git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep "
+            "git is not installed on this PC (https://git-scm.com), so Atlas cannot keep "
             "app projects yet")))
         return out
     try:
@@ -341,7 +341,7 @@ def request_merge(pid: str, task: str, *, store=None, gate: Optional[Callable] =
     app, project_name = got
     if not _git_present():
         return _fail(503, _sentence(W.GitUnavailable(
-            "git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep "
+            "git is not installed on this PC (https://git-scm.com), so Atlas cannot keep "
             "app projects yet")))
     try:
         if not _task_dir_ok(app, task):
@@ -426,7 +426,7 @@ def _need_git() -> Optional[tuple]:
     if _git_present():
         return None
     return _fail(503, _sentence(W.GitUnavailable(
-        "git is not installed on this PC (https://git-scm.com), so Jarvis cannot keep app "
+        "git is not installed on this PC (https://git-scm.com), so Atlas cannot keep app "
         "projects yet")))
 
 

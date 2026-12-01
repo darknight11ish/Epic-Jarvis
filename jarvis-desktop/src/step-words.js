@@ -23,7 +23,7 @@
  */
 export function stepText(data) {
   const tool = typeof data.tool === "string" && data.tool ? data.tool : "a tool";
-  const shown = tool === "unknown" ? "a tool Jarvis does not have" : tool;
+  const shown = tool === "unknown" ? "a tool Atlas does not have" : tool;
   switch (data.phase) {
     case "model":
       return Number.isInteger(data.round) && data.round > 1
@@ -35,7 +35,7 @@ export function stepText(data) {
       return data.ok === false ? `${shown} failed` : `${shown} done`;
     case "tool_refused":
       return tool === "unknown"
-        ? "the model asked for a tool Jarvis does not have"
+        ? "the model asked for a tool Atlas does not have"
         : `${shown} not allowed`;
     case "answer":
       return "writing the answer";

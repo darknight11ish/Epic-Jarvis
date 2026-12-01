@@ -176,7 +176,7 @@ def pending_row(base: dict) -> dict:
     return d
 
 
-PLAN = ("Jarvis would like to do this in the window \"Outlook - Compose\": send the draft\n\n"
+PLAN = ("Atlas would like to do this in the window \"Outlook - Compose\": send the draft\n\n"
         "1 step(s), weight: heavy - any click can send something or be impossible to undo.\n\n"
         "  1. click \"Send\" (id: btnSend)\n     why: the draft is ready\n\n"
         "If you say no: nothing in this window changes; the goal is not attempted")
@@ -200,7 +200,7 @@ BASE_ROWS = [
     # test_extraction_wiring.py: detail as a JSON STRING, raised None.
     {"id": "a1", "action": "send_email", "tier": "ask", "created": NOW - 30,
      "raised": None, "detail": '{"to": "doctor@clinic.example"}',
-     "prompt": "Jarvis wants to email doctor@clinic.example: 'my test came back positive'"},
+     "prompt": "Atlas wants to email doctor@clinic.example: 'my test came back positive'"},
     # test_gate_egress.py: detail as an OBJECT, raised as the full object.
     {"id": "abc123", "action": "send_email", "tier": "ask", "created": NOW - 100,
      "detail": {"to": "dr.okafor@clinic.example"},
@@ -303,8 +303,8 @@ def t_notice_is_built_from_the_action_and_never_the_payload():
     for r in rows:
         n = r["notice"]
         text = n["title"] + " " + n["body"]
-        check(f"{r.get('id')!r}: the notice names what Jarvis wants",
-              n["title"].startswith("Jarvis wants to "), n)
+        check(f"{r.get('id')!r}: the notice names what Atlas wants",
+              n["title"].startswith("Atlas wants to "), n)
         check(f"{r.get('id')!r}: the notice carries none of detail or prompt",
               "clinic.example" not in text and "rm -rf" not in text
               and "approve now" not in text, text)

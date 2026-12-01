@@ -416,7 +416,7 @@ def t_vad_choice():
         cfg["vad_version"] = "v9"
         c = S.vad_choice()
         check("an unknown version: v4, and it says so", c["in_use"] == "v4"
-              and "not one Jarvis knows" in c["note"], c)
+              and "not one Atlas knows" in c["note"], c)
         cfg["vad_model"] = "C:/my/vad.onnx"
         c = S.vad_choice()
         check("an explicit vad_model path still wins, as it always has",
@@ -581,7 +581,7 @@ def t_real_files():
         p = vad / S.VAD_FILES[v]["file"]
         if p.is_file():
             check(f"Silero {v}: the pinned file", S._file_sha256(p) == S.VAD_FILES[v]["sha256"])
-            check(f"Silero {v}: sherpa-onnx loads it with Jarvis's own settings",
+            check(f"Silero {v}: sherpa-onnx loads it with Atlas's own settings",
                   S.vad_config_for(str(p)) is not None)
     if not M.status()["available"]:
         skip("the real second detector", M.status()["why"])

@@ -49,7 +49,7 @@ in so many words.
     sound, camera, backup, ...) still opens the WINDOWS page by name and
     says, in the same answer, how to ask for the one inside Jarvis ("open
     Jarvis settings, sound"). That note was kept truthful through the flip:
-    it used to send the owner to "open Jarvis settings" for the bare word,
+    it used to send the owner to "open Atlas settings" for the bare word,
     which is now the very thing he said.
   * Words that name neither -> Jarvis does NOT guess. They are treated as an
     app name, and the PC resolves that honestly or says it is not there.
@@ -134,7 +134,7 @@ class Opened:
 #: (the owner's decision of 2026-10-10): which one it opened, and the one
 #: phrase that reaches Windows' instead. Both readings stay one sentence away,
 #: so nothing is guessed and nothing is hidden.
-_JARVIS_NOTE = ('That is Jarvis\'s own settings window. Say "open Windows '
+_JARVIS_NOTE = ('That is Atlas\'s own settings window. Say "open Windows '
                 'settings" for Windows\' own.')
 
 #: The words that mean WINDOWS Settings since the flip - matched as the whole
@@ -647,7 +647,7 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
         if section is None:
             return Opened(
                 "answer", "", False,
-                f'There is no Jarvis Settings section called "{section_words}", so '
+                f'There is no Atlas Settings section called "{section_words}", so '
                 f'nothing was opened. Say "open settings" to open it at the top.')
         return Opened("jarvis", section, True, section_words)
 
@@ -716,7 +716,7 @@ def _other_reading(key: str) -> str:
     button: the request was answered, not refused - the note is so the owner
     learns the other door rather than having to guess at it.
     """
-    return (f'That is Windows\' own {key} page. Say "open Jarvis settings, {key}" '
+    return (f'That is Windows\' own {key} page. Say "open Atlas settings, {key}" '
             f'for the one inside Jarvis.')
 
 
@@ -738,7 +738,7 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
       * "Opening the Brain ..." for one of Jarvis's own windows (`kind ==
         "brain"`, 2026-10-31): the app that asked owns that window and opens
         it through the door it already has (`open_fix_place`), so this is the
-        same kept promise as "Opening Jarvis settings on this PC." A `note`
+        same kept promise as "Opening Atlas settings on this PC." A `note`
         (the notes words) says where inside the window to look;
       * `ON_PC` when the request did not come from this PC, for every kind
         that is opened by an app on the PC;
@@ -775,8 +775,8 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
         # is not repeated back at the owner ("Opening settings in Jarvis
         # settings" would say the same thing twice).
         if opened.said and opened.said != "settings" and not opened.said.startswith("jarvis"):
-            return f"Opening {opened.said} in Jarvis settings on this PC."
-        return "Opening Jarvis settings on this PC."
+            return f"Opening {opened.said} in Atlas settings on this PC."
+        return "Opening Atlas settings on this PC."
     if not this_pc or not can_open:
         # The phone, or a PC where opening programs from chat is not built.
         return ON_PC if not this_pc else OPEN_OFF
@@ -855,7 +855,7 @@ def _panel_name(opened: Opened) -> str:
 #: sentence, its own shape, exactly like OpenPlace.ON_PC's for a setting that
 #: lives only on the PC.
 ON_PC = ("Opening programs and Windows panels happens on your PC, not on this "
-         "phone. Ask Jarvis on your PC.")
+         "phone. Ask Atlas on your PC.")
 
 def resolve(name: str, is_jarvis: bool = False) -> object:
     """What to open for `name`, refused when the program is protected.

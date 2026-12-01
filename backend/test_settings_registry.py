@@ -37,7 +37,7 @@ Runs anywhere; no Home Assistant, no model, no network, no Windows Hello
    jarvis_intake.owner_turns never learns one of these as a fact.
 8. The settings.html jump list is still a map of that page, after the
    owner's 2026-10-06 tidy-up: all the editable cards first, then the
-   page's one remaining heading ("What Jarvis does") and its cards, every
+   page's one remaining heading ("What Atlas does") and its cards, every
    link a real card on the page, none listed twice and none missing
    (t_jump_list_matches_the_page). The Everyday/Rare bands went on
    2026-10-27 - see that test's docstring.
@@ -298,7 +298,7 @@ def _check_phone_declines_the_pc_only_cards():
     2026-10-29 (the settings wrong-app audit's finding 7): the 2026-10-09
     reading was itself incomplete. The phone DOES change the PC's own seven
     kinds - SettingsScreen.kt's `PcNotifySection`, drawn inside the phone's
-    "Notifications from Jarvis" row, every line saying "(on your PC)" - and the
+    "Notifications from Atlas" row, every line saying "(on your PC)" - and the
     desktop's card says so out loud ("Your phone can change them too"). So the
     section is `app="both"` again, and "notifications" left OpenPlace.PC_ONLY
     for a real phone place (the `jarvis-notify` row). Both halves are pinned
@@ -372,7 +372,7 @@ def t_jump_list_matches_the_page():
     headings = [(m.start(), m.group(1)) for m in
                 re.finditer(r'<h2 class="settings-group-heading">([^<]+)</h2>', settings_html)]
     check("the page has one group heading, the read-only one",
-          [h for _, h in headings] == ["What Jarvis does"],
+          [h for _, h in headings] == ["What Atlas does"],
           [h for _, h in headings])
 
     # Every card the page has, in page order, split by the heading it sits
@@ -409,15 +409,15 @@ def t_jump_list_matches_the_page():
             "links": re.findall(r'<a href="#([\w-]+)">', block),
         })
     check("the jump list has two groups: the settings, then the read-only group",
-          [g["label"] for g in groups] == [None, "What Jarvis does"],
+          [g["label"] for g in groups] == [None, "What Atlas does"],
           [g["label"] for g in groups])
 
     editable = [cid for cid in card_ids
                 if cid not in band_of and cid not in ("start-jarvis", "crash-notes")]
-    read_only = [cid for cid in card_ids if band_of.get(cid) == "What Jarvis does"]
+    read_only = [cid for cid in card_ids if band_of.get(cid) == "What Atlas does"]
     for want, got, label in ((editable, groups[0]["links"] if groups else [], "settings"),
                              (read_only, groups[1]["links"] if len(groups) > 1 else [],
-                              "What Jarvis does")):
+                              "What Atlas does")):
         check(f"the {label} group lists every card that belongs to it, "
               f"in the page's own order",
               got == want,
@@ -1420,7 +1420,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
               got is not None and got.name == "settings_browser_mode"
               and got.f.get("mode") == want, got)
     bad = Q.match("set the browser to the kitchen sink")
-    check("a browser Jarvis does not have is a refusal, not a guess",
+    check("a browser Atlas does not have is a refusal, not a guess",
           bad is not None and bad.name == "settings_browser_mode_bad", bad)
     refused = Q._run_settings_browser_mode_bad(bad.f if bad else {})
     check("the refusal names the three real ones",
@@ -1435,7 +1435,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
 
     def spy(mode, *, peer=None, local=None):
         calls.append((mode, peer, local))
-        return R.Outcome(True, "Done - which browser Jarvis uses is now the "
+        return R.Outcome(True, "Done - which browser Atlas uses is now the "
                                "windowless browser when it can run. That is a PC "
                                "setting, so both apps follow it, and it needed no card.")
 
@@ -1448,7 +1448,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
     check("the runner calls the setting's own setter",
           calls == [("headless", "peer-b", False)], calls)
     check("a success says what changed, that both apps follow it, and that no card was needed",
-          out is not None and "which browser Jarvis uses" in out.reply
+          out is not None and "which browser Atlas uses" in out.reply
           and "both apps" in out.reply and "no card" in out.reply,
           out.reply if out else None)
 
@@ -1459,7 +1459,7 @@ def t_the_honest_count_includes_them():
     words = data["words"].lower()
     check("the answer to 'what can I change?' names the wake word",
           "wake word" in words, data["words"][:400])
-    check("...and which browser Jarvis uses",
+    check("...and which browser Atlas uses",
           "which browser jarvis uses" in words, data["words"][:400])
     check("the count is at least the switches + the two families",
           data["count"] >= len(R.BOOL_SETTINGS) + 2, data["count"])
@@ -1625,7 +1625,7 @@ def t_a_blend_that_is_not_made_says_so_instead_of_the_voice_list():
         said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby")
         check("the blend is named, in the picker's own words",
               said == K.BLENDS_TO_MAKE, said)
-        said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby (made for Jarvis)")
+        said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby (made for Atlas)")
         check("...and by its picker label too", said == K.BLENDS_TO_MAKE, said)
         check("a name that is no blend is left to the generic refusal",
               R.choice_not_made_words(R._choice("voice_speaker"), "Nobody") == "", None)

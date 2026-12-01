@@ -166,7 +166,7 @@ SAID_ASK = 'Say "yes" to approve it or "no" to refuse.'
 #: module sends on `GET /api/handsfree`; these are what it shows when the PC is
 #: too old to send them, so the two copies cannot say the switch two ways.
 LABEL = "Hands-free mode"
-DETAIL = "Off (the default): every card needs a tap, exactly as it always has. On: every approval card that starts waiting is read out to your phone, and one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, deny, cancel, stop, don't - answers THAT one card, within a minute of hearing it. It also answers the cards that would otherwise wait for Windows Hello or your phone's fingerprint; that is the part to understand before turning it on. The words are made on your PC, never by the phone; Jarvis checks the voice is yours BEFORE it turns the clip into words; with no voice trained it will not take a spoken yes at all; and one card gets one decision - an unclear answer is asked once more and then treated as a no. Turning it on raises one approval card. Turning it off is instant and asks nothing."
+DETAIL = "Off (the default): every card needs a tap, exactly as it always has. On: every approval card that starts waiting is read out to your phone, and one word - yes, yeah, confirm, approve, do it, go ahead, okay, or no, nope, deny, cancel, stop, don't - answers THAT one card, within a minute of hearing it. It also answers the cards that would otherwise wait for Windows Hello or your phone's fingerprint; that is the part to understand before turning it on. The words are made on your PC, never by the phone; Atlas checks the voice is yours BEFORE it turns the clip into words; with no voice trained it will not take a spoken yes at all; and one card gets one decision - an unclear answer is asked once more and then treated as a no. Turning it on raises one approval card. Turning it off is instant and asks nothing."
 
 
 class Refused(ValueError):
@@ -259,7 +259,7 @@ def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
     says it is on and is not is worse than one that says it failed."""
     p = Path(path) if path is not None else settings_path()
     if not p.is_file():
-        raise Refused("Jarvis could not find your settings file "
+        raise Refused("Atlas could not find your settings file "
                       f"({CONFIG_NAME}), so nothing was changed.")
     with _FILE_LOCK:
         try:
@@ -376,7 +376,7 @@ _ON_CARD = ("Turn on hands-free mode. While it is on, every approval card is "
             "saying yes. The answer must be one word from a short list (yes, "
             "yeah, confirm, approve, do it, go ahead, okay / no, nope, deny, "
             "cancel, stop, don't), within a minute of the card being read out, "
-            "and only after Jarvis has checked that the voice is yours. "
+            "and only after Atlas has checked that the voice is yours. "
             "Turning it off is instant and raises nothing.")
 
 
@@ -813,7 +813,7 @@ MAX_RECEIPT = 300
 
 SMS_CARD_LEAD = "Send a text message to {contact}:"
 SMS_CARD_TAIL = ("Your phone looks the contact up in its own contacts and sends "
-                 "it - Jarvis never stores a phone number, and nothing is sent "
+                 "it - Atlas never stores a phone number, and nothing is sent "
                  "until you approve this card.")
 
 

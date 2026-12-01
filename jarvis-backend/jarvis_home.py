@@ -396,7 +396,7 @@ def plan_states(entity_ids: list) -> Plan:
     """Work out one GET per named entity. Opens no socket."""
     raw = [str(e).strip() for e in (entity_ids or []) if str(e).strip()]
     raw = raw[:_MAX_ENTITIES]
-    if_refused = "nothing is read; these entities' state stays unknown to Jarvis"
+    if_refused = "nothing is read; these entities' state stays unknown to Atlas"
 
     # Refused, not sanitised. These ids come from the model, and this plan
     # ships at tier `auto` - no card, so nobody sees the URL before it is
@@ -654,7 +654,7 @@ def everyday_problem(p: Plan) -> str:
     one); with no `data` beyond a short list of brightness, colour and
     fan-speed keys."""
     if not isinstance(p, Plan) or p.kind != "call_service" or p.reason_empty or not p.queries:
-        return "not a change Jarvis could check"
+        return "not a change Atlas could check"
     if p.heavy:
         return "it includes a lock, alarm, door or cover"
     # Only the requests that ACT are weighed. The read-only readback beside
@@ -662,12 +662,12 @@ def everyday_problem(p: Plan) -> str:
     # change to anything - but the pairing itself is part of "could Jarvis
     # check this", so a plan missing one is not an everyday change either.
     if _readback_problem(p):
-        return "not a change Jarvis could check"
+        return "not a change Atlas could check"
     for q in service_queries(p):
         tail = str(q.url or "").rsplit("/api/services/", 1)
         parts = tail[1].split("/") if len(tail) == 2 else []
         if len(parts) != 2:
-            return "not a change Jarvis could check"
+            return "not a change Atlas could check"
         domain, service = (urllib.parse.unquote(x) for x in parts)
         eid = str(q.entity_id or "")
         if domain not in EVERYDAY_DOMAINS or eid.split(".", 1)[0] != domain:
@@ -875,12 +875,12 @@ def describe(p: Plan) -> str:
     """The card text. Every URL and body in full - never a summary."""
     if p.reason_empty:
         verb = "read" if p.kind in ("get_states", "get_forecast") else "control"
-        return f"Jarvis would like to {verb} Home Assistant, but {p.reason_empty}. Nothing would be sent."
+        return f"Atlas would like to {verb} Home Assistant, but {p.reason_empty}. Nothing would be sent."
     if p.kind == "call_service" and p.queries and not service_queries(p):
         # Every request in it is a readback, so there is nothing to call. No
         # builder here makes that plan and run() refuses it - this is here so
         # a card can never be drawn for a plan that would act on nothing.
-        return ("Jarvis cannot describe this Home Assistant call: it holds no "
+        return ("Atlas cannot describe this Home Assistant call: it holds no "
                 "service call, so nothing would be sent.")
 
     auth_line = (
@@ -892,7 +892,7 @@ def describe(p: Plan) -> str:
     )
     if p.kind == "get_states":
         lines = [
-            f"Jarvis would like to read the current state of {len(p.queries)} "
+            f"Atlas would like to read the current state of {len(p.queries)} "
             "Home Assistant entit" + ("y" if len(p.queries) == 1 else "ies") + ":",
             "",
             auth_line,
@@ -902,7 +902,7 @@ def describe(p: Plan) -> str:
             lines += [f"  {i}. GET {q.url}", f"     why: {q.why}", ""]
     elif p.kind == "get_forecast":
         lines = [
-            f"Jarvis would like to read the weather from Home Assistant's "
+            f"Atlas would like to read the weather from Home Assistant's "
             f"{p.queries[0].entity_id} - the forecast Home Assistant already has. "
             "It changes nothing.",
             "",
@@ -919,14 +919,14 @@ def describe(p: Plan) -> str:
         n = len(calls)
         action = calls[0].why.split(" on ", 1)[0].replace("call ", "", 1)
         lines = [
-            f"Jarvis would like to call {action} on {n} Home Assistant devices: "
+            f"Atlas would like to call {action} on {n} Home Assistant devices: "
             + ", ".join(q.entity_id for q in calls) + ".",
             "",
             f"One decision about exactly these {n} devices, each listed below with "
             "its exact request. Nothing is added after you approve, and it gives "
             "no permission for anything later.",
             "",
-            "After each device's call, Jarvis reads that device back to check it "
+            "After each device's call, Atlas reads that device back to check it "
             "really responded: a call Home Assistant merely accepted is not proof, "
             "so a device it reports as unavailable or unknown is reported as not "
             "done.",
@@ -951,7 +951,7 @@ def describe(p: Plan) -> str:
             "consequence than most Home Assistant actions." if p.heavy else ""
         )
         lines = [
-            f"Jarvis would like to call the Home Assistant service on "
+            f"Atlas would like to call the Home Assistant service on "
             f"\"{q.entity_id}\": {q.why}.",
         ]
         if back is not None:
@@ -1242,7 +1242,7 @@ def check_token(*, probe: Optional[Callable] = None) -> dict:
         return {"state": "unreachable",
                 "why": f"Home Assistant did not answer ({type(exc).__name__})"}
     if first in (401, 403):
-        return {"state": "refused", "why": "Home Assistant does not accept Jarvis's token"}
+        return {"state": "refused", "why": "Home Assistant does not accept Atlas's token"}
     if first != 200:
         return {"state": "unreachable", "why": f"Home Assistant answered {first}"}
     try:

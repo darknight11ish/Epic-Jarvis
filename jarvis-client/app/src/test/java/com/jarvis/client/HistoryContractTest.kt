@@ -193,7 +193,7 @@ class HistoryContractTest {
     }
 
     @Test
-    fun `Home's words for the chat it is in are the Jarvis bar's`() {
+    fun `Home's words for the chat it is in are the Atlas bar's`() {
         assertEquals(w("earlier_chats"), ChatHistory.EARLIER_CHATS)
         assertEquals(w("earlier_chats_title"), ChatHistory.EARLIER_CHATS_TITLE)
         assertEquals(w("idle_new"), ChatHistory.IDLE_NEW_LINE)
@@ -389,7 +389,7 @@ class HistoryContractTest {
     }
 
     @Test
-    fun `where Jarvis reads from is drawn above the newest pairs the model gets`() {
+    fun `where Atlas reads from is drawn above the newest pairs the model gets`() {
         assertEquals(5, ChatHistory.pairsAboveReadLine(12, 7))
         assertEquals("all of it is read: no line", 0, ChatHistory.pairsAboveReadLine(3, 3))
         assertEquals(0, ChatHistory.pairsAboveReadLine(3, 9))
@@ -416,7 +416,7 @@ class HistoryContractTest {
 
     @Test
     fun `every delete dialog says what stays`() {
-        assertTrue(ChatLog.DELETE_CONFIRM.contains(ChatLog.DELETE_STAYS.substringAfter("Facts Jarvis learned stay. ")))
+        assertTrue(ChatLog.DELETE_CONFIRM.contains(ChatLog.DELETE_STAYS.substringAfter("Facts Atlas learned stay. ")))
         assertTrue(ChatLog.deleteAndForgetConfirm(0).contains(ChatLog.DELETE_STAYS))
         assertTrue(ChatLog.deleteAndForgetConfirm(2).contains(ChatLog.DELETE_STAYS_TICKED))
         assertTrue(ChatLog.keepConfirm(30).contains(ChatLog.DELETE_STAYS))

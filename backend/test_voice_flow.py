@@ -1,4 +1,4 @@
-"""Interrupting Jarvis by talking, the delay in numbers, and "One moment."
+"""Interrupting Atlas by talking, the delay in numbers, and "One moment."
 (jarvis_voice_flow.py, voice-flow.patch - the owner's three decisions of
 2026-09-24).
 
@@ -247,7 +247,7 @@ def t_it_stops_for_the_owner_only():
 def t_it_does_not_stop_for_jarvis_own_voice():
     with World(custom=True):
         r, trap = barge(wav(1.5, "jarvis"))
-        check("Jarvis's custom voice through the speakers: no stop, although it passes the "
+        check("Atlas's custom voice through the speakers: no stop, although it passes the "
               "owner's print", r["stop"] is False and r["why"] == "jarvis_voice"
               and trap.calls == [], r)
         verdict, _v, _m = V.judge(V._pcm(S._read_wav(wav(1.5, "jarvis"))[0]), Table(),
@@ -265,7 +265,7 @@ def t_it_does_not_stop_for_jarvis_own_voice():
                 tone(1.5, AMP["jarvis"]), 16000, "kokoro", "builtin", "", "", "")):
             F.moment()
         r, _ = barge(wav(1.5, "jarvis"))
-        check("the cached \"One moment.\" clip counts as Jarvis's voice", r["stop"] is False
+        check("the cached \"One moment.\" clip counts as Atlas's voice", r["stop"] is False
               and r["why"] == "jarvis_voice", r)
 
 
@@ -280,7 +280,7 @@ def t_the_word_stop_and_its_echo_guard():
               and r["why"] == "stop_word" and trap.calls == [], r)
         S._remember_said("I will stop the timer now.")
         r, _ = barge(wav(1.2, "stranger"))
-        check("...but not right after Jarvis said the word itself", r["stop"] is False
+        check("...but not right after Atlas said the word itself", r["stop"] is False
               and r["why"] == "stop_ignored", r)
         with S._SAYS_LOCK:
             S._RECENT_SAYS.clear()
@@ -612,11 +612,11 @@ def t_the_owner_can_stop_one_moment_by_asking():
         st = F.moment_state()
         check("status: the PC no longer offers it, and says why and how to undo",
               st["enabled"] is False and st["ready"] is False
-              and "asked Jarvis" in st["why"] and "start saying one moment again" in st["why"],
+              and "asked Atlas" in st["why"] and "start saying one moment again" in st["why"],
               st)
         code, body = S.moment_reply()
         check("the clip route answers 503 with that reason, and makes nothing",
-              code == 503 and "asked Jarvis" in body.get("why", "") and len(made) == 1,
+              code == 503 and "asked Atlas" in body.get("why", "") and len(made) == 1,
               (code, body, len(made)))
         check("it is SAVED on the PC, not held in memory",
               F.settings()["one_moment"] is False and F.settings_path().is_file()

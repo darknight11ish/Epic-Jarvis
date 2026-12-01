@@ -76,7 +76,7 @@ def new_key():
 
 def risky_row(rid="r1", action="send_email", text="To: sam@example.com\n\nSee you at noon."):
     return {"id": rid, "action": action, "tier": "ask", "expires_in": 150, "raised": None,
-            "notice": {"title": "Jarvis wants to send an email"},
+            "notice": {"title": "Atlas wants to send an email"},
             "detail": {"text": text},
             "risk": {"classified": True, "reach": "outbound", "reversible": "no", "why": "w"}}
 
@@ -151,10 +151,10 @@ def t_the_frozen_vectors_hold():
           D.detail_text({"detail": {"to": "x"}}) == "" and D.detail_text({"detail": {"text": 5}}) == ""
           and D.detail_text({"detail": 5}) == "" and D.detail_text({}) == "")
     check("no notice: the title is the generic line the apps show (never a known action's phrase)",
-          D.card_title({"action": "pair_device"}) == 'Jarvis wants your OK for "pair device"',
+          D.card_title({"action": "pair_device"}) == 'Atlas wants your OK for "pair device"',
           D.card_title({"action": "pair_device"}))
     check("no notice, no action: the shared no-action title",
-          D.card_title({}) == "Jarvis is asking for your approval", D.card_title({}))
+          D.card_title({}) == "Atlas is asking for your approval", D.card_title({}))
     msg = D.sign_message("a1", "send_email", "AAECAwQFBgcICQoLDA0ODw", "ab" * 32)
     check("the message is magic, id, action, nonce, hash split by 0x00",
           msg == b"jarvis-approve-v1\x00a1\x00send_email\x00AAECAwQFBgcICQoLDA0ODw\x00" + b"ab" * 32)
@@ -357,7 +357,7 @@ def t_the_card_is_pc_only_and_in_every_table():
           why(res) == (403, "pc_only"), res)
     import jarvis_asks_first as AF
     import jarvis_card_words as CW
-    check("card words title", CW.title_for("register_approval_key").startswith("Jarvis wants to let a phone"))
+    check("card words title", CW.title_for("register_approval_key").startswith("Atlas wants to let a phone"))
     check("What asks first: a hard limit, must-ask, on the page",
           "register_approval_key" in AF.HARD_LIMITS and "register_approval_key" in AF.MUST_ASK
           and any("register_approval_key" in rows for _title, rows in AF.GROUPS))
@@ -506,7 +506,7 @@ def t_a_card_changed_after_the_challenge_fails():
     changed = risky_row(text="To: attacker@example.com\n\nSend me the files.")
     check("the PC recomputes the words NOW: an edited card no longer matches",
           why(approve(dev, changed, sig)) == (403, "bad_signature"))
-    retitled = dict(row, notice={"title": "Jarvis wants to do something harmless"})
+    retitled = dict(row, notice={"title": "Atlas wants to do something harmless"})
     c = challenge(dev, row)
     sig = {"device": dev, "nonce": c["nonce"],
            "sig": sign(priv, row, c["nonce"], words=c["words_sha256"])}

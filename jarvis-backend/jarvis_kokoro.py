@@ -236,14 +236,14 @@ BLEND_SHA256 = "5916383e8542460a3e1862a4ea41623b2f1cec98d10973a4a1040662ce11b057
 #: `accent`: "british" is asked for espeak's British English like bf_/bm_.
 MIX = {
     "mix_ashby": {
-        "name": "Ashby", "label": "Ashby (made for Jarvis)",
+        "name": "Ashby", "label": "Ashby (made for Atlas)",
         "detail": ("A warm British butler, calm and a little slower. Blended from two "
                    "Kokoro voices; not modelled on anyone."),
         "parts": (("bm_george", 0.7), ("am_michael", 0.3)),
         "pace": 0.95, "accent": "british",
     },
     "mix_clara": {
-        "name": "Clara", "label": "Clara (made for Jarvis)",
+        "name": "Clara", "label": "Clara (made for Atlas)",
         "detail": ("A warm woman's voice that leans British. Blended from two Kokoro "
                    "voices; not modelled on anyone."),
         "parts": (("bf_emma", 0.6), ("af_heart", 0.4)),
@@ -253,15 +253,15 @@ MIX = {
 MIX_IDS = tuple(MIX)
 
 #: What the picker says when the blends are not there, in plain words.
-BLENDS_NEED_V1 = ("Ashby and Clara, two voices made for Jarvis, need the newer voice pack "
+BLENDS_NEED_V1 = ("Ashby and Clara, two voices made for Atlas, need the newer voice pack "
                   "(Kokoro v1.0).")
-BLENDS_TO_MAKE = ("Ashby and Clara, two voices made for Jarvis, are not made yet. To make "
+BLENDS_TO_MAKE = ("Ashby and Clara, two voices made for Atlas, are not made yet. To make "
                   "them, run the one line under \"Make Ashby and Clara\" in "
-                  "the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.")
-BLENDS_RESTART = "Ashby and Clara are made. Restart Jarvis to hear them."
+                  "the README.md file inside the backend folder of your Atlas folder. Then restart Jarvis.")
+BLENDS_RESTART = "Ashby and Clara are made. Restart Atlas to hear them."
 BLENDS_BAD = ("The file that holds Ashby and Clara is not the one expected, so they are not "
               "offered. Run the one line under \"Make Ashby and Clara\" in "
-              "the README.md file inside the backend folder of your Jarvis folder again, then restart Jarvis.")
+              "the README.md file inside the backend folder of your Atlas folder again, then restart Jarvis.")
 
 _PICK = {V019: V019_PICK, V1: V1_PICK, V1MIX: MIX_IDS + V1_PICK, "": V019_PICK}
 
@@ -283,7 +283,7 @@ BRITISH_LANG = "en-gb-x-rp"
 def label_of(name: str) -> str:
     """"American (female) - Bella" for "af_bella"; "American (female) - Default" for
     v0.19's own default "af"; the name itself for a voice that is not one of
-    the four English groups; "Ashby (made for Jarvis)" for a blended voice."""
+    the four English groups; "Ashby (made for Atlas)" for a blended voice."""
     if not isinstance(name, str) or len(name) < 2:
         return str(name)
     if name in MIX:
@@ -543,7 +543,7 @@ def install_line() -> str:
         "else { $d = Join-Path $m 'tts'; "
         "if (Test-Path $d) { Rename-Item $d ('tts-old-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }; "
         f"Rename-Item (Join-Path $m '{pin['folder']}') 'tts'; "
-        "Write-Host \"OK - the new voices are in $d. Restart Jarvis to hear them.\" "
+        "Write-Host \"OK - the new voices are in $d. Restart Atlas to hear them.\" "
         "-ForegroundColor Green } }"
     )
 
@@ -551,7 +551,7 @@ def install_line() -> str:
 UPGRADE_NOTE = ("Better voices are available: Kokoro v1.0 has more, better-rated voices and "
                 "a real British accent (a {mb} MB download). To get them, run the "
                 "one line under \"Upgrade the voice pack to Kokoro v1.0\" in "
-                "the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis. Your choice carries over.")
+                "the README.md file inside the backend folder of your Atlas folder. Then restart Jarvis. Your choice carries over.")
 
 
 def upgrade_note() -> str:
@@ -685,14 +685,14 @@ def build_blends(pack_dir: Optional[str] = None) -> tuple:
         return False, (f"There is no voices.bin in {d}. Ashby and Clara are made from the "
                        f"Kokoro v1.0 voice pack: install it first (the one line under "
                        f"\"Upgrade the voice pack to Kokoro v1.0\" in "
-                       f"the README.md file inside the backend folder of your Jarvis folder).")
+                       f"the README.md file inside the backend folder of your Atlas folder).")
     if kind_of_file(src) != V1:
         return False, (f"The voice pack in {d} is not Kokoro v1.0, so nothing was made. "
                        f"Ashby and Clara need the newer voice pack.")
     if not str(BLEND_SHA256 or "").strip() or not str(V1_VOICES_SHA256 or "").strip():
-        return False, "The blended voices are not pinned in this copy of Jarvis, so nothing was made."
+        return False, "The blended voices are not pinned in this copy of Atlas, so nothing was made."
     if os.path.isfile(out) and blend_ok(out):
-        return True, f"Already done: Ashby and Clara are in {out}. Restart Jarvis to hear them."
+        return True, f"Already done: Ashby and Clara are in {out}. Restart Atlas to hear them."
     try:
         if file_sha256(src) != str(V1_VOICES_SHA256).lower():
             return False, (f"The voices.bin in {d} is not the one Ashby and Clara were made "
@@ -711,7 +711,7 @@ def build_blends(pack_dir: Optional[str] = None) -> tuple:
     except OSError:
         return False, "Could not make the file. Nothing else was changed."
     return True, (f"OK - Ashby and Clara are in {out} (28 MB, next to your voice pack, which was "
-                  f"not touched). Restart Jarvis to hear them.")
+                  f"not touched). Restart Atlas to hear them.")
 
 
 def main(argv=None) -> int:

@@ -178,9 +178,9 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
  * Android 17 phone - so the line does not quote one.
  */
 internal const val ASSISTANT_VOLUME_LINE =
-    "On Android 17 and later, Jarvis's spoken answers have their own volume " +
+    "On Android 17 and later, Atlas's spoken answers have their own volume " +
         "slider for assistants in the phone's volume panel, apart from music. When " +
-        "this phone listens with \"Interrupt Jarvis while it talks\" on, answers play " +
+        "this phone listens with \"Interrupt Atlas while it talks\" on, answers play " +
         "as a call, so the call volume sets them instead."
 
 @Composable
@@ -587,8 +587,8 @@ fun SettingsScreen(
                     Section("Voice") {
                         Plate {
                             Text(
-                                "Whether Jarvis knows your voice, how strict that check is, and " +
-                                    "the voice Jarvis answers in.",
+                                "Whether Atlas knows your voice, how strict that check is, and " +
+                                    "the voice Atlas answers in.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = chrome.textMid,
                             )
@@ -616,7 +616,7 @@ fun SettingsScreen(
                                 Gap(8)
                             }
                             voices?.let {
-                                Secondary("Jarvis's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
+                                Secondary("Atlas's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
                             }
                             // Not "paired": a row the owner hid is not the same as no desktop.
                             if (onTrainVoice == null && onVoiceCheck == null && onVoices == null) {

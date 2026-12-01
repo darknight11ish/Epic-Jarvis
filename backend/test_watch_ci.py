@@ -180,7 +180,7 @@ def t_the_gate_has_no_way_to_spend_anything():
             names.update(a.name.split(".")[0] for a in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module.split(".")[0])
-    check("the policy module imports nothing from Jarvis",
+    check("the policy module imports nothing from Atlas",
           not any(n.startswith("jarvis_") for n in names), sorted(names))
     for bad in ("urllib", "socket", "subprocess", "sqlite3", "http", "requests",
                 "pathlib", "os", "shutil"):
