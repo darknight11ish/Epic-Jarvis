@@ -1,1 +1,0 @@
-- **"Run a benchmark on llama3.1" benchmarks the model, and "recommend a model for my PC" checks what fits:** the first used to try to open a program called "benchmark on llama3.1"; the second used to search for a model named "my pc". Both now reach the model lab, which still asks before measuring or downloading anything.
