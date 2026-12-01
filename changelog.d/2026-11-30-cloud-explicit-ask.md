@@ -1,0 +1,1 @@
+- **"Send this to the cloud" now does.** Asking for the cloud in your message used to be ignored when the question was easy, and Atlas could then wrongly say it was not allowed to send it. An asked-for question now goes, however easy. Privacy rules and the spending limit still apply, and a sentence that only mentions the cloud, or says not to use it, is not treated as asking.

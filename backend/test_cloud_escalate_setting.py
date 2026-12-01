@@ -539,6 +539,36 @@ def t_the_standing_switch_is_the_only_source_of_a_standing_yes():
           and "said yes for this question" in d.reason, d.as_dict())
 
 
+def t_a_mention_or_a_refusal_is_not_a_request():
+    """Asking passes the complexity gate, so a loose match would send words the
+    owner never meant to send. The phrase must be its own clause."""
+    for said in (
+        "send this to the cloud: why is the sky blue?",
+        "Send it to the cloud.",
+        "why is the sky blue? ask the cloud",
+        "ask the cloud why the sky is blue",
+        "hey atlas, use the cloud for this one - why is the sky blue?",
+        "can you use the bigger model for this?",
+        "this one is hard, please escalate this",
+        "I want you to use the cloud for this question: why is the sky blue?",
+    ):
+        check(f"a request: {said!r}", RT.explicit_escalation(said) is True)
+    for said in (
+        "how do I use the cloud for backups?",
+        "should I use the cloud storage from my router",
+        "I use the cloud to keep photos",
+        "please don't send this to the cloud",
+        "do not, under any circumstances, use the cloud",
+        "never escalate this",
+        "can you use the cloud?",
+        "should I escalate it to my manager?",
+        "what happens when you send this to the cloud service?",
+        "the weather is nice",
+        "",
+    ):
+        check(f"not a request: {said!r}", RT.explicit_escalation(said) is False)
+
+
 def t_no_client_flag_can_turn_the_switch_on():
     """The standing switch is a FILE. `owner_said_yes` is the per-question click
     and nothing else - it cannot make a standing grant, and it is not consulted
@@ -595,10 +625,18 @@ def t_the_phrase_can_never_lift_a_privacy_gate():
     d = _choose(asked + "\nsk-live-0123456789abcdef0123456789abcdef")
     check("a pasted secret: still local, on gate 'secret'",
           d.gate == "secret" and d.lane == LOCAL, d.as_dict())
-    # The short-circuit: a question that is not complex enough never gets there.
-    d = _choose("hi escalate this")
-    check("under the complexity threshold: still local, on gate 'complexity'",
-          d.gate == "complexity" and d.auto is False, d.as_dict())
+    # An easy question is no refusal: asked for, it goes. A privacy rule still
+    # wins over the same short ask.
+    d = _choose("send this to the cloud: why is the sky blue?")
+    check("under the complexity threshold, asked for: it escalates",
+          d.gate == "escalate" and d.auto is True and d.complexity < 0.40, d.as_dict())
+    d = _choose("ask the cloud what my bank password is")
+    check("... and a private one still stays here, on gate 'private'",
+          d.gate == "private" and d.lane == LOCAL, d.as_dict())
+    d = _choose("why is the sky blue?", owner_said_yes=True)
+    check("under the threshold with only a client's yes: still local on 'complexity' "
+          "(the HUD sends that flag with every message while its box is on)",
+          d.gate == "complexity" and d.lane == LOCAL, d.as_dict())
     # And with no lane offered at all (no provider chosen) the switch does nothing.
     clean(provider="")
     d = _choose(HARD)
@@ -812,6 +850,7 @@ TESTS = [
     t_the_standing_switch_is_the_only_source_of_a_standing_yes,
     t_no_client_flag_can_turn_the_switch_on,
     t_the_phrase_is_a_yes_for_that_turn_only,
+    t_a_mention_or_a_refusal_is_not_a_request,
     t_the_phrase_can_never_lift_a_privacy_gate,
     t_the_lane_list_is_normalised_to_the_one_lane,
     t_the_patch_bounds_the_hud_flag,

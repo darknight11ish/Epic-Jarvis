@@ -1286,7 +1286,12 @@ def cloud_state_line() -> str:
             f"used now. A question is sent there only when the owner allows it (the Try "
             f"the cloud model button, a standing switch, or an explicit request), never "
             f"with email, files, credentials, stored memory, a picture, a screen or a "
-            f"tainted conversation. Choosing the preset alone sends nothing.{escalate}")
+            f"tainted conversation. Choosing the preset alone sends nothing.{escalate} "
+            f"The owner can ask in the chat itself, for example 'send this to the "
+            f"cloud: ...', so never say that asking in the chat is not allowed. If "
+            f"such a message reaches you, this PC kept it here because of one of "
+            f"those privacy rules, the spending limit, or because the service "
+            f"could not be used.")
 
 
 def cloud_preset_view() -> dict:
