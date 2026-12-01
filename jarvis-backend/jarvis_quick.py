@@ -1196,6 +1196,14 @@ def parse_when(s: str, now: float, kind: str) -> Optional[When]:
         d = parse_duration(length)
         if d is not None:
             return When(at=now + d)
+        # "remind me to check the oven in 15" (2026-12-01): a bare number after
+        # "in" is minutes, the way people say it. It used to fall through to
+        # the clock reader and set the reminder for 3 pm. A number too big to
+        # be a sensible count of minutes is not guessed at.
+        bare = re.fullmatch(r"in\s+(\d{1,3})", s)
+        if bare:
+            minutes = int(bare.group(1))
+            return When(at=now + minutes * 60) if 1 <= minutes <= 180 else None
         # Not a length of time after all ("in the morning", "in your notes"):
         # the day and clock parsers below still get their turn.
     # "tomorrow at 6", "on friday at 5pm", "tonight at 8", "tomorrow 6am"
@@ -26075,10 +26083,20 @@ def _note_title_paths(name: str) -> list:
     return found
 
 
-def _rename_move_overcapture(name: str, folder: str = "") -> bool:
-    """True for sentences that belong to the surgical/customization lane."""
+def _rename_move_overcapture(name: str, folder: str = "", sentence: str = "") -> bool:
+    """True for sentences that belong to the surgical/customization lane, or
+    that rename something that is not a note at all."""
     text = (name + " " + folder).lower()
     if re.search(r"\b(heading|section|line|property|tag)s?\b", text):
+        return True
+    # "rename the milk task to oat milk" names a to-do item, a reminder or a
+    # timer, not a note (2026-12-01, found by an offline probe): it used to
+    # raise a NOTE rename for a note called "milk task". Without the word
+    # "note" anywhere in the sentence such a name is left to the model, which
+    # has the to-do and reminder tools.
+    if (re.search(r"\b(task|reminder|to-?do|todo|timer|alarm|goal|routine)s?\b",
+                  name.lower())
+            and not re.search(r"\bnotes?\b", str(sentence or "").lower())):
         return True
     return name.strip().lower().startswith(("in the ", "in my ", "from "))
 
@@ -26097,14 +26115,14 @@ def _note_rename_move_asking(raw: str) -> Optional[Intent]:
     if m:
         name = (m.group("name") or m.group("name2") or "").strip()
         new = (m.group("new") or m.group("new2") or "").strip()
-        if name and new and not _rename_move_overcapture(name):
+        if name and new and not _rename_move_overcapture(name, sentence=s):
             return Intent("note_rename", {"name": name, "new": new})
     m = _NOTE_MOVE.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or m.group("name3") or "").strip()
         folder = (m.group("folder") or m.group("folder2") or m.group("folder3") or "").strip()
         extra = (m.group("extra") or m.group("extra2") or m.group("extra3") or "").lower()
-        if name and folder and not _rename_move_overcapture(name, folder):
+        if name and folder and not _rename_move_overcapture(name, folder, sentence=s):
             return Intent("note_move", {"name": name, "folder": folder,
                                         "create": extra in ("create", "make")})
     return None
@@ -26200,28 +26218,28 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     if m:
         name = (m.group("name") or m.group("name2") or "").strip()
         new = (m.group("new") or m.group("new2") or "").strip()
-        if name and new and not _rename_move_overcapture(name):
+        if name and new and not _rename_move_overcapture(name, sentence=s):
             return Intent("note_rename", {"name": name, "new": new})
     m = _NOTE_MOVE.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or m.group("name3") or "").strip()
         folder = (m.group("folder") or m.group("folder2") or m.group("folder3") or "").strip()
         extra = (m.group("extra") or m.group("extra2") or m.group("extra3") or "").lower()
-        if name and folder and not _rename_move_overcapture(name, folder):
+        if name and folder and not _rename_move_overcapture(name, folder, sentence=s):
             return Intent("note_move", {"name": name, "folder": folder,
                                         "create": extra in ("create", "make")})
     m = _NOTE_RENAME.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or "").strip()
         new = (m.group("new") or m.group("new2") or "").strip()
-        if name and new and not _rename_move_overcapture(name):
+        if name and new and not _rename_move_overcapture(name, sentence=s):
             return Intent("note_rename", {"name": name, "new": new})
     m = _NOTE_MOVE.fullmatch(s)
     if m:
         name = (m.group("name") or m.group("name2") or m.group("name3") or "").strip()
         folder = (m.group("folder") or m.group("folder2") or m.group("folder3") or "").strip()
         extra = (m.group("extra") or m.group("extra2") or m.group("extra3") or "").lower()
-        if name and folder and not _rename_move_overcapture(name, folder):
+        if name and folder and not _rename_move_overcapture(name, folder, sentence=s):
             return Intent("note_move", {"name": name, "folder": folder,
                                         "create": extra in ("create", "make")})
     m = _NOTE_LOCATION_LAST.fullmatch(s)
