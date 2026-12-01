@@ -506,6 +506,42 @@ export function switchView(row, view, live) {
  * phone is read-only), a live link, and no other tool's card waiting.
  * 2026-11-04: EVERY tool the model can be offered is drawn with this switch.
  */
+/**
+ * SEVERAL TOOLS, ONE CARD (the owner, 2026-12-01: "one windows hello can
+ * activate as many as I want"). The ticked OFF rows go to the PC in ONE
+ * request; the PC raises ONE card naming every one of them, and one Windows
+ * Hello turns exactly those on. Returns {ids, label, disabled, line}: `ids`
+ * keeps only tools that are still off and still drawn, so a tick on a row that
+ * has since turned on (or vanished) is never sent.
+ */
+export const PICK_MANY_HINT =
+  "Tick the abilities you want, then turn them all on with ONE card and one Windows Hello.";
+export const PICK_MANY_MAX = 60;
+export function pickedToolsView(tools, picked, live) {
+  const off = new Set((tools && tools.items ? tools.items : [])
+    .filter((i) => !i.on && !i.waiting).map((i) => i.id));
+  const ids = [...(picked || [])].filter((id) => off.has(id));
+  const n = ids.length;
+  const label = n === 1 ? "Turn on the 1 ticked ability (one card)"
+    : `Turn on the ${n} ticked abilities (one card)`;
+  let line = PICK_MANY_HINT;
+  let disabled = n === 0;
+  if (!tools || !tools.canEnable) {
+    line = TOOLS_PC_ONLY;
+    disabled = true;
+  } else if (tools.items.some((i) => i.waiting)) {
+    line = ONE_AT_A_TIME;
+    disabled = true;
+  } else if (!live) {
+    line = STALE;
+    disabled = true;
+  } else if (n > PICK_MANY_MAX) {
+    line = `At most ${PICK_MANY_MAX} on one card - untick a few.`;
+    disabled = true;
+  }
+  return { ids, label, disabled, line };
+}
+
 export function toolSwitchView(item, tools, live) {
   if (!item) return null;
   const waitingHere = Boolean(item.waiting);

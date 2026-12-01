@@ -3012,6 +3012,17 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Several tools on with one card is the desktop's** (2026-12-01, the
+  owner: "one windows hello can activate as many as I want"). Settings, What
+  asks first, draws an "Include in the one card" tick box on every OFF tool row
+  and one button that sends `{"tools": [...], "enabled": true}` to
+  `POST /api/asks_first/tools`. The phone has no such button because the phone
+  cannot request ANY tool on - its tools page is read-only for ON, the route's
+  own PC-only rule - so there is nothing for it to batch. The ONE card it raises
+  can still be approved on the phone with its own fingerprint, exactly like a
+  one-tool card. Same route as one tool, so `tools/check_parity.py` has nothing
+  new to classify.
+
 - **No chat box offers a project yet** (2026-11-19, projects build step 4's
   first slice). `POST /api/chat` accepts an optional `project` (the project's
   id or its own name, resolved by the projects store; a reference that names

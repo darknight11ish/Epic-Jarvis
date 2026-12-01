@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-tools-enabled-many"
+description = "Enables the set_tools_enabled_many command without any pre-configured scope."
+commands.allow = ["set_tools_enabled_many"]
+
+[[permission]]
+identifier = "deny-set-tools-enabled-many"
+description = "Denies the set_tools_enabled_many command without any pre-configured scope."
+commands.deny = ["set_tools_enabled_many"]

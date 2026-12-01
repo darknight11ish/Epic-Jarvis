@@ -594,6 +594,8 @@ fn main() {
             "set_asks_first",
             "set_lights_without_card",
             "set_tool_enabled",
+            // Several tools ON with ONE card (2026-12-01).
+            "set_tools_enabled_many",
             // The vault organizer's own switch (2026-10-31 tiered tool
             // switches): ONE PC-only card + Windows Hello, OFF at once.
             "set_vault_organizer_enabled",

@@ -502,6 +502,39 @@ pub async fn set_tool_enabled(
     post(&app, TOOLS_PATH, body).await
 }
 
+/// SEVERAL tools ON together (the owner, 2026-12-01): ONE approval card that
+/// names every tool, and one Windows Hello. ON only - OFF stays per tool and
+/// instant - so it is always held on a stale link. Every name is checked the
+/// same way [`set_tool_enabled`] checks one, and one bad name refuses the lot.
+#[tauri::command]
+pub async fn set_tools_enabled_many(
+    app: AppHandle,
+    tools: Vec<String>,
+) -> Result<serde_json::Value, String> {
+    let body = tools_many_body(&tools)?;
+    if stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(&app, TOOLS_PATH, body).await
+}
+
+/// `{"tools": [...], "enabled": true}`, or the first refusal a name earns.
+pub(crate) fn tools_many_body(tools: &[String]) -> Result<serde_json::Value, String> {
+    if tools.is_empty() {
+        return Err("Tick at least one ability first.".to_string());
+    }
+    if tools.len() > 60 {
+        return Err("At most 60 abilities on one card - untick a few.".to_string());
+    }
+    for tool in tools {
+        if tool == GITHUB_TOOLS_GROUP || tool == GITHUB_MODE {
+            return Err(TOOLS_NOT_ON_LIST.to_string());
+        }
+        tool_body(tool, true)?;
+    }
+    Ok(serde_json::json!({ "tools": tools, "enabled": true }))
+}
+
 /// The vault organizer's own switch - a separate route from the tool
 /// switches (`POST /api/vault/organizer/enabled`). ON is ONE card plus
 /// Windows Hello on the PC; OFF is instant. Desktop only.
@@ -516,13 +549,27 @@ pub async fn set_vault_organizer_enabled(
 #[cfg(test)]
 mod tests {
     use super::{
-        asks_first_answer, change_answer, held_on_stale, tier_body, tool_body, ASKS_FIRST_MISSING,
-        GITHUB_MODE, GITHUB_TOOLS_GROUP, LOCKDOWN, NOT_ON_LIST, SWITCHABLE, TOOLS_NOT_ON_LIST,
-        TOOLS_NO_SWITCH, TOOLS_SWITCHABLE,
+        asks_first_answer, change_answer, held_on_stale, tier_body, tool_body, tools_many_body,
+        ASKS_FIRST_MISSING, GITHUB_MODE, GITHUB_TOOLS_GROUP, LOCKDOWN, NOT_ON_LIST, SWITCHABLE,
+        TOOLS_NOT_ON_LIST, TOOLS_NO_SWITCH, TOOLS_SWITCHABLE,
     };
 
     /// The real answers, made by `tools/gen_asks_first_cases.py`.
     const CASES: &str = include_str!("../../tests/fixtures/asks-first-cases.json");
+
+    #[test]
+    fn several_tools_go_in_one_body_and_one_bad_name_refuses_the_lot() {
+        let a = TOOLS_SWITCHABLE[0].to_string();
+        let b = TOOLS_SWITCHABLE[1].to_string();
+        let body = tools_many_body(&[a.clone(), b.clone()]).expect("two good names");
+        assert_eq!(
+            body,
+            serde_json::json!({ "tools": [a, b], "enabled": true })
+        );
+        assert!(tools_many_body(&[]).is_err());
+        assert!(tools_many_body(&[a.clone(), "not_a_tool_here".to_string()]).is_err());
+        assert!(tools_many_body(&[a, GITHUB_TOOLS_GROUP.to_string()]).is_err());
+    }
 
     #[test]
     fn every_real_view_is_passed_on_unchanged_and_the_words_match() {

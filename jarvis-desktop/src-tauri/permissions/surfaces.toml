@@ -791,6 +791,7 @@ permissions = [
   # Rust; OFF is at once. Rust refuses any tool off the short list before
   # sending; so does the PC. Desktop only.
   "allow-set-tool-enabled",
+  "allow-set-tools-enabled-many",
   # The vault organizer's own switch (2026-10-31 tiered tool switches):
   # ONE PC-only card + Windows Hello, OFF at once; a separate route from
   # the tool switches and not a [tools].enabled toggle.
