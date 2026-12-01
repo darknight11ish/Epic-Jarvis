@@ -1,1 +1,0 @@
-- **Phone Settings is six short headings (2026-11-30).** The long "Jump to:" list is gone; the same settings sit under six closed headings, like the Brain screen, and open one at a time. Search works as before, and a link to a setting opens its heading (this also fixes links that used to stop at the top of Settings).

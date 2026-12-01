@@ -1,1 +1,0 @@
-- **A test that broke on 1 December is fixed.** One automatic check expected this month's spending answer to say "November", so every pull request started failing when the month changed. It now looks for whatever month it is. Nothing in Atlas itself changed.
