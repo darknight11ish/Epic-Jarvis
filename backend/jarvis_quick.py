@@ -23934,6 +23934,32 @@ _NOTE_LOCATION_VAULT = re.compile(
     r"|which\s+folder\s+are\s+(?:my|the)\s+notes\s+in\s*\??"
     r"|which\s+folder\s+is\s+(?:my|the)\s+vault\s+in\s*\??"
     r"|where\s+(?:is|are)\s+my\s+obsidian\s+(?:vault|notes?)\s*\??")
+#: "where is my Atlas Practice Note?" - one note named, not the vault. Claimed
+#: only when the vault really has that note (`_note_where_intent`), so "where
+#: is my doctor's note" about a paper one still goes where it went before
+#: (2026-11-30: this fell to the model, which answered muddled).
+_NOTE_LOCATION_NAMED = re.compile(
+    r"(?:where\s+is|where's|which\s+folder\s+is|what\s+folder\s+is)\s+(?:my|the)\s+"
+    r"(?P<name>.+?)\s+note(?:\s+(?:saved|kept|stored|in))?\s*\??")
+
+
+def _note_where_intent(s: str) -> Optional[Intent]:
+    """The "where is my <name> note" sentence, for a note the vault has."""
+    m = _NOTE_LOCATION_NAMED.fullmatch(s)
+    if not m:
+        return None
+    name = m.group("name").strip().strip("\"'`").strip()
+    if not name:
+        return None
+    try:
+        path, why, _title = _find_note(name)
+    except Exception:                       # noqa: BLE001 - cannot tell: not ours
+        return None
+    if path is None and why == "not_found":
+        return None
+    return Intent("note_location", {"context": "named", "name": name})
+
+
 _LIST_NAMES_TO_LEAVE = frozenset({
     "todo", "to-do", "to do", "todo list", "to-do list", "to do list",
     "shopping list", "list",
@@ -24447,6 +24473,57 @@ def _note_folder_for_new(name: str) -> str:
     return path.rsplit("/", 1)[0] if "/" in path else ""
 
 
+#: "my note called Atlas Practice Note" names the note after these words.
+_NOTE_NAMED_LEAD = re.compile(
+    r"^(?:(?:my|the)\s+)?note\s+(?:called|named|titled)\s+", re.I)
+
+
+def _resolve_named(E, name: str):
+    """`(row, why, matches)` for the name as said - and as the owner titled it.
+
+    The note grammars take the word "note" off the end of a name ("my Shopping
+    note" names Shopping), which also took it off a note really TITLED that way:
+    "add milk to my Atlas Practice Note" looked for "Atlas Practice" and found
+    nothing (the owner's field test, 2026-11-30). So the same resolver is also
+    asked for "<name> Note" / "<name> Notes". Two different notes answering is
+    an ambiguity said in words, never guessed - the full file name ("Shopping
+    Note.md") then names one exactly. A name that is already a path (a slash,
+    or .md/.txt) is asked as written and nothing else.
+    """
+    row, why, matches = E.find_name(name)
+    said = " ".join(str(name or "").split()).strip().strip("\"'`").strip()
+    if not said or "/" in said or "\\" in said or said.lower().endswith((".md", ".txt")):
+        return row, why, matches
+    if row is None and why != "not_found":
+        return row, why, matches
+    bare = _NOTE_NAMED_LEAD.sub("", said).strip().strip("\"'`").strip() or said
+    found = [row] if row is not None else []
+    if row is None and bare != said:
+        got, got_why, got_matches = E.find_name(bare)
+        if got is not None:
+            found.append(got)
+        elif got_why != "not_found":
+            return got, got_why, got_matches
+    try:
+        import jarvis_notes as N
+        titled = N.named_like_file
+    except Exception:                       # noqa: BLE001 - an older notes module
+        titled = None
+    if titled is not None:
+        # Only a note whose own FILE NAME is that counts: an alias is not a
+        # title, and this second look is about titles. A listing, no reads.
+        for tail in (" Note", " Notes"):
+            for one in titled(bare + tail):
+                if all(str(one.get("path") or "") != str(f.get("path") or "")
+                       for f in found):
+                    found.append(one)
+    if len(found) == 1:
+        return found[0], "", found
+    if len(found) > 1:
+        return None, "ambiguous", found
+    return row, why, matches
+
+
 def _find_note(rel: str):
     """`(path, "", title)` for a unique note title/path/ALIAS, or `(None, why, "")`.
 
@@ -24464,7 +24541,7 @@ def _find_note(rel: str):
     except Exception:                       # noqa: BLE001 - module absent
         return None, "The notes editor is not installed on this PC, so nothing was changed.", ""
     try:
-        row, why, matches = E.find_name(rel)
+        row, why, matches = _resolve_named(E, rel)
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
         return None, (f"Your Obsidian vault could not be read "
                       f"({type(exc).__name__}), so nothing was changed."), ""
@@ -24476,7 +24553,8 @@ def _find_note(rel: str):
         names = "; ".join(str(r.get("path") or "") for r in (matches or [])[:6])
         return None, (f"That name matches {len(matches or [])} notes (" + names +
                       "), so nothing was changed - say the note's folder and name, "
-                      "like \"add milk to my Shopping note in 02 - Areas\"."), ""
+                      "like \"add milk to my Shopping note in 02 - Areas\", or its "
+                      "full file name, like \"Shopping.md\"."), ""
     return None, "Your Obsidian vault could not be read just now, so nothing was changed.", ""
 
 
@@ -24504,8 +24582,26 @@ def _note_write_result(body, ok_intent: str, wait_intent: str, why_intent: str):
     if state in ("saved", "unchanged", "created"):
         return Result(said or "Done.", ok_intent)
     if state == "waiting":
-        return Result(said or "Waiting for your approval card.", wait_intent)
+        return Result(said or "Waiting for your approval card.", wait_intent,
+                      note_job=_edit_job_to_follow(body))
     return Result(said or "Nothing was written.", why_intent)
+
+
+#: A note change's job id (`noteappend_<16 hex>`, `notedelete_...`).
+_EDIT_JOB_ID = re.compile(r"note[a-z_]*_([0-9a-f]{16})")
+
+
+def _edit_job_to_follow(body) -> Optional[str]:
+    """The `note_job` an app can follow for a note change still on its card.
+
+    Every waiting change said "Waiting for your approval card." for ever, next
+    to a note that had already changed (the owner's field test, 2026-11-30).
+    The apps already follow `note_job` through `GET /api/notes/capture?id=`
+    and accept the shape `note_<hex>`, so a change is named in that shape and
+    `jarvis_note_capture.capture_status` answers it from the editor's own job.
+    """
+    m = _EDIT_JOB_ID.fullmatch(str((body or {}).get("id") or ""))
+    return "note_" + m.group(1) if m else None
 
 
 #: The last note this process filed (create or daily capture), for the read-only
@@ -24593,6 +24689,22 @@ def _note_location_words(f: dict, hidden: bool = False) -> Result:
     vault_text = str(vault)
     if hidden:
         return Result(f"Your Obsidian vault is at {vault_text}.", "note_location")
+    if str((f or {}).get("context") or "") == "named":
+        if _notes_hidden():
+            return Result(NOTES_READ_HIDDEN, "note_location")
+        name = str(f.get("name") or "").strip()
+        path, why, title = _find_note(name)
+        if path is None:
+            said = (_note_no_match(name) if why == "not_found"
+                    else why.replace("so nothing was changed", "so I did not pick one"))
+            return Result(said, "note_location")
+        rel = str(path).replace("\\", "/")
+        folder = rel.rsplit("/", 1)[0] if "/" in rel else ""
+        place = (f"in the folder {folder} of your Obsidian vault" if folder
+                 else "at the top of your Obsidian vault")
+        return Result(
+            f'"{title or name}" is the file {rel.rsplit("/", 1)[-1]}, {place} '
+            f"({vault_text}).", "note_location")
     filed = _filed_location(vault)
     kind = str(_LAST_FILED.get("kind") or "")
     context = str((f or {}).get("context") or "last")
@@ -24667,7 +24779,7 @@ def _run_note_alias(f: dict) -> Result:
                       "note_alias_set")
     if state == "waiting":
         return Result(NOTE_DELETE_WAITING_SAID.format(said=said),
-                      "note_alias_waiting")
+                      "note_alias_waiting", note_job=_edit_job_to_follow(out))
     return Result(said or "Nothing was changed.", "note_alias_refused")
 
 
@@ -25609,7 +25721,7 @@ def _run_note_delete(f: dict) -> Result:
             return Result(said or "Deleted.", "note_deleted")
         if state == "waiting":
             return Result(NOTE_DELETE_WAITING_SAID.format(said=said),
-                          "note_delete_waiting")
+                          "note_delete_waiting", note_job=_edit_job_to_follow(out))
         return Result(said or "Nothing was deleted.", "note_delete_refused")
     topic = " ".join(str(t[0]) for t in tries if t).strip()
     if _DELETE_TOPIC.match(topic):
@@ -25816,7 +25928,7 @@ def _run_note_flag(f: dict) -> Result:
                       "not read the note's properties.", "note_flag")
     try:
         from urllib.parse import quote
-        row, why, matches = E.find_name(name)
+        row, why, matches = _resolve_named(E, name)
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
         return Result(f"Your Obsidian vault could not be read "
                       f"({type(exc).__name__}), so I did not read the note.",
@@ -26118,6 +26230,9 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     m = _NOTE_LOCATION_VAULT.fullmatch(s)
     if m:
         return Intent("note_location", {"context": "vault"})
+    got = _note_where_intent(s)
+    if got is not None:
+        return got
     if _NOTE_CREATE_CAPABILITY.fullmatch(s):
         return Intent("note_create_capability")
     m = _NOTE_CREATE_FREE.fullmatch(s)
@@ -40122,7 +40237,7 @@ READ_ONLY_INTENTS = frozenset({
     "note_pinned", "note_merge_ask", "note_empty_trash_ask",
     # The card-free create's capability answer and the where-is-my-vault answer
     # (2026-10-31): both only read the vault setting and change nothing.
-    "note_create_capability", "note_location",
+    "note_create_capability", "note_location", "note_pasted",
     # The duplicate scan and the two note-capability answers (DEF-095,
     # 2026-11-25): `note_duplicates` lists and reads the vault and raises no
     # card, and the two capability answers only say what the code does. None of
@@ -41322,6 +41437,10 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
             got = match(plain, now, conversation)
             if got is not None and got.name in UNTAGGED_RECORD_READS:
                 text = plain
+    if text is None and not private:
+        said = _pasted_note_command(body, now, conversation)
+        if said is not None:
+            return said
     # `desktop`: the app's own report of the build that sent this chat, built
     # in Rust (commands.rs `chat_extras`) and never by a page. The update
     # answers need it, and nothing else reads it (2026-10-26).
@@ -41368,6 +41487,37 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 res.project_id = project.get("id")
                 res.project_name = project.get("name") or ""
     return res
+
+
+#: How a pasted note command starts. "Note: bring ID" in pasted text is not
+#: one - only a sentence that orders a change.
+_PASTED_ORDER = re.compile(
+    r"\s*(?:please\s+)?(?:add|append|write|create|make|delete|remove|rename|move|"
+    r"tag|merge|replace|pin|unpin)\b", re.I)
+NOTE_PASTED_SAID = ("That arrived as pasted text, so I did not run it as a command and "
+                    "nothing in your notes changed. Type it yourself, or say it, and I "
+                    "will do it.")
+
+
+def _pasted_note_command(body, now, conversation) -> Optional[Result]:
+    """The plain answer to a PASTED sentence that orders a note change, else None.
+
+    Pasted words are never run as commands (they may be someone else's). They
+    used to fall to the model, which said it could not do it and blamed a
+    switched-off tool (the owner's field test, 2026-11-30). This says the real
+    reason instead. It changes nothing and runs nothing: one short line only,
+    and only for a sentence the fast path would otherwise have acted on.
+    """
+    last, content = _newest_plain_message(body)
+    if last is None or last.get("provenance") != "pasted":
+        return None
+    line = str(content or "").strip()
+    if "\n" in line or len(line) > 200 or not _PASTED_ORDER.match(line):
+        return None
+    got = match(line, now, conversation)
+    if got is None or not got.name.startswith("note_") or got.name in READ_ONLY_INTENTS:
+        return None
+    return Result(NOTE_PASTED_SAID, "note_pasted")
 
 
 #: private-chat.patch: the refusal sentence's fallback, byte-identical to the

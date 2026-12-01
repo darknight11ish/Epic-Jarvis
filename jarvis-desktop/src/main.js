@@ -209,11 +209,19 @@ import {
   sentProvenance,
   takeChatsGone,
   addToThread,
+  settleAnswer,
   THREAD_READS_FROM,
   threadSummary,
   userMessage,
 } from "./chat-history.js";
-import { fileNote, loadTargets, notSetUp, targetName } from "./note-capture.js";
+import {
+  fileNote,
+  followNoteAnswer,
+  loadTargets,
+  noteJobFromRoute,
+  notSetUp,
+  targetName,
+} from "./note-capture.js";
 // Where a spoken answer is cut into pieces - the same rule as the phone.
 import { nextSpeechPiece } from "./speech-pieces.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
@@ -4700,6 +4708,10 @@ function finishStream(phase, statusText) {
     );
     state.thread = addToThread(state.thread, question, state.buffer);
     state.lastTurnAt = Date.now();
+    // A note change left on its approval card: follow it, so this answer says
+    // what really happened instead of "Waiting…" for ever.
+    const noteJob = noteJobFromRoute(state.turnRoute);
+    if (noteJob) followWaitingNote(noteJob, question, state.buffer);
   }
 
   // Stopped at the length limit: kept (it is what Jarvis said), but the
@@ -4776,6 +4788,27 @@ function finishStream(phase, statusText) {
 
   // Release the pin so clicking away dismisses the bar again.
   setPinned(false, { silent: true });
+}
+
+/**
+ * Replaces one "Waiting for your approval card." answer with the PC's own last
+ * sentence about that note - on screen, in the thread and in what the model is
+ * re-sent. A screen change only: nothing is spoken, and nothing is approved
+ * here. A chat cleared in the meantime is left alone.
+ */
+async function followWaitingNote(jobId, question, waiting) {
+  const settled = await followNoteAnswer(
+    (id) => invokeStrict("capture_note_status", { id }),
+    jobId
+  );
+  state.conversation = settleAnswer(state.conversation, question, waiting, settled);
+  state.thread = settleAnswer(state.thread, question, waiting, settled);
+  if (!state.inFlight && state.buffer === waiting) {
+    state.buffer = settled;
+    paint({ immediate: true });
+  }
+  renderPreviousAnswer({ open: dom.previousAnswer.open });
+  syncWindowHeight();
 }
 
 /**

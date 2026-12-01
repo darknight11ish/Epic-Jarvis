@@ -12,7 +12,12 @@
  * the two windows that use it, in a real browser.
  */
 import assert from "node:assert/strict";
-import { describeJob, fileNote, notSetUp, noTargetsLine, readTargets } from "../src/note-capture.js";
+import { readFileSync } from "node:fs";
+import * as noteCapture from "../src/note-capture.js";
+import { settleAnswer } from "../src/chat-history.js";
+import {
+  describeJob, fileNote, followNoteAnswer, noteJobFromRoute, notSetUp, noTargetsLine, readTargets,
+} from "../src/note-capture.js";
 import * as K from "./uikit.mjs";
 
 /* The backend's real answers (backend/test_obsidian_notes.py --write). */
@@ -98,6 +103,103 @@ await check("#obs files to Obsidian, and the words come from the PC", async () =
   const last = await fileNote(invoke, "obsidian", "hi", () => {}, { pollMs: 1 });
   assert.deepEqual(calls[0], ["capture_note", { target: "obsidian", text: "hi" }]);
   assert.equal(last.text, "Filed in Obsidian, 2026-09-24.md.");
+});
+
+/* ── A chat answer left on its approval card ─────────────────────────────── */
+
+const JOB = "note_0123456789abcdef";
+const WAITING = "Waiting for your approval card.";
+
+await check("only the PC's own note job shape is followed", async () => {
+  assert.equal(noteJobFromRoute({ note_job: JOB }), JOB);
+  for (const bad of [null, {}, { note_job: 7 }, { note_job: "note_1&x=y" },
+    { note_job: "../../etc" }, { note_job: "job_0123456789abcdef" }]) {
+    assert.equal(noteJobFromRoute(bad), "", JSON.stringify(bad));
+  }
+});
+
+await check("a waiting answer becomes the PC's last sentence", async () => {
+  const answers = [
+    { id: JOB, state: "waiting", message: WAITING },
+    { id: JOB, state: "filed", target: "obsidian", message: "Added to Practice.md. You can undo it." },
+  ];
+  const asked = [];
+  const said = await followNoteAnswer(async (id) => { asked.push(id); return answers.shift(); },
+    JOB, { pollMs: 1 });
+  assert.equal(said, "Added to Practice.md. You can undo it.");
+  assert.deepEqual(asked, [JOB, JOB]);
+});
+
+await check("a refused card is said as refused", async () => {
+  const said = await followNoteAnswer(async () => ({ id: JOB, state: "not_filed",
+    message: "You said no, so nothing was written." }), JOB, { pollMs: 1 });
+  assert.equal(said, "You said no, so nothing was written.");
+});
+
+await check("losing the PC or waiting too long never claims the change happened", async () => {
+  let calls = 0;
+  const lost = await followNoteAnswer(async () => { calls += 1; throw new Error("offline"); },
+    JOB, { pollMs: 1 });
+  assert.match(lost, /^Lost track of the note \(offline\)/);
+  assert.equal(calls, 3, "one failed poll gave up at once");
+  const late = await followNoteAnswer(async () => ({ id: JOB, state: "waiting" }),
+    JOB, { pollMs: 1, giveUpMs: 20 });
+  assert.match(late, /^Could not find out how the note ended/);
+  for (const text of [lost, late]) assert.doesNotMatch(text, /Added|Filed in|Done/);
+});
+
+await check("only the newest matching answer is replaced", async () => {
+  const list = [
+    { question: "add milk", answer: WAITING },
+    { question: "add eggs", answer: WAITING },
+    { question: "add milk", answer: WAITING },
+  ];
+  const next = settleAnswer(list, "add milk", WAITING, "Added.");
+  assert.deepEqual(next.map((p) => p.answer), [WAITING, WAITING, "Added."]);
+  assert.equal(list[2].answer, WAITING, "the old list was changed in place");
+  assert.equal(settleAnswer(list, "add bread", WAITING, "Added."), list);
+  assert.equal(settleAnswer(list, "add milk", WAITING, ""), list);
+});
+
+/* ── The main window (the HUD page) ──────────────────────────────────────── */
+
+/** The page's own followWaitingNote(), cut out and run against the real
+ *  filer, with the module import handed in. */
+function hudFollow(jfetch) {
+  const src = readFileSync(new URL("../src/jarvis_hud.html", import.meta.url), "utf8");
+  const start = src.indexOf("function followWaitingNote(");
+  assert.ok(start >= 0, "the HUD page does not follow a waiting note");
+  const body = src.slice(start, src.indexOf("\n}", start) + 2)
+    .replace('import("./note-capture.js")', "load()");
+  assert.ok(body.includes("load()"), "the page no longer loads note-capture.js");
+  return new Function("load", "jfetch", `return ${body}`)(async () => noteCapture, jfetch);
+}
+
+await check("main window: the waiting line becomes the PC's sentence, on screen and re-sent", async () => {
+  const asked = [];
+  const follow = hudFollow(async (url, opts) => {
+    asked.push([url, opts.headers["X-Jarvis-Client"]]);
+    return { ok: true, json: async () => ({ id: JOB, state: "filed", target: "obsidian",
+      message: "Added to Practice.md. You can undo it." }) };
+  });
+  const bubble = { textContent: WAITING, isConnected: true };
+  const message = { role: "assistant", content: WAITING };
+  follow({ note_job: JOB }, bubble, message);
+  for (let i = 0; i < 200 && message.content === WAITING; i += 1) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.equal(message.content, "Added to Practice.md. You can undo it.");
+  assert.equal(bubble.textContent, message.content);
+  assert.deepEqual(asked, [[`/api/notes/capture?id=${JOB}`, "hud"]]);
+});
+
+await check("main window: an answer with no note job asks the PC nothing", async () => {
+  const asked = [];
+  const follow = hudFollow(async (url) => { asked.push(url); return { ok: false }; });
+  follow({ gate: "local" }, { textContent: "Hi", isConnected: true }, { content: "Hi" });
+  follow({ note_job: "bad id" }, { textContent: "Hi", isConnected: true }, { content: "Hi" });
+  await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(asked, []);
 });
 
 /* ── The windows ─────────────────────────────────────────────────────────── */
@@ -302,6 +404,32 @@ await check("quickbar: an ordinary question is still a chat turn", async () => {
   const calls = await page.evaluate(() => window.__noteCalls);
   await page.close();
   assert.deepEqual(calls, [], "a question without a prefix was filed as a note");
+});
+
+await check("quickbar: a chat answer waiting on its card is updated once decided", async () => {
+  const route = "\u001fjarvis-route:" + JSON.stringify({ note_job: "note_0123456789abcdef" });
+  const page = await K.open(browser, base, "index.html", {
+    chatReplies: [[route, "Waiting for your approval card."]],
+    noteJobs: [
+      { id: "note_0123456789abcdef", state: "waiting", message: "Waiting for your approval card." },
+      { id: "note_0123456789abcdef", state: "filed", target: "obsidian",
+        message: "Added to Practice.md. You can undo it." },
+    ],
+  });
+  await page.fill("#prompt", "add milk to my Practice note");
+  await page.press("#prompt", "Enter");
+  await page.waitForFunction(() => /Waiting for your approval card/
+    .test(document.querySelector("#answer").innerText));
+  await page.waitForFunction(() => /Added to Practice\.md/
+    .test(document.querySelector("#answer").innerText), null, { timeout: 20000 });
+  const answer = await page.locator("#answer").innerText();
+  const calls = await page.evaluate(() => window.__noteCalls);
+  const errors = page.__errors;
+  await page.close();
+  assert.doesNotMatch(answer, /Waiting/);
+  assert.deepEqual(calls.map((c) => c.cmd), ["capture_note_status", "capture_note_status"],
+    "a chat's waiting note must only be read, never filed again");
+  assert.deepEqual(errors, [], JSON.stringify(errors));
 });
 
 await browser.close();

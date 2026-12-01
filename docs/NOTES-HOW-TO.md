@@ -20,14 +20,17 @@ card is the truth; say so and the page gets fixed.
 
 ## The one rule every change follows
 
-No change to a note happens silently. Every change - one line, one word in
-bold, one tag - is:
+No change to a note happens silently. One thing needs no card: **creating a
+brand-new note** that you asked for yourself, typed or spoken (your decision of
+2026-10-31) - nothing existing is touched, and one Undo removes it. Every change
+to a note that already exists - one line, one word in bold, one tag - is:
 
 1. **One approval card**, naming the file and what will change. You say yes or
    no; nothing is written before the yes.
-2. **Shown before it lands.** The card carries a small before/after preview of
-   the exact change. While your memory lists are hidden, the card shows only a
-   count ("counts only") and none of the note's words.
+2. **Shown before it lands.** The card shows the words being added, or the
+   exact before and after (a long entry says how much of it is on screen).
+   While your memory lists are hidden, the card shows only a count and none of
+   the note's words.
 3. **Backed up first.** Right after your yes, and before the write, Jarvis
    takes a File Guardian copy of the note. If that copy cannot be made,
    nothing is written.
@@ -73,6 +76,7 @@ These are read-only: no approval card, no write, no model.
 | "read my note Shopping" / "what is in my Shopping note?" | The same read. |
 | "which notes mention milk?" / "find my notes about milk" | Matches titles first, then words inside notes. Answers with the count and up to five titles - never note bodies. It looks through at most the first 500 notes and says so when it stopped early. |
 | "open my Shopping note" | Names the note and opens the Brain window where the Notes plate is. |
+| "where is my Shopping note?" | Names the file and the folder it is in. |
 
 "Read my notes" is answered with "I can read one note at a time; tell me which
 one." While the lists are hidden, a read says "The memory lists and chat
@@ -87,12 +91,13 @@ notes; the chat search above is the one that looks inside notes.
 Say: **"create a note called Shopping"**, or **"create a note called Shopping
 with milk, eggs"**.
 
-- One approval card says "create Shopping.md in your Obsidian vault (N bytes)".
+- No card when you typed or said it yourself: the note is created at once.
 - If a note is already there: "There is already a note at Shopping.md, so
-  nothing was created." - no card, nothing overwritten.
-- After your yes: "Created Shopping.md in your Obsidian vault. You can undo
+  nothing was created." - nothing is overwritten.
+- The answer says "Created Shopping.md in your Obsidian vault. You can undo
   it." Undo removes exactly the file that was created (and refuses if the file
   changed since).
+- A create that does need a card shows the words the new note will hold.
 
 From the editor, the same thing is: type the text and press Save - the save
 card is the only write.
@@ -102,16 +107,23 @@ card is the only write.
 Say: **"add milk to my Shopping note"**, or **"add this to my Shopping note:
 milk, eggs"**.
 
-- The card says "add N bytes to the end of Shopping.md in your Obsidian
-  vault". The old bytes are never rewritten; the new words are added at the end
-  with a blank line in front when one is needed.
+- The card says "Add these words to the end of Shopping.md in your Obsidian
+  vault:" and then the words. The old bytes are never rewritten; the new words
+  are added at the end with a blank line in front when one is needed.
+- Until you answer the card, the chat says "Waiting for your approval card."
+  Once you answer it, that line changes to what really happened.
 - The answer says "Added to Shopping.md in your Obsidian vault. You can undo
   it."
 - The note must exist. If not: "I could not find a note called "Shopping" in
   your Obsidian vault. Nothing was written - open the Brain window's Notes
   plate to check the name."
 - A name that matches more than one note is refused, and the answer lists the
-  paths and asks you to say the folder too.
+  paths and asks you to say the folder too, or the full file name
+  ("Shopping.md").
+- A note whose title ends in "Note" works by its title: "add milk to my Atlas
+  Practice Note" finds "Atlas Practice Note.md".
+- **Pasted** words are never run as commands. Type the sentence yourself, or
+  say it.
 
 ## Put one line under a heading, or next to an exact line
 

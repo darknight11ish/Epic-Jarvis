@@ -1312,10 +1312,40 @@ def capture_status(job_id: str) -> tuple:
     with _lock:
         job = dict(_jobs.get(str(job_id)) or {})
     if not job:
+        # A CHANGE to a note (an append, a tag, a delete...) that chat left on
+        # its approval card: the editor holds that job, under the same hex
+        # (`jarvis_quick._edit_job_to_follow`, 2026-11-30).
+        got = _editor_job(str(job_id))
+        if got is not None:
+            return got
         return 404, {"ok": False, "error": "no note with that id on this PC"}
     job.pop("by", None)
     job["ok"] = job["state"] in ("filed", "waiting")
     return (202 if job["state"] == "waiting" else 200), job
+
+
+def _editor_job(job_id: str):
+    """(http_status, job) for a note change the editor holds, or None.
+
+    The same four words a capture job uses - state, target, message, id - so
+    the apps follow both one way. Never the note's words, and never its path
+    beyond what the editor's own sentence says.
+    """
+    if not job_id.startswith("note_"):
+        return None
+    try:
+        import jarvis_notes_edit as E
+        job = E.change_by_suffix(job_id[len("note_"):])
+    except Exception:                       # noqa: BLE001 - module absent or older
+        return None
+    if not job:
+        return None
+    state = {"saved": "filed", "waiting": "waiting"}.get(str(job.get("state") or ""),
+                                                          "not_filed")
+    out = {"id": job_id, "state": state, "target": "obsidian",
+           "message": str(job.get("message") or ""),
+           "ok": state in ("filed", "waiting")}
+    return (202 if state == "waiting" else 200), out
 
 
 def handle_post(body) -> tuple:

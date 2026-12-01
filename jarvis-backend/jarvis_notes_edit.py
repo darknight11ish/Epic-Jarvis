@@ -1343,6 +1343,55 @@ def _start_change_job(kind: str, full: Path, rel: str, payload,
     return (202 if out.get("state") == "waiting" else 200), out
 
 
+#: The most of the new words a card shows, and the room its whole detail may
+#: take: the gate keeps `json.dumps(detail)[:4000]`, and a detail cut there
+#: can no longer be approved at all.
+MAX_CARD_WORDS = 1500
+_CARD_DETAIL_ROOM = 3800
+
+
+def _with_card_words(prompt: str, detail: dict, raw) -> dict:
+    """`detail` with `text`: the card's sentence and the words being written.
+
+    A card that said "add 12 bytes to the end of X.md" asked for a yes to words
+    nobody could see (the owner's field test, 2026-11-30). `text` is the key
+    every app draws as the card's body, and the gate treats it as prose: it is
+    never read as the action's target, and the audit log redacts it. While the
+    hidden lists hide the owner's words, only the count is shown. A long entry
+    says how much of it is on screen.
+    """
+    try:
+        words = (raw or b"").decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw or "")
+    except Exception:                                       # noqa: BLE001
+        words = ""
+    words = words.replace("\r\n", "\n").strip("\n")
+    if not words.strip():
+        return detail
+    head = prompt[:1].upper() + prompt[1:] + ":"
+    if _hidden_lists():
+        return {"text": (f"{head}\n\n({len(words)} characters; not shown because "
+                         "your lists are hidden)"), **detail}
+    limit = MAX_CARD_WORDS
+    while True:
+        shown = words if len(words) <= limit else (
+            words[:limit] + f"\n\n(Only the first {limit} of {len(words)} characters "
+                            "are shown here.)")
+        out = {"text": f"{head}\n\n{shown}", **detail}
+        if len(json.dumps(out, default=str)) <= _CARD_DETAIL_ROOM or limit <= 50:
+            return out
+        limit //= 2
+
+
+def _prompt_with_preview(prompt: str, preview) -> str:
+    """The card sentence with the exact before and after under it."""
+    if not isinstance(preview, dict):
+        return prompt
+    lines = [f"{label}: {preview[key]}" for key, label in
+             (("before", "Before"), ("after", "After"), ("note", "Note"))
+             if isinstance(preview.get(key), str) and preview[key]]
+    return prompt + ("\n\n" + "\n".join(lines) if lines else "")
+
+
 def _change_prompt(kind: str, rel: str, payload, extra: dict) -> tuple:
     """(prompt, detail) - the card's own words: the file, what changes, undo.
 
@@ -1351,8 +1400,9 @@ def _change_prompt(kind: str, rel: str, payload, extra: dict) -> tuple:
     """
     if kind == "create":
         data = payload
-        return (f"create {rel} in your Obsidian vault ({len(data)} bytes)",
-                {"path": rel, "bytes": len(data), "action": "create a new note"})
+        said = f"create {rel} in your Obsidian vault ({len(data)} bytes)"
+        return (said, _with_card_words(
+            said, {"path": rel, "bytes": len(data), "action": "create a new note"}, data))
     if kind == "copy":
         source = str(extra.get("source") or "")
         return (f"make a copy of {source} at {rel} in your Obsidian vault",
@@ -1360,19 +1410,24 @@ def _change_prompt(kind: str, rel: str, payload, extra: dict) -> tuple:
                  "action": "copy a note"})
     if kind == "append":
         data = payload
-        return (f"add {len(data)} bytes to the end of {rel} in your Obsidian vault",
-                {"path": rel, "bytes": len(data), "action": "add to the end of a note"})
+        said = f"add these words to the end of {rel} in your Obsidian vault"
+        return (said, _with_card_words(
+            said, {"path": rel, "bytes": len(data), "action": "add to the end of a note"},
+            data))
     if kind == "append_dated":
         day = str(extra.get("day") or "")
-        return (f"add a dated entry under ## {day} to {rel} in your Obsidian vault",
-                {"path": rel, "date": day, "bytes": len(extra.get("block") or b""),
-                 "action": "add a dated entry under a heading"})
+        said = f"add a dated entry under ## {day} to {rel} in your Obsidian vault"
+        return (said, _with_card_words(
+            said, {"path": rel, "date": day, "bytes": len(extra.get("block") or b""),
+                   "action": "add a dated entry under a heading"},
+            extra.get("block")))
     if kind in ("insert", "format", "replace", "customize"):
         words = str(extra.get("card") or "change one part of")
         detail = {"path": rel,
                   "action": str(extra.get("action") or kind),
                   "preview": extra.get("preview") or {}}
-        return (f"{words} {rel} in your Obsidian vault", detail)
+        return (_prompt_with_preview(f"{words} {rel} in your Obsidian vault",
+                                     detail["preview"]), detail)
     if kind == "create_template":
         words = str(extra.get("card") or f"save {rel} as a template in")
         return (f"{words} your Obsidian vault",
@@ -4726,6 +4781,22 @@ def handle_trash_status(query: str = "") -> tuple:
                  "nudge": state["nudge"]}
 
 
+
+
+def change_by_suffix(suffix: str) -> dict:
+    """A copy of the one change job whose id ends `_<suffix>`, or {}.
+
+    For the apps' `note_job` follow (`jarvis_note_capture.capture_status`).
+    Only a full 16-hex suffix is looked for, so nothing partial ever matches.
+    """
+    want = str(suffix or "")
+    if not re.fullmatch(r"[0-9a-f]{16}", want):
+        return {}
+    with _lock:
+        for job_id, job in _jobs.items():
+            if job_id.endswith("_" + want):
+                return dict(job)
+    return {}
 
 
 def change_status(job_id: str) -> tuple:
