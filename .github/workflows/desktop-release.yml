@@ -59,8 +59,18 @@ on:
     # main, and the owner's working branch (the owner installs from those,
     # as with the phone's client-latest).
     branches: [main, "claude/admiring-ritchie-5urg5h"]
+    # Both halves update together (the owner, 2026-11-30): a change to the
+    # backend the app deploys publishes a release too, so "Update everything"
+    # is offered for it. Test files alone change nothing on the PC.
     paths:
       - "jarvis-desktop/**"
+      - "backend/**"
+      - "jarvis-backend/**"
+      - "!backend/test_*.py"
+      - "!jarvis-backend/test_*.py"
+      - "tools/update_backend.py"
+      - "tools/reconcile_live_backend.py"
+      - "scripts/apply-patches.ps1"
       - ".github/workflows/desktop-release.yml"
 
 # Read only by default; the one job below, which publishes, may write.
