@@ -475,7 +475,6 @@ def t_the_measured_compound_rows_are_gone():
 
 def t_the_single_row_capability_answers_are_untouched():
     cases = (
-        ("can you check for tool updates", "tool-updates"),
         ("Can you send a file for me to my PC?", "document-from-phone"),
         ("Can I upload documents from my phone app and have you process them?",
          "document-from-phone"),
