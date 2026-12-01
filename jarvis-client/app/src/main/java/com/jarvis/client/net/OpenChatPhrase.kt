@@ -59,12 +59,15 @@ object OpenChatPhrase {
         "bring up the chat window",
     )
 
-    private val LEAD = Regex("^(?:(?:hey|hi|ok|okay)\\s+jarvis\\b[\\s,]*|jarvis\\b[\\s,]*)+")
+    // Either name: the product is Atlas, and a PC on the old wake phrase hears
+    // "Jarvis".
+    private val LEAD =
+        Regex("^(?:(?:hey|hi|ok|okay)\\s+(?:atlas|jarvis)\\b[\\s,]*|(?:atlas|jarvis)\\b[\\s,]*)+")
 
     /**
      * True when [text] - the words the desktop already transcribed and
-     * checked - is WHOLLY one of [PHRASES], a leading "hey Jarvis"/"Jarvis"
-     * aside. Case- and punctuation-insensitive; nothing fuzzier than that,
+     * checked - is WHOLLY one of [PHRASES], a leading "hey Atlas"/"Atlas"
+     * (or the old "Jarvis") aside. Case- and punctuation-insensitive; nothing fuzzier than that,
      * on purpose (see the class doc).
      */
     fun matches(text: String): Boolean {

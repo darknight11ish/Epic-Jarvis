@@ -710,7 +710,7 @@ SEEN = {
     # The owner, 2026-11-02: "get rid of the 'or use end live' wording." End
     # Live is a button on the same card, so the sentence teaches only the
     # spoken phrase that ends Live by voice.
-    "end_hint": "To end, say \"Okay Jarvis, that's all for now\".",
+    "end_hint": "To end, say \"Okay Atlas, that's all for now\".",
     "call_unknown": "Jarvis can't tell when you're on a call - use Mic off",
     "move": "Live is on your {device} - move it here?",
     "elsewhere": "Jarvis Live is on your {device}",
@@ -877,9 +877,11 @@ _EXTEND_RX = re.compile(
     r"(?:(?P<n>\d{1,3}|"
     + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
     + r") )?more (?:time|minutes?)$")
-_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|please|jarvis|"
+# "jarvis" is still accepted beside "atlas": a PC left on the old wake phrase
+# hears it, and the owner may keep saying it.
+_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|please|atlas|jarvis|"
                    r"thanks|thank you|cheers|great|perfect|right|no(?! more))\b[\s,]*)+")
-_TRAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank you|jarvis|then))+$")
+_TRAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank you|atlas|jarvis|then))+$")
 
 
 def normalise(text) -> str:
@@ -1150,16 +1152,16 @@ VOICE_CHECK_TRIGGERS = (TRIGGER_MIC_PRESS, TRIGGER_WAKE, TRIGGER_LIVE_START)
 #: until the patch wave, so a wake clip is still checked on an unlocked phone -
 #: more checking than the rule asks, never less - and these words say so
 #: instead of claiming it.
-VOICE_CHECK_CARD = ("Only check your voice when you say \"hi Jarvis\" on a locked phone? "
+VOICE_CHECK_CARD = ("Only check your voice when you say \"Hey Atlas\" on a locked phone? "
                     "Starting Jarvis Live on an unlocked phone does not ask, and the mic "
-                    "button never does. Saying \"hi Jarvis\" on an unlocked phone is still "
+                    "button never does. Saying \"Hey Atlas\" on an unlocked phone is still "
                     "checked for now - a later PC update stops that.")
-VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"hi Jarvis\" on your locked phone")
-VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"hi Jarvis\" on a locked phone and "
+VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"Hey Atlas\" on your locked phone")
+VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"Hey Atlas\" on a locked phone and "
                         "when Jarvis Live starts on a locked phone. Starting Live on an unlocked "
-                        "phone does not check it. \"Hi Jarvis\" on an unlocked phone is still "
+                        "phone does not check it. \"Hey Atlas\" on an unlocked phone is still "
                         "checked for now.")
-VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"hi Jarvis\" and every time "
+VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"Hey Atlas\" and every time "
                          "Jarvis Live starts, locked or not. The mic button never checks.")
 
 

@@ -161,7 +161,7 @@ class WakePhraseCopyTest {
 
     /* ── Nothing on the phone promises a phrase that does not ship ──────── */
 
-    private data class Rule(val re: Regex, val why: String)
+    private data class Rule(val re: Regex, val why: String, val skip: Set<String> = emptySet())
 
     private val forbidden = listOf(
         Rule(
@@ -171,6 +171,18 @@ class WakePhraseCopyTest {
         Rule(
             Regex("(?i)\\bbeing trained\\b"),
             "promises a wake phrase that is still being trained - it shipped on 2026-11-25",
+        ),
+        Rule(
+            Regex("(?i)\\b(hi|okay|ok) jarvis\\b"),
+            "tells the owner to say \"hi Jarvis\" or \"Okay Jarvis\"; the name is Atlas",
+        ),
+        // The feature list shipped in assets/ and the table generated from it
+        // (FeatureDirectory.kt) still name the old phrase: renaming those rows
+        // is a change to features/features.json, not to the phone's copy.
+        Rule(
+            Regex("(?i)\\bhey jarvis\\b"),
+            "names \"Hey Jarvis\"; this phone's own model hears \"Hey Atlas\"",
+            skip = setOf("features.json", "FeatureDirectory.kt"),
         ),
         Rule(
             Regex("(?i)wake phrase:\\s*hey jarvis"),
@@ -213,7 +225,7 @@ class WakePhraseCopyTest {
             }
             shown.lines().forEachIndexed { index, line ->
                 for (rule in forbidden) {
-                    if (rule.re.containsMatchIn(line)) {
+                    if (file.name !in rule.skip && rule.re.containsMatchIn(line)) {
                         problems += "${file.relativeTo(appRoot.parentFile!!.parentFile!!.parentFile!!)}:${index + 1} - ${rule.why}\n        ${line.trim()}"
                     }
                 }

@@ -2731,6 +2731,9 @@ private fun MemoryQueue(
             .map { MemoryCards.from(it) }
     }
     val setupNotes = remember(data) { MemoryCards.setupNotes(data) }
+    // Saveable: this block sits in a scrolling list, which forgets a plain
+    // `remember` once it leaves the screen.
+    var showAll by rememberSaveable { mutableStateOf(false) }
     Section("Memory awaiting review") {
         if (sleepOffer != null) {
             SleepOfferCard(
@@ -2766,7 +2769,7 @@ private fun MemoryQueue(
                     color = chrome.textMid,
                 )
             }
-            items.forEachIndexed { i, card ->
+            MemoryCards.shown(items, showAll).forEachIndexed { i, card ->
                 if (i > 0) Rule()
                 val id = card.id
                 MemoryProposalRow(
@@ -2780,6 +2783,10 @@ private fun MemoryQueue(
                     onDiscard = id?.let { { onDiscard(it) } },
                     onKeepBoth = id?.takeIf { card.bothAreTrue }?.let { { onKeepBoth(it) } },
                 )
+            }
+            MemoryCards.moreLabel(items.size, showAll)?.let { label ->
+                Gap(6)
+                Quiet(label, onClick = { showAll = !showAll })
             }
             // Why the last "Remember:" did not become a card, and how many
             // repeat cards were dropped - the backend's own sentences.

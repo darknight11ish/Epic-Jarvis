@@ -279,7 +279,7 @@ fun LiveScreen(
     }
 
     Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding()) {
-        TopBar(LiveRules.TITLE, onBack = onBack, subtitle = "Talk back and forth - no \"Hey Jarvis\" needed")
+        TopBar(LiveRules.TITLE, onBack = onBack, subtitle = "Talk back and forth - no \"Hey Atlas\" needed")
         // The face first, and the larger share of everything below the status
         // line: the sign, the captions and the buttons scroll in what is left.
         // Weighted rather than a fixed size, so a tall phone gives it more room
@@ -410,7 +410,7 @@ fun LiveScreen(
                     // 10 min, 90 s by default), so no number is stated here;
                     // the PC warns before a quiet session ends.
                     Text(
-                        "Jarvis listens until you end it, say \"Okay Jarvis, that's all for " +
+                        "Jarvis listens until you end it, say \"Okay Atlas, that's all for " +
                             "now\", or it has been quiet for a while. Starting Live on a " +
                             "locked phone checks your voice; Settings, Voice changes that.",
                         style = MaterialTheme.typography.labelSmall,
