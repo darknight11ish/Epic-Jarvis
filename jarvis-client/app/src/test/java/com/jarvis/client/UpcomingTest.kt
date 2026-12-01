@@ -125,4 +125,29 @@ class UpcomingTest {
         assertTrue(nudge, nudge.contains("PeriodicWorkRequestBuilder"))
         assertTrue(nudge, nudge.contains("ExistingPeriodicWorkPolicy.KEEP"))
     }
+
+    @Test
+    fun `only a job still ahead and nearly due is nudged, and only once`() {
+        val d = Upcoming.parse(doc(sample))!!
+        val lead = 15L * 60L * 1000L
+        val due = Upcoming.dueMillis(d.today.single())!!
+        assertEquals(1_796_000_000_000L, due)
+        // Ten minutes before: nudged.
+        val first = Upcoming.nudgeRows(d, due - 10 * 60_000L, lead, emptySet())
+        assertEquals(listOf("a"), first.map { it.id })
+        // The same occurrence is not nudged again.
+        val seen = first.map(Upcoming::nudgeKey).toSet()
+        assertTrue(Upcoming.nudgeRows(d, due - 5 * 60_000L, lead, seen).isEmpty())
+        // Too early, due now, and long past: nothing, however old the cache is.
+        assertTrue(Upcoming.nudgeRows(d, due - lead - 1, lead, emptySet()).isEmpty())
+        assertTrue(Upcoming.nudgeRows(d, due, lead, emptySet()).none { it.id == "a" })
+        assertTrue(Upcoming.nudgeRows(d, due + 6 * 3_600_000L, lead, emptySet()).none { it.id == "a" })
+    }
+
+    @Test
+    fun `the cache keeps the PC's timestamp`() {
+        val d = Upcoming.parse(doc(sample))!!
+        val back = Upcoming.fromCache(Upcoming.toCache(d, 5L))!!.second
+        assertEquals(d.today.single().dueTs, back.today.single().dueTs, 0.0)
+    }
 }

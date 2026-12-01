@@ -81,23 +81,16 @@ class UpcomingNudgeWorker(
         if (System.currentTimeMillis() - savedAt > UpcomingNudge.MAX_CACHE_AGE_MS) {
             return Result.success()
         }
-        val due = doc.all.filter { row ->
-            !row.overdue && dueMillis(row.dueIso)?.let {
-                it > 0L && it <= System.currentTimeMillis() + UpcomingNudge.LEAD_MS
-            } == true
-        }
+        val due = Upcoming.nudgeRows(
+            doc,
+            System.currentTimeMillis(),
+            UpcomingNudge.LEAD_MS,
+            UpcomingCache.nudged(applicationContext),
+        )
         if (due.isEmpty()) return Result.success()
         post(applicationContext, due)
+        UpcomingCache.rememberNudged(applicationContext, doc, due.map(Upcoming::nudgeKey))
         return Result.success()
-    }
-
-    /** "YYYY-MM-DDTHH:MM:SS" in the PC's own local time, as the read sent it. */
-    private fun dueMillis(iso: String): Long? = try {
-        val t = iso.replace('T', ' ').take(19)
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
-        fmt.parse(t)?.time
-    } catch (e: Exception) {
-        null
     }
 
     private fun post(context: Context, rows: List<Upcoming.Row>) {

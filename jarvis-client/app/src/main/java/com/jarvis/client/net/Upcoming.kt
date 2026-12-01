@@ -61,6 +61,8 @@ object Upcoming {
         val whenWords: String,
         val overdue: Boolean,
         val next: List<String> = emptyList(),
+        /** When it is due, in seconds since 1970, as the PC sent it (0 when absent). */
+        val dueTs: Double = 0.0,
     )
 
     /** The whole read: the four groups the PC decided. */
@@ -91,6 +93,34 @@ object Upcoming {
         "This week" to doc.thisWeek,
     ).filter { it.second.isNotEmpty() }
 
+    /** One nudge per occurrence: a repeating job's next time is a new key. */
+    fun nudgeKey(row: Row): String = "${row.id}@${row.dueIso}"
+
+    /** When a row is due, in milliseconds: the PC's timestamp when it sent
+     * one, else its local time read on this phone. Null when neither reads. */
+    fun dueMillis(row: Row): Long? {
+        if (row.dueTs > 0.0) return (row.dueTs * 1000).toLong()
+        return try {
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+            fmt.parse(row.dueIso.replace('T', ' ').take(19))?.time
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * The rows worth a nudge right now: still ahead, due within [leadMillis],
+     * and not nudged before. A time that has already passed is never nudged
+     * from the cache - the cache can be a day old, and the job may have gone
+     * off, been snoozed or been ticked since it was read.
+     */
+    fun nudgeRows(doc: Doc, nowMillis: Long, leadMillis: Long, already: Set<String>): List<Row> =
+        doc.all.filter { row ->
+            val due = dueMillis(row)
+            !row.overdue && due != null && due > nowMillis && due <= nowMillis + leadMillis &&
+                nudgeKey(row) !in already
+        }
+
     private val JSON = Json { ignoreUnknownKeys = true }
 
     private fun row(o: JsonObject): Row? {
@@ -107,6 +137,7 @@ object Upcoming {
             overdue = o["overdue"]?.jsonPrimitive?.booleanOrNull ?: false,
             next = (o["next"] as? JsonArray)
                 ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
+            dueTs = o["due_ts"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
         )
     }
 
@@ -143,6 +174,7 @@ object Upcoming {
                 groups.append("\"text\":${json(r.text)},\"state\":${json(r.state)},")
                 groups.append("\"due_iso\":${json(r.dueIso)},\"repeats\":${r.repeats},")
                 groups.append("\"source\":${json(r.source)},\"when\":${json(r.whenWords)},")
+                groups.append("\"due_ts\":${r.dueTs},")
                 groups.append("\"overdue\":${r.overdue},\"next\":[")
                 r.next.forEachIndexed { j, n -> if (j > 0) groups.append(','); groups.append(json(n)) }
                 groups.append("]}")

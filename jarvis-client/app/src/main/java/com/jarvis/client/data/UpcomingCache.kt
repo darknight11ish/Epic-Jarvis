@@ -16,6 +16,7 @@ import com.jarvis.client.net.Upcoming
 object UpcomingCache {
     private const val FILE = "jarvis-upcoming"
     private const val KEY = "upcoming"
+    private const val NUDGED = "nudged"
 
     /** Write a read that succeeded, with the moment the phone saw it. */
     fun save(context: Context, doc: Upcoming.Doc, savedAtMillis: Long = System.currentTimeMillis()) {
@@ -26,6 +27,27 @@ object UpcomingCache {
         } catch (e: Exception) {
             // A cache that cannot be written is a slow read later, never a crash
             // in the middle of the owner's list.
+        }
+    }
+
+    /** The occurrences the phone has already nudged about. */
+    fun nudged(context: Context): Set<String> = try {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getStringSet(NUDGED, null)?.toSet() ?: emptySet()
+    } catch (e: Exception) {
+        emptySet()
+    }
+
+    /** Remember what was just nudged, keeping only keys still in [doc]. */
+    fun rememberNudged(context: Context, doc: Upcoming.Doc, keys: Collection<String>) {
+        try {
+            val live = doc.all.map(Upcoming::nudgeKey).toSet()
+            val next = (nudged(context) + keys).filter { it in live }.toSet()
+            context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                .putStringSet(NUDGED, next)
+                .apply()
+        } catch (e: Exception) {
+            // Worst case one repeated quiet nudge.
         }
     }
 
