@@ -1923,6 +1923,35 @@ def scan_words() -> str:
             f"private one needs \"connect my GitHub\" first.")
 
 
+#: The ONE answer to "can you edit / commit / push / clone code?" (2026-11-30).
+#: The chat answers used to say there was no tool that edits or commits code,
+#: which stopped being true when the fix flow and the new-branch flow learned to
+#: write. Said here once, beside the tools that do it.
+CODE_WORDS = (
+    "Not freely: there is no general clone, push or pull, and nothing goes into "
+    "your own folders. I can change code in a careful way: in a scratch copy on "
+    "this PC, one file at a time, each change on its own approval card. It goes "
+    "to GitHub only after that copy's own checks pass - to a failing pull "
+    "request's own branch (fix-and-push) or to a new branch that becomes a new "
+    "pull request - never to main, and never as a force-push. I cannot delete, "
+    "rename or move files. With a saved token I can also search GitHub and see "
+    "private repositories, and with the GitHub tools switched on (off until you "
+    "do that) read pull requests and issues and merge one pull request with one "
+    "merge commit, on its own approval card.")
+
+
+def capability_counts_words() -> str:
+    """"five reads and twelve writes", counted from `CAPABILITIES`."""
+    reads = sum(1 for c in CAPABILITIES if c["kind"] == "read")
+    writes = sum(1 for c in CAPABILITIES if c["kind"] == "write")
+    return (f"{_count_word(reads)} reads and {_count_word(writes)} writes")
+
+
+def capabilities_breath(kind: str) -> str:
+    """Every read's or every write's `short` phrase, joined with semicolons."""
+    return "; ".join(c["short"] for c in CAPABILITIES if c["kind"] == kind)
+
+
 def capabilities_line() -> str:
     """The same inventory in one breath, for a tool description or a card.
 

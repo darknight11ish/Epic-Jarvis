@@ -290,7 +290,7 @@ def t_pull_requests_are_never_a_code_copy_request():
               got)
         res = ask(said)
         check(f"github: {said!r} never answers the copy refusal",
-              res is None or ("never copy a repository"
+              res is None or ("no general clone, push or pull"
                               not in str(res.reply).lower()),
               res.reply[:200] if res is not None else "model")
     for said in REFUSED:
@@ -298,7 +298,8 @@ def t_pull_requests_are_never_a_code_copy_request():
         check(f"github: {said!r} still gets the refusal", _never_shape(got), got)
         res = ask(said)
         check(f"github: {said!r} says the refusal in words",
-              res is not None and "never copy a repository" in res.reply.lower(),
+              res is not None
+              and "no general clone, push or pull" in res.reply.lower(),
               (res.intent, res.reply[:160]) if res is not None else "model")
 
 
