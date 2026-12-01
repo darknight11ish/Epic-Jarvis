@@ -691,22 +691,32 @@ fun HistoryScreen(
             subtitle = "Chat history, kept on your PC",
         ) {
             if (open == null && !editorOpen) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // "Pinned": the pinned-messages list, moved here from the
-                    // More menu (the owner's choice of 2026-10-30). One tap to
-                    // the same screen; nothing about a pin is drawn here.
-                    Quiet(
-                        ChatPins.ACTION,
-                        color = chrome.textMid,
-                        modifier = Modifier.semantics { contentDescription = ChatPins.ACTION_TITLE },
-                        onClick = onOpenPins,
-                    )
-                    // The same mechanism the idle timer uses: a new
-                    // conversation on the phone, no route, no request - the
-                    // next question starts the new chat on the PC.
-                    Quiet("New chat", color = chrome.textMid, onClick = onNewChat)
-                    Quiet("Refresh", onClick = { reads += 1 })
-                }
+                Quiet("Refresh", onClick = { reads += 1 })
+            }
+        }
+
+        // Pinned and New chat sit on their own line. With all three actions
+        // inside the bar the title was squeezed until "History" broke in two
+        // on a phone (the app audit of 2026-11-30).
+        if (open == null && !editorOpen) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // "Pinned": the pinned-messages list, moved here from the
+                // More menu (the owner's choice of 2026-10-30). One tap to
+                // the same screen; nothing about a pin is drawn here.
+                Quiet(
+                    ChatPins.ACTION,
+                    color = chrome.textMid,
+                    modifier = Modifier.semantics { contentDescription = ChatPins.ACTION_TITLE },
+                    onClick = onOpenPins,
+                )
+                // The same mechanism the idle timer uses: a new
+                // conversation on the phone, no route, no request - the
+                // next question starts the new chat on the PC.
+                Quiet("New chat", color = chrome.textMid, onClick = onNewChat)
             }
         }
 
@@ -2332,7 +2342,7 @@ private fun Conversation(
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Quiet(
                             if (facts.isEmpty()) "Yes, delete it" else ChatLog.deleteChatButton(ticked.size),
                             color = chrome.badInk,

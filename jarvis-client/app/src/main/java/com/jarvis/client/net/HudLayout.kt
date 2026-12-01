@@ -17,12 +17,14 @@ import kotlinx.serialization.json.put
  * this screen's own geometry and card ids.
  *
  * WHAT IT IS, IN PLAIN WORDS. The app's cards are arranged in four ordered
- * sections. Three of them - the hero, the body and the bottom composer - are
- * drawn on the Home screen. The fourth, the top strip, is SPLIT since
+ * sections. Home is ONE BOX since 2026-11-30 (the owner's choice 1A): right
+ * above the chat box it keeps only the safety controls ([homeStrip]), and the
+ * cards of the hero, the body and the bottom composer open from its "Cards"
+ * button ([homeCards]). The fourth section, the top strip, is SPLIT since
  * 2026-11-10 (the owner's ask: the strip sat on top of Home and took the room
- * the conversation needed): its two SAFETY cards stay on Home as one compact
- * row ([homeStrip]), and its ordinary cards open from the app's More menu
- * ([moreStrip]). Every HOME CARD lives in one section in a chosen order. This
+ * the conversation needed): its safety cards are in that Home row, and its
+ * ordinary cards open from the app's More menu ([moreStrip]). Every HOME CARD
+ * lives in one section in a chosen order. This
  * module says which cards exist, which arrangement each of the five built-in
  * presets is, and how an untrusted document (a hand-edited one, one pasted from
  * a computer, an old one) becomes a safe layout.
@@ -55,7 +57,7 @@ object HudLayout {
     const val VERSION = 1
 
     /**
-     * The top strip's section id. Two of its cards are always on Home, drawn
+     * The top strip's section id. Its safety cards are on Home, drawn
      * COMPACT ([homeStrip]); the rest open from the **More menu** ([moreStrip]).
      * The id is still `top_strip` and is never renamed: a layout the owner saved
      * keeps its cards where he put them. The words the owner reads for it are
@@ -68,17 +70,18 @@ object HudLayout {
 
     /**
      * Every section, in the order the editor lists them: the three full-card
-     * Home sections first, in the order Home draws them, then the top strip
-     * (the compact safety row on Home and the More menu's cards).
+     * Home sections first, in the order the Cards list draws them, then the top
+     * strip (the safety row on Home and the More menu's cards).
      */
     val SECTIONS = listOf(HERO, BODY, COMPOSER, TOP_STRIP)
 
     /**
-     * The sections the Home screen draws as FULL-WIDTH CARDS, in order. It does
-     * not include [TOP_STRIP]: since 2026-11-10 that section is split - its
-     * safety cards are drawn by [homeStrip] as one compact row (they must stay
-     * on Home: a safety control is never hidden behind a menu), and its ordinary
-     * cards open from the More menu ([moreStrip]).
+     * The sections Home's "Cards" button draws as FULL-WIDTH CARDS, in order
+     * ([homeCards]). It does not include [TOP_STRIP]: since 2026-11-10 that
+     * section is split - its safety cards are drawn by [homeStrip] as one
+     * compact row (they must stay on Home: a safety control is never hidden
+     * behind a menu), and its ordinary cards open from the More menu
+     * ([moreStrip]).
      */
     val HOME_SECTIONS = listOf(HERO, BODY, COMPOSER)
 
@@ -171,7 +174,7 @@ object HudLayout {
         Card("settings.spending", "Spending", "Spending summaries from a bank file.", BODY, menu = "settings.spending"),
         Card("settings.hardware", "Hardware and models", "Your graphics cards and the three setups.", BODY, menu = "settings.hardware"),
         Card("settings.voice", "Voice", "Talk, read aloud, hands-free and sounds.", COMPOSER, menu = "settings.voice"),
-        Card("settings.security", "Security", "App lock and Windows Hello or the screen lock.", COMPOSER, menu = "settings.security"),
+        Card("settings.security", "Security", "App lock and unlocking with your fingerprint, face or PIN.", COMPOSER, menu = "settings.security"),
     )
 
     private val byId: Map<String, Card> = CARDS.associateBy { it.id }
@@ -505,19 +508,44 @@ object HudLayout {
     /** How many columns the body uses at this width. */
     fun columnsAt(widthDp: Int): Int = if (widthDp >= TWO_COLUMN_DP) 2 else 1
 
-    // ------------------------------------------------- the split top strip
+    // ------------------------------------------------- Home's own row and list
 
     /**
-     * The top strip's SAFETY cards: the ones that stay on the Home screen,
-     * drawn as one compact row rather than full cards (2026-11-10). They keep
-     * their place in the owner's layout - the editor still moves them within
-     * [TOP_STRIP] - and [visible]'s rule that a safety card cannot be hidden
-     * applies, so the row is never empty while the strip holds them. A safety
-     * card the owner moves to another section is drawn as that section's card
-     * instead, exactly as the layout says.
+     * The two controls Home keeps in view whatever section the owner's layout
+     * puts them in: the approvals queue and the emergency stop.
      */
-    fun homeStrip(layout: Layout, view: MenuView): List<String> =
-        visible(layout, view).getValue(TOP_STRIP).filter { isProtected(it) }
+    val PINNED = listOf(APPROVALS, EMERGENCY_STOP)
+
+    /**
+     * The safety cards in the row above Home's chat box: [PINNED] wherever they
+     * are, and any other safety card the owner put in [TOP_STRIP] (2026-11-10:
+     * the strip's safety cards stay on Home, drawn compact). They keep the
+     * layout's order - the editor still moves them - and [visible]'s rule that a
+     * safety card cannot be hidden applies, so the row is never empty. Since
+     * Home became one box (2026-11-30) everything else is behind a button, so
+     * moving one of [PINNED] into another section must not put it there too.
+     */
+    fun homeStrip(layout: Layout, view: MenuView): List<String> {
+        val shown = visible(layout, view)
+        return SECTIONS.flatMap { section ->
+            shown.getValue(section).filter { id ->
+                id in PINNED || (section == TOP_STRIP && isProtected(id))
+            }
+        }
+    }
+
+    /**
+     * What Home's "Cards" button opens: every other card of [HOME_SECTIONS],
+     * section by section, in the owner's order. A card is drawn here or in
+     * [homeStrip], never both.
+     */
+    fun homeCards(layout: Layout, view: MenuView): Map<String, List<String>> {
+        val shown = visible(layout, view)
+        val strip = homeStrip(layout, view).toSet()
+        return HOME_SECTIONS.associateWith { section ->
+            shown.getValue(section).filterNot { it in strip }
+        }
+    }
 
     /**
      * The top strip's ordinary cards: the ones the More menu offers (2026-11-10).

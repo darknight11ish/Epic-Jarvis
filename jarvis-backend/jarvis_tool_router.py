@@ -35,10 +35,21 @@ minimal escape set (the allowed core tools, the owner's own settings door, and
 Truth Card's OFF list can be answered honestly; chitchat gets the same escape
 set. The full-list dump is eliminated on this path.
 
-THE MONOTONIC UNION (Decision 5). `select_tools_for_turn` takes the tools this
-chat already showed and returns the union of those and this turn's pick, in
-the same canonical `TOOLS` order, so `test_kv_prefix.py`'s byte-identical
-`tools` array holds.
+THE MONOTONIC UNION IS A STABLE PREFIX (Decision 5, owner ruling Q2 of
+2026-11-30). `select_tools_for_turn` takes the tools this chat already showed
+and returns those names IN THE SAME ORDER first, with this turn's new pick
+appended at the end in first-seen order - so turn N's `tools` array starts
+with turn N-1's exact bytes and only grows. Nothing already shown is ever
+reordered or removed, which is what keeps Ollama's KV-cache prefix valid.
+The union is bounded by the OFFERED set's size (it can never exceed the tools
+this turn may use), and a conversation's carried list is remembered in
+`_SHOWN`, in memory, for up to `_SHOWN_MAX` conversations (the same bounded
+shape `jarvis_agent`'s legacy `_STICKY` uses). Callers that pass
+`history_shown` explicitly keep full control; a `history_cap` smaller than the
+offered set can still trim the OLDEST carried names, and the payload then
+says so rather than pretending the prefix held. The TTFT re-measurement is
+owed after this lands (the 2026-11-30 report measured the old canonical
+order).
 
 TELEMETRY (Decision 8). `select_tools_for_turn` returns a zero-PII
 `telemetry` record: question LENGTH (never its words), selected names and
@@ -80,9 +91,64 @@ SINGLE_WORD_MATCH_SCORE = 1.6
 #: The score a match normally reaches; kept for callers and tests that want a
 #: single documented floor.
 MATCH_SCORE = 0.9
-#: How many tools one turn carries forward (kept in step with jarvis_agent's
-#: MAX_STICKY_TOOLS by the caller; see `select_tools_for_turn`'s `history_cap`).
+#: How many tools one turn carries forward for a caller that passes no
+#: `history_cap` and no `conversation_id` (kept in step with jarvis_agent's
+#: MAX_STICKY_TOOLS). With a `conversation_id` the default is the OFFERED set's
+#: size instead: the carried list may grow to every tool the turn may use, so
+#: a new pick is never hidden, and it stops growing there (owner ruling Q2).
 DEFAULT_HISTORY_CAP = 9
+#: Conversations whose shown-tools order is remembered at once; the oldest is
+#: forgotten first (the same bound jarvis_agent's `_STICKY` uses).
+_SHOWN_MAX = 200
+_SHOWN: dict = {}                     # conversation_id -> tuple(names, shown order)
+_SHOWN_LOCK = threading.Lock()
+_STATE_RX = re.compile(r"^[A-Za-z0-9._:+-]{1,128}$")
+
+
+def _state_key(conversation_id) -> str:
+    """A conversation id this module may key carried tools on, or "".
+
+    Deliberately narrow: the apps send short opaque ids; a key that is not a
+    plain string of that shape is ignored (the turn is simply not sticky).
+    """
+    if not isinstance(conversation_id, str):
+        return ""
+    cid = conversation_id.strip()
+    return cid if _STATE_RX.match(cid) else ""
+
+
+def shown_tools(conversation_id) -> list:
+    """The tools this conversation's last routed turn showed, in order."""
+    cid = _state_key(conversation_id)
+    if not cid:
+        return []
+    with _SHOWN_LOCK:
+        return list(_SHOWN.get(cid, ()))
+
+
+def reset_shown_tools(conversation_id=None) -> None:
+    """Forget one conversation's carried order (`None`: every one).
+
+    Called when the message prefix is compacted - the cached prefix is gone
+    anyway - and by the tests."""
+    cid = _state_key(conversation_id) if conversation_id is not None else None
+    with _SHOWN_LOCK:
+        if conversation_id is None:
+            _SHOWN.clear()
+        elif cid:
+            _SHOWN.pop(cid, None)
+
+
+def _remember_shown_tools(conversation_id, names) -> None:
+    cid = _state_key(conversation_id)
+    if not cid:
+        return
+    kept = tuple(str(n) for n in (names or ()))[:256]
+    with _SHOWN_LOCK:
+        _SHOWN.pop(cid, None)
+        _SHOWN[cid] = kept
+        while len(_SHOWN) > _SHOWN_MAX:
+            _SHOWN.pop(next(iter(_SHOWN)))
 #: Deterministic stop words kept out of every vocabulary/query.
 _STOPWORDS = frozenset(
     "a an and are as at be been but by can could did do does for from had has "
@@ -725,31 +791,40 @@ def _escape_set(enabled: Iterable[str], escape_tools=None, agent=None) -> list:
     return ["change_setting"] if "change_setting" in aset else []
 
 
-def _monotonic_union(history: Iterable[str], chosen: Iterable[str],
-                     enabled: Iterable[str], order: Mapping[str, int],
+def _monotonic_union(history, chosen, enabled, order,
                      cap: int) -> list:
-    """`chosen | history`, allowed names only, canonical order, `cap` kept.
+    """`history` first IN ITS SHOWN ORDER, then this turn's new pick appended.
 
-    The exact rule `jarvis_agent.sticky_tool_union` has always used: this
-    turn's own pick is never cut, the carried names fill up to the cap.
+    That order is the whole point (owner ruling Q2, 2026-11-30): turn N's
+    serialized `tools` array must START WITH turn N-1's exact bytes, so
+    Ollama's KV-cache prefix survives; a name already shown is never reordered
+    or removed. Only names inside `enabled` are kept, and this turn's own pick
+    is never cut. With no history the result is the canonical `TOOLS` order
+    (deterministic, and what every existing caller and test expects). `cap` is
+    the offered set's size in the agent's routed turn, so the union cannot
+    outgrow the tools the turn may use; a smaller explicit `history_cap` trims
+    only the OLDEST carried names.
     """
     enabled_set = {str(n) for n in (enabled or ())}
-    chosen = [n for n in _canonical(chosen, order) if n in enabled_set]
-    if not history:
-        return chosen
+    hist = []
+    for name in (history or ()):
+        name = str(name)
+        if name in enabled_set and name not in hist:
+            hist.append(name)
+    if not hist:
+        return [n for n in _canonical(chosen, order) if n in enabled_set]
+    new = []
+    for name in (chosen or ()):
+        name = str(name)
+        if name in enabled_set and name not in hist and name not in new:
+            new.append(name)
     cap = max(1, int(cap or DEFAULT_HISTORY_CAP))
-    if len(chosen) >= cap:
-        return chosen
-    union = _canonical([n for n in (history or ()) if n in enabled_set] + chosen, order)
-    if len(union) <= cap:
-        return union
-    kept = list(chosen)
-    for name in union:
-        if len(kept) >= cap:
-            break
-        if name not in kept:
-            kept.append(name)
-    return _canonical(kept, order)
+    if len(hist) + len(new) <= cap:
+        return hist + new
+    if len(new) >= cap:
+        # This turn's own pick is never cut; the caller trims if it must.
+        return new
+    return hist[:cap - len(new)] + new
 
 
 def _token_cost(names: Iterable[str], tokens_fn=None) -> Optional[int]:
@@ -775,19 +850,24 @@ def last_record() -> dict:
 
 
 def select_tools_for_turn(question: str, enabled: Iterable[str], *,
-                          history_shown=(), limit: int = 8,
+                          history_shown=None, limit: int = 8,
                           off_tools=(), escape_tools=None,
                           extra_tools: Optional[Mapping[str, Any]] = None,
-                          history_cap: int = DEFAULT_HISTORY_CAP,
+                          history_cap: Optional[int] = None,
                           tokens_fn=None, embed_fn=None, agent=None,
-                          history_groups=(), mode: str = "on") -> dict:
+                          history_groups=(), mode: str = "on",
+                          conversation_id=None) -> dict:
     """The whole decision one turn needs: selected, fallback, union, telemetry.
 
     Returns `{"tools", "fallback", "matched", "named", "off_matched",
     "escape", "groups", "telemetry", "signals"}`.
 
-    - `tools`: the names to show, this turn's pick UNIONED with what the chat
-      already showed in canonical `TOOLS` order (Decision 5).
+    - `tools`: the names to show: what the chat already showed FIRST, in its
+      shown order, with this turn's new pick appended at the end (owner ruling
+      Q2). Turn N's list therefore starts with turn N-1's exact bytes; it is
+      never reordered and never shrinks. `conversation_id` makes that state
+      per-conversation (bounded, in memory); an explicit `history_shown`
+      overrides it for the harness/tests, and no id/no history is a plain turn.
     - `fallback`: "none" (tools matched), "off" (only a switched-off tool
       matched) or "chitchat" (nothing matched). On either fallback the tools
       are the minimal escape set, never every offered schema (Decision 4).
@@ -807,6 +887,19 @@ def select_tools_for_turn(question: str, enabled: Iterable[str], *,
         extra_docs[str(extra_name)] = (str(description),
                                        tokenize(str(description)), "")
     candidates = _canonical(list(names) + list(extra), order)
+    # Owner ruling Q2: the carried tools are a session state kept in SHOWN
+    # order (never re-sorted), so this turn's array starts with the previous
+    # turn's exact bytes. An explicit `history_shown` (the A/B harness, tests)
+    # still wins; no conversation id and no explicit history is a plain turn.
+    cid = _state_key(conversation_id)
+    if history_shown is None:
+        history = shown_tools(cid) if cid else []
+    else:
+        history = [str(n) for n in history_shown]
+    if history_cap is None:
+        cap = len(candidates) if cid else DEFAULT_HISTORY_CAP
+    else:
+        cap = max(1, int(history_cap))
     ranked = _ranked(question, candidates, agent=agent,
                      history_groups=history_groups, embed_fn=embed_fn,
                      limit=limit, extra_docs=extra_docs)
@@ -833,11 +926,11 @@ def select_tools_for_turn(question: str, enabled: Iterable[str], *,
         extra_name = str(extra_name)
         if extra_name not in candidates and extra_name not in escape_extras:
             escape_extras.append(extra_name)
-    if len(escape_extras) >= int(history_cap):
-        union = escape_extras[:int(history_cap)]
+    if len(escape_extras) >= cap:
+        union = escape_extras[:cap]
     else:
-        tool_cap = int(history_cap) - len(escape_extras)
-        union = _monotonic_union(history_shown, selected, candidates, order,
+        tool_cap = cap - len(escape_extras)
+        union = _monotonic_union(history, selected, candidates, order,
                                  max(1, tool_cap))
         for extra_name in escape_extras:
             if extra_name not in union:
@@ -848,7 +941,7 @@ def select_tools_for_turn(question: str, enabled: Iterable[str], *,
         # internal escape names - so `len(tools) <= history_cap` holds whenever
         # the turn's own pick fits (the normal case, and the bug the
         # 2026-11-29 audit measured was the +1 escape overflow).
-        cap_i = max(1, int(history_cap))
+        cap_i = max(1, cap)
         if len(union) > cap_i:
             essential = set(selected) | set(escape_extras)
             trimmed = [n for n in union if n in essential]
@@ -857,20 +950,28 @@ def select_tools_for_turn(question: str, enabled: Iterable[str], *,
                     break
                 if name not in trimmed:
                     trimmed.append(name)
-            tools_part = [n for n in trimmed if n not in escape_extras]
-            union = _canonical(tools_part, order) + [
-                n for n in escape_extras if n in trimmed]
+            # IN SHOWN ORDER: never re-sort, or the byte prefix breaks.
+            kept = set(trimmed)
+            union = [n for n in union if n in kept]
     docs = registry_text(agent)
     groups = []
     for name in union:
         group = (docs.get(name) or {}).get("group") or ""
         if group and group not in groups:
             groups.append(group)
+    # Only the mode that SENDS the routed array advances the carried order;
+    # "shadow" records telemetry and still sends legacy bytes, so it must not
+    # seed a later "on" turn's prefix (and a test's shadow turn must not leak
+    # into a test's on turn).
+    if cid and mode == "on":
+        _remember_shown_tools(cid, union)
     telemetry = {
         "mode": mode,
         "question_len": len(str(question or "")),
         "selected": list(union),
         "selected_count": len(union),
+        "history_used": len(history),
+        "history_cap": cap,
         "groups": groups,
         "fallback": fallback,
         "off_matched_count": len(off_matched),

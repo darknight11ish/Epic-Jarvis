@@ -3923,11 +3923,18 @@ as ONE compact row, because a safety control is never hidden behind a menu, whil
 its other cards (Right now, Attention budget, What Jarvis is doing) open from the
 app's **More menu** in the menu's own "Top strip" section. The section id and the
 saved layout document did not change, so an owner's arrangement keeps its cards;
-`HomeScreen.kt`'s `HomeHud` draws `HudLayout.homeStrip` (the compact safety row)
-plus the full-width `HudLayout.HOME_SECTIONS` (hero, body, composer), and
-`HomeMoreMain` draws `HudLayout.moreStrip` and the new History row. Both read the
-same saved layout through `HudLayout.visible`, so the hide rules and the
-unremovable safety cards are unchanged.
+Since **2026-11-30** (the owner's choice 1A) the phone's Home is **one box**, as
+the desktop's One box layout is: `HomeScreen.kt`'s `HomeBar` draws
+`HudLayout.homeStrip` - the compact safety row, pinned just above the chat box,
+so the approvals queue and the emergency stop stay there whatever section they are
+moved to - and a **Cards** button that opens `HomeCardsDialog`, which draws the
+full-width `HudLayout.homeCards` of `HOME_SECTIONS` (hero, body, composer). The
+conversation list holds no cards any more. `HomeMoreMain` draws
+`HudLayout.moreStrip` and the History row. All of them read the same saved layout
+through `HudLayout.visible`, so the hide rules and the unremovable safety cards are
+unchanged. The Live card is in the Cards list unless it is in the top strip; Live
+is also in the navigation row, and while it runs its own strip with End Live is on
+Home.
 **A new install starts with the Default arrangement** (2026-11-30, the owner's
 choice 4A): 14 cards, with every other card one "Add" away in the editor. A
 phone that already had the app and never saved a layout keeps every card, so an

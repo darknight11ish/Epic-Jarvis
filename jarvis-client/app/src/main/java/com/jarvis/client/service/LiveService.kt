@@ -991,7 +991,7 @@ class LiveService : Service() {
                 manager.createNotificationChannel(
                     NotificationChannel(OFFER_CHANNEL_ID, "Jarvis Live offers", NotificationManager.IMPORTANCE_HIGH)
                         .apply {
-                            description = "\"Live is on your PC - move it here?\" when you say \"Hey Jarvis\" to " +
+                            description = "\"Live is on your PC - move it here?\" when you say \"Hey Atlas\" to " +
                                 "this phone while Jarvis Live is on your PC."
                             setShowBadge(false)
                         },

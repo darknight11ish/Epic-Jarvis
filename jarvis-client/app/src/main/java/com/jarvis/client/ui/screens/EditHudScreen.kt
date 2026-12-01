@@ -163,8 +163,8 @@ class HudEditSession(initial: HudLayout.Layout) {
 
 /**
  * The four sections in plain words, in the order the editor lists them: the
- * Home screen's full-width cards first, then the top strip (its safety cards are
- * the compact row on Home, its other cards open from More).
+ * Cards list's sections first, then the top strip (its safety cards are the
+ * compact row on Home, its other cards open from More).
  */
 internal val HUD_SECTION_WORDS: Map<String, String> = mapOf(
     HudLayout.TOP_STRIP to "Top strip",
@@ -172,6 +172,11 @@ internal val HUD_SECTION_WORDS: Map<String, String> = mapOf(
     HudLayout.BODY to "Body",
     HudLayout.COMPOSER to "Composer",
 )
+
+/** Where the cards of the sections are seen (Home is one box, 2026-11-30). */
+internal const val HUD_EDIT_WHERE =
+    "Hero, Body and Composer open from Home's Cards button, in that order. " +
+        "Waiting for your yes and Emergency stop always stay on Home."
 
 /** What the screen says above the sections. */
 internal const val HUD_EDIT_INTRO =
@@ -256,7 +261,7 @@ fun EditHudScreen(
         TopBar(
             title = "Edit HUD",
             onBack = onBack,
-            subtitle = "Your Home screen and the More menu, in four sections",
+            subtitle = "Home's Cards button and the More menu, in four sections",
             trailing = {
                 Quiet(
                     "Undo",
@@ -280,6 +285,14 @@ fun EditHudScreen(
             Text(
                 HUD_EDIT_INTRO,
                 style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            Gap(4)
+            // Home is one box since 2026-11-30: say once where these sections
+            // are seen, so a card moved here is not looked for on Home itself.
+            Text(
+                HUD_EDIT_WHERE,
+                style = MaterialTheme.typography.labelSmall,
                 color = chrome.textMid,
             )
             Gap(4)
@@ -530,33 +543,37 @@ fun EditHudScreen(
         val title = HudLayout.card(id)?.title ?: id
         Dialog(onDismissRequest = { moveTo = null }) {
             Plate {
-                Kicker("Move $title")
-                Gap(4)
-                Text(
-                    "Pick a section and a place in it.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = chrome.textLo,
-                )
-                for (section in HudLayout.SECTIONS) {
-                    Gap(8)
+                // Scrolls: with the phone on its side the four sections and Cancel
+                // are taller than the screen.
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Kicker("Move $title")
+                    Gap(4)
                     Text(
-                        HUD_SECTION_WORDS.getValue(section),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = chrome.textHi,
+                        "Pick a section and a place in it.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Quiet("First", onClick = {
-                            edit(HudLayout.Action.First(id, section))
-                            moveTo = null
-                        })
-                        Quiet("Last", onClick = {
-                            edit(HudLayout.Action.Last(id, section))
-                            moveTo = null
-                        })
+                    for (section in HudLayout.SECTIONS) {
+                        Gap(8)
+                        Text(
+                            HUD_SECTION_WORDS.getValue(section),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = chrome.textHi,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Quiet("First", onClick = {
+                                edit(HudLayout.Action.First(id, section))
+                                moveTo = null
+                            })
+                            Quiet("Last", onClick = {
+                                edit(HudLayout.Action.Last(id, section))
+                                moveTo = null
+                            })
+                        }
                     }
+                    Gap(10)
+                    Quiet("Cancel", onClick = { moveTo = null })
                 }
-                Gap(10)
-                Quiet("Cancel", onClick = { moveTo = null })
             }
         }
     }

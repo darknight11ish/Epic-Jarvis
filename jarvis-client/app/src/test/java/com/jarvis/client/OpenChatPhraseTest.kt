@@ -40,6 +40,8 @@ class OpenChatPhraseTest {
         assertTrue(OpenChatPhrase.matches("hey jarvis, open a chat"))
         assertTrue(OpenChatPhrase.matches("Jarvis, show me the chat"))
         assertTrue(OpenChatPhrase.matches("okay jarvis open the chat"))
+        assertTrue(OpenChatPhrase.matches("Hey Atlas, open a chat"))
+        assertTrue(OpenChatPhrase.matches("okay atlas open the chat"))
     }
 
     @Test

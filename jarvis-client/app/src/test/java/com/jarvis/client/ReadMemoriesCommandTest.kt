@@ -72,6 +72,7 @@ class ReadMemoriesCommandTest {
         val on = ReadMemoriesCommand.stateLine(true)
         assertEquals(true, "Yes" in on)
         assertEquals(true, "Jarvis Live" in on)
+        assertEquals(true, "Hey Atlas" in on)
         assertEquals(true, "sensitive" in on)
         val off = ReadMemoriesCommand.stateLine(false)
         assertEquals(true, "No" in off)

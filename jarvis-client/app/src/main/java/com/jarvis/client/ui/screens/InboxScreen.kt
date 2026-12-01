@@ -27,6 +27,7 @@ import com.jarvis.client.net.Attention
 import com.jarvis.client.net.DigestItem
 import com.jarvis.client.net.GateHistoryItem
 import com.jarvis.client.net.JobRecord
+import com.jarvis.client.net.Jobs
 import com.jarvis.client.net.PastApprovals
 import com.jarvis.client.net.UndoEntry
 import com.jarvis.client.ui.parts.Freshness
@@ -278,8 +279,10 @@ fun InboxScreen(
 
             if (showJobs) {
                 item(key = "jobs-label") {
+                    // The list holds finished jobs too, so the heading names
+                    // the list, not a state.
                     Text(
-                        "RUNNING",
+                        Jobs.HEADING.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = chrome.warnInk,
                         modifier = Modifier.semantics { heading() },
@@ -305,7 +308,7 @@ fun InboxScreen(
                         Gap(4)
                         Text(
                             buildString {
-                                append(job.state.ifBlank { "running" })
+                                append(Jobs.stateWords(job.state.ifBlank { "running" }))
                                 job.progress?.let { append(" · ${(it * 100).toInt()}%") }
                                 if (job.frozen.isNotEmpty()) {
                                     append(" · ${job.frozen.size} frozen permissions")
@@ -315,10 +318,12 @@ fun InboxScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = chrome.textMid,
                         )
-                        Gap(8)
-                        // A cancelled job is not resumable, so the label says
-                        // "cancel" rather than "pause".
-                        Action("Cancel", chrome.textMid, enabled = canAct) { onCancelJob(job) }
+                        if (Jobs.canCancel(job.state)) {
+                            Gap(8)
+                            // A cancelled job is not resumable, so the label says
+                            // "cancel" rather than "pause".
+                            Action("Cancel", chrome.textMid, enabled = canAct) { onCancelJob(job) }
+                        }
                     }
                 }
             }

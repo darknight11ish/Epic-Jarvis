@@ -37,8 +37,8 @@ object ReadMemoriesCommand {
     /** The line said after a real change; the switch is the phone's own. */
     const val SAID_ON =
         "Reading remembered answers out loud is on now. A voice answer that uses what " +
-            "Jarvis remembers is read aloud, including in Jarvis Live and after \"hey " +
-            "Jarvis\". An extremely sensitive saved fact still stays on your screen."
+            "Jarvis remembers is read aloud, including in Jarvis Live and after \"Hey " +
+            "Atlas\". An extremely sensitive saved fact still stays on your screen."
     const val SAID_OFF =
         "Reading remembered answers out loud is off now. An answer that uses what Jarvis " +
             "remembers stays on your screen; tap Read aloud on an answer to hear that one."
@@ -46,7 +46,7 @@ object ReadMemoriesCommand {
     /** The state answer, in the switch's own words. */
     fun stateLine(on: Boolean): String = if (on) {
         "Yes - remembered answers are read aloud by default on this phone, including in " +
-            "Jarvis Live and after \"hey Jarvis\". Say \"stop reading remembered answers " +
+            "Jarvis Live and after \"Hey Atlas\". Say \"stop reading remembered answers " +
             "out loud\" to turn that off. An extremely sensitive saved fact always stays " +
             "on your screen."
     } else {
@@ -88,8 +88,8 @@ object ReadMemoriesCommand {
         "is reading remembered answers out loud on" to Change.ASK,
     )
 
-    /** "hey jarvis" or "jarvis", with an optional separator, at the start. */
-    private val WAKE = Regex("""^(hey\s+jarvis|jarvis)\s*[,:;-]?\s*""")
+    /** "hey atlas" or "atlas" (or the old "jarvis"), with an optional separator, at the start. */
+    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
 
     private val WHITESPACE = Regex("""\s+""")
 
@@ -106,7 +106,7 @@ object ReadMemoriesCommand {
 
     /**
      * The change one sentence asks for, or null when it is an ordinary
-     * question. A whole sentence only, optionally after "hey jarvis"/"jarvis".
+     * question. A whole sentence only, optionally after "hey atlas"/"atlas".
      */
     fun command(text: String?): Change? {
         val said = normalise(text)
