@@ -203,7 +203,7 @@ object LiveRules {
         // The owner, 2026-11-02: "get rid of the 'or use end live' wording."
         // End Live is a button on the same card, so the sentence teaches only
         // the spoken phrase that ends Live by voice.
-        "end_hint" to "To end, say \"Okay Jarvis, that's all for now\".",
+        "end_hint" to "To end, say \"Okay Atlas, that's all for now\".",
         "call_unknown" to "Jarvis can't tell when you're on a call - use Mic off",
         "move" to "Live is on your {device} - move it here?",
         "elsewhere" to "Jarvis Live is on your {device}",

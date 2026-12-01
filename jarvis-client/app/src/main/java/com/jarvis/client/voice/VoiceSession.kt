@@ -1402,7 +1402,7 @@ class VoiceSession(
                 // stops and shows [Heard.reason].
                 WakeRules.Verdict.STOP -> {
                     setPhase(turn, Phase.OFF)
-                    setNotice(turn, heard.reason.ifBlank { "The desktop cannot take \"hey Jarvis\" right now." })
+                    setNotice(turn, heard.reason.ifBlank { "The desktop cannot take \"Hey Atlas\" right now." })
                     return heard
                 }
                 // "Hey Jarvis" from the owner, and a command too short to

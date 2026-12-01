@@ -338,6 +338,14 @@ object Jobs {
         else -> state
     }
 
+    /**
+     * Whether a job can still be cancelled. The PC ignores a cancel for a job
+     * that has ended (`jarvis_jobs.cancel` excludes done, failed and
+     * cancelled), so a button there would do nothing. Any other state,
+     * including one this app does not know, keeps the button.
+     */
+    fun canCancel(state: String): Boolean = state !in setOf("done", "failed", "cancelled")
+
     // --------------------------------------- a job that ENDED says so (2026-11-16) --
     // The owner's ask: "can Jarvis give me a progress update and send me
     // notifications when I ask on a task that takes a while". The PC has

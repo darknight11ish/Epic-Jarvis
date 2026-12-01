@@ -527,7 +527,7 @@ export const MENUS = [
   {
     "id": "settings.security",
     "title": "Security",
-    "about": "App lock and Windows Hello or the screen lock.",
+    "about": "App lock and unlocking with your fingerprint, face or PIN.",
     "apps": [
       "desktop",
       "phone"

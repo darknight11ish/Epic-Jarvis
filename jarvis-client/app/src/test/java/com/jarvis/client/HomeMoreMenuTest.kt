@@ -3,6 +3,7 @@ package com.jarvis.client
 import com.jarvis.client.net.HudLayout
 import com.jarvis.client.net.MenuView
 import com.jarvis.client.ui.screens.HUD_SECTION_WORDS
+import com.jarvis.client.ui.screens.HomeBarWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,36 +87,57 @@ class HomeMoreMenuTest {
 
     @Test
     fun `Home draws the safety pair compactly and the informational cards are not on it`() {
-        val hud = fn("private fun HomeHud(")
-        // Home draws the strip's SAFETY half as its own row, under the header.
+        val bar = fn("private fun HomeBar(")
+        // Home draws the strip's SAFETY half as its own row, by the chat box.
         assertTrue(
             "Home no longer draws the strip's safety pair",
-            hud.contains("HudLayout.homeStrip(layout, menus)"),
+            bar.contains("HudLayout.homeStrip(layout, menus)"),
         )
         assertTrue(
             "the safety pair is not drawn as the compact chip",
-            hud.contains("SafetyChip("),
+            bar.contains("SafetyChip("),
         )
-        // ...and it is deliberately OUTSIDE the bounded card tray, so a scrolled
-        // or hidden layout can never take a safety control off the screen: it is
-        // drawn above the Column that carries the tray's height cap.
-        val tray = hud.indexOf("heightIn(max = HUD_TRAY_MAX)")
-        val safetyRow = hud.indexOf("if (safety.isNotEmpty())")
-        assertTrue("the safety row is gone", safetyRow > 0 && tray > 0)
-        assertTrue("the safety row sits inside the bounded card tray", safetyRow < tray)
-        // The three full-width sections are the model's Home sections only.
+        // ...and no ordinary card: those are behind the Cards button, drawn from
+        // the model's Home sections only (the owner's choice 1A, 2026-11-30).
+        assertFalse("the row by the chat box draws full cards", bar.contains("HudCard("))
+        assertTrue("there is no Cards button", bar.contains("Quiet(HomeBarWords.CARDS"))
         assertTrue(
-            "Home no longer draws the model's Home sections",
-            hud.contains("for (section in HudLayout.HOME_SECTIONS)"),
+            "the Cards button is drawn when there is nothing behind it",
+            bar.contains("if (hasCards) Quiet(HomeBarWords.CARDS"),
+        )
+        val list = fn("private fun HomeCardsDialog(")
+        assertTrue(
+            "the Cards list does not read the model's cards",
+            list.contains("HudLayout.homeCards(layout, menus)"),
+        )
+        assertTrue(
+            "the Cards list no longer draws the model's Home sections",
+            list.contains("for (section in HudLayout.HOME_SECTIONS)"),
         )
         assertFalse(
-            "Home draws every section again, so the strip is back on top of it",
-            hud.contains("for (section in HudLayout.SECTIONS)"),
+            "the Cards list draws every section, so the strip is in it too",
+            list.contains("for (section in HudLayout.SECTIONS)"),
         )
-        // The header counts the safety pair too, because it draws it.
-        assertTrue(
-            "the Home header does not count the safety pair it draws",
-            hud.contains("safety.size + HudLayout.HOME_SECTIONS.sumOf"),
+    }
+
+    @Test
+    fun `the safety row is pinned beside the chat box, outside everything that scrolls`() {
+        // The row is part of the screen's own column, after the conversation and
+        // before the composer, so no scroll can take Stop off the screen.
+        val screen = fn("fun HomeScreen(")
+        val chat = screen.indexOf("ConversationList(")
+        val bar = screen.indexOf("HomeBar(")
+        val composer = screen.indexOf("Composer(", bar)
+        assertTrue("the safety row is gone", bar > 0)
+        assertTrue("the safety row is not below the conversation", chat in 0 until bar)
+        assertTrue("the safety row is not above the chat box", composer > bar)
+        assertFalse(
+            "the safety row is inside the scrolling conversation again",
+            fn("private fun ConversationList(").contains("HomeBar("),
+        )
+        assertFalse(
+            "the safety row scrolls inside itself",
+            fn("private fun HomeBar(").contains("verticalScroll("),
         )
     }
 
@@ -170,10 +192,10 @@ class HomeMoreMenuTest {
         // The reason the split is safe: a safety card is never offered from a
         // menu alone and never hidden by a layout. `HudLayoutTest` proves the
         // model; this names the two promises Home's own drawing relies on.
-        val hud = fn("private fun HomeHud(")
+        val bar = fn("private fun HomeBar(")
         assertTrue(
             "the safety row is not drawn from the model's protected-card rule",
-            hud.contains("HudLayout.homeStrip("),
+            bar.contains("HudLayout.homeStrip("),
         )
         assertTrue(
             "a compact safety chip does not run the same tap the full card ran",
@@ -259,25 +281,17 @@ class HomeMoreMenuTest {
         )
     }
 
-    // ------------------------------------------- 3. the header no longer clips --
+    // ------------------------------------------- 3. nothing on the row clips --
 
     @Test
-    fun `the Home header gives the rearrange hint its own line`() {
-        // The owner's screenshot: "YOUR HOME SCREEN · 30 CARDSRearrange it in
-        // Settings, Home s…" - the hint shared a row with the kicker and was
-        // ellipsised into it on a narrow phone. It has its own line now.
-        val hud = fn("private fun HomeHud(")
-        val kickerAt = hud.indexOf("Kicker(if (total == 1)")
-        val hintAt = hud.indexOf("Rearrange it in Settings, Home screen")
-        assertTrue("the header's rearrange hint is gone", hintAt > 0)
-        assertTrue("the hint is not below the card count", kickerAt in 0 until hintAt)
-        assertFalse(
-            "the kicker and the hint still share one row",
-            hud.substring(kickerAt, hintAt).contains("Row("),
-        )
-        // The kicker still says how many cards Home draws, in the app's words.
-        assertTrue(hud.contains("\"Your Home screen · \$total cards\""))
-        assertTrue(hud.contains("\"Your Home screen · 1 card\""))
+    fun `the safety chips wrap rather than cut their words off`() {
+        // Beside the Cards button a phone is narrow: "Waiting for your yes" may
+        // take a second line, and must not be cut short.
+        val chip = fn("private fun SafetyChip(")
+        assertTrue("a safety chip is held to one line again", chip.contains("maxLines = 2"))
+        // The Cards list says where the cards are chosen, in plain words.
+        assertTrue(fn("private fun HomeCardsDialog(").contains("HomeBarWords.SUBTITLE"))
+        assertTrue(HomeBarWords.SUBTITLE.contains("Settings, Home screen"))
     }
 
     @Test

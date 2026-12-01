@@ -3503,7 +3503,7 @@
  * them as `jarvis:hud-shell`; the page's own script opens the mapped view or
  * tab. The four-into-three LOOKS alias map is gone. The full document is left
  * on `window.__jarvisHudLayout` and announced as `jarvis:hud-layout` for the
- * editor and the Layouts menu.
+ * editor and its Layouts drawer.
  *
  * FIRST PAINT: the async store read may finish after the first frame. The same
  * facts are mirrored into localStorage under `jarvis.hud.preview` after every
@@ -3571,7 +3571,7 @@
     try {
       // H3: the page opens the preset's own view/tab from this.
       window.dispatchEvent(new CustomEvent("jarvis:hud-shell", { detail: facts }));
-      // H2/H3: the editor and the Layouts menu read the whole document.
+      // H2/H3: the editor reads the whole document.
       window.dispatchEvent(new CustomEvent("jarvis:hud-layout", { detail: layout }));
     } catch (e) {
       /* An old engine without CustomEvent: the attributes are still set. */

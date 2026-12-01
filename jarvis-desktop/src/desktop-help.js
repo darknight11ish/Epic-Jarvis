@@ -92,7 +92,7 @@ export const DESKTOP_FAQ = Object.freeze([
       "waits for your click. A red dot on the tray icon and a small sign at the top " +
       "of the screen " +
       "show while it is on. To end it, click End Live on the sign, say \"Okay " +
-      "Jarvis, that's all for now\", or just stop talking for 90 seconds. Mic off " +
+      "Atlas, that's all for now\", or just stop talking for 90 seconds. Mic off " +
       "closes the microphone without ending it. Live needs your voice trained first " +
       "(Settings, then Voice).",
     where: "The Atlas bar, and Settings → Voice",

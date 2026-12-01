@@ -954,10 +954,7 @@ export function normalizeLayout(doc) {
     id = baseId;
     name = skeleton.name;
   }
-  return {
-    version: LAYOUT_VERSION,
-    id,
-    name,
+  const arrangement = {
     base_preset: baseId,
     shell_template: SHELL_TEMPLATES.includes(doc.shell_template)
       ? doc.shell_template
@@ -966,8 +963,27 @@ export function normalizeLayout(doc) {
     default_stage_tab: PENDING_TABS.has(doc.default_stage_tab)
       ? doc.default_stage_tab
       : skeleton.default_stage_tab,
+  };
+  // THE SAVED LAYOUT YOU ARE ON IS THE ONE ON SCREEN (2026-11-30 fix). Edits
+  // change the active arrangement, so its library entry follows it here -
+  // otherwise switching to another layout and back brought back the entry as it
+  // was after the first edit, and every later change was lost.
+  const userPresets = activeUser
+    ? library.map((entry) => (entry.id === id
+      ? {
+        ...entry,
+        ...arrangement,
+        cards: cards.map((card) => ({ ...card, options: { ...card.options } })),
+      }
+      : entry))
+    : library;
+  return {
+    version: LAYOUT_VERSION,
+    id,
+    name,
+    ...arrangement,
     cards,
-    user_presets: library,
+    user_presets: userPresets,
     updated_at: intIn(doc.updated_at, 0, 2 ** 52, 0),
   };
 }

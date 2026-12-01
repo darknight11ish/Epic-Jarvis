@@ -13,10 +13,11 @@
  *      (split-stage, the one the owner runs) hides `.rail-nav`, `.rail-lanes`
  *      and `.rail-systems` by CSS, so a control put in any of those is
  *      invisible to him however well it is written;
- *   2. clicking it opens the EXISTING Layouts menu: one door, not a second
- *      menu - the rail button dispatches the same `jarvis:hud-presets-open`
- *      event H2's "Layout:" badge dispatches, and hud-presets.js still creates
- *      exactly one `#hud-presets-menu`;
+ *   2. clicking it opens the EXISTING Presets menu: one door, not a second
+ *      menu - the rail button dispatches the one `jarvis:hud-presets-open`
+ *      event every presets control uses, and hud-presets.js still creates
+ *      exactly one `#hud-presets-menu`. Since 2026-11-30 the menu holds AI
+ *      choices only; the "Layout:" badge opens Edit HUD's Layouts drawer;
  *   3. the settings gear is the shell's, and it now goes into that same rail
  *      group: `#hud-settings` is never written into the vendored page, the
  *      bootstrap has no stage-bar path left, and its id check is what makes
@@ -90,9 +91,9 @@ check("the button says what it does, in the page's own monochrome glyphs", () =>
   // model presets and personalities as well as the HUD layouts, so the title
   // names all three (the owner's own words: "you didnt put presets, you put
   // hud layouts").
-  assert.match(button, /title="Presets: model presets, personalities and HUD layouts"/,
+  assert.match(button, /title="Presets: model presets and personalities"/,
     "the button needs a plain-words title that names what the menu now lists");
-  assert.match(button, /aria-label="Presets: model presets, personalities and HUD layouts"/,
+  assert.match(button, /aria-label="Presets: model presets and personalities"/,
     "the button needs the same plain words for a screen reader");
   assert.match(button, /<span class="rt-label">Presets<\/span>/,
     "the visible word should be 'Presets' in the wide rails");
@@ -168,45 +169,50 @@ check("the drawer shells still carry the same rail, so the group travels with it
     "the Studio shell no longer draws its 60px icon rail");
 });
 
-/* ── 3. One door: the rail button opens the ONE Layouts menu ─────────────── */
+/* ── 3. One door: the rail button opens the ONE Presets menu ─────────────── */
 
-check("the rail button dispatches the badge's own event, with itself as the anchor", () => {
-  // The one-door rule: hud-edit.js's badge dispatches `jarvis:hud-presets-open`
-  // and hud-presets.js listens for it. The rail button joins that path rather
-  // than calling a second open path of its own.
-  assert.match(EDIT, /dispatchEvent\(new CustomEvent\("jarvis:hud-presets-open"\)\)/,
-    "H2's badge no longer dispatches the Layouts-menu event this test names");
+check("the rail button opens the one Presets menu beside itself, and the badge opens Layouts", () => {
   assert.match(PRESETS, /win\.addEventListener\("jarvis:hud-presets-open"/,
     "hud-presets.js no longer listens for the door event");
   const wiring = between(PRESETS, 'railDoor.dataset.hudPresets !== "1"', "});", 900);
   assert.match(wiring, /win\.dispatchEvent\(new CustomEvent\("jarvis:hud-presets-open"/,
-    "the rail button must dispatch the same event the badge does");
+    "the rail button must dispatch the one door event");
   assert.match(wiring, /detail:\s*\{\s*anchor:\s*railDoor\s*\}/,
     "the rail button must carry itself as the anchor, so the menu opens beside it");
+  // Screen layouts moved out of the menu (2026-11-30), so the badge goes to
+  // where they are now and never opens the presets menu.
+  assert.match(EDIT, /badgeEl\.addEventListener\("click", \(\) => openLayouts\(\)\);/,
+    "the Layout badge does not open the Layouts drawer");
+  assert.doesNotMatch(EDIT, /jarvis:hud-presets-open/,
+    "the Layout badge opens the Presets menu again, which holds no layouts");
 });
 
-check("there is still exactly ONE Layouts menu, and the page holds none", () => {
+check("there is still exactly ONE Presets menu, and the page holds none", () => {
   assert.equal((PRESETS.match(/menu\.id = MENU_ID/g) || []).length, 1,
     "hud-presets.js must create exactly one menu element");
   assert.doesNotMatch(HUD, /id="hud-presets-menu"/,
-    "the vendored page must not declare a Layouts menu of its own");
+    "the vendored page must not declare a Presets menu of its own");
   assert.doesNotMatch(BOOT, /hud-presets-menu/,
-    "the shell must not build a Layouts menu - the page's module owns it");
+    "the shell must not build a Presets menu - the page's module owns it");
   // One listener for the event, so a click cannot toggle twice.
   assert.equal((PRESETS.match(/win\.addEventListener\("jarvis:hud-presets-open"/g) || []).length, 1,
     "the door event must have exactly one listener");
 });
 
 check("a second click on the rail button closes the menu instead of reopening it", () => {
-  // The menu dismisses on pointerdown anywhere outside it, and both DOORS have
+  // The menu dismisses on pointerdown anywhere outside it, and every DOOR has
   // to be exempt or the second click on a door becomes close-then-reopen.
   // The Presets menu's own listener: the One box menu above it has one too.
   const presetsMount = PRESETS.slice(PRESETS.indexOf("export function mountHudPresets"));
   const outside = between(presetsMount, "doc.addEventListener(\"pointerdown\"", "}, true)", 900);
-  assert.match(outside, /railDoor\.contains\(target\)/,
-    "the rail button must be exempt from the menu's outside-click dismiss, as the badge is");
-  assert.match(outside, /badge\.contains\(target\)/,
-    "the badge must stay exempt too");
+  for (const door of ["railDoor", "stageDoor", "aiDoor"]) {
+    assert.ok(outside.includes(`${door}.contains(target)`),
+      `${door} must be exempt from the menu's outside-click dismiss`);
+  }
+  // The badge is not a door to this menu any more, so a click on it dismisses
+  // the menu like any other outside click.
+  assert.doesNotMatch(outside, /badge\.contains\(target\)/,
+    "the Layout badge is still exempt, though it no longer opens this menu");
 });
 
 /* ── 4. The gear: the shell's, in the rail, and exactly one ──────────────── */
@@ -279,11 +285,11 @@ check("the menu is called Presets, and the PC's own lists come first", () => {
     "the menu title is not the word Presets");
   assert.doesNotMatch(PRESETS, /"HUD layouts"\)/,
     "the menu still titles itself HUD layouts");
-  // The owner's two new kinds sit above the layouts they used to be the only
-  // content of; "My personalities" is conditional, so its section function
-  // exists but is only appended when the PC lists one. "Focus presets" is the
-  // ONE name this feature has everywhere else (contract audit F5).
-  const order = ["Focus presets", "Personality", "My personalities", "Built-in layouts"];
+  // The AI choices only (2026-11-30, the owner's answer 1A): "My
+  // personalities" is conditional, so its section function exists but is only
+  // appended when the PC lists one. "Focus presets" is the ONE name this
+  // feature has everywhere else (contract audit F5).
+  const order = ["Focus presets", "Personality", "My personalities"];
   let at = -1;
   for (const heading of order) {
     const next = PRESETS.indexOf(`section("${heading}")`);
@@ -292,6 +298,11 @@ check("the menu is called Presets, and the PC's own lists come first", () => {
   }
   assert.match(PRESETS, /const ownPersonalities = renderMyPersonalities\(\);/,
     "the My personalities section is not conditional on the PC listing any");
+  // No screen layouts in this menu any more - one line says where they went.
+  assert.doesNotMatch(PRESETS, /section\("Built-in layouts"\)|section\("My layouts"\)/,
+    "screen layouts are back in the Presets menu");
+  assert.match(PRESETS, /"Looking for screen layouts\? Press Edit HUD\."/,
+    "the menu does not say where the screen layouts went");
 });
 
 check("a local preset switches at once; Coding, Medical and Cloud still raise the PC's ONE card, and nothing is marked before the PC says so", () => {

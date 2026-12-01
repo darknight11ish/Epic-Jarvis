@@ -139,6 +139,47 @@ class HudLayoutTest {
     }
 
     @Test
+    fun `Home is one box - the safety pair stays by the chat box wherever it is moved`() {
+        // The owner's choice 1A (2026-11-30): everything else is behind the
+        // Cards button, so moving a safety control to another section must not
+        // put it behind that button too.
+        var layout = HudLayout.defaults()
+        layout = HudLayout.apply(layout, HudLayout.Action.Move(HudLayout.EMERGENCY_STOP, HudLayout.COMPOSER, 0))
+        layout = HudLayout.apply(layout, HudLayout.Action.Move(HudLayout.APPROVALS, HudLayout.BODY, 0))
+        val strip = HudLayout.homeStrip(layout, MenuView())
+        assertEquals(setOf(HudLayout.APPROVALS, HudLayout.EMERGENCY_STOP), strip.toSet())
+        val behind = HudLayout.homeCards(layout, MenuView()).values.flatten()
+        assertFalse("Stop is behind the Cards button", HudLayout.EMERGENCY_STOP in behind)
+        assertFalse("the approvals are behind the Cards button", HudLayout.APPROVALS in behind)
+        assertTrue("Live is in the Cards list by default", HudLayout.LIVE in behind)
+    }
+
+    @Test
+    fun `a safety card put in the top strip is on Home, and no card is drawn twice or lost`() {
+        // Live in the top strip: the More menu never offers a safety card, so it
+        // must be in Home's row rather than nowhere.
+        val moved = HudLayout.apply(
+            HudLayout.defaults(), HudLayout.Action.Move(HudLayout.LIVE, HudLayout.TOP_STRIP, 0),
+        )
+        assertTrue(HudLayout.LIVE in HudLayout.homeStrip(moved, MenuView()))
+        for (layout in listOf(HudLayout.defaults(), moved) +
+            HudLayout.BUILT_IN_PRESETS.map { HudLayout.normalize(it.layout) }) {
+            val row = HudLayout.homeStrip(layout, MenuView())
+            val list = HudLayout.homeCards(layout, MenuView()).values.flatten()
+            val more = HudLayout.moreStrip(layout, MenuView())
+            val drawn = row + list + more
+            assertEquals("a card is drawn twice", drawn.size, drawn.toSet().size)
+            assertEquals("a card is lost", layout.visibleCards().toSet(), drawn.toSet())
+        }
+        // The hide rules still empty a card behind the button.
+        val hidden = MenuView(MenuState(hidden = setOf("brain.work.today")))
+        assertFalse(
+            "a hidden card is still in the Cards list",
+            "brain.work.today" in HudLayout.homeCards(HudLayout.defaults(), hidden).values.flatten(),
+        )
+    }
+
+    @Test
     fun `the sanitizer is a closed world - unknown ids, other-app menus and indicators are dropped`() {
         val hostile = HudLayout.Layout(
             HudLayout.VERSION,
