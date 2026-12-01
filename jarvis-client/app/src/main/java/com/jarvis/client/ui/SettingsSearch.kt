@@ -748,7 +748,7 @@ object SettingsSearch {
      * The features a Settings search may say "not here" about, in the order
      * they are offered.
      *
-     * One entry, and it is the owner's own bug rather than a sweep: a row here
+     * Each entry is a search that came up empty rather than a sweep: a row here
      * promises that a feature EXISTS and says where it lives, so it is only
      * written when that is measured and can be tested. Every entry is held to
      * the real screens by `SettingsSearchTest` ("a search for presets says
@@ -758,6 +758,7 @@ object SettingsSearch {
      */
     val ELSEWHERE: List<Elsewhere> = listOf(
         Elsewhere(menuId = "settings.focus-presets", place = "Brain, under Hardware"),
+        Elsewhere(menuId = "settings.updates", place = "Platform checks, under This app"),
     )
 
     /** The first line of a "not in Settings" row: "Not in Settings: Focus presets". */

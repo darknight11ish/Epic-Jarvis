@@ -79,6 +79,11 @@ class UpdateChecker(private val settings: ClientSettings) {
     /** The Download button's own state: idle, fetching, ready, or refused. */
     val download: StateFlow<UpdateCheck.Download> = _download.asStateFlow()
 
+    private val _checking = MutableStateFlow(false)
+
+    /** True while a question to GitHub is out, for the "Check now" button. */
+    val checking: StateFlow<Boolean> = _checking.asStateFlow()
+
     private val busy = AtomicBoolean(false)
     private val downloading = AtomicBoolean(false)
 
@@ -129,12 +134,26 @@ class UpdateChecker(private val settings: ClientSettings) {
      */
     suspend fun checkIfDue(onStart: Boolean) {
         if (!settings.updateChecks.value) return
-        val now = System.currentTimeMillis()
-        if (!UpdateCheck.due(now, settings.updateLastTryMs, onStart)) return
+        if (!UpdateCheck.due(System.currentTimeMillis(), settings.updateLastTryMs, onStart)) return
+        ask()
+    }
+
+    /**
+     * The "Check now" button: asks at once, however recently the last check
+     * ran. Still nothing while "Check for new versions" is off.
+     */
+    suspend fun checkNow() {
+        if (!settings.updateChecks.value) return
+        ask()
+    }
+
+    private suspend fun ask() {
         if (!busy.compareAndSet(false, true)) return
+        _checking.value = true
         try {
             // Recorded before asking, so a request that hangs or crashes is
             // not repeated at once.
+            val now = System.currentTimeMillis()
             settings.updateLastTryMs = now
             val fetched = withContext(Dispatchers.IO) { fetch() }
             // Turned off while the request was out: say nothing.
@@ -153,6 +172,7 @@ class UpdateChecker(private val settings: ClientSettings) {
             settings.updateProblem = next.problem
             _state.value = next
         } finally {
+            _checking.value = false
             busy.set(false)
         }
     }
@@ -204,17 +224,21 @@ class UpdateChecker(private val settings: ClientSettings) {
      * else on the phone can swap the bytes between the check and the install.
      */
     suspend fun download(context: Context) {
-        val p = _state.value.published
-        val url = p?.downloadUrl
-        if (url == null || !UpdateCheck.isReleaseDownload(url)) {
-            // Nothing has been offered: no address, or one that is not this
-            // repository's own release. Not an error to report - simply no
-            // Download button on screen.
-            _download.value = UpdateCheck.Download.Idle
-            return
-        }
         if (!downloading.compareAndSet(false, true)) return
         try {
+            _download.value = UpdateCheck.Download.Fetching(0, 0)
+            // After a restart the "newer build" line is remembered but the
+            // file's address is not (see UpdateCheck.State): ask GitHub again
+            // first, or the press would do nothing until the next check.
+            if (_state.value.published?.downloadUrl == null) checkNow()
+            val p = _state.value.published
+            val url = p?.downloadUrl
+            if (url == null || !UpdateCheck.isReleaseDownload(url)) {
+                // No address, or one that is not this repository's own
+                // release. Said out loud unless there is nothing newer.
+                _download.value = UpdateCheck.withoutFile(_state.value)
+                return
+            }
             _download.value = UpdateCheck.Download.Fetching(0, p.downloadBytes)
             // 1. The published checksum. Nothing is downloaded without it.
             val manifest = when (val read = withContext(Dispatchers.IO) { fetchManifest() }) {

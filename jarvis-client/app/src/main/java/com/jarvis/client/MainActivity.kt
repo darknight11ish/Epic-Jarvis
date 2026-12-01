@@ -1837,6 +1837,7 @@ class MainActivity : FragmentActivity() {
         val updateState by JarvisRuntime.updates.state.collectAsState()
         // The Download button's own state (2026-10-11).
         val updateDownload by JarvisRuntime.updates.download.collectAsState()
+        val updateChecking by JarvisRuntime.updates.checking.collectAsState()
         val updateScope = rememberCoroutineScope()
         val updateChecks by JarvisRuntime.settings.updateChecks.collectAsState()
         LaunchedEffect(updateChecks) {
@@ -3355,6 +3356,10 @@ class MainActivity : FragmentActivity() {
                                         "There is nothing verified to install yet. Download it first.",
                                     )
                                 }
+                            },
+                            updateChecking = updateChecking,
+                            onCheckUpdate = {
+                                updateScope.launch { JarvisRuntime.updates.checkNow() }
                             },
                             // The phone's own Settings screen (ease-of-use
                             // audit row 16, 2026-09-27).
@@ -5056,7 +5061,13 @@ class MainActivity : FragmentActivity() {
                                 // Only the note apps the desktop says are set up.
                                 onLoadNoteTargets = { JarvisRuntime.noteTargets() },
                                 onQuickNoteOpenChange = { open -> quickNoteOpen.value = open },
-                                onOpenUpdate = ::openReleasePage,
+                                // Home's "Update" stays in the app: This app
+                                // on Platform checks has Download and Install.
+                                onOpenUpdate = {
+                                    pendingSection = "this-app"
+                                    pendingSectionScreen = Screen.CHECKS.name
+                                    nav.go(Screen.CHECKS)
+                                },
                                 onOpenLockSettings = ::openLockSettings,
                                 // The owner's one tap (design §11): the key is made
                                 // here, the PC raises its own card.

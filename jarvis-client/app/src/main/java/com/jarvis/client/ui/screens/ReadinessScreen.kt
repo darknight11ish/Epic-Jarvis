@@ -174,6 +174,10 @@ fun ReadinessScreen(
     onDownloadUpdate: () -> Unit = {},
     /** The owner pressed Install on a VERIFIED download. */
     onInstallUpdate: () -> Unit = {},
+    /** True while a question to GitHub is out. */
+    updateChecking: Boolean = false,
+    /** The owner pressed "Check now". */
+    onCheckUpdate: () -> Unit = {},
     /**
      * Opens the phone's own Settings screen (ease-of-use audit 2026-09-27,
      * row 16), where "How Jarvis talks", web search and the other settings
@@ -286,7 +290,10 @@ fun ReadinessScreen(
             item(key = "frame-rate") { FrameRateCard() }
             if (update != null) {
                 item(key = "this-app") {
-                    ThisAppCard(update, updateChecks, onUpdateChecks, onOpenRelease, updateDownload, onDownloadUpdate, onInstallUpdate)
+                    ThisAppCard(
+                        update, updateChecks, onUpdateChecks, onOpenRelease, updateDownload,
+                        onDownloadUpdate, onInstallUpdate, updateChecking, onCheckUpdate,
+                    )
                 }
             }
         }
@@ -867,6 +874,8 @@ private fun ThisAppCard(
     download: UpdateCheck.Download?,
     onDownload: () -> Unit,
     onInstall: () -> Unit,
+    checking: Boolean,
+    onCheckNow: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     val now = rememberTickingNow(update.lastTryMs, periodMs = 60_000L)
@@ -887,11 +896,12 @@ private fun ThisAppCard(
         Gap(6)
         SwitchRow(
             title = "Check for new versions",
-            detail = "At most every six hours, this phone asks GitHub whether a newer build of this app is " +
-                "on its release page. Nothing about you or Jarvis is sent. When one is found you can " +
-                "download it here; nothing is downloaded until you press Download, and a download is " +
-                "offered for install only when its SHA-256 matches the checksum published beside the " +
-                "build and it is signed with Jarvis's own key.",
+            detail = "At most every six hours, and when you press Check now, this phone asks GitHub " +
+                "whether a newer build of this app is on its release page. Nothing about you or Atlas " +
+                "is sent. When one is found you can download and install it here; nothing is " +
+                "downloaded until you press Download, and a download is offered for install only when " +
+                "its SHA-256 (a fingerprint of the file) matches the one published beside the build " +
+                "and it is signed with Atlas's own key.",
             checked = checks,
             onChange = onChecks,
         )
@@ -943,20 +953,29 @@ private fun ThisAppCard(
                         Gap(4)
                         Text(
                             "The file matches the checksum published with this build and is signed " +
-                                "with Jarvis's key. Android will ask once to allow installs from " +
-                                "Jarvis, then it shows its own screen with Install on it.",
+                                "with Atlas's key. The first time, Android asks you to allow installs " +
+                                "from Atlas. Then it asks you to confirm the update, and Google Play " +
+                                "Protect may offer to scan the app first.",
                             style = MaterialTheme.typography.labelSmall,
                             color = chrome.textLo,
                         )
                     }
-                    is UpdateCheck.Download.Refused -> Text(
-                        download.why,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = chrome.warnInk,
-                    )
-                    else -> Secondary(
+                    is UpdateCheck.Download.Refused -> {
+                        Text(
+                            download.why,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.warnInk,
+                        )
+                        Gap(8)
+                        Secondary(
+                            text = "Try the download again",
+                            color = chrome.textHi,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onDownload,
+                        )
+                    }
+                    else -> Primary(
                         text = "Download update",
-                        color = chrome.textHi,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onDownload,
                     )
@@ -969,6 +988,14 @@ private fun ThisAppCard(
                     onClick = onOpenRelease,
                 )
             }
+            Gap(8)
+            Secondary(
+                text = if (checking) "Checking…" else "Check now",
+                color = chrome.textMid,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !checking,
+                onClick = onCheckNow,
+            )
         }
     }
 }

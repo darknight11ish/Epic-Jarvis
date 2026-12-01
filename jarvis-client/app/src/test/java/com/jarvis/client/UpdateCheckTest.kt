@@ -451,7 +451,7 @@ class UpdateCheckTest {
         assertFalse("an unverified file was offered for install", offered)
         assertTrue(out is UpdateCheck.Download.Refused)
         val why = (out as UpdateCheck.Download.Refused).why
-        assertTrue(why, "not signed by Jarvis's own key" in why)
+        assertTrue(why, "not signed by Atlas's own key" in why)
         assertTrue(why, "deleted" in why)
 
         // The right certificate goes through.
@@ -486,5 +486,24 @@ class UpdateCheckTest {
     fun `the download line says how far along it is, in plain words`() {
         assertEquals("50% of 80.0 MB", UpdateCheck.progress(40_000_000, 80_000_000))
         assertEquals("80.0 MB downloaded", UpdateCheck.progress(80_000_000, 0))
+    }
+
+    // ------------------------------------------- a press never does nothing
+
+    @Test
+    fun `Download with no file to fetch says why, unless nothing is newer`() {
+        // The remembered line after a restart, and GitHub could not be asked.
+        val offline = UpdateCheck.State(newerLine = "newer", problem = UpdateCheck.NETWORK_PROBLEM)
+        assertEquals(
+            UpdateCheck.Download.Refused(UpdateCheck.NETWORK_PROBLEM),
+            UpdateCheck.withoutFile(offline),
+        )
+        // Asked, but no file came back and no reason either.
+        assertEquals(
+            UpdateCheck.Download.Refused(UpdateCheck.NO_FILE),
+            UpdateCheck.withoutFile(UpdateCheck.State(newerLine = "newer")),
+        )
+        // The fresh answer says up to date: the card hides the button.
+        assertEquals(UpdateCheck.Download.Idle, UpdateCheck.withoutFile(UpdateCheck.State()))
     }
 }

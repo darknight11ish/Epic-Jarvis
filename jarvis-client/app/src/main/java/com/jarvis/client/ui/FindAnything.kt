@@ -16,8 +16,8 @@ import com.jarvis.client.net.MenuView
  * search box on 2026-10-09 ([SettingsSearch]), but that one only ever looks at
  * Settings' own rows - plus, since 2026-11-02, a short hand-written list of
  * features that are NOT in Settings and where each really is
- * ([SettingsSearch.ELSEWHERE], one entry: the focus presets, drawn inside the
- * Brain's Hardware plate) - so the Brain, History, the Inbox and every screen
+ * ([SettingsSearch.ELSEWHERE]: the focus presets, drawn inside the Brain's
+ * Hardware plate, and the app's own updates) - so the Brain, History, the Inbox and every screen
  * with no settings card of its own are still unfindable by typing in it.
  *
  * WHERE EVERY NAME COMES FROM: THE REAL CATALOGUE, never a second copy - the
@@ -174,6 +174,10 @@ object FindAnything {
         // card. Without this entry the phone would have the catalogue row but
         // no place for it, and `FindAnythingTest` would refuse the row.
         "settings.focus-presets" to (Screen.BRAIN to "hardware"),
+        // Updating the app is done in the This app card on Platform checks
+        // (Check now, Download, Install). "update" typed here or into
+        // Settings' box found nothing before this entry (2026-11-30).
+        "settings.updates" to (Screen.CHECKS to "this-app"),
     )
 
     /**
