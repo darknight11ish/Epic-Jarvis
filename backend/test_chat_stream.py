@@ -534,6 +534,17 @@ def t_thinking_is_switched_off_and_never_shown():
     check("strip_thinking does the same on whole text",
           AG.strip_thinking("<think>x</think>\n\nAnswer") == "Answer"
           and AG.strip_thinking("a < b") == "a < b")
+    # 2026-12-01, the owner's PC on Gemma 4: a reply began "<channel|>Pull
+    # request #1646 ...". Gemma's own markers, and a stray closing one.
+    check("Gemma's <|channel>...<channel|> block is removed",
+          AG.strip_thinking("<|channel>thought\nsecret<channel|>Answer") == "Answer")
+    check("a stray closing <channel|> at the start is removed",
+          AG.strip_thinking("<channel|>Pull request #1646 is merged.")
+          == "Pull request #1646 is merged.")
+    s = AG._ThinkStripper()
+    got = "".join(s.feed(x) for x in ("<chan", "nel|>Pull ", "request")) + s.flush()
+    check("... even when the marker arrives split across two pieces",
+          got == "Pull request", repr(got))
 
 
 def t_an_old_ollama_that_refuses_none_is_asked_again_without_it():

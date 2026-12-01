@@ -786,6 +786,45 @@ def t_the_announcement_detector_is_conservative():
                                 ["calculator"]) == "")
 
 
+def t_a_first_reply_offer_to_read_gets_one_nudge():
+    """2026-12-01, the owner's PC: "I can check the CI status for you if you'd
+    like." with github_ci_status shown. A card-free READ is nudged on the
+    first reply; anything that writes, sends or raises a card is not."""
+    shown = ["github_list", "github_pr_scan", "github_pr_detail",
+             "github_ci_status", "github_comment", "set_reminder"]
+    offer = ("I don't know the status of pull request #1644. I can check the CI "
+             "status for you if you'd like.")
+    line = AG.continuation_nudge(offer, shown, (), first_reply=True)
+    check("a first-reply offer to read CI is nudged toward github_ci_status",
+          "github_ci_status" in line and "only reads and needs no approval" in line, line)
+    check("... and the promise form is nudged too",
+          "github_ci_status" in AG.continuation_nudge(
+              "I'll check the CI status for pull request #1644 now.", shown, (),
+              first_reply=True))
+    check("a first-reply offer to WRITE is never nudged",
+          AG.continuation_nudge("Would you like me to post a comment on it?",
+                                shown, (), first_reply=True) == "")
+    check("a first-reply offer to set a reminder is never nudged",
+          AG.continuation_nudge("I can set a reminder for you if you like.",
+                                shown, (), first_reply=True) == "")
+    check("an honest refusal is never nudged",
+          AG.continuation_nudge("I can't check CI for that repository.",
+                                shown, (), first_reply=True) == "")
+    check("without first_reply nothing changes before a tool has run",
+          AG.continuation_nudge(offer, shown, ()) == "")
+
+
+def t_a_tool_named_by_its_own_name_is_always_shown():
+    """2026-12-01: "use github_ci_status for ... PR 1644" showed four other
+    GitHub tools and not github_ci_status, so the model said it was off."""
+    got = AG.tool_diet_selection(
+        "use github_ci_status for darknight11ish/Epic-Jarvis PR 1644",
+        list(AG.TOOLS), limit=7)
+    check("the named tool is shown, first", got["tools"][:1] == ["github_ci_status"], got)
+    got = AG.tool_diet_selection("what is the weather", list(AG.TOOLS), limit=7)
+    check("a question naming no tool is unchanged", "github_ci_status" not in got["tools"], got)
+
+
 def _plain(text):
     return {"choices": [{"message": {"role": "assistant", "content": text}}]}
 
@@ -1120,6 +1159,8 @@ if __name__ == "__main__":
                t_an_identical_consecutive_tool_call_is_not_run_twice,
                t_the_announcement_detector_is_conservative,
                t_an_announcement_after_a_tool_gets_one_nudge,
+               t_a_first_reply_offer_to_read_gets_one_nudge,
+               t_a_tool_named_by_its_own_name_is_always_shown,
                t_a_screen_or_sent_claim_needs_the_turn_to_back_it,
                t_the_phone_screen_claim_gets_the_line_in_a_turn,
                t_a_card_claim_needs_the_turn_to_have_raised_one,

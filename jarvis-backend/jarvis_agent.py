@@ -10378,6 +10378,12 @@ CONTINUATION_NUDGE = (
     "Do it now, not describe it. You already have the tool result above; you have "
     "{tools}. Call the right one in this round. Do not ask permission or promise the "
     "action - make the call.")
+#: The first-reply form (2026-12-01): nothing has run yet, and the tool it names
+#: only reads and raises no card, so there is nothing to ask the owner first.
+FIRST_REPLY_NUDGE = (
+    "Do it now, not describe it. You have {tools}, which only reads and needs no "
+    "approval. Call it in this round instead of offering to - then answer from "
+    "what it returns.")
 
 #: Shapes of a promise/offer to act LATER (the phone field-test failure): first
 #: person future ("I will/I'll/I'm going to add ..."), a permission offer
@@ -10395,6 +10401,10 @@ _ANNOUNCE_FUTURE = re.compile(
     r"make|schedule|remind|start|stop|cancel|put|write|save|open|check|read|search|"
     r"find|turn|dim|switch|lock|unlock|play|draft|archive|mark|update|delete|remove|run|"
     r"call)\b"
+    # "I can check the CI status for you if you'd like" (2026-12-01): an offer
+    # to do the thing instead of doing it, when nothing needs the owner's say.
+    r"|\bi can\b[^.!?\n]{0,80}?\b(?:check|look|read|search|find|list|run)\b"
+    r"[^.!?\n]{0,80}?\b(?:if you(?:'d| would)? like|if you want|for you)\b"
     r"|\blet me\b[^.!?\n]{0,80}?\b(?:add|append|set|send|create|make|schedule|remind|"
     r"start|stop|cancel|put|write|save|open|check|read|search|find|turn|dim|switch|"
     r"lock|unlock|play|draft|archive|mark|update|delete|remove|run)\b)", re.I)
@@ -10442,6 +10452,14 @@ _NUDGE_TOOL_WORDS = {
     "retirement_whatif": ("retirement", "pension"),
     "read_web_page": ("web page", "url"),
     "github_search": ("github", "library"),
+    # 2026-12-01 (the owner's PC): "I don't know the status of pull request
+    # #1644. I can check the CI status for you if you'd like." - with
+    # github_ci_status shown. The GitHub reads had no words here, so the nudge
+    # could never name them.
+    "github_ci_status": ("ci status", "ci ", "the checks", "checks", "workflow run"),
+    "github_pr_scan": ("pull requests", "open prs", "open pull"),
+    "github_list": ("repositories", "repos"),
+    "github_read_file": ("the file", "readme"),
     "control_computer": ("click", "type", "window"),
     "control_phone": ("phone", "screenshot",
                       # 2026-11-01: "I'll open YouTube Music and play The Weeknd"
@@ -10471,7 +10489,17 @@ def announcement_shape(text: str) -> bool:
     return bool(_ANNOUNCE_FUTURE.search(body))
 
 
-def continuation_nudge(answer_text: str, shown, ran_tools=()) -> str:
+#: Tools the nudge may name on the FIRST reply too, before any tool has run
+#: (2026-12-01). Only reads that raise no card and change nothing: a model that
+#: says "I can check that for you" about one of these has nothing to ask the
+#: owner, so the honest move is to look. Anything that writes, sends or raises a
+#: card is never nudged on the first reply - there, asking first can be right.
+FIRST_REPLY_NUDGE_TOOLS = ("github_ci_status", "github_pr_scan", "github_list",
+                           "github_read_file", "coming_up")
+
+
+def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
+                       first_reply: bool = False) -> str:
     """The one system line to inject after an announcement, or "".
 
     "" when: there is no intermediate tool result (ran_tools empty), the text
@@ -10481,12 +10509,16 @@ def continuation_nudge(answer_text: str, shown, ran_tools=()) -> str:
     """
     text = str(answer_text or "").strip()
     ran = {str(n) for n in (ran_tools or ())}
-    if not ran or not text or not announcement_shape(text):
+    if not text or not announcement_shape(text):
+        return ""
+    if not ran and not first_reply:
         return ""
     lower = text.lower()
     scored = []
     for order, name in enumerate(shown or ()):
         if name in ran or name == MORE_TOOLS:
+            continue
+        if not ran and name not in FIRST_REPLY_NUDGE_TOOLS:
             continue
         words = _NUDGE_TOOL_WORDS.get(name, ())
         score = sum(1 for word in words if word in lower)
@@ -10495,7 +10527,8 @@ def continuation_nudge(answer_text: str, shown, ran_tools=()) -> str:
     if not scored:
         return ""
     scored.sort(key=lambda item: (-item[0], item[1]))
-    return CONTINUATION_NUDGE.format(tools=" or ".join(item[2] for item in scored[:2]))
+    form = CONTINUATION_NUDGE if ran else FIRST_REPLY_NUDGE
+    return form.format(tools=" or ".join(item[2] for item in scored[:2]))
 
 
 def _tokens_for_turn(messages, base: int) -> int:
@@ -10995,28 +11028,37 @@ def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
 
 
 class _ThinkStripper:
-    """Removes `<think>...</think>` from text that arrives in pieces. A tag
-    split across two pieces is held back until it is whole."""
+    """Removes a model's private-thinking block from text that arrives in
+    pieces. A tag split across two pieces is held back until it is whole.
 
-    OPEN, CLOSE = "<think>", "</think>"
+    Two marker styles (2026-12-01): `<think>...</think>` (Qwen and others) and
+    Gemma 4's `<|channel>...<channel|>`. On the owner's PC a reply began with a
+    bare `<channel|>`: Ollama had already taken the thinking out and left the
+    closing marker, so a CLOSING marker met outside a block is dropped too."""
+
+    PAIRS = (("<think>", "</think>"), ("<|channel>", "<channel|>"))
+    OPEN, CLOSE = PAIRS[0]
 
     def __init__(self):
         self._buf = ""
-        self._inside = False
+        self._inside = None          # the CLOSE tag being waited for, or None
         self._after_close = False
+
+    def _tags(self):
+        return [t for pair in self.PAIRS for t in pair]
 
     def feed(self, text: str) -> str:
         self._buf += text
         out = []
         while self._buf:
             if self._inside:
-                i = self._buf.find(self.CLOSE)
+                i = self._buf.find(self._inside)
                 if i < 0:
-                    keep = _partial_suffix(self._buf, self.CLOSE)
+                    keep = _partial_suffix(self._buf, self._inside)
                     self._buf = self._buf[len(self._buf) - keep:] if keep else ""
                     break
-                self._buf = self._buf[i + len(self.CLOSE):]
-                self._inside = False
+                self._buf = self._buf[i + len(self._inside):]
+                self._inside = None
                 self._after_close = True
                 continue
             if self._after_close:
@@ -11026,13 +11068,23 @@ class _ThinkStripper:
                     break
                 self._buf = stripped
                 self._after_close = False
-            i = self._buf.find(self.OPEN)
-            if i >= 0:
+            # The earliest marker of either style, opening or (stray) closing.
+            best = None
+            for open_tag, close_tag in self.PAIRS:
+                for tag, is_open in ((open_tag, True), (close_tag, False)):
+                    i = self._buf.find(tag)
+                    if i >= 0 and (best is None or i < best[0]):
+                        best = (i, tag, is_open, close_tag)
+            if best is not None:
+                i, tag, is_open, close_tag = best
                 out.append(self._buf[:i])
-                self._buf = self._buf[i + len(self.OPEN):]
-                self._inside = True
+                self._buf = self._buf[i + len(tag):]
+                if is_open:
+                    self._inside = close_tag
+                else:
+                    self._after_close = True     # a stray closing marker: dropped
                 continue
-            keep = _partial_suffix(self._buf, self.OPEN)
+            keep = max(_partial_suffix(self._buf, t) for t in self._tags())
             out.append(self._buf[:len(self._buf) - keep])
             self._buf = self._buf[len(self._buf) - keep:] if keep else ""
             break
@@ -14176,6 +14228,14 @@ def tool_diet_selection(question: str, allowed, *, limit: int = TOOL_DIET_LIMIT,
         scored.append((sum(1 for rx in patterns if rx.search(text)), name))
     hit = [(score, name) for score, name in scored if score > 0]
     floor = named_action_floor(text, allowed)
+    # A TOOL NAMED BY ITS OWN NAME is always shown (2026-12-01, the owner's PC:
+    # "use github_ci_status for ... PR 1644" selected four other GitHub tools
+    # and not github_ci_status, so the model - never handed the tool - told the
+    # owner it was switched off, which it was not). Its exact name in the
+    # message puts it in the floor, first, uncut by the cap.
+    named_tools = [n for n in allowed
+                   if re.search(r"(?<![a-z0-9_])" + re.escape(n.lower()) + r"(?![a-z0-9_])", text)]
+    floor = named_tools + [n for n in floor if n not in named_tools]
     if not hit and not floor:
         return {"tools": allowed, "fallback": True, "matched": 0, "named": 0,
                 "multi_step": False}
@@ -20383,15 +20443,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 last = one_round(offer_tools=True)
             calls = last.tool_calls()
             if final or not calls:
+                first_reply = not steps
                 if (not final and not calls and not continuation_used
                         and not out.gone and not watch.crisis
-                        and any(s.get("ran") and s.get("ok") is True for s in steps)):
+                        and (first_reply
+                             or any(s.get("ran") and s.get("ok") is True for s in steps))):
                     # An intermediate tool result is in, and the model answered
                     # with a promise/offer instead of the next call. ONE nudge
                     # per turn, only if it names a tool already shown; never a
                     # second model round of its own, never a made-up call.
                     ran_tools = [str(s.get("tool")) for s in steps if s.get("ran")]
-                    nudge = continuation_nudge("".join(last.text), offer["shown"], ran_tools)
+                    nudge = continuation_nudge("".join(last.text), offer["shown"], ran_tools,
+                                               first_reply=first_reply)
                     if nudge:
                         continuation_used = True
                         convo.append({"role": "assistant", "content": "".join(last.text)})

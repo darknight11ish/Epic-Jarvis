@@ -178,8 +178,13 @@ _RUSH = re.compile(
     r"(?:review(?:ing)?|check(?:ing)?|confirmation|approval|verif(?:ying|ication))\b"
     # Carry up to two more words so the quoted phrase on the card reads as a
     # sentence ("quick, before it expires") rather than stopping at "before it".
-    r"|(?:quick(?:ly)?|hurry|fast|now)\s*[,!-]?\s*before\s+"
+    r"|(?:quick(?:ly)?|hurry|fast)\s*[,!-]?\s*before\s+"
     r"(?:it|this|the|they|your)(?:\s+\w+){0,2}"
+    # "now, before ..." only with a deadline after it (2026-12-01): a pull
+    # request's own "Now, before the backend run (both ...)" - ordinary
+    # technical prose - set the rush latch on the owner's PC.
+    r"|now\s*[,!-]?\s*before\s+(?:it|this|the|they|your)(?:\s+\w+){0,2}?\s+"
+    r"(?:expires?|closes?|is\s+gone|runs?\s+out|locks?|ends?|is\s+too\s+late)\b"
     r"|before\s+(?:it|this|the\s+\w+|your\s+\w+)\s+(?:expires?|closes?|is\s+gone|runs?\s+out|locks?)\b"
     r"|(?:act|respond|reply|do\s+(?:this|it))\s+(?:now|immediately|right\s+away|at\s+once)\b"
     r"|(?:within|in)\s+(?:the\s+next\s+)?\d+\s+(?:seconds?|minutes?|mins?|hours?)\s+or\b"
