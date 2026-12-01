@@ -213,6 +213,7 @@ Standard library only. No I/O at import.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -223,6 +224,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import OrderedDict
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Optional
@@ -1930,6 +1932,72 @@ def _added_chunk(text: str) -> bytes:
     return b"data: " + json.dumps(payload, ensure_ascii=False).encode("utf-8") + b"\n\n"
 
 
+# ============================================================================
+#   The cloud's own words, in a chat's history
+# ============================================================================
+#
+# The owner's decision, 2026-11-30: the PC's history privacy check
+# (`jarvis_hud._history_tainted`) does not read the words a CLOUD lane wrote.
+# They came from outside this PC and are never sent back (a cloud request
+# carries the owner's turn only), yet one ordinary word in them - "Financial"
+# was measured - kept every follow-up question on this PC.
+#
+# WHICH ANSWERS THOSE ARE IS DECIDED HERE, never by a client: `CloudAnswer`
+# notes a fingerprint (SHA-256) of each answer it relayed from a cloud lane,
+# and only a history message whose text matches one is passed over. Everything
+# else is still read: the owner's messages, answers written on this PC, tool
+# output, an answer a client changed in any way, and - because the notes are
+# kept in memory only - every answer from before the last restart. No answer
+# text is kept.
+
+#: How many fingerprints are kept; the oldest go first.
+CLOUD_ANSWERS_KEPT = 2000
+_cloud_answer_marks: "OrderedDict[str, None]" = OrderedDict()
+_cloud_answer_lock = threading.Lock()
+
+
+def _answer_mark(text: str) -> str:
+    """The fingerprint of an answer, blind to spacing only. "" for no text."""
+    plain = " ".join(str(text or "").split())
+    if not plain:
+        return ""
+    return hashlib.sha256(plain.encode("utf-8", "surrogatepass")).hexdigest()
+
+
+def remember_cloud_answer(text: str) -> None:
+    """Note that a cloud lane wrote `text`. Only the cloud relay calls this."""
+    mark = _answer_mark(text)
+    if not mark:
+        return
+    with _cloud_answer_lock:
+        _cloud_answer_marks[mark] = None
+        _cloud_answer_marks.move_to_end(mark)
+        while len(_cloud_answer_marks) > CLOUD_ANSWERS_KEPT:
+            _cloud_answer_marks.popitem(last=False)
+
+
+def history_without_cloud_answers(messages):
+    """`messages` for the history privacy check ONLY: each answer a cloud lane
+    wrote is blanked, in a COPY. The list passed in is never changed and the
+    result is never what is sent anywhere. Only an `assistant` message whose
+    content is plain text that matches a noted fingerprint is blanked; its
+    other fields, and every other message, come back as they were.
+    """
+    if not isinstance(messages, list):
+        return messages
+    out = []
+    for m in messages:
+        if (isinstance(m, dict) and m.get("role") == "assistant"
+                and isinstance(m.get("content"), str)):
+            mark = _answer_mark(m["content"])
+            with _cloud_answer_lock:
+                theirs = bool(mark) and mark in _cloud_answer_marks
+            if theirs:
+                m = dict(m, content="")
+        out.append(m)
+    return out
+
+
 def _only_reasoning(event: bytes) -> bool:
     """Does this SSE event carry the model's working-out and nothing else?
 
@@ -2117,11 +2185,23 @@ class CloudAnswer:
             # client's own "interrupted" handling is the honest answer for it.
             out.append(self._added())
         out.extend(self._tail_chunk(lines))
+        if self._visible and not self.answered_here:
+            self._note_cloud_words("".join(self._shown), lines)
         out.extend(self._held)
         self._held = []
         if raw:
             out.append(raw)                  # never drop a byte
         return b"".join(out)
+
+    def _note_cloud_words(self, text: str, lines) -> None:
+        """Remember what the CLOUD wrote, with and without the added lines, so
+        either form an app sends back is recognised. A stand-in answer written
+        on this PC never comes through here."""
+        if not text.strip():
+            return
+        remember_cloud_answer(text)
+        if lines:
+            remember_cloud_answer(text + "".join("\n\n" + line for line in lines))
 
     def _tail_chunk(self, lines) -> list:
         """The caller's own lines as ONE chunk in the service's own shape."""
@@ -2219,6 +2299,8 @@ class CloudAnswer:
         text, reasoning = visible_and_reasoning(got)
         extra = "".join("\n\n" + line for line in (lines or ()))
         if text.strip() or tool_calls(got):
+            if not tool_calls(got):
+                self._note_cloud_words(text, lines)
             if not extra or tool_calls(got):
                 return raw
             # The answer stands, word for word, and the correction follows it.

@@ -6212,7 +6212,18 @@ def _history_tainted(messages: list, body: dict) -> bool:
                 return True
         except Exception:
             pass
-    joined = " ".join(_all_text(messages))
+    # cloud-own-words (the owner's decision, 2026-11-30): the one exception to
+    # "every message". An answer a CLOUD lane wrote is passed over, because its
+    # words came from outside and are never sent back. jarvis_chatbot_api
+    # decides which those are from what this PC itself relayed, never from the
+    # app's word; without it, everything is read as before.
+    scanned = messages
+    try:
+        import jarvis_chatbot_api as _api
+        scanned = _api.history_without_cloud_answers(messages)
+    except Exception:
+        scanned = messages
+    joined = " ".join(_all_text(scanned))
     if jarvis_router and jarvis_router._PRIVATE.search(joined):
         return True
     # A client may still assert taint; it can add it, never remove it.
