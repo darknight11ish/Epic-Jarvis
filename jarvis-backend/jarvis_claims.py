@@ -1314,10 +1314,14 @@ def fabricated_references(text: str, steps=(), owner_words: str = "") -> list:
         if _github_tool_ran(steps):
             return []
         said = str(owner_words or "")
+        # A number the owner typed is theirs with or without the "#": "pull
+        # request 1677" backs "#1677" just as "#1677" does (live, 2026-12-02:
+        # the owner's own number was called "not real").
+        typed = set(re.findall(r"(?<![\w.])\d{1,7}(?![\w])", said))
         seen = []
         for number in _claimable_refs(str(text or "")):
             ref = "#" + number
-            if ref in said or ref in seen:
+            if ref in said or number in typed or ref in seen:
                 continue
             seen.append(ref)
         return seen
