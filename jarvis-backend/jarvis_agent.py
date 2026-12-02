@@ -21910,6 +21910,11 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             kinds.append(("claim", line))
     except Exception:
         pass
+    if not crisis:
+        line = _coding_preset_hint_line(
+            words, getattr(watch, "conversation_id", "") if watch is not None else "", spoken)
+        if line:
+            kinds.append(("hint", line))
     if crisis:
         line = ""
         try:
@@ -21919,6 +21924,53 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
         if line:
             kinds.append(("crisis", line))
     return kinds
+
+
+# --------------------------------------------------------------------------
+#   GitHub work goes better on the Coding preset (the owner, 2026-12-02)
+# --------------------------------------------------------------------------
+#
+#   The owner's words: Atlas "should recommend a switch to that preset when I
+#   bring up GitHub work". So when the owner's newest message is about GitHub
+#   work and the Coding preset is not the one in use, ONE plain line is added
+#   after the answer - the same place, and the same code (`postscript_lines`),
+#   as every other correction - offering the switch. It only OFFERS: the words
+#   it names ("switch to the coding preset") are the chat sentence that already
+#   exists, and that still asks its own questions. Nothing is switched here, no
+#   card is raised, and no setting is read beyond which preset is in use.
+#   Said once per conversation, never in a private or unidentified one.
+
+import re as _re_gh_hint
+
+_GITHUB_WORK_RE = _re_gh_hint.compile(
+    r"\bgit ?hub\b|\bpull requests?\b|\bprs?\b(?!\w)"
+    r"|\bci (?:run|check|status|fail)|\bworkflow runs?\b|\bopen (?:an? )?issue\b",
+    _re_gh_hint.IGNORECASE)
+_CODING_HINTED: dict = {}
+_CODING_HINT_LIMIT = 500
+CODING_PRESET_HINT = ("(GitHub work goes better on the Coding preset. Say \"switch to the "
+                      "coding preset\" and I will ask you to confirm.)")
+CODING_PRESET_HINT_SPOKEN = ("GitHub work goes better on the Coding preset. Say switch to "
+                             "the coding preset and I will ask you to confirm.")
+
+
+def _coding_preset_hint_line(owner_words: str, conversation_id, spoken: bool = False) -> str:
+    """The one-time offer to switch to the Coding preset, or "" - never raises."""
+    try:
+        cid = str(conversation_id or "").strip()
+        if not cid or not _GITHUB_WORK_RE.search(str(owner_words or "")):
+            return ""
+        if cid in _CODING_HINTED:
+            return ""
+        import jarvis_presets as _P
+        if (_P.choice() or "") == "coding":
+            return ""
+        if len(_CODING_HINTED) >= _CODING_HINT_LIMIT:
+            _CODING_HINTED.clear()
+        _CODING_HINTED[cid] = True
+        return CODING_PRESET_HINT_SPOKEN if spoken else CODING_PRESET_HINT
+    except Exception:                                        # noqa: BLE001
+        return ""
 
 
 def cloud_postscript(answer_text: str, messages=None) -> list:
