@@ -487,8 +487,8 @@ PRESETS = (
               "preset, and that switch is the everyday lane's own 9B reload, not "
               "an instant swap. It is "
               "not a quick helper: it takes all three cards for as long as it is on, "
-              "and nothing else can be loaded beside it. Measured about 59 tokens a "
-              "second at 65,536 tokens, so the wider window is not offered.",
+              "and nothing else can be loaded beside it. The window slider offers only sizes measured "
+              "on this PC: 32K up to 128K (75 tokens a second at 128K).",
         model="qwen3-coder-30b-a3b-ud-q3-k-xl", lane="pooled", context=49152,
         prompt="coding", diet="coding", heavy_mode=True,
         heavy_words="This preset needs all three cards at once as one pooled lane. "
@@ -909,8 +909,8 @@ def _write_choice(preset_id: str) -> bool:
 # always shipped at, so nothing moves until the owner moves it. The everyday
 # lane's presets (Fast, Documents) carry their window in that lane's own server
 # environment, not in a mode row, so their slider is a separate piece of work
-# and is not faked here. Coding's mode lives in `jarvis_big_coder.MODES`, also
-# separate.
+# and is not faked here. Coding (added 2026-12-02) reaches its window through
+# `jarvis_big_coder.mode_profile` and `jarvis_model_lanes.pooled_profile`.
 #
 # The chosen window lives in `presets-window.json` beside the other choice
 # files, is read by `pooled_modes()` (so the mode row the lane loads and the
@@ -937,6 +937,36 @@ WINDOW_RUNGS = {
                       "graphics cards, and a conversation that fills the window "
                       "waits about three and a half minutes before the first "
                       "word."},
+        ),
+    },
+    "coding": {
+        "default": 49152,
+        "rungs": (
+            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 58.1,
+             "read_tps": 1932, "first_word_s": 10.1, "recall": "PASS",
+             "words": "The smallest window. Starts quickest. (Spill was not "
+                      "read at this size; it was 0.0 GiB at 48K and 128K.)"},
+            {"ctx": 49152, "label": "48K", "spill_gib": 0.0, "write_tps": 70.4,
+             "read_tps": 1580, "first_word_s": 18.7, "recall": "PASS",
+             "words": "The size Coding has always used. Nothing spills out of "
+                      "the cards' memory (the earlier measurement) and writing "
+                      "is fast."},
+            {"ctx": 65536, "label": "64K", "spill_gib": 0.0, "write_tps": 70.3,
+             "read_tps": 1312, "first_word_s": 30.2, "recall": "PASS",
+             "words": "A third more room at the same writing speed. (Spill was "
+                      "not read at this size.)"},
+            {"ctx": 98304, "label": "96K", "spill_gib": 0.0, "write_tps": 76.1,
+             "read_tps": 965, "first_word_s": 61.8, "recall": "PASS",
+             "words": "Double the room for a big project, still fast to write. "
+                      "A very full window waits about a minute for the first "
+                      "word. (Spill was not read at this size.)"},
+            {"ctx": 131072, "label": "128K", "spill_gib": 0.0, "write_tps": 75.4,
+             "read_tps": 811, "first_word_s": 98.3, "recall": "PASS",
+             "words": "The most that is still fast: 75 tokens a second and "
+                      "nothing spills. Past this the cards run out: at 192K "
+                      "2.8 GiB spills and writing falls to about 23. A very "
+                      "full window waits about a minute and a half for the "
+                      "first word."},
         ),
     },
     "pictures": {

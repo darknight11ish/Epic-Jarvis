@@ -27441,7 +27441,7 @@ from a different model. The keys are additive: an older reader that ignores
 them behaves exactly as before.
 
 **The window slider (2026-12-02).** A preset that carries measured window stops
-(General, Pictures & Screens and General Uncensored so far; Coding, Fast and Documents are separate pieces of work) sends them in `GET /api/presets` as `windows`:
+(General, Pictures & Screens, General Uncensored and Coding so far; Fast and Documents are separate pieces of work) sends them in `GET /api/presets` as `windows`:
 `{"chosen": 65536, "default": 65536, "rungs": [{"ctx", "label", "spill_gib",
 "write_tps", "read_tps", "first_word_s", "recall", "words"}, ...],
 "single_run": true}`; every other preset sends `"windows": null`. The stops are

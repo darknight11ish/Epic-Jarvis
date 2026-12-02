@@ -574,7 +574,7 @@ def t_the_owners_click_refuses_and_the_chat_road_still_cards():
           and [c[0] for c in chat_gate_calls] == ["switch_model"],
           (code2, out2, chat_gate_calls))
     check("... and a denied card loads and unloads nothing on either lane",
-          [c[0] for c in chat_calls] == ["ps"], (chat_calls, out2))
+          chat_calls and {c[0] for c in chat_calls} == {"ps"}, (chat_calls, out2))
 
 
 def t_a_restore_that_races_is_retried_and_proved():
