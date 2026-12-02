@@ -737,6 +737,80 @@ def plan_and_apply(scheme="mocs_only", gate=None, **kwargs):
     return out, res
 
 
+# --------------------------------------------------------------------------
+#   Repairing an EARLIER Notion import (Stage 0, 2026-12-02)
+# --------------------------------------------------------------------------
+
+IMP = "Notion 2026-01-01"
+OLD_BASE = ("filters:\n  and:\n    - 'file.inFolder(\"" + IMP + "\")'\n"
+            "views:\n  - type: table\n    name: Reading List\n")
+
+
+def old_import(base=OLD_BASE, dune_database=False):
+    """A vault the OLD importer wrote: rows without `database:`, a hub, and a
+    `.base` naming the folder above the rows."""
+    fresh()
+    write(f"{IMP}/_Database - Reading List.md",
+          "---\ntitle: Reading List\ntype: database-index\nrows: 2\n---\n\n"
+          "# Reading List\n\n| Name |\n| --- |\n| [[Dune]] |\n| [[Emma]] |\n")
+    write(f"{IMP}/Reading List.base", base)
+    extra = "database: Reading List\n" if dune_database else ""
+    write(f"{IMP}/Reading List/Dune.md",
+          f"---\nnotion_id: {'a' * 32}\ntitle: Dune\n{extra}status: Done\n---\n\nSpice.\n")
+    write(f"{IMP}/Reading List/Emma.md",
+          f"---\nnotion_id: {'b' * 32}\ntitle: Emma\nstatus: Reading\n---\n\nAusten.\n")
+    write(f"{IMP}/Loose.md", f"---\nnotion_id: {'c' * 32}\ntitle: Loose\n---\n\nA loose page.\n")
+
+
+def t_an_earlier_import_is_found_and_the_plan_stays_read_only():
+    old_import()
+    before = tree(VAULT)
+    out = plan()
+    kinds = sorted(r["kind"] for r in out.get("import_repairs", []))
+    check("two rows and one table are found", kinds == ["base_folder", "database_property",
+                                                         "database_property"], kinds)
+    check("the loose page is not touched", not any(r["path"].endswith("Loose.md")
+                                                   for r in out["import_repairs"]))
+    check("planning wrote nothing", unchanged(before))
+
+
+def t_one_card_repairs_the_rows_and_the_table_and_nothing_else():
+    old_import()
+    gate = Gate()
+    out, res = plan_and_apply(gate=gate)
+    check("the writer succeeds", res.get("ok") is True, res)
+    check("exactly ONE card was raised", len(gate.calls) == 1, len(gate.calls))
+    check("the card says it repairs an earlier import",
+          "repairs an earlier Notion import" in gate.calls[0][2], gate.calls[0][2])
+    target = VAULT if not res.get("copy_path") else Path(res["copy_path"])
+    dune = (target / IMP / "Reading List" / "Dune.md").read_text(encoding="utf-8")
+    check("the row gained `database: Reading List`", "database: Reading List" in dune, dune)
+    check("and kept its own property and words", "status: Done" in dune and "Spice." in dune, dune)
+    base = (target / IMP / "Reading List.base").read_text(encoding="utf-8")
+    check("the table now names the rows' own folder",
+          f'file.inFolder("{IMP}/Reading List")' in base, base)
+
+
+def t_a_repaired_vault_has_nothing_left_to_repair():
+    old_import()
+    _out, res = plan_and_apply()
+    target = Path(res["copy_path"]) if res.get("copy_path") else VAULT
+    again = V.plan_vault_organization(str(target), scheme="mocs_only") if hasattr(V, "plan_vault_organization") else None
+    check("the repaired vault plans cleanly", again is not None and again.get("ok") is True, again)
+    check("and finds no second repair", again.get("import_repairs") == [], again.get("import_repairs"))
+
+
+def t_what_the_owner_changed_is_left_alone():
+    changed = ("filters:\n  and:\n    - 'file.hasTag(\"books\")'\nviews:\n  - type: table\n")
+    old_import(base=changed, dune_database=True)
+    kinds = sorted(r["kind"] for r in plan().get("import_repairs", []))
+    check("a table he changed is not rewritten", "base_folder" not in kinds, kinds)
+    check("a row that already has `database:` is not touched",
+          [r["path"] for r in plan()["import_repairs"]] == [f"{IMP}/Reading List/Emma.md"],
+          plan()["import_repairs"])
+
+
+
 def t_the_writer_does_exactly_what_the_plan_promised():
     fresh()
     write("Work/Alpha.md", "# Alpha\n\nThe boiler was serviced.\n")
@@ -1613,6 +1687,10 @@ def main() -> int:
                t_the_plan_route_is_gated_by_the_switch,
                t_the_status_route_reports_the_switch_honestly,
                t_install_wraps_the_routes_and_falls_through,
+               t_an_earlier_import_is_found_and_the_plan_stays_read_only,
+               t_one_card_repairs_the_rows_and_the_table_and_nothing_else,
+               t_a_repaired_vault_has_nothing_left_to_repair,
+               t_what_the_owner_changed_is_left_alone,
                t_the_writer_does_exactly_what_the_plan_promised,
                t_the_card_is_one_card_and_says_what_it_does,
                t_a_denied_card_changes_nothing,
