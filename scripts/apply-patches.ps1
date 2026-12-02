@@ -2553,6 +2553,7 @@ $SHIPPED = @(
     'jarvis_quiz.py'             # quiz.patch: questions written from a pasted text and answers marked against the passage, by the local model only; in memory only, no card, never learned from
     # --- Study P1 (2026-12-02) ---
     'jarvis_study_notes.py'      # code-verified study notes and deterministic chapters; engine only until PR-ST2 wires the routes; no network, no model call, no file written
+    'jarvis_quiz_tool.py'        # "quiz me" in chat and Live: starts, marks and finishes a quiz on notes, a video or a text through jarvis_quiz; engine only until its tool is wired; no file written, nothing learned
     'jarvis_vault_graph.py'      # reads an Obsidian vault as plain files and knows how its notes link (backlinks, orphans, broken links); read-only, no network, no model call, no file written
     'jarvis_vault_find.py'       # finds notes in an Obsidian vault by meaning as well as words, using the existing local meaning model (words alone when it is missing); read-only, no network, keeps derived numbers in vault-meaning.db
     'eval_quiz_grader.py'        # run by hand on the PC: checks the quiz's marking against the real local model and writes quiz_grader_results.json beside jarvis_quiz.py (quiz_grader_cases.json is copied in step 3b)
