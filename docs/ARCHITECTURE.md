@@ -3024,6 +3024,14 @@ backend routes, in both directions; the rest are listed here only.
   one-tool card. Same route as one tool, so `tools/check_parity.py` has nothing
   new to classify.
 
+- **The reply-timing card is the desktop's for now** (2026-12-02). Settings,
+  Voice, "How fast is a spoken reply?" draws the PC's `flow.summary` (the
+  step-by-step medians of `GET /api/voice/status`) in plain lines. The phone
+  has no copy yet: the numbers are about the PC, the first real reading is
+  taken at the desk with the owner present, and the wording is settled there
+  before it is written a second time in Kotlin. No new route, so
+  `tools/check_parity.py` has nothing to classify.
+
 - **No chat box offers a project yet** (2026-11-19, projects build step 4's
   first slice). `POST /api/chat` accepts an optional `project` (the project's
   id or its own name, resolved by the projects store; a reference that names
