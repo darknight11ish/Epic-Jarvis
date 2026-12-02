@@ -7748,7 +7748,7 @@
       "name": "Undo",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, Undo shelf. On the phone it is the shelf on the Inbox.",
+      "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7799,7 +7799,7 @@
       "name": "Activity: cards you already decided",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, Activity. On the phone it is its own Past approvals screen, opened from the Inbox.",
+      "where": "Brain, Work, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
       "control": {
         "type": "refused",
         "setting_keys": [],

@@ -195,9 +195,9 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
-            id = "place.inbox", title = "Inbox",
+            id = "place.inbox", title = "Jobs and approvals",
             about = "Approval cards waiting for your yes or no.",
-            screen = Screen.INBOX, section = null, words = "", menu = false,
+            screen = Screen.INBOX, section = null, words = "inbox jobs approvals", menu = false,
             kind = "screen",
         ),
         Row(

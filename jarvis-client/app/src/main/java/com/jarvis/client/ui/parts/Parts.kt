@@ -357,7 +357,10 @@ fun ageText(elapsedMs: Long): String {
     }
 }
 
-/** A one-line label/value row, with the value in the machine face when it is one. */
+/** A value longer than this is drawn under its label, not beside it. */
+const val LONG_FIELD_VALUE = 36
+
+/** A label/value row (value under the label when it is long), with the value in the machine face when it is one. */
 @Composable
 fun Field(
     label: String,
@@ -367,6 +370,24 @@ fun Field(
     machine: Boolean = false,
 ) {
     val chrome = LocalChrome.current
+    // A long value used to take the whole row and squeeze the label into a column
+    // one letter wide (seen on the phone, 2026-12-02: "Answer ordering (re-ranker)"
+    // printed down the screen). Past this length the value goes UNDER its label.
+    if (value.length > LONG_FIELD_VALUE) {
+        Column(modifier.fillMaxWidth().padding(vertical = LocalSpacing.current.field)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
+            Text(
+                value,
+                style = if (machine) {
+                    com.jarvis.client.ui.theme.JarvisType.machine
+                } else {
+                    MaterialTheme.typography.bodyMedium
+                },
+                color = valueColor ?: chrome.textHi,
+            )
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().padding(vertical = LocalSpacing.current.field),
         verticalAlignment = Alignment.CenterVertically,

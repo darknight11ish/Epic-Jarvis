@@ -148,7 +148,7 @@ class HomeMoreMenuTest {
         // `moreStrip`, over the SAME saved layout and hide rules Home reads.
         assertTrue(
             "the More menu does not read the split strip",
-            more.contains("HudLayout.moreStrip(layout, menus)"),
+            more.contains("HudLayout.moreRows(layout, menus)"),
         )
         assertTrue(
             "a strip row is drawn with words of its own",
@@ -164,6 +164,18 @@ class HomeMoreMenuTest {
         // holds no action that stops everything behind two taps.
         assertFalse("the More menu can stop everything", more.contains("onStopEverything"))
         assertFalse("the More menu draws a safety card", more.contains("HudLayout.EMERGENCY_STOP"))
+    }
+
+    @Test
+    fun `the More menu leaves out the two cards Brain already holds`() {
+        val shown = MenuView()
+        val defaults = HudLayout.defaults()
+        assertEquals(listOf("brain.now.right-now"), HudLayout.moreRows(defaults, shown))
+        // The model still knows all three, so Home's editor can place them.
+        assertEquals(
+            listOf("brain.now.right-now", "brain.now.budget", "brain.now.trace"),
+            HudLayout.moreStrip(defaults, shown),
+        )
     }
 
     @Test

@@ -972,7 +972,7 @@ fun BrainScreen(
                                         // be, rather than naming a cause (docs/JARVIS-API.md,
                                         // the /api/status row).
                                         "Jarvis reports something held back. If it is a message " +
-                                            "waiting in its send window, the Inbox's undo shelf lists " +
+                                            "waiting in its send window, the undo shelf under Jobs and approvals lists " +
                                             "it and Stop sending is there.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = chrome.warnInk,

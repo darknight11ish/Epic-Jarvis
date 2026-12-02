@@ -1551,7 +1551,8 @@ def _build(src: str, dest: str, mapping: dict, name: str) -> tuple:
         page_title = (title or "").strip() or split_id(os.path.splitext(fname)[0])[0]
         front = frontmatter_of(page_title, split_id(fname)[1], props)
         front = _wikilink_properties(front, mapping)
-        front = _merge_database(front, page_title, csv_rows, mapping, csv_all)
+        front = _merge_database(front, page_title, csv_rows, mapping, csv_all,
+                                page_rel=new)
         _write(target, yaml_block(front) + "\n\n" + text.rstrip() + "\n")
         created.append(new)
     db_notes, rows_without_notes = _database_notes(dest, csv_rows, mapping, name,
@@ -1575,8 +1576,23 @@ def _wikilink_properties(front: dict, mapping: dict) -> dict:
     return front
 
 
+def _row_folder(folder: str, stem: str, mapping: dict) -> str:
+    """The folder a database's row pages live in, in the new tree.
+
+    Notion puts a database's pages in a folder named for it, beside the CSV:
+    that folder is the answer when any page of this export sits in it. An
+    export laid out flat (the pages beside the CSV, no folder of their own)
+    answers with the CSV's own folder, which is where the old rule looked."""
+    own = "/".join(p for p in (folder, stem) if p)
+    for new in mapping.values():
+        if str(new).lower().endswith(".md") and os.path.dirname(str(new)) == own:
+            return own
+    return folder
+
+
 def _merge_database(front: dict, title: str, csv_rows: dict, mapping: dict,
-                       all_variants: Optional[dict] = None) -> dict:
+                       all_variants: Optional[dict] = None,
+                       page_rel: Optional[str] = None) -> dict:
     """A database row's columns, into the frontmatter of the page that row is.
 
     The row is found by its TITLE column - Notion names that column after the
@@ -1584,10 +1600,23 @@ def _merge_database(front: dict, title: str, csv_rows: dict, mapping: dict,
     value naming a page of this export becomes a `[[wikilink]]` (see
     `_relation_value`); the page's own property block wins over a CSV column
     when both carry one.
+
+    A ROW LIVES IN ITS DATABASE'S FOLDER (2026-12-02, Stage 0, problems 4 and
+    6). Notion writes `<Name>.csv` and puts that database's pages in a folder
+    called `<Name>` beside it. `page_rel` is the page's own path in the new
+    tree: when it is given, a page only receives a row's columns if it sits
+    directly in that folder - a page elsewhere that merely SHARES the row's
+    title is a different page and gets nothing. A page that is a row also gets
+    `database: <Name>`, which is the property the vault organizer reads to know
+    it must not move the row out of its database. With no `page_rel` (a direct
+    call) the old title-only match still applies and no `database:` is written.
     """
     pages = _known_pages(mapping)
     wanted = (title or "").strip().casefold()
-    for rows in _merged_database_rows(csv_rows, all_variants).values():
+    for (folder, stem), rows in _merged_database_rows(csv_rows, all_variants).items():
+        if page_rel is not None:
+            if os.path.dirname(page_rel) != _row_folder(folder, stem, mapping):
+                continue
         for entry in rows:
             row = entry["row"]
             if entry["title"].casefold() != wanted:
@@ -1599,6 +1628,8 @@ def _merge_database(front: dict, title: str, csv_rows: dict, mapping: dict,
                 name = re.sub(r"[^A-Za-z0-9_]+", "_", key.strip().lower()).strip("_")
                 if name and name not in front:
                     front[name] = _relation_value(value, pages)[:MAX_VALUE]
+            if page_rel is not None and "database" not in front:
+                front["database"] = stem
     return front
 
 
@@ -1686,9 +1717,13 @@ def _database_notes(dest: str, csv_rows: dict, mapping: dict,
             body += ["", "\n".join(summary)]
         _write(os.path.join(target, hub_name), "\n".join(body) + "\n")
         created.append(f"{folder}/{hub_name}" if folder else hub_name)
-        # Obsidian's Bases file: a table of everything in this folder. The path
-        # is vault-relative, so it carries the export folder's own name.
-        where = "/".join(p for p in (export, folder) if p)
+        # Obsidian's Bases file: a table of the database's rows. The path is
+        # vault-relative, so it carries the export folder's own name.
+        # The rows are in a folder named for the database, BESIDE the .base
+        # (Stage 0, problem 3: it used to name the folder above, so the view
+        # listed every note in the section instead of the database's rows).
+        where = "/".join(p for p in (export, _row_folder(folder, base_name, mapping))
+                         if p)
         base = ("filters:\n"
                 "  and:\n"
                 f"    - 'file.inFolder(\"{where}\")'\n"

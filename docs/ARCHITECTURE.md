@@ -3942,7 +3942,11 @@ took the room the conversation needed): its two **safety** cards - the approvals
 queue ("Waiting for your yes") and the emergency stop - stay on the Home screen
 as ONE compact row, because a safety control is never hidden behind a menu, while
 its other cards (Right now, Attention budget, What Jarvis is doing) open from the
-app's **More menu** in the menu's own "Top strip" section. The section id and the
+app's **More menu** in the menu's own "Top strip" section. (Since **2026-12-02** that
+menu draws only "Right now": Attention budget and What Atlas is doing live in
+Brain's Now tab and were the same thing twice. `HudLayout.moreRows` is the rows the
+menu draws; `moreStrip` and the Home editor still know all three. Phone only, on
+purpose: the desktop has no More menu, and its Brain already holds both.) The section id and the
 saved layout document did not change, so an owner's arrangement keeps its cards;
 Since **2026-11-30** (the owner's choice 1A) the phone's Home is **one box**, as
 the desktop's One box layout is: `HomeScreen.kt`'s `HomeBar` draws

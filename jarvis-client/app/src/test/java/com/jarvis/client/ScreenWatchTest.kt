@@ -230,6 +230,9 @@ class ScreenWatchTest {
     @Test
     fun `the words say plainly that password boxes cannot be seen`() {
         assertTrue(ScreenWatch.HOW.contains("password box"))
+        // The one line Home shows keeps the caution; the detail is behind a tap.
+        assertTrue(ScreenWatch.SHORT.contains("password box"))
+        assertTrue(ScreenWatch.SHORT.length < 80)
         assertTrue(ScreenWatch.NOTIFICATION_TEXT.contains("password boxes"))
         assertTrue(ScreenWatch.NOTIFICATION_TEXT.contains("cannot pause"))
     }

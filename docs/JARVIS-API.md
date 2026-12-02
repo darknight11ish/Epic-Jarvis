@@ -6258,6 +6258,10 @@ A `job`:
                                   ago" needs no clock of its own - the phone's and the PC's
                                   can disagree. Only on a job that has gone off.
  "list": "shopping",              a to-do item's named list; "" is the to-do list (21.9)
+ "priority": "low"|"normal"|"high",   a to-do's priority, only when set (the PC already stored it);
+                                  both apps say "High priority" / "Low priority" under the item
+                                  (2026-12-02; normal says nothing)
+ "due_date": "YYYY-MM-DD",        a to-do's due day, only when set; both apps say "Due 7 Dec"
  "snoozed": true,                 a snoozed copy of something that went off (21.9)
  "lock_screen": "Jarvis: a reminder is due.",   the kind's words, never the job's
  "notify": false,                 only for a kind that tells nobody (the standby schedule)
@@ -29318,7 +29322,10 @@ moves nothing at all.
   `scheme`, `summary` (notes_scanned / notes_moved / notes_tagged /
   mocs_to_create / databases_indexed / links_rewritten / duplicates_found /
   empty_stubs_found), `moves_preview`, `mocs_preview`, `home_preview`,
-  `tag_plan`, `duplicates_and_stubs`, `partial`, `warnings` and `said`. A plan
+  `tag_plan`, `duplicates_and_stubs`, `import_repairs` (fixes for a vault an
+  earlier Notion import wrote: `database:` on table rows, the table's `.base`
+  folder; applied by the same ONE card, empty when nothing needs it),
+  `partial`, `warnings` and `said`. A plan
   that hits the file/byte/time caps says it is **partial** rather than hanging.
   Duplicates and zero-word stubs are **listed, never deleted**.
 * `POST /api/vault/organize` - body `{"plan_id": "...", "digest": "...",
