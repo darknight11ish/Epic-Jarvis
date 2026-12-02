@@ -478,7 +478,7 @@
         "reranker": {
           "state": "off",
           "model": null,
-          "why": "not switched on until the memory self-test on this PC shows it helps; the memory scoreboard page (docs/MEMORY-SCOREBOARD.md) says how to switch it on",
+          "why": "not switched on until the memory self-test on this PC shows it helps",
           "used": 0
         },
         "said_again": 3
@@ -498,7 +498,7 @@
         ],
         [
           "Answer ordering (re-ranker)",
-          "off - not switched on until the memory self-test on this PC shows it helps; the memory scoreboard page (docs/MEMORY-SCOREBOARD.md) says how to switch it on"
+          "off - not switched on until the memory self-test on this PC shows it helps"
         ],
         [
           "Said again",
