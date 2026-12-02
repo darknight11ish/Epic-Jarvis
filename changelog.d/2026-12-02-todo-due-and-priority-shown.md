@@ -1,1 +1,0 @@
-- **To-do items now show their due day and priority in both apps.** If an item has a due day or a high or low priority (set by asking Atlas in chat), the phone's and the desktop's to-do lists say "Due 7 Dec" and "High priority" under it. Items with neither look the same as before.

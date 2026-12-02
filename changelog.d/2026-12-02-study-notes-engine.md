@@ -1,1 +1,0 @@
-- **Study notes engine (backend only, not visible yet).** `jarvis_study_notes.py` checks every study bullet's quote word for word against the source and drops the ones it cannot find ("7 of 9 verified, 2 dropped"), and cuts recordings into chapters with no model. Nothing calls it yet; the routes, tools and screens come in the next two PRs.

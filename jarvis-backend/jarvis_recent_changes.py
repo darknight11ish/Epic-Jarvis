@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    '"Backend unreachable" now says why',
-    'The "do both halves match" check no longer calls a healthy backend "unreachable"',
-    'Updating really updates both halves',
-    'Turn on several tools with ONE card and one Windows Hello',
-    'Atlas answers on the main screen now show lists, bold text and code properly',
+    'Pictures & Screens and General Uncensored get window sliders too',
+    'Coding gets a window slider too',
+    'Atlas can now read how your Obsidian notes link together (behind the scenes, not visible yet)',
+    'Atlas can say how two of its tools differ, and answers "explain" and "describe" questions about a tool',
+    'To-do items now show their due day and priority in both apps',
 )
 
 
