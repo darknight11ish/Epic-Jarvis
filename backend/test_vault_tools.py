@@ -304,6 +304,60 @@ def t_find_is_a_read_that_keeps_every_promise():
     check("and the turn is latched as outside-text-shaped", bool(latched))
 
 
+def t_links_maps_the_notes_read_only_and_keeps_protection():
+    reset_vault()
+    write_note("Hub.md", "# Hub\n\nSee [[Alpha]] and [[Missing note]].\n")
+    write_note("Alpha.md", "# Alpha\n\nBack to [[Hub]].\n")
+    write_note("Beta.md", "# Beta\n\nAlso [[Alpha]].\n")
+    write_note("Lonely.md", "# Lonely\n\nNothing links here.\n")
+    write_note("Private/Secret.md", "# Secret\n\nLinks to [[Hub]] but is protected.\n")
+    plan, text = A_prepare("read", {"op": "links"})
+    check("links is prepared as a read with no card", isinstance(plan, dict) and text.startswith("Read-only, no card"), text)
+    one = V.read({"op": "links", "path": "Alpha"})
+    check("a note's backlinks and outgoing links are listed by path",
+          one.get("ok") is True and one.get("kind") == "links" and one["backlinks"] == ["Beta.md", "Hub.md"]
+          and one["outgoing"] == ["Hub.md"], str(one)[:300])
+    hub = V.read({"op": "links", "path": "Hub.md"})
+    check("a broken link is named", hub.get("ok") is True and hub["broken"] == ["Missing note"], str(hub)[:300])
+    check("a related note is scored", any(r["path"] == "Alpha.md" and r["score"] > 0 for r in hub["related"]), str(hub)[:300])
+    health = V.read({"op": "links"})
+    check("no path gives the vault health report",
+          health.get("ok") is True and health.get("scope") == "vault" and "Lonely.md" in health["orphans"]
+          and health["broken_count"] == 1, str(health)[:300])
+    check("the answer carries no note text, only paths and counts",
+          "Nothing links here" not in str(health) and "Nothing links here" not in str(one))
+    miss = V.read({"op": "links", "path": "No such note"})
+    check("an unknown note is refused in plain words", miss.get("ok") is False and "No note" in str(miss.get("error")))
+    check("a links read writes nothing",
+          sorted(p.name for p in VAULT.rglob("*.md")) == ["Alpha.md", "Beta.md", "Hub.md", "Lonely.md", "Secret.md"])
+
+    class Guard:
+        def path_refusal(self, path, **_):
+            return ""
+
+        def blocked_path(self, path):
+            return Path(path).name == "Private"
+    old = E._protection
+    E._protection = lambda: Guard()
+    try:
+        prot = V.read({"op": "links", "path": "Hub.md"})
+        secret = V.read({"op": "links", "path": "Secret"})
+    finally:
+        E._protection = old
+    check("a protected note does not appear as a backlink", prot.get("ok") is True and "Private/Secret.md" not in prot["backlinks"], str(prot)[:300])
+    check("a protected note cannot be mapped by name", secret.get("ok") is False, str(secret)[:200])
+
+    class Broken:
+        def path_refusal(self, path, **_):
+            raise RuntimeError("list unreadable")
+    E._protection = lambda: Broken()
+    try:
+        failed = V.read({"op": "links"})
+    finally:
+        E._protection = old
+    check("an unreadable protection list means no map (fails closed)", failed.get("ok") is False, str(failed)[:200])
+
+
 def t_write_refuses_without_approval_and_forces_provenance():
     calls = _capture("handle_create")
     try:
@@ -383,6 +437,7 @@ def main():
         ("t_the_gate_actions_resolve_to_the_owners_own", t_the_gate_actions_resolve_to_the_owners_own),
         ("t_reads_list_read_and_duplicates", t_reads_list_read_and_duplicates),
         ("t_find_is_a_read_that_keeps_every_promise", t_find_is_a_read_that_keeps_every_promise),
+        ("t_links_maps_the_notes_read_only_and_keeps_protection", t_links_maps_the_notes_read_only_and_keeps_protection),
         ("t_write_refuses_without_approval_and_forces_provenance", t_write_refuses_without_approval_and_forces_provenance),
         ("t_a_stale_sha_refuses_without_writing", t_a_stale_sha_refuses_without_writing),
         ("t_delete_refuses_without_approval_and_names_the_trash", t_delete_refuses_without_approval_and_names_the_trash),

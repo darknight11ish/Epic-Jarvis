@@ -1679,13 +1679,15 @@ PROFILES: dict = {
         "what": "Reads the owner's own Obsidian vault, bounded and read-only: "
                 "lists a folder's notes with their size, reads ONE note and "
                 "returns its sha256 so a later change can prove the note did not "
-                "move underneath it, finds duplicate notes, and finds the notes that "
-                "are ABOUT a question, by meaning as well as by words. It never writes.",
+                "move underneath it, finds duplicate notes, finds the notes that "
+                "are ABOUT a question, by meaning as well as by words, and shows how "
+                "notes link together. It never writes.",
         "gives": [
             "List the notes in a vault folder with their sizes",
             "Read one note, with the sha256 a later change must carry",
             "Find identical copies and same-name-in-two-folders notes",
             "Find the notes about a topic, even ones that never use the question's words",
+            "Show what links to a note, what it links to and related notes, or check the whole vault for lonely and broken-link notes",
         ],
         "touches": "files",
         "limits": [
