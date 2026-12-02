@@ -8,7 +8,6 @@ note of the owner's is ever read. The reader is read-only, and a test proves it.
 from __future__ import annotations
 
 import os
-import shutil
 import sys
 import tempfile
 import time
@@ -31,8 +30,9 @@ def check(name, cond, detail=""):
 
 
 def vault(files: dict) -> Path:
-    root = Path(tempfile.mkdtemp(prefix="jarvis-vg-"))
-    TMP.append(root)
+    holder = tempfile.TemporaryDirectory(prefix="jarvis-vg-")
+    TMP.append(holder)
+    root = Path(holder.name)
     for rel, text in files.items():
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -236,8 +236,8 @@ def main() -> int:
                     FAILED.append(name)
                     print(f"FAIL {name} raised\n{traceback.format_exc()}")
     finally:
-        for p in TMP:
-            shutil.rmtree(p, ignore_errors=True)
+        for holder in TMP:
+            holder.cleanup()
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:
         print("failed: " + "; ".join(FAILED))
