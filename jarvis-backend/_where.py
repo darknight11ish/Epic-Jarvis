@@ -816,6 +816,9 @@ SHIPPED = (
     # "Quiz me on a text" (2026-09-30; quiz.patch): questions from a pasted
     # text, marked by the local model, in memory only.
     "jarvis_quiz.py",
+    # Study P1 (2026-12-02): code-verified study notes and deterministic chapters.
+    # The engine only; the routes and tools that call it come with PR-ST2.
+    "jarvis_study_notes.py",
     # ... and the script that checks the quiz's marking against the real local
     # model (quiz_grader_cases.json is copied beside it, apply-patches.ps1 step 3b)
     "eval_quiz_grader.py",
