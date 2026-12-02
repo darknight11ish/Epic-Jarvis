@@ -862,6 +862,9 @@ SHIPPED = (
     # one plain GET and the words a reader would see, handed back as outside
     # text; no new dependency.
     "jarvis_readpage.py",
+    # "Read these few pages" (2026-12-02): the model's read_web_pages tool - up
+    # to three addresses a search found behind ONE card, the same guarded fetch.
+    "jarvis_readpages.py",
     # "Show or hide menus" (2026-09-30): the list of menus, the groups, the
     # never-hideable list and the words; jarvis_quick.py calls it (no patch, no route).
     "jarvis_menus.py",

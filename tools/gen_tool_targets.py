@@ -120,6 +120,7 @@ EXTRA_NAMES = {
     "append_logseq_journal": ("logseq journal",),
     "my_spending": ("spending summary", "spending"),
     "read_web_page": ("one web page", "web page"),
+    "read_web_pages": ("web pages", "three web pages"),
     "send_file_to_phone": ("file to phone",),
     # The owner says "pull request", and the tool's own name says "pr" (wave 16,
     # 2026-11-10: the cockpit, the carded merge and the carded fix-and-push).

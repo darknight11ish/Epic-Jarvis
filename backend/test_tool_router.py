@@ -162,10 +162,12 @@ def t_no_full_list_fallback_anywhere():
 # --------------------------------------------------------------------------
 
 def t_an_off_only_match_loads_no_off_schema():
-    enabled = [n for n in A.TOOLS if n not in ("product_check", "read_web_page")]
+    enabled = [n for n in A.TOOLS
+               if n not in ("product_check", "read_web_page", "read_web_pages")]
     got = R.select_tools_for_turn("track the price of this monitor on Amazon for me",
                                   enabled, limit=8, off_tools=["product_check",
-                                                               "read_web_page"],
+                                                               "read_web_page",
+                                                               "read_web_pages"],
                                   escape_tools=_escaped(enabled), tokens_fn=_tokens)
     print(f"     off-capability fallback: tools={got['tools']} "
           f"tokens={got['telemetry']['tokens_shown']} off={got['off_matched']}")
@@ -629,7 +631,7 @@ def t_on_sends_the_router_selection_and_never_off_tools():
 
 
 def t_on_off_capability_turn_uses_the_escape_set():
-    enabled = set(A.TOOLS) - {"product_check", "read_web_page"}
+    enabled = set(A.TOOLS) - {"product_check", "read_web_page", "read_web_pages"}
     with mock.patch.object(R, "routing_mode", return_value="on"):
         calls, result = _turn("track the price of this monitor on Amazon for me",
                               enabled_tools=enabled)

@@ -104,7 +104,7 @@ ON_SCREEN = "It's on your screen."
 #: rather than "It's on your screen.", so a spoken question the model answered
 #: with the guide is read aloud like the others.
 READ_ALOUD_TOOLS = ("home_read", "read_camera", "read_screen", "web_search",
-                    "read_web_page", "feature_guide")
+                    "read_web_page", "read_web_pages", "feature_guide")
 
 #: Names on READ_ALOUD_TOOLS that are recorded reads, not model tools, and
 #: the module constant that defines each one (checked in build()).

@@ -218,6 +218,7 @@ CATALOGUE = [
     "protect_from_jarvis",
     "rea_investigate",
     "read_web_page",
+    "read_web_pages",
     "refresh_abilities",
     "retirement_whatif",
     "review_changes",

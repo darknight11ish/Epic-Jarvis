@@ -112,7 +112,7 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // android_app is the Android builder's entry point (DEF-068, 2026-11-14): a
   // Gradle build runs another program, so it is Tier C and off by default.
   "shell_exec", "control_computer", "control_phone", "browser_control",
-  "read_web_page", "connect_account", "rea_investigate", "android_app",
+  "read_web_page", "read_web_pages", "connect_account", "rea_investigate", "android_app",
   // The everyday helpers that used to be "not this slice" (9)
   "calculator", "memory_search", "file_read", "web_search", "my_files",
   "propose_plan", "change_setting", "feature_guide",

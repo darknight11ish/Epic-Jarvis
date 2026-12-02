@@ -287,7 +287,7 @@ object PrivateAloud {
      * fails a test.
      */
     val READ_ALOUD_TOOLS: Set<String> =
-        setOf("home_read", "read_camera", "read_screen", "web_search", "read_web_page", "feature_guide")
+        setOf("home_read", "read_camera", "read_screen", "web_search", "read_web_page", "read_web_pages", "feature_guide")
 
     /**
      * What the phone knows about tools at one moment: how many `step`

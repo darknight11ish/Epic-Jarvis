@@ -2574,6 +2574,7 @@ $SHIPPED = @(
     # --- "Grade this better" (2026-09-30, quiz-cloud.patch) ---
     'jarvis_quiz_cloud.py'       # quiz-cloud.patch: ONE card per request (quiz_cloud_grade) listing exactly what leaves the PC, then one message to the cheapest set-up cloud service (jarvis_chatbot_api.py); never for a private quiz or after a crisis answer
     # --- "Read this page out loud" (2026-10-05, readpage.patch) ---
+    'jarvis_readpages.py'        # the model's read_web_pages tool - up to three addresses behind ONE card (read_web_pages, tier ask, risky), the same guarded fetch as read_web_page; never a link on a page, never a fourth page, no new dependency
     'jarvis_readpage.py'         # readpage.patch: the model's read_web_page tool - ONE card per address (read_web_page, tier ask, risky: the PC contacts that one site), then ONE plain GET and the words a reader would see, handed back as outside text; never a link on the page, never a second page, no new dependency
     # --- "Show or hide menus" (2026-09-30, no patch) ---
     'jarvis_menus.py'            # the menus both apps may hide or fold, the feature groups, the never-hideable list and the words; jarvis_quick.py (already SHIPPED) calls it for "hide the finance menu" - no patch, no route, no card

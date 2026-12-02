@@ -1270,7 +1270,7 @@ its own):
 
 - **`NEEDS_A_PERSON`** - the hard list in the agent, not in the config: shell,
   browser, computer, phone, home, send/draft email, tidy the inbox,
-  `read_web_page`, `propose_plan`, `rea_investigate` (the full reverse-engineering
+  `read_web_page`, `read_web_pages`, `propose_plan`, `rea_investigate` (the full reverse-engineering
   toolbox since 2026-11-04: it can debug, patch, instrument, export and install,
   so every one of its 200 actions is asked), `github_search`, and every
   plug-in tool. A tool on that list runs only when the verdict records a PERSON
@@ -1285,7 +1285,8 @@ its own):
   says, under the sandbox's own `sandbox_file_run` action (2026-10-30). The
   sandbox is read-only and offline; the point is that a page cannot set a
   script running with nobody asked;
-- **a page fetch at an address the owner did not give** - `read_web_page` and
+- **a page fetch at an address the owner did not give** - `read_web_page`,
+  `read_web_pages` (up to three addresses behind one card) and
   the headless browser's navigations: when the turn is shaped and the address is
   not literally in the owner's own words, the card says the address is the
   model's choice rather than the owner's (`url_fetch_card_lines`, 2026-10-30),

@@ -4243,3 +4243,21 @@ _TOOL_ACTIONS.update({
     "snooze_scheduled": "cancel_scheduled",
     "edit_scheduled": "cancel_scheduled",
 })
+
+
+# Reading up to three web pages behind ONE card (jarvis_readpages.py,
+# 2026-12-02; the owner's ruling "one card for the whole set, up to 3"). The
+# rows are HERE, AT THE END OF THE FILE, so they reach this repository's base
+# and (through tools/repair_live_backend_gaps.py) the owner's own install
+# without a patch - the owner's ruling of 2026-11-14. The tool's own name IS
+# the action name, as read_web_page's is. A denied card answers that one card,
+# never a standing rule.
+_RISK.update({
+    "read_web_pages": ("no", "outbound", "makes this PC fetch each of the (up to three) web pages listed on the card, so it can read their words and answer from them; each website will see this PC's address and the requests cannot be taken back, only the listed pages are fetched (never a link on one), and their words are outside text - never learned, never acted on"),
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "read_web_pages",  # jarvis_readpages.py acts only on tier "ask": ONE card for the whole set of up to three addresses; a denial answers that one card and must not become a standing rule
+}
+_TOOL_ACTIONS.update({
+    "read_web_pages": "read_web_pages",
+})
