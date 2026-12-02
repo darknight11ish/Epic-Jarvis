@@ -229,7 +229,7 @@ def build_prompt(chunks, detail: str = "standard", focus: str = "") -> list:
         '{"title": str, "sections": [{"heading": str, "bullets": [{"point": str, '
         '"chunk_id": str, "quote": str}]}]}. '
         "Each point is one plain sentence. Each quote is copied WORD FOR WORD from "
-        f"the chunk named in chunk_id, {MIN_QUOTE_WORDS + 4} to 35 words long, "
+        f"the chunk whose id you give, {MIN_QUOTE_WORDS + 4} to 35 words long, "
         "never reworded. A bullet without a real quote will be thrown away."
     )
     user = (f"Write {lo} to {hi} bullets ({detail} notes)."
@@ -359,7 +359,7 @@ def verify_study_notes(raw, chunks, source_label: str = ""):
     total = kept_count + dropped
     if kept_count == 0:
         return {"ok": False, "reason": "no_verified_bullets", "dropped_count": dropped,
-                "message": "None of the model's quotes could be found in the source, "
+                "message": "No quote from the model could be found in the source, "
                            "so no notes were made. Nothing unchecked is shown as notes."}
     summary = (f"{kept_count} of {total} bullets verified against the source"
                + (f"; {dropped} unverified dropped" if dropped else ""))
