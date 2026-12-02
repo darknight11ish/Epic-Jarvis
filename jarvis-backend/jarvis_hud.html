@@ -7970,7 +7970,7 @@ function formatAnswer(node, text, tail){
   const apply = () => {
     try{
       node.innerHTML = renderMarkdown(text);
-      if(tail){ const note = document.createElement("p"); note.textContent = tail; node.appendChild(note); }
+      if(tail){ const note = document.createElement("p"); note.textContent = tail; node.appendChild(document.createTextNode(" ")); node.appendChild(note); }
       node.classList.add("md");
     }catch(_){ /* the plain text already there stays */ }
   };
