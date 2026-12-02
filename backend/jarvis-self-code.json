@@ -4630,7 +4630,21 @@
     "LICENSE",
     "README.md",
     "THIRD-PARTY-NOTICES.txt",
+    "changelog.d/2026-12-01-github-judgment-fixes.md",
+    "changelog.d/2026-12-01-home-card-open-in-simple.md",
+    "changelog.d/2026-12-01-main-screen-formats-answers.md",
+    "changelog.d/2026-12-01-tools-on-with-one-card.md",
+    "changelog.d/2026-12-01-update-moves-program-folder.md",
+    "changelog.d/2026-12-01-version-check-fast-route.md",
+    "changelog.d/2026-12-01-version-check-says-why.md",
     "changelog.d/README.md",
+    "decisions.d/2026-12-01-github-judgment-fixes.md",
+    "decisions.d/2026-12-01-home-card-open-in-simple.md",
+    "decisions.d/2026-12-01-main-screen-formats-finished-answers.md",
+    "decisions.d/2026-12-01-tools-on-with-one-card.md",
+    "decisions.d/2026-12-01-update-moves-program-folder.md",
+    "decisions.d/2026-12-01-version-check-fast-route.md",
+    "decisions.d/2026-12-01-version-check-says-why.md",
     "decisions.d/README.md",
     "docs/ABOUT-JARVIS.md",
     "docs/ACCOUNT-KEYS-DESIGN.md",
@@ -5142,7 +5156,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 518,
+   "file_count": 532,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -6476,6 +6490,16 @@
    "files": 20
   },
   {
+   "path": "changelog.d/",
+   "line": "one bullet per pull request, rolled into CHANGELOG.md",
+   "files": 8
+  },
+  {
+   "path": "decisions.d/",
+   "line": "one dated decision per pull request, rolled into DECISIONS.md",
+   "files": 8
+  },
+  {
    "path": ".github/",
    "line": "the GitHub Actions workflows that gate a merge",
    "files": 6
@@ -6501,16 +6525,6 @@
    "files": 2
   },
   {
-   "path": "changelog.d/",
-   "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 1
-  },
-  {
-   "path": "decisions.d/",
-   "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 1
-  },
-  {
    "path": "features/",
    "line": "the feature catalogue's own data file",
    "files": 1
@@ -6532,8 +6546,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 5644,
-  "covered": 5153,
+  "tracked_files": 5658,
+  "covered": 5167,
   "excluded": 491,
   "subsystems": 27
  },
