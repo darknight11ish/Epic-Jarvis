@@ -537,6 +537,9 @@ internal fun ScheduleRow(
     // indexes. Null where the surface cannot answer - the row still DRAWS the
     // parts it was handed, it just offers no button it could not send.
     onAnswer: ((part: Int, button: Int) -> Unit)? = null,
+    // "Help with this" (2026-12-02), to-do rows only: hands the chat box the
+    // item's words. Null where the surface cannot reach the chat box.
+    onHelp: ((String) -> Unit)? = null,
     onAct: (String) -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -570,6 +573,10 @@ internal fun ScheduleRow(
                     enabled = enabled,
                     onClick = { onAct(action) },
                 )
+            }
+            val help = if (onHelp != null && job.state != "done") Schedule.helpWords(job) else ""
+            if (help.isNotEmpty()) {
+                Quiet(Schedule.HELP_LABEL, enabled = enabled, onClick = { onHelp?.invoke(help) })
             }
             // The owner's tap is the approval: it only opens the phone's own
             // Clock app or calendar, filled in, and the owner saves it there.

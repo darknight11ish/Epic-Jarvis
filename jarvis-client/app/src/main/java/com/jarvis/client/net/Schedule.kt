@@ -146,6 +146,24 @@ object Schedule {
     const val RESUME = "Resume"
     const val DELETE = "Delete"
     const val DONE = "Done"
+
+    /**
+     * "Help with this" on a to-do row (2026-12-02): puts the item's own words
+     * in the chat box behind a short lead-in. It never sends them - the owner
+     * reads the box and taps Send. The same words, and the same 300-character
+     * cut, as the desktop's `helpWords` (src/coming-up.js).
+     */
+    const val HELP_LABEL = "Help with this"
+    const val HELP_PREFIX = "Help me with this to-do: "
+    const val HELP_MAX_CHARS = 300
+
+    fun helpWords(job: Job): String {
+        if (job.kind != "todo" || job.hidden) return ""
+        val text = job.text.replace(Regex("\\s+"), " ").trim()
+        if (text.isEmpty()) return ""
+        return HELP_PREFIX + text.take(HELP_MAX_CHARS)
+    }
+
     const val ADD = "Add"
     const val ADD_HINT = "Add to the to-do list"
 

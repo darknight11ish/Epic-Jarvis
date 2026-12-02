@@ -68,7 +68,7 @@
 use std::collections::HashSet;
 use std::sync::Mutex;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use super::{require_link_live, READ_TIMEOUT, REPEAT_EDIT_TIMEOUT, WRITE_TIMEOUT};
 use crate::commands;
@@ -745,6 +745,35 @@ pub(crate) fn todo_body(text: &str, list: Option<&str>) -> Result<serde_json::Va
             Ok(serde_json::json!({ "kind": "todo", "text": t, "list": name }))
         }
     }
+}
+
+/// What "Help with this" puts in the chat box: the to-do's own words after a
+/// fixed lead-in, on one line. The phone says the same words
+/// (`net/Schedule.kt`, `helpWords`). Nothing here is sent to the PC's Atlas -
+/// the owner reads the box and sends it themselves.
+pub(crate) const HELP_PREFIX: &str = "Help me with this to-do: ";
+pub(crate) const HELP_MAX_CHARS: usize = 300;
+
+pub(crate) fn help_words(text: &str) -> Result<String, String> {
+    let t = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if t.is_empty() {
+        return Err("There is nothing on that to-do to ask about.".to_string());
+    }
+    let cut: String = t.chars().take(HELP_MAX_CHARS).collect();
+    Ok(format!("{HELP_PREFIX}{cut}"))
+}
+
+/// "Help with this" on a to-do item: opens the chat window and puts the item
+/// in the box as a question, for the owner to read and send. It sends nothing
+/// itself, asks the backend nothing, and raises no card. The page cannot emit
+/// events (a granted command is the only way, tests/security.mjs), so this
+/// command does it, to the chat window only.
+#[tauri::command]
+pub fn brain_help_with_todo(app: AppHandle, text: String) -> Result<(), String> {
+    let words = help_words(&text)?;
+    crate::windows::show_hud(&app)?;
+    app.emit_to(crate::HUD_LABEL, crate::events::PREFILL_CHAT, words)
+        .map_err(|e| format!("could not put that in the chat box: {e}"))
 }
 
 /// The body that clears ONE named list: its name and how many items the
@@ -2196,6 +2225,23 @@ pub(crate) async fn post_with_timeout(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// "Help with this" (2026-12-02): the box gets the lead-in and the item's
+    /// own words on one line, cut at the cap; an empty item has nothing to ask.
+    #[test]
+    fn help_words_are_the_lead_in_plus_the_items_own_words() {
+        assert_eq!(
+            help_words("  post   the\nletter ").unwrap(),
+            "Help me with this to-do: post the letter"
+        );
+        let long = "a".repeat(HELP_MAX_CHARS + 50);
+        let said = help_words(&long).unwrap();
+        assert_eq!(
+            said.chars().count(),
+            HELP_PREFIX.chars().count() + HELP_MAX_CHARS
+        );
+        assert!(help_words("   \n ").is_err());
+    }
 
     /// P-5 of the 2026-10-27 privacy audit: a Snooze press is answered through
     /// the guarded toast, and the fixed answers keep the one thing the owner

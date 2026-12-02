@@ -159,6 +159,8 @@ import {
   EMPTY_TODO,
   labelOf,
   metaOf,
+  HELP_LABEL,
+  helpWords,
   namedLists,
   readSchedule,
   SCHEDULE_MISSING,
@@ -10455,6 +10457,14 @@ async function addStandby() {
   await loadComingUp();
 }
 
+async function helpWithTodo(job) {
+  try {
+    await invoke("brain_help_with_todo", { text: String(job.text || "") });
+  } catch (error) {
+    toast(errorText(error), "bad");
+  }
+}
+
 function scheduleRow(job, groupJobs, carry = "") {
   const since = Date.now() - upL.readAt;
   const item = row({
@@ -10489,6 +10499,16 @@ function scheduleRow(job, groupJobs, carry = "") {
       controls.append(up, down);
     }
     item.append(controls);
+  }
+  // "Help with this" (2026-12-02): a to-do still to do puts itself in the chat
+  // box as a question; the owner reads it and sends it. Nothing is sent here.
+  if (job.kind === "todo" && job.state !== "done" && helpWords(job)) {
+    let controls = item.querySelector(".row-controls");
+    if (!controls) {
+      controls = el("div", "row-controls");
+      item.append(controls);
+    }
+    controls.append(button(HELP_LABEL, () => helpWithTodo(job)));
   }
   if (job.kind === "timer" && job.state === "active") {
     const span = item.querySelector(".row-meta");

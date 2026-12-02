@@ -42722,3 +42722,7 @@ the checklist's real URLs; every engine phrasing reaching its own intent and ten
 neighbours keeping theirs; no PII in any log line, audit event, printed sentence
 or tracker note; and **two negative controls** that revert the 20-broker cap and
 the 403 guard and require the checks naming them to fail.
+
+### "Help with this" on a to-do item (2026-12-02)
+
+No HTTP route. The button puts `Help me with this to-do: ` plus the item's words (at most 300 characters; nothing for a hidden or empty row) into the chat box and sends nothing; the owner sends it like any message. Desktop: Tauri command `brain_help_with_todo` (Brain window, `brain-schedule` set) shows the chat window and emits `prefill-chat` to it. Phone: `Schedule.helpWords` on the Reminders screen sets the draft and opens Home. The two `helpWords` use the same words and the same cut.

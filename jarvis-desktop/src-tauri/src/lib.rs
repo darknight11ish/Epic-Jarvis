@@ -387,6 +387,11 @@ pub mod events {
     /// speaks stops its speech now, before the backend is even asked. See
     /// [`crate::commands::stop_everything_now`].
     pub const STOP_EVERYTHING: &str = "stop-everything";
+    /// Payload: the words to put in the chat box (a string). Sent to the HUD
+    /// window only, by [`crate::brain::schedule::brain_help_with_todo`]: the
+    /// page puts them in the box for the owner to read and send themselves -
+    /// it never sends anything.
+    pub const PREFILL_CHAT: &str = "prefill-chat";
 }
 
 /// Cancellation handle for the one chat stream the spotlight may have running.
@@ -1274,6 +1279,7 @@ pub fn run() {
             brain::schedule::brain_schedule_upcoming,
             brain::schedule::brain_schedule_act,
             brain::schedule::brain_schedule_add_todo,
+            brain::schedule::brain_help_with_todo,
             brain::schedule::brain_schedule_add_standby,
             brain::schedule::brain_schedule_add_today,
             brain::schedule::brain_schedule_set_unspoken,

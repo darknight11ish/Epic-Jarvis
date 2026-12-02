@@ -3918,6 +3918,13 @@ class MainActivity : FragmentActivity() {
                         showPrivateBusy = ownerCheckBusy.value,
                         onShowPrivate = ::showPrivateLists,
                         onBack = { nav.back() },
+                        // "Help with this" (2026-12-02): the item's words go in
+                        // the chat box and Home opens. Nothing is sent.
+                        onHelp = { words ->
+                            draftPasted = false
+                            draft = words
+                            nav.resetTo(Screen.HOME)
+                        },
                         modifier = root,
                     )
 

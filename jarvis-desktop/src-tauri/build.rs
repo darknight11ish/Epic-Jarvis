@@ -943,6 +943,10 @@ fn main() {
             "brain_schedule_upcoming",
             "brain_schedule_act",
             "brain_schedule_add_todo",
+            // "Help with this" on a to-do item (2026-12-02): opens the chat
+            // window and puts the item in its box. Sends nothing, no card.
+            // The page cannot emit events, so this command does. Brain only.
+            "brain_help_with_todo",
             "brain_schedule_add_standby",
             // One Today card (2026-09-28, jarvis_today.py): no card, held
             // on a stale link. Brain only.
