@@ -48,6 +48,26 @@ await check("the numbers are the shared ones", async () => {
   assert.match(rs, new RegExp(`BARGE_CLIP: Duration = Duration::from_millis\\(${n.clip_ms}\\)`));
 });
 
+await check("the reply-timing card: plain lines from the PC's numbers, nothing for an older PC", async () => {
+  const st = { flow: { summary: [
+    { step: "stt_ms", label: "speech to text", turns: 3, median_ms: 240, worst_ms: 400 },
+    { step: "turn_ms", label: "Smart Turn on this PC", turns: 0, median_ms: null, worst_ms: null },
+    { step: "total_ms", label: "in all: from you finishing to the first sound ready", turns: 3, median_ms: 2700, worst_ms: 3900 },
+  ] } };
+  const v = F.replyTimingView(st);
+  assert.equal(v.show, true);
+  assert.equal(v.turns, 3);
+  assert.deepEqual(v.lines, [
+    "Speech to text: usually 0.2 s, slowest 0.4 s.",
+    "All of it, from you finishing to the first sound: usually 2.7 s, slowest 3.9 s.",
+  ]);
+  assert.deepEqual(F.replyTimingView({}), { show: false, turns: 0, lines: [] });
+  assert.deepEqual(F.replyTimingView(null).lines, []);
+  const html = readFileSync(join(HERE, "..", "src", "settings.html"), "utf8");
+  assert.match(html, /id="rt-lines"/);
+  assert.doesNotMatch(F.replyTimingView(st).lines.join(" "), /Jarvis/);
+});
+
 await check("interrupting: every shared case, step by step", async () => {
   for (const c of CASES.interrupt) {
     const flow = F.createInterruptFlow();
