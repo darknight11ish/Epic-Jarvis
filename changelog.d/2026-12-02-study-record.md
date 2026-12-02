@@ -1,0 +1,1 @@
+- **Atlas keeps a private record of finished quizzes for the Study tab** - the day, where the quiz came from, how many answers were right, and the questions you missed, sealed on this PC under their own key. Advice on what to quiz again is plain code, nothing is sent anywhere, and the record can be emptied.

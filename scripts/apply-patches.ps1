@@ -2558,6 +2558,7 @@ $SHIPPED = @(
     'eval_quiz_grader.py'        # run by hand on the PC: checks the quiz's marking against the real local model and writes quiz_grader_results.json beside jarvis_quiz.py (quiz_grader_cases.json is copied in step 3b)
     # --- "Review decks" (2026-09-30, decks.patch) ---
     'jarvis_decks.py'            # decks.patch: kept quiz questions studied again on a spaced schedule (py-fsrs), sealed in study.db under their own key; the owner rates each card, no model is called; the one quiet `review` scheduler kind
+    'jarvis_study_record.py'     # the Study tab's sealed record of finished quizzes (day, source, right out of total, questions missed); advice is plain code; no network, no model call
     # --- "Spending summaries" (2026-09-30, spending.patch) ---
     'jarvis_spending.py'         # spending.patch: totals from a bank CSV/Excel export the owner dropped in a listed folder (the my_spending tool), a table shown on screen only, the layout box (PC only) and the categories; every number from code, the model's one sentence checked against the table
     'jarvis_money_parse.py'      # money, dates and bank-file headers read exactly (Decimal, whole cents); shared by jarvis_spending.py and the retirement what-if to come
