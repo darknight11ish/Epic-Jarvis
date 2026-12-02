@@ -426,7 +426,8 @@ def t_the_startup_apply_loads_the_preset_through_the_routes_road():
     check("... it reads the lane back before claiming anything",
           len(calls["verify"]) == 1
           and calls["verify"][0][1] == "gemma4:26b-a4b-it-qat"
-          and calls["verify"][0][2] == 32768, calls["verify"])
+          and calls["verify"][0][2] == P.chosen_window("general") == 65536,
+          calls["verify"])
     check("... it PERSISTS the lane chat now uses (the pooled one)",
           calls["lane"] == [POOLED_LANE]
           and P._persisted_lane_url() == POOLED_LANE,

@@ -27436,6 +27436,22 @@ and the apps say "not measured" - never a guess and never a figure borrowed
 from a different model. The keys are additive: an older reader that ignores
 them behaves exactly as before.
 
+**The window slider (2026-12-02).** A preset that carries measured window stops
+(General only so far) sends them in `GET /api/presets` as `windows`:
+`{"chosen": 65536, "default": 65536, "rungs": [{"ctx", "label", "spill_gib",
+"write_tps", "read_tps", "first_word_s", "recall", "words"}, ...],
+"single_run": true}`; every other preset sends `"windows": null`. The stops are
+the owner's own measured sizes (`tools/measure_model_ctx.py`, one run each) and
+nothing else. `POST /api/work/apply` takes one more OPTIONAL field,
+`"context": <tokens>`, read only with a preset that has stops: a measured stop is
+saved (`presets-window.json`) and the preset is applied at it; any other number
+answers `400 {"ok": false, "changed": false, "error": "... was not measured on
+this PC. The measured sizes are ..."}` before anything is saved or loaded. A
+pooled lane that already holds the model at a different window is ended first so
+the new window really loads, and if it cannot be ended the apply refuses in
+words. Without `"context"` the body means what it always meant. It adds no route
+and no approval card: the apply is the owner's own click, as before.
+
 **`POST /api/work/apply` - the ONE asked action.** `{"preset": "<id>"}`: one
 `switch_model` approval card (never automatic). The lane is started on demand
 BEFORE that card - a lane that is down cannot answer the switch's installed-
