@@ -163,9 +163,7 @@ internal object MoreMenuWords {
      * chip above the box says the rest (the outside-text sentence).
      */
     const val FILE_DETAIL =
-        "PDF, Word, Excel, PowerPoint, text, Markdown, CSV, a recording " +
-            "(WAV, MP3, M4A, AAC, FLAC, OGG, OPUS or WMA) or a photo. " +
-            "A document or a recording up to 2.5 MB; a photo is shrunk to fit 1.5 MB. " +
+        "A document, a recording or a photo, up to 2.5 MB (a photo is shrunk to fit). " +
             "Read on your PC."
 
     /** The Notifications key while phone notifications are on and one was captured. */

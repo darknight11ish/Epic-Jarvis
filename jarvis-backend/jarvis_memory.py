@@ -1243,9 +1243,9 @@ RERANK_BUDGET_S = _env_float("JARVIS_MEMORY_RERANK_BUDGET", 1.5, 0.05, 10.0)
 _RERANK_ON = os.environ.get("JARVIS_MEMORY_RERANK", "0").strip().lower() in (
     "1", "on", "true", "yes")
 #: The apps show it after "off - ", so it is plain words, not a setting's name
-#: (docs/MEMORY-SCOREBOARD.md has the one line that turns it on).
-RERANK_OFF_WHY = ("not switched on until the memory self-test on this PC shows it helps; "
-                  "the memory scoreboard page (docs/MEMORY-SCOREBOARD.md) says how to switch it on")
+#: and no repo path (a phone cannot open one; docs/MEMORY-SCOREBOARD.md has the one
+#: line that turns it on).
+RERANK_OFF_WHY = "not switched on until the memory self-test on this PC shows it helps"
 
 # "Said again" as a tie-breaker (milestone 12, docs/AUDIT-2026-09-28-REPO-REFS.md
 # section 6). When chat recall's merged ranking (RRF) gives two or more of the

@@ -439,9 +439,9 @@ def t_it_is_off_by_default():
               M.reranker() is None and M._rr["state"] == "not started"
               and ids_of(P.recall(st, "tennis", k=3)) == base)
         s = M.reranker_status()
-        check("off: status() says so, and how to turn it on",
-              s["state"] == "off" and "how to switch it on" in s["why"]
-              and "MEMORY-SCOREBOARD" in s["why"] and "self-test" in s["why"], s)
+        check("off: status() says so, in plain words with no repo path",
+              s["state"] == "off"
+              and "MEMORY-SCOREBOARD" not in s["why"] and "self-test" in s["why"], s)
         M.set_reranker(Reverse())
         check("off: a re-ranker the self-test sets is still used (so it can be measured)",
               ids_of(P.recall(st, "tennis", k=3)) != base
