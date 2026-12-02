@@ -409,7 +409,7 @@ await check("the section: title, its line, every job with its own buttons, and t
     ["Pause", "Delete"], ["Delete"]]);
   assert.equal(todo.length, 1);
   assert.match(todo[0], /buy milk/);
-  assert.deepEqual(todoButtons, ["Done", "Delete"]);
+  assert.deepEqual(todoButtons, ["Done", "Delete", HELP_LABEL]);
   for (const b of everyButton) {
     assert.doesNotMatch(b, /\ball\b|clear|everything/i, `a bulk control: ${b}`);
   }
@@ -514,8 +514,10 @@ await check("a to-do item is added in the owner's words, one at a time", async (
 
 await check("on a stale link every change is greyed", async () => {
   const page = await workTab({ schedule: { jobs: JOBS, todo: TODO }, link: { stale: true } });
+  // "Help with this" only fills the chat box (it changes nothing on the PC), so
+  // it is the one button that stays on a stale link.
   const disabled = await page.locator("#coming-up-card .row-item button").evaluateAll(
-    (bs) => bs.map((b) => b.disabled));
+    (bs, help) => bs.filter((b) => b.textContent.trim() !== help).map((b) => b.disabled), HELP_LABEL);
   const add = await page.locator("#todo-add").isDisabled();
   await page.close();
   assert.ok(disabled.length > 0 && disabled.every(Boolean), `${disabled}`);
@@ -704,7 +706,9 @@ await check("on a stale link Snooze, Delete on a fired entry, a list's Add and C
     link: { stale: true } });
   const wentOff = await page.locator("#went-off button").evaluateAll((bs) => bs.map((b) => b.disabled));
   const labels = (await page.locator("#went-off button").allInnerTexts()).map((b) => b.trim());
-  const lists = await page.locator("#named-lists button").evaluateAll((bs) => bs.map((b) => b.disabled));
+  // Help with this only fills the chat box, so it stays on a stale link.
+  const lists = await page.locator("#named-lists button").evaluateAll(
+    (bs, help) => bs.filter((b) => b.textContent.trim() !== help).map((b) => b.disabled), HELP_LABEL);
   await page.close();
   assert.deepEqual(labels, [SNOOZE_LABEL, DELETE_LABEL]);
   assert.ok(wentOff.length === 2 && wentOff.every(Boolean), `${wentOff}`);
