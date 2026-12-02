@@ -190,7 +190,7 @@ def t_a_symlink_out_of_the_vault_is_not_followed():
     try:
         os.symlink(outside / "Secret.md", root / "Link.md")
     except (OSError, NotImplementedError, AttributeError):
-        check("symlinks unavailable here (skipped, not a pass)", True)
+        print("SKIPPED  the symlink check - this system cannot make a symlink. It did NOT run, and it did NOT pass.")
         return
     g = V.build(root)
     check("a file symlinked from outside is skipped", "Link.md" not in g.notes and g.skipped["outside_vault"] == 1, str(g.skipped))
