@@ -105,6 +105,8 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled", "protect_from_jarvis", "github_search", "send_file_to_phone",
   // The Obsidian vault's three composites (2026-11-30, PR-N1)
   "vault_read", "vault_write", "vault_delete",
+  // Quiz me (2026-12-02)
+  "quiz_me",
   // Tier B (8)
   "email_check", "send_email", "draft_email", "tidy_inbox", "home_read",
   "home_control", "my_spending", "retirement_whatif",

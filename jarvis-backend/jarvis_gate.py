@@ -4261,3 +4261,15 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _TOOL_ACTIONS.update({
     "read_web_pages": "read_web_pages",
 })
+
+
+# "Quiz me" (jarvis_quiz_tool.py, 2026-12-02): a quiz from the owner's own notes,
+# a YouTube link or pasted words, marked by the local model against the passage.
+# It reads the owner's own notes and writes nothing, so it is decided under the
+# same card-free action the notes read uses; a YouTube link raises its own card
+# inside jarvis_youtube before anything is fetched. HERE, AT THE END OF THE FILE,
+# and through tools/repair_live_backend_gaps.py to the owner's install - never a
+# patch (the owner's ruling of 2026-11-14).
+_TOOL_ACTIONS.update({
+    "quiz_me": "notes_search",
+})

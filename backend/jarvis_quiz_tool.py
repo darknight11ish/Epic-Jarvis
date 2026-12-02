@@ -3,9 +3,10 @@
 get it scored based on what notes I ask it to make it on or YouTube video or
 more").
 
-ENGINE ONLY, NOT WIRED YET. Nothing calls this module until the tool entry, the
-gate row and the settings words are added in the next PR (they share files with
-other open work). It adds no route and no card of its own.
+WIRED as the model's `quiz_me` tool (jarvis_agent.py): decided under the notes
+read's own card-free action (`_TOOL_ACTIONS["quiz_me"] = "notes_search"`, base +
+repair tool), with its own Tools-page switch, off until the owner turns it on. It
+adds no route and no card of its own; a YouTube source raises jarvis_youtube's.
 
 WHAT IT IS, IN PLAIN WORDS
 The quiz itself already exists (`jarvis_quiz.py`): the local model writes

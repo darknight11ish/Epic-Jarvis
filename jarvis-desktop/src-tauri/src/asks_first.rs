@@ -151,6 +151,8 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 90] = [
     "vault_read",
     "vault_write",
     "vault_delete",
+    // Quiz me (2026-12-02)
+    "quiz_me",
     // Tier B (8)
     "email_check",
     "send_email",

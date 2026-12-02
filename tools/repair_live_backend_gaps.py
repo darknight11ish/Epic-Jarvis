@@ -1796,6 +1796,31 @@ READ_WEB_PAGES_GATE_ROWS = Repair(
         "action and the tool would lose the tier and words its action carries",
 )
 
+#: "Quiz me" (jarvis_quiz_tool.py, 2026-12-02): one `_TOOL_ACTIONS` row, decided
+#: under the notes read's own card-free action. The published base carries it in
+#: an end-of-file `_TOOL_ACTIONS.update` block; a live install predates it, and
+#: without the row the tool falls through to `unclassified_tool` and loses the
+#: tier and words its action carries.
+QUIZ_ME_TOOL_ACTION = Repair(
+    name="quiz-me-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"quiz_me": "notes_search"',),
+    pieces=(
+        Piece(
+            anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+            replace_with=(
+                "_TOOL_ACTIONS: dict[str, str] = {\n"
+                "    # tools/repair_live_backend_gaps.py (2026-12-02): \"quiz me\"\n"
+                "    # (jarvis_quiz_tool.py), decided under the notes read's own\n"
+                "    # card-free action. Copied from jarvis-backend/jarvis_gate.py.\n"
+                "    \"quiz_me\": \"notes_search\",\n"
+            ),
+        ),
+    ),
+    why="without the mapping the quiz tool resolves to unclassified_tool and "
+        "loses the tier and words its action already carries",
+)
+
 REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
@@ -1807,7 +1832,7 @@ REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
-                              READ_WEB_PAGES_GATE_ROWS,
+                              READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
                               HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 

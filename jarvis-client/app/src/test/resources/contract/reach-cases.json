@@ -1512,6 +1512,10 @@
      "name": "Reading your Obsidian vault"
     },
     {
+     "id": "quiz_me",
+     "name": "Quizzing you on your notes, a video or some text"
+    },
+    {
      "id": "vault_write",
      "name": "Changing one note in your vault"
     },
