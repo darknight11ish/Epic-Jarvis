@@ -731,6 +731,7 @@ NOT_BACKED_UP = {
     "sync_state.db": "sync cursors; a restored old cursor loses un-fetched items",
     "telemetry.db": "machine measurements, not the owner's data; writer off",
     "documents-index.db": "derived word index; rebuilt from the folders on the next search",
+    "vault-meaning.db": "derived meaning numbers for the notes; rebuilt from the vault over the next searches",
     "media-index.db": "kept readable speech; excluded so Delete cannot be undone from an older backup",
     # The parking lookup's 24-hour cache (2026-10-30, JARVIS-API section 165):
     # public parking prices for an area, re-fetched on the next lookup. It is a

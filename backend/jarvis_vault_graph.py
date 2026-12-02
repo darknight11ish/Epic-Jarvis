@@ -304,11 +304,24 @@ def _is_attachment(target: str) -> bool:
     return t.rsplit(".", 1)[-1].lower() in _ATTACHMENT_EXTS
 
 
-def build(vault: "os.PathLike[str] | str") -> Graph:
+def _is_blocked(blocked, path: Path) -> bool:
+    """A blocked-check that fails CLOSED: if it cannot answer, the path is blocked."""
+    try:
+        return bool(blocked(path))
+    except Exception:
+        return True
+
+
+def build(vault: "os.PathLike[str] | str", blocked=None) -> Graph:
     """Read every note in the vault folder and return its Graph. Never raises for a
-    bad note: an unreadable or oversized one is skipped and counted in `.skipped`."""
+    bad note: an unreadable or oversized one is skipped and counted in `.skipped`.
+
+    `blocked`, when given, is a function from a Path to True/False: a folder or a note
+    it says True for is neither walked nor read, and is counted as `protected`. This
+    is how the "Protected from Jarvis" list keeps its promise - the note is never
+    opened, not opened and then hidden."""
     root = Path(vault)
-    skipped = {"unreadable": 0, "too_big": 0, "outside_vault": 0, "not_utf8": 0, "over_limit": 0}
+    skipped = {"unreadable": 0, "too_big": 0, "outside_vault": 0, "not_utf8": 0, "over_limit": 0, "protected": 0}
     if not root.is_dir():
         return Graph({}, skipped)
     try:
@@ -318,10 +331,21 @@ def build(vault: "os.PathLike[str] | str") -> Graph:
     parsed: Dict[str, Tuple[Note, List[str]]] = {}
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        if blocked is not None:
+            kept = []
+            for d in dirnames:
+                if _is_blocked(blocked, Path(dirpath) / d):
+                    skipped["protected"] += 1
+                else:
+                    kept.append(d)
+            dirnames[:] = kept
         for fn in sorted(filenames):
             if fn.startswith(".") or not fn.lower().endswith(".md"):
                 continue
             full = Path(dirpath) / fn
+            if blocked is not None and _is_blocked(blocked, full):
+                skipped["protected"] += 1
+                continue
             try:
                 resolved = full.resolve()
                 if real_root != resolved and real_root not in resolved.parents:
