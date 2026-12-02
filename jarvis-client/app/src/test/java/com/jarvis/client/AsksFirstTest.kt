@@ -171,8 +171,9 @@ class AsksFirstTest {
         // are the 76th to the 83rd; cancel_scheduled was the 84th (2026-11-24,
         // the scheduling batch), and the three vault tools (2026-11-30, PR-N1:
         // vault_read, vault_write, vault_delete) are the 85th to the 87th.
+        // quiz_me (2026-12-02, "quiz me" in chat and Atlas Live) is the 91st.
         // The phone still shows them read-only.
-        assertEquals("90 one-tool switches", 90, rawIds.size)
+        assertEquals("91 one-tool switches", 91, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",
