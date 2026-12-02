@@ -230,7 +230,11 @@ def _ask(url: str, model: str, *, timeout: float = 3.0) -> Optional[dict]:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=timeout) as answer:
+        # Standard library only, on purpose (a test pins that), so this builds
+        # its own opener with an EMPTY proxy table instead of importing
+        # jarvis_local_http: a model on this PC is never asked through a proxy.
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(request, timeout=timeout) as answer:
             body = json.loads(answer.read().decode("utf-8"))
         return body if isinstance(body, dict) else None
     except Exception:                                       # noqa: BLE001

@@ -1839,8 +1839,9 @@ def _lane_answers(url: str, timeout: float = 2.0) -> bool:
     import urllib.error
     import urllib.request
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/api/version",
-                                    timeout=float(timeout)) as resp:
+        import jarvis_local_http                                # noqa: PLC0415
+        with jarvis_local_http.urlopen(url.rstrip("/") + "/api/version",
+                                       float(timeout)) as resp:
             return int(getattr(resp, "status", 0) or 0) == 200
     except Exception:
         return False

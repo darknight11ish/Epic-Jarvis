@@ -709,7 +709,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_sqlite", "jarvis_owned_tables", "jarvis_local_http",
                         "jarvis_child_env"),
         "tests": ("backend/test_sqlite_close_guard.py", "backend/test_local_http.py",
-                  "backend/test_events_pump.py", "backend/test_rebuilt.py"),
+                  "backend/test_local_calls_no_proxy.py", "backend/test_events_pump.py", "backend/test_rebuilt.py"),
         "docs": ("docs/ARCHITECTURE.md", "backend/README.md"),
     },
     {
