@@ -82,6 +82,13 @@ def t_the_owner_typing_the_number_is_not_invented():
           CL.fabricated_references(MEASURED_ANSWER, (), "#2546") == [])
     check("... any #number in the owner's words is honoured",
           CL.fabricated_references("PR #99 is merged.", (), "what about pr #99") == [])
+    check("... and so is a number typed without the # sign (live, 2026-12-02)",
+          CL.fabricated_references("I'll check PR #1677 in the repo.", (),
+                                   "what is the ci status on pull request 1677 in x/y?") == [])
+    check("... but a different number is still called invented",
+          CL.fabricated_references("I'll check PR #1678.", (), "pull request 1677") == ["#1678"])
+    check("... and a number inside a longer one does not count as typed",
+          CL.fabricated_references("PR #167 is merged.", (), "pull request 1677") == ["#167"])
 
 
 def t_a_github_tool_that_ran_backs_the_number():
