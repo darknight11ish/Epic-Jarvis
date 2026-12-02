@@ -491,7 +491,8 @@ def _json(url: str, payload: Optional[dict] = None, timeout: float = 120.0, meth
         method = "POST"
     request = urllib.request.Request(url, data=data, method=method,
                                      headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=timeout) as answer:
+    import jarvis_local_http                                    # noqa: PLC0415
+    with jarvis_local_http.urlopen(request, timeout) as answer:
         body = answer.read().decode("utf-8", "replace")
     return json.loads(body) if body.strip() else {}
 

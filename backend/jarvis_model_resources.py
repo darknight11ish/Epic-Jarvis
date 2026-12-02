@@ -205,7 +205,8 @@ def _get_json(url: str, timeout: float = 2.5) -> tuple:
         url, headers={"X-Jarvis-Client": "hud", "Accept": "application/json",
                       "User-Agent": "jarvis-model-resources"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        import jarvis_local_http                                # noqa: PLC0415
+        with jarvis_local_http.urlopen(req, timeout) as resp:
             body = resp.read(4 * 1024 * 1024).decode("utf-8", "replace")
             try:
                 return int(resp.status), json.loads(body), ""
