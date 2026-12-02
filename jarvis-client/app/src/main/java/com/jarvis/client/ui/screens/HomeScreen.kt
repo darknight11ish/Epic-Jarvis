@@ -6412,7 +6412,7 @@ private fun HomeMoreMain(
         // the owner arranged in Settings, Home screen is the strip this menu
         // offers. Only the ordinary cards come here: the two safety cards stay on
         // Home, compact, and are deliberately not a menu row.
-        val strip = HudLayout.moreStrip(layout, menus)
+        val strip = HudLayout.moreRows(layout, menus)
         if (strip.isNotEmpty()) {
             Kicker(HUD_SECTION_WORDS.getValue(HudLayout.TOP_STRIP), color = chrome.textLo)
             Gap(6)

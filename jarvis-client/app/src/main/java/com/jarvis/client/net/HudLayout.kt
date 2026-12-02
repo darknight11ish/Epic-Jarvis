@@ -556,6 +556,18 @@ object HudLayout {
     fun moreStrip(layout: Layout, view: MenuView): List<String> =
         visible(layout, view).getValue(TOP_STRIP).filterNot { isProtected(it) }
 
+    /**
+     * The two strip cards the More menu no longer draws (2026-12-02): "Attention budget" and
+     * "What Atlas is doing" already live in Brain's Now tab, and the same two rows in More were
+     * the review's "same thing in several places". [moreStrip] and the Home editor still know
+     * them (a card can still be placed on Home); only the menu's own rows skip them.
+     */
+    val BRAIN_ONLY = setOf("brain.now.budget", "brain.now.trace")
+
+    /** The strip rows the More menu actually draws: [moreStrip] without [BRAIN_ONLY]. */
+    fun moreRows(layout: Layout, view: MenuView): List<String> =
+        moreStrip(layout, view).filterNot { it in BRAIN_ONLY }
+
     // ------------------------------------------------------- JSON (portability)
 
     /** The document another copy of the app may read. Sections only; never x/y. */
