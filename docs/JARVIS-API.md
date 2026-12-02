@@ -16414,6 +16414,32 @@ the same as the talk button. `jarvis_speech.hear()` then:
 Another client gains nothing from this source: the words are the ones the
 talk button would return, minus the fillers.
 
+**72.2a Polished and "change what I just typed" (added 2026-12-02,
+`jarvis_polish.py`).** Two more sources, gated by the same switch and the
+same checks in the same order, chosen by the desktop (the phone never sends
+them - a client must not do speech-to-text):
+
+- `source=talk_to_type_polished`: after the cleaning above, the words go to
+  THIS PC's own model (127.0.0.1 only), which removes filler and false
+  starts, keeps only the correction when the speaker corrects themselves, and
+  fixes punctuation. `polished` is `true` when the model's tidy was used. A
+  missing model, no answer or an answer that fails the check (empty, much
+  longer, or not made of the speaker's own words) gives the plainly cleaned
+  words with `polished: false`: the polish never costs the dictation.
+- `source=talk_to_type_polished_redo`: the same, sent only when the desktop
+  has just typed text it can swap. If the WHOLE short utterance is an edit
+  command - "make it shorter / longer / more formal / more casual /
+  friendlier / simpler", "rewrite that", "undo that" - nothing is typed as
+  words. The reply has `rewrite: true`, the new `text` and `replaces_chars`
+  (how many characters the PC remembers handing the desktop). With nothing
+  to change (none in the last two minutes, or the model gave no usable
+  answer) `text` is empty and `reason` says so in words; nothing is typed or
+  changed. A sentence that merely contains those words is ordinary dictation.
+
+`polished`, `rewrite` and `replaces_chars` are additive keys of the
+utterance reply (all `false`/`0` for every other source). The PC keeps the
+last text in memory only, for two minutes: no file, no log, no chat history.
+
 ### 72.3 What the desktop does with them
 
 The desktop app (`talk_type.rs`) is the only caller. Settings, Voice,

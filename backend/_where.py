@@ -406,6 +406,7 @@ SHIPPED = (
     "jarvis_learning_switch.py",
     "jarvis_voicebank.py",
     "jarvis_voice_flow.py",
+    "jarvis_polish.py",                  # Talk-to-type, polished: jarvis_speech.hear() calls it (2026-12-02)
     # "Write Like Me": how the owner writes, measured from his own words, with
     # names and numbers stripped before anything reaches a model. Its own
     # voiceprint.db, every write guarded by jarvis_scrub, and its routes come
