@@ -250,6 +250,60 @@ def _capture(handler_name):
     return calls
 
 
+def t_find_is_a_read_that_keeps_every_promise():
+    reset_vault()
+    write_note("Garage log.md", "# Garage log\n\nThe engine needs new brake pads at the garage.\n")
+    write_note("Poem.md", "# Poem\n\nA quiet walk beside the river on a cold morning.\n")
+    write_note("Private/Secret.md", "# Secret\n\nThe garage door code is in this private note.\n")
+    plan, text = A_prepare("read", {"op": "find"})
+    check("find without a query refuses before any card", plan is None and "query" in text.lower())
+    plan, text = A_prepare("read", {"op": "find", "query": "brake pads"})
+    check("find is prepared as a read with no card", isinstance(plan, dict) and text.startswith("Read-only, no card"), text)
+    check("find is still the vault_read tool's own gate action (no new action)",
+          "find" in __import__("jarvis_agent").TOOLS["vault_read"].parameters["properties"]["op"]["enum"])
+    out = V.read({"op": "find", "query": "brake pads"})
+    check("find answers ok with the matching note first",
+          out.get("ok") is True and out.get("kind") == "find" and out["results"][0]["path"] == "Garage log.md", str(out)[:300])
+    check("without the meaning model it says plainly it matched words only",
+          out.get("meaning") is False and "words only" in str(out.get("note")), str(out.get("note")))
+    check("a vault_read find writes nothing: the vault listing is unchanged",
+          sorted(p.name for p in VAULT.rglob("*.md")) == ["Garage log.md", "Poem.md", "Secret.md"])
+    refused = V.read({"op": "find", "query": "   "})
+    check("an empty query is refused in plain words", refused.get("ok") is False)
+
+    class Guard:
+        def path_refusal(self, path, **_):
+            return ""
+
+        def blocked_path(self, path):
+            return Path(path).name == "Private"
+    old = E._protection
+    E._protection = lambda: Guard()
+    try:
+        out = V.read({"op": "find", "query": "garage door code"})
+    finally:
+        E._protection = old
+    check("a note in a protected folder is not found",
+          out.get("ok") is True and all("Private" not in r["path"] for r in out["results"]), str(out)[:300])
+
+    import jarvis_notes as N
+    N.mark_derived_from_outside("Garage log.md", target="obsidian")
+    latched = []
+    old_latch = getattr(GATE, "latch_taint", None)
+    GATE.latch_taint = lambda **kw: latched.append(kw)
+    try:
+        out = V.read({"op": "find", "query": "brake pads"})
+    finally:
+        if old_latch is None:
+            del GATE.latch_taint
+        else:
+            GATE.latch_taint = old_latch
+    top = out["results"][0]
+    check("a hit saved from outside text is marked and its words are wrapped",
+          top.get("source_taint") == "outside_web" and "untrusted_web_derived_note" in top.get("snippet", ""), str(top)[:300])
+    check("and the turn is latched as outside-text-shaped", bool(latched))
+
+
 def t_write_refuses_without_approval_and_forces_provenance():
     calls = _capture("handle_create")
     try:
@@ -328,6 +382,7 @@ def main():
         ("t_prepare_refuses_bad_calls_before_a_card", t_prepare_refuses_bad_calls_before_a_card),
         ("t_the_gate_actions_resolve_to_the_owners_own", t_the_gate_actions_resolve_to_the_owners_own),
         ("t_reads_list_read_and_duplicates", t_reads_list_read_and_duplicates),
+        ("t_find_is_a_read_that_keeps_every_promise", t_find_is_a_read_that_keeps_every_promise),
         ("t_write_refuses_without_approval_and_forces_provenance", t_write_refuses_without_approval_and_forces_provenance),
         ("t_a_stale_sha_refuses_without_writing", t_a_stale_sha_refuses_without_writing),
         ("t_delete_refuses_without_approval_and_names_the_trash", t_delete_refuses_without_approval_and_names_the_trash),

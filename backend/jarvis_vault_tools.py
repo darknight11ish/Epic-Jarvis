@@ -58,7 +58,7 @@ MAX_DUPES = 25
 #: the tool refuses with a sentence before the card.
 MAX_DELETE = 20
 
-READ_OPS = ("list", "read", "duplicates")
+READ_OPS = ("list", "read", "duplicates", "find")
 WRITE_OPS = ("create", "append", "edit", "tag", "rename", "move", "copy")
 DELETE_OPS = ("delete", "merge", "empty")
 
@@ -142,6 +142,60 @@ def _read_one(path: str) -> tuple:
 # ---------------------------------------------------------------------------
 
 
+def _find(args: dict) -> dict:
+    """`find`: the notes that are ABOUT the question, by meaning as well as by words.
+
+    Read-only and bounded. The vault, the "Protected from Jarvis" list and the
+    outside-text marking are the same ones list/read use; the ranking itself is
+    jarvis_vault_find.py's.
+    """
+    query = str(args.get("query") or "").strip()
+    if not query:
+        return _refused("Finding notes needs a query: say what they should be about.")
+    try:
+        import jarvis_vault_find as VF
+    except Exception:  # noqa: BLE001 - a half-deployed install
+        return _refused("finding notes by meaning is not available on this install.", 503)
+    try:
+        E = _editor()
+        vault, why = E._vault()
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the notes editor is not available here ({type(exc).__name__}).", 503)
+    if vault is None:
+        return _refused("No notes to search: " + str(why) + ".", 503)
+    try:
+        limit = max(1, min(int(args.get("limit") or 8), 20))
+    except (TypeError, ValueError):
+        limit = 8
+    out = VF.find(query, vault, limit=limit, protect=E._protection())
+    if not out.get("ok"):
+        return _refused(str(out.get("error") or "the notes could not be searched."), 403)
+    notes = _taint()
+    tainted_any = False
+    for hit in out["results"]:
+        hit["source_taint"] = None
+        if notes is None:
+            continue
+        try:
+            if notes.is_derived_from_outside(hit.get("path")):
+                hit["source_taint"] = "outside_web"
+                hit["snippet"] = notes.wrap_derived_note(hit.get("snippet") or "")
+                tainted_any = True
+        except Exception:  # noqa: BLE001
+            pass
+    if tainted_any:
+        _latch_taint()
+    out["kind"] = "find"
+    out["more"] = "-"
+    if out.get("meaning") is False:
+        out["note"] = ("matched by words only: the meaning model is not available, so a note "
+                       "that never uses these words may be missing")
+    elif out.get("meaning_ready", 0) < out.get("pieces", 0):
+        out["note"] = ("meaning is still being prepared for this vault (%d of %d pieces), so "
+                       "asking again soon may find more" % (out.get("meaning_ready", 0), out.get("pieces", 0)))
+    return out
+
+
 def read(args: dict) -> dict:
     """A bounded read of the vault: `list`, one note, or a duplicates scan.
 
@@ -153,7 +207,9 @@ def read(args: dict) -> dict:
         return _refused("The vault tool needs the action to take.")
     op = str(args.get("op") or "list").strip().lower()
     if op not in READ_OPS:
-        return _refused("The vault action must be list, read or duplicates.")
+        return _refused("The vault action must be list, read, duplicates or find.")
+    if op == "find":
+        return _find(args)
     try:
         E = _editor()
     except Exception as exc:  # noqa: BLE001

@@ -225,6 +225,24 @@ def t_the_same_vault_gives_the_same_answers():
           [(p, n.links, n.tags) for p, n in sorted(b.notes.items())])
 
 
+def t_the_protection_hook_keeps_blocked_notes_unopened():
+    root = vault({"Open.md": "# Open\nhello\n", "Hidden/Secret.md": "# Secret\nno\n", "Also.md": "# Also\n[[Secret]]\n"})
+    asked = []
+
+    def blocked(p):
+        asked.append(Path(p).name)
+        return Path(p).name == "Hidden"
+    g = V.build(root, blocked)
+    check("a blocked folder's notes are not in the graph", sorted(g.notes) == ["Also.md", "Open.md"], str(sorted(g.notes)))
+    check("it is counted as protected, and a link into it is broken, not followed",
+          g.skipped["protected"] == 1 and list(g.notes["Also.md"].unresolved) == ["Secret"], str((g.skipped, g.notes["Also.md"].unresolved)))
+
+    def breaks(p):
+        raise RuntimeError("list unreadable")
+    check("a check that cannot answer blocks everything (fails closed)", V.build(root, breaks).notes == {})
+    check("with no check the reader behaves as before", len(V.build(root).notes) == 3)
+
+
 def main() -> int:
     try:
         for name, fn in list(globals().items()):

@@ -822,6 +822,9 @@ SHIPPED = (
     # Notes and study (2026-12-02): reads an Obsidian vault as plain files and knows
     # how its notes link. Read-only; the search and the tools that call it come later.
     "jarvis_vault_graph.py",
+    # ... and the first thing built on it (2026-12-02): finds notes by meaning as well as
+    # words, through the existing local meaning model. Read-only; nothing leaves the PC.
+    "jarvis_vault_find.py",
     # ... and the script that checks the quiz's marking against the real local
     # model (quiz_grader_cases.json is copied beside it, apply-patches.ps1 step 3b)
     "eval_quiz_grader.py",
