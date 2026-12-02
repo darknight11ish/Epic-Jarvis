@@ -358,6 +358,56 @@ def t_links_maps_the_notes_read_only_and_keeps_protection():
     check("an unreadable protection list means no map (fails closed)", failed.get("ok") is False, str(failed)[:200])
 
 
+def t_tags_suggests_only_tags_the_vault_already_uses():
+    reset_vault()
+    write_note("Trip.md", "---\ntags: [travel]\n---\n# Trip\n\nPlan with [[Packing]].\n")
+    write_note("Packing.md", "---\ntags: [travel, checklist]\n---\n# Packing\n\nBack to [[Trip]].\n")
+    write_note("Gear.md", "---\ntags: [checklist, outdoors]\n---\n# Gear\n\nSee [[Packing]].\n")
+    write_note("Private/Secret.md", "---\ntags: [hidden]\n---\n# Secret\n\nLinks to [[Trip]].\n")
+    plan, text = A_prepare("read", {"op": "tags", "path": "Trip"})
+    check("tags is prepared as a read with no card", isinstance(plan, dict) and text.startswith("Read-only, no card"), text)
+    plan, text = A_prepare("read", {"op": "tags"})
+    check("tags without a path is refused before any call", plan is None and "path" in text, text)
+    out = V.read({"op": "tags", "path": "Trip"})
+    names = [s["tag"] for s in out.get("suggestions", [])]
+    check("a neighbour's tag the note lacks is suggested", out.get("ok") is True and "checklist" in names, str(out)[:300])
+    check("a tag the note already has is not suggested", "travel" not in names, str(out)[:300])
+    check("every suggestion is a tag some other note really carries",
+          set(names) <= {"checklist", "outdoors", "hidden", "travel"} and out.get("from_vocabulary") is True, str(out)[:300])
+    check("each suggestion names the notes that carry it",
+          all(s["seen_on"] for s in out["suggestions"]), str(out)[:300])
+    check("no note text is returned", "Plan with" not in str(out))
+    miss = V.read({"op": "tags", "path": "No such note"})
+    check("an unknown note is refused in plain words", miss.get("ok") is False and "No note" in str(miss.get("error")))
+    check("a tags read writes nothing",
+          sorted(p.name for p in VAULT.rglob("*.md")) == ["Gear.md", "Packing.md", "Secret.md", "Trip.md"])
+
+    class Guard:
+        def path_refusal(self, path, **_):
+            return ""
+
+        def blocked_path(self, path):
+            return Path(path).name == "Private"
+    old = E._protection
+    E._protection = lambda: Guard()
+    try:
+        prot = V.read({"op": "tags", "path": "Trip"})
+    finally:
+        E._protection = old
+    check("a protected note's tags are never offered",
+          prot.get("ok") is True and "hidden" not in [s["tag"] for s in prot["suggestions"]], str(prot)[:300])
+
+    class Broken:
+        def path_refusal(self, path, **_):
+            raise RuntimeError("list unreadable")
+    E._protection = lambda: Broken()
+    try:
+        failed = V.read({"op": "tags", "path": "Trip"})
+    finally:
+        E._protection = old
+    check("an unreadable protection list means no suggestion (fails closed)", failed.get("ok") is False, str(failed)[:200])
+
+
 def t_write_refuses_without_approval_and_forces_provenance():
     calls = _capture("handle_create")
     try:
@@ -438,6 +488,7 @@ def main():
         ("t_reads_list_read_and_duplicates", t_reads_list_read_and_duplicates),
         ("t_find_is_a_read_that_keeps_every_promise", t_find_is_a_read_that_keeps_every_promise),
         ("t_links_maps_the_notes_read_only_and_keeps_protection", t_links_maps_the_notes_read_only_and_keeps_protection),
+        ("t_tags_suggests_only_tags_the_vault_already_uses", t_tags_suggests_only_tags_the_vault_already_uses),
         ("t_write_refuses_without_approval_and_forces_provenance", t_write_refuses_without_approval_and_forces_provenance),
         ("t_a_stale_sha_refuses_without_writing", t_a_stale_sha_refuses_without_writing),
         ("t_delete_refuses_without_approval_and_names_the_trash", t_delete_refuses_without_approval_and_names_the_trash),

@@ -58,7 +58,7 @@ MAX_DUPES = 25
 #: the tool refuses with a sentence before the card.
 MAX_DELETE = 20
 
-READ_OPS = ("list", "read", "duplicates", "find", "links")
+READ_OPS = ("list", "read", "duplicates", "find", "links", "tags")
 WRITE_OPS = ("create", "append", "edit", "tag", "rename", "move", "copy")
 DELETE_OPS = ("delete", "merge", "empty")
 
@@ -254,6 +254,91 @@ def _links(args: dict) -> dict:
             "more": "…" if len(back) > limit or len(out) > limit else "-"}
 
 
+def _tags(args: dict) -> dict:
+    """`tags`: tags worth adding to ONE note, chosen only from tags the vault already uses.
+
+    Read-only, and it cannot invent a tag: it looks at the notes closest to this
+    one (by meaning, via jarvis_vault_find, and by links, via jarvis_vault_graph),
+    counts the tags those neighbours carry, and offers the commonest ones this note
+    does not have yet. Every suggestion names the neighbours that carry it, so the
+    owner (and the model) can see WHY. Nothing is written: adding one is a separate
+    vault_write op=tag with its one approval card. Words of notes are never
+    returned, only paths, titles and tags; the vault and the "Protected from Jarvis"
+    list are the same ones find/links use, and no guard answer means no suggestion.
+    """
+    name = str(args.get("path") or "").strip()
+    if not name:
+        return _refused("Suggesting tags needs a path: the note to tag (from op=list or op=find).")
+    try:
+        import jarvis_vault_graph as G
+        import jarvis_vault_find as VF
+    except Exception:  # noqa: BLE001 - a half-deployed install
+        return _refused("tag suggestions are not available on this install.", 503)
+    try:
+        E = _editor()
+        vault, why = E._vault()
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the notes editor is not available here ({type(exc).__name__}).", 503)
+    if vault is None:
+        return _refused("No notes to look through: " + str(why) + ".", 503)
+    try:
+        guard = E._protection()
+        said = guard.path_refusal(str(vault)) if guard is not None else ""
+        if said:
+            return _refused(str(said), 403)
+        blocked = guard.blocked_path if guard is not None else None
+    except Exception:  # noqa: BLE001 - fail closed
+        return _refused("the Protected from Jarvis list could not be read, so no tags were suggested.", 503)
+    try:
+        limit = max(1, min(int(args.get("limit") or 5), 10))
+    except (TypeError, ValueError):
+        limit = 5
+    graph = G.build(vault, blocked)
+    found = graph.find(name)
+    if found is None:
+        return _refused("No note called that in the vault. Use op=list or op=find to get a path.", 404)
+    note = graph.notes[found]
+    have = {t.lower() for t in note.tags}
+    votes: dict = {}
+
+    def _vote(path: str, weight: float) -> None:
+        other = graph.notes.get(path)
+        if other is None or path == found:
+            return
+        for tag in other.tags:
+            if tag.lower() in have:
+                continue
+            slot = votes.setdefault(tag.lower(), {"tag": tag, "score": 0.0, "from": []})
+            slot["score"] += weight
+            if path not in slot["from"]:
+                slot["from"].append(path)
+
+    for path, sc in graph.related(found, 10):
+        _vote(path, 1.0 + min(int(sc), 3) * 0.25)
+    meaning = None
+    query = (note.title or found) + " " + " ".join(sorted(have))
+    try:
+        out = VF.find(query, vault, limit=10, protect=E._protection())
+        if out.get("ok"):
+            meaning = bool(out.get("meaning"))
+            for hit in out.get("results") or []:
+                _vote(str(hit.get("path") or ""), 1.0)
+    except Exception:  # noqa: BLE001 - links alone still answer
+        pass
+    ranked = sorted(votes.values(), key=lambda v: (-v["score"], v["tag"]))[:limit]
+    result = {"ok": True, "kind": "tags", "path": found, "title": note.title,
+              "has": list(note.tags),
+              "suggestions": [{"tag": v["tag"], "neighbours": len(v["from"]),
+                               "seen_on": v["from"][:3]} for v in ranked],
+              "from_vocabulary": True, "more": "-"}
+    if not ranked:
+        result["note"] = "no tag the vault already uses fits better than what this note has"
+    if meaning is False:
+        result["note"] = (result.get("note", "") + "; matched by words and links only "
+                          "(the meaning model is not available)").lstrip("; ")
+    return result
+
+
 def read(args: dict) -> dict:
     """A bounded read of the vault: `list`, one note, or a duplicates scan.
 
@@ -265,11 +350,13 @@ def read(args: dict) -> dict:
         return _refused("The vault tool needs the action to take.")
     op = str(args.get("op") or "list").strip().lower()
     if op not in READ_OPS:
-        return _refused("The vault action must be list, read, duplicates, find or links.")
+        return _refused("The vault action must be list, read, duplicates, find, links or tags.")
     if op == "find":
         return _find(args)
     if op == "links":
         return _links(args)
+    if op == "tags":
+        return _tags(args)
     try:
         E = _editor()
     except Exception as exc:  # noqa: BLE001

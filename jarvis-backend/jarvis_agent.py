@@ -2561,19 +2561,22 @@ def _prepare_vault_read(args: dict):
     """prepare() for `vault_read`: a bounded, read-only vault read."""
     arg = dict(args or {})
     op = str(arg.get("op") or "list").strip().lower()
-    if op not in ("list", "read", "duplicates", "find", "links"):
+    if op not in ("list", "read", "duplicates", "find", "links", "tags"):
         return None, (f"Read the notes vault: op must be list, read, duplicates, "
-                      f"find or links (got {op!r}).")
+                      f"find, links or tags (got {op!r}).")
     if op == "find" and not str(arg.get("query") or "").strip():
         return None, "Find notes: query is needed - say what they should be about."
     if op == "read" and not str(arg.get("path") or "").strip():
         return None, "Read a note: path is needed; get one from op=list first."
+    if op == "tags" and not str(arg.get("path") or "").strip():
+        return None, "Suggest tags: path is needed; get one from op=list or op=find first."
     words = {"list": "list the notes in the owner's Obsidian vault",
              "read": "read the note " + str(arg.get("path")).strip(),
              "duplicates": "scan the vault for duplicate notes",
              "find": "find the notes about " + str(arg.get("query")).strip()[:80],
              "links": ("show what links to and from " + str(arg.get("path")).strip()[:80])
-                      if str(arg.get("path") or "").strip() else "check the vault's links"}[op]
+                      if str(arg.get("path") or "").strip() else "check the vault's links",
+             "tags": "suggest tags for " + str(arg.get("path")).strip()[:80]}[op]
     return {"op": op, "args": arg}, "Read-only, no card: " + words
 
 
@@ -7818,11 +7821,11 @@ TOOLS: dict = {
         "vault_read",
         "Read the owner's Obsidian vault, read-only: `op` list (path, title, size), "
         "read (ONE note's text plus the sha256 a later write needs), duplicates, "
-        "find (notes ABOUT `query`, by meaning too), or links (what links to a note "
-        "and from it, related notes; no path = vault health). Paths it returns are "
-        "what vault_write and vault_delete name.",
+        "find (notes ABOUT `query`, by meaning too), links (what links to a note and "
+        "from it; no path = vault health), or tags (tags the vault already uses that "
+        "fit a note). Paths it returns are what vault_write names.",
         {"type": "object", "properties": {
-            "op": {"type": "string", "enum": ["list", "read", "duplicates", "find", "links"]},
+            "op": {"type": "string", "enum": ["list", "read", "duplicates", "find", "links", "tags"]},
             "path": {"type": "string", "description": "a path from a list"},
             "query": {"type": "string", "description": "filter list; or find's topic"},
             "limit": {"type": "integer", "description": "max 50, count kept"}},
