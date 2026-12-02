@@ -1,0 +1,1 @@
+- **A tool that measures a model at several context sizes.** `tools/measure_model_ctx.py` reads spill into slower memory, writing speed, reading speed and whether the model can still find a hidden fact, for each size you name, so a slider only offers sizes this PC measured. It is for you to run; Atlas does not run it.
