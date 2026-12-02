@@ -292,6 +292,10 @@ export function readSchedule(answer) {
     alert: text(j.alert),
     hidden: j.hidden === true,
     list: text(j.list),
+    // A to-do's own priority (low|normal|high) and due day (YYYY-MM-DD), 2026-12-02: the PC
+    // already stores both; both apps now say them under the item.
+    priority: text(j.priority),
+    dueDate: text(j.due_date),
     // Phase 2 (2026-10-22): the PC's rank in its own list (a number), and the
     // machine rule a repeating row's editor prefills from.
     rank: Number.isInteger(j.rank) ? j.rank : null,
@@ -492,6 +496,20 @@ export function titleOf(job) {
   return job.kind === "alarm" ? "Alarm" : job.kind === "todo" ? "To-do" : "Reminder";
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "High priority" / "Low priority" for a to-do; "" for normal or unset (the phone says the same). */
+export function priorityWords(priority) {
+  return priority === "high" ? "High priority" : priority === "low" ? "Low priority" : "";
+}
+
+/** "Due 7 Dec" from "2026-12-07"; "" for anything else (the phone says the same). */
+export function dueWords(dueDate) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(dueDate || ""));
+  const month = m ? Number(m[1]) : 0;
+  return month >= 1 && month <= 12 ? `Due ${Number(m[2])} ${MONTHS[month - 1]}` : "";
+}
+
 /** The lines under a row's title. `sinceMs`: how long ago the PC said it. */
 export function metaOf(job, sinceMs = 0, carry = "") {
   const out = [];
@@ -526,6 +544,12 @@ export function metaOf(job, sinceMs = 0, carry = "") {
   // list: the day-labelled view puts the day on the group's heading instead, so
   // the same fact is not said twice.
   if (job.kind === "todo" && carry) out.push(carry);
+  if (job.kind === "todo") {
+    const due = dueWords(job.dueDate);
+    const pri = priorityWords(job.priority);
+    if (due) out.push(due);
+    if (pri) out.push(pri);
+  }
   if (job.state === "paused") out.push("Paused");
   else if (job.when) out.push(job.repeats ? `next: ${job.when}` : job.when);
   if (job.missed) out.push(`Went off late (${job.missed}) - the PC was off or asleep.`);

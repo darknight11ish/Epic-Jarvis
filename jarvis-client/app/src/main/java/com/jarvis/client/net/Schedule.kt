@@ -408,6 +408,9 @@ object Schedule {
         val note: String = "",
         /** A to-do item's named list ("shopping"); "" is the to-do list itself. */
         val list: String = "",
+        /** A to-do's priority ("low", "normal", "high") and due day ("YYYY-MM-DD"); "" when unset. */
+        val priority: String = "",
+        val dueDate: String = "",
         /** A snoozed copy of something that went off. */
         val snoozed: Boolean = false,
         /** When it went off, by the PC's clock ("07:00"); "" if it has not. */
@@ -599,6 +602,8 @@ object Schedule {
             firedAt = o.num("fired_at"),
             note = o.text("note") ?: "",
             list = o.text("list") ?: "",
+            priority = o.text("priority") ?: "",
+            dueDate = o.text("due_date") ?: "",
             snoozed = o.flag("snoozed") == true,
             wentOffAt = o.text("went_off_at") ?: "",
             urgent = o.flag("urgent") == true,
@@ -1174,6 +1179,22 @@ object Schedule {
         }
     }
 
+    private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+    /** "High priority" / "Low priority"; "" for normal or unset - coming-up.js `priorityWords`. */
+    fun priorityWords(priority: String): String = when (priority) {
+        "high" -> "High priority"
+        "low" -> "Low priority"
+        else -> ""
+    }
+
+    /** "Due 7 Dec" from "2026-12-07"; "" for anything else - coming-up.js `dueWords`. */
+    fun dueWords(dueDate: String): String {
+        val m = Regex("^\\d{4}-(\\d{2})-(\\d{2})$").find(dueDate) ?: return ""
+        val month = m.groupValues[1].toInt()
+        return if (month in 1..12) "Due ${m.groupValues[2].toInt()} ${MONTHS[month - 1]}" else ""
+    }
+
     /** The lines under a row's title - the desktop's metaOf, word for word. */
     fun metaOf(job: Job, sinceMs: Long = 0L, carry: String = ""): List<String> {
         val out = mutableListOf<String>()
@@ -1206,6 +1227,10 @@ object Schedule {
         // rollover list: the day-labelled view puts the day on the group's
         // heading instead, so the same fact is not said twice.
         if (carry.isNotEmpty() && job.kind == "todo") out += carry
+        if (job.kind == "todo") {
+            dueWords(job.dueDate).takeIf { it.isNotEmpty() }?.let { out += it }
+            priorityWords(job.priority).takeIf { it.isNotEmpty() }?.let { out += it }
+        }
         if (job.state == "paused") {
             out += "Paused"
         } else if (job.whenWords.isNotEmpty()) {

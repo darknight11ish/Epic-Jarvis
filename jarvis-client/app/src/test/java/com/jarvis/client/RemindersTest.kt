@@ -162,6 +162,18 @@ class RemindersTest {
     }
 
     @Test
+    fun `a to-do says its due day and priority, and normal says nothing`() {
+        // coming-up.js dueWords / priorityWords, word for word (2026-12-02).
+        assertEquals("Due 7 Dec", Schedule.dueWords("2026-12-07"))
+        assertEquals("", Schedule.dueWords("2026-13-01"))
+        assertEquals("", Schedule.dueWords("soon"))
+        assertEquals("High priority", Schedule.priorityWords("high"))
+        assertEquals("Low priority", Schedule.priorityWords("low"))
+        assertEquals("", Schedule.priorityWords("normal"))
+        assertEquals("", Schedule.priorityWords(""))
+    }
+
+    @Test
     fun `day by day puts the day on the heading and never on the row`() {
         val older = Reminders.todoItems(view)[1]
         assertEquals("the heading already names the day", "", Reminders.itemTag(older, Schedule.MODE_DAY))
