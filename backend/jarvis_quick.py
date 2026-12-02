@@ -1889,6 +1889,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # the tool names ("browser control", not "Drive one browser tab"), so this
     # is the only path that can answer one - and a tool's own dossier is deeper
     # than a feature row's prose.
+    got = _tool_compare(s)          # two tools named: how they differ (2026-12-02)
+    if got is not None:
+        return got
     got = _tool_profile(s)
     if got is not None:
         return got
@@ -12002,6 +12005,9 @@ def _run_skill_menu_info() -> Result:
 #: asking Jarvis to use one. `subject` is the words straight after the opener.
 _TOOL_ASK = re.compile(
     r"^(?:tell me (?:more |a bit )?about"
+    r"|explain(?: to me)?"
+    r"|describe"
+    r"|walk me through"
     r"|what (?:does|do|can|could|would)"
     r"|how (?:does|do|would)"
     r"|why (?:would|should) (?:i|you) (?:ever )?use"
@@ -12069,6 +12075,35 @@ def _tool_named(subject: str, TP) -> Optional[str]:
     if len(words[0]) >= 4 and any(words[0] in parts for parts in named):
         return "word"
     return None
+
+
+#: "what is the difference between A and B", "how is A different from B",
+#: "A vs B", "compare A and B" (2026-12-02). Only the SHAPE of a comparison; the
+#: two tools must still be named, through the same gate and the same dossier
+#: vocabulary the single-tool question uses.
+_TOOL_COMPARE = re.compile(
+    r"\b(?:difference|differences|differ|differs|different|versus|vs|compare|compared|comparison)\b")
+
+
+def _tool_compare(s: str) -> Optional[Intent]:
+    """`Intent("tool_compare")` when this sentence asks how two of its own tools differ."""
+    if not _TOOL_COMPARE.search(s or "") or not _TOOL_SAID.search(s or ""):
+        return None
+    TP = _tool_profiles()
+    if TP is None or not hasattr(TP, "compare_about"):
+        return None
+    if not TP.compare_about(s):
+        return None
+    return Intent("tool_compare", {"text": s})
+
+
+def _run_tool_compare(f: dict) -> Optional["Result"]:
+    """The dossiers' own comparison, or None so the turn can reach the model."""
+    TP = _tool_profiles()
+    if TP is None or not hasattr(TP, "compare_about"):
+        return None
+    said = TP.compare_about(str(f.get("text") or ""))
+    return Result(said, "tool_compare") if said else None
 
 
 def _tool_profile(s: str) -> Optional[Intent]:
@@ -38769,6 +38804,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_plugins(n, f, _client_surface(peer, local, client_surface))
     if n in _SKILL_INTENTS:
         return _run_skill_menu_info()
+    if n == "tool_compare":
+        # How two of its own tools differ (2026-12-02): built only from the two
+        # dossiers' own words. Read-only, no card, no model.
+        return _run_tool_compare(f)
     if n == "tool_profile":
         # Any of its own tools, in depth (2026-11-04): the dossier's own words
         # for this one question. Read-only, no card, no model - and None when
@@ -40280,6 +40319,9 @@ READ_ONLY_INTENTS = frozenset({
     # no network. So a private chat hands it to the model (the branch above),
     # and it must not take away what "cancel that" would undo.
     "tool_profile",
+    # How two of its own tools differ (2026-12-02): built from the same fixed
+    # dossier, read-only, no card and no model - nothing to undo.
+    "tool_compare",
     # A capability question answered from the owner's feature catalogue
     # (2026-11-06): it quotes the row's own what/where/asks words, opens no
     # card, calls no model and changes nothing - so it must not take away what
