@@ -1,1 +1,0 @@
-- **Notes organizer can repair a vault imported before the Stage 0 fix.** When you organize a vault that an earlier Notion import wrote, the plan now lists the fixes (add `database:` to table rows, point each table's `.base` at its own rows' folder) and ONE approval card applies them, copy-first, with Undo. Tables you edited and rows that already have `database:` are left alone.

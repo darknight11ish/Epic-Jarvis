@@ -1,1 +1,0 @@
-- **The phone's More menu no longer repeats "Attention budget" and "What Atlas is doing".** Both are in Brain's Now tab, so they now live only there; More keeps "Right now". Nothing was removed from Brain or from the Home layout editor.
