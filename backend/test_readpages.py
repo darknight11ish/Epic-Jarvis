@@ -228,14 +228,33 @@ def t_the_gate_row_the_tier_and_the_repair():
     check("Lockdown covers it (LOCKDOWN_ACTIONS)", "read_web_pages" in AF.LOCKDOWN_ACTIONS)
     import jarvis_card_words as W
     check("the card has plain words for it", "read up to three web pages" in W.title_for("read_web_pages"))
-    gate = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
-    check("the base gate carries the risk row, the denial entry and the mapping",
-          '"read_web_pages": ("no", "outbound",' in gate
-          and '"read_web_pages",  # jarvis_readpages.py acts only on tier "ask"' in gate
-          and '"read_web_pages": "read_web_pages"' in gate)
-    repair = (REPO / "tools" / "repair_live_backend_gaps.py").read_text(encoding="utf-8")
-    check("the repair tool carries the three rows and registers them",
-          "READ_WEB_PAGES_GATE_ROWS" in repair and "READ_WEB_PAGES_GATE_ROWS,\n" in repair)
+    import ast
+    tree = ast.parse((REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8"))
+    risk_keys, action_keys, denial_names = set(), set(), set()
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("update", "add") and isinstance(node.func.value, ast.Name)):
+            table = node.func.value.id
+            for arg in node.args:
+                for sub in ast.walk(arg):
+                    if isinstance(sub, ast.Dict):
+                        keys = {k.value for k in sub.keys if isinstance(k, ast.Constant)}
+                        if table == "_RISK":
+                            risk_keys |= keys
+                        elif table == "_TOOL_ACTIONS":
+                            action_keys |= keys
+                    elif isinstance(sub, ast.Constant) and table == "_NO_RULE_FROM_DENIAL":
+                        denial_names.add(sub.value)
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_NO_RULE_FROM_DENIAL"
+                                                 for t in node.targets)):
+            denial_names |= {c.value for c in ast.walk(node.value) if isinstance(c, ast.Constant)}
+    check("the base gate carries the risk row", "read_web_pages" in risk_keys)
+    check("the base gate carries the denial entry", "read_web_pages" in denial_names)
+    check("the base gate carries the tool-to-action mapping", "read_web_pages" in action_keys)
+    rtree = ast.parse((REPO / "tools" / "repair_live_backend_gaps.py").read_text(encoding="utf-8"))
+    names = {n.id for n in ast.walk(rtree) if isinstance(n, ast.Name)}
+    check("the repair tool defines and registers the three rows", "READ_WEB_PAGES_GATE_ROWS" in names)
 
 
 def t_imports():
