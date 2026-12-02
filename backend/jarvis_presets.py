@@ -229,6 +229,7 @@ class Preset:
             "pending": self.pending,
             "heavy_mode": self.heavy_mode,
             "heavy_words": self.heavy_words,
+            "windows": windows_view(self.id),
             "apply": {"action": APPLY_ACTION, "switch_route": SWITCH_ROUTE,
                       "apply_route": "/api/work/apply",
                       "lane_start": self.lane != "main",
@@ -785,9 +786,11 @@ def pooled_modes() -> tuple:
          "num_ctx": p.context, "measured_words": MEDICAL_MEASURED_WORDS,
          "spill_allowance": 0, "needs_cards": 3},
         {"key": "gemma4-26b-a4b", "label": "Gemma 4 26B A4B",
-         "model": "gemma4:26b-a4b-it-qat", "num_ctx": 32768,
+         "model": "gemma4:26b-a4b-it-qat",
+         "num_ctx": chosen_window("general") or 32768,
          "measured_words": GEMMA4_26B_MEASURED_WORDS,
-         "spill_allowance": round(0.681 * 1024 ** 3), "needs_cards": 3},
+         "spill_allowance": (window_spill_allowance("general")
+                             or round(0.681 * 1024 ** 3)), "needs_cards": 3},
         {"key": "gemma4-12b", "label": "Gemma 4 12B",
          "model": "gemma4:12b-it-qat", "num_ctx": 32768,
          "measured_words": GEMMA4_12B_MEASURED_WORDS,
@@ -879,6 +882,152 @@ def _write_choice(preset_id: str) -> bool:
         return True
     except Exception:
         return False
+
+
+# --------------------------------------------------------------------------
+#   The speed-vs-window slider (2026-12-02)
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S ASK (2026-12-01): "a sliding scale in each preset that lets me
+# choose speed vs context size", and for General (Gemma 26B) a 64K default.
+# THE RULE THAT SHAPES IT: a slider stop exists only for a window that was
+# MEASURED on this PC, so the stops are this table and nothing else - a number
+# typed into a request that is not a row here is refused, never loaded. The
+# rows are the owner's own run of `tools/measure_model_ctx.py --preset general`
+# on 2026-12-01, one run per size (see the project record
+# claude/gemma-context-measurements-2026-12-01.md); repeat runs are NOT done, so
+# every figure is one reading and the words say so.
+#
+# Only General has rungs so far. The Qwen presets' window is carried by the
+# everyday lane's own server, not by a mode row, so their slider is a separate
+# piece of work and is not faked here.
+#
+# The chosen window lives in `presets-window.json` beside the other choice
+# files, is read by `pooled_modes()` (so the mode row the lane loads and the
+# lane read-back both see ONE number) and takes effect at the next APPLY of the
+# preset - the apply is the owner's own click, so no new route and no new gate
+# row. The spill the lane may show at a window is that rung's measured spill.
+
+WINDOW_FILE = "presets-window.json"
+WINDOW_RUNGS = {
+    "general": {
+        "default": 65536,
+        "rungs": (
+            {"ctx": 32768, "label": "32K", "spill_gib": 0.681, "write_tps": 56.2,
+             "read_tps": 2165, "first_word_s": 9.5, "recall": "PASS",
+             "words": "Fastest to start. Fits almost entirely on the graphics "
+                      "cards."},
+            {"ctx": 65536, "label": "64K", "spill_gib": 0.743, "write_tps": 49.2,
+             "read_tps": 1872, "first_word_s": 22.1, "recall": "PASS",
+             "words": "Twice the memory of 32K for about 12% slower writing. "
+                      "The balanced choice."},
+            {"ctx": 131072, "label": "128K", "spill_gib": 1.674, "write_tps": 42.2,
+             "read_tps": 388, "first_word_s": 214.8, "recall": "PASS",
+             "words": "Slower: more of the model no longer fits on the "
+                      "graphics cards, and a conversation that fills the window "
+                      "waits about three and a half minutes before the first "
+                      "word."},
+        ),
+    },
+}
+
+
+def window_rungs(preset_id) -> tuple:
+    """The measured stops for a preset's slider, or () when it has none."""
+    row = WINDOW_RUNGS.get(str(preset_id or ""))
+    return tuple(row["rungs"]) if row else ()
+
+
+def _window_path():
+    return _config_dir() / WINDOW_FILE
+
+
+def chosen_window(preset_id) -> Optional[int]:
+    """The window THIS preset loads at: the owner's chosen rung, else its default.
+
+    None for a preset with no slider (it keeps its `context`). A file value that
+    is not a measured rung is ignored, so a hand-edited file cannot load an
+    unmeasured size. Never raises.
+    """
+    row = WINDOW_RUNGS.get(str(preset_id or ""))
+    if not row:
+        return None
+    ok = {r["ctx"] for r in row["rungs"]}
+    try:
+        import json
+        doc = json.loads(_window_path().read_text(encoding="utf-8"))
+        v = int((doc or {}).get(str(preset_id)))
+        if v in ok:
+            return v
+    except Exception:
+        pass
+    return int(row["default"])
+
+
+def window_spill_allowance(preset_id) -> int:
+    """Bytes of spill the chosen rung's own measurement allows (0 if no rung)."""
+    ctx = chosen_window(preset_id)
+    for r in window_rungs(preset_id):
+        if r["ctx"] == ctx:
+            return int(round(float(r["spill_gib"]) * 1024 ** 3))
+    return 0
+
+
+def set_window(preset_id, ctx) -> tuple:
+    """Save the owner's chosen rung. (status, body); changes nothing unless valid.
+
+    This only SAVES the choice. The model is loaded at the new window the next
+    time the preset is applied, which is the owner's own click.
+    """
+    import json
+    pid = str(preset_id or "")
+    if pid not in WINDOW_RUNGS:
+        return 400, {"ok": False, "changed": False,
+                     "error": f"{pid or 'that preset'} has no window slider yet"}
+    try:
+        want = int(ctx)
+    except (TypeError, ValueError):
+        return 400, {"ok": False, "changed": False,
+                     "error": '"context" must be a number of tokens'}
+    ok = [r["ctx"] for r in window_rungs(pid)]
+    if want not in ok:
+        return 400, {"ok": False, "changed": False,
+                     "error": (f"{want:,} was not measured on this PC. The "
+                               "measured sizes are "
+                               + ", ".join(f"{c:,}" for c in ok))}
+    before = chosen_window(pid)
+    try:
+        doc = {}
+        try:
+            doc = json.loads(_window_path().read_text(encoding="utf-8")) or {}
+        except Exception:
+            doc = {}
+        doc[pid] = want
+        _config_dir().mkdir(parents=True, exist_ok=True)
+        tmp = _window_path().with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(_window_path())
+    except Exception as exc:
+        return 500, {"ok": False, "changed": False,
+                     "error": f"could not save the window ({type(exc).__name__})"}
+    return 200, {"ok": True, "changed": want != before, "preset": pid,
+                 "context": want, "was": before}
+
+
+def windows_view(preset_id) -> Optional[dict]:
+    """The slider's data for one preset, or None. Read by both apps."""
+    rungs = window_rungs(preset_id)
+    if not rungs:
+        return None
+    return {"chosen": chosen_window(preset_id),
+            "default": WINDOW_RUNGS[str(preset_id)]["default"],
+            "rungs": [dict(r) for r in rungs],
+            "single_run": True}
+
+
+def _window_of(p) -> int:
+    """The window a preset is applied at: its chosen rung, else its `context`."""
+    return int(chosen_window(getattr(p, "id", "")) or getattr(p, "context", 0) or 0)
 
 
 # --------------------------------------------------------------------------
@@ -1326,6 +1475,7 @@ def cloud_preset_view() -> dict:
         "pending": False,
         "heavy_mode": False,
         "heavy_words": "",
+        "windows": None,
         "apply": {"action": APPLY_ACTION, "switch_route": SWITCH_ROUTE,
                   "apply_route": APPLY_PATH, "lane_start": False, "auto": False,
                   "cloud": True, "needs_provider": True},
@@ -2967,6 +3117,23 @@ def _default_verify_lane(url: str, model: str, min_ctx=None,
             "proof": proof}
 
 
+def _held_window(p) -> int:
+    """The window the pooled lane holds THIS preset's mode at right now, or 0.
+
+    One read of the lane's own state (`jarvis_model_lanes.pooled_state`).
+    Never raises; 0 means "not held, or cannot tell", and the caller then does
+    what it always did.
+    """
+    try:
+        import jarvis_model_lanes as lanes
+        st = lanes.pooled_state(mode=str(getattr(p, "mode", "") or ""))
+        if st.get("row") is None:
+            return 0
+        return int(st.get("context_length") or 0)
+    except Exception:
+        return 0
+
+
 def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
                  switch_model=None, switch_for_owner=None, owner_ui=False,
                  active_url=None, set_active_url=None,
@@ -3081,6 +3248,23 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
     if heavy:
         if switch_model is None:
             switch_model = lambda ref: _default_adopt(ref)
+        # A pooled lane that already holds this model at a DIFFERENT window would
+        # answer "already holding it, nothing started" and leave the old window
+        # in place. End it first, so the start below loads at the chosen one.
+        if chosen_window(p.id):
+            held = _held_window(p)
+            if held and held != _window_of(p):
+                try:
+                    ended = (stop_pooled or _default_stop_pooled)()
+                except Exception as exc:
+                    ended = {"ok": False, "ran": True,
+                             "reason": f"{type(exc).__name__}: {exc}"}
+                if isinstance(ended, dict) and ended.get("ran") and not ended.get("ok"):
+                    return 503, {"ok": False, "changed": False,
+                                 "error": ("the model is still loaded at "
+                                           f"{held:,} tokens and could not be "
+                                           "reloaded at the new size: "
+                                           + str(ended.get("reason") or "the pooled lane did not stop"))}
     elif direct_owner:
         switch_model = (switch_for_owner or switch_model
                         or (lambda ref: _switch_for_the_owner(ref)))
@@ -3252,7 +3436,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
     lane_check: dict = {}
     try:
         lane_check = verify_lane(target_lane, p.model,
-                                 int(getattr(p, "context", 0) or 0) or None,
+                                 _window_of(p) or None,
                                  allow_spill=int(allow_spill)) or {}
     except Exception as exc:
         lane_check = {"ok": False,
@@ -3472,6 +3656,13 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
     provider = body.get("provider")
     if provider is not None and not isinstance(provider, str):
         return 400, {"ok": False, "error": '"provider" must be text'}
+    if body.get("context") is not None:
+        # The slider's one road: a measured window is saved, then the preset is
+        # applied at it. A size that was not measured is refused BEFORE anything
+        # is saved or loaded.
+        saved_code, saved = set_window(body.get("preset"), body.get("context"))
+        if saved_code != 200:
+            return saved_code, saved
     if keep_alive is None:
         return apply_preset(body.get("preset"), provider=provider,
                             owner_ui=owner_ui)
@@ -3923,7 +4114,7 @@ def _row(p: Preset, index: int, cards: list, measured: bool,
     return {"preset": p.id, "model": p.model,
             "card_index": index,
             "card": card_text or (card or {}).get("name") or f"card {index}",
-            "context": p.context,
+            "context": _window_of(p),
             "tok_s": (p.measured or {}).get("tok_s") if measured else None,
             "measured": bool(measured),
             "best_effort_not_tested": bool(best_effort),
@@ -3988,7 +4179,7 @@ def recommendations() -> dict:
                 note = {
                     "general": (f"{p.model} on ONE pooled lane (port "
                                 f"{POOLED_PLAN_PORT}) across ALL the cards at "
-                                f"{p.context:,} tokens: HEAVY MODE, it pauses the "
+                                f"{_window_of(p):,} tokens: HEAVY MODE, it pauses the "
                                 f"everyday model while it runs"),
                     "general_uncensored": (f"{p.model} on ONE pooled lane (port "
                                            f"{POOLED_PLAN_PORT}) across ALL the "

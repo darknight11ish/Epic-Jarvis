@@ -370,8 +370,8 @@ def t_the_pooled_model_is_refused_by_name_and_the_everyday_one_is_not():
 def t_a_heavy_presets_own_measured_spill_is_allowed_by_its_own_measurement():
     """The lane read-back must allow a heavy row's own measured spill - and no more.
 
-    General runs on the pooled lane, and that mode was measured with 0.681 GiB
-    spilled. A verify that refused ANY spill would fail General's own, correctly
+    General runs on the pooled lane, and its default 64K size was measured with
+    0.743 GiB spilled (the slider's stop table; 0.681 GiB was the old 32K reading). A verify that refused ANY spill would fail General's own, correctly
     measured load; one that accepted anything would let a worse load through.
     The allowance is the pooled mode row's own number, read by
     `_preset_spill_allowance`, never a second constant.
@@ -379,14 +379,14 @@ def t_a_heavy_presets_own_measured_spill_is_allowed_by_its_own_measurement():
     general = P.by_id("general")
     allow = P._preset_spill_allowance(general)
     check("General is a heavy preset and its allowance is the pooled mode's "
-          "measured 0.681 GiB",
+          "measured 0.743 GiB",
           general.heavy_mode and general.lane == "pooled"
-          and allow == round(0.681 * 1024 ** 3),
+          and allow == round(0.743 * 1024 ** 3),
           (general.heavy_mode, general.lane, allow))
     check("... while a preset that is not heavy keeps the zero-spill rule",
           P._preset_spill_allowance(P.by_id("documents")) == 0,
           P._preset_spill_allowance(P.by_id("documents")))
-    measured = round(0.681 * 1024 ** 3)
+    measured = round(0.743 * 1024 ** 3)
     LANE.ps_rows = [_row(GENERAL, 32768, spill=measured)]
     allowed = P._default_verify_lane(LANE.url, GENERAL, 32768, allow_spill=allow)
     check("... so General's measured spill does not fail its own lane read-back",

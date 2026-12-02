@@ -178,10 +178,10 @@ def t_three_gpu_rows_name_the_cards_by_role_not_by_index():
               for k in ("general", "general_uncensored", "coding",
                         "pictures", "medical")),
           {k: three[k]["card"] for k in three})
-    check("... General's and General Uncensored's rows name the 32,768 window they "
-          "really run, and every heavy row says it pauses the everyday model "
+    check("... General's row names its chosen 65,536 window and General Uncensored's the "
+          "32,768 they really run, and every heavy row says it pauses the everyday model "
           "(never 'the other lanes')",
-          "32,768" in three["general"]["note"]
+          "65,536" in three["general"]["note"]
           and "32,768" in three["general_uncensored"]["note"]
           and all("pauses the everyday model" in three[k]["note"]
                   for k in ("general", "general_uncensored", "coding",
@@ -350,7 +350,8 @@ def t_every_pooled_preset_carries_a_measured_dict():
     check("... every named mode is a row pooled_modes() publishes, at the SAME model "
           "and window the preset row states",
           all(p.mode in modes and modes[p.mode]["model"] == p.model
-              and modes[p.mode]["num_ctx"] == p.context for p in named),
+              and modes[p.mode]["num_ctx"] == (P.chosen_window(p.id) or p.context)
+              for p in named),
           [(p.id, p.mode) for p in named])
     check("... so no preset can point at a mode the lane would refuse to load",
           all(m["needs_cards"] == 3 for m in P.pooled_modes()))
@@ -894,14 +895,16 @@ def main() -> int:
           and modes[0]["model"] == med.model and modes[0]["num_ctx"] == med.context
           and modes[3]["model"] == P.by_id("general_uncensored").model
           and modes[3]["num_ctx"] == P.by_id("general_uncensored").context
-          and [m["num_ctx"] for m in modes] == [32768, 32768, 32768, 32768]
+          and [m["num_ctx"] for m in modes] == [32768, P.chosen_window("general"),
+                                                32768, 32768]
+          and P.chosen_window("general") == 65536
           and all(m["needs_cards"] == 3 for m in modes), modes)
     check("... the candidates are exactly the models the moved presets run, and the "
           "12B and uncensored-MoE rows' measured spill allowance is ZERO (measured "
           "with nothing spilled) while the 26B keeps its measured 0.68 GiB",
           modes[1]["model"] == P.by_id("general").model
           and modes[2]["model"] == P.by_id("pictures").model
-          and modes[1]["spill_allowance"] == round(0.681 * 1024 ** 3)
+          and modes[1]["spill_allowance"] == round(0.743 * 1024 ** 3)
           and modes[2]["spill_allowance"] == 0
           and modes[3]["spill_allowance"] == 0,
           [m["model"] for m in modes])

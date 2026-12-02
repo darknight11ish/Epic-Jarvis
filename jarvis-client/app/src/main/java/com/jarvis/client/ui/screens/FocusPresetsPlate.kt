@@ -104,7 +104,7 @@ fun FocusPresetChip(link: LinkState, stale: Boolean) {
                 link = link,
                 stale = stale,
                 busy = applying,
-                onUse = { id -> JarvisRuntime.useFocusPresetNow(id) },
+                onUse = { id, size -> JarvisRuntime.useFocusPresetNow(id, size) },
             )
         }
         notice?.let {
@@ -173,7 +173,7 @@ internal fun FocusPresetsSection(canAct: Boolean) {
         link = LinkState.CONNECTED,
         stale = !canAct,
         busy = applying,
-        onUse = { id -> JarvisRuntime.useFocusPresetNow(id) },
+        onUse = { id, size -> JarvisRuntime.useFocusPresetNow(id, size) },
     )
     notice?.let {
         Gap(6)
@@ -211,7 +211,7 @@ private fun FocusPresetList(
     link: LinkState,
     stale: Boolean,
     busy: String?,
-    onUse: (String) -> Unit,
+    onUse: (String, Int?) -> Unit,
 ) {
     val chrome = LocalChrome.current
     if (view == null) {
@@ -310,8 +310,40 @@ private fun FocusPresetList(
                 text = if (busy == p.id) FocusPresets.PENDING else FocusPresets.USE_THIS,
                 enabled = busy == null,
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { onUse(p.id) },
+                onClick = { onUse(p.id, null) },
             )
+            // The memory-size slider (2026-12-02): General's measured stops, each a
+            // real button. Pressing one applies this preset at that size - the same
+            // press as above with one more number. The mark is the PC's own
+            // `windows.chosen`, never the last press.
+            p.windows?.let { w ->
+                Gap(6)
+                Text(
+                    FocusPresets.WINDOW_WORDS,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                )
+                Gap(4)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (stop in w.stops) {
+                        Secondary(
+                            text = if (stop.ctx == w.chosen) "${stop.label} - chosen" else stop.label,
+                            enabled = busy == null,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onUse(p.id, stop.ctx) },
+                        )
+                    }
+                }
+                for (stop in w.stops) {
+                    if (stop.words.isNotBlank()) {
+                        Text(
+                            "${stop.label}: ${stop.words}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                    }
+                }
+            }
         }
     }
     // BOTH halves of "which preset" are drawn under the rows: what the PC saved

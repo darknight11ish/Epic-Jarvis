@@ -312,12 +312,12 @@ check("a local preset switches at once; Coding, Medical and Cloud still raise th
   assert.match(PRESETS,
     /Coding and Medical \(they pause both other models first\) and Cloud \(it changes where your words go\) still ask for the PC's ONE approval card\./,
     "the section does not say which rows still raise a card");
-  assert.match(PRESETS, /await applyFocusPresetOnPc\(win, id, provider\);/,
+  assert.match(PRESETS, /await applyFocusPresetOnPc\(win, id, provider, context\);/,
     "a model-preset click does not go through the apply road");
   // The mark comes from the REFETCHED contract's chosen_preset - never from
   // the click. Both halves are read from the code so a future edit that marks
   // optimistically fails here instead of looking finished.
-  const afterApply = between(PRESETS, "await applyFocusPresetOnPc(win, id, provider);",
+  const afterApply = between(PRESETS, "await applyFocusPresetOnPc(win, id, provider, context);",
     "} catch (error) {", 900);
   assert.match(afterApply, /await readFocusPresetsOnPc\(win\)/,
     "a preset is marked without refetching the PC's contract");

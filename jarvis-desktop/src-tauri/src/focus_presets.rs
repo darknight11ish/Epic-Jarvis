@@ -13,7 +13,8 @@
 //! * [`apply_focus_preset`] - `POST /api/work/apply {"preset": "<id>"}`, with an
 //!   OPTIONAL `provider` for the Presets menu's Cloud row (2026-10-27: picking
 //!   an API service is the same apply with one more field, never a second
-//!   route). This approves nothing itself: it is the road a screen's click
+//!   route) and an OPTIONAL `context` (2026-12-02: the window slider's measured
+//!   size, same route again). This approves nothing itself: it is the road a screen's click
 //!   takes, and the backend decides - a local preset switches at once with a
 //!   receipt, the rows that are not a quick reversible switch still raise their
 //!   card. A stale link is refused before anything is sent (rule 4), like every
@@ -163,11 +164,21 @@ pub(crate) fn provider_id(provider: &str) -> Result<&str, String> {
 pub(crate) fn model_apply_body(
     preset: &str,
     provider: Option<&str>,
+    context: Option<u64>,
 ) -> Result<serde_json::Value, String> {
     let mut body = serde_json::Map::new();
     body.insert("preset".into(), serde_json::json!(preset));
     if let Some(provider) = provider {
         body.insert("provider".into(), serde_json::json!(provider_id(provider)?));
+    }
+    // The window slider (2026-12-02): ONE whole number of tokens. The PC checks
+    // it against the sizes it has measured and refuses any other, so this only
+    // keeps nonsense off the network. With no slider the body is unchanged.
+    if let Some(context) = context {
+        if !(1024..=4_194_304).contains(&context) {
+            return Err("That is not a memory size this PC offers.".to_string());
+        }
+        body.insert("context".into(), serde_json::json!(context));
     }
     Ok(serde_json::Value::Object(body))
 }
@@ -268,9 +279,10 @@ pub async fn apply_focus_preset(
     app: AppHandle,
     preset: String,
     provider: Option<String>,
+    context: Option<u64>,
 ) -> Result<serde_json::Value, String> {
     let preset = preset_id(&preset)?;
-    let body = model_apply_body(preset, provider.as_deref())?;
+    let body = model_apply_body(preset, provider.as_deref(), context)?;
     if app.state::<crate::stream::StreamState>().link().stale {
         return Err(STALE.to_string());
     }
@@ -411,23 +423,39 @@ mod tests {
         // 2026-10-27: the provider field is additive, and an older call must
         // produce byte-for-byte the body it always did - no `provider` key at
         // all, not a null.
-        let body = model_apply_body("coding", None).expect("a real preset");
+        let body = model_apply_body("coding", None, None).expect("a real preset");
         assert_eq!(body, serde_json::json!({ "preset": "coding" }));
         assert!(body.get("provider").is_none());
     }
 
     #[test]
     fn the_cloud_row_carries_the_one_provider_it_was_given() {
-        let body = model_apply_body("cloud", Some("deepseek_api")).expect("a real provider");
+        let body = model_apply_body("cloud", Some("deepseek_api"), None).expect("a real provider");
         assert_eq!(
             body,
             serde_json::json!({ "preset": "cloud", "provider": "deepseek_api" })
         );
         // Trimmed, like the preset id.
         assert_eq!(
-            model_apply_body("cloud", Some("  groq_api ")).unwrap()["provider"],
+            model_apply_body("cloud", Some("  groq_api "), None).unwrap()["provider"],
             serde_json::json!("groq_api")
         );
+    }
+
+    #[test]
+    fn the_window_slider_adds_one_whole_number_and_nothing_else() {
+        assert_eq!(
+            model_apply_body("general", None, Some(65536)).unwrap(),
+            serde_json::json!({ "preset": "general", "context": 65536 })
+        );
+        // No slider: byte-for-byte what every click sent before.
+        assert_eq!(
+            model_apply_body("general", None, None).unwrap(),
+            serde_json::json!({ "preset": "general" })
+        );
+        assert!(model_apply_body("general", None, Some(0)).is_err());
+        assert!(model_apply_body("general", None, Some(10)).is_err());
+        assert!(model_apply_body("general", None, Some(u64::MAX)).is_err());
     }
 
     #[test]
@@ -438,7 +466,7 @@ mod tests {
         assert!(provider_id("bad id").is_err());
         assert!(provider_id("bad\nid").is_err());
         assert!(provider_id(&"x".repeat(65)).is_err());
-        assert!(model_apply_body("cloud", Some("bad/id")).is_err());
+        assert!(model_apply_body("cloud", Some("bad/id"), None).is_err());
     }
 
     #[test]

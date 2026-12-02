@@ -1,0 +1,1 @@
+- **General now loads at 64K, and the PC knows the sizes it can offer:** General (Gemma 26B) defaults to a 65,536-token window instead of 32,768, from your own 2026-12-01 measurements, and 32K, 64K and 128K are its only stops (each with its measured speed, spill and recall). The apply route accepts one of those sizes; the screens for choosing it follow.

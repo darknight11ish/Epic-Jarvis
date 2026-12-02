@@ -377,6 +377,26 @@ export function measuredTokSDetail(row) {
   return on ? `Measured ${on}: ${note || "no note"}` : `Measured: ${note}`;
 }
 
+/** The window slider's stops for one preset row (2026-12-02): the PC's own
+ *  `windows` block, or null when the preset has no slider. Only measured stops
+ *  ever arrive - the PC refuses any other size - and a stop with no number is
+ *  dropped rather than drawn as a blank button. `chosen` is the PC's answer. */
+export function windowStops(row) {
+  const block = row && typeof row === "object" && row.windows
+    && typeof row.windows === "object" ? row.windows : null;
+  if (!block || !Array.isArray(block.rungs)) return null;
+  const chosen = Number.isFinite(block.chosen) ? Number(block.chosen) : 0;
+  const stops = block.rungs
+    .filter((r) => r && typeof r === "object" && Number.isFinite(r.ctx) && r.ctx > 0)
+    .map((r) => ({
+      ctx: Number(r.ctx),
+      label: typeof r.label === "string" && r.label ? r.label : `${Math.round(r.ctx / 1024)}K`,
+      words: typeof r.words === "string" ? r.words : "",
+      chosen: Number(r.ctx) === chosen,
+    }));
+  return stops.length ? { chosen, stops } : null;
+}
+
 export function modelPresetRows(payload) {
   const body = payload && typeof payload === "object" ? payload : {};
   if (body.available === false) return [];
@@ -398,6 +418,8 @@ export function modelPresetRows(payload) {
         ? ((typeof row.heavy_words === "string" && row.heavy_words) || HEAVY_PRESET_WORDS)
         : "",
       pending: row.pending === true,
+      // The window slider's stops, when this preset has them.
+      windows: windowStops(row),
       // The dated live speed, right in the row (owner's request, 2026-11-17):
       // visible without a press, an expand or a hover. The note is the tooltip.
       speedWords: measuredTokSWords(row),
@@ -460,10 +482,13 @@ export function personalitySwitchBody(id) {
  *  provider id when the Cloud preset asks for one (2026-10-27). With no
  *  provider the body is byte-for-byte what every preset click sent before, so
  *  an older PC and the five local presets are untouched. */
-export function modelApplyBody(id, provider) {
+export function modelApplyBody(id, provider, context) {
   const body = { preset: String(id || "") };
   const pid = typeof provider === "string" ? provider.trim() : "";
   if (pid) body.provider = pid;
+  // The window slider (2026-12-02): ONE whole number, only ever one of the
+  // stops the PC listed. No slider, no field - the body is unchanged.
+  if (Number.isInteger(context) && context > 0) body.context = context;
   return body;
 }
 
@@ -646,8 +671,8 @@ export async function readPersonalitiesOnPc(win) {
  *  this module: `apply_focus_preset` is the command `invoke-budget.js` was
  *  given a 1,250 s budget FOR, and this menu could not reach it while it
  *  called `core.invoke` itself (silent-failure audit 2026-10-27, row 4). */
-export async function applyFocusPresetOnPc(win, id, provider) {
-  const body = modelApplyBody(id, provider);
+export async function applyFocusPresetOnPc(win, id, provider, context) {
+  const body = modelApplyBody(id, provider, context);
   const core = shellCoreOf(win);
   if (core) return call("apply_focus_preset", body, "action", win);
   const response = await win.fetch(apiUrlFor(win, "/api/work/apply"), {
@@ -821,7 +846,7 @@ export function mountOneBoxMenu(options = {}) {
       return;
     }
     if (event.key === "Tab") { close(false); return; }
-    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    const items = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')];
     if (!items.length) return;
     const at = items.indexOf(doc.activeElement);
     let next = null;
@@ -872,7 +897,7 @@ export function mountHudPresets(options = {}) {
   let pcManner = null;    // GET /api/manner answer (or {available:false, why})
   let pcReading = false;
   let pcError = "";
-  let pcBusy = { preset: "", personality: "", escalate: false, provider: "" };
+  let pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0 };
   // Is the Cloud section's provider submenu open? ONE at a time, and Escape
   // closes it before the menu (2026-10-27).
   let cloudOpen = false;
@@ -953,10 +978,11 @@ export function mountHudPresets(options = {}) {
    *
    *  `provider` is only ever given by the Cloud section: picking a service is
    *  the SAME apply with one more field (2026-10-27). */
-  async function pickModelPreset(id, title, provider) {
+  async function pickModelPreset(id, title, provider, context, sizeLabel) {
     if (!id || pcBusy.preset) return;
     pcBusy.preset = id;
     pcBusy.provider = provider || "";
+    pcBusy.context = context || 0;
     renderMenu();
     const pressed = modelPresetRows(pcPresets).find((item) => item.id === id);
     const wantsCard = Boolean(provider) || Boolean(pressed && pressed.heavy);
@@ -964,9 +990,11 @@ export function mountHudPresets(options = {}) {
       ? (provider
         ? `Asked the PC to use ${title || id} for the cloud. Nothing changes until you answer its approval card.`
         : `Asked the PC to apply ${title || id}. It pauses both other models first, so nothing changes until you answer its approval card.`)
-      : `Applying ${title || id} on the PC. It switches at once - press another preset to switch straight back.`);
+      : (context
+        ? `Applying ${title || id} at ${sizeLabel || context} on the PC. It switches at once - press another size or preset to switch straight back.`
+        : `Applying ${title || id} on the PC. It switches at once - press another preset to switch straight back.`));
     try {
-      await applyFocusPresetOnPc(win, id, provider);
+      await applyFocusPresetOnPc(win, id, provider, context);
       pcPresets = await readFocusPresetsOnPc(win).catch(() => pcPresets);
       sayCloudState();
       const row = modelPresetRows(pcPresets).find((item) => item.id === id);
@@ -988,6 +1016,7 @@ export function mountHudPresets(options = {}) {
       // that is actually waiting is disabled, and only while it waits.
       pcBusy.preset = "";
       pcBusy.provider = "";
+      pcBusy.context = 0;
       renderMenu();
     }
   }
@@ -1192,6 +1221,7 @@ export function mountHudPresets(options = {}) {
       // how the owner's Space press ended up on <body> (P2-2). Only the
       // label says it is waiting.
       group.appendChild(button);
+      if (row.windows) group.appendChild(renderWindowStops(row));
       if (row.heavy) {
         // What choosing it does, in the PC's own words, UNDER the button - the
         // row stays a real choice (2026-11-02).
@@ -1202,6 +1232,40 @@ export function mountHudPresets(options = {}) {
     }
     if (cloud) group.appendChild(renderCloudRow(cloud));
     return group;
+  }
+
+  /** The window slider under a preset that has one (General, 2026-12-02): a
+   *  short row of sizes, each a real button. Picking one applies the preset at
+   *  that size - the owner's own click, the same route as the row above - and
+   *  the mark comes from the PC's own `windows.chosen`, never from the click.
+   *  Every stop was measured on this PC; the PC's `words` say what it costs. */
+  function renderWindowStops(row) {
+    const box = el(doc, "div", "hud-presets-windows");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", `${row.title} memory size`);
+    box.dataset.presetWindows = row.id;
+    box.appendChild(note("How much a conversation can hold before it forgets the start. A bigger size is slower. Picking one applies this preset at that size."));
+    for (const stop of row.windows.stops) {
+      const asking = pcBusy.preset === row.id && pcBusy.context === stop.ctx;
+      const button = menuItem(
+        `${stop.label}${asking ? " - asking..." : ""}`,
+        stop.words,
+        () => { pickModelPreset(row.id, row.title, "", stop.ctx, stop.label); },
+      );
+      // One size of a set, so it is a radio item (the preset rows above are plain
+      // items); arrow keys still reach it.
+      button.setAttribute("role", "menuitemradio");
+      button.setAttribute("aria-checked", stop.chosen ? "true" : "false");
+      if (stop.chosen) markChosen(button, stop.words);
+      button.dataset.presetWindow = String(stop.ctx);
+      box.appendChild(button);
+      if (stop.words) {
+        const words = el(doc, "p", "hud-presets-empty", stop.words);
+        words.dataset.presetWindowWords = String(stop.ctx);
+        box.appendChild(words);
+      }
+    }
+    return box;
   }
 
   /** The one "Cloud" row, after the five. It does NOT apply anything: it opens
@@ -1516,7 +1580,7 @@ export function mountHudPresets(options = {}) {
 
   function onMenuKeyDown(event) {
     if (!menu || menu.hidden) return;
-    const items = [...menu.querySelectorAll('[role="menuitem"]')].filter((node) => !node.disabled);
+    const items = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')].filter((node) => !node.disabled);
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -1579,7 +1643,7 @@ export function mountHudPresets(options = {}) {
     ensureMenu();
     // A reopen is a new intent: whatever was in flight last time does not get
     // to leave the rows disabled (P2-3).
-    pcBusy = { preset: "", personality: "", escalate: false, provider: "" };
+    pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0 };
     cloudOpen = false;
     renderMenu();
     // Read the PC's two lists each time the menu opens: the chosen preset and

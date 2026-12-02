@@ -46,6 +46,43 @@
       "pending": false,
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane on port 11450. While it runs, the everyday 9B is paused - it comes back, proved from the model list, when you apply a preset that is not heavy. Loading it takes about 50 seconds.",
+      "windows": {
+        "chosen": 65536,
+        "default": 65536,
+        "rungs": [
+          {
+            "ctx": 32768,
+            "label": "32K",
+            "spill_gib": 0.681,
+            "write_tps": 56.2,
+            "read_tps": 2165,
+            "first_word_s": 9.5,
+            "recall": "PASS",
+            "words": "Fastest to start. Fits almost entirely on the graphics cards."
+          },
+          {
+            "ctx": 65536,
+            "label": "64K",
+            "spill_gib": 0.743,
+            "write_tps": 49.2,
+            "read_tps": 1872,
+            "first_word_s": 22.1,
+            "recall": "PASS",
+            "words": "Twice the memory of 32K for about 12% slower writing. The balanced choice."
+          },
+          {
+            "ctx": 131072,
+            "label": "128K",
+            "spill_gib": 1.674,
+            "write_tps": 42.2,
+            "read_tps": 388,
+            "first_word_s": 214.8,
+            "recall": "PASS",
+            "words": "Slower: more of the model no longer fits on the graphics cards, and a conversation that fills the window waits about three and a half minutes before the first word."
+          }
+        ],
+        "single_run": true
+      },
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -111,6 +148,7 @@
       "pending": false,
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy, and a coding model another preset left loaded is ended first, because only one preset's model is loaded at a time. It loads about 19.5 GiB with nothing spilled into system memory, takes 55-66 seconds cold and writes about 21 tokens a second.",
+      "windows": null,
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -159,6 +197,7 @@
       "pending": false,
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy, and that reload is the everyday lane's own 9B load, not an instant swap. Loading it takes about half a minute.",
+      "windows": null,
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -214,6 +253,7 @@
       "pending": false,
       "heavy_mode": false,
       "heavy_words": "",
+      "windows": null,
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -256,6 +296,7 @@
       "pending": false,
       "heavy_mode": false,
       "heavy_words": "",
+      "windows": null,
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -304,6 +345,7 @@
       "pending": false,
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday 9B model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy. It loads about 8.70 GiB with NOTHING spilled into system memory, takes about 20 s cold and writes about 28 tokens a second.",
+      "windows": null,
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -344,6 +386,7 @@
       "pending": false,
       "heavy_mode": false,
       "heavy_words": "",
+      "windows": null,
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -391,6 +434,7 @@
       "pending": false,
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday 9B model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy. It loads about 17.31 GiB, takes about 47 s cold, writes slowly (about 11 tokens a second on the row's 2026-11-17 re-measurement) and cannot use tools.",
+      "windows": null,
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -441,7 +485,7 @@
           "model": "gemma4:26b-a4b-it-qat",
           "card_index": 0,
           "card": "card 0",
-          "context": 32768,
+          "context": 65536,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
@@ -531,7 +575,7 @@
           "model": "gemma4:26b-a4b-it-qat",
           "card_index": 0,
           "card": "all three cards (pooled lane, port 11450)",
-          "context": 32768,
+          "context": 65536,
           "tok_s": 25.4,
           "measured": true,
           "best_effort_not_tested": false,
@@ -621,11 +665,11 @@
           "model": "gemma4:26b-a4b-it-qat",
           "card_index": 0,
           "card": "all the cards (pooled lane, port 11450)",
-          "context": 32768,
+          "context": 65536,
           "tok_s": null,
           "measured": false,
           "best_effort_not_tested": true,
-          "note": "gemma4:26b-a4b-it-qat on ONE pooled lane (port 11450) across ALL the cards at 32,768 tokens: HEAVY MODE, it pauses the everyday model while it runs"
+          "note": "gemma4:26b-a4b-it-qat on ONE pooled lane (port 11450) across ALL the cards at 65,536 tokens: HEAVY MODE, it pauses the everyday model while it runs"
         },
         "general_uncensored": {
           "preset": "general_uncensored",
