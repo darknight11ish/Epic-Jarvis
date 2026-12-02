@@ -98,6 +98,8 @@ internal fun RemindersScreen(
     showPrivateBusy: Boolean,
     onShowPrivate: () -> Unit,
     onBack: () -> Unit,
+    /** "Help with this" on a to-do row: put these words in the chat box (never sent). */
+    onHelp: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -350,6 +352,7 @@ internal fun RemindersScreen(
                                     now - readAt,
                                     canAct && busyId == null,
                                     onSaid = { s -> said = s },
+                                    onHelp = onHelp,
                                 ) { a -> act(job, a) }
                             }
                         }
@@ -362,6 +365,7 @@ internal fun RemindersScreen(
                                 now - readAt,
                                 canAct && busyId == null,
                                 carry = Reminders.itemTag(job, list.todoMode),
+                                onHelp = onHelp,
                             ) { a -> act(job, a) }
                         }
                     }

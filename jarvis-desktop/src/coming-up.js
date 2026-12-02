@@ -58,6 +58,21 @@ export const PAUSE_LABEL = "Pause";
 export const RESUME_LABEL = "Resume";
 export const DELETE_LABEL = "Delete";
 export const DONE_LABEL = "Done";
+/**
+ * "Help with this" on a to-do item (2026-12-02): puts the item into the chat
+ * box as a question, for the owner to read and send themselves - it never
+ * sends anything on its own. The phone says the same words (net/Schedule.kt).
+ */
+export const HELP_LABEL = "Help with this";
+export const HELP_PREFIX = "Help me with this to-do: ";
+export const HELP_MAX_CHARS = 300;
+
+/** What goes in the chat box for a to-do item; "" when there is nothing to ask about. */
+export function helpWords(job) {
+  const text = String((job && job.text) || "").replace(/\s+/g, " ").trim();
+  if (!text || !job || job.kind !== "todo" || job.hidden) return "";
+  return HELP_PREFIX + (text.length > HELP_MAX_CHARS ? text.slice(0, HELP_MAX_CHARS) : text);
+}
 export const ADD_LABEL = "Add";
 export const ADD_PLACEHOLDER = "Add to the to-do list";
 

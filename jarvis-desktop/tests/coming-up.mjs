@@ -40,6 +40,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   actionsOf,
+  HELP_LABEL,
+  HELP_PREFIX,
+  helpWords,
   addPlaceholder,
   CLEAR_LIST_LABEL,
   clearListQuestion,
@@ -737,6 +740,39 @@ await check("an answer made without the model shows the Done line", async () => 
   await page.close();
   assert.equal(note.trim(), DONE_LINE);
   assert.equal(note2, true, "the Done line stayed on an ordinary answer");
+});
+
+/* ── "Help with this" on a to-do item (2026-12-02) ───────────────────── */
+
+await check("Help with this: the words, the cap, and what has nothing to ask about", async () => {
+  assert.equal(HELP_LABEL, "Help with this");
+  assert.equal(helpWords({ kind: "todo", text: "  post   the letter " }), `${HELP_PREFIX}post the letter`);
+  const long = helpWords({ kind: "todo", text: "a".repeat(500) });
+  assert.equal(long.length, HELP_PREFIX.length + 300, "cut at 300 characters");
+  assert.equal(helpWords({ kind: "todo", text: "   " }), "", "an empty item has nothing to ask");
+  assert.equal(helpWords({ kind: "timer", text: "tea" }), "", "only a to-do item is asked about");
+  assert.equal(helpWords(null), "");
+});
+
+await check("Help with this: sends nothing, only the Brain may ask, and the chat window listens", async () => {
+  const rs = read("src-tauri/src/brain/schedule.rs");
+  const f = rs.slice(rs.indexOf("pub fn brain_help_with_todo("));
+  const body = f.slice(0, f.indexOf("\n}\n"));
+  assert.match(body, /emit_to\(crate::HUD_LABEL, crate::events::PREFILL_CHAT/, "emits to the chat window only");
+  assert.doesNotMatch(body, /post\(|require_link_live|emit\(|emit_all/, "no write, no broadcast");
+  assert.match(read("src-tauri/build.rs"), /"brain_help_with_todo"/);
+  assert.match(read("src-tauri/src/lib.rs"), /brain::schedule::brain_help_with_todo,/);
+  const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+  const holders = sets.filter((x) => x.includes('"allow-brain-help-with-todo"'))
+    .map((x) => x.match(/identifier = "([^"]+)"/)[1]);
+  assert.deepEqual(holders, ["brain-schedule"]);
+  const hud = read("src/jarvis_hud.html");
+  const at = hud.indexOf('listen("prefill-chat"');
+  assert.ok(at > 0, "the chat window listens for the words");
+  const listener = hud.slice(at, at + 900);
+  assert.match(listener, /box\.value = /);
+  assert.doesNotMatch(listener, /\.click\(|submit|send\(/, "it never sends the words");
+  assert.equal(read("src/jarvis_hud.html"), readRepo("jarvis-backend/jarvis_hud.html"), "the base copy is the same");
 });
 
 /* ── CONTROL: the Rust ────────────────────────────────────────────────── */

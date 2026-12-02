@@ -7660,6 +7660,26 @@ window.__jarvisSpeech = {
   }catch(error){ /* no events here: the menu's Stop still works */ }
 })();
 
+// "Help with this" on a to-do item (Brain window, 2026-12-02): the Rust side
+// opens this window and sends the words. They go in the chat box and nothing
+// else - never sent from here, so the owner reads them and presses send.
+(function(){
+  const events = window.__TAURI__ && window.__TAURI__.event;
+  if(!events || typeof events.listen !== "function") return;
+  try{
+    const pending = events.listen("prefill-chat", (event) => {
+      const words = event && typeof event.payload === "string" ? event.payload : "";
+      const box = document.getElementById("input");
+      if(!words || !box) return;
+      box.value = words.slice(0, 400);
+      box.dispatchEvent(new Event("input", {bubbles: true}));
+      box.focus();
+      try{ box.setSelectionRange(box.value.length, box.value.length); }catch(error){ /* not a text box */ }
+    });
+    if(pending && typeof pending.catch === "function") pending.catch(() => {});
+  }catch(error){ /* no events here: the item can still be typed in */ }
+})();
+
 /* ==================================================================
  * Read-aloud speakers on answers (the owner's ask of 2026-10-27)
  *

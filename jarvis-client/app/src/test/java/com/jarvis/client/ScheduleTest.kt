@@ -975,4 +975,20 @@ class ScheduleTest {
         // falls back to its ordinary actions rather than inventing one.
         assertNull(Schedule.partAsk(job.steps[0].copy(buttons = emptyList())))
     }
+
+    @Test
+    fun helpWithThisPutsTheItemsOwnWordsBehindTheLeadInAndOnlyForATodo() {
+        val todo = Schedule.parse(list)!!.todo.single()
+        assertEquals("Help with this", Schedule.HELP_LABEL)
+        assertEquals("Help me with this to-do: buy milk", Schedule.helpWords(todo))
+        // Same words and the same 300-character cut as the desktop's helpWords.
+        assertEquals(
+            Schedule.HELP_PREFIX.length + 300,
+            Schedule.helpWords(todo.copy(text = "a".repeat(500))).length,
+        )
+        assertEquals("Help me with this to-do: post the letter", Schedule.helpWords(todo.copy(text = "  post   the letter ")))
+        assertEquals("", Schedule.helpWords(todo.copy(text = "   ")))
+        assertEquals("", Schedule.helpWords(todo.copy(hidden = true)))
+        assertEquals("", Schedule.helpWords(Schedule.parse(list)!!.jobs.first()))
+    }
 }
