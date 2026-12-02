@@ -328,7 +328,10 @@ class PresetApplyTest {
         val runtime = repoFile(RUNTIME).readText()
         assertTrue(
             "the non-suspending entry no longer launches on the runtime's own scope",
-            runtime.contains("fun useFocusPresetNow(id: String): Job = scope.launch { applyFocusPreset(id) }"),
+            runtime.contains(
+                "fun useFocusPresetNow(id: String, context: Int? = null): Job =\n" +
+                    "        scope.launch { applyFocusPreset(id, context) }",
+            ),
         )
         assertEquals("the press gained a second POST", 1, runtime.split("presetIo.apply(").size - 1)
         assertTrue(
