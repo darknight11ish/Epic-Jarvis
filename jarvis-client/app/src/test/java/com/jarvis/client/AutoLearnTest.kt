@@ -515,6 +515,8 @@ class AutoLearnTest {
         )
         val plate = repoFile("$main/ui/screens/AutoLearnPlate.kt").readText()
         assertTrue(plate.contains("Text(AutoLearn.HISTORY_NOTE"))
+        assertEquals("Forget hides a fact but keeps its words as history. Erase the words removes them for good.", AutoLearn.FORGET_ERASE_NOTE)
+        assertTrue(plate.contains("Text(AutoLearn.FORGET_ERASE_NOTE"))
         assertTrue(plate.contains("AutoLearn.emptyLine(autoOn)"))
     }
 

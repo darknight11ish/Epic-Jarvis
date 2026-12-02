@@ -531,6 +531,10 @@ object AutoLearn {
     const val HISTORY_NOTE =
         "Deleting a conversation from History does not forget facts learned from it - use Forget here."
 
+    /** One line saying what the two buttons on a fact do. The desktop says the same (`FORGET_ERASE_NOTE`). */
+    const val FORGET_ERASE_NOTE =
+        "Forget hides a fact but keeps its words as history. Erase the words removes them for good."
+
     /**
      * The list read again - on Refresh or a `memory_saved` event - with the
      * older pages "Load older" already brought in kept under it: the

@@ -3,7 +3,7 @@
 The owner's feature list, as data: 184 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 9b4bdad9d344770d50944132730bdbf8d245608a50b2f916533c1b93855ea687); the apps' Features pages read their own
+`features/features.json` (sha256 f2aa80975dd704d8b8620a04595bfb328e495a7d23f92435730469567a261722); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "9b4bdad9d344770d50944132730bdbf8d245608a50b2f916533c1b93855ea687"
+SOURCE_SHA256 = "f2aa80975dd704d8b8620a04595bfb328e495a7d23f92435730469567a261722"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1715,7 +1715,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Undo",
         "what": "The changes you can still undo.",
-        "where": "Brain, Work, Undo shelf. On the phone it is the shelf on the Inbox.",
+        "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
         "asks": "Undo itself never asks.",
         "limit": "Some things offer 10 minutes to undo; after that they are gone.",
         "surface": "both",
@@ -1726,7 +1726,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Activity: cards you already decided",
         "what": "A read-only list of past approvals.",
-        "where": "Brain, Work, Activity. On the phone it is its own Past approvals screen, opened from the Inbox.",
+        "where": "Brain, Work, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
         "asks": "No card - it only reads.",
         "limit": "It shows the title, Approved / Denied / Timed out, when, and which device.",
         "surface": "both",

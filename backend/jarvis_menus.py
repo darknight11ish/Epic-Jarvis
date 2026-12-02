@@ -849,7 +849,7 @@ MENUS: tuple = (
     # `settings.about` (above) and `brain.history.tags` (below) have.
     _m("brain.work.activity", "Activity", "What Jarvis did lately.", BOTH,
        area="brain", view="work", hide=False, collapse=False,
-       why="On the phone it is one row on the Inbox, which is never hideable; there is no separate row to hide.",
+       why="On the phone it is one row on Jobs and approvals, which is never hideable; there is no separate row to hide.",
        names=("activity",)),
 
     # ---- Brain: Projects -----------------------------------------------
