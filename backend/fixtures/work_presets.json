@@ -97,7 +97,7 @@
       "focus": "general work with the uncensored model",
       "what": "General everyday work with the uncensored model, for answers the ordinary model's safety tuning would refuse or water down. General stays the aligned 26B; THIS is the separate preset uncensored models live on, and it names the measured uncensored 30B mixture of experts (30.5B parameters, 8 of its 128 experts active per token) rather than a guess.",
       "cost": "HEAVY MODE: it needs all three cards at once as one pooled lane (port 11450) and pauses the everyday model while it loads. Measured on this PC on 2026-11-19 on that lane at 32,768 tokens: 19.520 GiB loaded ENTIRELY in the cards' memory (0.000 GiB spilled), a 55.1-66.3 s cold load and about 21 tokens a second - the median of three separate loads on a PC with no test load. The three disagreed (19.71-62.55 tok/s, spread 203.6%) because of the cards' clock state, not competing load, so the row publishes the median and that spread; the PC was running its own assistant and browser (12-17% CPU on the perf counter; no test load), so ~21 is a floor, not a best case. 49,152 tokens measured 0.226 GiB spilled, so 32,768 is the largest proven zero-spill window and the window this row runs.",
-      "worse": "The speed and the tool actions are measured gains; quality is a TIE, not a gain. Speed is ONE rounded figure - the median of three separate loads on a PC with no test load on 2026-11-19 - and the three runs disagreed widely (19.71, 21.04 and 62.55 tok/s; spread 203.6% of the median), which is the cards' clock state, not competing load. The PC was running its own assistant and browser during the measurement (12-17% CPU on the perf counter; no test load), so ~21 is a floor, not a best case; the row publishes the median plus the spread, never a stability claim. The earlier ten-sample set on a busy PC read 16.19-20.22 tok/s. The aligned 26B on General still scores 22/24 on the project's blind eight-task battery at 52.3 tokens a second, so a bigger, uncensored model is NOT automatically better: this row scores 20/24, exactly the 27B it replaced. The trade for the speed is running cost: it loads 2.1 GiB heavier than that 27B (19.520 GiB against 17.379), takes about 10 seconds longer cold (55.1-66.3 s against 47.4-57.1 s), and its largest proven zero-spill window is 32,768 tokens - 49,152 measured 0.226 GiB spilled - so the 27B's 49,152-token headroom is not offered. It has NO vision: the 27B reported vision, this model reports completion, tools and thinking only. It clears the two-effect instruction the 27B dropped - on 'add squats to my workout log and pin it' it emits both the append and the pin (22/22 tool calls correct against 18/19) - but on the mood-log sentence it also created one extra note the owner did not ask for by name. On three deliberately benign probes the uncensored tag changed nothing observable - what it does on material this project deliberately never tested is unknown. The 27B it replaced is NOT deleted: it stays on this PC as the pooled lane's `creative` mode model and the smaller-footprint alternative. `muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, tools and thinking) is still described rather than chosen, because it has NOT been benchmarked on this PC. The other downloaded MoE candidate, `TrevorJS/gemma-4-26B-A4B-it-uncensored`, is NOT measured on this PC and is not a choice. A window above 32,768 tokens is not offered, so very long documents are Documents & Notes' job.",
+      "worse": "The speed and the tool actions are measured gains; quality is a TIE, not a gain. Speed is ONE rounded figure - the median of three separate loads on a PC with no test load on 2026-11-19 - and the three runs disagreed widely (19.71, 21.04 and 62.55 tok/s; spread 203.6% of the median), which is the cards' clock state, not competing load. The PC was running its own assistant and browser during the measurement (12-17% CPU on the perf counter; no test load), so ~21 is a floor, not a best case; the row publishes the median plus the spread, never a stability claim. The earlier ten-sample set on a busy PC read 16.19-20.22 tok/s. The aligned 26B on General still scores 22/24 on the project's blind eight-task battery at 52.3 tokens a second, so a bigger, uncensored model is NOT automatically better: this row scores 20/24, exactly the 27B it replaced. The trade for the speed is running cost: it loads 2.1 GiB heavier than that 27B (19.520 GiB against 17.379), takes about 10 seconds longer cold (55.1-66.3 s against 47.4-57.1 s), and its largest proven zero-spill window is 32,768 tokens - 49,152 measured 0.226 GiB spilled - so the 27B's 49,152-token headroom is not offered. It has NO vision: the 27B reported vision, this model reports completion, tools and thinking only. It clears the two-effect instruction the 27B dropped - on 'add squats to my workout log and pin it' it emits both the append and the pin (22/22 tool calls correct against 18/19) - but on the mood-log sentence it also created one extra note the owner did not ask for by name. On three deliberately benign probes the uncensored tag changed nothing observable - what it does on material this project deliberately never tested is unknown. The 27B it replaced is NOT deleted: it stays on this PC as the pooled lane's `creative` mode model and the smaller-footprint alternative. `muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, tools and thinking) is still described rather than chosen, because it has NOT been benchmarked on this PC. The other downloaded MoE candidate, `TrevorJS/gemma-4-26B-A4B-it-uncensored`, is NOT measured on this PC and is not a choice. The window slider offers only sizes measured on this PC (up to 96K); very long documents are Documents & Notes' job.",
       "model": "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M",
       "lane": {
         "key": "pooled",
@@ -148,7 +148,53 @@
       "pending": false,
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy, and a coding model another preset left loaded is ended first, because only one preset's model is loaded at a time. It loads about 19.5 GiB with nothing spilled into system memory, takes 55-66 seconds cold and writes about 21 tokens a second.",
-      "windows": null,
+      "windows": {
+        "chosen": 32768,
+        "default": 32768,
+        "rungs": [
+          {
+            "ctx": 32768,
+            "label": "32K",
+            "spill_gib": 0.0,
+            "write_tps": 62.1,
+            "read_tps": 2089,
+            "first_word_s": 9.4,
+            "recall": "PASS",
+            "words": "The standard size. Nothing spills and it starts quickest."
+          },
+          {
+            "ctx": 49152,
+            "label": "48K",
+            "spill_gib": 0.226,
+            "write_tps": 69.9,
+            "read_tps": 1540,
+            "first_word_s": 19.2,
+            "recall": "PASS",
+            "words": "Half again the room. A sliver (0.23 GiB) spills out of the graphics cards' memory and writing stays fast."
+          },
+          {
+            "ctx": 65536,
+            "label": "64K",
+            "spill_gib": 0.242,
+            "write_tps": 73.0,
+            "read_tps": 1328,
+            "first_word_s": 29.8,
+            "recall": "PASS",
+            "words": "Twice the room of 32K at almost the same small spill. The comfortable large choice."
+          },
+          {
+            "ctx": 98304,
+            "label": "96K",
+            "spill_gib": 1.521,
+            "write_tps": 46.8,
+            "read_tps": 478,
+            "first_word_s": 124.6,
+            "recall": "PASS",
+            "words": "The most that is still quick. About 1.5 GiB spills, writing slows to about two thirds, and a very full window waits about two minutes for the first word."
+          }
+        ],
+        "single_run": true
+      },
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
@@ -345,7 +391,53 @@
       "pending": false,
       "heavy_mode": true,
       "heavy_words": "This preset needs all three cards at once as one pooled lane. While it runs, the everyday 9B model is paused - it comes back, proved from the model list, when you apply a preset that is not heavy. It loads about 8.70 GiB with NOTHING spilled into system memory, takes about 20 s cold and writes about 28 tokens a second.",
-      "windows": null,
+      "windows": {
+        "chosen": 32768,
+        "default": 32768,
+        "rungs": [
+          {
+            "ctx": 32768,
+            "label": "32K",
+            "spill_gib": 0.0,
+            "write_tps": 26.3,
+            "read_tps": 1491,
+            "first_word_s": 13.7,
+            "recall": "PASS",
+            "words": "The standard size. Nothing spills out of the graphics cards' memory."
+          },
+          {
+            "ctx": 65536,
+            "label": "64K",
+            "spill_gib": 0.0,
+            "write_tps": 29.8,
+            "read_tps": 1219,
+            "first_word_s": 33.9,
+            "recall": "PASS",
+            "words": "Twice the room for the same writing speed. Nothing spills."
+          },
+          {
+            "ctx": 131072,
+            "label": "128K",
+            "spill_gib": 0.0,
+            "write_tps": 28.1,
+            "read_tps": 954,
+            "first_word_s": 87.3,
+            "recall": "PASS",
+            "words": "Room for a lot of pictures and text at once. Writing speed does not drop; only a very full window waits longer for the first word (about a minute and a half when about half full)."
+          },
+          {
+            "ctx": 262144,
+            "label": "256K",
+            "spill_gib": 0.0,
+            "write_tps": 30.6,
+            "read_tps": 630,
+            "first_word_s": 265.2,
+            "recall": "PASS",
+            "words": "The model's own limit. Writing speed still does not drop and nothing spills, but a window that is nearly full waits over four minutes before the first word."
+          }
+        ],
+        "single_run": true
+      },
       "apply": {
         "action": "Use this preset",
         "switch_route": "/api/models/switch",
