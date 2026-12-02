@@ -1601,6 +1601,7 @@ _TOOL_TARGETS = {
     'control_phone': ('the control phone tool', 'control phone tool', 'the control phone', 'control phone'),
     'browser_control': ('the browser control tool', 'browser control tool', 'the browser control', 'browser control'),
     'read_web_page': ('the read web page tool', 'read web page tool', 'the read web page', 'read web page', 'one web page', 'web page'),
+    'read_web_pages': ('the read web pages tool', 'read web pages tool', 'the read web pages', 'read web pages', 'web pages', 'three web pages'),
     'connect_account': ('the connect account tool', 'connect account tool', 'the connect account', 'connect account'),
     'rea_investigate': ('the rea investigate tool', 'rea investigate tool', 'the rea investigate', 'rea investigate'),
     'android_app': ('the android app tool', 'android app tool', 'the android app', 'android app'),

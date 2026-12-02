@@ -655,7 +655,7 @@ SUBSYSTEMS = (
                    "came from.",
         "modules": (
             "jarvis_browser_control", "jarvis_browser_engine", "jarvis_readpage",
-            "jarvis_youtube", "jarvis_research", "jarvis_sources",
+            "jarvis_readpages", "jarvis_youtube", "jarvis_research", "jarvis_sources",
             "jarvis_pulse_sources", "jarvis_product_read", "jarvis_product_capture",
             "jarvis_product_research", "jarvis_product_check", "jarvis_news",
             "jarvis_forecast", "jarvis_parking", "jarvis_price_radar",
@@ -664,7 +664,8 @@ SUBSYSTEMS = (
         "paths": (),
         "key_modules": ("jarvis_readpage", "jarvis_search", "jarvis_research",
                         "jarvis_price_radar"),
-        "tests": ("backend/test_readpage.py", "backend/test_web_search.py",
+        "tests": ("backend/test_readpage.py", "backend/test_readpages.py",
+                  "backend/test_web_search.py",
                   "backend/test_research.py", "backend/test_price_radar.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/DESIGN-PRODUCT-RESEARCH.md",
                  "docs/JARVIS-API.md"),

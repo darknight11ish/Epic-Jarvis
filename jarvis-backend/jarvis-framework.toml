@@ -153,6 +153,10 @@ youtube_captions_read     = "ask"
 # "never" switches the feature off. A file without this line asks too
 # (unknown_action_tier).
 read_web_page              = "ask"
+# Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
+# lists every address in full and is raised BEFORE any fetch; only the listed
+# pages are fetched, and their words are outside text. Must stay "ask".
+read_web_pages             = "ask"
 # The product check (jarvis_product_check.py, 2026-11-04; the owner's choice
 # "wire the existing product check"): ONE Amazon product page read in the
 # owner's own signed-in browser window, behind ONE card that names the address

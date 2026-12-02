@@ -147,6 +147,7 @@ TOOL_NAMES = {
                           "(one card each)",
     "web_search": "Web search",
     "read_web_page": "Reading one web page out loud (one card each)",
+    "read_web_pages": "Reading up to three web pages (one card for the set)",
     "protect_from_jarvis": "Protecting a folder, file or program from Jarvis (one card each)",
     "send_email": "Send an email (one card each)",
     "draft_email": "Save an email draft (one card each)",
@@ -1650,12 +1651,27 @@ def _read_web_page(ctx: Ctx) -> dict:
         not_set_up=_off_line("read_web_page"), off_line=_off_line("read_web_page"))
 
 
+def _read_web_pages(ctx: Ctx) -> dict:
+    """"Read these few pages" (jarvis_readpages.py, 2026-12-02): up to three
+    addresses a web search found, behind ONE approval card that lists them all,
+    then one plain GET each, read back as outside text."""
+    return _tool_row(
+        "read_web_pages", "Read up to three web pages", "read_web_pages", ctx,
+        configured=True,
+        where="the addresses the card lists",
+        on_line=("Fetches only the addresses the one card lists, once each, and reads their "
+                 "words back as outside text. Only the addresses are sent - no memory, no "
+                 "email, no files go with them - and it never follows a link on a page."),
+        not_set_up=_off_line("read_web_pages"), off_line=_off_line("read_web_pages"))
+
+
 #: Every way Jarvis can reach something outside itself, in the order both
 #: apps show them. A new way out is ONE entry here.
 KINDS = (
     ("cloud_model", _cloud_model),
     ("web_search", _web_search),
     ("read_web_page", _read_web_page),
+    ("read_web_pages", _read_web_pages),
     ("calendar", _calendar),
     ("email_read", _email_read),
     ("email_send", _email_send),

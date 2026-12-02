@@ -136,7 +136,7 @@ export function isToolRun(data) {
  * a name added to one of the three alone fails a test.
  */
 export const READ_ALOUD_TOOLS = Object.freeze(["home_read", "read_camera", "read_screen", "web_search",
-  "read_web_page", "feature_guide"]);
+  "read_web_page", "read_web_pages", "feature_guide"]);
 
 /** A tool ran, and its answer stays on screen: its name is not on
  *  `READ_ALOUD_TOOLS`, or it has none. The phone's `isPrivateToolRun`. */

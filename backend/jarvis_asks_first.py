@@ -520,7 +520,7 @@ TIER_B = (
 )
 TIER_C = (
     "shell_exec", "run_data_script", "control_computer", "control_phone",
-    "browser_control", "read_web_page", "connect_account", "rea_investigate",
+    "browser_control", "read_web_page", "read_web_pages", "connect_account", "rea_investigate",
     # The Android app builder's way in (DEF-068, 2026-11-14): "build" runs
     # Gradle, which runs other people's build code with the owner's own Windows
     # permissions, and "install" changes what is on the phone - the same class
@@ -1371,7 +1371,7 @@ HARD_LIMITS = frozenset({
     # yes. It is a one-off action the owner starts from Settings, Devices.
     "devices_cleanup",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "read_web_page",
+    "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (jarvis_optin_models.py, the owner's OWN
     # decision of 2026-10-10, Decision 5): both modules refuse any tier but
     # "ask", so turning either one on is always ONE card and this page has to
@@ -1430,7 +1430,7 @@ MUST_ASK = frozenset({
     "devices_cleanup",
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "read_web_page",
+    "read_web_page", "read_web_pages",
     # The owner's uncensored opt-ins (2026-10-10, Decision 5): each module's
     # request() refuses a tier other than "ask" outright (503, no card), the
     # same shape phone_notifications_read already has.
@@ -1605,7 +1605,7 @@ GROUPS = (
                       "control_browser", "browser_form_submit", "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
-                      "news_read", "page_read", "read_web_page",
+                      "news_read", "page_read", "read_web_page", "read_web_pages",
                       # The product check (jarvis_product_check.py, 2026-11-04):
                       # ONE PC-only card per Amazon product page, read once in
                       # the owner's own signed-in browser. A card can name it, so
@@ -4193,7 +4193,7 @@ LOCKDOWN_ACTIONS = frozenset({
     # sending, saving and tidying email
     "send_email", "draft_email", "tidy_inbox",
     # an address the owner typed, and GitHub watches
-    "news_read", "page_read", "read_web_page", "github_read", "youtube_captions_read", "quiz_cloud_grade",
+    "news_read", "page_read", "read_web_page", "read_web_pages", "github_read", "youtube_captions_read", "quiz_cloud_grade",
     # your own GitHub, on demand (2026-11-03): all four leave this PC through
     # api.github.com with the owner's token. They ship as "ask", so Lockdown
     # changes nothing today - they are here so that a line loosened to

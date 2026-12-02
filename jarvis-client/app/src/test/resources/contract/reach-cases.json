@@ -45,6 +45,16 @@
     },
     {
      "asks": "-",
+     "id": "read_web_pages",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Read up to three web pages",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
      "id": "calendar",
      "line": "Set up on this PC, but the AI model is not offered it yet. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Calendar (reading)",
@@ -355,6 +365,16 @@
      "id": "read_web_page",
      "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Read one web page out loud",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
+     "id": "read_web_pages",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Read up to three web pages",
      "on": false,
      "state": "off",
      "state_words": "Off",
@@ -674,6 +694,16 @@
      "where": ""
     },
     {
+     "asks": "-",
+     "id": "read_web_pages",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Read up to three web pages",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
      "asks": "No",
      "id": "calendar",
      "line": "Reads your Google Calendar through its private link: events in the days asked for. It never changes an event. The morning briefing reads it too, when one is set up.",
@@ -978,7 +1008,7 @@
     "wired": true
    },
    "everything_else": "Anything not on this list stays on this PC.",
-   "on": 25,
+   "on": 26,
    "rows": [
     {
      "asks": "Yes, every question",
@@ -1009,6 +1039,16 @@
      "state": "on",
      "state_words": "On",
      "where": "the one address the card shows"
+    },
+    {
+     "asks": "Yes, every time",
+     "id": "read_web_pages",
+     "line": "Fetches only the addresses the one card lists, once each, and reads their words back as outside text. Only the addresses are sent - no memory, no email, no files go with them - and it never follows a link on a page.",
+     "name": "Read up to three web pages",
+     "on": true,
+     "state": "on",
+     "state_words": "On",
+     "where": "the addresses the card lists"
     },
     {
      "asks": "No",
@@ -1404,6 +1444,10 @@
      "name": "Reading one web page out loud (one card each)"
     },
     {
+     "id": "read_web_pages",
+     "name": "Reading up to three web pages (one card for the set)"
+    },
+    {
      "id": "calendar_read",
      "name": "Reading your calendar"
     },
@@ -1662,6 +1706,16 @@
      "id": "read_web_page",
      "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
      "name": "Read one web page out loud",
+     "on": false,
+     "state": "off",
+     "state_words": "Off",
+     "where": ""
+    },
+    {
+     "asks": "-",
+     "id": "read_web_pages",
+     "line": "Off. Switch it on in Settings, \"What asks first\", on your PC (one approval card and Windows Hello).",
+     "name": "Read up to three web pages",
      "on": false,
      "state": "off",
      "state_words": "Off",
@@ -1932,6 +1986,7 @@
   "cloud_model",
   "web_search",
   "read_web_page",
+  "read_web_pages",
   "calendar",
   "email_read",
   "email_send",

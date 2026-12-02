@@ -23025,6 +23025,34 @@ entities unescaped), the read-aloud table and its two generated copies, the
 gate row's tier and risk words, and that `readpage.patch` applies after the
 rest of the stack and reverses.
 
+### 115.6 Up to three pages behind one card (added 2026-12-02)
+
+`read_web_pages` is a second tool beside `read_web_page`, for looking into a
+question across a few sources. The owner's ruling that day was **one card for
+the whole set, up to 3 pages**; `read_web_page` itself still raises one card
+per address.
+
+| | |
+|---|---|
+| **Tool** | `read_web_pages` (`urls`, a list of addresses; usually ones `web_search` found) |
+| **Gate action** | `read_web_pages` - tier **`ask` only**, a **risky** approval, never a standing rule from a denial |
+| **Rows** | at the **end of the published base** `jarvis-backend/jarvis_gate.py` (`_RISK`, `_NO_RULE_FROM_DENIAL`, `_TOOL_ACTIONS`), carried to a live install by `tools/repair_live_backend_gaps.py` (`read-web-pages-gate-rows`), never a patch |
+| **Never-loosened** | `HARD_LIMITS`, `MUST_ASK`, `LOCKDOWN_ACTIONS`, Tier C on the "What asks first" page, like `read_web_page` |
+
+Every address is checked with `jarvis_readpage.prepare` first (shape, then the
+private-address guard), so a bad or private address refuses the whole set with
+no card. A longer list is cut to three by plain rules - one address per website
+first - and the card says how many were left out. **One card prints every
+kept address in full** and says they came from a search, that only the
+addresses are sent, that each site sees this PC, and that a "no" means Atlas
+answers from the search results alone. It is not an approve-all: `run()` reads
+the checked set the card was built from, never the model's arguments again,
+and each name is checked again at the fetch. The fetch is `read_web_page`'s own
+(2 MB, 15 s, first window of words), and every page comes back as outside text
+numbered for citing. Nothing of a page is saved. Both apps: the card is the
+ordinary approval card on the PC and phone, so no new screen was needed; the
+tool is on both apps' read-aloud lists and in the desktop's tier list.
+
 ## 116. Account addresses: where the mail server, Home Assistant and the calendar are (added 2026-10-06)
 
 The owner's decision of 2026-10-06 (`CLAUDE.md`): "anything needing a key or a

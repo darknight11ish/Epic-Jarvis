@@ -1749,6 +1749,53 @@ VAULT_TOOL_ACTIONS = Repair(
         "already carry",
 )
 
+
+#: Up to three pages behind ONE card (jarvis_readpages.py, 2026-12-02). The
+#: published base carries the `read_web_pages` action's `_RISK` row, its
+#: `_NO_RULE_FROM_DENIAL` entry and its tool-to-action mapping in the
+#: end-of-file update blocks (the region no patch's hunk claims); a live
+#: install predates all three, so without this repair the card the owner is
+#: shown would read as "unclassified" and the tool would resolve to
+#: `unclassified_tool`. The three pieces land in ONE write.
+READ_WEB_PAGES_GATE_ROWS = Repair(
+    name="read-web-pages-gate-rows",
+    filename="jarvis_gate.py",
+    probes=('"read_web_pages": ("no", "outbound",',
+            '"read_web_pages",  # jarvis_readpages.py acts only on tier "ask"',
+            '"read_web_pages": "read_web_pages"'),
+    pieces=(
+        Piece(
+            anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+            replace_with=(
+                "_RISK: dict[str, tuple[str, str, str]] = {\n"
+                "    # tools/repair_live_backend_gaps.py (2026-12-02): up to three\n"
+                "    # pages behind one card. Copied from jarvis-backend/jarvis_gate.py.\n"
+                "    \"read_web_pages\": (\"no\", \"outbound\", \"makes this PC fetch each of the (up to three) web pages listed on the card, so it can read their words and answer from them; each website will see this PC's address and the requests cannot be taken back, only the listed pages are fetched (never a link on one), and their words are outside text - never learned, never acted on\"),\n"
+            ),
+        ),
+        Piece(
+            anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+            replace_with=(
+                "_NO_RULE_FROM_DENIAL = frozenset({\n"
+                "    # tools/repair_live_backend_gaps.py (2026-12-02): a denial answers\n"
+                "    # that ONE card, never a standing rule.\n"
+                "    \"read_web_pages\",  # jarvis_readpages.py acts only on tier \"ask\": ONE card for the whole set of up to three addresses; a denial answers that one card and must not become a standing rule\n"
+            ),
+        ),
+        Piece(
+            anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+            replace_with=(
+                "_TOOL_ACTIONS: dict[str, str] = {\n"
+                "    # tools/repair_live_backend_gaps.py (2026-12-02): the tool's own name\n"
+                "    # IS its action name. Copied from jarvis-backend/jarvis_gate.py.\n"
+                "    \"read_web_pages\": \"read_web_pages\",\n"
+            ),
+        ),
+    ),
+    why="without these rows the three-page card would read as an unclassified "
+        "action and the tool would lose the tier and words its action carries",
+)
+
 REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
@@ -1760,6 +1807,7 @@ REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
+                              READ_WEB_PAGES_GATE_ROWS,
                               HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 

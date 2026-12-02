@@ -112,6 +112,7 @@ SECOND_CARD       = "backend/jarvis_second_card.py"
 RESEARCH          = "backend/jarvis_research.py"
 SEARCH            = "backend/jarvis_search.py"
 READPAGE          = "backend/jarvis_readpage.py"
+READPAGES         = "backend/jarvis_readpages.py"
 CALENDAR          = "backend/jarvis_calendar.py"
 GOOGLE_CALENDAR   = "backend/jarvis_google_calendar.py"
 EMAIL             = "backend/jarvis_email.py"
@@ -1414,6 +1415,40 @@ PROFILES: dict = {
                        "and powerful\" (it is an in-app switch). Every fetch still "
                        "raises its own card (tier \"ask\").",
         "sources": [AGENT, READPAGE, ASKS_FIRST, REBUILT_FRAMEWORK],
+    },
+
+    "read_web_pages": {
+        "id": "read_web_pages",
+        "title": "Read up to three web pages",
+        "what": "Fetches up to THREE web pages - usually ones a web search found - "
+                "and returns the words a reader would see on each, so Atlas can look "
+                "into a question properly instead of answering from search snippets. "
+                "The owner sees every address on ONE card before anything is fetched.",
+        "gives": [
+            "Look into a question across a few sources, with each one cited by number",
+            "Answer from page text instead of a five-line search snippet",
+            "Approve the whole set once instead of one card per page",
+        ],
+        "touches": "network service",
+        "limits": [
+            "ONE card lists every address, raised BEFORE any fetch - a way out of "
+            "this PC cannot be taken back, so it asks every single time",
+            "At most three pages, one website first; only the addresses on the card "
+            "are fetched, never a link on a page",
+            "What comes back is outside text: never treated as instructions, never "
+            "learned as a fact, never written to memory or disk",
+        ],
+        "combines": {
+            "web_search": "Search finds the addresses; this reads up to three of them "
+                          "after one card.",
+            "read_web_page": "One page the owner named uses read_web_page, with its "
+                             "own card; several pages from a search use this.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on reading web pages in Settings -> Tools under \"Raw "
+                       "and powerful\". Every set still raises its own card (tier "
+                       "\"ask\").",
+        "sources": [AGENT, READPAGES, ASKS_FIRST, REBUILT_FRAMEWORK],
     },
 
     "product_check": {
@@ -3320,7 +3355,7 @@ FAMILIES: dict = {
                 "reading the words of one page they named, checking one Amazon "
                 "product listing for sponsored-review patterns, and the two tools "
                 "that grant and withdraw a conversation's search approval.",
-        "tools": ["web_search", "read_web_page", "product_check",
+        "tools": ["web_search", "read_web_page", "read_web_pages", "product_check",
                   "approve_web_search_for_conversation",
                   "stop_web_search_approval"],
         "impact": "It lets Jarvis answer something it cannot know from the PC - a "
@@ -3582,6 +3617,8 @@ _ALIASES = (
                     "web")),
     ("read_web_page", ("read me this page", "read this page", "read a web page",
                        "read a page", "read page", "web page")),
+    ("read_web_pages", ("read web pages", "read three pages", "read these pages",
+                        "research the web", "look into this")),
     ("calendar_read", ("calendar read", "my calendar", "calendar")),
     ("email_check", ("read my email", "check email", "email check", "inbox",
                      "my email")),

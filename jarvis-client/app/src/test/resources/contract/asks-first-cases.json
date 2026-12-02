@@ -729,6 +729,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -2067,6 +2078,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -2393,6 +2405,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -3753,6 +3773,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -5091,6 +5122,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -5417,6 +5449,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -6773,6 +6813,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -8111,6 +8162,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -8437,6 +8489,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -9804,6 +9864,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -11144,6 +11215,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -11470,6 +11542,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -12837,6 +12917,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -14177,6 +14268,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -14503,6 +14595,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -15867,6 +15967,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -17205,6 +17316,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -17531,6 +17643,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -18890,6 +19010,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -20228,6 +20359,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -20554,6 +20686,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -21918,6 +22058,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -23271,6 +23422,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -23597,6 +23749,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -24957,6 +25117,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -26305,6 +26476,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -26631,6 +26803,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -27986,6 +28166,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -29324,6 +29515,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -29650,6 +29842,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -31021,6 +31221,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -32361,6 +32572,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -32687,6 +32899,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -34051,6 +34271,17 @@
        "windows_hello": false
       },
       {
+       "action": "read_web_pages",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "read_web_pages",
+       "note": "Always asks. This cannot be changed from an app.",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read up to three web pages",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -35389,6 +35620,7 @@
        "control_phone",
        "browser_control",
        "read_web_page",
+       "read_web_pages",
        "connect_account",
        "rea_investigate",
        "android_app"
@@ -35715,6 +35947,14 @@
       "last": null,
       "on": false,
       "title": "Reading one web page out loud (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Raw and powerful",
+      "id": "read_web_pages",
+      "last": null,
+      "on": false,
+      "title": "Reading up to three web pages (one card for the set)",
       "waiting": false
      },
      {
@@ -36414,6 +36654,7 @@
   "control_phone",
   "browser_control",
   "read_web_page",
+  "read_web_pages",
   "connect_account",
   "rea_investigate",
   "android_app",
