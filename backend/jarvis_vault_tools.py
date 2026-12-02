@@ -3,7 +3,7 @@ Obsidian vault with (the owner's ruling of 2026-11-29 21:45 PT, section 2.1).
 
 WHY THREE AND NOT SEVEN. The audit plan first proposed seven small tools
 (vault_list_notes, vault_read_note, vault_create_note, ...). The owner's ruling
-chose THREE composites instead: `vault_read` (list / read / duplicates),
+chose THREE composites instead: `vault_read` (list / read / duplicates / find / links),
 `vault_write` (create / append / edit / tag / rename / move / copy) and
 `vault_delete` (delete / merge / empty-trash). Three schemas cost roughly 500
 tokens less on the 9B model than seven and keep the Live Capability Truth Card
@@ -58,7 +58,7 @@ MAX_DUPES = 25
 #: the tool refuses with a sentence before the card.
 MAX_DELETE = 20
 
-READ_OPS = ("list", "read", "duplicates", "find")
+READ_OPS = ("list", "read", "duplicates", "find", "links")
 WRITE_OPS = ("create", "append", "edit", "tag", "rename", "move", "copy")
 DELETE_OPS = ("delete", "merge", "empty")
 
@@ -196,6 +196,64 @@ def _find(args: dict) -> dict:
     return out
 
 
+def _links(args: dict) -> dict:
+    """`links`: how notes connect. With `path` (a note's name or path): what links
+    TO it, what it links to, the notes closest to it by links, and its broken
+    links. Without `path`: a short health report of the whole vault.
+
+    Read-only and bounded, and it returns only paths, titles and counts - never a
+    note's words - so there is no outside text to mark. The vault and the
+    "Protected from Jarvis" list are the same ones list/read/find use: a protected
+    folder is never opened, so its notes are not in the map at all.
+    """
+    try:
+        import jarvis_vault_graph as G
+    except Exception:  # noqa: BLE001 - a half-deployed install
+        return _refused("the link map is not available on this install.", 503)
+    try:
+        E = _editor()
+        vault, why = E._vault()
+    except Exception as exc:  # noqa: BLE001
+        return _refused(f"the notes editor is not available here ({type(exc).__name__}).", 503)
+    if vault is None:
+        return _refused("No notes to map: " + str(why) + ".", 503)
+    blocked = None
+    try:
+        guard = E._protection()
+        said = guard.path_refusal(str(vault)) if guard is not None else ""
+        if said:
+            return _refused(str(said), 403)
+        blocked = guard.blocked_path if guard is not None else None
+    except Exception:  # noqa: BLE001 - fail closed: no guard answer, no map
+        return _refused("the Protected from Jarvis list could not be read, so no notes were mapped.", 503)
+    try:
+        limit = max(1, min(int(args.get("limit") or 10), 25))
+    except (TypeError, ValueError):
+        limit = 10
+    graph = G.build(vault, blocked)
+    name = str(args.get("path") or "").strip()
+    if not name:
+        orphans, broken, isolated = graph.orphans(), graph.broken_links(), graph.isolated()
+        return {"ok": True, "kind": "links", "scope": "vault", "notes": len(graph.notes),
+                "orphans": orphans[:limit], "orphan_count": len(orphans),
+                "isolated_count": len(isolated),
+                "broken": [{"path": p, "target": t} for p, t in broken[:limit]],
+                "broken_count": len(broken),
+                "tags": dict(list(graph.all_tags().items())[:limit]),
+                "more": "…" if len(orphans) > limit or len(broken) > limit else "-"}
+    found = graph.find(name)
+    if found is None:
+        return _refused("No note called that in the vault. Use op=list or op=find to get a path.", 404)
+    note = graph.notes[found]
+    back, out = graph.backlinks(found), graph.outgoing(found)
+    return {"ok": True, "kind": "links", "scope": "note", "path": found, "title": note.title,
+            "backlinks": back[:limit], "backlink_count": len(back),
+            "outgoing": out[:limit], "outgoing_count": len(out),
+            "related": [{"path": p, "score": sc} for p, sc in graph.related(found, limit)],
+            "broken": list(note.unresolved)[:limit], "tags": list(note.tags),
+            "more": "…" if len(back) > limit or len(out) > limit else "-"}
+
+
 def read(args: dict) -> dict:
     """A bounded read of the vault: `list`, one note, or a duplicates scan.
 
@@ -207,9 +265,11 @@ def read(args: dict) -> dict:
         return _refused("The vault tool needs the action to take.")
     op = str(args.get("op") or "list").strip().lower()
     if op not in READ_OPS:
-        return _refused("The vault action must be list, read, duplicates or find.")
+        return _refused("The vault action must be list, read, duplicates, find or links.")
     if op == "find":
         return _find(args)
+    if op == "links":
+        return _links(args)
     try:
         E = _editor()
     except Exception as exc:  # noqa: BLE001

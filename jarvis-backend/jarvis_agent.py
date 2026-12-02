@@ -2561,9 +2561,9 @@ def _prepare_vault_read(args: dict):
     """prepare() for `vault_read`: a bounded, read-only vault read."""
     arg = dict(args or {})
     op = str(arg.get("op") or "list").strip().lower()
-    if op not in ("list", "read", "duplicates", "find"):
-        return None, (f"Read the notes vault: op must be list, read, duplicates "
-                      f"or find (got {op!r}).")
+    if op not in ("list", "read", "duplicates", "find", "links"):
+        return None, (f"Read the notes vault: op must be list, read, duplicates, "
+                      f"find or links (got {op!r}).")
     if op == "find" and not str(arg.get("query") or "").strip():
         return None, "Find notes: query is needed - say what they should be about."
     if op == "read" and not str(arg.get("path") or "").strip():
@@ -2571,7 +2571,9 @@ def _prepare_vault_read(args: dict):
     words = {"list": "list the notes in the owner's Obsidian vault",
              "read": "read the note " + str(arg.get("path")).strip(),
              "duplicates": "scan the vault for duplicate notes",
-             "find": "find the notes about " + str(arg.get("query")).strip()[:80]}[op]
+             "find": "find the notes about " + str(arg.get("query")).strip()[:80],
+             "links": ("show what links to and from " + str(arg.get("path")).strip()[:80])
+                      if str(arg.get("path") or "").strip() else "check the vault's links"}[op]
     return {"op": op, "args": arg}, "Read-only, no card: " + words
 
 
@@ -7813,13 +7815,13 @@ TOOLS: dict = {
     #   * every delete -> `delete_vault_notes` (ask, no/local: into .trash).
     "vault_read": Tool(
         "vault_read",
-        "Read the owner's Obsidian vault, read-only and bounded: `op` list (path, "
-        "title, size), read (ONE note's text plus the sha256 a later write must "
-        "carry), duplicates (identical copies, same name in two folders), or find "
-        "(notes ABOUT `query`, by meaning too, so words need not match). Paths it "
-        "returns are what vault_write and vault_delete name.",
+        "Read the owner's Obsidian vault, read-only: `op` list (path, title, size), "
+        "read (ONE note's text plus the sha256 a later write needs), duplicates, "
+        "find (notes ABOUT `query`, by meaning too), or links (what links to a note "
+        "and from it, related notes; no path = vault health). Paths it returns are "
+        "what vault_write and vault_delete name.",
         {"type": "object", "properties": {
-            "op": {"type": "string", "enum": ["list", "read", "duplicates", "find"]},
+            "op": {"type": "string", "enum": ["list", "read", "duplicates", "find", "links"]},
             "path": {"type": "string", "description": "a path from a list"},
             "query": {"type": "string", "description": "filter list; or find's topic"},
             "limit": {"type": "integer", "description": "max 50, count kept"}},
