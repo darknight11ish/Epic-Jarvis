@@ -985,9 +985,9 @@ def t_purity():
     jarvis_mods = sorted(m for m in mods if m.startswith("jarvis_"))
     check("it imports only jarvis_framework (settings folder), jarvis_chat_log (the key helper), "
           "jarvis_schedule, jarvis_quiz (to hand in `keep`), and jarvis_receipts (the one-tap undo "
-          "of a voice grade)",
+          "of a voice grade), and jarvis_study_record (the Study tab's own read-only route)",
           set(jarvis_mods) <= {"jarvis_framework", "jarvis_chat_log", "jarvis_schedule",
-                               "jarvis_quiz", "jarvis_receipts"}, jarvis_mods)
+                               "jarvis_quiz", "jarvis_receipts", "jarvis_study_record"}, jarvis_mods)
     banned = ("jarvis_learner", "jarvis_memory", "jarvis_auto_learn", "jarvis_extract", "jarvis_gate",
               "jarvis_agent", "jarvis_facts", "jarvis_history", "urllib.request", "socket", "http.client",
               "jarvis_local_http", "requests", "subprocess", "ollama")
@@ -1073,6 +1073,12 @@ def t_routes_through_install():
     check("POST /api/decks/<id>/cards/<cid>/act edit", code == 200 and out2["card"]["front"] == "Edited?")
     check("POST /api/decks/settings", call(H, "POST", "/api/decks/settings", {"new_per_day": 3})[1] == {"ok": True, "new_per_day": 3}
           and call(H, "POST", "/api/decks/settings", {"new_per_day": 99})[0] == 400)
+    import os as _os, tempfile as _tf
+    _os.environ["JARVIS_STUDY_RECORD_DB"] = _os.path.join(_tf.mkdtemp(), "none.db")
+    code, out = call(H, "GET", "/api/study")
+    check("GET /api/study is answered here (an empty record is ok, 0 quizzes)",
+          code == 200 and out.get("ok") is True and out.get("quizzes") == 0)
+    check("POST /api/study is not a route", call(H, "POST", "/api/study", {})[1] == {"error": "original handler"})
     code, out = call(H, "GET", "/api/review")
     check("GET /api/review", code == 200 and out["ok"] and out["state"] == "card" and out["ready"] == 3)
     code, out = call(H, "GET", f"/api/review?deck={did}&x=1")
