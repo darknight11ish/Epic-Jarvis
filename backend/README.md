@@ -16851,10 +16851,10 @@ the switch on, and a real phone + PC measurement is still the next slice.**
   through the PC's OWN `/api/chat` route over 127.0.0.1, with the message
   marked `live: true` AND `provenance: "voice"` (the shape both apps send) and
   the phone's own token, and the answer is spoken with `say()` and sent as
-  16 kHz PCM frames. **The hand-off is whole-WAV for now** - the owner hears
-  nothing until the whole answer exists; first-fragment TTS streaming is a
-  later phase, and the extra loopback hop is measured in the design's G4
-  slice.
+  16 kHz PCM frames. **Since 2026-12-02 the speech goes out sentence by
+  sentence** - each one as soon as the model has finished it; shown by a test
+  on a fake chat, not timed on a phone. The extra loopback hop is measured in
+  the design's G4 slice.
 - `backend/jarvis_live.py`: the route hands the socket over only when
   `stream_enabled()`; the speech sink is `jarvis_live_turn.turn`
   (`_STREAM_SINK` stays a test/override seam). With the switch OFF the stub
@@ -16876,8 +16876,8 @@ the switch on, and a real phone + PC measurement is still the next slice.**
 - The phone half (sender and player) is not built; the switch is OFF; nothing
   was measured on real hardware. The recovery time, battery cost and the
   one-turn latency are all NOT-MEASURED (design section 9).
-- The speech hand-off is whole-WAV: no first-fragment streaming yet, and the
-  loopback hop's cost is NOT-MEASURED.
+- Speech is made per sentence, not streamed inside a sentence, and neither the
+  gain nor the loopback hop's cost has been measured on a phone (NOT-MEASURED).
 
 # Mouths that match the words: `jarvis_mouth.py` (2026-09-28)
 

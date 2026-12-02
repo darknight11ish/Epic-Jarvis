@@ -392,6 +392,125 @@ def t_shipped_list_and_base_twin():
           not any(hasattr(T, n) for n in ("logging", "audit_log", "_audit")))
 
 
+def _sse_server(pieces, pause=0.0, then_drop=False):
+    """A fake chat route that sends `pieces` one by one, `pause` seconds apart."""
+    class H(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            self.rfile.read(n)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            for piece in pieces:
+                data = json.dumps({"choices": [{"delta": {"content": piece}}]})
+                try:
+                    self.wfile.write(("data: " + data + "\n\n").encode("utf-8"))
+                    self.wfile.flush()
+                except OSError:
+                    return
+                time.sleep(pause)
+            if not then_drop:
+                try:
+                    self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n')
+                    self.wfile.write(b"data: [DONE]\n\n")
+                    self.wfile.flush()
+                except OSError:
+                    pass   # the reader already had its last sentence and hung up
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def t_sentences_split_as_the_answer_arrives():
+    got = list(T.sentences(iter(["It is nine. And ", "3.5 degrees", "! Ok", "ay"])))
+    check("sentences end at . ! ? and a decimal never splits one",
+          got == ["It is nine.", "And 3.5 degrees!", "Okay"], got)
+    got = list(T.sentences(iter(["Well, that depends on what you mean by that, so tell me. Done."])))
+    check("only the FIRST piece may end at a long-enough comma",
+          got == ["Well, that depends on what you mean by that,", "so tell me.", "Done."], got)
+    check("short first clause does not end at its comma",
+          list(T.sentences(iter(["Yes, sure. Ok."]))) == ["Yes, sure.", "Ok."])
+    check("nothing is dropped: the joined pieces equal the whole answer",
+          " ".join(T.sentences(iter(["A b. C d? ", "E f"]))) == "A b. C d? E f")
+
+
+def t_sound_starts_after_the_first_sentence():
+    httpd = _sse_server(["First one. ", "Second one. ", "Third."], pause=0.3)
+    port = httpd.server_address[1]
+    said = []
+
+    def say(text):
+        said.append((text, time.monotonic()))
+        return make_wav(b"\x05\x00" * 100)
+
+    old = (T.HEAR, T.CHAT, T.SAY)
+    T.forget()
+    T.HEAR, T.CHAT, T.SAY = (lambda wav: Heard()), None, say
+    try:
+        t0 = time.monotonic()
+        out = T.turn(b"RIFFxx", {"token": "t", "port": port, "device": "phone"})
+        returned = time.monotonic() - t0
+        check("the turn is answered after the FIRST sentence, not the whole answer",
+              out.get("ok") is True and out.get("text") == "First one."
+              and returned < 0.7 and len(said) == 1, (out.get("text"), returned, said))
+        frames = list(out["speech"])
+        check("every sentence is spoken, in order",
+              [t for t, _ in said] == ["First one.", "Second one.", "Third."], said)
+        check("frames from all three sentences arrive", len(frames) == 3, len(frames))
+        check("the whole spoken answer is remembered for the next turn",
+              T._history_for("phone")[-1]["content"] == "First one. Second one. Third.",
+              T._history_for("phone"))
+    finally:
+        T.HEAR, T.CHAT, T.SAY = old
+        T.forget()
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def t_a_chat_that_dies_midway_ends_the_speech_where_it_got_to():
+    httpd = _sse_server(["First one. ", "Second"], then_drop=True)
+    port = httpd.server_address[1]
+    old = (T.HEAR, T.CHAT, T.SAY)
+    T.forget()
+    T.HEAR, T.CHAT, T.SAY = (lambda wav: Heard()), None, (lambda t: make_wav(b"\x05\x00" * 100))
+    try:
+        out = T.turn(b"RIFFxx", {"token": "t", "port": port, "device": "phone"})
+        frames = list(out["speech"])
+        check("a dropped connection after sentence one still speaks what it has",
+              out.get("ok") is True and len(frames) >= 1, out.get("ok"))
+    finally:
+        T.HEAR, T.CHAT, T.SAY = old
+        T.forget()
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def t_streaming_failures_before_any_sound_are_still_plain_refusals():
+    old = (T.HEAR, T.CHAT, T.SAY)
+    T.forget()
+    T.HEAR, T.CHAT, T.SAY = (lambda wav: Heard()), None, (lambda t: None)
+    httpd = _sse_server(["Hello there. "])
+    try:
+        out = T.turn(b"RIFFxx", {"token": "t", "port": httpd.server_address[1]})
+        check("no voice engine: a plain refusal, nothing spoken",
+              out.get("ok") is False and "voice engine" in str(out.get("why")), out)
+        out = T.turn(b"RIFFxx", {"token": "t", "port": 1})
+        check("no chat route at all: a plain refusal",
+              out.get("ok") is False and out.get("speech") == [], out)
+    finally:
+        T.HEAR, T.CHAT, T.SAY = old
+        T.forget()
+        httpd.shutdown()
+        httpd.server_close()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn) and fn.__module__ == "__main__":

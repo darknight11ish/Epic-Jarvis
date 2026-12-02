@@ -15339,10 +15339,12 @@ transport behind them.
   side-talk rules and the same tool list as a typed turn apply) and the
   phone's own token, then speaks the answer with `jarvis_speech.say()` and
   sends its PCM as the design's frames. A voice that is not the owner, and a
-  clip that made no words, are silent: no answer, no speech. **The hand-off is
-  whole-WAV for now** - the owner hears nothing until the whole answer exists;
-  first-fragment TTS streaming is a later phase, and the extra loopback hop is
-  measured in the design's G4 slice rather than assumed cheap.
+  clip that made no words, are silent: no answer, no speech. **Since 2026-12-02 the
+  PC speaks sentence by sentence** - each sentence is made and sent as soon as
+  the model has finished it (the first may end at a comma), so the owner no
+  longer waits for the whole answer. This is shown by a test on a fake chat,
+  not timed on a phone; speech inside a sentence is not streamed, and the extra
+  loopback hop is measured in the design's G4 slice rather than assumed cheap.
 - **It is switched OFF and nothing turns it on automatically.** The switch is
   the owner's: one approval card raised from either app (design section 8),
   and that card path is a later slice too. The switch is the only way in.
