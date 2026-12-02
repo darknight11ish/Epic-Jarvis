@@ -1475,6 +1475,7 @@ def cloud_preset_view() -> dict:
         "pending": False,
         "heavy_mode": False,
         "heavy_words": "",
+        "windows": None,
         "apply": {"action": APPLY_ACTION, "switch_route": SWITCH_ROUTE,
                   "apply_route": APPLY_PATH, "lane_start": False, "auto": False,
                   "cloud": True, "needs_provider": True},
