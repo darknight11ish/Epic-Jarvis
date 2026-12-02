@@ -3696,6 +3696,81 @@ def _match(text):
     return None, None
 
 
+def _named_two(text):
+    """The first two DIFFERENT tools or families `text` names, in the order the
+    sentence says them - or None when it names fewer than two.
+
+    Longest phrase first, and a word already taken by a longer phrase is not
+    taken again, so "vault_read" is one tool and never also "vault"."""
+    words = _padded(_norm(text))
+    taken = []
+    hits = []
+    for phrase, kind, name in _PAIRS:                     # longest phrase first
+        needle = _padded(phrase)
+        at = words.find(needle)
+        if at < 0:
+            continue
+        span = (at, at + len(needle))
+        if any(span[0] < b and a < span[1] for a, b in taken):
+            continue
+        if any(h[1:] == (kind, name) for h in hits):
+            continue
+        taken.append(span)
+        hits.append((at, kind, name))
+    if len(hits) < 2:
+        return None
+    hits.sort()
+    return hits[0][1:], hits[1][1:]
+
+
+def _first_give(item) -> str:
+    gives = item.get("gives") or []
+    return str(gives[0]).rstrip(".") if gives else ""
+
+
+def compare_about(text):
+    """A plain, deterministic answer to "what is the difference between A and B"
+    for two of its own tools (2026-12-02), or None when `text` does not name two.
+
+    It is built only from the two dossiers' own words - what each is, the first
+    thing each gives you, whether each needs a switch or a card, and the
+    pairing the dossier itself records - so it can say nothing the dossiers do
+    not. A tool and a family are compared too, as the dossier names them."""
+    two = _named_two(text)
+    if two is None:
+        return None
+    (ka, na), (kb, nb) = two
+    a = PROFILES[na] if ka == "tool" else FAMILIES[na]
+    b = PROFILES[nb] if kb == "tool" else FAMILIES[nb]
+
+    def first_sentence(what):
+        head = str(what).strip()
+        cut = head.find(". ")
+        return head[:cut + 1] if 0 < cut < 240 else head
+
+    def line(kind, name, item):
+        if kind == "tool":
+            return "%s (%s): %s" % (item["title"], name, first_sentence(item["what"]))
+        return "%s: %s" % (item["title"], first_sentence(item["what"]))
+
+    bits = ["The difference between %s and %s." % (a["title"], b["title"]),
+            line(ka, na, a), line(kb, nb, b)]
+    if ka == "tool" and kb == "tool":
+        ga, gb = _first_give(a), _first_give(b)
+        if ga and gb:
+            bits.append("Reach for %s to %s; reach for %s to %s."
+                        % (a["title"], ga[:1].lower() + ga[1:],
+                           b["title"], gb[:1].lower() + gb[1:]))
+        bits.append("%s: %s %s" % (a["title"], _TIER_SENTENCE[a["tier"]], a["enable_hint"]))
+        bits.append("%s: %s %s" % (b["title"], _TIER_SENTENCE[b["tier"]], b["enable_hint"]))
+        together = (a.get("combines") or {}).get(nb) or (b.get("combines") or {}).get(na)
+        if together:
+            bits.append("They work together: " + together)
+    else:
+        bits.append("Ask about either one on its own for its limits and how to turn it on.")
+    return " ".join(bits)
+
+
 def names() -> list:
     """Every tool id and family id this module knows, sorted."""
     return sorted(list(PROFILES) + list(FAMILIES))
