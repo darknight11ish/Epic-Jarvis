@@ -10346,7 +10346,7 @@ function apprExpired(deadline, now){
  * `CARD_TIMED_OUT` in card-words.js, letter for letter, and
  * tests/approvals-contract.mjs holds the two together - the same way apprTitle
  * is held to that module's fallbackTitle. */
-const APPR_TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itself.";
+const APPR_TIMED_OUT = "Timed out: Atlas stopped waiting and refused it by itself.";
 
 /* WHAT A CARD WITH NO READABLE DETAIL SAYS, and the action drawn where Approve
  * would be (2026-11-18). Measured on the owner's phone: a waiting
@@ -10362,7 +10362,7 @@ const APPR_TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itse
  * tools/gen_card_words_cases.py writes from backend/jarvis_card_words.py, and
  * tests/card-words.mjs holds the three together, so the PC and the phone say
  * the same words (the phone's `net/CardDetail.kt`). */
-const APPR_NO_DETAIL = "Jarvis did not describe this change. Refresh, or deny it and ask again.";
+const APPR_NO_DETAIL = "Atlas did not describe this change. Refresh, or deny it and ask again.";
 const APPR_REFRESH = "Refresh";
 
 /* The gate keeps json.dumps(detail)[:4000]: text that long that no longer

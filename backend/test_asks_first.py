@@ -497,7 +497,7 @@ def t_a_loosening_card_is_approved_on_the_pc_only_with_windows_hello():
     finally:
         OC.set_verifier(None)
     check("the card has a title in plain words",
-          W.title_for(AF.LOOSEN_ACTION) == "Jarvis wants to loosen what asks first")
+          W.title_for(AF.LOOSEN_ACTION) == "Atlas wants to loosen what asks first")
 
 
 # ======================================================== 6. the lights setting
@@ -920,7 +920,7 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
           (HERE / "tools-enable.patch").read_text(encoding="utf-8"))
     check("its card has a title in plain words",
           W.title_for(AF.ENABLE_TOOL_ACTION)
-          == "Jarvis wants to offer a tool to the AI model")
+          == "Atlas wants to offer a tool to the AI model")
 
 
 def t_off_is_instant_from_either_app():

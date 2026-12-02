@@ -700,7 +700,7 @@ def t_the_voice_bar_loosening_is_wired_like_the_other_ones():
     import jarvis_card_words as W
     check("the card has its own plain words, and they say LOWER",
           W.title_for(L.LOWER_ACTION)
-          == "Jarvis wants to lower the bar for your voice check",
+          == "Atlas wants to lower the bar for your voice check",
           W.title_for(L.LOWER_ACTION))
     page = [a for _title, rows in AF.GROUPS for a in rows]
     check("the action is on the What asks first page", L.LOWER_ACTION in page)

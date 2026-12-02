@@ -1288,7 +1288,7 @@ def t_the_patch_and_the_tables():
           and "tidy_inbox" not in AF.SWITCHABLE)
     check("... and Lockdown covers it", "tidy_inbox" in AF.LOCKDOWN_ACTIONS
           and AF.is_way_out("tidy_inbox"))
-    check("the card has a plain title", CW.title_for("tidy_inbox").startswith("Jarvis wants to "
+    check("the card has a plain title", CW.title_for("tidy_inbox").startswith("Atlas wants to "
                                                                              "tidy your inbox"))
     import jarvis_reach as R
     v = R.view(R.Ctx(enabled={"tidy_inbox"}, tier=lambda a: "ask",

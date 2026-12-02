@@ -5,12 +5,12 @@
  * The creativity audit (2026-09-25, docs/creativity-2026-09-25/experience.md
  * finding 1) found the card speaking three dialects: the bar showed the
  * code name (`switch_model`), the widget "APPROVAL REQUIRED", the phone
- * "Jarvis wants to learning enable", and Approve and Deny swapped places.
+ * "Atlas wants to learning enable", and Approve and Deny swapped places.
  * Now the PC writes every title (backend/jarvis_card_words.py, served as
  * each row's `notice.title`), and every screen shows:
  *
  *   Needs your OK                 <- CARD_KICKER
- *   Jarvis wants to search the web  <- the title (cardTitle)
+ *   Atlas wants to search the web  <- the title (cardTitle)
  *   ...the rest of the card...
  *   [Deny]  [Approve]             <- Deny left, Approve right (CARD_BUTTONS)
  *
@@ -44,7 +44,7 @@ export const CARD_NO_ACTION = "Jarvis is asking for your approval";
  * what explains the empty place they left, and it is one copy so the reason and
  * the dead control cannot drift apart (the DEF-010 lesson).
  */
-export const CARD_TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itself.";
+export const CARD_TIMED_OUT = "Timed out: Atlas stopped waiting and refused it by itself.";
 
 /**
  * The phone adds this second sentence on the same card, and the PC does not:
@@ -67,7 +67,7 @@ export const CARD_TIMED_OUT_NEXT = "Ask the desktop to raise this again.";
  * phone's CardWords.kt carries the same two.
  */
 export const CARD_NO_DETAIL =
-  "Jarvis did not describe this change. Refresh, or deny it and ask again.";
+  "Atlas did not describe this change. Refresh, or deny it and ask again.";
 
 /** The action drawn in Approve's place on that card - the PC's own word. */
 export const CARD_REFRESH = "Refresh";

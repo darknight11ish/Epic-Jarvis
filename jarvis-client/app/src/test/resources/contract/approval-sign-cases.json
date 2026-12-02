@@ -204,19 +204,19 @@
  "titles": [
   {
    "action": "send_email",
-   "title": "Jarvis wants to send an email"
+   "title": "Atlas wants to send an email"
   },
   {
    "action": "register_approval_key",
-   "title": "Jarvis wants to let a phone approve risky actions with its fingerprint or PIN"
+   "title": "Atlas wants to let a phone approve risky actions with its fingerprint or PIN"
   },
   {
    "action": "pair_device",
-   "title": "Jarvis wants to connect a new device"
+   "title": "Atlas wants to connect a new device"
   },
   {
    "action": "unretire_shared_key",
-   "title": "Jarvis wants to let the old shared key work from other devices again"
+   "title": "Atlas wants to let the old shared key work from other devices again"
   },
   {
    "action": "lockdown_off",
@@ -224,7 +224,7 @@
   },
   {
    "action": "run_shell_on_host",
-   "title": "Jarvis wants to run a command on this PC"
+   "title": "Atlas wants to run a command on this PC"
   },
   {
    "action": "",

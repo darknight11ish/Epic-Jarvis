@@ -53,7 +53,7 @@ object CardWords {
      * itself at the deadline, so it draws no buttons (DEF-010, 2026-10-11) and
      * this sentence is what explains the empty place they left.
      */
-    const val TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itself."
+    const val TIMED_OUT = "Timed out: Atlas stopped waiting and refused it by itself."
 
     /**
      * The phone's own second sentence on the same card - [TIMED_OUT] plus this
@@ -77,7 +77,7 @@ object CardWords {
      * word the blank cheque two different ways. `net/CardDetail` is the one
      * place the rule is decided.
      */
-    const val NO_DETAIL = "Jarvis did not describe this change. Refresh, or deny it and ask again."
+    const val NO_DETAIL = "Atlas did not describe this change. Refresh, or deny it and ask again."
 
     /** The action drawn in Approve's place on that card - the PC's own word. */
     const val REFRESH = "Refresh"

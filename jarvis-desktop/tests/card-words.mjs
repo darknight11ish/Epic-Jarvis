@@ -136,7 +136,7 @@ check("a card with no readable detail says the PC's words and offers the PC's Re
   // (net/CardDetail.kt holds them against the same fixture).
   assert.equal(CARD_NO_DETAIL, CASES.no_detail);
   assert.equal(CARD_REFRESH, CASES.refresh);
-  assert.match(CARD_NO_DETAIL, /^Jarvis did not describe this change\./);
+  assert.match(CARD_NO_DETAIL, /^Atlas did not describe this change\./);
   // The HUD page's own copies are the same words - it cannot import the module.
   const detailCopy = HUD.match(/const APPR_NO_DETAIL = "([^"]+)";/);
   assert.ok(detailCopy, "jarvis_hud.html no longer declares APPR_NO_DETAIL");

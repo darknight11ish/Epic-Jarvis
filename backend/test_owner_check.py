@@ -1159,7 +1159,7 @@ def t_the_live_row_is_checked_again_after_the_wait():
     exercised - the test would pass on the unfixed code."""
     before = _risky_row("lr1", expires_in=900)
     after = _risky_row("lr1", expires_in=900, action="send_email")
-    after["notice"] = dict(after["notice"], title="Jarvis wants to send an email")
+    after["notice"] = dict(after["notice"], title="Atlas wants to send an email")
 
     def labelled_first_then(row):
         """The pre-wait read sees `before`; every later read sees `row`."""

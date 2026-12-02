@@ -1489,7 +1489,7 @@ def t_fit():
     import jarvis_card_words as W
     import jarvis_asks_first as A
     check("the card has a plain title", W.title_for("memory_forget_range").startswith(
-        "Jarvis wants to forget what it learned"))
+        "Atlas wants to forget what it learned"))
     check("What asks first: it always asks and cannot be loosened",
           "memory_forget_range" in A.MUST_ASK and "memory_forget_range" in A.HARD_LIMITS
           and "memory_forget_range" not in A.LOOSE)

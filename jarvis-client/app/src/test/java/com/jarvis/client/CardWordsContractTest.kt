@@ -96,7 +96,7 @@ class CardWordsContractTest {
         // jarvis_card_words.NO_DETAIL / REFRESH this fixture carries.
         assertEquals(text("no_detail"), CardWords.NO_DETAIL)
         assertEquals(text("refresh"), CardWords.REFRESH)
-        assertTrue(CardWords.NO_DETAIL.startsWith("Jarvis did not describe this change."))
+        assertTrue(CardWords.NO_DETAIL.startsWith("Atlas did not describe this change."))
         assertTrue(CardWords.NO_DETAIL.endsWith("."))
         // The card draws those constants, not a second copy typed in the UI.
         assertTrue(source("ui/approval/ApprovalCard.kt").contains("CardDetail.MISSING_LINE"))

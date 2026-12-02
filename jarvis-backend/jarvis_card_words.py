@@ -1,10 +1,10 @@
 """The words on an approval card, in one place: its title, its short summary,
-its label, its button order, and what Jarvis SAYS about a card during a spoken
+its label, its button order, and what Atlas SAYS about a card during a spoken
 question.
 
     import jarvis_card_words as W
-    W.title_for("switch_model")   # "Jarvis wants to switch to a different AI model"
-    W.summary_for("switch_model") # "Jarvis wants to switch to a different AI model."
+    W.title_for("switch_model")   # "Atlas wants to switch to a different AI model"
+    W.summary_for("switch_model") # "Atlas wants to switch to a different AI model."
 
 THE SHORT SUMMARY AND "EXPLAIN MORE" (the owner, 2026-10-09): "for approval
 cards, there should be a more simple summary, with an explain more button that
@@ -17,9 +17,9 @@ control reveals. Both apps word it from this one place. The preference itself
 lives in `jarvis_card_summary.py`, not here: this module stays pure words.
 
 WHY A TABLE. The notice's title (approval-notice.patch, `notice_for`) used
-to be the gate's action name with its underscores taken out: "Jarvis wants
-to switch model", "Jarvis wants to learning enable", "Jarvis wants to models
-create". The Jarvis bar and the widget showed the bare code name
+to be the gate's action name with its underscores taken out: "Atlas wants
+to switch model", "Atlas wants to learning enable", "Atlas wants to models
+create". The Atlas bar and the widget showed the bare code name
 (`switch_model`), the widget under "APPROVAL REQUIRED". The creativity audit
 (docs/creativity-2026-09-25/experience.md, finding 1) found the one screen
 that matters most speaking three dialects. So every action the gate can ask
@@ -35,10 +35,10 @@ on the owner's PC that this repository has never seen.
 
 WHAT THE APPS SHOW, IN ONE ORDER (docs/ARCHITECTURE.md §3, "One card on
 every screen"): the label (`KICKER`), the title, then the rest of the card,
-with Deny on the left and Approve on the right (`BUTTONS`) - in the Jarvis
+with Deny on the left and Approve on the right (`BUTTONS`) - in the Atlas
 bar, the widget, the HUD page and the phone's card alike.
 
-VOICE. When a spoken question ends up waiting on a card, Jarvis says so
+VOICE. When a spoken question ends up waiting on a card, Atlas says so
 (`VOICE["waiting"]`), and once the card is answered or runs out of time it
 says what happened (`VOICE[<outcome>]`, the gate's own outcome words:
 approved, denied, timed_out). Fixed sentences, never the model's words and
@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import re
 
-#: What Jarvis wants to do, finishing the sentence "Jarvis wants to ...".
+#: What Atlas wants to do, finishing the sentence "Atlas wants to ...".
 #: Keyed on the gate's action names: jarvis_gate._RISK, [autonomy.tiers] in
 #: jarvis-framework.toml, and the actions the shipped modules ask under.
 #: Plain words for someone who does not know the code. Lower case, no full
@@ -113,15 +113,15 @@ TITLES = {
     # jarvis_arbiter.py (2026-10-08): the interruption budget. ONE name, for the
     # raise only - turning the budget DOWN asks nothing and needs no card, so it
     # has no action for a card to be worded for. The card says how many times a
-    # day Jarvis may speak up, because that is the number the owner is agreeing
+    # day Atlas may speak up, because that is the number the owner is agreeing
     # to, not "interruptions" in the abstract.
-    "raise_attention_budget": "let Jarvis interrupt you more often",
+    "raise_attention_budget": "let Atlas interrupt you more often",
     # jarvis_limits.py (2026-10-08): the limits and frequencies the owner can
     # change, ONE name for every one of them - the card's own words carry which
     # limit and how far. Only the RAISE is named, because turning a number DOWN
     # asks nothing and needs no card; the card itself says the limit and both
     # numbers ("How long you can undo: change it from 24 to 168...").
-    "raise_a_limit": "let Jarvis do more, for longer, or more often",
+    "raise_a_limit": "let Atlas do more, for longer, or more often",
     # The ONE limit whose loosening goes the OTHER way (jarvis_limits.py, the
     # owner's decision of 2026-10-08): LOWERING the voice check's bar means more
     # clips count as the owner's voice, so a lowering is the change that asks.
@@ -153,7 +153,7 @@ TITLES = {
     "append_obsidian_daily": "add to today's Obsidian daily note",
     "write_notes_after_outside_text": "write to your notes after reading outside text",
     "notes_search": "search your notes",
-    "wiki_update": "write pages in the Jarvis Wiki",
+    "wiki_update": "write pages in the Atlas Wiki",
     # --- the smart home
     "home_read": "check your smart home",
     "home_control": "change something in your home",
@@ -240,7 +240,7 @@ TITLES = {
     "enable_reading_tool": "offer a tool to the AI model",
     "check_tool_updates": "check online for tool updates",
     "modify_own_code": "change its own code",
-    "desktop_update": "update Jarvis itself - the backend first, then this app",
+    "desktop_update": "update Atlas itself - the backend first, then this app",
     "power_manage": "change its power mode (Active, Quiet or Standby)",
     "schedule_repeat": "set up something that repeats",
     # --- a reminder's own action (2026-10-27, reminder-actions.patch): the ONE
@@ -256,9 +256,9 @@ TITLES = {
     "learning_enable": "turn on learning",
     "learning_auto_enable": "turn on automatic learning",
     "learning_sensitive_enable": "also learn sensitive topics automatically",
-    # 2026-11-02: "Save facts even when Jarvis had to reword them" - the ONE
+    # 2026-11-02: "Save facts even when Atlas had to reword them" - the ONE
     # check it relaxes is "not in your own words", and the card says so.
-    "learning_paraphrase_enable": "save facts in Jarvis's own words",
+    "learning_paraphrase_enable": "save facts in Atlas's own words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     # jarvis_topics.py (2026-09-30): turning a private topic back on, and the
@@ -305,10 +305,10 @@ TITLES = {
     "uncensored_models_enable": "offer the uncensored AI models already on this PC",
     "fiction_roleplay_enable": "turn on a separate lane for fiction and role-play",
     # --- Docker (jarvis_docker.py, the owner's request of 2026-10-09,
-    # docs/DOCKER-INTEGRATION-DESIGN.md): the containers on Jarvis's OWN list,
+    # docs/DOCKER-INTEGRATION-DESIGN.md): the containers on Atlas's OWN list,
     # and start/stop for one. The words are the module's own: `card_text()` asks
     # "Start <name> on this PC?" / "Stop <name> on this PC?", and `WORDS["detail"]`
-    # says "the containers it uses on this PC". A start gives Jarvis more, so it
+    # says "the containers it uses on this PC". A start gives Atlas more, so it
     # is tier "ask" and always raises ONE card; a stop gives it less and is
     # expected to be instant, but it still goes through the gate and takes tier
     # "ask" on a fresh install (unknown_action_tier), so it needs a phrase too.
@@ -338,13 +338,13 @@ TITLES = {
     "undo_action": "put back a change it made",
     # --- the blind credential vault (2026-10-14): keeping ONE secret under a
     # name, in Windows Credential Manager. Without a row here the fallback
-    # builds the title from the action's own name - 'Jarvis wants your OK for
+    # builds the title from the action's own name - 'Atlas wants your OK for
     # "vault put"' - on the one card whose whole job is to be understood.
     "vault_put": "keep a secret for you",
     # --- a Notion export into an Obsidian vault (2026-10-16): the import
     # writes a new tree of the owner's own files into a vault, so it asks
     # first. Without a row here the fallback builds the title from the
-    # action's own name - 'Jarvis wants your OK for "import notion
+    # action's own name - 'Atlas wants your OK for "import notion
     # export"' - on a card whose whole job is to be understood.
     "import_notion_export": "bring your Notion export into your vault",
     # --- the Phase-2 Obsidian vault organizer (2026-10-20): ONE card for the
@@ -352,10 +352,10 @@ TITLES = {
     "organize_obsidian_vault": "organize your Obsidian vault with tags and Maps of Content",
     # "Send a file to the phone" (2026-10-31, the owner's ask; Gemini Q7).
     "send_file_to_phone": "send a file from your PC to your phone",
-    # "Protected from Jarvis" (jarvis_protection.py, 2026-10-31): adding an
+    # "Protected from Atlas" (jarvis_protection.py, 2026-10-31): adding an
     # entry, and removing one (which is loosening, so it asks too).
-    "protect_item": "protect a folder, file or program from Jarvis",
-    "unprotect_item": "stop protecting something from Jarvis",
+    "protect_item": "protect a folder, file or program from Atlas",
+    "unprotect_item": "stop protecting something from Atlas",
     # The Obsidian notes editor (jarvis_notes_edit.py, 2026-10-31; the owner's
     # "the whole vault, both apps"): one save replaces the WHOLE text of one
     # note in his own vault, so it asks every time.
@@ -383,11 +383,11 @@ TITLES = {
     "execute_pending_actions": "run actions it has lined up",
     "unclassified_tool": "use a tool it has no plain name for",
     # --- the storage self-cleanup (jarvis_storage_health.py, 2026-11-03)
-    # ONE card per cleanup of Jarvis's own temporary files; the card lists every
+    # ONE card per cleanup of Atlas's own temporary files; the card lists every
     # path, so the words say only the kind of thing being cleared. #1116 carried
     # a placeholder entry for this same action, which was a second key in this
     # dict; the merge keeps this one (the feature owner's words) and drops it.
-    "storage_cleanup": "clear Jarvis's temporary files",
+    "storage_cleanup": "clear Atlas's temporary files",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -433,7 +433,7 @@ TITLES = {
 #: apps read, and `jarvis_card_summary.py` adds the reason from the risk table,
 #: so the phone and the desktop cannot word the same summary two ways.
 #:
-#: WHY IT IS NOT JUST THE TITLE. The title - "Jarvis wants to send an email" -
+#: WHY IT IS NOT JUST THE TITLE. The title - "Atlas wants to send an email" -
 #: is already shown above the summary, and on a long card the title plus the
 #: card's whole body is the wall of text the owner is complaining about. A row
 #: here is the one thing being agreed to, said in a breath: the same fact as
@@ -502,7 +502,7 @@ SUMMARY = {
     "append_obsidian_daily": "add to today's Obsidian note",
     "write_notes_after_outside_text": "write to your notes after outside text",
     "notes_search": "search your notes",
-    "wiki_update": "write pages in the Jarvis Wiki",
+    "wiki_update": "write pages in the Atlas Wiki",
     # --- the smart home
     "home_read": "check your smart home",
     "home_control": "change something in your home",
@@ -577,7 +577,7 @@ SUMMARY = {
     "learning_enable": "turn on learning",
     "learning_auto_enable": "turn on automatic learning",
     "learning_sensitive_enable": "learn sensitive topics automatically",
-    "learning_paraphrase_enable": "save facts even in Jarvis's own words",
+    "learning_paraphrase_enable": "save facts even in Atlas's own words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     "topic_loosen": "turn a private topic back on",
@@ -602,11 +602,11 @@ SUMMARY = {
     # test_card_short_words.py fails when an action there has no short row here.
     "uncensored_models_enable": "offer the uncensored models on this PC",
     "fiction_roleplay_enable": "turn on the fiction and role-play lane",
-    # --- Docker (jarvis_docker.py): Jarvis's OWN containers, never the owner's
+    # --- Docker (jarvis_docker.py): Atlas's OWN containers, never the owner's
     "docker_service_start": "start one of its containers",
     "docker_service_stop": "stop one of its containers",
     # --- its own code (2026-10-26): one card, both halves, then a restart
-    "desktop_update": "update Jarvis, then restart it",
+    "desktop_update": "update Atlas, then restart it",
     # --- backups
     "restore_backup": "restore from a backup",
     # --- devices
@@ -629,8 +629,8 @@ SUMMARY = {
     "organize_obsidian_vault": "organize your Obsidian vault",
     # "Send a file to the phone" (2026-10-31): ONE file, one card
     "send_file_to_phone": "send one file from your folders to your phone",
-    # "Protected from Jarvis" (2026-10-31): one card each way
-    "protect_item": "protect a folder, file or program from Jarvis",
+    # "Protected from Atlas" (2026-10-31): one card each way
+    "protect_item": "protect a folder, file or program from Atlas",
     "unprotect_item": "stop protecting a folder, file or program",
     # --- the Obsidian notes editor (2026-10-31): one save, one card
     "edit_vault_note": "change a note in your Obsidian vault",
@@ -655,9 +655,9 @@ SUMMARY = {
     "execute_pending_actions": "run actions it has lined up",
     "unclassified_tool": "use a tool it has no plain name for",
     # --- the storage self-cleanup (jarvis_storage_health.py, 2026-11-03)
-    # ONE card per cleanup of Jarvis's own temporary files; the card lists every
+    # ONE card per cleanup of Atlas's own temporary files; the card lists every
     # path, so the words say only the kind of thing being cleared.
-    "storage_cleanup": "clear Jarvis's temporary files",
+    "storage_cleanup": "clear Atlas's temporary files",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -710,7 +710,7 @@ REPLACE_HEADINGS = {
 #: ONLY for `restore_backup` (current data is backed up first, with a fresh
 #: recovery code), `app_merge_change` (the older version stays in the app's
 #: git history), and `register_approval_key` (the device can be removed again
-#: in Settings). The note edits say plainly that Jarvis keeps no copy; the
+#: in Settings). The note edits say plainly that Atlas keeps no copy; the
 #: deletions say there is no undo from here.
 REPLACE_NOTES = {
     # --- true deletions -----------------------------------------------------
@@ -720,9 +720,9 @@ REPLACE_NOTES = {
     "memory_forget_range": ("forgets the listed facts and deletes the chats; "
                             "Undo puts them back for 10 minutes, then they are gone"),
     # --- note edits (no automatic copy is kept) -----------------------------
-    "edit_joplin_note": ("replaces the note's current text; Jarvis keeps no copy "
+    "edit_joplin_note": ("replaces the note's current text; Atlas keeps no copy "
                          "of the old version"),
-    "edit_logseq_page": ("replaces the page's current text; Jarvis keeps no copy "
+    "edit_logseq_page": ("replaces the page's current text; Atlas keeps no copy "
                          "of the old version"),
     # --- live code / whole state -------------------------------------------
     "restore_backup": ("puts back an older backup of your memory, chats, settings "
@@ -731,7 +731,7 @@ REPLACE_NOTES = {
     "register_approval_key": ("adds the phone named on the card as an approver; you "
                               "can remove the device in Settings, Devices, to drop "
                               "the key again"),
-    "modify_own_code": ("changes Jarvis's own running code; a backup is the only "
+    "modify_own_code": ("changes Atlas's own running code; a backup is the only "
                         "way back"),
     "app_merge_change": ("writes the change shown on the card into the app's files; "
                         "the older version stays in the app's git history, but "
@@ -744,7 +744,7 @@ REPLACE_NOTES = {
 #: about what it does, so the words fall back to the category, honestly.
 REPLACE_GENERIC_NOTES = {
     "deletes_data": "deletes data saved on this PC; there is no undo from here",
-    "overwrites_note": ("replaces existing note text; Jarvis keeps no copy of "
+    "overwrites_note": ("replaces existing note text; Atlas keeps no copy of "
                         "the old version"),
     "replaces_code_or_state": ("replaces live code or saved state on this PC; a "
                                "backup is the only way back unless the card says "
@@ -767,14 +767,14 @@ def replace_generic_note(kind: str) -> str:
     return REPLACE_GENERIC_NOTES.get(str(kind or ""), "")
 
 #: The start of every title with a phrase.
-LEAD = "Jarvis wants to "
+LEAD = "Atlas wants to "
 
 #: The title when the row names no action at all.
 NO_ACTION = "Jarvis is asking for your approval"
 
 #: The title for an action with no phrase above: its name, in words, quoted
-#: as a name - so it reads as English ("Jarvis wants your OK for "big model
-#: enable"") rather than as a broken sentence ("Jarvis wants to big model
+#: as a name - so it reads as English ("Atlas wants your OK for "big model
+#: enable"") rather than as a broken sentence ("Atlas wants to big model
 #: enable"). `{name}` is the action with its underscores as spaces.
 FALLBACK = 'Jarvis wants your OK for "{name}"'
 
@@ -792,12 +792,12 @@ KICKER = "Needs your OK"
 #: Approve on the right. Why this order (docs/ARCHITECTURE.md §3): Android's
 #: own dialogs put the confirming button on the right; the phone's card
 #: already approves with a swipe to the RIGHT and denies with one to the
-#: left, so the buttons now sit where the gesture goes; the Jarvis bar, the
+#: left, so the buttons now sit where the gesture goes; the Atlas bar, the
 #: desktop's main card, already had this order; and the first button a
 #: keyboard's Tab reaches is the safe one.
 BUTTONS = ("Deny", "Approve")
 
-#: What Jarvis says aloud during a SPOKEN question that waits on a card
+#: What Atlas says aloud during a SPOKEN question that waits on a card
 #: (`waiting`), and afterwards (the gate's outcome: approved, denied,
 #: timed_out). The last three are said only after `waiting` was.
 VOICE = {
@@ -816,7 +816,7 @@ UNTIL_APPROVED = "Nothing is set up until you approve the card."
 #: "the cards on android should match the cards on desktop"). The card's own
 #: deadline comes from the PC (`expires_in`, approval-expiry.patch); the words
 #: for the moment it passes did not. The phone said "Timed out - ask the
-#: desktop to raise this again." and the desktop said "Timed out: Jarvis
+#: desktop to raise this again." and the desktop said "Timed out: Atlas
 #: stopped waiting and refused it by itself." - the same event, two sentences,
 #: on the two screens the owner compares.
 #:
@@ -833,7 +833,7 @@ UNTIL_APPROVED = "Nothing is set up until you approve the card."
 #: buttons at the deadline just as the phone does. This sentence is what says
 #: so after they are gone - one copy, so the reason and the dead control cannot
 #: drift apart (the DEF-010 lesson, measured on the owner's phone 2026-10-11).
-TIMED_OUT = "Timed out: Jarvis stopped waiting and refused it by itself."
+TIMED_OUT = "Timed out: Atlas stopped waiting and refused it by itself."
 
 #: The phone's second sentence on the same card. Never shown on the PC.
 TIMED_OUT_NEXT = "Ask the desktop to raise this again."
@@ -848,7 +848,7 @@ TIMED_OUT_NEXT = "Ask the desktop to raise this again."
 #: by tools/gen_card_words_cases.py and held to it by each app's own test - the
 #: same one-source mechanism KICKER and TIMED_OUT already use, so the phone and
 #: the PC cannot word the blank cheque two different ways.
-NO_DETAIL = "Jarvis did not describe this change. Refresh, or deny it and ask again."
+NO_DETAIL = "Atlas did not describe this change. Refresh, or deny it and ask again."
 
 #: The action drawn in Approve's place on that card. Shared for the same reason
 #: BUTTONS is: the two apps' controls must read the same words.
@@ -898,7 +898,7 @@ def title_for(action) -> str:
 
 
 def has_written_title(action) -> bool:
-    """True when somebody WROTE words for this action, rather than Jarvis
+    """True when somebody WROTE words for this action, rather than Atlas
     quoting a name it has never been told about.
 
     This is not "does the title read": `title_for` always produces one, and
@@ -972,7 +972,7 @@ def summary_for(action, full: str = "") -> str:
     In order, the three things it will answer with (the owner's rule, task
     "cards read short", 2026-10-09):
 
-      1. SUMMARY[action] - the written short phrase ("Jarvis wants to send the
+      1. SUMMARY[action] - the written short phrase ("Atlas wants to send the
          email shown."), the same fact as the title's, cut to a glance.
       2. The first WHOLE sentence of the card's own full text, when the action
          has no row AND the title's phrase is too long to be a summary - a

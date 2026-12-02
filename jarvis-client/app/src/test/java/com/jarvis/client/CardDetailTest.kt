@@ -213,7 +213,7 @@ class CardDetailTest {
         }
         // The sentence the owner reads is the brief's own, word for word.
         assertEquals(
-            "Jarvis did not describe this change. Refresh, or deny it and ask again.",
+            "Atlas did not describe this change. Refresh, or deny it and ask again.",
             CardDetail.MISSING_LINE,
         )
         assertEquals("the action takes Approve's place", "Refresh", CardDetail.REFRESH)
@@ -352,7 +352,7 @@ class CardDetailTest {
         val words = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/net/CardWords.kt").readText()
         assertTrue(
             "CardWords.NO_DETAIL stopped carrying the owner's sentence",
-            words.contains("Jarvis did not describe this change. Refresh, or deny it and ask again."),
+            words.contains("Atlas did not describe this change. Refresh, or deny it and ask again."),
         )
     }
 

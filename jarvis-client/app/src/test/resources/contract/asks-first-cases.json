@@ -262,7 +262,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -306,7 +306,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -317,7 +317,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -1560,7 +1560,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -1626,7 +1626,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -1769,7 +1769,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -1780,7 +1780,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -1879,7 +1879,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -3306,7 +3306,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -3350,7 +3350,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -3361,7 +3361,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -4604,7 +4604,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -4670,7 +4670,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -4813,7 +4813,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -4824,7 +4824,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -4923,7 +4923,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -6346,7 +6346,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -6390,7 +6390,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -6401,7 +6401,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -7644,7 +7644,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -7710,7 +7710,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -7853,7 +7853,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -7864,7 +7864,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -7963,7 +7963,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -9397,7 +9397,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -9441,7 +9441,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -9452,7 +9452,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -10697,7 +10697,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -10763,7 +10763,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -10906,7 +10906,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -10917,7 +10917,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -11016,7 +11016,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -12450,7 +12450,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -12494,7 +12494,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -12505,7 +12505,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -13750,7 +13750,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -13816,7 +13816,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -13959,7 +13959,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -13970,7 +13970,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -14069,7 +14069,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -15500,7 +15500,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -15544,7 +15544,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -15555,7 +15555,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -16798,7 +16798,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -16864,7 +16864,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -17007,7 +17007,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -17018,7 +17018,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -17117,7 +17117,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -18543,7 +18543,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -18587,7 +18587,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -18598,7 +18598,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -19841,7 +19841,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -19907,7 +19907,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -20050,7 +20050,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -20061,7 +20061,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -20160,7 +20160,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -21591,7 +21591,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -21635,7 +21635,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -21646,7 +21646,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -22889,7 +22889,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -22955,7 +22955,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -23098,7 +23098,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -23109,7 +23109,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -23208,7 +23208,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -24650,7 +24650,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -24694,7 +24694,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -24705,7 +24705,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -25948,7 +25948,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -26014,7 +26014,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -26157,7 +26157,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -26168,7 +26168,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -26267,7 +26267,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -27699,7 +27699,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -27743,7 +27743,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -27754,7 +27754,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -28997,7 +28997,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -29063,7 +29063,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -29206,7 +29206,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -29217,7 +29217,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -29316,7 +29316,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -30754,7 +30754,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -30798,7 +30798,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -30809,7 +30809,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -32054,7 +32054,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -32120,7 +32120,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -32263,7 +32263,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -32274,7 +32274,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -32373,7 +32373,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {
@@ -33804,7 +33804,7 @@
        "note": "Always asks: the wiki is written only on your yes (security audit), so it cannot be loosened - a looser line would switch \"Add to wiki\" off.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Write pages in the Jarvis Wiki",
+       "title": "Write pages in the Atlas Wiki",
        "windows_hello": false
       },
       {
@@ -33848,7 +33848,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Protect a folder, file or program from Jarvis",
+       "title": "Protect a folder, file or program from Atlas",
        "windows_hello": false
       },
       {
@@ -33859,7 +33859,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Stop protecting something from Jarvis",
+       "title": "Stop protecting something from Atlas",
        "windows_hello": false
       },
       {
@@ -35102,7 +35102,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Save facts in Jarvis's own words",
+       "title": "Save facts in Atlas's own words",
        "windows_hello": false
       },
       {
@@ -35168,7 +35168,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Clear Jarvis's temporary files",
+       "title": "Clear Atlas's temporary files",
        "windows_hello": false
       },
       {
@@ -35311,7 +35311,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis interrupt you more often",
+       "title": "Let Atlas interrupt you more often",
        "windows_hello": false
       },
       {
@@ -35322,7 +35322,7 @@
        "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Let Jarvis do more, for longer, or more often",
+       "title": "Let Atlas do more, for longer, or more often",
        "windows_hello": false
       },
       {
@@ -35421,7 +35421,7 @@
        "note": "Always asks. This cannot be changed from an app.",
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Update Jarvis itself - the backend first, then this app",
+       "title": "Update Atlas itself - the backend first, then this app",
        "windows_hello": false
       },
       {

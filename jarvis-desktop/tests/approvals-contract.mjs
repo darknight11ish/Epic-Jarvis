@@ -66,10 +66,10 @@ check("detail as JSON text and as an object both reach the card", () => {
 });
 
 check("the notice is carried, in the gate's own words", () => {
-  assert.equal(byId("a1").notice.title, "Jarvis wants to send an email");
+  assert.equal(byId("a1").notice.title, "Atlas wants to send an email");
   // ...and it is the card's title on every desktop surface (card-words.js).
-  assert.equal(byId("a1").title, "Jarvis wants to send an email");
-  assert.equal(byId("12").title, "Jarvis wants to run a command on this PC");
+  assert.equal(byId("a1").title, "Atlas wants to send an email");
+  assert.equal(byId("12").title, "Atlas wants to run a command on this PC");
   assert.equal(byId("12").notice.weight, "heavy");
 });
 
@@ -234,13 +234,13 @@ check("the HUD draws 'REPLACES CURRENT DATA' only on the marked cards", () => {
 // change must not be approvable, on both apps.
 check("a card that cannot say what it would change has no Approve - Refresh and Deny", () => {
   const blank = hud.apprCardHtml({ id: "n1", action: "change_own_config", tier: "ask",
-    notice: { title: "Jarvis wants to change one of its settings" } }, 0);
+    notice: { title: "Atlas wants to change one of its settings" } }, 0);
   assert.ok(blank.includes(CARD_NO_DETAIL), "the card does not say the detail did not arrive");
   assert.match(blank, /class="refresh"/, "no Refresh is drawn where Approve would be");
   assert.match(blank, /class="no"/, "Deny must survive");
   assert.doesNotMatch(blank, /class="yes"/, "Approve is still offered on a card with no detail");
   assert.doesNotMatch(blank, /\(no detail\)/, "the old empty fallback is still drawn");
-  assert.match(blank, /Jarvis wants to change one of its settings/);
+  assert.match(blank, /Atlas wants to change one of its settings/);
   // Every shape a missing detail arrives in: an empty object, machine JSON with
   // nothing sayable, and a blank string are all "no detail".
   for (const detail of ["{}", '{"why":null}', "", "   "]) {

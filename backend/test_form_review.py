@@ -1126,7 +1126,7 @@ def t_the_tool_schema_offers_final_and_the_tables_know_the_action():
     import jarvis_card_words as W
     import jarvis_asks_first as AF
     check("the card has plain words", "browser_form_submit" in W.TITLES
-          and W.title_for("browser_form_submit").startswith("Jarvis wants to "), W.title_for("browser_form_submit"))
+          and W.title_for("browser_form_submit").startswith("Atlas wants to "), W.title_for("browser_form_submit"))
     check("it is on the page's must-ask and never-loosen lists",
           "browser_form_submit" in AF.MUST_ASK and "browser_form_submit" in AF.HARD_LIMITS)
     check("the tool's own plan step is unchanged", AG.NEEDS_A_PERSON.get("browser_control"))
