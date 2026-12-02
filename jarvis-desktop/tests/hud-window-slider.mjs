@@ -34,9 +34,10 @@ check("General's row carries the PC's own measured stops, 64K chosen by default"
 
 check("a preset with no slider has no stops, and the PC's list is not guessed", () => {
   const rows = H.modelPresetRows(FIXTURE);
-  const withSlider = ["general", "pictures", "general_uncensored"];
+  const withSlider = ["general", "pictures", "general_uncensored", "coding"];
   for (const r of rows.filter((x) => !withSlider.includes(x.id))) assert.equal(r.windows, null, r.id);
   const labels = (id) => rows.find((x) => x.id === id).windows.stops.map((s) => s.label);
+  assert.deepEqual(labels("coding"), ["32K", "48K", "64K", "96K", "128K"]);
   assert.deepEqual(labels("pictures"), ["32K", "64K", "128K", "256K"]);
   assert.deepEqual(labels("general_uncensored"), ["32K", "48K", "64K", "96K"]);
   assert.equal(H.windowStops({ windows: { rungs: [] } }), null);

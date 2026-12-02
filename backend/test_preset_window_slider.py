@@ -47,14 +47,14 @@ def main() -> int:
           [(r["ctx"], r["spill_gib"]) for r in P.window_rungs("general")]
           == [(32768, 0.681), (65536, 0.743), (131072, 1.674)])
     check("a preset with no slider has no stops and keeps its own window",
-          P.window_rungs("coding") == () and P.chosen_window("coding") is None
-          and P._window_of(P.by_id("coding")) == P.by_id("coding").context)
+          P.window_rungs("medical") == () and P.chosen_window("medical") is None
+          and P._window_of(P.by_id("medical")) == P.by_id("medical").context)
 
     code, body = P.set_window("general", 100000)
     check("a size that was not measured is refused and says what was",
           code == 400 and "not measured" in body["error"] and "65,536" in body["error"], body)
     check("... and nothing was saved", not (tmp / P.WINDOW_FILE).exists())
-    code, body = P.set_window("coding", 32768)
+    code, body = P.set_window("medical", 32768)
     check("a preset with no slider is refused in words", code == 400 and "no window slider" in body["error"], body)
     code, body = P.set_window("general", "lots")
     check("a non-number is refused", code == 400, body)
@@ -80,7 +80,7 @@ def main() -> int:
     check("the view gives both apps the stops, the chosen one and the default",
           v["chosen"] == 65536 and v["default"] == 65536 and len(v["rungs"]) == 3
           and all("words" in r and "recall" in r for r in v["rungs"]), v)
-    check("a preset with no slider has windows = None", P.by_id("coding").view()["windows"] is None)
+    check("a preset with no slider has windows = None", P.by_id("medical").view()["windows"] is None)
 
     # the apply body
     applied = []
@@ -171,6 +171,28 @@ def main() -> int:
           and len(P.by_id("general_uncensored").view()["windows"]["rungs"]) == 4)
     check("the Uncensored text no longer says larger windows are not offered",
           "above 32,768 tokens is not offered" not in P.by_id("general_uncensored").what)
+    (tmp / P.WINDOW_FILE).unlink()
+
+    # Coding (added 2026-12-02): stops 32K / 48K / 64K / 96K / 128K, default the
+    # 49,152 it always used, reached through both mode lookups.
+    import jarvis_big_coder as B
+    import jarvis_model_lanes as L
+    check("Coding has the measured stops 32K / 48K / 64K / 96K / 128K, default 48K",
+          [r["ctx"] for r in P.window_rungs("coding")] == [32768, 49152, 65536, 98304, 131072]
+          and P.chosen_window("coding") == 49152)
+    check("with no file, both mode lookups still answer 49,152",
+          B.mode_profile("coding").num_ctx == 49152 and L.pooled_profile("coding")["num_ctx"] == 49152)
+    code, body = P.set_window("coding", 131072)
+    check("Coding 128K is saved", code == 200 and body["context"] == 131072, body)
+    check("the big-coder and the lane both follow the chosen Coding window",
+          B.mode_profile("coding").num_ctx == 131072 and L.pooled_profile("coding")["num_ctx"] == 131072)
+    check("the other big-coder modes do not move",
+          B.mode_profile("deep_think").num_ctx == 32768 and B.mode_profile("creative").num_ctx == 32768)
+    code, body = P.set_window("coding", 196608)
+    check("Coding 192K (spilled 2.8 GiB when measured) is not a stop and is refused", code == 400, body)
+    check("a hand-edited unmeasured Coding size is ignored",
+          (tmp / P.WINDOW_FILE).write_text(json.dumps({"coding": 150000}), encoding="utf-8") is not None
+          and P.chosen_window("coding") == 49152 and B.mode_profile("coding").num_ctx == 49152)
     (tmp / P.WINDOW_FILE).unlink()
 
     print("\n%d failure(s)" % len(FAILS))

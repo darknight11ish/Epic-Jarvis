@@ -271,6 +271,17 @@ def mode_profile(key: Optional[str] = None) -> Mode:
     want = str(key or DEFAULT_MODE).strip().lower()
     for m in tuple(MODES) + _preset_modes():
         if m.key == want:
+            if want == "coding":
+                # The owner's chosen Coding window (2026-12-02 slider). It is
+                # the default (49,152) until he moves it, and only a measured
+                # stop is ever returned.
+                try:
+                    import jarvis_presets as P
+                    w = P.chosen_window("coding")
+                    if w and int(w) != int(m.num_ctx):
+                        return m._replace(num_ctx=int(w))
+                except Exception:
+                    pass
             return m
     raise ValueError(f"{key!r} is not one of the pooled modes: "
                      + ", ".join(m.key for m in tuple(MODES) + _preset_modes()))
@@ -1122,7 +1133,7 @@ def status() -> dict:
         "model": MODEL,
         "model_bytes": MODEL_BYTES,
         "model_sha256": MODEL_SHA256,
-        "num_ctx": NUM_CTX,
+        "num_ctx": mode_profile("coding").num_ctx,
         "on": enabled(),
         "running": running(),
         "state": state(),
@@ -1139,7 +1150,7 @@ def status() -> dict:
         "off_words": card_text_off(),
         "what_a_start_would_do": [
             f"pause {lane.model} on port {lane.port}" for lane in LANES
-        ] + [f"load {MODEL} at {NUM_CTX:,} tokens on all three cards (port {BIG_PORT})"],
+        ] + [f"load {MODEL} at {mode_profile('coding').num_ctx:,} tokens on all three cards (port {BIG_PORT})"],
         "measured": ("10/10 on the project's coding test; about 101 / 76.5 / 76.3 tokens a "
                      "second on the three bench prompts; 28,672 tokens with zero spill; no "
                      "thinking mode to return an empty answer"),
