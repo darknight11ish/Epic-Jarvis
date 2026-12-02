@@ -1,0 +1,1 @@
+- **A read-only `GET /api/study` route serves the Study tab's data** - finished quizzes, a total, and plain advice on what to quiz again, from the sealed study record. The desktop and phone screens that show it come next.

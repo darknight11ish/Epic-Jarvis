@@ -1429,12 +1429,13 @@ except Exception:  # pragma: no cover - the scheduler ships beside it
 
 PATH_DECKS = "/api/decks"
 PATH_REVIEW = "/api/review"
+PATH_STUDY = "/api/study"  # the Study tab: finished quizzes and advice (jarvis_study_record)
 _DECK_RX = re.compile(r"^/api/decks/([^/]+)(?:/(act|cards)|/cards/([^/]+)/act)$")
 
 
 def owns(method: str, route: str) -> bool:
     if method == "GET":
-        if route in (PATH_DECKS, PATH_REVIEW):
+        if route in (PATH_DECKS, PATH_REVIEW, PATH_STUDY):
             return True
         m = _DECK_RX.match(route)
         return bool(m and m.group(2) == "cards")
@@ -1450,6 +1451,9 @@ def handle_get(route: str, query: Optional[dict] = None):
     try:
         if route == PATH_DECKS:
             return 200, get().list_decks()
+        if route == PATH_STUDY:
+            import jarvis_study_record
+            return 200, jarvis_study_record.summary_view()
         if route == PATH_REVIEW:
             deck = (query.get("deck") or [None])[0] or None
             return 200, get().review_state(deck)

@@ -22083,6 +22083,10 @@ Also since the fork audit: the desktop clears its kind, tag and search narrowing
 
 Tests: `backend/test_chat_fork.py` (now also `upto` far too large, `updated` = the fork's moment, the `erased` flag, and a "said again" count with an `at` unlike the live registry's), with `test_chat_log.py` and `test_chat_tags.py` updated for the new per-turn `idx` and the new route in the patch. Shared words and worked examples are in `history-cases.json` (`words.fork*`, `fork_labels`, `fork_error_cases`).
 
+### 102.5 The Study tab's read: `GET /api/study` (added 2026-12-02)
+
+Read-only; answered by `jarvis_decks.py`'s handler after the server's own origin and token checks, from `jarvis_study_record.py`. Returns `{"ok": true, "quizzes": N, "right": R, "total": T, "recent": [{"id", "day", "kind", "title", "right", "total", "missed": [...]}], "recommendations": [{"title", "kind", "words"}]}` (at most 10 recent, 3 recommendations). `kind` is `notes`, `video` or `text`. If the record cannot be opened (no encryption package, or a key that does not match) the answer is `{"ok": false, "code": "record_unavailable", "words": "..."}` in plain words. Nothing writes to the record through a route yet: the quiz-me tool will fill it in a later step. Screens on both apps are planned and not built; until they are, no app calls this route.
+
 ## 103. Retirement what-if (added 2026-09-30; backend, chat door and both apps built)
 
 The owner's decision of 2026-09-30 (`docs/BUILD-QUEUE-2026-09-30.md`, item 5; design
