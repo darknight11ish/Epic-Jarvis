@@ -1,0 +1,372 @@
+"""jarvis_quiz_tool.py - "quiz me" in chat and in Atlas Live (the owner's ask of
+2026-12-02: "ask for a quiz in chat or through Atlas live and get one and then
+get it scored based on what notes I ask it to make it on or YouTube video or
+more").
+
+ENGINE ONLY, NOT WIRED YET. Nothing calls this module until the tool entry, the
+gate row and the settings words are added in the next PR (they share files with
+other open work). It adds no route and no card of its own.
+
+WHAT IT IS, IN PLAIN WORDS
+The quiz itself already exists (`jarvis_quiz.py`): the local model writes
+questions tied to a short passage, marks each answer against THAT passage only
+("got it" / "partly" / "not yet", one sentence), checks every answer for a crisis
+first, keeps nothing on disk and learns nothing. It had screens but no voice or
+chat door. This module is that door, so a spoken or typed "quiz me on my notes
+about memory" works, one question at a time:
+
+  start    one source, exactly one of:
+             notes  - words that say what the notes are about; the vault is
+                      searched by meaning (`vault_read op=find`) and up to three
+                      notes are read
+             video  - a YouTube link; `jarvis_youtube` raises its OWN card
+                      before anything is fetched, so this answers "waiting for
+                      your tap" and `status` picks the quiz up afterwards
+             text   - words pasted into the chat
+  answer   the owner's answer to the question being asked; the mark comes back
+           with the next question, or the summary after the last one
+  skip     leave the question for now (it is listed in the summary)
+  status   the video quiz's progress, or which question is next
+  finish   the summary now: how many got it, partly, not yet, and what to look
+           at again
+
+Every result carries `say`: one short, plain, speech-ready sentence or two, with
+no Markdown, because in Atlas Live it is read aloud as it stands.
+
+THE RULES IT KEEPS
+  * Marking is `jarvis_quiz`'s alone. No line here looks at the words of an answer
+    to decide a mark, and no number, streak or grade is made up here.
+  * Notes and captions are outside text for the model: they go into the quiz's
+    own fenced, marker-stripped calls, and `jarvis_quiz` marks an outside quiz
+    so the apps can say so. A quiz from notes saved from the web carries that
+    mark (`source_taint`) through.
+  * A crisis answer gets the chat's help wording and nothing else: no mark, no
+    next question, nothing kept.
+  * Nothing is written to disk and nothing is learned from a quiz. The one thing
+    kept here is the id of the quiz being asked, in memory, gone with the quiz.
+"""
+from __future__ import annotations
+
+from typing import Any, Optional
+
+MAX_NOTES = 3
+SOURCES = ("notes", "video", "text")
+OPS = ("start", "answer", "skip", "status", "finish")
+
+WORDS = {
+    "no_source": "Say what to quiz you on: your notes about something, a YouTube "
+                 "link, or the text itself.",
+    "two_sources": "Pick one thing to quiz you on: notes, a video, or pasted text.",
+    "no_notes": "I could not find notes about that to quiz you on.",
+    "too_short": "That is too short to quiz you on. Give me a longer text or a note with more in it.",
+    "no_quiz": "There is no quiz open. Ask me to quiz you on your notes, a video or a text.",
+    "no_answer": "Say your answer and I will mark it.",
+    "unavailable": "I cannot write quiz questions right now because the local model is not answering.",
+}
+
+#: What "quiz me" can be asked of, injected by the suite. None = the real one.
+QUIZ = None
+YOUTUBE = None
+VAULT = None
+
+_STATE: dict = {"qid": None, "rid": None}
+
+_LEVEL_WORDS = {"got_it": "Got it.", "partly": "Partly.", "not_yet": "Not yet."}
+
+
+# ----------------------------------------------------------------- the doors ----
+
+def _quiz():
+    if QUIZ is not None:
+        return QUIZ
+    import jarvis_quiz
+    return jarvis_quiz
+
+
+def _youtube():
+    if YOUTUBE is not None:
+        return YOUTUBE
+    import jarvis_youtube
+    return jarvis_youtube
+
+
+def _vault():
+    if VAULT is not None:
+        return VAULT
+    import jarvis_vault_tools
+    return jarvis_vault_tools
+
+
+def reset() -> None:
+    """Forget the quiz being asked (tests, and a restart does this anyway)."""
+    _STATE["qid"] = None
+    _STATE["rid"] = None
+
+
+def _fail(why: str, **more: Any) -> dict:
+    return {"ok": False, "say": why, "why": why, **more}
+
+
+def _quiz_error(exc: Exception) -> dict:
+    code = str(getattr(exc, "code", "") or "")
+    if code == "model_unavailable":
+        return _fail(WORDS["unavailable"], error=code)
+    if code in ("text_too_short",):
+        return _fail(WORDS["too_short"], error=code)
+    words = str(getattr(exc, "message", "") or "")
+    return _fail(words or "That quiz could not be made.", error=code or "quiz_failed")
+
+
+# ------------------------------------------------------------------ the start ----
+
+def _count(args: dict) -> int:
+    try:
+        n = int(args.get("count") or 5)
+    except (TypeError, ValueError):
+        n = 5
+    return max(1, min(n, 10))
+
+
+def _notes_text(query: str) -> tuple:
+    """(title, text, tainted) from the notes that are about `query`, or ("", "", False)."""
+    vault = _vault()
+    found = vault.read({"op": "find", "query": query, "limit": MAX_NOTES})
+    if not isinstance(found, dict) or not found.get("ok"):
+        return "", "", False
+    parts, title, tainted, seen = [], "", False, set()
+    for hit in list(found.get("results") or []):
+        path = str((hit or {}).get("path") or "").strip()
+        if not path or path in seen:
+            continue            # one note comes back once per matching heading
+        seen.add(path)
+        if len(seen) > MAX_NOTES:
+            break
+        got = vault.read({"op": "read", "path": path})
+        if not isinstance(got, dict) or not got.get("ok"):
+            continue
+        body = str(got.get("text") or "").strip()
+        if not body:
+            continue
+        name = str((hit or {}).get("title") or path).strip()
+        title = title or name
+        tainted = tainted or bool(got.get("source_taint") or hit.get("source_taint"))
+        parts.append(f"{name}\n{body}")
+    return title, "\n\n".join(parts), tainted
+
+
+def _first_question(quiz_view: dict, intro: str) -> dict:
+    """The reply for a quiz that is open: its id and the first question."""
+    _STATE["qid"] = quiz_view.get("id")
+    _STATE["rid"] = None
+    qs = list(quiz_view.get("questions") or [])
+    total = len(qs)
+    if not total:
+        return _fail("The quiz had no questions.")
+    first = qs[0]
+    say = (f"{intro} {total} question{'s' if total != 1 else ''}. "
+           f"Question 1: {first.get('prompt')}")
+    out = {"ok": True, "quiz_id": quiz_view.get("id"), "total": total, "n": 1,
+           "prompt": first.get("prompt"), "say": say}
+    if quiz_view.get("provenance") == "outside":
+        out["outside_text"] = True
+    if quiz_view.get("injection"):
+        out["warning"] = str(quiz_view["injection"])
+        out["say"] += " " + str(quiz_view["injection"])
+    return out
+
+
+def start(args: dict) -> dict:
+    if not isinstance(args, dict):
+        return _fail(WORDS["no_source"])
+    given = [k for k, v in (("notes", args.get("notes")), ("video", args.get("video")),
+                            ("text", args.get("text"))) if str(v or "").strip()]
+    if not given:
+        return _fail(WORDS["no_source"])
+    if len(given) > 1:
+        return _fail(WORDS["two_sources"])
+    source = given[0]
+    count = _count(args)
+    Q = _quiz()
+    try:
+        if source == "text":
+            view = Q.start({"text": str(args["text"]), "count": count,
+                            "title": "Quiz from your text"})
+            return _first_question(view, "Here is a quiz on your text.")
+        if source == "notes":
+            title, text, tainted = _notes_text(str(args["notes"]).strip())
+            if not text:
+                return _fail(WORDS["no_notes"])
+            label = f"Quiz on your notes: {title}"[:80]
+            if tainted:
+                view = Q.start_outside(text, count, label, "notes")
+            else:
+                view = Q.start({"text": text, "count": count, "title": label})
+            return _first_question(view, f"Here is a quiz on your notes about {title}.")
+    except Exception as exc:  # noqa: BLE001 - jarvis_quiz.QuizError carries a .code
+        return _quiz_error(exc)
+    # video: the YouTube module raises its own card; nothing is fetched before a yes.
+    code, body = _youtube().start({"url": str(args["video"]).strip(), "count": count})
+    if not isinstance(body, dict) or not body.get("ok"):
+        words = str((body or {}).get("message") or "That video could not be started.")
+        return _fail(words, error=str((body or {}).get("error") or ""))
+    rid = str((body.get("request") or {}).get("id") or "")
+    _STATE["rid"], _STATE["qid"] = rid, None
+    return {"ok": True, "waiting": True, "request_id": rid,
+            "say": "I need your tap on the approval card before I read that video's "
+                   "captions. Tell me when you have tapped it."}
+
+
+# ---------------------------------------------------------------- the quiz run ----
+
+_SKIPPED: dict = {}
+
+
+def _next_say(view: dict, lead: str) -> dict:
+    qid = view.get("id")
+    skipped = _SKIPPED.get(qid, set())
+    left = [q for q in view.get("questions") or []
+            if not q.get("mark") and q.get("n") not in skipped]
+    if not left:
+        return finish({"quiz_id": qid, "_lead": lead})
+    q = left[0]
+    total = len(view.get("questions") or [])
+    return {"ok": True, "quiz_id": qid, "n": q["n"], "total": total, "prompt": q["prompt"],
+            "answered": view.get("answered", 0),
+            "say": f"{lead} Question {q['n']} of {total}: {q['prompt']}".strip()}
+
+
+def _current(args: dict) -> Optional[str]:
+    return str(args.get("quiz_id") or _STATE.get("qid") or "") or None
+
+
+def status(args: Optional[dict] = None) -> dict:
+    args = args or {}
+    # A video quiz waiting on its card: pick it up when it is ready.
+    if not _STATE.get("qid") and _STATE.get("rid"):
+        code, body = _youtube().show(_STATE["rid"])
+        req = (body or {}).get("request") or {}
+        state = str(req.get("state") or "")
+        if state == "ready" and isinstance(req.get("quiz"), dict):
+            return _first_question(req["quiz"], "Here is a quiz on that video.")
+        if state in ("waiting", "fetching", "writing"):
+            return {"ok": True, "waiting": True, "state": state,
+                    "say": str(req.get("message") or "Still working on the video.")}
+        _STATE["rid"] = None
+        return _fail(str(req.get("message") or "That video quiz did not happen."), state=state)
+    qid = _current(args)
+    if not qid:
+        return _fail(WORDS["no_quiz"])
+    try:
+        view = _quiz().show(qid)
+    except Exception as exc:  # noqa: BLE001
+        reset()
+        return _quiz_error(exc) if getattr(exc, "code", "") != "not_found" else _fail(WORDS["no_quiz"])
+    return _next_say(view, "")
+
+
+def answer(args: dict) -> dict:
+    args = args if isinstance(args, dict) else {}
+    qid = _current(args)
+    if not qid and _STATE.get("rid"):
+        picked = status(args)
+        if not picked.get("ok") or picked.get("waiting"):
+            return picked
+        qid = _current(args)
+    if not qid:
+        return _fail(WORDS["no_quiz"])
+    text = str(args.get("answer") or "").strip()
+    if not text:
+        return _fail(WORDS["no_answer"])
+    Q = _quiz()
+    try:
+        view = Q.show(qid)
+    except Exception:  # noqa: BLE001
+        reset()
+        return _fail(WORDS["no_quiz"])
+    n = args.get("n")
+    if not isinstance(n, int) or isinstance(n, bool):
+        skipped = _SKIPPED.get(qid, set())
+        left = [q for q in view.get("questions") or [] if not q.get("mark") and q.get("n") not in skipped]
+        if not left:
+            return finish({"quiz_id": qid})
+        n = left[0]["n"]
+    try:
+        res = Q.answer(qid, {"n": n, "answer": text})
+    except Exception as exc:  # noqa: BLE001
+        return _quiz_error(exc)
+    if res.get("crisis"):
+        # The chat's own help wording; no mark, the question stays open.
+        return {"ok": True, "crisis": True, "say": str(res.get("message") or "")}
+    mark = res.get("mark") or {}
+    lead = f"{_LEVEL_WORDS.get(mark.get('level'), '')} {mark.get('comment') or ''}".strip()
+    out = _next_say(res.get("quiz") or view, lead)
+    out["mark"] = {"level": mark.get("level"), "comment": mark.get("comment")}
+    return out
+
+
+def skip(args: Optional[dict] = None) -> dict:
+    args = args or {}
+    qid = _current(args)
+    if not qid:
+        return _fail(WORDS["no_quiz"])
+    try:
+        view = _quiz().show(qid)
+    except Exception:  # noqa: BLE001
+        reset()
+        return _fail(WORDS["no_quiz"])
+    skipped = _SKIPPED.setdefault(qid, set())
+    left = [q for q in view.get("questions") or [] if not q.get("mark") and q.get("n") not in skipped]
+    if left:
+        skipped.add(left[0]["n"])
+    return _next_say(view, "Skipped.")
+
+
+def finish(args: Optional[dict] = None) -> dict:
+    args = args or {}
+    qid = _current(args)
+    if not qid:
+        return _fail(WORDS["no_quiz"])
+    lead = str(args.get("_lead") or "").strip()
+    try:
+        view = _quiz().show(qid)
+        res = _quiz().finish(qid)
+    except Exception as exc:  # noqa: BLE001
+        reset()
+        return _fail(WORDS["no_quiz"]) if getattr(exc, "code", "") == "not_found" else _quiz_error(exc)
+    reset()
+    _SKIPPED.pop(qid, None)
+    counts = res.get("counts") or {}
+    total = len(view.get("questions") or [])
+    got, part, no = (int(counts.get(k, 0)) for k in ("got_it", "partly", "not_yet"))
+    said = f"That is the end. You got {got} of {total}"
+    if part:
+        said += f", {part} partly"
+    if no:
+        said += f", and {no} not yet"
+    said += "."
+    again = list(res.get("again") or [])
+    prompts = {q["n"]: q["prompt"] for q in view.get("questions") or []}
+    look = [{"n": n, "prompt": prompts.get(n, "")} for n in again]
+    if look:
+        said += " Worth another look: " + "; ".join(
+            f"question {x['n']}, {x['prompt']}" for x in look[:3]) + "."
+    return {"ok": True, "finished": True, "counts": counts, "total": total,
+            "again": look, "say": (lead + " " + said).strip()}
+
+
+def run(args: dict) -> dict:
+    """The one entry the tool will call: `op` picks the step (default: start when a
+    source is given, else answer when an answer is given, else status)."""
+    args = args if isinstance(args, dict) else {}
+    op = str(args.get("op") or "").strip().lower()
+    if not op:
+        if any(str(args.get(k) or "").strip() for k in SOURCES):
+            op = "start"
+        elif str(args.get("answer") or "").strip():
+            op = "answer"
+        else:
+            op = "status"
+    if op not in OPS:
+        return _fail("The quiz step must be one of: " + ", ".join(OPS) + ".")
+    return {"start": start, "answer": answer, "skip": skip,
+            "status": status, "finish": finish}[op](args)
