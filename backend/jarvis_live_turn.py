@@ -38,16 +38,35 @@ WHAT IT DOES NOT DO (honest limits, said here so no doc can overclaim):
 
 from __future__ import annotations
 
+import array
 import http.client
 import io
 import json
+import sys
+import time
 import wave
 
 #: The design's frame shape (same as jarvis_live_stream.py).
 SAMPLE_RATE = 16000
 FRAME_BYTES = 2048
-#: One answer can take a while on the local model; the loopback wait is bounded.
-CHAT_TIMEOUT_S = 900.0
+#: How long ONE read from the loopback chat may sit still. The route sends a
+#: keep-alive line every few seconds while the model works, so this alone never
+#: ends a hung turn - CHAT_DEADLINE_S below does.
+CHAT_TIMEOUT_S = 60.0
+#: The whole answer's limit, checked on every line that arrives. It used to be
+#: 900 s (15 minutes) as a per-read timeout, which keep-alive lines kept
+#: resetting, so a stuck model could hold the phone's stream for as long as it
+#: stayed stuck. 180 s covers a cold model load plus a long answer.
+CHAT_DEADLINE_S = 180.0
+
+#: What a Live session remembers between turns, per device, in memory only: the
+#: last few questions and answers, so "what about that one?" has something to
+#: mean. The chat route keeps no history of its own - the caller sends it, as
+#: both apps do - so without this every phone-stream turn was a first turn.
+HISTORY_TURNS = 6
+HISTORY_IDLE_S = 600.0
+HISTORY_CHARS = 1500
+_HISTORY: dict = {}
 
 #: Plain sentences the phone may show; the same shape as jarvis_live_stream.WORDS.
 WORDS = {
@@ -55,6 +74,7 @@ WORDS = {
                 "installed here.",
     "chat_failed": "Jarvis could not finish that answer - try once more.",
     "no_link": "Jarvis lost the link to its own brain - press Live again.",
+    "too_long": "That took too long - try once more.",
 }
 
 #: Hooks, injected by the suite so the whole path runs with no model, no voice
@@ -103,7 +123,8 @@ def _terminal(chunk: dict) -> bool:
     return False
 
 
-def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S) -> dict:
+def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S,
+           history=None, deadline: float = CHAT_DEADLINE_S) -> dict:
     """Ask the PC's own `/api/chat` for one answer -> {"ok", "text"|"why"}.
 
     It sends the same token the phone's stream arrived with (never logged),
@@ -112,10 +133,19 @@ def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S)
     spoken Live turn (the Live note, side talk) and not an untagged typed one,
     and reads the OpenAI-style SSE chunks the route already produces. It talks
     to 127.0.0.1 only - the same listener that is serving this stream.
+
+    `history` is the earlier turns of this Live session as [{"role", "content"}]
+    pairs (see `_history_for`); they go in front of the newest question, which
+    alone carries the live and voice marks. The whole answer must arrive within
+    `deadline` seconds; a turn past it is a plain "took too long", not a wait.
     """
-    body = json.dumps({"messages": [{"role": "user", "content": text,
-                                     "live": True, "provenance": "voice"}],
+    earlier = [{"role": m["role"], "content": m["content"]}
+               for m in (history or []) if isinstance(m, dict)
+               and m.get("role") in ("user", "assistant") and m.get("content")]
+    body = json.dumps({"messages": earlier + [{"role": "user", "content": text,
+                                               "live": True, "provenance": "voice"}],
                        "stream": True}).encode("utf-8")
+    end_by = time.monotonic() + float(deadline)
     conn = http.client.HTTPConnection("127.0.0.1", int(port), timeout=timeout)
     try:
         conn.request("POST", "/api/chat", body=body, headers={
@@ -128,6 +158,8 @@ def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S)
             return {"ok": False, "why": WORDS["chat_failed"]}
         words = []
         while True:
+            if time.monotonic() > end_by:
+                return {"ok": False, "why": WORDS["too_long"]}
             line = resp.readline()
             if not line:
                 break
@@ -163,12 +195,51 @@ def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S)
             pass
 
 
+def _to_16k(pcm: bytes, rate: int) -> bytes:
+    """Mono 16-bit PCM at `rate` as PCM at SAMPLE_RATE, by straight-line blending
+    between neighbouring samples. Plain standard library, no new package.
+
+    The voice engine makes 24 kHz audio, and the stream's frames are 16 kHz by
+    contract: frames cut from 24 kHz samples and labelled 16 kHz play at two
+    thirds speed, lower and slower, with no error anywhere. Empty for a rate
+    nobody makes speech at, so a damaged header is refused rather than guessed.
+    """
+    if rate == SAMPLE_RATE:
+        return bytes(pcm)
+    if not 8000 <= rate <= 96000:
+        return b""
+    src = array.array("h")
+    src.frombytes(bytes(pcm[: len(pcm) - (len(pcm) % 2)]))
+    if sys.byteorder == "big":
+        src.byteswap()
+    n = len(src)
+    if n < 2:
+        return b""
+    out_n = int(n * SAMPLE_RATE / rate)
+    step = rate / SAMPLE_RATE
+    out = array.array("h", bytes(2 * out_n))
+    last = n - 1
+    for i in range(out_n):
+        pos = i * step
+        j = int(pos)
+        if j >= last:
+            out[i] = src[last]
+            continue
+        f = pos - j
+        out[i] = int(src[j] * (1.0 - f) + src[j + 1] * f)
+    if sys.byteorder == "big":
+        out.byteswap()
+    return out.tobytes()
+
+
 def pcm_from_wav(wav: bytes) -> bytes:
-    """The WAV's samples, header stripped; empty when it is not mono 16-bit.
+    """The WAV's samples as 16 kHz mono 16-bit PCM, header stripped; empty when
+    it is not mono 16-bit.
 
     `say()` promises a WAV; anything else is refused rather than guessed at,
     except that raw PCM is passed through untouched (a shorter path with the
-    same frame shape is a legitimate future optimisation).
+    same frame shape is a legitimate future optimisation). A WAV at another
+    rate (the voice engine's own is 24 kHz) is converted to 16 kHz first.
     """
     if not wav:
         return b""
@@ -178,16 +249,51 @@ def pcm_from_wav(wav: bytes) -> bytes:
         with wave.open(io.BytesIO(bytes(wav)), "rb") as w:
             if w.getnchannels() != 1 or w.getsampwidth() != 2:
                 return b""
-            return w.readframes(w.getnframes())
+            return _to_16k(w.readframes(w.getnframes()), int(w.getframerate()))
     except Exception:
         return b""
-    finally:
-        pass
 
 
 def speech_frames(pcm: bytes, size: int = FRAME_BYTES) -> list:
     """One answer's PCM as the design's frames (the last one may be shorter)."""
     return [bytes(pcm[i:i + size]) for i in range(0, len(pcm), size) if pcm[i:i + size]]
+
+
+# ------------------------------------------------------------ session memory ----
+
+def _history_for(device: str, now: float | None = None) -> list:
+    """This device's earlier turns, oldest first; [] when none or gone quiet."""
+    now = time.monotonic() if now is None else now
+    for key in [k for k, v in _HISTORY.items() if now - v["at"] > HISTORY_IDLE_S]:
+        _HISTORY.pop(key, None)
+    kept = _HISTORY.get(device)
+    return [dict(m) for m in kept["msgs"]] if kept else []
+
+
+def _remember(device: str, question: str, answer: str, now: float | None = None) -> None:
+    """Keep one finished question and answer, newest HISTORY_TURNS only."""
+    now = time.monotonic() if now is None else now
+    kept = _HISTORY.setdefault(device, {"at": now, "msgs": []})
+    kept["at"] = now
+    kept["msgs"] += [{"role": "user", "content": str(question)[:HISTORY_CHARS]},
+                     {"role": "assistant", "content": str(answer)[:HISTORY_CHARS]}]
+    del kept["msgs"][: max(0, len(kept["msgs"]) - 2 * HISTORY_TURNS)]
+
+
+def forget(device: str | None = None) -> None:
+    """Drop a device's remembered turns (all devices when none is named)."""
+    if device is None:
+        _HISTORY.clear()
+    else:
+        _HISTORY.pop(device, None)
+
+
+def _is_side_talk(answer: str) -> bool:
+    try:
+        import jarvis_live
+        return bool(jarvis_live.is_side_talk(answer))
+    except Exception:
+        return False
 
 
 # --------------------------------------------------------------------- turn ----
@@ -216,7 +322,10 @@ def turn(wav: bytes, ctx: dict | None = None) -> dict:
     port = int(ctx.get("port") or 0)
     if not token or port <= 0:
         return {"ok": False, "why": WORDS["no_link"], "speech": []}
-    asked = (CHAT or ask_pc)(text, token=token, port=port)
+    device = str(ctx.get("device") or "phone")
+    earlier = _history_for(device)
+    asked = (CHAT or ask_pc)(text, token=token, port=port,
+                             **({"history": earlier} if earlier else {}))
     if not asked.get("ok"):
         return {"ok": False, "why": asked.get("why") or WORDS["chat_failed"],
                 "speech": []}
@@ -232,4 +341,6 @@ def turn(wav: bytes, ctx: dict | None = None) -> dict:
     pcm = pcm_from_wav(raw)
     if not pcm:
         return {"ok": False, "why": WORDS["no_voice"], "speech": []}
+    if not _is_side_talk(answer):
+        _remember(device, text, answer)
     return {"ok": True, "text": answer, "speech": speech_frames(pcm)}
