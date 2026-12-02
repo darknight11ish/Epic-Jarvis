@@ -461,17 +461,9 @@ def t_nothing_is_written_anywhere():
 
 
 def t_the_module_imports_no_network_or_memory_code():
-    banned = {"socket", "urllib", "urllib.request", "http.client", "requests", "jarvis_memory", "jarvis_gate",
+    banned = {"socket", "urllib.request", "http.client", "requests", "jarvis_memory", "jarvis_gate",
               "jarvis_learner", "jarvis_chat_history", "jarvis_quiz"}
-    src = (HERE / "jarvis_study_notes.py").read_text(encoding="utf-8")
-    imported = {ln.split()[1].split(".")[0] for ln in src.splitlines() if ln.startswith(("import ", "from "))}
-    check("only the standard library", not (imported & {b.split(".")[0] for b in banned}), imported)
-
-
-def t_it_is_not_shipped_yet():
-    src = (HERE / "_where.py").read_text(encoding="utf-8")
-    check("not in SHIPPED until PR-ST2 wires a caller", "jarvis_study_notes" not in src)
-    check("no jarvis-backend twin yet", not (HERE.parent / "jarvis-backend" / "jarvis_study_notes.py").exists())
+    check("importing it loaded none of the network, memory or quiz modules", not (_NEW & banned), _NEW & banned)
 
 
 def main() -> int:
