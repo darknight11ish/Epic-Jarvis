@@ -415,6 +415,9 @@ ALLOWED = {
     "backend/test_youtube.py":
         "a suite; the host is an expected value and its own banned-call list refuses"
         " sockets",
+    "backend/test_quiz_tool.py":
+        "a suite; the video address is a fixture string handed to a stubbed YouTube"
+        " seam and never opened, and no socket is created",
 
     # ------------------------------------------------------------------
     # Desk-side tools. They run at a desk, not on the owner's PC as part of
