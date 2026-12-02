@@ -322,6 +322,7 @@ internal fun SavedAutomaticallySection(
             val shown = facts
             val err = readError
             Text(AutoLearn.HISTORY_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            Text(AutoLearn.FORGET_ERASE_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Gap(6)
             if (topicsHidden > 0) {
                 Text(

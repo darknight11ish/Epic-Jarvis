@@ -2461,7 +2461,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
             )
             NavItem(
                 icon = { InboxIcon(if (state.attention.pending > 0) chrome.warnInk else chrome.textMid) },
-                label = if (state.attention.pending > 0) "Inbox · ${state.attention.pending}" else "Inbox",
+                label = if (state.attention.pending > 0) "Jobs · ${state.attention.pending}" else "Jobs",
                 color = if (state.attention.pending > 0) chrome.warnInk else chrome.textMid,
                 onClick = actions.onOpenInbox,
                 modifier = Modifier.weight(1f),
@@ -3500,10 +3500,19 @@ private fun PhoneWatchStartPlate(state: HomeState, actions: HomeActions) {
     Plate {
         Kicker(com.jarvis.client.net.ScreenWatch.START_LABEL, color = chrome.textMid)
         Gap(6)
+        // One line on Home; the full explanation (30 minutes, one picture, nothing
+        // kept) is one tap away. The password-box caution stays in the short line.
+        var detail by remember { mutableStateOf(false) }
         Text(
-            com.jarvis.client.net.ScreenWatch.HOW,
+            if (detail) com.jarvis.client.net.ScreenWatch.HOW
+            else com.jarvis.client.net.ScreenWatch.SHORT,
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textMid,
+        )
+        Quiet(
+            if (detail) com.jarvis.client.net.ScreenWatch.HIDE_DETAIL
+            else com.jarvis.client.net.ScreenWatch.WHAT_THIS_DOES,
+            onClick = { detail = !detail },
         )
         if (!state.usageAccess) {
             Gap(6)

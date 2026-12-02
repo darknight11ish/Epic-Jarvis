@@ -38,6 +38,7 @@ import {
   FORGOTTEN,
   forgetQuestion,
   HISTORY_NOTE,
+  FORGET_ERASE_NOTE,
   lastLine,
   lastLineNow,
   LEARNING_OFF_NOTE,
@@ -620,6 +621,8 @@ await check("the empty list, on and off, and the History line under Saved automa
   assert.equal(onText, EMPTY);
   assert.equal(offText, `${EMPTY} ${AUTO_OFF}`);
   assert.equal(note, HISTORY_NOTE);
+  assert.equal(FORGET_ERASE_NOTE,
+    "Forget hides a fact but keeps its words as history. Erase the words removes them for good.");
   assert.equal(HISTORY_NOTE,
     "Deleting a conversation from History does not forget facts learned from it - use Forget here.");
   // 2026-11-09: the desktop's sentence names Settings, Learning, because the

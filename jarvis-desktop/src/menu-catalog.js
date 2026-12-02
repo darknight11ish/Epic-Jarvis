@@ -2587,7 +2587,7 @@ export const MENUS = [
     "parent": "brain.tab.work",
     "hide": false,
     "collapse": false,
-    "why": "On the phone it is one row on the Inbox, which is never hideable; there is no separate row to hide.",
+    "why": "On the phone it is one row on Jobs and approvals, which is never hideable; there is no separate row to hide.",
     "names": [
       "activity"
     ]

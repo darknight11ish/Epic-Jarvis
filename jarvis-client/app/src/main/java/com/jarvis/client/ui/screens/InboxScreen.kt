@@ -151,7 +151,7 @@ fun InboxScreen(
     Column(modifier.fillMaxSize().background(chrome.surface0)) {
         // `null`, not "", when the line has nothing to say: TopBar would draw an
         // empty second line under the title and make the bar taller for nothing.
-        TopBar("Inbox", onBack, subtitle = budgetLine(attention, pendingCards).takeIf { it.isNotEmpty() })
+        TopBar("Jobs and approvals", onBack, subtitle = budgetLine(attention, pendingCards).takeIf { it.isNotEmpty() })
 
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
@@ -171,7 +171,7 @@ fun InboxScreen(
                         link,
                         stale,
                         read.fetchedAtMs,
-                        readWhat = "Inbox",
+                        readWhat = "Jobs and approvals",
                         refreshing = read.refreshing,
                     )
                 } else {

@@ -403,6 +403,10 @@ export function erasedLine(seconds) {
 export const HISTORY_NOTE =
   "Deleting a conversation from History does not forget facts learned from it - use Forget here.";
 
+/** One line saying what the two buttons on a fact do (the phone says the same). */
+export const FORGET_ERASE_NOTE =
+  "Forget hides a fact but keeps its words as history. Erase the words removes them for good.";
+
 /** The list with nothing in it, and the line added while the switch is off. */
 export const EMPTY = "Nothing has been saved automatically yet.";
 export const AUTO_OFF = "\"Learn automatically\" is off.";

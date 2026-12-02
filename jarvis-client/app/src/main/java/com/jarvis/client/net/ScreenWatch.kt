@@ -61,6 +61,10 @@ object ScreenWatch {
     const val NEEDS_NOTIFICATIONS = "Jarvis must be allowed to show notifications, so you can always see " +
         "when it is watching. Turn them on for Jarvis in Android's settings, then try again."
     const val NEEDS_READ_ON = "Turn on \"Let Jarvis read this phone's screen\" in Security first."
+    /** The one line Home shows; [HOW] is behind a tap on [WHAT_THIS_DOES] (2026-12-02). */
+    const val SHORT = "Android asks you every time. Close pages with password boxes first."
+    const val WHAT_THIS_DOES = "What this does"
+    const val HIDE_DETAIL = "Hide"
     const val HOW =
         "Android will ask you to allow screen sharing, every time. When you then ask a question, " +
             "Jarvis takes ONE picture, sends it only to your PC, and keeps nothing. It stops by " +
