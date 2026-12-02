@@ -74,6 +74,8 @@ import {
   LOCK_SCREEN,
   lengthWords,
   metaOf,
+  priorityWords,
+  dueWords,
   readSchedule,
   SCHEDULE_MISSING,
   STANDBY_ADD,
@@ -167,6 +169,14 @@ await check("countdowns, lengths and each row's lines", async () => {
   assert.deepEqual(actionsOf(v.jobs[0]), ["add_time", "pause", "delete"]);
   assert.deepEqual(actionsOf(v.jobs[3]), ["delete"]);
   assert.deepEqual(actionsOf(v.todo[0]), ["done", "delete"]);
+  // A to-do's due day and priority are said under it (2026-12-02); normal says nothing.
+  const dated = readSchedule({ jobs: [], todo: [{ ...TODO[0], due_date: "2026-12-07", priority: "high" }] });
+  assert.deepEqual(metaOf(dated.todo[0]), ["Due 7 Dec", "High priority"]);
+  assert.equal(priorityWords("low"), "Low priority");
+  assert.equal(priorityWords("normal"), "");
+  assert.equal(dueWords("2026-13-01"), "");
+  assert.equal(dueWords("soon"), "");
+  assert.deepEqual(metaOf(v.todo[0]), []);
   const missed = readSchedule({ jobs: [{ ...JOBS[2], missed: "missed at 07:00" }], todo: [] });
   assert.ok(metaOf(missed.jobs[0]).includes("Went off late (missed at 07:00) - the PC was off or asleep."));
   for (const nothing of [null, {}, { jobs: [] }, "x"]) {
