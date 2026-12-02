@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    '"Check for tool updates" now works from chat on both apps',
-    '"Remind me in 15" means 15 minutes, and renaming a task no longer renames a note',
-    'Rename or move a note from the phone',
-    'A note card now shows the exact words before anything is saved',
-    '"Run a benchmark on llama3.1" benchmarks the model, and "recommend a model for my PC" checks what fits',
+    '"Backend unreachable" now says why',
+    'The "do both halves match" check no longer calls a healthy backend "unreachable"',
+    'Updating really updates both halves',
+    'Turn on several tools with ONE card and one Windows Hello',
+    'Atlas answers on the main screen now show lists, bold text and code properly',
 )
 
 
