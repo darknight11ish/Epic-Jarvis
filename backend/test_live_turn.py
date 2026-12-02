@@ -26,6 +26,7 @@ to a file: the stand-ins are plain Python objects.
 from __future__ import annotations
 
 import io
+import time
 import json
 import sys
 import threading
@@ -89,9 +90,10 @@ class Heard:
 
 def with_hooks(*, hear=None, chat=None, say=None):
     old = (T.HEAR, T.CHAT, T.SAY)
+    T.forget()
     T.HEAR = hear if hear is not None else (lambda wav: Heard())
     T.CHAT = chat if chat is not None else (
-        lambda text, *, token, port: {"ok": True, "text": "It is nine."})
+        lambda text, *, token, port, history=None: {"ok": True, "text": "It is nine."})
     T.SAY = say if say is not None else (lambda text: make_wav(b"\x05\x00" * 4096))
     return old
 
@@ -235,6 +237,150 @@ def t_the_real_loopback_chat_call():
           seen.get("provenance") == "voice", seen)
     check("the SSE chunks are joined into the answer",
           out.get("ok") is True and out.get("text") == "It is nine.", out)
+
+
+def t_a_24khz_answer_becomes_16khz_frames():
+    # The voice engine makes 24 kHz audio (jarvis_voices.SAMPLE_RATE); the stream's
+    # frames are 16 kHz. Cut as-is they would play at two thirds speed.
+    import array, math
+    n24 = 24000  # one second
+    tone = array.array("h", [int(8000 * math.sin(2 * math.pi * 440 * i / 24000)) for i in range(n24)])
+    pcm = T.pcm_from_wav(make_wav(tone.tobytes(), rate=24000))
+    check("one second at 24 kHz comes out as one second at 16 kHz (32,000 bytes)",
+          abs(len(pcm) - 32000) <= 4, len(pcm))
+    out = array.array("h"); out.frombytes(pcm)
+    # a 440 Hz tone has about 440 rising zero crossings a second whatever the rate
+    rises = sum(1 for a, b in zip(out, out[1:]) if a < 0 <= b)
+    check("the pitch is kept (about 440 rising crossings, not 293)", 430 <= rises <= 450, rises)
+    check("a rate nobody makes speech at is refused",
+          T.pcm_from_wav(make_wav(b"\x01\x00" * 400, rate=1000)) == b"")
+    old = with_hooks(say=lambda text: make_wav(tone.tobytes(), rate=24000))
+    try:
+        res = T.turn(b"RIFFxx", {"token": "t", "port": 1})
+    finally:
+        restore(old)
+    check("a whole turn with a 24 kHz voice sends about one second of frames",
+          abs(sum(len(f) for f in res.get("speech") or []) - 32000) <= 4, res.get("ok"))
+
+
+def t_a_live_session_remembers_its_last_turns():
+    T.forget()
+    seen = []
+
+    def chat(text, *, token, port, history=None):
+        seen.append((text, list(history or [])))
+        return {"ok": True, "text": "Answer to " + text}
+
+    old = with_hooks(chat=chat)
+    try:
+        for q in ("first question", "and the second"):
+            T.HEAR = (lambda wav, q=q: Heard(text=q))
+            T.turn(b"RIFFxx", {"token": "t", "port": 1, "device": "phone"})
+        T.HEAR = lambda wav: Heard(text="other phone")
+        T.turn(b"RIFFxx", {"token": "t", "port": 1, "device": "other"})
+    finally:
+        restore(old)
+        T.forget()
+    check("the first turn is sent with no history", seen[0][1] == [], seen[0])
+    check("the second turn carries the first question and its answer, in order",
+          seen[1][1] == [{"role": "user", "content": "first question"},
+                         {"role": "assistant", "content": "Answer to first question"}], seen[1])
+    check("another device starts clean", seen[2][1] == [], seen[2])
+    T._remember("d", "q0", "a0", now=0.0)
+    for i in range(10):
+        T._remember("d", f"q{i+1}", f"a{i+1}", now=1.0)
+    kept = T._history_for("d", now=2.0)
+    check("only the newest six turns are kept",
+          len(kept) == 12 and kept[0]["content"] == "q5" and kept[-1]["content"] == "a10", kept[:1])
+    check("a session that went quiet is forgotten", T._history_for("d", now=2.0 + T.HISTORY_IDLE_S + 1) == [])
+    T.forget()
+    T._remember("d", "x" * 5000, "y", now=0.0)
+    check("one long message is cut", len(T._history_for("d", now=1.0)[0]["content"]) == T.HISTORY_CHARS)
+    T.forget()
+
+
+def t_side_talk_and_failures_are_not_remembered():
+    T.forget()
+    old = with_hooks(chat=lambda text, *, token, port, history=None:
+                     {"ok": False, "why": "chat down"})
+    try:
+        T.turn(b"RIFFxx", {"token": "t", "port": 1, "device": "phone"})
+    finally:
+        restore(old)
+    check("a failed turn is not remembered", T._history_for("phone") == [])
+    T.forget()
+
+
+class _HangHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        self.rfile.read(n)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            for _ in range(200):          # keep-alive lines forever, never an answer
+                self.wfile.write(b": keepalive\n\n")
+                self.wfile.flush()
+                time.sleep(0.05)
+        except Exception:
+            pass
+
+
+def t_a_hung_model_is_given_up_on_even_with_keepalives():
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _HangHandler)
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        t0 = time.monotonic()
+        out = T.ask_pc("hello", token="t", port=port, deadline=0.5)
+        took = time.monotonic() - t0
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    check("the turn ends at its deadline with a plain sentence",
+          out.get("ok") is False and out.get("why") == T.WORDS["too_long"], out)
+    check("...and quickly, not after the 15 minutes it used to allow", took < 5, took)
+    check("the whole-answer limit is three minutes and one read may wait a minute",
+          T.CHAT_DEADLINE_S == 180.0 and T.CHAT_TIMEOUT_S == 60.0)
+
+
+def t_history_goes_in_front_of_the_live_message():
+    seen = {}
+
+    class H(_ChatHandler):
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            seen["body"] = json.loads(self.rfile.read(n) or b"{}")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(b'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n')
+            self.wfile.flush()
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        T.ask_pc("and that one?", token="t", port=httpd.server_address[1],
+                 history=[{"role": "user", "content": "q"}, {"role": "assistant", "content": "a"}])
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    msgs = seen["body"]["messages"]
+    check("earlier turns come first and carry no live mark",
+          [m["role"] for m in msgs] == ["user", "assistant", "user"]
+          and not msgs[0].get("live") and not msgs[1].get("live"), msgs)
+    check("only the newest question is marked live and spoken",
+          msgs[-1].get("live") is True and msgs[-1].get("provenance") == "voice"
+          and msgs[-1]["content"] == "and that one?", msgs)
+
 
 
 def t_shipped_list_and_base_twin():
