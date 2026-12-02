@@ -1,0 +1,1 @@
+- **The front page now matches the code:** the README says 184 features (146 taught by a lesson, 38 exempt), eight focus presets that switch with no card from either app, and "Hey Atlas" on the phone as well as the PC - each checked against the repository on 2026-12-02 - and its refresh date moved from 2026-11-17.
