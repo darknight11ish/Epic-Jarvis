@@ -88,6 +88,11 @@ object FocusPresets {
     const val CHOOSE = "Choose a preset"
     const val NO_CHOICE = "No preset chosen"
     const val USE_THIS = "Use this preset"
+
+    /** The memory-size slider's one sentence - the same words the desktop's Presets menu says. */
+    const val WINDOW_WORDS =
+        "How much a conversation can hold before it forgets the start. A bigger size is " +
+            "slower. Picking one applies this preset at that size."
     const val CHOSEN = "Current"
     /**
      * The mark when the PC saved this preset but its chat is on a DIFFERENT
@@ -251,7 +256,15 @@ object FocusPresets {
         /** The PC's own plain-words COST of a heavy preset; "" for every other one. */
         val heavyWords: String = "",
         val apply: Apply,
+        /** The memory-size slider's measured stops (2026-12-02), or null when the preset has none. */
+        val windows: Windows? = null,
     )
+
+    /** One measured memory size: [ctx] tokens, its short [label] ("64K") and the PC's plain [words]. */
+    data class WindowStop(val ctx: Int, val label: String, val words: String)
+
+    /** The PC's `windows` block: only measured stops, and the one it has [chosen]. */
+    data class Windows(val chosen: Int?, val stops: List<WindowStop>)
 
     /**
      * `active_lane: {key, base_url}` - the lane the PC's chat points at right
@@ -347,6 +360,7 @@ object FocusPresets {
                 heavyMode = o.bool("heavy_mode") ?: false,
                 heavyWords = o.str("heavy_words").orEmpty(),
                 apply = apply,
+                windows = parseWindows(o.obj("windows")),
             )
         }
         if (presets.isEmpty()) return null
@@ -429,11 +443,17 @@ object FocusPresets {
      * merged apply route takes `{"preset": "<id>"}` (the body its backend
      * test expects); the old switch fallback keeps `{"ref": "<model>"}`.
      */
-    fun applyBody(preset: Preset): JsonObject {
+    fun applyBody(preset: Preset, context: Int? = null): JsonObject {
         preset.apply.body?.let { return it }
         val route = preset.apply.postRoute ?: return buildJsonObject { }
         return if (route == APPLY_PATH || route.endsWith("/work/apply")) {
-            buildJsonObject { put("preset", preset.id) }
+            // The memory-size slider (2026-12-02): ONE number, and only one of the
+            // stops this preset's own PC listed - never a size typed or guessed here.
+            val size = context?.takeIf { c -> preset.windows?.stops?.any { it.ctx == c } == true }
+            buildJsonObject {
+                put("preset", preset.id)
+                if (size != null) put("context", size)
+            }
         } else {
             buildJsonObject {
                 if (preset.model.isNotBlank()) put("ref", preset.model)
@@ -677,6 +697,21 @@ object FocusPresets {
      * preset yet sends a null key with its default address. A key is kept as
      * the PC wrote it; this parser never translates it into a preset.
      */
+    /** `windows: {chosen, rungs: [{ctx, label, words}]}`; a stop with no number is dropped. */
+    private fun parseWindows(o: JsonObject?): Windows? {
+        val rungs = o?.get("rungs") as? JsonArray ?: return null
+        val stops = rungs.mapNotNull { element ->
+            val r = element as? JsonObject ?: return@mapNotNull null
+            val ctx = r.int("ctx")?.takeIf { it > 0 } ?: return@mapNotNull null
+            WindowStop(
+                ctx = ctx,
+                label = r.str("label")?.takeIf { it.isNotBlank() } ?: "${ctx / 1024}K",
+                words = r.str("words").orEmpty(),
+            )
+        }
+        return if (stops.isEmpty()) null else Windows(o.int("chosen"), stops)
+    }
+
     private fun parseActiveLane(o: JsonObject?): ActiveLane? = o?.let {
         ActiveLane(
             key = it.str("key")?.trim()?.takeIf { key -> key.isNotEmpty() },

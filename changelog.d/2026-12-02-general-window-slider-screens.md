@@ -1,0 +1,1 @@
+- **General's memory size can be picked from both apps.** Under General in the desktop Presets menu and in the phone's Focus presets, three buttons (32K, 64K, 128K) apply General at that size; 64K is the default. Each size was measured on this PC, and each says in plain words what it costs. Picking one is your own click, no new approval card.

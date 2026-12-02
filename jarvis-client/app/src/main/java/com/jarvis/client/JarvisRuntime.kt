@@ -3253,7 +3253,8 @@ object JarvisRuntime {
      * caller that wants to know the press ended (a JVM test) can join it; the
      * plate ignores it.
      */
-    fun useFocusPresetNow(id: String): Job = scope.launch { applyFocusPreset(id) }
+    fun useFocusPresetNow(id: String, context: Int? = null): Job =
+        scope.launch { applyFocusPreset(id, context) }
 
     /**
      * [useFocusPresetNow] for a caller that has its own coroutine: the same
@@ -3273,12 +3274,12 @@ object JarvisRuntime {
      * wait and a success all end with a pressable button and a readable
      * sentence in [presetNotice].
      */
-    private suspend fun applyFocusPreset(id: String): String {
+    private suspend fun applyFocusPreset(id: String, context: Int? = null): String {
         if (!presetApplyLock.tryLock()) return FocusPresets.ALREADY_APPLYING
         _presetApplying.value = id
         _presetNotice.value = null
         try {
-            val said = postPresetAndWatch(id)
+            val said = postPresetAndWatch(id, context)
             _presetNotice.value = said
             return said
         } finally {
@@ -3303,7 +3304,7 @@ object JarvisRuntime {
      * once with no card, heavy or not; only the Cloud row answers with a card
      * asked for, and this list does not offer it.
      */
-    private suspend fun postPresetAndWatch(id: String): String {
+    private suspend fun postPresetAndWatch(id: String, context: Int? = null): String {
         presetIo.blocker()?.let { return it }
         val view = (readPresetsNow() as? FocusPresets.Read.Loaded)?.view
             ?: return FocusPresets.UPDATE
@@ -3312,7 +3313,7 @@ object JarvisRuntime {
         FocusPresets.blocker(view, preset, stale = false, linkUp = true)
             ?.let { return it }
         val route = FocusPresets.applyRoute(preset) ?: return FocusPresets.APPLY_UNPUBLISHED
-        return when (val result = presetIo.apply(route, FocusPresets.applyBody(preset).toString())) {
+        return when (val result = presetIo.apply(route, FocusPresets.applyBody(preset, context).toString())) {
             is ApiResult.Ok -> {
                 val (code, body) = result.value
                 if (code == 200) {
