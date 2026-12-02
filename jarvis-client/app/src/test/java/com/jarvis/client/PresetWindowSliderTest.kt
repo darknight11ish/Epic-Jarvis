@@ -41,7 +41,12 @@ class PresetWindowSliderTest {
 
     @Test
     fun `a preset with no slider has none`() {
-        for (p in view.presets.filter { it.id != "general" }) assertNull(p.id, p.windows)
+        val withSlider = setOf("general", "pictures", "general_uncensored")
+        for (p in view.presets.filter { it.id !in withSlider }) assertNull(p.id, p.windows)
+        assertEquals(listOf("32K", "64K", "128K", "256K"), view.preset("pictures")?.windows?.stops?.map { it.label })
+        assertEquals(listOf("32K", "48K", "64K", "96K"), view.preset("general_uncensored")?.windows?.stops?.map { it.label })
+        assertEquals(32768, view.preset("pictures")?.windows?.chosen)
+        assertEquals(32768, view.preset("general_uncensored")?.windows?.chosen)
     }
 
     @Test

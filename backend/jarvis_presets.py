@@ -382,8 +382,8 @@ PRESETS = (
               "and thinking) is still described rather than chosen, because it has "
               "NOT been benchmarked on this PC. The other downloaded MoE candidate, "
               "`TrevorJS/gemma-4-26B-A4B-it-uncensored`, is NOT measured on this PC "
-              "and is not a choice. A window above 32,768 tokens is not offered, so "
-              "very long documents are Documents & Notes' job.",
+              "and is not a choice. The window slider offers only sizes measured on this "
+              "PC (up to 96K); very long documents are Documents & Notes' job.",
         model="huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M",
         lane="pooled", context=32768, pending=False,
         heavy_mode=True, mode="general-uncensored",
@@ -792,9 +792,11 @@ def pooled_modes() -> tuple:
          "spill_allowance": (window_spill_allowance("general")
                              or round(0.681 * 1024 ** 3)), "needs_cards": 3},
         {"key": "gemma4-12b", "label": "Gemma 4 12B",
-         "model": "gemma4:12b-it-qat", "num_ctx": 32768,
+         "model": "gemma4:12b-it-qat",
+         "num_ctx": chosen_window("pictures") or 32768,
          "measured_words": GEMMA4_12B_MEASURED_WORDS,
-         "spill_allowance": 0, "needs_cards": 3},
+         "spill_allowance": window_spill_allowance("pictures"),
+         "needs_cards": 3},
     ]
     # The uncensored row, derived from its own Preset row (model and window
     # typed once there). It is listed only when that preset really names a
@@ -803,9 +805,11 @@ def pooled_modes() -> tuple:
     u = _BY_ID.get("general_uncensored")
     if u is not None and u.mode and u.lane == "pooled":
         rows.append({"key": u.mode, "label": "General Uncensored",
-                     "model": u.model, "num_ctx": u.context,
+                     "model": u.model,
+                     "num_ctx": chosen_window(u.id) or u.context,
                      "measured_words": UNCENSORED_MOE_MEASURED_WORDS,
-                     "spill_allowance": 0, "needs_cards": 3})
+                     "spill_allowance": window_spill_allowance(u.id),
+                     "needs_cards": 3})
     return tuple(rows)
 
 
@@ -898,9 +902,15 @@ def _write_choice(preset_id: str) -> bool:
 # claude/gemma-context-measurements-2026-12-01.md); repeat runs are NOT done, so
 # every figure is one reading and the words say so.
 #
-# Only General has rungs so far. The Qwen presets' window is carried by the
-# everyday lane's own server, not by a mode row, so their slider is a separate
-# piece of work and is not faked here.
+# General, Pictures & Screens and General Uncensored have rungs (the last two
+# added 2026-12-02 from the owner's runs of `--all-remaining` and
+# `--push-bigger`, claude/other-models-context-measurements-2026-12-01.md and
+# claude/push-bigger-results-2026-12-02.md). Their DEFAULT stays the window they
+# always shipped at, so nothing moves until the owner moves it. The everyday
+# lane's presets (Fast, Documents) carry their window in that lane's own server
+# environment, not in a mode row, so their slider is a separate piece of work
+# and is not faked here. Coding's mode lives in `jarvis_big_coder.MODES`, also
+# separate.
 #
 # The chosen window lives in `presets-window.json` beside the other choice
 # files, is read by `pooled_modes()` (so the mode row the lane loads and the
@@ -927,6 +937,52 @@ WINDOW_RUNGS = {
                       "graphics cards, and a conversation that fills the window "
                       "waits about three and a half minutes before the first "
                       "word."},
+        ),
+    },
+    "pictures": {
+        "default": 32768,
+        "rungs": (
+            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 26.3,
+             "read_tps": 1491, "first_word_s": 13.7, "recall": "PASS",
+             "words": "The standard size. Nothing spills out of the graphics "
+                      "cards' memory."},
+            {"ctx": 65536, "label": "64K", "spill_gib": 0.0, "write_tps": 29.8,
+             "read_tps": 1219, "first_word_s": 33.9, "recall": "PASS",
+             "words": "Twice the room for the same writing speed. Nothing "
+                      "spills."},
+            {"ctx": 131072, "label": "128K", "spill_gib": 0.0, "write_tps": 28.1,
+             "read_tps": 954, "first_word_s": 87.3, "recall": "PASS",
+             "words": "Room for a lot of pictures and text at once. Writing "
+                      "speed does not drop; only a very full window waits "
+                      "longer for the first word (about a minute and a half "
+                      "when about half full)."},
+            {"ctx": 262144, "label": "256K", "spill_gib": 0.0, "write_tps": 30.6,
+             "read_tps": 630, "first_word_s": 265.2, "recall": "PASS",
+             "words": "The model's own limit. Writing speed still does not "
+                      "drop and nothing spills, but a window that is nearly "
+                      "full waits over four minutes before the first word."},
+        ),
+    },
+    "general_uncensored": {
+        "default": 32768,
+        "rungs": (
+            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 62.1,
+             "read_tps": 2089, "first_word_s": 9.4, "recall": "PASS",
+             "words": "The standard size. Nothing spills and it starts "
+                      "quickest."},
+            {"ctx": 49152, "label": "48K", "spill_gib": 0.226, "write_tps": 69.9,
+             "read_tps": 1540, "first_word_s": 19.2, "recall": "PASS",
+             "words": "Half again the room. A sliver (0.23 GiB) spills out of "
+                      "the graphics cards' memory and writing stays fast."},
+            {"ctx": 65536, "label": "64K", "spill_gib": 0.242, "write_tps": 73.0,
+             "read_tps": 1328, "first_word_s": 29.8, "recall": "PASS",
+             "words": "Twice the room of 32K at almost the same small spill. "
+                      "The comfortable large choice."},
+            {"ctx": 98304, "label": "96K", "spill_gib": 1.521, "write_tps": 46.8,
+             "read_tps": 478, "first_word_s": 124.6, "recall": "PASS",
+             "words": "The most that is still quick. About 1.5 GiB spills, "
+                      "writing slows to about two thirds, and a very full "
+                      "window waits about two minutes for the first word."},
         ),
     },
 }
