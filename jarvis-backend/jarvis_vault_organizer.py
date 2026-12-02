@@ -950,6 +950,19 @@ def _scan(vault: Path, plan: Plan, deadline: float,
     names = {n.name[:-3] for n in plan.notes if n.kind == "note"}
     for note in plan.notes:
         note.links = [t for t in note.links if t.split("/")[-1] in names]
+    # A PARENT PAGE IS NOT AN EMPTY STUB (Stage 0, problem 7). Notion writes a
+    # page that only holds sub-pages as a title-only `Section.md` beside a
+    # `Section/` folder of its children. It is the section's front door, so it
+    # is not listed as empty (and `para` must not archive it).
+    folders = set()
+    for note in plan.notes:
+        parent = os.path.dirname(note.rel)
+        while parent:
+            folders.add(parent)
+            parent = os.path.dirname(parent)
+    for note in plan.notes:
+        if note.stub and note.rel.lower().endswith(".md") and note.rel[:-3] in folders:
+            note.stub = False
 
 
 def _idf(notes: list) -> dict:
@@ -964,12 +977,44 @@ def _idf(notes: list) -> dict:
     return {w: math.log((total + 1) / (count + 1)) + 1.0 for w, count in df.items()}
 
 
+#: The folder the Notion importer makes is named `<export name> <YYYY-MM-DD>`
+#: (jarvis_notion_obsidian._name_for_export). It is where an import LANDED, not
+#: a subject, so it must never become a topic or a tag (Stage 0, problem 1: the
+#: whole import used to be one topic named after that folder).
+_IMPORT_ROOT = re.compile(r"\s\d{4}-\d{2}-\d{2}$")
+
+
+def _import_root_skipped(note: Note, parts: list) -> list:
+    """The folder parts of an IMPORTED note without the import folder itself.
+
+    A note is imported when it carries `notion_id`. Its first folder is the
+    import root only when that folder's name ends in a date, as the importer
+    writes it - so a note the owner has already moved into a folder of his own
+    keeps that folder as its topic."""
+    if (note.frontmatter.get("notion_id") and parts
+            and _IMPORT_ROOT.search(parts[0])):
+        return parts[1:]
+    return parts
+
+
 def _folder_topic(note: Note) -> str:
-    """The note's own folder, cleaned of the numeric prefix a scheme adds."""
+    """The note's own folder, cleaned of the numeric prefix a scheme adds. For
+    an imported note this is its Notion SECTION (the folder under the import
+    folder); a note loose at the top of an import has none."""
     parts = [p for p in note.folder.split("/") if p and not p.startswith(".")]
+    parts = _import_root_skipped(note, parts)
     if not parts:
         return ""
     return _clean_title(re.sub(r"^\d+\s*[-_. ]\s*", "", parts[0]))
+
+
+#: Headings that say what KIND of text follows, not what it is about. They are
+#: skipped as a topic and as a tag (Stage 0, problem 2: a "Notes" heading became
+#: the tag `notes` on most imported notes).
+_GENERIC_HEADINGS = frozenset((
+    "untitled", "index", "summary", "notes", "note", "overview", "introduction",
+    "intro", "details", "description", "todo", "to do", "tasks", "links",
+    "references", "contents", "table of contents"))
 
 
 def _note_topic(note: Note, idf: dict) -> str:
@@ -985,9 +1030,13 @@ def _note_topic(note: Note, idf: dict) -> str:
     folder = _folder_topic(note)
     if folder:
         return folder
+    if note.frontmatter.get("notion_id"):
+        # Imported and in no section: not yet filed. "General" says so honestly;
+        # a later step (the owner's approved folder list) files it.
+        return "General"
     for heading in note.headings:
         cleaned = _clean_title(heading)
-        if cleaned and cleaned.lower() not in ("untitled", "index", "summary"):
+        if cleaned and cleaned.lower() not in _GENERIC_HEADINGS:
             return cleaned
     scores = sorted(((-round(score, 6), word) for word, score in
                      _tfidf_words(note, idf).items()))
@@ -1018,8 +1067,19 @@ def _assign_topics(plan: Plan) -> None:
     """
     notes = [n for n in plan.notes if n.kind == "note"]
     idf = _idf(notes)
+    folders = set()
+    for note in plan.notes:
+        parent = os.path.dirname(note.rel)
+        while parent:
+            folders.add(parent)
+            parent = os.path.dirname(parent)
     for note in sorted(notes, key=lambda n: n.rel):
         note.topic = _clean_title(_note_topic(note, idf)) or "General"
+        if (note.topic == "General" and note.frontmatter.get("notion_id")
+                and note.rel.lower().endswith(".md") and note.rel[:-3] in folders):
+            # A Notion parent page ("Fitness.md" beside "Fitness/") belongs to
+            # the section it is the front door of.
+            note.topic = _clean_title(note.title) or "General"
     for note in plan.notes:
         if note.kind == "database":
             stem = note.name[len(DATABASE_PREFIX):] if note.name.startswith(
@@ -1069,6 +1129,8 @@ def _infer_tags(note: Note) -> list:
     if folder and folder != note.topic:
         add(folder)
     for heading in note.headings[:2]:
+        if _clean_title(heading).lower() in _GENERIC_HEADINGS:
+            continue
         add(heading)
     return out[:4]
 
