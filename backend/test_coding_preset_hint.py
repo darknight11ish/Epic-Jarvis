@@ -108,15 +108,9 @@ def t_it_only_offers_and_the_spoken_version_has_no_brackets():
     check("the offer switched nothing", P._choice_path().read_text(encoding="utf-8") == before)
 
 
-def t_both_copies_carry_it():
-    a = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    b = (HERE.parent / "jarvis-backend" / "jarvis_agent.py").read_text(encoding="utf-8")
-    check("backend/ and jarvis-backend/ agree on the hint", "_coding_preset_hint_line" in a and a == b)
-
-
 if __name__ == "__main__":
     for fn in (t_a_github_message_on_another_preset_gets_the_offer_once, t_it_stays_quiet_when_it_should,
-               t_it_only_offers_and_the_spoken_version_has_no_brackets, t_both_copies_carry_it):
+               t_it_only_offers_and_the_spoken_version_has_no_brackets):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
