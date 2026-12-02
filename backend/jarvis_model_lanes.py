@@ -429,14 +429,29 @@ def pooled_profile(mode: str = "coding", *, engine=None) -> dict:
             # module, which is where their measurement lives.
             words = (POOLED_MEASURED_WORDS if want == "coding"
                      else str(m.measured_words))
+            ctx = int(m.num_ctx)
+            if want == "coding":
+                # The owner's chosen Coding window (slider, 2026-12-02); the
+                # default is the 49,152 this mode always had.
+                try:
+                    import jarvis_presets as _P
+                    ctx = int(_P.chosen_window("coding") or ctx)
+                except Exception:
+                    pass
             return {"key": str(m.key), "label": str(m.label),
-                    "model": str(m.model), "num_ctx": int(m.num_ctx),
+                    "model": str(m.model), "num_ctx": ctx,
                     "measured_words": words,
                     "spill_allowance": int(m.spill_allowance),
                     "needs_cards": int(m.needs_cards)}
     if want == "coding":
+        ctx = POOLED_CTX
+        try:
+            import jarvis_presets as _P
+            ctx = int(_P.chosen_window("coding") or ctx)
+        except Exception:
+            pass
         return {"key": "coding", "label": "Coding", "model": POOLED_MODEL,
-                "num_ctx": POOLED_CTX,
+                "num_ctx": ctx,
                 "measured_words": POOLED_MEASURED_WORDS,
                 "spill_allowance": POOLED_SPILL_ALLOWANCE,
                 "needs_cards": 3}

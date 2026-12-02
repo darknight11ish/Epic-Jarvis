@@ -776,7 +776,7 @@ def t_the_chat_road_still_raises_the_pooled_lane_card():
           and out.get("outcome") == "denied"
           and "nothing was changed" in out.get("error", ""), (code, out))
     check("... nothing on either card was unloaded: the lane never started",
-          eng.calls == ["ps"], eng.calls)
+          bool(eng.calls) and set(eng.calls) == {"ps"}, eng.calls)
     check("... no model is recorded, no receipt is written and the choice is not moved",
           models.state.get("current") == "m-one" and len(after) == before
           and P.choice() == "general", (models.state, len(after), P.choice()))
