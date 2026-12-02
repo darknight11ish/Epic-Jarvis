@@ -793,6 +793,9 @@ class Plan:
     duplicates: list = field(default_factory=list)
     stubs: list = field(default_factory=list)
     tag_plan: list = field(default_factory=list)
+    #: Repairs of an EARLIER Notion import (Stage 0): `database:` on rows that
+    #: lack it, and a `.base` that names the wrong folder. See _find_import_repairs.
+    repairs: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
     partial: list = field(default_factory=list)
     archive_stubs: bool = False
@@ -832,6 +835,7 @@ class Plan:
             "mocs_preview": self.mocs,
             "home_preview": self.home,
             "tag_plan": self.tag_plan,
+            "import_repairs": self.repairs,
             "duplicates_and_stubs": {"duplicates": self.duplicates,
                                      "empty_stubs": self.stubs,
                                      "archive_empty_stubs": self.archive_stubs},
@@ -1282,6 +1286,87 @@ def _unique_rel(dest: str, used: set) -> str:
     return f"{stem} ({n}){ext}"
 
 
+BASE_WRONG = 'file.inFolder("{}")'
+
+
+def _find_import_repairs(plan: "Plan") -> list:
+    """What an EARLIER Notion import left wrong, found without changing a thing.
+
+    Stage 0 of the notes organizer fixed the importer, but a vault imported
+    before that fix still has two faults, and the organizer is the one place
+    that already shows a plan, asks ONE card, snapshots every file it touches
+    and can undo the batch. So the repair rides in the same plan:
+
+      * a note from a Notion database that carries no `database:` property
+        gets one (the property the organizer reads to leave rows in place).
+        A note is a row when it sits in a folder named for a generated
+        `_Database - <Name>.md` hub that is beside that folder, and carries
+        the `notion_id` the importer wrote;
+      * the database's `<Name>.base` file, when it still filters the folder
+        ABOVE the rows (`file.inFolder("<that folder>")`), is rewritten to
+        filter the rows' own folder.
+
+    Only those two exact faults are repaired; anything the owner changed since
+    (a different filter, a `database:` already there) is left alone. Pure read:
+    the `.base` is opened for reading and its new text is built in memory."""
+    vault = Path(plan.vault)
+    hubs: dict = {}
+    for note in plan.notes:
+        if note.kind == "database" and note.name.startswith(DATABASE_PREFIX):
+            stem = note.name[len(DATABASE_PREFIX):]
+            stem = stem[:-3] if stem.lower().endswith(".md") else stem
+            hubs[(note.folder, stem.casefold())] = (stem, note.folder)
+    out: list = []
+    with_rows: dict = {}
+    for note in sorted(plan.notes, key=lambda n: n.rel):
+        if note.kind != "note" or not note.frontmatter.get("notion_id"):
+            continue
+        parent, _, leaf = note.folder.rpartition("/")
+        hub = hubs.get((parent, leaf.casefold()))
+        if hub is None:
+            continue
+        with_rows[(parent, hub[0])] = True
+        if not note.frontmatter.get("database"):
+            out.append({"kind": "database_property", "path": note.rel,
+                        "database": hub[0]})
+    for (parent, stem) in sorted(with_rows):
+        rel = f"{parent}/{stem}.base" if parent else f"{stem}.base"
+        path = _vault_path(str(vault), rel)
+        if path is None or not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "rb") as fh:
+                old = fh.read(65536).decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        wrong = BASE_WRONG.format(parent)
+        right = BASE_WRONG.format(f"{parent}/{stem}" if parent else stem)
+        if wrong in old and right not in old:
+            out.append({"kind": "base_folder", "path": rel,
+                        "text": old.replace(wrong, right)})
+    return out
+
+
+def _add_database_property(text: str, name: str) -> str:
+    """The note's text with `database: <name>` added to its frontmatter, every
+    other line exactly as it was. Added after `title:` when there is one."""
+    value = name if re.fullmatch(r"[\w .&'()-]+", name) else json.dumps(name)
+    line = f"database: {value}"
+    lines = str(text or "").splitlines()
+    if lines and lines[0].strip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].strip() == "---":
+                at = i
+                for j in range(1, i):
+                    if re.match(r"^title\s*:", lines[j]):
+                        at = j + 1
+                        break
+                lines.insert(at, line)
+                out = "\n".join(lines)
+                return out if out.endswith("\n") else out + "\n"
+    return "\n".join(["---", line, "---"] + lines) + "\n"
+
+
 def _digest(plan: Plan) -> str:
     """A short fingerprint of EVERYTHING the plan would change. The apply
     slice compares it before it writes, so a vault edited between preview and
@@ -1297,6 +1382,9 @@ def _digest(plan: Plan) -> str:
         "mocs": sorted((m["name"], _sha_bytes(m["body"].encode("utf-8")))
                        for m in plan.mocs),
         "home": _sha_bytes(plan.home.get("body", "").encode("utf-8")),
+        "repairs": sorted((r["kind"], r["path"], r.get("database", ""),
+                           _sha_bytes(r.get("text", "").encode("utf-8")))
+                          for r in plan.repairs),
         "notes": sorted((n.rel, n.new_rel, tuple(n.tags_added), n.up_link,
                          n.sha, n.words)
                         for n in plan.notes if n.kind == "note"),
@@ -1386,6 +1474,7 @@ def plan_vault_organization(vault=None, *, scheme: str = DEFAULT_SCHEME,
                                   "tags_after": list(note.tags_after),
                                   "up": note.up_link})
     if not plan.scoped:
+        plan.repairs = _find_import_repairs(plan)
         topics: dict = {}
         for note in plan.notes:
             if note.kind == "note":
@@ -1857,8 +1946,10 @@ def _plan_actions(plan: "Plan") -> dict:
     for rel, old, new in _link_rewrites(plan):
         rewrites.setdefault(rel, []).append((old, new))
     tag_rows = {row["path"]: row for row in plan.tag_plan}
+    db_rows = {r["path"]: r["database"] for r in plan.repairs
+               if r["kind"] == "database_property"}
     actions = []
-    for rel in sorted(set(tag_rows) | set(moves) | set(rewrites)):
+    for rel in sorted(set(tag_rows) | set(moves) | set(rewrites) | set(db_rows)):
         src = _vault_path(vault, rel)
         dst_rel = moves.get(rel, rel)
         dst = _vault_path(vault, dst_rel)
@@ -1879,6 +1970,8 @@ def _plan_actions(plan: "Plan") -> dict:
         row = tag_rows.get(rel)
         if row is not None:
             text = _with_frontmatter(text, row["tags_after"], row["up"])
+        if rel in db_rows:
+            text = _add_database_property(text, db_rows[rel])
         actions.append({"rel": rel, "dst_rel": dst_rel, "src": src, "dst": dst,
                         "data": text.encode("utf-8"), "original": raw,
                         "kind": "move" if dst_rel != rel else "modify"})
@@ -1890,6 +1983,15 @@ def _plan_actions(plan: "Plan") -> dict:
                     "why": "a Map-of-Content name left the vault; nothing was written"}
         creates.append({"rel": moc["name"], "dst": target,
                         "data": moc["body"].encode("utf-8"), "kind": "create"})
+    for rep in plan.repairs:
+        if rep["kind"] != "base_folder":
+            continue
+        target = _vault_path(vault, rep["path"])
+        if target is None:
+            return {"ok": False, "refused": True,
+                    "why": "a database file left the vault; nothing was written"}
+        creates.append({"rel": rep["path"], "dst": target,
+                        "data": rep["text"].encode("utf-8"), "kind": "create"})
     if plan.home:
         target = _vault_path(vault, plan.home["name"])
         if target is None:
@@ -1968,6 +2070,12 @@ def record_card_detail(plan: "Plan", actions: dict, *, copy_of: str = "") -> dic
             name=Path(plan.vault).name, scheme_words=_scheme_words(plan.scheme),
             files=files, notes=notes, moves=actions["moves"],
             creates=len(actions["creates"]), digest=plan.digest)
+    if plan.repairs and not plan.scoped:
+        fixes = len([r for r in plan.repairs if r["kind"] == "database_property"])
+        bases = len(plan.repairs) - fixes
+        text += (f" It also repairs an earlier Notion import: {fixes:,} database "
+                 f"note(s) get a `database:` line and {bases:,} database table(s) "
+                 f"are pointed at their own rows. Nothing else in those notes changes.")
     detail = {"text": text, "vault_name": Path(plan.vault).name,
               "scheme": plan.scheme, "files": files,
               "moves": actions["moves"], "creates": len(actions["creates"]),

@@ -29302,7 +29302,10 @@ moves nothing at all.
   `scheme`, `summary` (notes_scanned / notes_moved / notes_tagged /
   mocs_to_create / databases_indexed / links_rewritten / duplicates_found /
   empty_stubs_found), `moves_preview`, `mocs_preview`, `home_preview`,
-  `tag_plan`, `duplicates_and_stubs`, `partial`, `warnings` and `said`. A plan
+  `tag_plan`, `duplicates_and_stubs`, `import_repairs` (fixes for a vault an
+  earlier Notion import wrote: `database:` on table rows, the table's `.base`
+  folder; applied by the same ONE card, empty when nothing needs it),
+  `partial`, `warnings` and `said`. A plan
   that hits the file/byte/time caps says it is **partial** rather than hanging.
   Duplicates and zero-word stubs are **listed, never deleted**.
 * `POST /api/vault/organize` - body `{"plan_id": "...", "digest": "...",
