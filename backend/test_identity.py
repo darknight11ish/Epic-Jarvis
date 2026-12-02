@@ -114,7 +114,7 @@ NEAR_MISSES = (
 
 def t_the_answer_shape():
     check("a real, non-empty paragraph", isinstance(I.ANSWER, str) and I.ANSWER.strip())
-    check("says its name", "jarvis" in I.ANSWER.lower())
+    check("says its name", "atlas" in I.ANSWER.lower())
     check("says it is software", "software" in I.ANSWER.lower())
     check("declines feelings, a body and a past",
           "no feelings" in I.ANSWER.lower() and "no body" in I.ANSWER.lower()

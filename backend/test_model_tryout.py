@@ -209,7 +209,7 @@ def _results(sub):
 
 def t_the_wrapper_is_jarvis_primarys_setup():
     check("the SYSTEM block is read from jarvis-primary.Modelfile, word for word",
-          SYSTEM.startswith("You are Jarvis, a private assistant") and '"""' not in SYSTEM)
+          SYSTEM.startswith("You are Atlas, a private assistant") and '"""' not in SYSTEM)
     mf = CT.wrapper_modelfile("good:8b", SYSTEM, {"temperature": 0.3, "top_p": 0.9, "top_k": 40.0},
                               "from good:8b's own Ollama download")
     check("FROM the tag", "\nFROM good:8b\n" in mf)

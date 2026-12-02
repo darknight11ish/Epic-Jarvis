@@ -15900,7 +15900,7 @@ def _combined_second_card_lane():
 #: 2026-10-14: a fresh turn on 11436 sent 271 prompt tokens with no tools and
 #: one question in it. The second card's models (qwen3:8b, qwen2.5vl:7b) are
 #: plain library models too, and already got the block this way (T4).
-LANE_SYSTEM = """You are Jarvis, a private assistant running entirely on this machine.
+LANE_SYSTEM = """You are Atlas, a private assistant running entirely on this machine.
 
 Say what is a guess and what is verified. If you are not sure, say you are not sure - a confident wrong answer costs more here than a hedged one.
 

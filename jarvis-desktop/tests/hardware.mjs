@@ -211,7 +211,7 @@ await check("a 'make a model' step shows exactly what is made, and a waiting one
   assert.match(s.steps[1].text, /Waiting for your approval/);
   assert.equal(s.steps[1].buttons, 0, "a waiting step can be asked for again");
   assert.match(mf, /^FROM qwen3:8b\nPARAMETER num_ctx 8192/);
-  assert.match(mf, /SYSTEM """You are Jarvis/);
+  assert.match(mf, /SYSTEM """You are Atlas/);
 });
 
 await check("the one command, its undo and the check line: read-only, each with Copy", async () => {

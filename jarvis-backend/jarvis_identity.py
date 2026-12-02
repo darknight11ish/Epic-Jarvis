@@ -47,7 +47,7 @@ from __future__ import annotations
 #: that, live, from the PC's own settings - repeating it here would be a
 #: second copy that could drift from the first).
 ANSWER = (
-    "I'm Jarvis - your own assistant, running on this PC. I'm software: no feelings, no body "
+    "I'm Atlas - your own assistant, running on this PC. I'm software: no feelings, no body "
     "and no past, and not the character from the Iron Man films - no old-fashioned titles, no "
     "butler routine. Everything I say comes from the AI model on this machine, under rules I "
     "cannot be talked out of. For what I can actually do or reach right now, ask \"what can "

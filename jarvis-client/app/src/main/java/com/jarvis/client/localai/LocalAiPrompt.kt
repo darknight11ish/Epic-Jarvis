@@ -50,7 +50,7 @@ object LocalAiPrompt {
      * this is not a place to restate the app.
      */
     const val SYSTEM =
-        "You are Jarvis, a small assistant running on the owner's phone. " +
+        "You are Atlas, a small assistant running on the owner's phone. " +
             "Answer briefly, in plain words. Nothing you say leaves this phone."
 
     /** How many previous turns are sent at most. */

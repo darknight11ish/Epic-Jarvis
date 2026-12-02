@@ -1,0 +1,1 @@
+- **Atlas now introduces itself as Atlas.** The instructions the local model starts every chat with, the ten talking styles, the voice sample line and the phone's own on-device prompt all said "You are Jarvis", so the model could still call itself Jarvis even though the product is Atlas. They now say Atlas. File and module names keep the old name on purpose.

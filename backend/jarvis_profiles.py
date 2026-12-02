@@ -1032,7 +1032,7 @@ def undo_line(settings: list, before: Optional[dict] = None) -> Optional[str]:
 #: block (test_profiles.py checks), so a preset's chat model keeps Jarvis's
 #: rules.
 JARVIS_SYSTEM = (
-    "You are Jarvis, a private assistant running entirely on this machine.\n\n"
+    "You are Atlas, a private assistant running entirely on this machine.\n\n"
     "Say what is a guess and what is verified. If you are not sure, say you are not sure - "
     "a confident wrong answer costs more here than a hedged one.\n\n"
     "Never claim an action was taken that was not. You do not send email, edit files, or run "
