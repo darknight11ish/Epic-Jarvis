@@ -2,13 +2,15 @@
 
 One row per finished quiz: the day, where it came from (notes, a video or
 pasted text), how many answers were right out of how many, and the questions
-that were missed. The title and the missed questions are sealed with
-AES-GCM in their own file (study_record.db), the way study decks are; the day,
-the source kind and the counts are plain so the screen can add them up.
+that were missed. It lives in study.db beside the review decks, under the
+decks' own key, so the app's encrypted backup already carries it (and the key)
+and nothing new can be lost. The title and the missed questions are sealed with
+AES-GCM; the day, the source kind and the counts are plain so the screen can add
+them up.
 
 Recommendations are plain code, not a model: a topic with misses is offered
 for another go, newest first. Nothing leaves the PC, and forget_all() empties
-the record. The key is filed in Credential Manager under this module's own name.
+the record.
 """
 from __future__ import annotations
 
@@ -28,11 +30,11 @@ try:
 except Exception:  # pragma: no cover
     AESGCM = None  # type: ignore
 
-KEY_TARGET = "Jarvis Backend/study record key"
 KINDS = ("notes", "video", "text")
 MAX_MISSED = 10
 MAX_RESULTS = 200
 _CHECK = b"study-record-ok"
+_CHECK_KEY = "record_check"
 
 
 class RecordError(Exception):
@@ -48,13 +50,15 @@ def _config_dir() -> Path:
 
 
 def db_path() -> Path:
-    env = os.environ.get("JARVIS_STUDY_RECORD_DB")
-    return Path(env) if env else _config_dir() / "study_record.db"
+    """The decks' own file: the record rides in study.db, which the backup carries."""
+    env = os.environ.get("JARVIS_STUDY_DB")
+    return Path(env) if env else _config_dir() / "study.db"
 
 
 def _default_provider() -> bytes:
-    from jarvis_chat_log import CredentialKey
-    return CredentialKey(KEY_TARGET)()
+    """The review decks' key, from the same Credential Manager entry."""
+    import jarvis_decks
+    return jarvis_decks._default_provider()
 
 
 def _seal(aead, text: str, aad: str) -> bytes:
@@ -114,20 +118,21 @@ class Record:
                                   "The study record's key is not a 32-byte key. Nothing was kept.")
             aead = AESGCM(bytes(key))
             with closing(self._connect()) as c:
-                row = c.execute("SELECT v FROM meta WHERE k='check'").fetchone()
+                row = c.execute("SELECT v FROM meta WHERE k=?", (_CHECK_KEY,)).fetchone()
                 if row is None:
-                    c.execute("INSERT INTO meta (k, v) VALUES ('check', ?)",
-                              (_seal(aead, _CHECK.decode(), "check"),))
+                    c.execute("INSERT INTO meta (k, v) VALUES (?, ?)",
+                              (_CHECK_KEY, _seal(aead, _CHECK.decode(), _CHECK_KEY)))
                     c.commit()
                 else:
                     try:
-                        ok = _open(aead, row[0], "check").encode() == _CHECK
+                        ok = _open(aead, row[0], _CHECK_KEY).encode() == _CHECK
                     except Exception:
                         ok = False
                     if not ok:
                         raise RecordError("record_unavailable",
                                           "The key in Credential Manager does not open the study "
-                                          f"record on this PC. To start again, delete {self.path}")
+                                          "record kept with your decks on this PC, so nothing new "
+                                          "is kept.")
             self._aead = aead
             return aead
 

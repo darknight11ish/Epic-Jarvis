@@ -42,7 +42,7 @@ def main():
     check("forget_all empties", r.forget_all() > 0 and r.summary()["quizzes"] == 0)
     bad = S.Record(os.path.join(d, "b.db"), lambda: 1 / 0)
     check("no key means a plain refusal, nothing kept", _raises(lambda: bad.add("text", "x", 1, 1)))
-    os.environ["JARVIS_STUDY_RECORD_DB"] = os.path.join(d, "none.db")
+    os.environ["JARVIS_STUDY_DB"] = os.path.join(d, "none.db")
     S._REC = S.Record(None, lambda: 1 / 0)
     v = S.summary_view()
     check("summary_view with no file is empty ok", v["ok"] and v["quizzes"] == 0)

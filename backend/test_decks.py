@@ -1009,10 +1009,11 @@ def t_purity():
     # decks' own line and radar for the strip (merged #767, 2026-10-23). A
     # model tool, a voice command or the learner still may not.
     allowed = {"jarvis_schedule.py", "jarvis_backup.py",
-               "jarvis_pulse_sources.py"}   # #767, 2026-10-23: read-only study source
+               "jarvis_pulse_sources.py",    # #767, 2026-10-23: read-only study source
+               "jarvis_study_record.py"}     # 2026-12-02: the Study tab's record rides in study.db under the decks' key
     check("no other module (no model tool, no voice command, no learner) reaches the decks: only the "
-          "scheduler's kind list, the locked backup (for its key's name) and the Daily Pulse's read-only "
-          "study source name it",
+          "scheduler's kind list, the locked backup (for its key's name), the Daily Pulse's read-only "
+          "study source and the Study tab's own record (same file, same key) name it",
           set(hits) <= allowed, hits)
     tools = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in
                     (HERE / "jarvis_agent.py", HERE / "jarvis_quick.py", HERE / "jarvis_reach.py") if p.exists())
@@ -1074,8 +1075,15 @@ def t_routes_through_install():
     check("POST /api/decks/settings", call(H, "POST", "/api/decks/settings", {"new_per_day": 3})[1] == {"ok": True, "new_per_day": 3}
           and call(H, "POST", "/api/decks/settings", {"new_per_day": 99})[0] == 400)
     import os as _os, tempfile as _tf
-    _os.environ["JARVIS_STUDY_RECORD_DB"] = _os.path.join(_tf.mkdtemp(), "none.db")
-    code, out = call(H, "GET", "/api/study")
+    _saved_db = _os.environ.get("JARVIS_STUDY_DB")
+    _os.environ["JARVIS_STUDY_DB"] = _os.path.join(_tf.mkdtemp(), "none.db")
+    try:
+        code, out = call(H, "GET", "/api/study")
+    finally:
+        if _saved_db is None:
+            _os.environ.pop("JARVIS_STUDY_DB", None)
+        else:
+            _os.environ["JARVIS_STUDY_DB"] = _saved_db
     check("GET /api/study is answered here (an empty record is ok, 0 quizzes)",
           code == 200 and out.get("ok") is True and out.get("quizzes") == 0)
     check("POST /api/study is not a route", call(H, "POST", "/api/study", {})[1] == {"error": "original handler"})
