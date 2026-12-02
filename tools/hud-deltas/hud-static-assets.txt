@@ -52,6 +52,10 @@ STATIC_ASSETS = {
     # The shared invoke budget (2026-10-28): hud-presets.js imports it, so a
     # browser HUD that cannot fetch it would break the whole menu.
     "/invoke-budget.js": ("invoke-budget.js", "text/javascript; charset=utf-8"),
+    # The answer formatter (2026-12-01): the page imports it with a dynamic
+    # import() to draw a FINISHED answer's lists, bold and code. A module with
+    # no imports of its own; a browser that cannot fetch it keeps plain text.
+    "/markdown.js": ("markdown.js", "text/javascript; charset=utf-8"),
     # The Galaxy's looks (2026-10-27): the page's look switcher loads this one
     # with a dynamic import(), so a browser HUD that cannot fetch it shows no
     # switcher (the page catches the failure) instead of a broken picture. It is

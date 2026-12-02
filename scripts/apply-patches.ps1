@@ -2679,6 +2679,8 @@ $SHIPPED = @(
     'static/jarvis-link.js'
     'static/card-words.js'
     'static/replace-confirm.js'
+    # The answer formatter the page imports (2026-12-01).
+    'static/markdown.js'
     # The HUD's offline 3D library (2026-10-27): three.js r128, the official
     # MIT build the owner-approved "exact Gemini cosmos" port draws with, so
     # the HUD never loads a CDN. Vendored NOW and served LATER: it is not a

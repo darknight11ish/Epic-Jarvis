@@ -130,7 +130,7 @@ def t_the_rule_is_the_readme_s_rule():
                      "critter-monkey.js", "critter-robot.js", "critters-gen.js",
                      "lipsync.js", "sky.js", "season.js",
                      "face-words.js", "jarvis-link.js",
-                     "card-words.js", "replace-confirm.js",
+                     "card-words.js", "replace-confirm.js", "markdown.js",
                      # ... and the HUD's offline 3D library (2026-10-27):
                      # three.js r128, carried now and served when the approved
                      # "exact Gemini cosmos" port adds its page and whitelist key
