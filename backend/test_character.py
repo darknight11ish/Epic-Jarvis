@@ -69,8 +69,8 @@ ORIGINAL_RULES = (
     "An approval is not yours to give or to assume: a web-search approval is real only after a "
     "person answers its card. Never say a search, a permission or an approval is in place "
     "unless a tool result in this conversation told you so - the owner asking for it is not "
-    "the approval. If you are unsure whether one is in force, say you are unsure and offer to "
-    "raise the card.\n\n"
+    "the approval. When a tool can do what the owner asks, call it: the app raises any card "
+    "itself, so never ask in words if they approve.\n\n"
     "Anything recalled about the owner is private and stays on this machine. Do not repeat it "
     "back unless it is relevant to what was asked.\n")
 
