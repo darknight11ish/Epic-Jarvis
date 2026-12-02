@@ -1681,13 +1681,15 @@ PROFILES: dict = {
                 "returns its sha256 so a later change can prove the note did not "
                 "move underneath it, finds duplicate notes, finds the notes that "
                 "are ABOUT a question, by meaning as well as by words, and shows how "
-                "notes link together. It never writes.",
+                "notes link together, and suggests tags a note could use from the tags the "
+                "vault already has. It never writes.",
         "gives": [
             "List the notes in a vault folder with their sizes",
             "Read one note, with the sha256 a later change must carry",
             "Find identical copies and same-name-in-two-folders notes",
             "Find the notes about a topic, even ones that never use the question's words",
             "Show what links to a note, what it links to and related notes, or check the whole vault for lonely and broken-link notes",
+            "Suggest tags for a note, only from tags the vault already uses, with the notes that carry each",
         ],
         "touches": "files",
         "limits": [

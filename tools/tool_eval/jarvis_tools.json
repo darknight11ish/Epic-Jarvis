@@ -1823,7 +1823,7 @@
   "type": "function",
   "function": {
    "name": "vault_read",
-   "description": "Read the owner's Obsidian vault, read-only: `op` list (path, title, size), read (ONE note's text plus the sha256 a later write needs), duplicates, find (notes ABOUT `query`, by meaning too), or links (what links to a note and from it, related notes; no path = vault health). Paths it returns are what vault_write and vault_delete name. For a plain word search across the notes, use notes_search; this is for reading or listing.",
+   "description": "Read the owner's Obsidian vault, read-only: `op` list (path, title, size), read (ONE note's text plus the sha256 a later write needs), duplicates, find (notes ABOUT `query`, by meaning too), links (what links to a note and from it; no path = vault health), or tags (tags the vault already uses that fit a note). Paths it returns are what vault_write names. For a plain word search across the notes, use notes_search; this is for reading or listing.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1834,7 +1834,8 @@
        "read",
        "duplicates",
        "find",
-       "links"
+       "links",
+       "tags"
       ]
      },
      "path": {
