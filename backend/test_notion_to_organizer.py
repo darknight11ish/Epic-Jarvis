@@ -28,7 +28,7 @@ from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_notion_obsidian.py", "jarvis_vault_organizer.py",
                 "jarvis_documents.py", "jarvis_notes.py")
 
-TMP = Path(tempfile.mkdtemp(prefix=".jarvis-notion-org-", dir=str(Path.home())))
+TMP = Path(tempfile.mkdtemp(prefix="jarvis-notion-org-"))
 CONF = TMP / "config"
 CONF.mkdir()
 os.environ["OPENJARVIS_CONFIG_DIR"] = str(CONF)
