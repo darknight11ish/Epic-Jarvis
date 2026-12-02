@@ -3,7 +3,7 @@
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
  "ref": "509fee8911688293281cc379a20e3f07afeb7cab",
- "built_at": "2026-12-02T01:01:21+00:00",
+ "built_at": "2026-12-02T01:01:21Z",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
