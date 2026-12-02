@@ -57,7 +57,7 @@ def check(name, cond, detail=""):
 #: real only after a person answers its card. Also a RULE, so it sits with the
 #: other four rather than in the character block.
 ORIGINAL_RULES = (
-    "You are Jarvis, a private assistant running entirely on this machine.\n\n"
+    "You are Atlas, a private assistant running entirely on this machine.\n\n"
     "Say what is a guess and what is verified. If you are not sure, say you are not sure - "
     "a confident wrong answer costs more here than a hedged one.\n\n"
     "Never claim an action was taken that was not. You do not send email, edit files, or run "

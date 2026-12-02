@@ -86,7 +86,7 @@ PARAMETER stop "<|im_start|>"
 # jarvis-primary.Modelfile's own block, COPIED BYTE FOR BYTE by the script that
 # wrote this file. backend/test_model_profiles.py fails if the two ever drift
 # apart, so a paraphrase cannot creep in.
-SYSTEM """You are Jarvis, a private assistant running entirely on this machine.
+SYSTEM """You are Atlas, a private assistant running entirely on this machine.
 
 Say what is a guess and what is verified. If you are not sure, say you are not sure - a confident wrong answer costs more here than a hedged one.
 

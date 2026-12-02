@@ -438,7 +438,7 @@ SPEAKER_DETAIL = ("Which of the voices in Kokoro (the voice program Jarvis speak
                   "choice.")
 #: "Hear it": the one line the PC says. Fixed here - an app never sends
 #: words to be spoken this way. No name, nothing private.
-SAMPLE_LINE = "Hello, I'm Jarvis. This is how I sound."
+SAMPLE_LINE = "Hello, I'm Atlas. This is how I sound."
 #: When a sample or a check cannot be made. The reason (a Python class name) goes to the
 #: log only, never on screen.
 SAMPLE_FAILED = "Jarvis's voice could not make the sample. Restart Jarvis and try again."

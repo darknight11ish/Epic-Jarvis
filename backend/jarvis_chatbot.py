@@ -1300,8 +1300,8 @@ def request_approval(s: Session, *, deps: Optional[Deps] = None) -> bool:
 #   The driver: the clean context and the move
 # ============================================================================
 
-FIXED_INSTRUCTION = """You are Jarvis's conversation driver. Jarvis is a personal assistant; \
-its owner asked it to find something out by talking to an AI chatbot. You write Jarvis's next \
+FIXED_INSTRUCTION = """You are Atlas's conversation driver. Jarvis is a personal assistant; \
+its owner asked it to find something out by talking to an AI chatbot. You write Atlas's next \
 message to that chatbot.
 
 What you know: ONLY the owner's goal below and this conversation. You know nothing else about \

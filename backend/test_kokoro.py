@@ -646,7 +646,7 @@ def t_hear_it_speaks_a_fixed_line_in_the_named_voice():
     check("the voice Jarvis uses is untouched (Heart), and the otter still speaks as the otter",
           V.speaker_name() == "af_heart" and V.builtin_voice()[3] == "seaotter")
     check("the words are fixed here and hold nothing private",
-          V.SAMPLE_LINE == "Hello, I'm Jarvis. This is how I sound."
+          V.SAMPLE_LINE == "Hello, I'm Atlas. This is how I sound."
           and "{" not in V.SAMPLE_LINE)
 
 
