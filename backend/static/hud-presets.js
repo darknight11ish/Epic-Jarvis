@@ -846,7 +846,7 @@ export function mountOneBoxMenu(options = {}) {
       return;
     }
     if (event.key === "Tab") { close(false); return; }
-    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    const items = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')];
     if (!items.length) return;
     const at = items.indexOf(doc.activeElement);
     let next = null;
@@ -1252,6 +1252,10 @@ export function mountHudPresets(options = {}) {
         stop.words,
         () => { pickModelPreset(row.id, row.title, "", stop.ctx, stop.label); },
       );
+      // One size of a set, so it is a radio item (the preset rows above are plain
+      // items); arrow keys still reach it.
+      button.setAttribute("role", "menuitemradio");
+      button.setAttribute("aria-checked", stop.chosen ? "true" : "false");
       if (stop.chosen) markChosen(button, stop.words);
       button.dataset.presetWindow = String(stop.ctx);
       box.appendChild(button);
@@ -1576,7 +1580,7 @@ export function mountHudPresets(options = {}) {
 
   function onMenuKeyDown(event) {
     if (!menu || menu.hidden) return;
-    const items = [...menu.querySelectorAll('[role="menuitem"]')].filter((node) => !node.disabled);
+    const items = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')].filter((node) => !node.disabled);
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
