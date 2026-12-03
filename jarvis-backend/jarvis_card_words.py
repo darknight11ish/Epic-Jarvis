@@ -418,6 +418,8 @@ TITLES = {
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
+    # The product check's ONE switch (2026-12-03).
+    "product_check_enable": "turn on the product check",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -681,6 +683,8 @@ SUMMARY = {
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
+    # The product check's ONE switch (2026-12-03).
+    "product_check_enable": "turn on the product check",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

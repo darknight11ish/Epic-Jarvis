@@ -151,6 +151,9 @@ STALE_PLANNED = {
     # this set in the same commit that draws the card, exactly as DEF-037's
     # rule asks.
     "price-radar",          # 'turn on the price radar' -> settings_bool
+    # 2026-12-03: NEW, the same recorded state as the radar above: the typed
+    # switch landed before its Settings card.
+    "product-check",        # 'turn on the product check' -> settings_bool
     "second-card",          # 'turn on one bigger model on both cards' -> settings_bool
     "topics",               # 'stop using my work topic' -> topic_mode
     "weather-sky",          # 'turn on the sun and moon' -> animal_sky
@@ -762,9 +765,13 @@ def main(argv=None):
     # began writing its real switch (the voice-settings-by-chat PR): the old
     # "no switch needed" label had become false. Enforced on the desktop's
     # Settings -> Voice; 45 + 1 -> 46 Switchable, 107 -> 106 Command-Only.
+    # 2026-12-03 (the product check's switch): the product check's row LEFT
+    # Command-Only for Switchable/Adjustable when its ONE `product_check_enable`
+    # card landed, the same correction as the radar's above. 46 + 1 -> 47
+    # Switchable, 106 -> 105 Command-Only; 184 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 46, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 106, LAB_ALWAYS: 12,
+        LAB_SWITCH: 47, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

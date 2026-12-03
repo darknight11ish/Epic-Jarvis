@@ -38522,8 +38522,12 @@ POST /api/product/check
 a missing section, an unreadable file, or any value that is not a real `true`
 reads as OFF (fail closed). While it is off the model is **not offered** the
 tool at all, and the route answers `503` with the module's own sentence.
-Turning it on is one hand edit; there is no in-app switch and no card for the
-switch (the same shape as `[price_radar]`).
+Since 2026-12-03 turning it on is ONE approval card: "turn on the product
+check" in chat raises a `product_check_enable` card (tier `ask`; either app may
+approve it, because it only writes this one line) and nothing is written until
+it is approved; "turn off the product check" is instant and cardless (the same
+shape as `[price_radar]`). Neither app draws a Settings card for it yet. The
+page READ keeps its own PC-only `product_check` card below.
 
 ### 192.1 The model tool: `product_check`
 

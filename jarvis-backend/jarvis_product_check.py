@@ -69,6 +69,13 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import os
+import tempfile
+import threading
+import time
+import uuid as _uuid
+from pathlib import Path
+from typing import Callable, Optional
 
 import jarvis_product_capture as CAPTURE
 import jarvis_product_read as READ
@@ -172,6 +179,380 @@ def enabled() -> bool:
         return section.get("enabled") is True
     except Exception:
         return False
+
+
+# --------------------------------------------------------------------------
+#   The ONE-card switch (2026-12-03, the owner's choice: "Switch + paste")
+# --------------------------------------------------------------------------
+# `[product_check] enabled` used to be reachable only by editing the settings
+# file by hand. The owner asked for the shape every other switch has: ONE
+# approval card to turn it ON, and OFF at once with no card. The card's action
+# is `product_check_enable` ("ask" in both shipped `[autonomy.tiers]` copies;
+# its `_RISK` row is "yes"/"local", so it is a normal card and not the gate's
+# unclassified fallback). It is NOT in `PC_ONLY_ACTIONS`: the card writes one
+# line in a settings file and reads nothing, so the phone may say yes too. The
+# CHECK itself (`product_check`) stays PC-only - it needs this PC's browser.
+#
+# The shape is `jarvis_price_radar.request_enabled`, copied rather than
+# imported so this drop-in stays one module: ON answers 202 {"waiting": true}
+# and the card is decided on its own thread; only a gate answer at tier "ask"
+# with outcome "approved" writes the setting. Denied, timed out, refused or
+# turned off while the card waited: nothing is written.
+
+SWITCH_ACTION = "product_check_enable"
+SWITCH_KEY = "enabled"
+CONFIG_NAME = "jarvis-framework.toml"
+
+SWITCH_CARD_TEXT = "\n".join([
+    "Turn on the product check.",
+    "",
+    "While it is on, you can ask Atlas to check a product's reviews. Atlas "
+    "reads reviews you paste in, or one Amazon product page you give it, and "
+    "shows the patterns it finds - counts, examples and the reasons for each.",
+    "",
+    "It is read-only. It never buys anything, adds to a cart, signs in, types "
+    "or clicks, and it gives no trust score and no fake/real verdict for one "
+    "review.",
+    "",
+    "Reading a product page asks you again, on your PC, each time. Pasted "
+    "reviews are checked on this PC and go nowhere.",
+    "",
+    "Nothing is read until you approve this card. Turning it off is instant, "
+    "from either app, and never asks.",
+    "",
+    "If you say no: nothing changes and the product check stays off.",
+])
+
+SWITCH_LAST_WORDS = {
+    "enabled": "You approved the card, so the product check is on.",
+    "denied": "The card was turned down, so the product check stayed off.",
+    "timed_out": "Nobody answered the card in time, so the product check stayed off.",
+    "refused": "Your PC's settings do not let this be approved, so the product "
+               "check stayed off.",
+    "withdrawn": "You turned the product check off while the card waited, so "
+                 "approving it changed nothing.",
+    "failed": "It was approved, but the setting could not be saved, so the "
+              "product check stayed off.",
+}
+SWITCH_GATE_FAILED_WORDS = ("The approval card could not be raised, so the "
+                            "product check stayed off.")
+SWITCH_WAITING_WORDS = ("Waiting for your approval. The product check turns on "
+                        "only if you approve the card, on your PC or phone.")
+SWITCH_ALREADY_WORDS = "The product check is already on."
+SWITCH_OFF_WORDS = "The product check is off. Nothing will be read."
+
+_SWITCH_LOCK = threading.Lock()
+_SWITCH_PENDING: dict = {}          # {"id", "since"} while an ON card waits
+_SWITCH_WITHDRAWN: set = set()
+_SWITCH_LAST: dict = {}             # {"outcome", "why", "at", "message"}
+_SWITCH_LATEST: dict = {}           # {"id"} - only the newest card sets _LAST
+#: Held from an approved card's "was it withdrawn?" check through
+#: `set_enabled(True)`, and from OFF's withdrawing through `set_enabled(False)`.
+_SWITCH_APPLY = threading.Lock()
+
+
+class SwitchRefused(Exception):
+    """The setting could not be saved, so nothing is claimed about it."""
+
+
+def _fw():
+    try:
+        import jarvis_framework as fw
+        return fw
+    except Exception:
+        return None
+
+
+def _config_dir() -> Path:
+    env = os.environ.get("OPENJARVIS_CONFIG_DIR") or os.environ.get("JARVIS_CONFIG_DIR")
+    if env:
+        return Path(os.path.expanduser(env))
+    fw = _fw()
+    if fw is not None:
+        try:
+            return Path(fw.CONFIG_DIR)
+        except Exception:
+            pass
+    return Path(os.path.expanduser("~")) / ".openjarvis"
+
+
+def framework_path() -> Path:
+    """The owner's `jarvis-framework.toml`, found the way the backend finds it."""
+    fw = _fw()
+    if fw is not None:
+        try:
+            got = fw.config_path()
+            if got is not None:
+                return Path(got)
+        except Exception:
+            pass
+    return _config_dir() / CONFIG_NAME
+
+
+def _rewrite_bool(text: str, section: str, key: str, value: bool) -> str:
+    """`[section] key = <value>` added or replaced, nothing else touched -
+    comments, order and every other line survive (the same function
+    `jarvis_handsfree.py` and `jarvis_price_radar.py` use)."""
+    want = "true" if value else "false"
+    lines = text.splitlines(keepends=True)
+    head = f"[{section}]"
+    start = None
+    for i, line in enumerate(lines):
+        if line.strip() == head:
+            start = i
+            break
+    if start is None:
+        sep = "" if not text or text.endswith("\n") else "\n"
+        return f"{text}{sep}\n{head}\n{key} = {want}\n"
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        s = lines[j].strip()
+        if s.startswith("[") and s.endswith("]"):
+            end = j
+            break
+    for j in range(start + 1, end):
+        s = lines[j].strip()
+        if s.startswith("#") or "=" not in s:
+            continue
+        if s.split("=", 1)[0].strip() == key:
+            indent = lines[j][:len(lines[j]) - len(lines[j].lstrip())]
+            lines[j] = f"{indent}{key} = {want}\n"
+            return "".join(lines)
+    if end > 0 and not lines[end - 1].endswith("\n"):
+        lines[end - 1] = lines[end - 1] + "\n"
+    lines.insert(end, f"{key} = {want}\n")
+    return "".join(lines)
+
+
+def _read_back(p: Path):
+    """The value the file itself now holds, or None when it cannot be parsed."""
+    try:
+        import tomllib
+        doc = tomllib.loads(Path(p).read_text(encoding="utf-8-sig"))
+        return (doc.get(SWITCH_SECTION) or {}).get(SWITCH_KEY) is True
+    except Exception:
+        return None
+
+
+def _reload() -> None:
+    fw = _fw()
+    try:
+        if fw is not None:
+            fw.reload_framework()
+    except Exception:
+        pass
+
+
+def _audit(event: str, detail: dict) -> None:
+    fw = _fw()
+    try:
+        if fw is not None:
+            fw.audit_log(event, detail)
+    except Exception:
+        pass
+
+
+def set_enabled(on: bool, *, path: Optional[Path] = None) -> dict:
+    """Write `[product_check] enabled` atomically, then read it back.
+
+    Raises :class:`SwitchRefused` when the file cannot be read or written, or
+    when the write is not read back as the value asked for: a switch that says
+    it is on and is not is worse than one that says it failed. `path` exists
+    for the suite; the real caller writes the owner's live settings file."""
+    on = bool(on)
+    p = Path(path) if path is not None else framework_path()
+    if not p.is_file():
+        raise SwitchRefused("Atlas could not find your settings file "
+                            f"({CONFIG_NAME}), so nothing was changed.")
+    try:
+        raw = p.read_bytes()
+    except OSError as exc:
+        raise SwitchRefused("Your settings file could not be read "
+                            f"({type(exc).__name__}), so nothing was changed.")
+    bom = raw.startswith(b"\xef\xbb\xbf")
+    try:
+        text = raw[3:].decode("utf-8") if bom else raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise SwitchRefused("Your settings file is not valid UTF-8 text, so "
+                            "nothing was changed.")
+    new = _rewrite_bool(text, SWITCH_SECTION, SWITCH_KEY, on)
+    changed = new != text
+    if changed:
+        data = (b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8")
+        fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(p.parent))
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, p)
+        except OSError as exc:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise SwitchRefused("Your settings file could not be written "
+                                f"({type(exc).__name__}), so nothing was changed.")
+    _reload()
+    got = _read_back(p)
+    if got is not None and got != on:
+        raise SwitchRefused("The setting was written but is not being read back "
+                            f"as {'on' if on else 'off'}, so nothing is claimed.")
+    if path is None and enabled() != on:
+        raise SwitchRefused("The setting was written but the backend is not reading "
+                            f"it as {'on' if on else 'off'}, so nothing is claimed.")
+    _audit("product_check.switch", {"enabled": on, "changed": changed})
+    return {"ok": True, "enabled": on, "changed": changed}
+
+
+def _gate(action: str, detail: dict, prompt: str):
+    import jarvis_gate
+    return jarvis_gate.check(action, detail, prompt=prompt)
+
+
+def _tier(action: str) -> str:
+    fw = _fw()
+    try:
+        if fw is not None:
+            return str(fw.action_tier(action))
+    except Exception as exc:
+        return f"unreadable ({type(exc).__name__})"
+    return "unreadable (no jarvis_framework)"
+
+
+def _spawn(fn: Callable[[], None]) -> None:
+    threading.Thread(target=fn, name="jarvis-product-check-card", daemon=True).start()
+
+
+def _finish(pid: str, outcome: str, why: str = "", message: Optional[str] = None) -> None:
+    with _SWITCH_LOCK:
+        if _SWITCH_PENDING.get("id") == pid:
+            _SWITCH_PENDING.clear()
+        _SWITCH_WITHDRAWN.discard(pid)
+        if _SWITCH_LATEST.get("id") not in (None, pid):
+            return
+        _SWITCH_LAST.clear()
+        _SWITCH_LAST.update(outcome=outcome, why=why, at=time.time(),
+                            message=message or SWITCH_LAST_WORDS.get(outcome, ""))
+    _audit("product_check.card", {"outcome": outcome})
+
+
+def _decide(pid: str, apply: Callable[[bool], dict], gate: Callable,
+            tier_of: Callable[[str], str]) -> None:
+    """Decide ONE waiting ON card. Only "approved" at tier "ask" writes."""
+    try:
+        v = gate(SWITCH_ACTION, {"text": SWITCH_CARD_TEXT,
+                                 "what": "turn the read-only product check on",
+                                 "leaves_this_pc": False}, SWITCH_CARD_TEXT)
+    except Exception as exc:
+        return _finish(pid, "refused", f"the approval gate failed ({type(exc).__name__})",
+                       SWITCH_GATE_FAILED_WORDS)
+    vtier = getattr(v, "tier", "unknown")
+    allowed = getattr(v, "allowed", False) is True
+    outcome = getattr(v, "outcome", None)
+    if outcome is None:
+        outcome = "approved" if (allowed and vtier == "ask") else "refused"
+    if vtier != "ask" or tier_of(SWITCH_ACTION) != "ask":
+        return _finish(pid, "refused",
+                       f"the gate answered at tier {vtier!r}, which is not a person "
+                       "saying yes")
+    if not (allowed and outcome == "approved"):
+        if outcome in ("denied", "timed_out"):
+            return _finish(pid, outcome)
+        return _finish(pid, "refused", str(getattr(v, "reason", "refused")))
+    with _SWITCH_APPLY:
+        with _SWITCH_LOCK:
+            withdrawn = pid in _SWITCH_WITHDRAWN
+        if withdrawn:
+            return _finish(pid, "withdrawn",
+                           "you turned the product check off while the card was waiting")
+        try:
+            out = apply(True) or {}
+        except SwitchRefused as exc:
+            return _finish(pid, "failed", str(exc))
+        except Exception as exc:
+            return _finish(pid, "failed", f"{type(exc).__name__}")
+        if out.get("ok") is False:
+            return _finish(pid, "failed", str(out.get("error", "")))
+        _finish(pid, "enabled")
+
+
+def request(on, apply: Optional[Callable[[bool], dict]] = None, *,
+            gate: Optional[Callable] = None,
+            tier_of: Optional[Callable[[str], str]] = None,
+            spawn: Optional[Callable] = None) -> tuple:
+    """Ask for the switch to change. Returns (http code, body).
+
+    ON is never applied here: it raises ONE normal approval card and answers
+    202 {"waiting": true}. OFF is immediate (200), withdraws a waiting card and
+    never asks. A gate that cannot be asked, a tier that is not "ask", or a
+    setting that cannot be saved changes nothing and says so."""
+    apply = apply or set_enabled
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    if not isinstance(on, bool):
+        return 400, {"ok": False, "error": 'need {"enabled": true|false}'}
+    if not on:
+        with _SWITCH_APPLY:
+            with _SWITCH_LOCK:
+                if _SWITCH_PENDING:
+                    _SWITCH_WITHDRAWN.add(_SWITCH_PENDING["id"])
+                    _SWITCH_PENDING.clear()
+            try:
+                out = dict(apply(False) or {})
+            except SwitchRefused as exc:
+                return 409, {"ok": False, "enabled": True, "waiting": False,
+                             "error": str(exc)}
+        out.setdefault("ok", True)
+        out.update(enabled=False, waiting=False, message=SWITCH_OFF_WORDS)
+        _audit("product_check.switch.off", {})
+        return 200, out
+    if enabled():
+        return 200, {"ok": True, "enabled": True, "waiting": False,
+                     "message": SWITCH_ALREADY_WORDS}
+    tier = tier_of(SWITCH_ACTION)
+    if tier != "ask":
+        return 503, {"ok": False, "enabled": False, "waiting": False,
+                     "error": (f"{SWITCH_ACTION} is tier {tier!r} in the settings "
+                               "file; turning the product check on needs a person "
+                               "to say yes, so it must be 'ask'")}
+    with _SWITCH_LOCK:
+        if _SWITCH_PENDING:
+            return 202, {"ok": True, "enabled": False, "waiting": True,
+                         "message": "A card to turn on the product check is "
+                                    "already waiting for your approval."}
+        pid = _uuid.uuid4().hex
+        _SWITCH_PENDING.update(id=pid, since=time.time())
+        _SWITCH_LATEST["id"] = pid
+    _audit("product_check.switch.asked", {})
+    try:
+        spawn(lambda: _decide(pid, apply, gate, tier_of))
+    except Exception:
+        with _SWITCH_LOCK:
+            _SWITCH_PENDING.clear()
+        return 503, {"ok": False, "enabled": False, "waiting": False,
+                     "error": "could not raise the approval card, so nothing changed"}
+    return 202, {"ok": True, "enabled": False, "waiting": True,
+                 "message": SWITCH_WAITING_WORDS}
+
+
+def request_enabled(on, *, gate: Optional[Callable] = None,
+                    tier_of: Optional[Callable[[str], str]] = None,
+                    spawn: Optional[Callable] = None) -> tuple:
+    """The settings registry's own entry point: OFF at once, ON one card.
+
+    It is `request` with this module's real writer, so the chat phrase, the
+    Settings row and any route all reach ONE implementation."""
+    return request(on, set_enabled, gate=gate, tier_of=tier_of, spawn=spawn)
+
+
+def switch_state() -> dict:
+    """{"enabled", "waiting", "last"} - the switch, as a status view reports it."""
+    with _SWITCH_LOCK:
+        last = dict(_SWITCH_LAST)
+        waiting = bool(_SWITCH_PENDING)
+    return {"enabled": enabled(), "waiting": waiting, "last": last or None}
 
 
 # --------------------------------------------------------------------------
@@ -584,5 +965,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
 def _reset_for_tests() -> None:
     """Nothing is cached in this module by design; kept so a suite can say so
-    explicitly, the same shape the drop-in modules use."""
+    explicitly, the same shape the drop-in modules use. It also clears the
+    switch's own in-memory state."""
+    with _SWITCH_LOCK:
+        _SWITCH_PENDING.clear()
+        _SWITCH_WITHDRAWN.clear()
+        _SWITCH_LAST.clear()
+        _SWITCH_LATEST.clear()
     return None

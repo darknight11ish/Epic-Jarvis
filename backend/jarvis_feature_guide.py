@@ -490,6 +490,16 @@ def _read_price_radar():
     return M.enabled() is True
 
 
+def _read_product_check():
+    """The product check's one switch (2026-12-03, jarvis_product_check.py).
+
+    Read from the module itself: `enabled()` reads `[product_check] enabled`
+    fresh and fails to OFF, so a settings file that cannot be read can never
+    teach this answer that the check is on."""
+    import jarvis_product_check as M
+    return M.enabled() is True
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -711,6 +721,7 @@ STATE_READERS = {
     "prompt_coach": _read_prompt_coach,
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
+    "product_check": _read_product_check,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
@@ -3196,14 +3207,10 @@ NO_COMMAND_REASON = {
     # nowhere: this file is another lane's, and this is the smallest touch that
     # lets a new feature row exist (the checker below fails a silent omission).
     "reminder-asks": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
-    # The product check WIRED (2026-11-04, the owner's choice "wire the
-    # existing product check"): the feature is ONE chat request and ONE report,
-    # and its on/off door is the settings file's own `[product_check] enabled`
-    # line, not a registered BoolSetting (there is no in-app switch and no card
-    # for the switch yet). So the ROW is the read/behaviour, and the switch it
-    # does have is named in its own `where`/`limit`. Appended at the end of the
-    # dict for the same crossing-safety reason reminder-asks gives.
-    "product-check": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
+    # The product check's row LEFT this table on 2026-12-03: it has a registered
+    # BoolSetting and ONE `product_check_enable` card now, so EXTRA_CONTROLS
+    # links the switch and the matrix derives "switch" for it. A stale entry
+    # here FAILS the suite, which is why it is deleted in the same change.
     # Creator mode (2026-11-09, Wave 13): ONE waiting folder in Settings, a
     # read-only scan when the card is opened, and each install behind its own
     # modify_own_code card. There is no stored setting here to turn on or off -
@@ -3259,6 +3266,9 @@ EXTRA_CONTROLS = {
     # itself forces: without it the row kept answering "Command-Only ... no
     # switch needed" while "turn on the price radar" changed its setting.
     "price-radar": ("price_radar",),
+    # The product check's switch (2026-12-03): the row names the one chat phrase
+    # in its `where`, not a Settings card, so the link cannot come from `covers`.
+    "product-check": ("product_check",),
 }
 
 #: Features that ARE command-controllable but have NO desktop Settings control
@@ -3301,6 +3311,12 @@ SETTINGS_GAPS = {
                     "reason": ("The typed switch is real, but neither app draws a "
                                "price-radar control yet - the next slice adds it to "
                                "Settings on both apps.")},
+    # The product check (2026-12-03): the same state as the radar above.
+    "product-check": {"controls": ("product_check",),
+                      "desktop": "setup-ui", "phone": "setup-ui",
+                      "reason": ("The typed switch is real, but neither app draws a "
+                                 "product-check control yet - the next slice adds "
+                                 "it to Settings on both apps.")},
 }
 
 #: Feature ids whose ADJUST phrase does not sit behind a `settings.<id>` cover
@@ -3939,6 +3955,9 @@ CARD_ON_LOOSENING = frozenset({
     # card and nothing is read until it is approved; OFF is instant, cardless
     # and withdraws a waiting card - the same shape as the rows above.
     "price_radar",
+    # The product check (2026-12-03): ON is ONE `product_check_enable` card and
+    # nothing is read until it is approved; OFF is instant and cardless.
+    "product_check",
 })
 #: ...and the five whose setter says it never asks. `humour` is the row the
 #: semantic read caught: `set_humor` - "At once either way - it changes wording

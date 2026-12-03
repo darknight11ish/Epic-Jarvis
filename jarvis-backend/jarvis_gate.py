@@ -4273,3 +4273,22 @@ _TOOL_ACTIONS.update({
 _TOOL_ACTIONS.update({
     "quiz_me": "notes_search",
 })
+
+# --------------------------------------------------------------------------
+#   Turning the product check on (jarvis_product_check.py, the owner's choice of
+#   2026-12-03: "Switch + paste")
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE, for the reason every block above gives (the
+# owner's ruling of 2026-11-14: base + tools/repair_live_backend_gaps.py,
+# never a new patch). `[product_check] enabled` used to be a hand edit; this is
+# the card's own ask, so it may only exist at tier "ask" (the module refuses at
+# any other tier). "yes" and "local": it writes one line in the owner's own
+# settings file and reads nothing, the same shape as `price_radar_enable`.
+# The denial rule keeps a "no" from becoming a standing rule that would stop the
+# switch ever being offered again.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "product_check_enable",  # jarvis_product_check.py acts only on tier "ask": ONE card to turn the product check on; a denial answers that one card and must not become a standing rule (2026-12-03)
+}
+_RISK.update({
+    "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),
+})

@@ -1079,8 +1079,11 @@ def t_settings_gaps_are_real_named_and_owned():
     # switch landed on 2026-11-27 before either app drew a Settings control for
     # it, so SETTINGS_GAPS names that ONE gap with its owner (setup-ui). It
     # empties again when the card is drawn, exactly as the entries before it did.
-    check("the only Settings gap recorded today is the price radar's, on purpose",
-          set(FG.SETTINGS_GAPS) == {"price-radar"},
+    # 2026-12-03: the product check's typed switch landed the same way (ONE
+    # `product_check_enable` card, no Settings card yet), so it is the second
+    # recorded gap, with the same owner.
+    check("the only Settings gaps recorded today are the price radar's and the product check's, on purpose",
+          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check"},
           sorted(FG.SETTINGS_GAPS))
     for fid, gap in FG.SETTINGS_GAPS.items():
         row = by_id.get(fid)
@@ -1906,20 +1909,23 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
 
     THIS TEST USED THE PRICE RADAR AS ITS EXAMPLE UNTIL 2026-11-27. On that day
     the radar gained a real ONE-card switch, so its `where` no longer carries
-    the settings-file line and it no longer qualifies; the product check is the
-    row that still does. The rule and every general check below are unchanged.
+    the settings-file line and it no longer qualifies. THE PRODUCT CHECK WAS THE
+    EXAMPLE FROM THEN UNTIL 2026-12-03, when it gained its own ONE-card switch
+    (`product_check_enable`) and left the rule the same way; the call-recording
+    row (and the vault organizer) still qualify. The rule and every general
+    check below are unchanged.
     """
     check("the new sentence is the owner's exact wording",
           FG.CONFIG_ONLY_DISPLAY_LABEL ==
           "Off by default (config file only \u2014 no in-app switch yet)",
           FG.CONFIG_ONLY_DISPLAY_LABEL)
-    checked = FG.row_by_id("product-check")
-    check("the product-check row is a real catalogue row", checked is not None)
+    checked = FG.row_by_id("call-recording")
+    check("the call-recording row is a real catalogue row", checked is not None)
     if checked is None:
         return
     check("...its own words say off by default, config line, no in-app switch",
           "off by default" in (checked["where"] + checked["asks"]).lower()
-          and "[product_check] enabled = true" in checked["where"]
+          and "[call_recording] enabled = true" in checked["where"]
           and "no in-app switch" in checked["where"], checked["where"])
     check("...so the row qualifies from its text, not from an id list",
           FG.config_only_row(checked) is True, checked["where"])
@@ -1930,11 +1936,11 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           FG.status_label(checked) != FG.label_for(checked)
           and FG.label_for(checked) == FG.LABEL_COMMAND_ONLY,
           (FG.status_label(checked), FG.label_for(checked)))
-    said = str(FG.explain("product check").get("words") or "")
+    said = str(FG.explain("call recording").get("words") or "")
     check("...and the real 'tell me about' answer carries it",
           f"Status: {FG.CONFIG_ONLY_DISPLAY_LABEL}." in said
           and FG.LABEL_COMMAND_ONLY not in said, said[:400])
-    changed = FG.change("product check")
+    changed = FG.change("call recording")
     check("...and 'can I change it?' says the same thing",
           changed.get("ok") and changed.get("label") ==
           FG.CONFIG_ONLY_DISPLAY_LABEL
@@ -1947,6 +1953,11 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           radar is not None and FG.config_only_row(radar) is False
           and FG.status_label(radar) != FG.CONFIG_ONLY_DISPLAY_LABEL,
           FG.status_label(radar) if radar else None)
+    pcheck = FG.row_by_id("product-check")
+    check("the product check no longer qualifies either (it has a real switch now)",
+          pcheck is not None and FG.config_only_row(pcheck) is False
+          and FG.status_label(pcheck) != FG.CONFIG_ONLY_DISPLAY_LABEL,
+          FG.status_label(pcheck) if pcheck else None)
     # EVERY config-only row, not just the one the owner noticed. The rule is
     # general or it is just a patch for one row.
     config_only = [row for row in SOURCE if FG.config_only_row(row)]
@@ -2142,9 +2153,12 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # single-switch Switchable row when its ONE `price_radar_enable` card
     # landed (`EXTRA_CONTROLS` links it; there is no Settings card yet, which
     # is why the contract records it as planned for the Settings half).
+    # 18 on 2026-12-03: the product check's row joined (its switch is the
+    # registry row `product_check`; ONE `product_check_enable` card, no Settings
+    # card yet).
     # 17 on 2026-12-02: Talk-to-type joined (its switch is the registry row
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
-    check("there are single-switch Switchable rows to check", len(single) == 17,
+    check("there are single-switch Switchable rows to check", len(single) == 18,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}

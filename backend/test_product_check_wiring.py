@@ -782,6 +782,109 @@ def t_the_gate_rows_really_exist_in_the_shipped_files():
                                      "net" / "ApiModels.kt"))
 
 
+def t_the_switch_is_one_card_on_and_instant_off():
+    """2026-12-03 (the owner's choice "Switch + paste"): `[product_check] enabled`
+    stops being a hand edit. ON raises exactly ONE card and writes nothing until
+    it is approved; OFF is immediate and cardless; a denial, a lapse, a refusal
+    or an off-while-waiting changes nothing."""
+    _write_settings(False)   # the backend's own switch starts OFF for this test
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg = Path(tmp) / "jarvis-framework.toml"
+        text0 = ("# keep this comment\n[autonomy.tiers]\nproduct_check_enable"
+                 " = \"ask\"\n\n[other]\nx = 1\n")
+        cfg.write_text(text0, encoding="utf-8")
+
+        def apply(on):
+            return PC.set_enabled(on, path=cfg)
+
+        def run(on, verdict=None, tier="ask", raises=None):
+            PC._reset_for_tests()
+            gate = FakeGate(verdict or FakeVerdict(action=PC.SWITCH_ACTION),
+                            raises=raises)
+            done = []
+            code, body = PC.request(
+                on, apply, gate=gate, tier_of=lambda a: tier,
+                spawn=lambda fn: (fn(), done.append(1)))
+            return code, body, gate
+
+        code, body, gate = run(True)
+        check("ON raises ONE card named product_check_enable and answers 202 waiting",
+              code == 202 and body["waiting"] is True
+              and [c[0] for c in gate.calls] == [PC.SWITCH_ACTION], (code, body))
+        check("... and an approved card writes the line (read back true)",
+              PC._read_back(cfg) is True and "# keep this comment" in cfg.read_text()
+              and "[other]" in cfg.read_text(), cfg.read_text())
+        check("... and the switch says it was enabled",
+              PC.switch_state()["last"]["outcome"] == "enabled",
+              PC.switch_state())
+        cfg.write_text(text0, encoding="utf-8")
+        for verdict in (FakeVerdict(allowed=False, outcome="denied"),
+                        FakeVerdict(allowed=False, outcome="timed_out"),
+                        FakeVerdict(allowed=False, outcome="refused"),
+                        FakeVerdict(allowed=True, tier="auto", outcome="auto")):
+            run(True, verdict)
+            check(f"a {verdict.outcome} card writes nothing", cfg.read_text() == text0)
+        run(True, raises=RuntimeError("no gate"))
+        check("a gate that cannot be asked writes nothing", cfg.read_text() == text0)
+        code, body, gate = run(True, tier="auto")
+        check("a loosened tier raises no card and says so (503)",
+              code == 503 and gate.calls == [], (code, body))
+        code, body, gate = run("yes")
+        check("a non-boolean is refused (400) and asks nothing",
+              code == 400 and gate.calls == [], (code, body))
+        cfg.write_text(text0, encoding="utf-8")
+        PC._reset_for_tests()
+        apply(True)
+        code, body = PC.request(False, apply, gate=FakeGate(),
+                                tier_of=lambda a: "ask", spawn=lambda fn: None)
+        check("OFF is immediate (200), cardless and writes the line false",
+              code == 200 and body["enabled"] is False
+              and PC._read_back(cfg) is False and body["message"] == PC.SWITCH_OFF_WORDS,
+              (code, body))
+        # A waiting card that is turned off while it waits changes nothing.
+        cfg.write_text(text0, encoding="utf-8")
+        PC._reset_for_tests()
+        held = []
+        gate = FakeGate(FakeVerdict(action=PC.SWITCH_ACTION))
+        code, body = PC.request(True, apply, gate=gate, tier_of=lambda a: "ask",
+                                spawn=lambda fn: held.append(fn))
+        check("ON answers 202 and the card has not been decided yet",
+              code == 202 and held and PC._read_back(cfg) is not True, (code, body))
+        PC.request(False, apply, gate=gate, tier_of=lambda a: "ask",
+                   spawn=lambda fn: None)
+        held[0]()
+        check("... turned off while waiting, approving it later changes nothing",
+              PC._read_back(cfg) is False
+              and PC.switch_state()["last"]["outcome"] == "withdrawn",
+              PC.switch_state())
+        missing = Path(tmp) / "nope.toml"
+        raised = False
+        try:
+            PC.set_enabled(True, path=missing)
+        except PC.SwitchRefused:
+            raised = True
+        check("a missing settings file is refused in plain words, never faked", raised)
+    PC._reset_for_tests()
+
+
+def t_the_switch_card_has_words_a_tier_and_a_registry_row():
+    import jarvis_settings_registry as REG
+    row = [b for b in REG.BOOL_SETTINGS if b.key == "product_check"]
+    check("the settings registry has ONE product_check switch", len(row) == 1)
+    check("... that reaches this module's own request_enabled",
+          bool(row) and row[0].set is REG.set_product_check)
+    check("the switch card has short words", WORDS.TITLES.get(PC.SWITCH_ACTION)
+          == "turn on the product check"
+          and WORDS.SUMMARY.get(PC.SWITCH_ACTION) == "turn on the product check")
+    check("the card text names the limits plainly",
+          "no trust score" in PC.SWITCH_CARD_TEXT
+          and "If you say no: nothing changes" in PC.SWITCH_CARD_TEXT)
+    import jarvis_owner_check as OC
+    check("the SWITCH card is not PC-only (a settings write the phone may approve)",
+          PC.SWITCH_ACTION not in OC.PC_ONLY_ACTIONS)
+    check("... while the page READ stays PC-only", PC.ACTION in OC.PC_ONLY_ACTIONS)
+
+
 def t_the_card_words_exist_for_the_action():
     check("the action has a written card title",
           WORDS.has_written_title(PC.ACTION) is True)
@@ -804,8 +907,10 @@ def t_the_feature_row_and_the_route_doc_exist():
               and "OFF" in row["limit"].upper())
         check("... it is desktop-only WITH its reason",
               row["surface"] == "desktop" and bool(row.get("surface_reason")))
+        # 2026-12-03: the row names BOTH cards - the switch's own
+        # (`product_check_enable`) and the page read's (`product_check`).
         check("... and it names the gate action behind the card",
-              row.get("gate") == [PC.ACTION], row.get("gate"))
+              row.get("gate") == [PC.SWITCH_ACTION, PC.ACTION], row.get("gate"))
     api = _read(REPO / "docs" / "JARVIS-API.md")
     check("JARVIS-API documents POST /api/product/check", PC.PATH in api)
     check("... and the product_check tool", "product_check" in api)
@@ -918,6 +1023,8 @@ TESTS = (
     t_the_tool_prepares_a_plan_or_refuses_with_no_card,
     t_the_tool_runs_the_same_plan_the_card_showed,
     t_the_gate_rows_really_exist_in_the_shipped_files,
+    t_the_switch_is_one_card_on_and_instant_off,
+    t_the_switch_card_has_words_a_tier_and_a_registry_row,
     t_the_card_words_exist_for_the_action,
     t_the_feature_row_and_the_route_doc_exist,
     t_nothing_in_the_wiring_makes_a_network_call,

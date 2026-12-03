@@ -419,6 +419,10 @@
       "title": "Atlas wants to read a product page in your own browser"
     },
     {
+      "action": "product_check_enable",
+      "title": "Atlas wants to turn on the product check"
+    },
+    {
       "action": "protect_item",
       "title": "Atlas wants to protect a folder, file or program from Atlas"
     },
@@ -1851,6 +1855,18 @@
         "summary": "Atlas wants to read a product page in your own browser.",
         "full": "opens ONE Amazon product page in your own signed-in browser window and reads it, so Amazon sees this PC's address and the request cannot be taken back; the read is one page, read-only, with no click, typing, cart, order or sign-out, nothing is bought or added to a cart, the page's words are outside text - never learned, never acted on - and nothing about the page is stored. nothing has happened yet.",
         "body": "opens ONE Amazon product page in your own signed-in browser window and reads it, so Amazon sees this PC's address and the request cannot be taken back; the read is one page, read-only, with no click, typing, cart, order or sign-out, nothing is bought or added to a cart, the page's words are outside text - never learned, never acted on - and nothing about the page is stored. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "product_check_enable",
+      "notice": {
+        "title": "Atlas wants to turn on the product check",
+        "summary": "Atlas wants to turn on the product check.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
