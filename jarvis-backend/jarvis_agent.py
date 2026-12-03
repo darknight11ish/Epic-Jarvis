@@ -1795,18 +1795,12 @@ PRODUCT_CHECK_ACTION = "product_check"
 #: the module) so importing jarvis_agent never imports the product check's
 #: modules, exactly like every other optional feature here.
 PRODUCT_CHECK_DESCRIPTION = (
-    "Check one Amazon product page for sponsored-review and incentive "
-    "patterns. Use when: the owner gives an Amazon product link and asks "
-    "whether its reviews look sponsored, bought, incentivised or trustworthy, "
-    "or asks you to product-check a listing. Do NOT use it for an ordinary web "
-    "page, for flights or prices, or for a shop that is not Amazon. It reads "
-    "ONE page in the owner's own signed-in browser window after one approval "
-    "card, and returns reasons, counts and examples - never a trust score and "
-    "never a fake/real verdict for one review. ALSO use it when the owner "
-    "pastes a product's reviews into chat and asks whether they look "
-    "sponsored, bought or biased: pass the pasted reviews in `reviews`, copied "
-    "exactly and in full, never summarised or shortened. Nothing is opened for "
-    "pasted reviews; they are read on this PC.")
+    "Check one Amazon product page's reviews for sponsored or incentive "
+    "patterns. Use when: the owner gives an Amazon link, or pastes its reviews, "
+    "and asks if they look sponsored, bought or biased. Not for other web "
+    "pages, flights, prices or shops. A link is read in the owner's browser "
+    "after one card; pasted reviews are read on this PC. Gives reasons and "
+    "counts - never a trust score or a fake/real verdict for one review.")
 
 
 class _ProductCheckRefused:
@@ -7549,11 +7543,11 @@ TOOLS: dict = {
         PRODUCT_CHECK_DESCRIPTION,
         {"type": "object", "properties": {
             "url": {"type": "string",
-                    "description": "the Amazon product page's full address (https://) "
-                                   "- leave out when `reviews` is given"},
+                    "description": "Amazon product page address (https://); "
+                                   "omit if `reviews` is given"},
             "reviews": {"type": "string",
-                        "description": "reviews the owner pasted, copied exactly and "
-                                       "in full - leave out when `url` is given"}},
+                        "description": "pasted reviews, exactly and in full; "
+                                       "omit if `url` is given"}},
          "required": []},
         _prepare_product_check, _run_product_check,
         instead={"read_web_page": "To read a page's words out loud rather than check "
