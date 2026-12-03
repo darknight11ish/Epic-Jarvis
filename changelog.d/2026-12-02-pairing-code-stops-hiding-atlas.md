@@ -1,0 +1,1 @@
+- **Atlas no longer stays hidden after "Pair a phone"** - while a pairing code shows, Atlas hides its windows from screen capture, but it only switched that off when the Settings page checked in or you pressed Cancel. Closing the page left it on until restart. A timer now always switches it off shortly after the code runs out.

@@ -955,6 +955,14 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
     // sweep an unlock runs, so it cannot clear a live code's guard.
     crate::lock::set_pairing_code_shown(true);
     crate::lock::sweep(&app);
+    // The guard must not outlive its code (2026-12-02, the owner's "Pair a phone
+    // ... Atlas won't open"). It used to come off ONLY when the Settings page
+    // polled an ended session or pressed Cancel, so closing that page - or one
+    // missed read - left every Atlas window hidden from screen capture until the
+    // app restarted. This timer is the backstop: a code lives `expires_in`
+    // seconds, so the guard is released a little after, unless a newer code has
+    // started since.
+    release_guard_after_code(&app, started.expires_in);
     Ok(serde_json::json!({
         "ok": true,
         "qr_svg": picture,
@@ -962,6 +970,33 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
         "expires_in": started.expires_in,
         "tries_left": started.tries_left,
     }))
+}
+
+/// Which code the guard belongs to: bumped by every `pair_start`, so a timer
+/// from an older code never releases the guard of a newer one.
+static GUARD_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Seconds added to a code's own lifetime before the guard is released, so the
+/// guard never comes off while the code can still be typed.
+pub(crate) const GUARD_GRACE_SECS: u64 = 20;
+
+/// How long after a code starts its capture guard is released by the backstop.
+pub(crate) fn guard_release_after(expires_in: u64) -> std::time::Duration {
+    std::time::Duration::from_secs(expires_in.saturating_add(GUARD_GRACE_SECS))
+}
+
+fn release_guard_after_code(app: &AppHandle, expires_in: u64) {
+    use std::sync::atomic::Ordering;
+    let mine = GUARD_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    let app = app.clone();
+    let wait = guard_release_after(expires_in);
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(wait).await;
+        if GUARD_GENERATION.load(Ordering::SeqCst) == mine {
+            crate::lock::set_pairing_code_shown(false);
+            crate::lock::sweep(&app);
+        }
+    });
 }
 
 /// The pairing session's state, for the panel's status line. The capture
@@ -1090,6 +1125,28 @@ pub async fn devices_cleanup(app: AppHandle, dry_run: bool) -> Result<serde_json
 
 #[cfg(test)]
 mod tests {
+
+    /// 2026-12-02: the capture guard is released a little AFTER the code's own
+    /// lifetime, never before it (while the code can still be typed it must stay
+    /// hidden) and never later than a code's life plus the grace.
+    #[test]
+    fn the_guard_backstop_outlives_the_code_by_the_grace_and_no_more() {
+        assert_eq!(guard_release_after(600).as_secs(), 600 + GUARD_GRACE_SECS);
+        assert!(guard_release_after(600).as_secs() > 600);
+        assert_eq!(guard_release_after(0).as_secs(), GUARD_GRACE_SECS);
+        // A huge number from the PC cannot overflow the sum.
+        assert_eq!(guard_release_after(u64::MAX).as_secs(), u64::MAX);
+    }
+
+    /// The backstop exists in `pair_start`, so a closed Settings page cannot
+    /// leave every window hidden from capture until the app restarts.
+    #[test]
+    fn pair_start_arms_the_guard_backstop() {
+        let src = include_str!("devices.rs");
+        let start = src.find("pub async fn pair_start").expect("pair_start");
+        let body = &src[start..start + 3500];
+        assert!(body.contains("release_guard_after_code(&app, started.expires_in)"));
+    }
     use super::*;
 
     const EXAMPLE: &str = "jarvis-pair:1/jarvis-pc.tail1234.ts.net/4719/00112233445566ff/\
