@@ -1870,6 +1870,15 @@ SOURCE_LIVE = "live"
 #: noted for chat history or the delay table (they are not a chat turn); and
 #: they come back cleaned of "um"/"uh" (clean_dictation, below).
 SOURCE_TALK_TYPE = "talk_to_type"
+#: Talk-to-type, polished (2026-12-02, jarvis_polish.py; the owner asked for a
+#: version of Google's "Rambler"): everything SOURCE_TALK_TYPE does, then the
+#: words are tidied by THIS PC's own model - and the `_redo` form is sent only
+#: when the desktop has just typed text it can swap, so a spoken edit command
+#: ("make it shorter") rewrites that text instead of being typed. The same
+#: switch (`talk_to_type`) gates all three; the desktop chooses which to send.
+SOURCE_TALK_POLISHED = "talk_to_type_polished"
+SOURCE_TALK_POLISHED_REDO = "talk_to_type_polished_redo"
+_TALK_TYPE_SOURCES = (SOURCE_TALK_TYPE, SOURCE_TALK_POLISHED, SOURCE_TALK_POLISHED_REDO)
 TALK_TYPE_OFF_REASON = ("talk-to-type is switched off on this PC - turn it on in "
                         "Settings, Voice (it shows you an approval card first)")
 
@@ -2292,6 +2301,15 @@ class Heard:
     #: ("phone" / "desktop"): the app offers "Live is on your phone - move it
     #: here?" instead of answering. `other_device` is true with it.
     live_elsewhere: str = ""
+    #: Talk-to-type, polished only (2026-12-02): the words were tidied by the
+    #: model (False: the plainly cleaned words, because there was no usable
+    #: model answer). `rewrite`: these words REPLACE the last `replaces_chars`
+    #: characters this PC gave the desktop - select that many in the same
+    #: window and paste over them. Additive: an older client ignores all
+    #: three, and an older PC never sends them.
+    polished: bool = False
+    rewrite: bool = False
+    replaces_chars: int = 0
 
     def as_dict(self) -> dict:
         """What /api/voice/utterance sends back - assuming, as the desktop's
@@ -3214,7 +3232,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         refused, check_only = _live_refusal(mic, source)
         if refused is not None:
             return refused
-    talk_type = source == SOURCE_TALK_TYPE
+    talk_type = source in _TALK_TYPE_SOURCES
     if talk_type and not _talk_type_on():
         # Before the WAV is even read: with the owner's switch off, a
         # talk-to-type clip is not checked, not transcribed, not kept.
@@ -3723,7 +3741,20 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         # kept here.
         quiet = {**common, "private_aloud": False, "memory_aloud": False,
                  "sensitive_aloud": False, "screen_aloud": False}
-        return Heard(True, text=clean_dictation(text), engine=engine, **quiet)
+        cleaned = clean_dictation(text)
+        if source != SOURCE_TALK_TYPE:
+            try:
+                import jarvis_polish
+                done = jarvis_polish.handle(cleaned, redo_ok=source == SOURCE_TALK_POLISHED_REDO)
+            except Exception:
+                # No jarvis_polish.py, or it failed: the plainly cleaned words,
+                # which is what talk-to-type has always typed.
+                done = None
+            if done is not None:
+                return Heard(True, text=done["text"], engine=engine, reason=done["reason"],
+                             polished=done["polished"], rewrite=done["rewrite"],
+                             replaces_chars=done["replaces_chars"], **quiet)
+        return Heard(True, text=cleaned, engine=engine, **quiet)
 
     if not wake or via_window:
         if via_question:
