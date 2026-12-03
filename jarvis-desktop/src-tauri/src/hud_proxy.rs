@@ -137,6 +137,16 @@ const MEMORY_PENDING_PATH: &str = "/api/memory/pending";
 const MEMORY_PENDING_QUERY: &str = "retire_cards=1&sleep_offer=1";
 const MEMORY_PENDING_RETIRE_QUERY: &str = "retire_cards=1";
 
+/// How a note change that is still on its approval card ended
+/// (2026-12-03): `/api/notes/capture?id=note_<hex>`, and nothing else. The
+/// page's `followWaitingNote` asks it every two seconds so "Waiting for your
+/// approval card." becomes what really happened. It is a read of one job's
+/// own state; it writes nothing and approves nothing. Before this was listed,
+/// the shell refused it, and every approved note change ended in "Lost track
+/// of the note (the HUD window cannot read that - nothing was sent)" even
+/// though the note had been written.
+const NOTE_CAPTURE_PATH: &str = "/api/notes/capture";
+
 /// A question longer than this is not one the page sends (it sends the
 /// user's own message, which the chat box keeps short).
 const MAX_QUERY_BYTES: usize = 16 * 1024;
@@ -211,6 +221,19 @@ pub fn allowed_get(path: &str) -> Option<String> {
             };
         }
         return query.is_none().then(|| route.to_string());
+    }
+    if route == NOTE_CAPTURE_PATH {
+        // One parameter, `id=note_` plus 8 to 64 lowercase hex digits - the
+        // shape the page itself checks before it asks. A bare path (the
+        // "which note apps are set up" read) is not one this window makes.
+        let id = query?.strip_prefix("id=")?;
+        let hex = id.strip_prefix("note_")?;
+        if !(8..=64).contains(&hex.len())
+            || !hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        {
+            return None;
+        }
+        return Some(format!("{NOTE_CAPTURE_PATH}?id={id}"));
     }
     if route == RETRIEVE_PATH {
         let q = query?.strip_prefix("q=")?;
@@ -606,6 +629,29 @@ mod tests {
         ] {
             assert_eq!(allowed_get(bad), None, "{bad:?} was allowed");
         }
+    }
+
+    #[test]
+    fn a_waiting_note_job_may_be_followed_and_nothing_else_of_that_route() {
+        let good = "/api/notes/capture?id=note_0123456789abcdef";
+        assert_eq!(allowed_get(good).as_deref(), Some(good));
+        for bad in [
+            "/api/notes/capture",
+            "/api/notes/capture?",
+            "/api/notes/capture?id=",
+            "/api/notes/capture?id=note_",
+            "/api/notes/capture?id=note_0123456",
+            "/api/notes/capture?id=note_0123456789ABCDEF",
+            "/api/notes/capture?id=note_0123456789abcdeg",
+            "/api/notes/capture?id=0123456789abcdef",
+            "/api/notes/capture?id=note_0123456789abcdef&x=1",
+            "/api/notes/capture/extra?id=note_0123456789abcdef",
+            "/api/notes/capture?id=note_0123456789abcdef#x",
+        ] {
+            assert_eq!(allowed_get(bad), None, "{bad:?} was allowed");
+        }
+        let long = format!("/api/notes/capture?id=note_{}", "a".repeat(65));
+        assert_eq!(allowed_get(&long), None);
     }
 
     #[test]

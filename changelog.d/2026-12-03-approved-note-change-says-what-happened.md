@@ -1,0 +1,1 @@
+- **After you approve a note change, the chat now says what happened.** The desktop chat asks the PC how a note change ended, but the window's own read list did not include that question, so it said "Lost track of the note (the HUD window cannot read that - nothing was sent)" even though the note had been written. That one read is now allowed, for a note job's own id only.
