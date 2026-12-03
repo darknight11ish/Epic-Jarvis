@@ -943,12 +943,14 @@ mod tests {
         assert_eq!(d.relock_after_secs, 60);
         assert_eq!(d.approvals, ApprovalCheck::Risky);
         assert!(!d.private_answers);
+        assert!(!d.hide_from_capture);
         assert!(!d.any_lock_on());
         // The stored names the page sends.
         assert_eq!(
             serde_json::to_value(d).unwrap(),
             json!({ "appLock": false, "relockAfterSecs": 60,
-                    "approvals": "risky", "privateAnswers": false })
+                    "approvals": "risky", "privateAnswers": false,
+                    "hideFromCapture": false })
         );
     }
 
