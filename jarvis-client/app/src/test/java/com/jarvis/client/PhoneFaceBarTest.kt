@@ -55,7 +55,7 @@ class PhoneFaceBarTest {
         // present" - while the box is empty. The 2026-11-01 decision was a box
         // with no placeholder words at all; the owner replaced it, and the
         // words are the owner's own rather than something invented here.
-        assertEquals("the words in the box are not the owner's", "Ask Jarvis", FaceBarPlan.ASK_WORDS)
+        assertEquals("the words in the box are not the owner's", "Ask Atlas", FaceBarPlan.ASK_WORDS)
         assertTrue("the box never draws the words", typeBox.contains("FaceBarPlan.ASK_WORDS"))
         // ...drawn INSIDE the decoration box, never fed in as the field's
         // value: a placeholder must not be text that can be sent to the PC.
@@ -68,16 +68,16 @@ class PhoneFaceBarTest {
         assertTrue("the box has no TalkBack name", typeBox.contains("contentDescription = FACE_TYPE_HINT"))
         assertTrue(
             "the TalkBack name changed",
-            home.contains("private const val FACE_TYPE_HINT = \"Type a message to Jarvis\""),
+            home.contains("private const val FACE_TYPE_HINT = \"Type a message to Atlas\""),
         )
         assertTrue(
             "the visible words and the spoken name became the same string",
-            FaceBarPlan.ASK_WORDS != "Type a message to Jarvis",
+            FaceBarPlan.ASK_WORDS != "Type a message to Atlas",
         )
         // The chat's own empty box shows these same words - which is where they
         // come from: two boxes, one sentence, so the phone does not say two
         // different things about the same empty field.
-        assertTrue("the chat box says different words", composer.contains("\"Ask Jarvis\""))
+        assertTrue("the chat box says different words", composer.contains("\"Ask Atlas\""))
         // At least 48dp of touch height, on the FIELD itself - padding around
         // a short field would look the same and be untappable.
         assertTrue("the box has no 48dp height", typeBox.contains("heightIn(min = 48.dp)"))
@@ -328,7 +328,7 @@ class PhoneFaceBarTest {
         assertTrue("the show/hide rule is not written down", plan.contains("fun placeholderVisible("))
         assertTrue(
             "the owner's words are not in the plan",
-            plan.contains("const val ASK_WORDS = \"Ask Jarvis\""),
+            plan.contains("const val ASK_WORDS = \"Ask Atlas\""),
         )
     }
 

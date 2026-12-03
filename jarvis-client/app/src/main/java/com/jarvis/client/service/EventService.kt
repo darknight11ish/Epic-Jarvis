@@ -351,7 +351,7 @@ class EventService : Service() {
                         "Open the app once it reconnects."
                 } else {
                     "That request is no longer waiting - it was handled elsewhere, " +
-                        "or Jarvis restarted since the notification was posted."
+                        "or Atlas restarted since the notification was posted."
                 }
                 runCatching { Toast.makeText(this@EventService, message, Toast.LENGTH_LONG).show() }
                 runCatching { JarvisRuntime.setNotice(message) }
@@ -412,7 +412,7 @@ class EventService : Service() {
                         "Open the app once it reconnects."
                 } else {
                     "That request is no longer waiting - it was handled elsewhere, " +
-                        "or Jarvis restarted since the notification was posted."
+                        "or Atlas restarted since the notification was posted."
                 }
                 runCatching { Toast.makeText(this@EventService, message, Toast.LENGTH_LONG).show() }
                 runCatching { JarvisRuntime.setNotice(message) }
@@ -429,9 +429,9 @@ class EventService : Service() {
                 // and this card is no longer that. Never send it from here:
                 // the card's own sheet and its fingerprint are the answer.
                 val message = if (!live || JarvisRuntime.stale.value || JarvisRuntime.link.value != LinkState.CONNECTED) {
-                    "Could not reach the desktop to check - open Jarvis to approve this one."
+                    "Could not reach the desktop to check - open Atlas to approve this one."
                 } else {
-                    "That approval changed since the notification was posted - open Jarvis to approve it."
+                    "That approval changed since the notification was posted - open Atlas to approve it."
                 }
                 runCatching { Toast.makeText(this@EventService, message, Toast.LENGTH_LONG).show() }
                 runCatching { JarvisRuntime.setNotice(message) }

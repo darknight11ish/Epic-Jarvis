@@ -284,7 +284,7 @@ class VoiceStrictTest {
     fun `the settings use the desktop's labels and details`() {
         assertEquals("How strict", StrictVoice.STRICTNESS_TITLE)
         assertEquals("Private answers asked by voice", StrictVoice.PRIVACY_TITLE)
-        assertEquals("Answers that use what Jarvis remembers", StrictVoice.MEMORY_TITLE)
+        assertEquals("Answers that use what Atlas remembers", StrictVoice.MEMORY_TITLE)
         assertEquals(
             listOf("Very strict (recommended)", "Balanced"),
             StrictVoice.STRICTNESS.map { it.label },
@@ -311,7 +311,7 @@ class VoiceStrictTest {
             StrictVoice.PRIVACY[0].detail,
         )
         assertEquals(
-            "Jarvis reads those answers aloud when your voice passes the very strict check. Anyone " +
+            "Atlas reads those answers aloud when your voice passes the very strict check. Anyone " +
                 "near the speaker will hear them.",
             StrictVoice.PRIVACY[1].detail,
         )
@@ -506,7 +506,7 @@ class VoiceStrictTest {
 
     @Test
     fun `now line`() {
-        val remembers = "; answers using what Jarvis remembers are read aloud."
+        val remembers = "; answers using what Atlas remembers are read aloud."
         assertEquals("Voice check: Very strict; private answers stay on screen$remembers",
             StrictVoice.nowLine(noSensitive("trained_three_rounds")))
         assertEquals("Voice check: Balanced; private answers stay on screen$remembers",
@@ -514,7 +514,7 @@ class VoiceStrictTest {
         assertEquals("Voice check: Very strict; private answers may be read aloud.",
             StrictVoice.nowLine(noSensitive("voice_is_enough")))
         assertEquals("Voice check: Very strict; private answers stay on screen; answers using what " +
-            "Jarvis remembers stay on screen.",
+            "Atlas remembers stay on screen.",
             StrictVoice.nowLine(noSensitive("trained_three_rounds").copy(memory = VoiceStrict.MEMORY_ON_SCREEN)))
         // An older PC (no memory setting): the line says nothing about it.
         assertEquals("Voice check: Very strict; private answers stay on screen.",
@@ -707,7 +707,7 @@ class VoiceStrictTest {
     fun `the now line names the sensitive setting, even under voice check is enough`() {
         val v = VoiceStrict.parse(withSensitive("trained_three_rounds", VoiceStrict.SENSITIVE_ON_SCREEN))
         assertEquals(
-            "Voice check: Very strict; private answers stay on screen; answers using what Jarvis remembers " +
+            "Voice check: Very strict; private answers stay on screen; answers using what Atlas remembers " +
                 "are read aloud; answers using sensitive saved facts stay on screen.",
             StrictVoice.nowLine(v),
         )
@@ -835,7 +835,7 @@ class VoiceStrictTest {
             StrictVoice.HANDS_FREE[0].detail,
         )
         assertEquals(
-            "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or private " +
+            "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or private " +
                 "answers stay on screen. Safer if a recording of your voice could be played near the microphone.",
             StrictVoice.HANDS_FREE[1].detail,
         )

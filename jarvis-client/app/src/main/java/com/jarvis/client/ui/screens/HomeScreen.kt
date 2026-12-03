@@ -239,7 +239,7 @@ private const val REPLY_KEY = "reply"
  * drawn in it. Keeping the two apart is deliberate: the placeholder is what
  * the owner reads, this is what the phone says out loud.
  */
-private const val FACE_TYPE_HINT = "Type a message to Jarvis"
+private const val FACE_TYPE_HINT = "Type a message to Atlas"
 
 /**
  * What TalkBack says about the answer box on the full-screen bar when the
@@ -3236,7 +3236,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenPresets)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Jarvis presets" }
+                .semantics { contentDescription = "Atlas presets" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
         // The model list, one tap from Home - the owner's ask of 2026-10-27. It
@@ -3944,7 +3944,7 @@ private fun QuickNoteSheet(actions: HomeActions) {
                 if (primer.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Or start a message to Jarvis with:",
+                        "Or start a message to Atlas with:",
                         style = MaterialTheme.typography.labelSmall,
                         color = chrome.textMid,
                     )
@@ -4860,7 +4860,7 @@ private fun MessageMenu(
                 }
             }
             Text(
-                "Hear this answer in Jarvis's voice. An answer that used extremely " +
+                "Hear this answer in Atlas's voice. An answer that used extremely " +
                     "sensitive facts, or that has to stay on your screen, is refused here " +
                     "and says why.",
                 style = MaterialTheme.typography.labelSmall,

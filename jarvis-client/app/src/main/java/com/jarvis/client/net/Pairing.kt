@@ -69,7 +69,7 @@ object Pairing {
     const val TIMED_OUT = "The card on your PC ran out of time. Start again on the PC."
     const val CANCELLED = "The pairing was cancelled on your PC. Start again on the PC."
     const val NO_PAIRING_HERE =
-        "Your PC's Jarvis does not have QR pairing yet. Use the old shared key instead."
+        "Your PC's Atlas does not have QR pairing yet. Use the old shared key instead."
     const val BAD_REQUEST = "Your PC did not understand this phone's request. Start again on the PC."
     const val BAD_KEY = "Your PC sent a key this app does not understand. Start again on the PC."
     const val NO_ANSWER =
@@ -81,8 +81,8 @@ object Pairing {
     const val CAMERA_WHY =
         "Jarvis uses the camera only to read the code on your PC. Nothing is recorded or sent."
     const val CAMERA_REFUSED =
-        "Jarvis can't use the camera, so it can't scan the code. Type the code instead, or allow the " +
-            "camera for Jarvis in Android's settings."
+        "Atlas can't use the camera, so it can't scan the code. Type the code instead, or allow the " +
+            "camera for Atlas in Android's settings."
     const val HOST_NOT_MESH =
         "Pairing needs your PC's Tailscale name (ending in .ts.net) or its NordVPN Meshnet name " +
             "(ending in .nord)."

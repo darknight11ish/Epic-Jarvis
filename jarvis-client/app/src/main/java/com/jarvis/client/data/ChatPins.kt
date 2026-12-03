@@ -86,7 +86,7 @@ object ChatPins {
 
     /** Nothing pinned yet: where the control is, in plain words. */
     const val EMPTY =
-        "Nothing pinned yet. Open an answer's chevron beside \"Jarvis\" and tap Pin message."
+        "Nothing pinned yet. Open an answer's chevron beside \"Atlas\" and tap Pin message."
 
     /** The per-message menu's title - which message this menu is about. */
     const val MENU_TITLE = "This answer"

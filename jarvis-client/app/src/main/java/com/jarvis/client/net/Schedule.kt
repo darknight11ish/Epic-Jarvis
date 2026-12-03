@@ -352,7 +352,7 @@ object Schedule {
         Briefing.KIND -> Briefing.TITLE
         TELLME -> TELLME_TITLE
         QUOTE -> QUOTE_TITLE
-        else -> "Jarvis"
+        else -> "Atlas"
     }
 
     /** What a locked screen may show, by kind, when the PC did not say. */
@@ -1543,7 +1543,7 @@ object Schedule {
      * approval envelope keeps for Approve, without pretending an answer is an
      * approval.
      */
-    const val ASK_ON_LOCK_SCREEN = "Jarvis: something you asked yourself about is due."
+    const val ASK_ON_LOCK_SCREEN = "Atlas: something you asked yourself about is due."
 
     /**
      * How late (seconds after it went off) the phone may still ring for a job

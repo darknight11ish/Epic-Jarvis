@@ -174,14 +174,14 @@ class WakePhraseCopyTest {
         ),
         Rule(
             Regex("(?i)\\b(hi|okay|ok) jarvis\\b"),
-            "tells the owner to say \"hi Jarvis\" or \"Okay Jarvis\"; the name is Atlas",
+            "tells the owner to say \"hi Atlas\" or \"Okay Atlas\"; the name is Atlas",
         ),
         // The feature list shipped in assets/ and the table generated from it
         // (FeatureDirectory.kt) still name the old phrase: renaming those rows
         // is a change to features/features.json, not to the phone's copy.
         Rule(
             Regex("(?i)\\bhey jarvis\\b"),
-            "names \"Hey Jarvis\"; this phone's own model hears \"Hey Atlas\"",
+            "names \"Hey Atlas\"; this phone's own model hears \"Hey Atlas\"",
             skip = setOf("features.json", "FeatureDirectory.kt"),
         ),
         Rule(

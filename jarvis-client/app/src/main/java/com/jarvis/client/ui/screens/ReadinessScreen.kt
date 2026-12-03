@@ -230,7 +230,7 @@ fun ReadinessScreen(
         ReadinessItem.Fix.ASSISTANT_ROLE ->
             onRequestAssistantRole?.let {
                 CardFix(
-                    "Set Jarvis as the assistant app",
+                    "Set Atlas as the assistant app",
                     warn = false,
                     onClick = it,
                     alternative = onOpenAssistantSettings?.let { open ->
@@ -353,10 +353,10 @@ private fun ConnectionCard(
             "This phone is not paired with a desktop yet. Go back to type the " +
                 "desktop's address and token."
         info.link == LinkState.OFFLINE ->
-            "Jarvis cannot reach your desktop. Approving is blocked until it " +
+            "Atlas cannot reach your desktop. Approving is blocked until it " +
                 "reconnects."
         info.link == LinkState.RECONNECTING ->
-            "Jarvis lost the desktop and is trying again. Approving is blocked " +
+            "Atlas lost the desktop and is trying again. Approving is blocked " +
                 "until it is back."
         info.stale ->
             "Connected, but updates have stopped arriving, so what you see may be " +
@@ -451,13 +451,13 @@ private fun plainReason(detail: String): String = when {
         com.jarvis.client.net.KeyRefusal.words()!!
     detail == "Token refused" ->
         "The desktop refused this phone's token. Tap Change desktop or token and " +
-            "type in the one Jarvis Desktop shows under Settings, \"Show the token " +
+            "type in the one Atlas Desktop shows under Settings, \"Show the token " +
             "for my phone\"."
     detail.startsWith("No keepalive for ") ->
         "The desktop went quiet: nothing has been heard from it for " +
             detail.removePrefix("No keepalive for ") + "."
     detail == "This server has no event stream" ->
-        "Something answered at that address, but it is not a Jarvis desktop that " +
+        "Something answered at that address, but it is not a Atlas desktop that " +
             "sends live updates."
     detail.startsWith("Server said ") ->
         "The desktop answered with an error (" + detail.removePrefix("Server said ") + ")."
@@ -748,7 +748,7 @@ private fun FrameRateCard() {
                 // not read as a fault: the fast rate is requested only with the
                 // face on screen (DisplayRate.wantsHigh).
                 "Nothing is asked for on this screen. The fastest rate is only asked " +
-                    "for on Home, while Jarvis is listening, speaking or starting to " +
+                    "for on Home, while Atlas is listening, speaking or starting to " +
                     "think, and never in battery saver.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
@@ -818,7 +818,7 @@ private fun SettingsPointerCard(onOpen: () -> Unit) {
         Text("Settings", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
         Gap(6)
         Text(
-            "How Jarvis talks, web search, security, appearance, voice and more, in one place.",
+            "How Atlas talks, web search, security, appearance, voice and more, in one place.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textMid,
         )

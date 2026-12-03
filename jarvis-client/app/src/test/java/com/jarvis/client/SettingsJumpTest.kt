@@ -131,8 +131,8 @@ class SettingsJumpTest {
             assertTrue(g.title, g.title.isNotBlank() && g.hint.isNotBlank() && g.rows.isNotEmpty())
             assertFalse("a heading key collides with a row: ${g.headingKey}", g.headingKey in rowKeys)
             // The product's name is Atlas in anything new the owner reads.
-            assertFalse(g.title, g.title.contains("Jarvis"))
-            assertFalse(g.hint, g.hint.contains("Jarvis"))
+            assertFalse(g.title, g.title.contains("Atlas"))
+            assertFalse(g.hint, g.hint.contains("Atlas"))
             for (row in g.rows) assertEquals(row, g, SettingsJump.groupOf(row))
         }
         assertEquals(null, SettingsJump.groupOf(SettingsJump.SEARCH_KEY))

@@ -196,7 +196,7 @@ class HomeMoreMenuTest {
         assertEquals("Emergency stop", HudLayout.card(HudLayout.EMERGENCY_STOP)!!.title)
         assertEquals("Right now", HudLayout.card("brain.now.right-now")!!.title)
         assertEquals("Attention budget", HudLayout.card("brain.now.budget")!!.title)
-        assertEquals("What Jarvis is doing", HudLayout.card("brain.now.trace")!!.title)
+        assertEquals("What Atlas is doing", HudLayout.card("brain.now.trace")!!.title)
     }
 
     @Test

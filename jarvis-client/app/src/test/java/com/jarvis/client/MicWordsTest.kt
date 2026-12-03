@@ -100,7 +100,7 @@ class MicWordsTest {
         // the "wait for it to finish" line must not sit over a button that now
         // works - the sentence would name a reason that no longer holds.
         assertNull(
-            "a barge-in press is still told Jarvis is answering",
+            "a barge-in press is still told Atlas is answering",
             MicWords.heldLine(
                 link = LinkState.CONNECTED,
                 streaming = true,

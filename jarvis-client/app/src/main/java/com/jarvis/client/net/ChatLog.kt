@@ -621,7 +621,7 @@ object ChatLog {
      * thing missing), and this sentence says the useful thing to do.
      */
     const val PIN_OLD_PC =
-        "This PC's Jarvis cannot pin chats yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas cannot pin chats yet. Update it by running apply-patches.ps1 on the PC."
 
     /** A refusal the PC gave no plain sentence for (contract 400, or anything else). */
     const val PIN_REFUSED = "The pin was not changed. Your PC did not accept it."
@@ -694,7 +694,7 @@ object ChatLog {
      * reading the pin route gets), or a chat it does not know. Says what to do.
      */
     const val ARCHIVE_OLD_PC =
-        "This PC's Jarvis cannot archive chats yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas cannot archive chats yet. Update it by running apply-patches.ps1 on the PC."
 
     /** A refusal the PC gave no plain sentence for (contract 400, or anything else). */
     const val ARCHIVE_REFUSED = "The archive change was not made. Your PC did not accept it."
@@ -832,7 +832,7 @@ object ChatLog {
      * auto-approves anything.
      */
     const val CLEAR_OLD_PC =
-        "Nothing was deleted: your PC's Jarvis is older than this app, so it cannot ask first. " +
+        "Nothing was deleted: your PC's Atlas is older than this app, so it cannot ask first. " +
             "Update the backend on the PC with apply-patches.ps1, then try Delete again."
 
     /**
@@ -1141,11 +1141,11 @@ object ChatLog {
     fun chatFactsTaught(n: Int): String = when {
         n <= 0 -> "Jarvis is not using any fact it learned from this chat."
         n == 1 -> "Jarvis learned 1 fact from this chat, and still uses it:"
-        else -> "Jarvis learned $n facts from this chat, and still uses them:"
+        else -> "Atlas learned $n facts from this chat, and still uses them:"
     }
 
     fun chatFactsTaughtHidden(n: Int): String =
-        "Jarvis learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
+        "Atlas learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
             "Your memory lists are hidden, so they are not shown here."
 
     /** Why a kind cannot be continued - jarvis_chat_log.CONTINUE_WHY, for an older PC. */
@@ -1286,7 +1286,7 @@ object ChatLog {
 
     /** Said once above a tainted transcript. The same sentence as the desktop's. */
     const val TAINT_LINE =
-        "In this conversation Jarvis read text that did not come from you - a web page, a file, " +
+        "In this conversation Atlas read text that did not come from you - a web page, a file, " +
             "an email or another tool's output - from the marked message on."
 
     // ------------------------------------------- facts this chat taught ---
@@ -1334,12 +1334,12 @@ object ChatLog {
     fun chatFactsIntro(n: Int): String = if (n == 1) {
         "Jarvis learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
     } else {
-        "Jarvis learned $n facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain."
+        "Atlas learned $n facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain."
     }
 
     /** While the memory lists are hidden: not shown, and kept. */
     fun chatFactsHiddenLine(n: Int): String =
-        "Jarvis learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
+        "Atlas learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
             "Your memory lists are hidden, so they are kept. To forget any, show the memory lists first."
 
     /** The Delete button's words, with how many ticked facts go with it. */
@@ -1367,7 +1367,7 @@ object ChatLog {
 
     /** Why the phone could not do something with History - in the PC's words when there are some. */
     fun failure(e: ApiError): String? = when (e) {
-        ApiError.NotFound -> "That is not on your PC any more, or this PC's Jarvis has no chat history yet."
+        ApiError.NotFound -> "That is not on your PC any more, or this PC's Atlas has no chat history yet."
         ApiError.NotAvailable -> "Chat history is not running on your PC right now."
         else -> null
     }

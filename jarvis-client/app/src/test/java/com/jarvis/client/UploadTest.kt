@@ -341,7 +341,7 @@ class UploadTest {
     @Test
     fun `finish reads a saved file, a staged export, a waiting card and a refusal`() {
         val saved = Upload.readFinish(
-            Upload.Reply(200, json("""{"ok":true,"saved":true,"name":"taxes.pdf","folder":"Documents","said":"Saved in \"Documents\". Ask Jarvis about it whenever you like."}""")),
+            Upload.Reply(200, json("""{"ok":true,"saved":true,"name":"taxes.pdf","folder":"Documents","said":"Saved in \"Documents\". Ask Atlas about it whenever you like."}""")),
         ) as Upload.Finish.Saved
         assertEquals("taxes.pdf", saved.name)
         assertEquals("Documents", saved.folder)
@@ -421,7 +421,7 @@ class UploadTest {
             },
             finish = { body ->
                 assertEquals(setOf("id"), json(body).keys)
-                Upload.Reply(200, json("""{"ok":true,"saved":true,"name":"taxes.pdf","folder":"Documents","said":"Saved in \"Documents\". Ask Jarvis about it whenever you like."}"""))
+                Upload.Reply(200, json("""{"ok":true,"saved":true,"name":"taxes.pdf","folder":"Documents","said":"Saved in \"Documents\". Ask Atlas about it whenever you like."}"""))
             },
             onProgress = { sent, total -> progress += sent to total },
             onWaiting = {},
@@ -435,7 +435,7 @@ class UploadTest {
         assertEquals("Documents", saved.folder)
         assertEquals("taxes.pdf", saved.name)
         assertEquals(
-            "Saved in \"Documents\". Ask Jarvis about it whenever you like.",
+            "Saved in \"Documents\". Ask Atlas about it whenever you like.",
             Upload.outcomeText(outcome),
         )
     }
@@ -578,17 +578,17 @@ class UploadTest {
     @Test
     fun `the outcome is one plain sentence, and the PC's own words win`() {
         assertEquals(
-            "Saved in \"Documents\". Ask Jarvis about it whenever you like.",
-            Upload.savedText("taxes.pdf", "Documents", "Saved in \"Documents\". Ask Jarvis about it whenever you like."),
+            "Saved in \"Documents\". Ask Atlas about it whenever you like.",
+            Upload.savedText("taxes.pdf", "Documents", "Saved in \"Documents\". Ask Atlas about it whenever you like."),
         )
         assertEquals(
-            "Saved in \"Documents\". Ask Jarvis about it whenever you like.",
+            "Saved in \"Documents\". Ask Atlas about it whenever you like.",
             Upload.savedText("taxes.pdf", "Documents", ""),
         )
         assertEquals(Upload.SENT_WAITING, Upload.outcomeText(Upload.Outcome.Waiting("")))
         assertEquals(Upload.NOT_HERE, Upload.outcomeText(Upload.Outcome.NotHere))
         assertEquals(
-            "Saved in your PC. Ask Jarvis about it whenever you like.",
+            "Saved in your PC. Ask Atlas about it whenever you like.",
             Upload.savedText("taxes.pdf", "", ""),
         )
         assertTrue(Upload.STOPPED.isNotEmpty())
@@ -612,7 +612,7 @@ class UploadTest {
         assertTrue(Upload.DETAIL.contains("never shown to a model"))
         assertTrue(Upload.DETAIL.contains("2 GB"))
         assertTrue(Upload.NOT_HERE.contains("not available on this PC"))
-        assertTrue(Upload.NO_FOLDERS.contains("Settings, Folders Jarvis may look in"))
+        assertTrue(Upload.NO_FOLDERS.contains("Settings, Folders Atlas may look in"))
     }
 
     @Test

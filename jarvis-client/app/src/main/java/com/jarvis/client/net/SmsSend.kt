@@ -68,9 +68,9 @@ object SmsSend {
     const val AMBIGUOUS = "More than one contact has that name, so nothing was sent."
     const val NOT_FOUND = "No contact on this phone has that name, so nothing was sent."
     const val NO_NAME = "That message did not name a contact, so nothing was sent."
-    const val NO_PERMISSION = "Jarvis may not send text messages on this phone yet."
+    const val NO_PERMISSION = "Atlas may not send text messages on this phone yet."
     const val NO_CONTACTS_PERMISSION =
-        "Jarvis may not read your contacts on this phone, so it could not look that name up."
+        "Atlas may not read your contacts on this phone, so it could not look that name up."
     const val NO_LINK = "Your PC could not be reached, so nothing was sent."
     const val EMPTY_TEXT = "That message had no words in it, so nothing was sent."
     const val NO_NUMBER = "That contact has no phone number saved, so nothing was sent."

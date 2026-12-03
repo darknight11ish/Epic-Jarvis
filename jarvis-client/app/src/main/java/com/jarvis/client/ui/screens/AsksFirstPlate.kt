@@ -100,7 +100,7 @@ internal fun AsksFirstSection(canAct: Boolean) {
                 missing -> Text(AsksFirst.MISSING, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)
                 v == null -> Text(
-                    if (err != null) "Couldn't ask Jarvis what asks first: $err" else "Reading…",
+                    if (err != null) "Couldn't ask Atlas what asks first: $err" else "Reading…",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )

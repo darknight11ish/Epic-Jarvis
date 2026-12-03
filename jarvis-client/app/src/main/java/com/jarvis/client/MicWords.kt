@@ -40,7 +40,7 @@ object MicWords {
      * button's, named rather than implied.
      */
     const val ANSWERING =
-        "Jarvis is answering. Tap Stop, or wait for it to finish, then hold the microphone."
+        "Atlas is answering. Tap Stop, or wait for it to finish, then hold the microphone."
 
     /**
      * The microphone permission is not held.

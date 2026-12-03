@@ -132,7 +132,7 @@ object CardWords {
             .joinToString(" ")
             .take(60)
             .trim()
-        return if (words.isEmpty()) NO_ACTION else "Jarvis wants your OK for \"$words\""
+        return if (words.isEmpty()) NO_ACTION else "Atlas wants your OK for \"$words\""
     }
 
     /**

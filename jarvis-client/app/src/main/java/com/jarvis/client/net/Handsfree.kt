@@ -143,7 +143,7 @@ object Handsfree {
      * window is the PC's - a minute at most - so this says a minute, not the
      * ten seconds this app used to open (section 191.4).
      */
-    const val ABOUT = "Jarvis reads each approval card out loud on this phone, " +
+    const val ABOUT = "Atlas reads each approval card out loud on this phone, " +
         "then listens for your answer - one word, within the minute your PC allows. " +
         "It can also write a text message to a contact you ask for."
 
@@ -237,10 +237,10 @@ object Handsfree {
         "It is in the notification, and on your Home screen."
 
     /** OFF is immediate - the PC's own contract says so, and so does this. */
-    const val OFF_DONE = "Hands-free is off. Jarvis will not read cards out or listen for an answer."
+    const val OFF_DONE = "Hands-free is off. Atlas will not read cards out or listen for an answer."
 
     /** ON landed, and the PC says so. */
-    const val ON_DONE = "Hands-free is on. Cards for what you ask Jarvis to do will be read out."
+    const val ON_DONE = "Hands-free is on. Cards for what you ask Atlas to do will be read out."
 
     /**
      * The PC answered 200 but its own state did not come back armed, and it

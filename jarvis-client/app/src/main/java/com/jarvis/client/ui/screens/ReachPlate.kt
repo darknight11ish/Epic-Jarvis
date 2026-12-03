@@ -69,7 +69,7 @@ internal fun ReachSection() {
                 missing -> Text(Reach.MISSING, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)
                 v == null -> Text(
-                    if (err != null) "Couldn't ask Jarvis what it can reach: $err" else "Reading…",
+                    if (err != null) "Couldn't ask Atlas what it can reach: $err" else "Reading…",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )
@@ -106,7 +106,7 @@ internal fun ReachSection() {
                     Gap(8)
                     Text(
                         "Every switch here is set on your PC: the ways out in Settings → " +
-                            "What Jarvis can reach, and the tools in Settings → What asks first.",
+                            "What Atlas can reach, and the tools in Settings → What asks first.",
                         style = MaterialTheme.typography.bodySmall,
                         color = chrome.textMid,
                     )

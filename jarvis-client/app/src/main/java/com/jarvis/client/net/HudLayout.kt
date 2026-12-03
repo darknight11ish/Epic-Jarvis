@@ -150,7 +150,7 @@ object HudLayout {
         // The three "Now" cards: the top strip's informational half. They open
         // from the More menu beside the chat's own controls (2026-11-10).
         Card("brain.now.right-now", "Right now", "What Atlas is doing at this moment.", TOP_STRIP, menu = "brain.now.right-now"),
-        Card("brain.now.budget", "Attention budget", "How much Jarvis may interrupt you today.", TOP_STRIP, menu = "brain.now.budget"),
+        Card("brain.now.budget", "Attention budget", "How much Atlas may interrupt you today.", TOP_STRIP, menu = "brain.now.budget"),
         Card("brain.now.trace", "What Jarvis is doing", "The steps behind the last answer.", TOP_STRIP, menu = "brain.now.trace"),
         Card("brain.work.today", "Today", "Today's plan and what is left of it.", BODY, menu = "brain.work.today"),
         Card("brain.work.coming-up", "Coming up", "Timers, alarms, reminders and the to-do list.", BODY, menu = "brain.work.coming-up"),
@@ -169,7 +169,7 @@ object HudLayout {
         Card("brain.model.compute", "Compute", "What the cards are doing.", BODY, menu = "brain.model.compute"),
         Card("brain.model.skills", "Skills", "What Jarvis has been taught to do.", BODY, menu = "brain.model.skills"),
         Card("brain.trust.ledger", "Audit chain", "The record of what was approved and when.", BODY, menu = "brain.trust.ledger"),
-        Card("brain.watch.watchlist", "GitHub watchlist", "Repos Jarvis watches for you.", BODY, menu = "brain.watch.watchlist"),
+        Card("brain.watch.watchlist", "GitHub watchlist", "Repos Atlas watches for you.", BODY, menu = "brain.watch.watchlist"),
         Card("brain.projects.progress", "Progress", "How the projects are moving.", BODY, menu = "brain.projects.progress"),
         Card("settings.spending", "Spending", "Spending summaries from a bank file.", BODY, menu = "settings.spending"),
         Card("settings.hardware", "Hardware and models", "Your graphics cards and the three setups.", BODY, menu = "settings.hardware"),

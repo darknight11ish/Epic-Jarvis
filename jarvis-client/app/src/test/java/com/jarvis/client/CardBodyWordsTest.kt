@@ -79,7 +79,7 @@ class CardBodyWordsTest {
             ),
             "notice" to JsonObject(
                 mapOf(
-                    "title" to JsonPrimitive("Jarvis wants to switch to a different AI model"),
+                    "title" to JsonPrimitive("Atlas wants to switch to a different AI model"),
                     "summary" to JsonPrimitive(""),
                     "full" to JsonPrimitive(""),
                     "weight" to JsonPrimitive("heavy"),
@@ -109,7 +109,7 @@ class CardBodyWordsTest {
         val read = decodePendingRows(listOf(switchModelRow()), nowMs = 0L)
         assertEquals("the row itself is readable", 0, read.skipped)
         val item = read.items.single()
-        assertEquals("the PC's own title", "Jarvis wants to switch to a different AI model", item.title)
+        assertEquals("the PC's own title", "Atlas wants to switch to a different AI model", item.title)
         val notice = checkNotNull(item.notice) { "the PC sent a notice with the title" }
         assertEquals("the PC sent no short summary for this card", "", notice.summary)
         assertEquals("and no whole card text of its own", "", notice.full)
@@ -203,7 +203,7 @@ class CardBodyWordsTest {
         )
         assertTrue("a JSON object is machine text", CardBodyWords.isMachine("""{"from":"a"}"""))
         assertTrue("and so is a JSON list", CardBodyWords.isMachine("""["a"]"""))
-        assertFalse("a sentence is not", CardBodyWords.isMachine("Jarvis wants to send an email."))
+        assertFalse("a sentence is not", CardBodyWords.isMachine("Atlas wants to send an email."))
     }
 
     @Test
@@ -256,7 +256,7 @@ class CardBodyWordsTest {
     @Test
     fun ordinaryProseIsNeverRewritten() {
         val command = "rm -rf ~/Documents"
-        val plan = "Jarvis would like to do this in the window \"Outlook - Compose\": send the draft"
+        val plan = "Atlas would like to do this in the window \"Outlook - Compose\": send the draft"
         val diff = "--- a/notes.md\n+++ b/notes.md"
         for (text in listOf(command, plan, diff)) {
             assertEquals("word for word", text, CardBodyWords.words(text))
@@ -268,7 +268,7 @@ class CardBodyWordsTest {
 
     @Test
     fun anOrdinaryCardWithAShortSummaryAndPlainDetailIsUnchanged() {
-        val summary = "Jarvis wants to email the clinic."
+        val summary = "Atlas wants to email the clinic."
         val full = "It sends the one email shown and changes nothing else. nothing has happened yet."
         val detail = "To: doctor@clinic.example\nSubject: your appointment"
         val folded = CardSummary.shown(CardSummary.START_SHORT, summary, full, detail)
@@ -296,7 +296,7 @@ class CardBodyWordsTest {
         val item = fieldTestCard()
         val shown = CardSummary.shown(
             mode = CardSummary.START_SHORT,
-            summary = "Jarvis wants to switch to a different AI model.",
+            summary = "Atlas wants to switch to a different AI model.",
             full = "not classified, so treated as the worst case. nothing has happened yet.",
             detail = item.detail,
             expanded = true,

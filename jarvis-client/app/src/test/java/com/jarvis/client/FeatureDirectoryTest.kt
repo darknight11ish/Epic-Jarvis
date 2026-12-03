@@ -158,7 +158,7 @@ class FeatureDirectoryTest {
             assertTrue("the row does not say where the file lands: ${document.why}",
                 document.why.contains("From my phone"))
             assertTrue("the row does not name the phone's Settings row: ${document.why}",
-                document.why.contains("Folders Jarvis may look in"))
+                document.why.contains("Folders Atlas may look in"))
         }
         val notion = rows.firstOrNull { it.id == "notion-import" }
         assertTrue("the Notion row is missing from the directory", notion != null)

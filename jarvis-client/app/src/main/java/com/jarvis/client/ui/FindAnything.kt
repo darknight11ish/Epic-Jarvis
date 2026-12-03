@@ -220,7 +220,7 @@ object FindAnything {
         ),
         Row(
             id = "place.train-voice", title = "Train my voice",
-            about = "Read short sentences so Jarvis learns your voice.",
+            about = "Read short sentences so Atlas learns your voice.",
             screen = Screen.VOICE, section = null, words = "", menu = false,
             kind = "screen",
         ),

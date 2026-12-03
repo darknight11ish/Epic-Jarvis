@@ -384,7 +384,7 @@ object CallRecordRules {
     const val CONSENT_LINE = "Recording - tell the other person"
 
     /** Said when the platform would not put the call on speaker. Never a claim both sides were captured. */
-    const val SPEAKER_ASK = "Turn the call on speaker so Jarvis can hear both sides"
+    const val SPEAKER_ASK = "Turn the call on speaker so Atlas can hear both sides"
 
     /** The heading of the "kept on this phone" notice, when the PC could not be reached. */
     const val WAITING_TITLE = "Call recording kept on this phone"
@@ -442,7 +442,7 @@ object CallRecordRules {
 
     /** The plate's explanation - one paragraph, in the owner's words. */
     const val PLATE_ABOUT =
-        "Say \"record call\" to Jarvis, or press Arm here. The next call is recorded on this phone's " +
+        "Say \"record call\" to Atlas, or press Arm here. The next call is recorded on this phone's " +
             "microphone - Android does not let an app record the call itself - so the call has to be on " +
             "speaker for both voices to be caught. The PC turns it into words, works out who was " +
             "speaking, and writes one note dated to the call. Nothing is written down on this phone, " +

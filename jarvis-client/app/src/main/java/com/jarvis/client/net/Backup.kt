@@ -85,7 +85,7 @@ object Backup {
      * word for word, beside the code itself.
      */
     const val CODE_WARNING =
-        "Every backup is locked with its own recovery code, and Jarvis keeps no copy of it. " +
+        "Every backup is locked with its own recovery code, and Atlas keeps no copy of it. " +
             "Write the code down or save it somewhere safe - if it is lost, that backup can " +
             "never be opened again, and there is no other way in."
 
@@ -414,15 +414,15 @@ object Backup {
         val c = status.check ?: return null
         if (c.words.isNotBlank()) return c.words
         return when (c.why) {
-            "complete" -> "Jarvis checked the newest backup just now: it is complete."
+            "complete" -> "Atlas checked the newest backup just now: it is complete."
             "empty", "no_folder" -> NEVER_MADE
             "missing" -> "Jarvis cannot find that backup file in the folder any more."
             "too_small" -> "That backup file is smaller than a real backup can be, so it is " +
                 "not usable - make a new one on your PC."
-            "unreadable" -> "Jarvis could not read that backup file just now - another " +
+            "unreadable" -> "Atlas could not read that backup file just now - another " +
                 "program may be holding it."
             "not_a_backup" -> "That file is not one of Jarvis's own backup files."
-            else -> "Jarvis could not check the newest backup."
+            else -> "Atlas could not check the newest backup."
         }
     }
 

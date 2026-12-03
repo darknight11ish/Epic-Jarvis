@@ -66,7 +66,7 @@ object RetrieveCount {
      *  of it, so this is only ever the answer to a race: the PC was updated
      *  or restarted between the handshake and the question. */
     const val MISSING =
-        "Your PC's Jarvis cannot count what it reached for yet - run apply-patches.ps1 on the PC " +
+        "Your PC's Atlas cannot count what it reached for yet - run apply-patches.ps1 on the PC " +
             "to update it."
 
     /**

@@ -329,7 +329,7 @@ fun VoiceTrainingScreen(
                 stopFlag.set(true)
                 onBack()
             },
-            subtitle = "So Jarvis knows it is you",
+            subtitle = "So Atlas knows it is you",
         )
 
         Column(
@@ -875,7 +875,7 @@ private fun StartPlates(
             Text("Train more", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
             Gap(6)
             Text(
-                "Does Jarvis turn you away in one place more than others? Add 12 more " +
+                "Does Atlas turn you away in one place more than others? Add 12 more " +
                     "recordings made that way. Nothing it has now is deleted. Pick one:",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,

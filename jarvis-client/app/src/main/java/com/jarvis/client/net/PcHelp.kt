@@ -35,13 +35,13 @@ object PcHelp {
     const val CHECK = "Check now"
     const val CHECKING = "Checking your PC…"
 
-    const val UPDATE = "This PC's Jarvis does not have PC help yet. Update the backend by " +
+    const val UPDATE = "This PC's Atlas does not have PC help yet. Update the backend by " +
         "running apply-patches.ps1, then try again."
 
     /** The phone's own line before the first check. */
     const val INTRO = "Why is your PC slow, how full are its drives, what is using the " +
-        "graphics card, how hot it is, and when it last restarted. Jarvis only reads; it " +
-        "changes nothing. You can also just ask Jarvis, like \"why is my PC slow?\"."
+        "graphics card, how hot it is, and when it last restarted. Atlas only reads; it " +
+        "changes nothing. You can also just ask Atlas, like \"why is my PC slow?\"."
 
     data class Section(val id: String, val title: String, val words: String)
 

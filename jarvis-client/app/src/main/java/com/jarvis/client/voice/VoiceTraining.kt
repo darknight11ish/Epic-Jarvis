@@ -82,7 +82,7 @@ object VoiceTraining {
 
     /** The first screen, word for word. */
     const val INTRO =
-        "Jarvis only listens to your voice. Read these 12 short sentences so it learns what you " +
+        "Atlas only listens to your voice. Read these 12 short sentences so it learns what you " +
             "sound like, and how you say \"" + OrtWakeModels.WAKE_PHRASE + "\". It takes about two minutes."
 
     const val INTRO_DETAIL =
@@ -262,7 +262,7 @@ object VoiceTraining {
             "the \"Hey Atlas\" check built from those recordings, and the small notes it " +
             "kept from learning your voice in Live. It does not delete your custom speaking " +
             "voices, your chat history or your phone pairing. ONE card approves it: nothing " +
-            "is deleted until you say yes, and voice commands and Jarvis Live are refused " +
+            "is deleted until you say yes, and voice commands and Atlas Live are refused " +
             "until you train your voice again."
 
     /** Said while a voice card is already waiting: a second one is never fired. */

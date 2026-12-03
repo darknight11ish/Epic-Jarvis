@@ -45,11 +45,11 @@ class SignedApprovalTest {
     fun `the frozen vectors hold`() {
         assertEquals(
             "9f37085786f66802d4749c0d8ee5d12416ef264ac438efb4c071c3b25a907145",
-            SignedApproval.wordsSha256("a1", "send_email", "Jarvis wants to send an email", emailText),
+            SignedApproval.wordsSha256("a1", "send_email", "Atlas wants to send an email", emailText),
         )
         assertEquals(
             "b6def5b9c7862ccb21bd2989ede743136284ef9147e1c14abbe21434e63e758c",
-            SignedApproval.wordsSha256("b2", "lockdown_off", "Jarvis wants to turn Lockdown off", ""),
+            SignedApproval.wordsSha256("b2", "lockdown_off", "Atlas wants to turn Lockdown off", ""),
         )
     }
 
@@ -82,7 +82,7 @@ class SignedApprovalTest {
     fun `a card read from the PC's list hashes to the vector`() {
         val item = read(
             """{"id": "a1", "action": "send_email",
-                "notice": {"title": "Jarvis wants to send an email"},
+                "notice": {"title": "Atlas wants to send an email"},
                 "detail": {"text": ${JsonPrimitive(emailText)}, "to": "sam@example.com"}}""",
         )
         assertEquals(emailText, item.signText)
@@ -97,7 +97,7 @@ class SignedApprovalTest {
     @Test
     fun `a card with no detail hashes with empty text, and the title shown is the one hashed`() {
         val item = read(
-            """{"id": "b2", "action": "lockdown_off", "notice": {"title": "Jarvis wants to turn Lockdown off"}}""",
+            """{"id": "b2", "action": "lockdown_off", "notice": {"title": "Atlas wants to turn Lockdown off"}}""",
         )
         assertEquals("", item.signText)
         assertEquals(

@@ -95,7 +95,7 @@ object AutoLearn {
             action = "learning_sensitive_enable",
             title = "Also remember sensitive topics automatically",
             under = "Health, money, and private details about other people. When this is off, " +
-                "Jarvis asks you first. Passwords, PINs, account and ID numbers, birthdays, " +
+                "Atlas asks you first. Passwords, PINs, account and ID numbers, birthdays, " +
                 "phone numbers and email addresses always wait for your yes.",
             key = "auto_sensitive",
             waitingKey = "sensitive_waiting",
@@ -112,7 +112,7 @@ object AutoLearn {
             action = "learning_paraphrase_enable",
             title = "Save facts even when Jarvis had to reword them",
             under = "When a fact's words are Jarvis's own rather than yours, it saves it and " +
-                "marks it \"Jarvis's own words\" instead of asking. It may write down " +
+                "marks it \"Atlas's own words\" instead of asking. It may write down " +
                 "something you did not say, so every one is listed here with Forget. " +
                 "Nothing else is relaxed.",
             key = "paraphrase",
@@ -127,7 +127,7 @@ object AutoLearn {
     /** Said under the mark, for a long press or a screen reader. */
     const val REWORDED_NOTE =
         "Jarvis reworded this in its own words, and you turned on \"Save facts even " +
-            "when Jarvis had to reword them\". Forget it if it does not say what you said."
+            "when Atlas had to reword them\". Forget it if it does not say what you said."
 
     fun enabledBody(on: Boolean): String = "{\"enabled\":$on}"
 
@@ -271,7 +271,7 @@ object AutoLearn {
         Which.SENSITIVE -> "Waiting for your approval to remember sensitive topics automatically. " +
             Approvals.WHERE
         Which.PARAPHRASE ->
-            "Waiting for your approval to save facts in Jarvis's own words. ${Approvals.WHERE}"
+            "Waiting for your approval to save facts in Atlas's own words. ${Approvals.WHERE}"
     }
 
     /**
@@ -284,21 +284,21 @@ object AutoLearn {
         val base = when (switch) {
             Switch.WAITING -> return waitingLine(which) + " " + WITHDRAW_HINT
             Switch.UNKNOWN -> return when (which) {
-                Which.AUTO -> "Couldn't tell whether Jarvis learns automatically."
+                Which.AUTO -> "Couldn't tell whether Atlas learns automatically."
                 Which.SENSITIVE -> "Couldn't tell whether sensitive topics are remembered automatically."
-                Which.PARAPHRASE -> "Couldn't tell whether facts in Jarvis's own words are saved."
+                Which.PARAPHRASE -> "Couldn't tell whether facts in Atlas's own words are saved."
             }
             Switch.ON -> when (which) {
                 Which.AUTO -> "On. Facts from your own words are saved without asking, and listed " +
                     "under Saved automatically."
                 Which.SENSITIVE -> "On. Sensitive facts from your own words are saved without asking too."
-                Which.PARAPHRASE -> "On. A fact in Jarvis's own words is saved and marked " +
+                Which.PARAPHRASE -> "On. A fact in Atlas's own words is saved and marked " +
                     "\"Jarvis's own words\"."
             }
             Switch.OFF -> when (which) {
-                Which.AUTO -> "Off. Every fact Jarvis learns waits for your yes, as a card."
+                Which.AUTO -> "Off. Every fact Atlas learns waits for your yes, as a card."
                 Which.SENSITIVE -> "Off. Sensitive facts wait for your yes, as a card."
-                Which.PARAPHRASE -> "Off. A fact in Jarvis's own words waits for your yes, as a card."
+                Which.PARAPHRASE -> "Off. A fact in Atlas's own words waits for your yes, as a card."
             } + " Turning it on asks you first, with an approval card."
         }
         // The background-learning note goes under "Learn automatically" only:
@@ -383,11 +383,11 @@ object AutoLearn {
         is DesktopWrite.Outcome.Waiting -> waitingLine(which)
         is DesktopWrite.Outcome.Refused -> "Not changed. ${outcome.why}"
         is DesktopWrite.Outcome.Done -> outcome.said?.let { DesktopWrite.asSentence(it) } ?: when (which) {
-            Which.AUTO -> if (on) "Jarvis learns automatically." else
-                "Jarvis no longer learns automatically. New facts wait for your yes."
+            Which.AUTO -> if (on) "Atlas learns automatically." else
+                "Atlas no longer learns automatically. New facts wait for your yes."
             Which.SENSITIVE -> if (on) "Sensitive topics are remembered automatically." else
                 "Sensitive topics wait for your yes again."
-            Which.PARAPHRASE -> if (on) "Facts in Jarvis's own words are saved and marked." else
+            Which.PARAPHRASE -> if (on) "Facts in Atlas's own words are saved and marked." else
                 "A fact in Jarvis's own words waits for your yes again."
         }
     }
@@ -600,7 +600,7 @@ object AutoLearn {
         }
         ApiError.AlreadyHandled ->
             "Not forgotten. Your PC could not retire it - it may have been forgotten already."
-        ApiError.NotAvailable -> "Not forgotten. Jarvis's memory is not running on your PC right now."
+        ApiError.NotAvailable -> "Not forgotten. Atlas's memory is not running on your PC right now."
         else -> null
     }
 
@@ -664,7 +664,7 @@ object AutoLearn {
     /** The quiet line on Mind. Never the fact's text - only how many. Null for none. */
     fun rememberedLine(count: Int): String? = when {
         count <= 0 -> null
-        count == 1 -> "Jarvis remembered 1 thing"
-        else -> "Jarvis remembered $count things"
+        count == 1 -> "Atlas remembered 1 thing"
+        else -> "Atlas remembered $count things"
     }
 }

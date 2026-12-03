@@ -410,7 +410,7 @@ fun LiveScreen(
                     // 10 min, 90 s by default), so no number is stated here;
                     // the PC warns before a quiet session ends.
                     Text(
-                        "Jarvis listens until you end it, say \"Okay Atlas, that's all for " +
+                        "Atlas listens until you end it, say \"Okay Atlas, that's all for " +
                             "now\", or it has been quiet for a while. Starting Live on a " +
                             "locked phone checks your voice; Settings, Voice changes that.",
                         style = MaterialTheme.typography.labelSmall,
@@ -506,7 +506,7 @@ fun LiveScreen(
                     )
                     Gap(4)
                     Text(
-                        "Shared from another app: outside text. It goes to Jarvis when you tap " +
+                        "Shared from another app: outside text. It goes to Atlas when you tap " +
                             "Send, then you can talk about it.",
                         style = MaterialTheme.typography.labelSmall,
                         color = chrome.textMid,
@@ -547,7 +547,7 @@ fun LiveScreen(
                                 "App lock is on: Live ends when the phone's screen locks (\"End Live " +
                                     "when\" in Security)."
                             } else {
-                                "App lock is on: Live ends when App lock would lock Jarvis again " +
+                                "App lock is on: Live ends when App lock would lock Atlas again " +
                                     "(\"Lock again after\" in Security)."
                             },
                         )
@@ -557,7 +557,7 @@ fun LiveScreen(
                     }
                     if (interrupt == LiveRules.INTERRUPT_VOICE && !voiceStatus.flow.bargeInUsable) {
                         add(
-                            "Interrupting by voice is off on your PC right now, so talking over Jarvis does " +
+                            "Interrupting by voice is off on your PC right now, so talking over Atlas does " +
                                 "not stop it - use Stop talking.",
                         )
                     }
@@ -578,7 +578,7 @@ fun LiveScreen(
             if (LiveRules.cameraShown(status)) {
                 Plate {
                     Text(
-                        "The camera is ready on your PC. Showing it to Jarvis from this phone comes " +
+                        "The camera is ready on your PC. Showing it to Atlas from this phone comes " +
                             "in a later update.",
                         style = MaterialTheme.typography.bodySmall,
                         color = chrome.textMid,

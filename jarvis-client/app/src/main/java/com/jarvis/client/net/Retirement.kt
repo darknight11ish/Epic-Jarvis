@@ -52,7 +52,7 @@ object Retirement {
     const val TOO_SLOW = "That took too long to work out, so it was stopped. Try again."
 
     /** Brain's plate on a PC too old to have the route. */
-    const val MISSING = "Your PC's Jarvis cannot do the retirement what-if yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot do the retirement what-if yet - run apply-patches.ps1 on the PC."
     const val UNREADABLE = "The desktop sent something this app could not read."
     const val READING = "Reading…"
     const val GENERIC = "The PC could not work that out. Try again."

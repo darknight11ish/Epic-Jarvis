@@ -34,7 +34,7 @@ class HandsfreeNoticeTest {
     private fun card(expires: Int = 90) = Handsfree.Card(
         cardId = "card-7",
         action = "models_switch",
-        say = "Jarvis wants to send Priya the message: running late tonight.",
+        say = "Atlas wants to send Priya the message: running late tonight.",
         expiresInSec = expires,
     )
 
@@ -45,7 +45,7 @@ class HandsfreeNoticeTest {
         "Priya",
         "running late",
         "the message",
-        "Jarvis wants to send",
+        "Atlas wants to send",
         "90s",
         "models_switch",
     )
@@ -110,7 +110,7 @@ class HandsfreeNoticeTest {
         assertFalse(words.body.contains("expired", ignoreCase = true))
         assertFalse(words.body.contains("failed", ignoreCase = true))
         assertTrue("and it says what to do", words.body.contains("Unlock"))
-        assertTrue("and where it is from", words.title.contains("Jarvis"))
+        assertTrue("and where it is from", words.title.contains("Atlas"))
     }
 
     // ----------------------------------------------------------- unlocked ----

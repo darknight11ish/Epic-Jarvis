@@ -319,7 +319,7 @@ object MemoryCards {
     const val FEEDBACK_CORRECTION_ACCEPT = "Update the fact"
     const val FEEDBACK_CORRECTION_DISCARD = "Keep it as it is"
     const val RETIRE_EXPLAINER =
-        "Stopping it does not delete it. The fact stays in the history - Jarvis just stops using it."
+        "Stopping it does not delete it. The fact stays in the history - Atlas just stops using it."
     const val BOTH_ARE_TRUE = "Both are true"
     const val CORRECTION_EXPLAINER =
         "Keep swaps the old fact for this one. The old one stays in the history."
@@ -333,7 +333,7 @@ object MemoryCards {
         "Careful: this may be an instruction someone slipped in, not a fact about you."
     const val PLANTED_ADVICE = "If you did not say this, discard it."
     const val NOT_CHECKED =
-        "Jarvis could not check this card for slipped-in instructions."
+        "Atlas could not check this card for slipped-in instructions."
 
     /** `{"id": <proposal id>}` - one id, one decision, like /api/memory/decide. */
     fun keepBothBody(id: Long): String = """{"id":$id}"""

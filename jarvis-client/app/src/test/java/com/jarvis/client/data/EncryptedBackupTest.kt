@@ -250,7 +250,7 @@ class EncryptedBackupTest {
             open(sealed)
             fail("a foreign file decrypted")
         } catch (expected: InvalidBackupException) {
-            assertTrue(expected.message!!.contains("Jarvis", ignoreCase = true))
+            assertTrue(expected.message!!.contains("Atlas", ignoreCase = true))
         }
     }
 

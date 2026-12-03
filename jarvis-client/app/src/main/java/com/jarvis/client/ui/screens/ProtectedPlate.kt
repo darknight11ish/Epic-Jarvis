@@ -76,7 +76,7 @@ internal fun ProtectedSection(canAct: Boolean) {
     Section("Protected from Jarvis", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(
-                "What Jarvis may not touch. Each entry is a folder, a file or a program, " +
+                "What Atlas may not touch. Each entry is a folder, a file or a program, " +
                     "blocked or read-only.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
@@ -84,7 +84,7 @@ internal fun ProtectedSection(canAct: Boolean) {
             Gap(4)
             Text(
                 "Blocked: no access at all - for a program, no opening it and no screen reading " +
-                    "of its windows. Read-only: Jarvis may read it, but never write, delete or " +
+                    "of its windows. Read-only: Atlas may read it, but never write, delete or " +
                     "rename it - for a program, see it but never act.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,
@@ -109,7 +109,7 @@ internal fun ProtectedSection(canAct: Boolean) {
                 )
                 v.items.isEmpty() -> Text(
                     "Nothing is protected yet. Add folders, files and programs on your PC - or ask " +
-                        "Jarvis in chat from here and it will raise a card.",
+                        "Atlas in chat from here and it will raise a card.",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )

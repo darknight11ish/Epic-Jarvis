@@ -216,7 +216,7 @@ class ChatMenuTest {
         // The rows that left are GONE, not hidden behind a second copy.
         assertFalse("Earlier chats is still a More row", menu.contains("ChatHistory.EARLIER_CHATS"))
         assertFalse("Pinned messages is still a More row", menu.contains("ChatPins.TITLE"))
-        assertFalse("Jarvis Presets is still a More row", menu.contains("MoreMenuWords.PRESETS"))
+        assertFalse("Atlas Presets is still a More row", menu.contains("MoreMenuWords.PRESETS"))
         // The Photo row left on 2026-11-01 and its constant with it. A
         // `menu.contains("MoreMenuWords.PHOTO")` pin would be VACUOUS now: the
         // constant no longer exists, so no code could name it and the assertion

@@ -66,12 +66,12 @@ object MemoryProfile {
 
     /** A pin the PC could not do at all (no route, or an older store). */
     const val TOO_OLD =
-        "Not changed. Your PC's Jarvis cannot keep facts in mind yet - run apply-patches.ps1 on the PC to update it."
+        "Not changed. Your PC's Atlas cannot keep facts in mind yet - run apply-patches.ps1 on the PC to update it."
 
     /** A 404 that said "no such fact". */
     const val ALREADY_GONE = "Jarvis had no such fact any more."
 
-    const val NOT_RUNNING = "Not changed. Jarvis's memory is not running on your PC right now."
+    const val NOT_RUNNING = "Not changed. Atlas's memory is not running on your PC right now."
 
     /** The PC's limit when it does not say (jarvis_memory.PROFILE_LIMIT). */
     const val DEFAULT_LIMIT = 1200

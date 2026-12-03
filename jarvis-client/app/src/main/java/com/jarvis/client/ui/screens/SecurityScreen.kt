@@ -124,7 +124,7 @@ fun SecurityScreen(
                     Plate {
                         SwitchRow(
                             title = "Lock Jarvis",
-                            detail = "Opening Jarvis needs your fingerprint or phone PIN.",
+                            detail = "Opening Atlas needs your fingerprint or phone PIN.",
                             checked = security.appLock,
                             enabled = !busy,
                             onChange = { onChange(security.copy(appLock = it)) },
@@ -132,7 +132,7 @@ fun SecurityScreen(
                         Gap(12)
                         Setting(
                             "Lock again after",
-                            caption = "How long Jarvis can be out of sight before it asks again. " +
+                            caption = "How long Atlas can be out of sight before it asks again. " +
                                 "It also decides when hidden memory lists hide again.",
                         ) {
                             Choices(
@@ -190,7 +190,7 @@ fun SecurityScreen(
                                 "the news, reading your calendar or notes - and they are " +
                                 "approved by the card alone. Risky still asks for anything " +
                                 "that leaves your PC with your words, cannot be undone, was " +
-                                "not labelled by Jarvis, or was rushed. Denying never asks.",
+                                "not labelled by Atlas, or was rushed. Denying never asks.",
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textLo,
                         )
@@ -213,7 +213,7 @@ fun SecurityScreen(
                             title = "Hide memory lists and chat history",
                             // The desktop's words, word for word (SecurityRules.PRIVATE_HIDES).
                             detail = SecurityRules.PRIVATE_HIDES + " Show, on the Brain screen, " +
-                                "asks for your fingerprint or PIN first. Screenshots of Jarvis " +
+                                "asks for your fingerprint or PIN first. Screenshots of Atlas " +
                                 "are blocked while this is on.",
                             checked = security.privateLists,
                             enabled = !busy,

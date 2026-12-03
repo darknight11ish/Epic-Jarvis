@@ -64,7 +64,7 @@ object Features {
     /** The row on the Brain that opens the screen, and its screen's own words. */
     const val HEADING = "Everything Jarvis can do"
     const val INTRO =
-        "Every feature Jarvis has, in plain words, in nine groups: what it does, how to " +
+        "Every feature Atlas has, in plain words, in nine groups: what it does, how to " +
             "reach it, whether it asks first, and one real limit. Both apps show the same " +
             "list, so the phone and the PC cannot disagree about what a feature does. This " +
             "screen only reads - nothing here changes anything."

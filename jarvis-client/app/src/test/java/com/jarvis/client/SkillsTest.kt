@@ -40,8 +40,8 @@ class SkillsTest {
         assertEquals(
             listOf(
                 "Looks up the forecast", "skills/weather.py",
-                "Jarvis's note: “asks for a city first”",
-                "Jarvis's note: “slow on Mondays”",
+                "Atlas's note: “asks for a city first”",
+                "Atlas's note: “slow on Mondays”",
             ),
             list[0].lines,
         )

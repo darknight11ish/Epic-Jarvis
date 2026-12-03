@@ -185,7 +185,7 @@ class ScreenWatchTest {
         ScreenWatch.clock = { now }
         val said = mutableListOf<String>()
         ScreenWatch.say = { said += it }
-        ScreenWatch.grabber = { ScreenWatch.Grab("", null, "That's one of Jarvis's own screens, so I'm not looking.") }
+        ScreenWatch.grabber = { ScreenWatch.Grab("", null, "That's one of Atlas's own screens, so I'm not looking.") }
         ScreenWatch.started()
         repeat(3) { ScreenWatch.beforeQuestion() }
         assertEquals(1, said.size)

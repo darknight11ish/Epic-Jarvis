@@ -23,11 +23,11 @@ class ChatSourcesTest {
     @Test
     fun theWordsAreBothAppsWordForWord() {
         assertEquals(
-            "Your PC's Jarvis cannot show where this answer came from yet - run apply-patches.ps1 " +
+            "Your PC's Atlas cannot show where this answer came from yet - run apply-patches.ps1 " +
                 "on the PC to update it.",
             ChatSources.MISSING,
         )
-        assertEquals("not found in what Jarvis read", ChatSources.QUOTE_WARNING_LABEL)
+        assertEquals("not found in what Atlas read", ChatSources.QUOTE_WARNING_LABEL)
         assertEquals("Where this came from", ChatSources.TITLE)
         // The desktop's copy (jarvis-desktop/src/memory-used.js) says the same.
         val js = repoFile("jarvis-desktop/src/memory-used.js").readText()
@@ -53,7 +53,7 @@ class ChatSourcesTest {
     fun theSourcesAreReadByKindAndUnknownOrEmptyOnesAreDropped() {
         val v = ChatSources.parse(obj("""{"sources":[
             {"kind":"note","ref":"Recipes/Soup.md","title":"Soup ideas"},
-            {"kind":"wiki","ref":"Jarvis Wiki/Recipes.md"},
+            {"kind":"wiki","ref":"Atlas Wiki/Recipes.md"},
             {"kind":"web","url":"https://example.com/soup","title":"Example Soup Co"},
             {"kind":"file","path":"C:\\notes.txt"},
             {"kind":"spreadsheet","ref":"x"},

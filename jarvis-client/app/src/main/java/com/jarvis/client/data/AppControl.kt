@@ -48,13 +48,13 @@ object AppControl {
 
     /** The owner's own words are the planning request: 1..200 characters. */
     const val WANT_MAX = 200
-    const val ASK_PLACEHOLDER = "What should Jarvis do in this app?"
+    const val ASK_PLACEHOLDER = "What should Atlas do in this app?"
     const val ASK_LABEL = "Ask Jarvis"
     /** After one step has run, the next step needs a fresh tap and a fresh card. */
-    const val ASK_AGAIN_LABEL = "Ask Jarvis for the next step"
+    const val ASK_AGAIN_LABEL = "Ask Atlas for the next step"
     const val ASK_OLDER_PC =
-        "Your PC's Jarvis is older than this screen, so it cannot plan a step yet. " +
-            "Update Jarvis on the PC, then come back."
+        "Your PC's Atlas is older than this screen, so it cannot plan a step yet. " +
+            "Update Atlas on the PC, then come back."
 
     /** At most this many apps on the owner's list (the PC refuses more). */
     const val MAX_APPS = 64
@@ -76,10 +76,10 @@ object AppControl {
 
     // ------------------------------------------------------- plain words ----
 
-    const val OPTION_TITLE = "Let Jarvis control this phone"
+    const val OPTION_TITLE = "Let Atlas control this phone"
 
     const val OPTION_DETAIL =
-        "Off by default. Jarvis can only act while this is on, only in the apps " +
+        "Off by default. Atlas can only act while this is on, only in the apps " +
             "you add below, and only after you approve ONE step on your PC. " +
             "Android's own Accessibility switch is separate and must be on too."
 
@@ -89,7 +89,7 @@ object AppControl {
     const val ANDROID_TITLE = "Android accessibility service"
 
     const val ANDROID_DETAIL =
-        "Android needs its own switch as well: Settings -> Accessibility -> Jarvis. " +
+        "Android needs its own switch as well: Settings -> Accessibility -> Atlas. " +
             "Nothing below works until that is on, and turning it off there stops app " +
             "control immediately. This switch and Android's are separate on purpose."
 
@@ -112,8 +112,8 @@ object AppControl {
      * declined.
      */
     const val BLANK_TREE =
-        "Android gave Jarvis no readable screen just now - there is nothing on it " +
-            "Jarvis can read or act on. Nothing was sent and nothing ran."
+        "Android gave Atlas no readable screen just now - there is nothing on it " +
+            "Atlas can read or act on. Nothing was sent and nothing ran."
 
     /** Android's own `ACTION_SET_TEXT` said yes, but the field did not keep the words. */
     const val TEXT_NOT_TAKEN =
@@ -125,23 +125,23 @@ object AppControl {
     const val CODE_TEXT_NOT_TAKEN = "text_not_taken"
 
     const val NO_ROUTE =
-        "Your PC's Jarvis does not have app control yet (its backend is older). " +
-            "Update Jarvis on the PC, then come back to this screen."
+        "Your PC's Atlas does not have app control yet (its backend is older). " +
+            "Update Atlas on the PC, then come back to this screen."
 
     const val ROUTE_READY = "Your PC has app control. It still asks you before every step."
 
     const val NO_ANSWER = "Your PC did not answer, so nothing was read and nothing ran."
 
     const val NOT_YET_SLICE =
-        "This screen and the phone's service are ready. The PC link that asks Jarvis " +
+        "This screen and the phone's service are ready. The PC link that asks Atlas " +
             "to act - its chat tool - is the next slice, so no step is sent today."
 
     const val PLAN_LINE =
-        "One step at a time. Jarvis reads the screen, proposes ONE step, and your PC " +
+        "One step at a time. Atlas reads the screen, proposes ONE step, and your PC " +
             "asks you to approve that exact step. A screen that changes after you " +
             "approve stops the run rather than guessing."
 
-    const val ALLOW_TITLE = "Apps Jarvis may act in"
+    const val ALLOW_TITLE = "Apps Atlas may act in"
 
     const val ALLOW_EMPTY =
         "None, until you add one. Nothing can be read or done in an app that is not listed."
@@ -165,7 +165,7 @@ object AppControl {
     const val REMOVE = "Remove"
 
     /** Adding one of these is refused outright, in words, before anything is saved. */
-    const val REFUSE_JARVIS = "Jarvis itself is not an app it may act in, so nothing was added."
+    const val REFUSE_JARVIS = "Atlas itself is not an app it may act in, so nothing was added."
 
     const val REFUSE_PASSWORD_MANAGER =
         "That looks like a password manager, so nothing was added."
@@ -203,7 +203,7 @@ object AppControl {
         Why.OPTION_OFF ->
             "App control is off on this phone. Nothing was read and nothing ran."
         Why.ANDROID_OFF ->
-            "Android's Accessibility switch for Jarvis is off, so nothing can be read " +
+            "Android's Accessibility switch for Atlas is off, so nothing can be read " +
                 "or done. Turn it on in Android's own settings first."
         Why.ANDROID_UNKNOWN ->
             "Could not read Android's Accessibility switch, so this phone will not act. " +
@@ -212,7 +212,7 @@ object AppControl {
             "No apps are allowed on this phone yet, so nothing can be read or done. " +
                 "Add an app first."
         Why.NOT_LISTED ->
-            "That app is not on your list of apps Jarvis may act in, so nothing was read " +
+            "That app is not on your list of apps Atlas may act in, so nothing was read " +
                 "and nothing ran. Add it in Settings first."
         Why.STALE ->
             "The link to your PC is stale, so nothing was read and nothing ran."
@@ -220,16 +220,16 @@ object AppControl {
             "The phone's accessibility service is not connected right now, so nothing " +
                 "can be read or done."
         Why.VERB ->
-            "That is not one of the actions Jarvis may take (tap, swipe, type, back, home), " +
+            "That is not one of the actions Atlas may take (tap, swipe, type, back, home), " +
                 "so nothing ran."
         Why.PASSWORD ->
-            "That looks like a password or credential field, so Jarvis will not touch it. " +
+            "That looks like a password or credential field, so Atlas will not touch it. " +
                 "Nothing was typed."
         Why.NOT_PLANNED ->
-            "The step that came back is not the one you approved, so Jarvis stopped and " +
+            "The step that came back is not the one you approved, so Atlas stopped and " +
                 "did nothing."
         Why.TARGET_CHANGED ->
-            "The screen changed after you approved it, so Jarvis stopped rather than guess. " +
+            "The screen changed after you approved it, so Atlas stopped rather than guess. " +
                 "Nothing ran."
     }
 

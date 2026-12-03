@@ -1,0 +1,1 @@
+- **The phone says "Atlas" in more places** - about 540 sentences that only the phone writes (the "Ask Atlas" and app-control screens, notifications, the face's spoken states, hint lines and error messages) no longer call the assistant Jarvis. Sentences the phone shares word for word with the PC change in the next step, together with the PC.

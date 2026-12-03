@@ -160,7 +160,7 @@ class FindAnythingTest {
             for (name in m.names) {
                 assertTrue(
                     "${row.id}: the name \"$name\" is not searched for, so the phone's box " +
-                        "knows less than Jarvis does",
+                        "knows less than Atlas does",
                     words.contains(FindAnything.fold(name)),
                 )
             }
@@ -717,8 +717,8 @@ class FindAnythingTest {
             "and it must say that finding a place changes nothing",
             FindWords.SEARCHES.contains("nothing here changes anything"),
         )
-        assertEquals("1 thing Jarvis can do", FindWords.allLine(1))
-        assertEquals("${all.size} things Jarvis can do", FindWords.allLine(all.size))
+        assertEquals("1 thing Atlas can do", FindWords.allLine(1))
+        assertEquals("${all.size} things Atlas can do", FindWords.allLine(all.size))
         assertEquals(
             "every row is drawn under one of the desktop's own four headings",
             setOf(FindWords.SCREENS, FindWords.SETTINGS, FindWords.BRAIN, FindWords.ACTIONS),
@@ -881,7 +881,7 @@ class FindAnythingTest {
     fun `the fold and the ranking are the phone's own, not a second set`() {
         // The fold IS SettingsSearch.normalise: one phone, one fold.
         assertEquals(SettingsSearch.normalise("Wi-Fi"), FindAnything.fold("Wi-Fi"))
-        assertEquals("jarvis s voice", FindAnything.fold("Jarvis's voice"))
+        assertEquals("jarvis s voice", FindAnything.fold("Atlas's voice"))
         assertEquals("cafe", FindAnything.fold("café"))
         // The one apostrophe in the whole catalogue is in `settings.voices`'
         // own names ("jarvis's voice"), and that id has no row in the box: on
@@ -895,7 +895,7 @@ class FindAnythingTest {
         val voices = MenuCatalog.MENUS.first { it.id == "settings.voices" }
         assertTrue(
             "an apostrophe typed the app's way must fold to the catalogue's own words",
-            voices.names.any { FindAnything.fold(it) == FindAnything.fold("Jarvis's voice") },
+            voices.names.any { FindAnything.fold(it) == FindAnything.fold("Atlas's voice") },
         )
         assertTrue(
             "and that fold is the one the box really searches with",

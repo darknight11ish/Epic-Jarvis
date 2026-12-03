@@ -63,7 +63,7 @@ object BigModel {
     /** The words for the main switch. The backend has no row for it. */
     const val MASTER_NAME = "Use the big model (slow)"
     const val MASTER_WHAT =
-        "The main switch. It lets Jarvis use a much bigger model than the graphics card " +
+        "The main switch. It lets Atlas use a much bigger model than the graphics card " +
             "holds, for background jobs only - never chat, voice or approvals. Expect minutes " +
             "per answer. The jobs below need this on first."
 
@@ -282,10 +282,10 @@ object BigModel {
         Read.NotAsked -> "Asking your PC…"
         is Read.Loaded<*> -> null
         Read.OlderBackend ->
-            "Your PC's Jarvis is older than this screen, so it has no big model yet. " +
+            "Your PC's Atlas is older than this screen, so it has no big model yet. " +
                 "Update the backend on the PC with apply-patches.ps1, then tap Refresh."
         Read.NotInstalled ->
-            "Jarvis on your PC could not load its big-model part (jarvis_big_model.py). " +
+            "Atlas on your PC could not load its big-model part (jarvis_big_model.py). " +
                 "Running apply-patches.ps1 on the PC again puts it back."
         is Read.Failed -> read.reason
     }

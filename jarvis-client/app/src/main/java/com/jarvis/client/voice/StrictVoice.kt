@@ -149,7 +149,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.BUTTON_ONLY,
             "Only trust the talk button",
-            "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or " +
+            "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or " +
                 "private answers stay on screen. Safer if a recording of your voice could be played " +
                 "near the microphone.",
         ),
@@ -205,7 +205,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.LIVE_LIKE_WAKE,
             "Be as careful as with \"Hey Atlas\"",
-            "Everything said in Jarvis Live gets the \"Hey Atlas\" caution: no facts learned without a " +
+            "Everything said in Atlas Live gets the \"Hey Atlas\" caution: no facts learned without a " +
                 "card, and memory or private answers stay on screen.",
         ),
     )
@@ -384,8 +384,8 @@ object StrictVoice {
         }
         // "Voice check is enough" already reads every private answer aloud.
         val mem = if (view.privacy == VoiceStrict.VOICE_IS_ENOUGH) "" else when (view.memory) {
-            VoiceStrict.MEMORY_ALOUD -> "; answers using what Jarvis remembers are read aloud"
-            VoiceStrict.MEMORY_ON_SCREEN -> "; answers using what Jarvis remembers stay on screen"
+            VoiceStrict.MEMORY_ALOUD -> "; answers using what Atlas remembers are read aloud"
+            VoiceStrict.MEMORY_ON_SCREEN -> "; answers using what Atlas remembers stay on screen"
             else -> ""
         }
         // Said even under "voice check is enough": sensitive facts have their own setting.
@@ -493,7 +493,7 @@ object StrictVoice {
                 "Only the small voice-ID model is installed on your PC. Until the stronger one " +
                     "is installed there, very strict will turn you away far more often."
             else ->
-                "No voice-ID model is installed on your PC, so Jarvis turns every voice away, " +
+                "No voice-ID model is installed on your PC, so Atlas turns every voice away, " +
                     "yours too. Very strict also needs the stronger one, or it will turn you " +
                     "away far more often."
         }
@@ -544,7 +544,7 @@ object StrictVoice {
 
     const val MEASURE_INTRO =
         "How often would you have to say things twice? Read 20 ordinary sentences in your " +
-            "normal voice, the way you would talk to Jarvis. Your PC checks each one at both " +
+            "normal voice, the way you would talk to Atlas. Your PC checks each one at both " +
             "settings and tells you how many would have got through. Nothing is saved except " +
             "the counts, and nothing changes."
 

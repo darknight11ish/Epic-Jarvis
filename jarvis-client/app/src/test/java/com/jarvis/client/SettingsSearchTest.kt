@@ -303,8 +303,8 @@ class SettingsSearchTest {
         // covers is the case that returned NOTHING. What must hold is that the
         // section drawing the switch is among the answers.
         assertTrue(
-            "\"Lock Jarvis\" must find the section that draws that switch",
-            SettingsSearch.matching("Lock Jarvis").contains("security"),
+            "\"Lock Atlas\" must find the section that draws that switch",
+            SettingsSearch.matching("Lock Atlas").contains("security"),
         )
         // ...and switches in ANOTHER section, to prove the field is searched
         // rather than one row being hand-fed. Containment again, for the same
@@ -804,7 +804,7 @@ class SettingsSearchTest {
     @Test
     fun `normalise folds the way the desktop folds`() {
         assertEquals("wi fi", SettingsSearch.normalise("Wi-Fi"))
-        assertEquals("jarvis s voice", SettingsSearch.normalise("Jarvis's voice"))
+        assertEquals("jarvis s voice", SettingsSearch.normalise("Atlas's voice"))
         assertEquals("cafe", SettingsSearch.normalise("café"))
         assertEquals("a b", SettingsSearch.normalise("  A   B  "))
         assertEquals("", SettingsSearch.normalise("---"))

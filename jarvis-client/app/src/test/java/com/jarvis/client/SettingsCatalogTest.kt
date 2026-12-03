@@ -126,7 +126,7 @@ class SettingsCatalogTest {
         }
         assertEquals("Let your phone read notifications", phone.label)
         assertEquals(
-            "Off by default. Jarvis never sees a phone notification unless you turn " +
+            "Off by default. Atlas never sees a phone notification unless you turn " +
                 "this on AND add at least one app below.",
             phone.detail,
         )

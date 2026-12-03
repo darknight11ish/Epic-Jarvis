@@ -153,7 +153,7 @@ class MomentClipTest {
         val text = voiceSession()
 
         val live = text.substringAfter("suspend fun deliverLiveClip(")
-            .substringBefore("    /** Jarvis Live: the reply being spoken was stopped")
+            .substringBefore("    /** Atlas Live: the reply being spoken was stopped")
         assertTrue(
             "a Live question must refresh flow and the clip for the voice in use",
             live.contains("refreshFlow()"),

@@ -428,7 +428,7 @@ class ScreenWatchService : Service() {
             true
         } catch (e: Exception) {
             Log.w(TAG, "startForeground refused", e)
-            JarvisRuntime.setNotice("Android did not let Jarvis start watching. Open Jarvis and try again.")
+            JarvisRuntime.setNotice("Android did not let Atlas start watching. Open Atlas and try again.")
             false
         }
     }
@@ -447,8 +447,8 @@ class ScreenWatchService : Service() {
         /** How often the running session re-checks the lock/time rule (Area 10B). */
         private const val SESSION_CHECK_MS = 2_000L
 
-        private const val NO_PICTURE = "Jarvis could not get a picture of the screen just now."
-        private const val FAILED = "Android would not share the screen, so Jarvis is not watching."
+        private const val NO_PICTURE = "Atlas could not get a picture of the screen just now."
+        private const val FAILED = "Android would not share the screen, so Atlas is not watching."
 
         /**
          * Start, with the result of Android's own screen-sharing question
@@ -464,7 +464,7 @@ class ScreenWatchService : Service() {
                 )
             }.onFailure {
                 Log.w(TAG, "could not start", it)
-                JarvisRuntime.setNotice("Android did not let Jarvis start watching. Open Jarvis and try again.")
+                JarvisRuntime.setNotice("Android did not let Atlas start watching. Open Atlas and try again.")
             }
         }
 
@@ -500,7 +500,7 @@ class ScreenWatchService : Service() {
                     // Low: a status line for as long as the screen is shared, never a sound.
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {
-                    description = "Shown for as long as Jarvis is watching this phone's screen with you."
+                    description = "Shown for as long as Atlas is watching this phone's screen with you."
                     setShowBadge(false)
                 },
             )

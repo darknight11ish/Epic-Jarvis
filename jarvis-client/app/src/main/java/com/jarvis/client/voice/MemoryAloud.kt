@@ -55,13 +55,13 @@ object MemoryAloud {
      * sensitive saved fact always stays on screen.
      */
     fun describe(on: Boolean): String = if (on) {
-        "On by default, on this phone. A voice answer that uses what Jarvis remembers is " +
-            "read out - the mic, \"Hey Atlas\" and Jarvis Live. A typed answer is read " +
+        "On by default, on this phone. A voice answer that uses what Atlas remembers is " +
+            "read out - the mic, \"Hey Atlas\" and Atlas Live. A typed answer is read " +
             "only when you tap Read aloud. An extremely sensitive saved fact (health, " +
             "money, passwords, other people's private details), a private tool and an " +
             "answer about your screen still always stay on your screen."
     } else {
-        "Off: an answer that uses what Jarvis remembers stays on your screen, and says so. " +
+        "Off: an answer that uses what Atlas remembers stays on your screen, and says so. " +
             "Say \"read everything out loud\" in the chat to turn it back on, or use the " +
             "button below. An extremely sensitive saved fact and a private tool still stay " +
             "on your screen."

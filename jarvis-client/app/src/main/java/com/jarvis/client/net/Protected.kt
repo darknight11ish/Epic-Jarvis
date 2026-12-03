@@ -58,7 +58,7 @@ object Protected {
      * request from here raises one card. Shown under the list, always.
      */
     const val PICKERS =
-        "Add folders, files and programs on your PC - or ask Jarvis in chat from here and it " +
+        "Add folders, files and programs on your PC - or ask Atlas in chat from here and it " +
             "will raise a card. Removing one asks for one card too."
 
     /** Said when the link is down: Remove waits, and nothing is changed. */
@@ -118,11 +118,11 @@ object Protected {
 
     /** What the mode means for the kind, in one short line (the section's own explanation). */
     fun modeMeaning(kind: String, mode: String): String = when (mode.trim().lowercase()) {
-        MODE_BLOCKED -> "Jarvis may not read it, write it or open it."
+        MODE_BLOCKED -> "Atlas may not read it, write it or open it."
         MODE_READONLY -> if (kind.trim().lowercase() == "program") {
-            "Jarvis may see it, never act on it."
+            "Atlas may see it, never act on it."
         } else {
-            "Jarvis may read it, but may never write, delete or rename it."
+            "Atlas may read it, but may never write, delete or rename it."
         }
         else -> ""
     }

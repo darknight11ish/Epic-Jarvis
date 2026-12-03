@@ -76,7 +76,7 @@ object Goals {
     const val UNDER =
         "A plan you write and edit, kept on your PC. Accepting one sets up a weekly check-in straight " +
             "away, with no card - like a repeating reminder, it only ever reminds you and never " +
-            "acts. Ticking a step done and Stop tracking need no card. When a step needs Jarvis " +
+            "acts. Ticking a step done and Stop tracking need no card. When a step needs Atlas " +
             "to actually do something, just ask in chat, as usual - that still asks first, every time."
     const val EMPTY = "No goals yet. Say what you want to get done below."
 
@@ -108,9 +108,9 @@ object Goals {
     const val ALL_STEPS_DONE = "Every step is marked done."
 
     const val MISSING = "Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC."
-    const val TOO_OLD = "Not changed. Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC."
+    const val TOO_OLD = "Not changed. Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC."
     const val ALREADY_GONE = "That goal is not there any more."
-    const val NOT_AVAILABLE = "Not changed. Jarvis's scheduler is not available on your PC right now."
+    const val NOT_AVAILABLE = "Not changed. Atlas's scheduler is not available on your PC right now."
 
     /** Stands in for words the private lists hide. */
     const val HIDDEN_TEXT = "(hidden)"

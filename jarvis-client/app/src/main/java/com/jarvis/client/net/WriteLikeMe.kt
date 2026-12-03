@@ -26,7 +26,7 @@ object WriteLikeMe {
 
     const val TITLE = "Write like me"
     const val DETAIL =
-        "Teach Jarvis how you write - sentence length, contractions, words you never use, and " +
+        "Teach Atlas how you write - sentence length, contractions, words you never use, and " +
             "examples of your own messages - so drafts sound like you, not a chatbot."
     const val SWITCH_LABEL = "Write like me when drafting"
     const val SWITCH_DETAIL =
@@ -37,7 +37,7 @@ object WriteLikeMe {
         "Paste a message or email you wrote. Names, dates, amounts, links and numbers are removed " +
             "before it is kept."
     const val FORGET_LABEL = "Forget this sample"
-    const val MISSING = "Your PC's Jarvis does not have Write like me yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have Write like me yet - run apply-patches.ps1 on the PC."
     // The same four lines the desktop page says (voiceprint-settings.js), so
     // the two apps never word one change two ways.
     const val ON_SAID = "Write like me is on."

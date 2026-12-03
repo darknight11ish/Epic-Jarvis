@@ -35,13 +35,13 @@ class TutorialsTest {
          "sections": [{"id": "pc", "title": "On this PC"},
                       {"id": "phone", "title": "On your phone"}],
          "tutorials": [
-           {"id": "intro", "section": "both", "title": "What Jarvis is", "why": "why",
+           {"id": "intro", "section": "both", "title": "What Atlas is", "why": "why",
             "minutes": 2, "steps": [{"title": "one", "body": "b", "where": "Brain"},
                                     {"title": "two", "body": "b", "where": "Brain"},
                                     {"title": "three", "body": "b", "where": "Brain"}],
             "state": "not_started", "step": 0, "steps_total": 3, "done": false,
             "resume_at": null, "due": true},
-           {"id": "memory", "section": "both", "title": "What Jarvis remembers", "why": "why",
+           {"id": "memory", "section": "both", "title": "What Atlas remembers", "why": "why",
             "minutes": 3, "steps": [{"title": "one", "body": "b", "where": "Brain"},
                                     {"title": "two", "body": "b", "where": "Brain"},
                                     {"title": "three", "body": "b", "where": "Brain"}],
@@ -199,7 +199,7 @@ class TutorialsTest {
         val faq = json(
             """
             {"ok": true, "count": 2, "questions": [
-              {"q": "Does Jarvis send my things anywhere?", "a": "Only the named exceptions.",
+              {"q": "Does Atlas send my things anywhere?", "a": "Only the named exceptions.",
                "where": "What asks first"},
               {"q": "How do I make it forget something?", "a": "Erase the words wipes the text.",
                "where": "Brain - Memory"}

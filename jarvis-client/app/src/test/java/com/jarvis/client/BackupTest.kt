@@ -48,17 +48,17 @@ import java.io.File
 class BackupTest {
 
     /** `GET /api/backup/status`, the shape `jarvis_backup.status_view` returns. */
-    private val STATUS = """{"available": true, "folder": "Jarvis Backups", "keep": 5, "kept": 3,
+    private val STATUS = """{"available": true, "folder": "Atlas Backups", "keep": 5, "kept": 3,
         "last_backup_at": 1759999999.0, "last_backup_name": "jarvis-backup-20261010-030000.jbak",
-        "verify": {"ok": true, "why": "complete", "words": "Jarvis checked this file just now: it is a complete, well-formed backup, and nothing about it has changed since it was written.",
-        "proves_open": false, "limit": "Jarvis cannot prove from your phone that a backup OPENS - that needs the recovery code, and codes are only ever typed on your PC."},
+        "verify": {"ok": true, "why": "complete", "words": "Atlas checked this file just now: it is a complete, well-formed backup, and nothing about it has changed since it was written.",
+        "proves_open": false, "limit": "Atlas cannot prove from your phone that a backup OPENS - that needs the recovery code, and codes are only ever typed on your PC."},
         "last_attempt": {"ok": true, "at": 1759999999.0, "error": ""}, "prepared": null}"""
 
     /** The two keys a phone was sent before this feature. Still parses. */
     private val PHONE_VIEW = """{"available": true, "last_backup_at": null}"""
 
     /** Verbatim from the owner's PC, 2026-10-10 (the PC-only view). */
-    private val PC_VIEW = """{"available": true, "folder": "C:\\Users\\pcadmin\\Documents\\Jarvis Backups", "keep": 5, "pending_delete_older_card": null, "last_delete_older": null, "last_backup": null, "pending_folder_card": null, "last_folder_card": null, "pending_restore_card": null, "last_restore": null, "erase_limit": "\"Erase the words\" cannot reach into an older backup: an erased fact's original words may still be readable in a backup kept from before it was erased, until that backup ages out of the last 5 kept."}"""
+    private val PC_VIEW = """{"available": true, "folder": "C:\\Users\\pcadmin\\Documents\\Atlas Backups", "keep": 5, "pending_delete_older_card": null, "last_delete_older": null, "last_backup": null, "pending_folder_card": null, "last_folder_card": null, "pending_restore_card": null, "last_restore": null, "erase_limit": "\"Erase the words\" cannot reach into an older backup: an erased fact's original words may still be readable in a backup kept from before it was erased, until that backup ages out of the last 5 kept."}"""
 
     private fun obj(text: String): JsonObject = JarvisJson.parseToJsonElement(text) as JsonObject
 
@@ -69,7 +69,7 @@ class BackupTest {
         val s = Backup.parse(obj(STATUS))!!
         val check = s.check!!
         assertEquals(1759999999.0, s.lastBackupAt!!, 0.001)
-        assertEquals("Jarvis Backups", s.folder)
+        assertEquals("Atlas Backups", s.folder)
         assertEquals(5, s.keep)
         assertEquals(3, s.kept)
         assertTrue(check.ok)
@@ -80,7 +80,7 @@ class BackupTest {
         // The four lines the brief asks for, in the PC's own numbers.
         assertEquals("Last backup: just now.",
             Backup.line(s, nowSeconds = 1759999999.0 + 10.0))
-        assertEquals("In: Jarvis Backups", Backup.folderLine(s))
+        assertEquals("In: Atlas Backups", Backup.folderLine(s))
         assertEquals("Kept: 3 of the last 5.", Backup.keptLine(s))
         assertTrue(Backup.checkLine(s)!!.contains("well-formed backup"))
 
@@ -124,14 +124,14 @@ class BackupTest {
         val words = Backup.folderLine(s)!!
         assertFalse("the owner's account must not be in the words:\n$words",
             words.contains("\\") || words.contains("/") || words.contains("pcadmin"))
-        assertEquals("In: Jarvis Backups", words)
+        assertEquals("In: Atlas Backups", words)
     }
 
     @Test
     fun aBackupThatFailedIsSaidAndNeverDrawnAsASuccess() {
-        val failed = Backup.parse(obj("""{"available":true,"folder":"Jarvis Backups","keep":5,
+        val failed = Backup.parse(obj("""{"available":true,"folder":"Atlas Backups","keep":5,
             "kept":0,"last_backup_at":null,"last_backup_name":null,
-            "verify":{"ok":false,"why":"empty","words":"There is no backup in the folder on your PC yet.","proves_open":false,"limit":"Jarvis cannot prove from your phone that a backup OPENS."},
+            "verify":{"ok":false,"why":"empty","words":"There is no backup in the folder on your PC yet.","proves_open":false,"limit":"Atlas cannot prove from your phone that a backup OPENS."},
             "last_attempt":{"ok":false,"at":1759999999.0,"error":"could not write the backup file (OSError)"}}"""))!!
         val why = failed.check!!
         val said = Backup.attemptLine(failed)!!
@@ -171,13 +171,13 @@ class BackupTest {
     fun askingThePcForABackupHandsBackTheCodeAndNothingElse() {
         val asked = Backup.asked(obj("""{"ok":true,"pending":true,"id":"abc123",
             "recovery_code":"4F3DH-P6F4M-BXRS8-9JJT3","at":1759999999.0,
-            "folder":"Jarvis Backups","keep":5,
+            "folder":"Atlas Backups","keep":5,
             "message":"Nothing is written until you say you have saved that code."}"""))
         assertTrue(asked is Backup.Asked.Ready)
         val p = (asked as Backup.Asked.Ready).prepared
         assertEquals("abc123", p.id)
         assertEquals("4F3DH-P6F4M-BXRS8-9JJT3", p.code)
-        assertEquals("Jarvis Backups", p.folder)
+        assertEquals("Atlas Backups", p.folder)
         assertEquals(23, p.code.length)
         assertEquals(3, p.code.count { it == '-' })
         assertTrue(p.words.contains("Nothing is written until you say you have saved"))
@@ -211,7 +211,7 @@ class BackupTest {
     @Test
     fun aWrittenBackupIsReadAndARefusalIsNotMistakenForOne() {
         val w = Backup.written(obj("""{"ok":true,"name":"jarvis-backup-20261013-030000.jbak",
-            "at":1759999999.0,"size":4096,"folder":"Jarvis Backups","counts":{"memory.db":12}}"""))
+            "at":1759999999.0,"size":4096,"folder":"Atlas Backups","counts":{"memory.db":12}}"""))
         assertNotNull(w)
         assertEquals("jarvis-backup-20261013-030000.jbak", w!!.name)
         assertEquals(4096L, w.size)

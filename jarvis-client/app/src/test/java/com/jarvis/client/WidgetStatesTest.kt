@@ -142,7 +142,7 @@ class WidgetStatesTest {
         // deleted widget: "could not reach" and "it is gone" send the reader
         // to different places.
         val timedOut = WidgetStates.boardWords(Board.TIMED_OUT)
-        assertEquals("Could not reach your PC" to "Tap to open Jarvis and reconnect", timedOut)
+        assertEquals("Could not reach your PC" to "Tap to open Atlas and reconnect", timedOut)
         assertFalse(WidgetStates.boardWords(Board.GONE) == timedOut)
         assertFalse(WidgetStates.boardWords(Board.FAILED) == timedOut)
     }
