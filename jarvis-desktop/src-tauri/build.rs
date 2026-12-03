@@ -1160,6 +1160,7 @@ fn main() {
             // and neither belongs to a page that renders chat.
             "get_log_info",
             "open_log_folder",
+            "backend_log_tail",
             "get_autostart",
             "set_autostart",
             // Shared
