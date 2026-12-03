@@ -70,6 +70,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -580,6 +581,8 @@ def card_text(plan_obj: ProductPagePlan) -> str:
     """The words on the ONE card: the offer, the address in full, and what the
     read does and does not do. No secrets, no page content - it is written
     before anything is opened."""
+    if isinstance(plan_obj, ProductPastePlan):
+        return paste_card_text(plan_obj)
     return (
         CARD_QUESTION + "\n\n"
         "Page: " + plan_obj.url + "\n\n"
@@ -593,6 +596,201 @@ def card_text(plan_obj: ProductPagePlan) -> str:
         "fake/real verdict for one review.")
 
 
+# --------------------------------------------------------------------------
+#   Pasted reviews (2026-12-03, the owner's choice: "Switch + paste")
+# --------------------------------------------------------------------------
+# The owner can paste a product's reviews into chat instead of giving a page
+# address. Nothing is opened, nothing is read from the web and nothing is
+# stored: the words the owner pasted are read on this PC by the same offline
+# engine. It still asks ONE card (the `product_check` action, PC-only), so the
+# switch, the card and the report are the same for both ways in.
+
+#: Caps, so a huge paste cannot stall the PC. Over either cap the extra is not
+#: read and the report says so.
+PASTE_MAX_CHARS = 60000
+PASTE_MAX_REVIEWS = 120
+
+PASTE_CAVEAT = ("This is only the reviews you pasted, not all of a product's "
+                "reviews. Whoever picked them may have left some out, so the "
+                "sample can be missing reviews in ways this report cannot see.")
+PASTE_CARD_QUESTION = "Check these pasted reviews on this PC?"
+
+_SEPARATOR = re.compile(r"^\s*(?:-{3,}|={3,}|\*{3,}|_{3,})\s*$", re.M)
+_RATING_LINE = re.compile(r"[0-5](?:\.\d+)?\s*out\s+of\s+5", re.I)
+_GLYPH_RATING = re.compile(r"^\s*([\u2605]{1,5})[\u2606]{0,4}\s*(.*)$")
+_PLAIN_RATING = re.compile(
+    r"^\s*(?:rating\s*:?\s*)?([1-5](?:\.\d+)?)\s*(?:/\s*5|stars?)\b[:\s-]*(.*)$", re.I)
+_META_LINE = re.compile(
+    r"^\s*(?:verified\s+purchase|vine\s+customer\s+review.*|helpful|report|"
+    r"report\s+abuse|reviewed\s+in\b.*|\d[\d,]*\s+(?:people|person|others?)\s+found.*|"
+    r"one\s+person\s+found.*)\s*$", re.I)
+_VARIANT_LINE = re.compile(r"^\s*(?:size|colou?r|style|pattern|format|edition)\s*:.*$", re.I)
+
+
+class ProductPastePlan:
+    """The reviews the owner pasted, decided before the card. No network."""
+
+    def __init__(self, text: str, records: list, warnings: list) -> None:
+        self.text = text
+        self.records = records
+        self.warnings = warnings
+
+    @property
+    def url(self) -> str:
+        return ""
+
+    def __repr__(self) -> str:                       # pragma: no cover - debugging
+        return f"ProductPastePlan({len(self.records)} review(s))"
+
+
+def _split_reviews(text: str) -> list:
+    """Blocks of lines, one per review: split on a line of --- / === / ***, or,
+    when the paste is one run, at each "N out of 5 stars" line (Amazon's own
+    copy), dropping a short name line just above it."""
+    blocks = [b for b in _SEPARATOR.split(text) if b.strip()]
+    if len(blocks) > 1:
+        return [b.strip("\n").split("\n") for b in blocks]
+    lines = text.strip("\n").split("\n")
+    starts = [i for i, ln in enumerate(lines) if _RATING_LINE.search(ln)]
+    if len(starts) < 2:
+        return [lines] if any(ln.strip() for ln in lines) else []
+    out = []
+    for n, start in enumerate(starts):
+        end = starts[n + 1] if n + 1 < len(starts) else len(lines)
+        if n + 1 < len(starts):
+            above = lines[end - 1].strip()
+            if above and len(above) <= 40 and not above.endswith((".", "!", "?")):
+                end -= 1                              # the next reviewer's name
+        out.append(lines[start:end])
+    return out
+
+
+def _record_from_block(lines: list):
+    rating = None
+    title = ""
+    date = ""
+    verified = None
+    vine = None
+    helpful = None
+    variant = ""
+    body = []
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line:
+            body.append("")
+            continue
+        if rating is None and _RATING_LINE.search(line):
+            rating = READ._extract_rating(line)
+            tail = _RATING_LINE.sub("", line, count=1)
+            tail = re.sub(r"^\s*stars?\b[:\s-]*", "", tail, flags=re.I).strip()
+            if tail and not title:
+                title = tail
+            continue
+        glyph = _GLYPH_RATING.match(line) if rating is None else None
+        if glyph:
+            rating = float(len(glyph.group(1)))
+            if glyph.group(2).strip() and not title:
+                title = glyph.group(2).strip()
+            continue
+        plain = _PLAIN_RATING.match(line) if rating is None else None
+        if plain:
+            rating = float(plain.group(1))
+            if plain.group(2).strip() and not title:
+                title = plain.group(2).strip()
+            continue
+        low = line.lower()
+        if low.startswith("verified purchase"):
+            verified = True
+            continue
+        if low.startswith("vine customer review"):
+            vine = True
+            continue
+        if low.startswith("reviewed in") or low.startswith("reviewed on"):
+            date = READ._extract_date(line) or date
+            continue
+        count = READ._helpful_count(line)
+        if count is not None and _META_LINE.match(line):
+            helpful = count
+            continue
+        if _META_LINE.match(line):
+            continue
+        if _VARIANT_LINE.match(line) and not variant:
+            variant = line
+            continue
+        body.append(line)
+    while body and not body[0]:
+        body.pop(0)
+    while body and not body[-1]:
+        body.pop()
+    if not title and body:
+        title = body.pop(0)
+    text = " ".join(part for part in body if part)
+    if rating is None and len((title + " " + text).strip()) < 15:
+        return None          # a few words with no stars are not a review
+    return {"rating": rating, "date": date or None, "verified": verified,
+            "vine": vine, "title": title, "text": text, "helpful": helpful,
+            "variant": variant or None, "_content": True}
+
+
+def parse_pasted_reviews(text) -> tuple:
+    """(records, warnings) from reviews the owner pasted. Never raises.
+
+    Tolerant on purpose: a field that cannot be read is left unknown (the
+    engine counts it as unknown), never guessed. Records go through the
+    ENGINE's own normaliser, so there is one review schema."""
+    warnings = []
+    raw = str(text or "")
+    if len(raw) > PASTE_MAX_CHARS:
+        raw = raw[:PASTE_MAX_CHARS]
+        warnings.append({"code": "paste_too_long",
+                         "words": f"The paste was longer than {PASTE_MAX_CHARS:,} "
+                                  "characters, so the rest was not read."})
+    records = []
+    try:
+        for lines in _split_reviews(raw.replace("\r\n", "\n").replace("\r", "\n")):
+            item = _record_from_block(lines)
+            if item is None:
+                continue
+            if len(records) >= PASTE_MAX_REVIEWS:
+                warnings.append({"code": "too_many_reviews",
+                                 "words": f"Only the first {PASTE_MAX_REVIEWS} reviews "
+                                          "were read."})
+                break
+            norm = ENGINE.normalize_review(item, index=len(records))
+            records.append(norm)
+    except Exception:                                    # noqa: BLE001
+        warnings.append({"code": "paste_unreadable",
+                         "words": "Part of the paste could not be read."})
+    return records, warnings
+
+
+def plan_paste(text) -> ProductPastePlan:
+    """Decide the paste holds at least one review, or refuse in plain words.
+
+    Runs BEFORE the card, so nobody is asked about something that cannot work."""
+    if not isinstance(text, str) or not text.strip():
+        raise CheckRefused("Paste the reviews you want checked, or give a product "
+                           "page address. Nothing was read and nobody was asked.")
+    records, warnings = parse_pasted_reviews(text)
+    if not records:
+        raise CheckRefused("I could not find any reviews in that paste. Paste them "
+                           "straight from the page, or put a line of --- between "
+                           "reviews. Nothing was read and nobody was asked.",
+                           kind="no_reviews")
+    return ProductPastePlan(text, records, warnings)
+
+
+def paste_card_text(plan_obj: ProductPastePlan) -> str:
+    n = len(plan_obj.records)
+    return (
+        PASTE_CARD_QUESTION + "\n\n"
+        f"Reviews pasted: {n}\n\n"
+        "Atlas reads only the words you pasted, on this PC. Nothing is opened, "
+        "bought, saved or sent anywhere, and nothing is fetched from the web. "
+        "The report shows counts, examples and the reasons for each - never a "
+        "trust score and never a fake/real verdict for one review.")
+
+
 def _now() -> str:
     return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
 
@@ -604,6 +802,23 @@ def run(plan_obj: ProductPagePlan, *, driver=None) -> dict:
     browser-session driver (`jarvis_product_capture.real_driver`). Every
     refusal is a `CheckRefused` carrying the plain sentence the owner reads -
     this function never raises a bare exception for a page it could not read."""
+    if isinstance(plan_obj, ProductPastePlan):
+        try:
+            report = ENGINE.build_report(plan_obj.records, listing={})
+        except Exception as exc:
+            raise CheckRefused(
+                "The reviews were read but the report could not be built "
+                f"({type(exc).__name__}). Nothing was stored; try the check again.",
+                kind="report_failed") from exc
+        report = dict(report or {})
+        report["ok"] = True
+        report["source_url"] = None
+        report["listing"] = {}
+        report["warnings"] = list(plan_obj.warnings)
+        report["pasted"] = True
+        report["capture"] = {"browser": "none - the reviews were pasted",
+                             "read_only": True, "stored": False, "network": False}
+        return report
     if not isinstance(plan_obj, ProductPagePlan):
         raise CheckRefused("There is no product page to read. Nothing was opened.",
                            kind="no_plan")
@@ -757,12 +972,16 @@ def chat_answer(report: dict) -> str:
         return "The product check did not finish, so there is no report."
     sample = report.get("sample") or {}
     words = report.get("plain_words") or {}
-    lines = [str(sample.get("caveat") or ENGINE.SAMPLE_CAVEAT), ""]
-    lines += _listing_lines(report)
+    if report.get("pasted"):
+        lines = [PASTE_CAVEAT, ""]
+    else:
+        lines = [str(sample.get("caveat") or ENGINE.SAMPLE_CAVEAT), ""]
+        lines += _listing_lines(report)
     if sample:
         lines.append(
             f"Sample: {sample.get('readable', 0)} readable review(s) of "
-            f"{sample.get('raw', 0)} read from the page; "
+            f"{sample.get('raw', 0)} read from "
+            f"{'your paste' if report.get('pasted') else 'the page'}; "
             f"{sample.get('with_text', 0)} have review text, "
             f"{sample.get('dated', 0)} have dates.")
         if isinstance(sample.get("listing_review_count"), int):
@@ -771,7 +990,8 @@ def chat_answer(report: dict) -> str:
     warnings = report.get("warnings") or []
     if warnings:
         lines.append("")
-        lines.append("How well the page could be read:")
+        lines.append("How well your paste could be read:" if report.get("pasted")
+                     else "How well the page could be read:")
         lines += [f"- {_short(w.get('words') or w.get('code'), 220)}"
                   for w in warnings]
     lines.append("")
@@ -873,7 +1093,10 @@ def handle_post(body, *, here: bool = False, gate=None, tier_of=None,
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "need a JSON object with one product address"}
     try:
-        plan_obj = plan(body.get("url"))
+        if body.get("reviews") not in (None, ""):
+            plan_obj = plan_paste(body.get("reviews"))
+        else:
+            plan_obj = plan(body.get("url"))
     except CheckRefused as exc:
         return 400, {"ok": False, "error": exc.why, "kind": exc.kind}
     if gate is None or tier_of is None:
@@ -890,6 +1113,8 @@ def handle_post(body, *, here: bool = False, gate=None, tier_of=None,
                               "nothing was opened"}
     text = card_text(plan_obj)
     detail = {"url": plan_obj.url, "text": text, "leaves_this_pc": False}
+    if isinstance(plan_obj, ProductPastePlan):
+        detail["pasted_reviews"] = len(plan_obj.records)
     try:
         verdict = gate(ACTION, detail, text)
     except Exception as exc:

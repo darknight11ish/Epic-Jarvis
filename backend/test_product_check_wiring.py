@@ -686,9 +686,9 @@ def t_the_tool_is_registered_with_one_url_and_one_purpose():
     check("product_check is a real model tool", tool is not None)
     if tool is None:
         return
-    check("its schema takes exactly one required URL",
-          tool.parameters.get("required") == ["url"]
-          and "url" in tool.parameters.get("properties", {}))
+    check("its schema takes one page address OR pasted reviews, neither required",
+          not tool.parameters.get("required")
+          and set(tool.parameters.get("properties", {})) == {"url", "reviews"})
     check("its description says it is one Amazon page and never a verdict",
           "one Amazon product page" in tool.description
           and "never a trust score" in tool.description
@@ -1002,7 +1002,103 @@ def t_the_two_file_rule_holds_for_the_new_module():
 # ---------------------------------------------------------------------------
 
 
+PASTED = (
+    "Alex\n5.0 out of 5 stars Great blender\n"
+    "Reviewed in the United States on March 3, 2024\nColor: Red\n"
+    "Verified Purchase\nWorks great, easy to clean.\n"
+    "12 people found this helpful\nHelpful\nReport\n"
+    "Sam\n1.0 out of 5 stars Broke fast\n"
+    "Reviewed in the United States on May 9, 2024\n"
+    "Stopped working after a week.\n"
+    "Pat\n5.0 out of 5 stars Love it\nVine Customer Review of Free Product\n"
+    "I received this free in exchange for my honest review.\n")
+
+
+def t_pasted_reviews_are_read_on_this_pc_after_one_card():
+    """2026-12-03, the owner's choice "Switch + paste": reviews pasted into chat
+    are checked offline. One card, no browser, no network, no stored text."""
+    _write_settings(True)
+    records, warnings = PC.parse_pasted_reviews(PASTED)
+    check("three pasted reviews are read, in order, with their fields",
+          [r["rating"] for r in records] == [5, 1, 5]
+          and records[0]["verified"] is True and records[0]["date"] == "2024-03-03"
+          and records[0]["helpful"] == 12 and records[0]["variant"] == "Color: Red"
+          and records[1]["title"] == "Broke fast" and records[2]["vine"] is True,
+          records)
+    check("a reviewer's name never rides into a review's words",
+          all("Sam" not in (r["text"] or "") and "Pat" not in (r["text"] or "")
+              for r in records), records)
+    driver = FakeDriver()
+    gate = FakeGate()
+    code, body = PC.handle_post({"reviews": PASTED}, here=True, gate=gate,
+                                tier_of=lambda a: "ask", driver=driver)
+    check("the route answers 200 with a report that says it was pasted",
+          code == 200 and body.get("pasted") is True
+          and body["sample"]["readable"] == 3, (code, str(body)[:300]))
+    check("exactly one card, naming the pasted count, and no browser was used",
+          len(gate.calls) == 1 and gate.calls[0][0] == PC.ACTION
+          and "Reviews pasted: 3" in gate.calls[0][2] and driver.urls == [],
+          gate.calls)
+    check("the report keeps no address and stores nothing",
+          body.get("source_url") is None and body["capture"]["stored"] is False
+          and body["capture"]["network"] is False, body.get("capture"))
+    answer = PC.chat_answer(body)
+    check("the answer opens with the paste caveat and has no trust score",
+          answer.startswith(PC.PASTE_CAVEAT) and "your paste" in answer
+          and "trust score" in answer.lower(), answer[:200])
+
+
+def t_a_paste_with_no_reviews_or_a_denial_reads_nothing():
+    _write_settings(True)
+    gate = FakeGate()
+    code, body = PC.handle_post({"reviews": "hello there"}, here=True, gate=gate,
+                                tier_of=lambda a: "ask", driver=FakeDriver())
+    check("text with no review in it is refused before any card, in plain words",
+          code == 400 and body.get("kind") == "no_reviews" and gate.calls == [],
+          (code, body, gate.calls))
+    from_phone, _ = PC.handle_post({"reviews": PASTED}, here=False, gate=gate,
+                                   tier_of=lambda a: "ask")
+    check("a paste from another device is refused PC-only, before the gate",
+          from_phone == 403 and gate.calls == [], gate.calls)
+    denied = FakeGate(FakeVerdict(allowed=False, outcome="denied"))
+    code, body = PC.handle_post({"reviews": PASTED}, here=True, gate=denied,
+                                tier_of=lambda a: "ask")
+    check("a denied card reads nothing and says so",
+          code == 403 and body.get("kind") == "denied"
+          and "nothing was read" in body.get("error", ""), (code, body))
+    huge = ("5 stars\nx\n---\n" * 500)
+    records, warnings = PC.parse_pasted_reviews(huge)
+    check("more than the review cap is cut off and said so",
+          len(records) == PC.PASTE_MAX_REVIEWS
+          and any(w["code"] == "too_many_reviews" for w in warnings), warnings)
+
+
+def t_the_agent_tool_takes_pasted_reviews():
+    import jarvis_agent as AG
+    tool = AG.TOOLS[AG.PRODUCT_CHECK_TOOL]
+    props = tool.parameters["properties"]
+    check("the tool offers `reviews` beside `url`, and neither is required",
+          "reviews" in props and "url" in props
+          and not tool.parameters.get("required"), tool.parameters)
+    plan_obj, card = AG._prepare_product_check({"reviews": PASTED})
+    check("pasted reviews plan to a paste, with the paste card",
+          isinstance(plan_obj, PC.ProductPastePlan) and "Reviews pasted: 3" in card,
+          (plan_obj, card[:80]))
+    refused, _ = AG._prepare_product_check({})
+    check("neither a url nor reviews is refused before any card",
+          isinstance(refused, AG._ProductCheckRefused), refused)
+    result = AG._run_product_check({"reviews": PASTED}, plan_obj)
+    check("running it returns code's own answer, with no address",
+          result.get("ok") is True and result["reviews_read"] == 3
+          and result["page"] is None
+          and result["_product_report"]["answer"].startswith(PC.PASTE_CAVEAT),
+          str(result)[:200])
+
+
 TESTS = (
+    t_pasted_reviews_are_read_on_this_pc_after_one_card,
+    t_a_paste_with_no_reviews_or_a_denial_reads_nothing,
+    t_the_agent_tool_takes_pasted_reviews,
     t_the_feature_is_off_by_default_and_reads_the_line_fresh,
     t_both_shipped_templates_carry_the_switch_and_the_tier,
     t_plan_accepts_one_amazon_product_page,

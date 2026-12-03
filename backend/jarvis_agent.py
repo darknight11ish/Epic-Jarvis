@@ -1802,7 +1802,11 @@ PRODUCT_CHECK_DESCRIPTION = (
     "page, for flights or prices, or for a shop that is not Amazon. It reads "
     "ONE page in the owner's own signed-in browser window after one approval "
     "card, and returns reasons, counts and examples - never a trust score and "
-    "never a fake/real verdict for one review.")
+    "never a fake/real verdict for one review. ALSO use it when the owner "
+    "pastes a product's reviews into chat and asks whether they look "
+    "sponsored, bought or biased: pass the pasted reviews in `reviews`, copied "
+    "exactly and in full, never summarised or shortened. Nothing is opened for "
+    "pasted reviews; they are read on this PC.")
 
 
 class _ProductCheckRefused:
@@ -1823,8 +1827,12 @@ def _prepare_product_check(args: dict):
         return (_ProductCheckRefused(
             f"the product check is not installed here ({type(exc).__name__})"),
             "Check one Amazon product page")
+    pasted = args.get("reviews")
     try:
-        plan_obj = PC.plan(args.get("url"))
+        if isinstance(pasted, str) and pasted.strip():
+            plan_obj = PC.plan_paste(pasted)
+        else:
+            plan_obj = PC.plan(args.get("url"))
     except Exception as exc:                                # noqa: BLE001
         return (_ProductCheckRefused(getattr(exc, "why", str(exc))),
                 "Check one Amazon product page")
@@ -7541,8 +7549,12 @@ TOOLS: dict = {
         PRODUCT_CHECK_DESCRIPTION,
         {"type": "object", "properties": {
             "url": {"type": "string",
-                    "description": "the Amazon product page's full address (https://)"}},
-         "required": ["url"]},
+                    "description": "the Amazon product page's full address (https://) "
+                                   "- leave out when `reviews` is given"},
+            "reviews": {"type": "string",
+                        "description": "reviews the owner pasted, copied exactly and "
+                                       "in full - leave out when `url` is given"}},
+         "required": []},
         _prepare_product_check, _run_product_check,
         instead={"read_web_page": "To read a page's words out loud rather than check "
                                   "a product's reviews, use read_web_page."}),

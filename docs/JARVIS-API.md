@@ -38616,15 +38616,29 @@ verdict; `backend/test_product_check_wiring.py` pins the absence structurally.
 | | |
 |---|---|
 | route | `POST /api/product/check` |
-| body | `{"url": "<one Amazon product address>"}` |
+| body | `{"url": "<one Amazon product address>"}` **or** `{"reviews": "<reviews the owner pasted>"}` (2026-12-03; when `reviews` is present it is used and `url` is ignored) |
 | success | `200` and the JSON report above |
 | refused from another device | `403 {"ok": false, "error": ..., "pc_only": true}` **before the body is read** (`jarvis_owner_check.from_this_pc`, fail closed) |
 | switch off | `503 {"ok": false, "enabled": false, "error": "<the module's sentence>"}` |
 | bad address | `400 {"ok": false, "error": ..., "kind": "..."}` - no card, nothing opened |
+| paste with no review in it | `400 {"ok": false, "kind": "no_reviews"}` - no card, nothing read |
 | card not approved | `403 {"ok": false, "error": ..., "kind": "denied"/"timed_out"/"refused"}` - nothing opened |
 | action not at `ask` | `503` - no card is raised under a loosened tier |
 | installed by | its own `install()`, called by the drop-in folder `plugins/ready/product-check` - no patch to `jarvis_hud.py` |
 | auth | the server's own origin + token checks, then PC-only - no new scheme |
+
+**Pasted reviews (2026-12-03, "Switch + paste").** `parse_pasted_reviews` reads
+reviews the owner pasted - Amazon's own copy ("5.0 out of 5 stars Title",
+"Reviewed in ... on <date>", "Verified Purchase", "N people found this
+helpful") or a plain "5 stars" / "Rating: 4/5" / star glyphs, one review per
+rating line or per `---` separator - and the same offline engine builds the
+report. It is capped at 60,000 characters and 120 reviews, and says so when it
+cuts. Nothing is opened or fetched; the report carries `"pasted": true`,
+`source_url: null` and `capture.network: false`, and the answer opens with the
+paste caveat ("only the reviews you pasted") instead of the Amazon sample
+caveat. It still asks the ONE `product_check` card, PC-only, so a paste is no
+way around the switch or the card. A phone sends its chat to the PC, so the
+report appears in that chat; the card is approved on the PC.
 
 **The route WAITS for the card** and returns the report in the same response:
 the desktop is the only caller, the card is on its screen, and a request that
