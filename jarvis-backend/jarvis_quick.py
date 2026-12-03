@@ -25468,14 +25468,14 @@ def _note_undo_ready() -> bool:
         return False
 
 
-def _run_note_undo(f: dict) -> Result:
+def _run_note_undo(f: dict, card_for_create: bool = False) -> Result:
     """"undo the last note change": one card for an edit, none for a note this
     PC just created (its receipt was recorded first). See `handle_undo`."""
     if _notes_write_hidden():
         return Result(NOTE_HIDDEN_SAID, "note_write_hidden")
     try:
         import jarvis_notes_edit as E
-        code, body = E.handle_undo({}, by="chat", wait_s=1.5)
+        code, body = E.handle_undo({}, by="chat", wait_s=1.5, card_for_create=card_for_create)
     except Exception as exc:                # noqa: BLE001
         return Result(f"The note change could not be put back ({type(exc).__name__}), "
                       "so nothing was changed.", "note_undo_refused")
@@ -41166,10 +41166,11 @@ def _run_undo(f: dict, sched, now: float, conversation, peer=None,
         if taken is not None:
             return taken
         # Nothing else of ours to take back: the last NOTE change, if one was
-        # made recently (2026-12-03). Changing a note raises its own card; a note
-        # I CREATED is removed without one (its bytes must be unchanged).
+        # made recently (2026-12-03). Every one raises a card when the word is a
+        # bare "undo" (owner's choice, 2026-12-03); only the explicit "undo the
+        # last note change" removes a note I created without one.
         if _note_undo_ready():
-            return _run_note_undo({})
+            return _run_note_undo({}, card_for_create=True)
     fits = rec is not None and (noun is None or noun in (rec.get("nouns") or ()))
     if rec is None or not fits:
         # Nothing of ours to take back. "cancel that timer" / "... alarm"

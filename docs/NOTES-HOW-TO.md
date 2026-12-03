@@ -310,7 +310,9 @@ What happens:
    Nothing is written before your yes. After the yes, the note holds exactly the
    bytes it had before that change, and the answer says which note.
 2. For a **new note Atlas just made** (no card when it was made), undo removes
-   exactly that file and asks no card, because making it asked none.
+   exactly that file and asks no card, because making it asked none - when you
+   say "undo the last note change". The bare word "undo" asks the usual card
+   first (owner's choice, 2026-12-03), so a stray "undo" cannot delete a note.
 3. If the note was **changed since** - in Obsidian, or any other way - nothing is
    put back and the answer says so. Atlas never overwrites your newer words.
 4. It remembers only the last few changes since Atlas started, for about six

@@ -306,6 +306,28 @@ def t_audit_sentences_are_read_as_before():
     check("audit: a bare list note is still made empty", got is not None and got.f["name"] == "Grocery list")
 
 
+def t_bare_undo_asks_a_card_before_removing_a_new_note():
+    """Owner's choice 2026-12-03: bare "undo" asks first; the explicit sentence does not."""
+    reset_vault()
+    gate = Gate(allowed=False, outcome="denied")
+    set_gate(gate)
+    ask("make a grocery list note with milk")
+    check("bare undo setup: the note exists", (VAULT / "Grocery list.md").is_file())
+    gate.calls.clear()
+    ask("undo")
+    check("bare undo: asked a card", [c[0] for c in gate.calls] == ["undo_action"], gate.calls)
+    check("bare undo: a denied card leaves the note", (VAULT / "Grocery list.md").is_file())
+    gate.allowed, gate.outcome = True, "approved"
+    ask("undo")
+    check("bare undo: an approved card removes the note", not (VAULT / "Grocery list.md").exists())
+    reset_vault()
+    gate = Gate()
+    set_gate(gate)
+    ask("make a grocery list note with milk")
+    ask("undo the last note change")
+    check("explicit undo: no card, note removed", gate.calls == [] and not (VAULT / "Grocery list.md").exists(), gate.calls)
+
+
 def t_collision():
     reset_vault()
     set_gate(Gate())
@@ -348,7 +370,7 @@ def t_twins_and_docs_agree():
 
 
 TESTS = [t_the_owner_sentence, t_styles, t_date_and_time, t_blank_line_and_extra_part,
-         t_pin_still_works, t_older_sentences_are_unchanged, t_audit_sentences_are_read_as_before, t_collision, t_blank_line_on_an_existing_note,
+         t_pin_still_works, t_older_sentences_are_unchanged, t_audit_sentences_are_read_as_before, t_bare_undo_asks_a_card_before_removing_a_new_note, t_collision, t_blank_line_on_an_existing_note,
          t_twins_and_docs_agree]
 
 

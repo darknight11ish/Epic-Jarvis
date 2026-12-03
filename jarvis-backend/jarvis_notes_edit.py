@@ -4898,8 +4898,50 @@ def _undo_worker(job_id: str, point: dict, gate_check) -> None:
         _audit("undo_failed", {"job": job_id, "path": rel, "why": "exception"})
 
 
+def _remove_created(point: dict, rel: str, full: Path) -> tuple:
+    """Take back a note this PC created, through the receipt recorded first."""
+    try:
+        import jarvis_receipts as R
+        R.undo(str(point.get("receipt") or ""))
+    except Exception as exc:                                # noqa: BLE001
+        return _error(503, f"The new note could not be taken back "
+                           f"({type(exc).__name__}), so it was left alone.",
+                      state="refused")
+    if full.exists():
+        return _error(409, f"{rel} could not be removed, so it was left alone.",
+                      state="refused")
+    _drop_undo_point(point)
+    _audit("undone", {"path": rel, "kind": "create"})
+    return 200, {"ok": True, "state": "saved", "kind": "undo", "path": rel,
+                 "message": f"Removed {rel}, the note I created."}
+
+
+def _undo_create_worker(job_id: str, point: dict, gate_check) -> None:
+    """Ask the undo card, then (and only then) remove the note Atlas created."""
+    rel = str(point.get("path") or "that note")
+    try:
+        verdict = (gate_check or _gate_check)(
+            "undo_action", {"path": rel, "what": "remove the note I created"},
+            f"Remove {rel}, the note I just created?")
+        if not getattr(verdict, "allowed", False):
+            outcome = str(getattr(verdict, "outcome", "") or "denied")
+            _finish(job_id, state="denied" if outcome in ("denied", "timed_out") else "failed",
+                    outcome=outcome, message=f"{rel} was left alone.")
+            _audit("undo_refused", {"job": job_id, "path": rel, "outcome": outcome})
+            return
+        code, out = _remove_created(point, rel, Path(str(point.get("full") or "")))
+        if code == 200:
+            _finish(job_id, state="saved", message=str(out.get("message") or ""))
+        else:
+            _finish(job_id, state="failed", message=str(out.get("error") or "Nothing was changed."))
+    except Exception as exc:                                # noqa: BLE001
+        _finish(job_id, state="failed",
+                message=f"The undo failed ({type(exc).__name__}), so nothing was changed.")
+        _audit("undo_failed", {"job": job_id, "path": rel, "why": "exception"})
+
+
 def handle_undo(body=None, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
-                by: str = "api") -> tuple:
+                by: str = "api", card_for_create: bool = False) -> tuple:
     """Put the newest note change back, from chat: "undo the last note change".
 
     An edit goes through the File Guardian's own restore and its existing
@@ -4930,21 +4972,8 @@ def handle_undo(body=None, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
         return _error(409, (f"{rel} has changed since that change (in Obsidian or "
                             "another way), so I did not put anything back."),
                       state="refused")
-    if point.get("kind") == "create":
-        try:
-            import jarvis_receipts as R
-            R.undo(str(point.get("receipt") or ""))
-        except Exception as exc:                            # noqa: BLE001
-            return _error(503, f"The new note could not be taken back "
-                               f"({type(exc).__name__}), so it was left alone.",
-                          state="refused")
-        if full.exists():
-            return _error(409, f"{rel} could not be removed, so it was left alone.",
-                          state="refused")
-        _drop_undo_point(point)
-        _audit("undone", {"path": rel, "kind": "create"})
-        return 200, {"ok": True, "state": "saved", "kind": "undo", "path": rel,
-                     "message": f"Removed {rel}, the note I created."}
+    if point.get("kind") == "create" and not card_for_create:
+        return _remove_created(point, rel, full)
     with _lock:
         waiting = sum(1 for j in _jobs.values() if j.get("state") == "waiting")
         if waiting >= MAX_WAITING:
@@ -4961,9 +4990,10 @@ def handle_undo(body=None, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
         while len(_jobs) > MAX_JOBS:
             oldest = min(_jobs, key=lambda k: _jobs[k]["created"])
             _jobs.pop(oldest, None)
-    thread = threading.Thread(target=_undo_worker,
-                              args=(job_id, point, gate_check or _gate_check),
-                              name="jarvis-note-undo", daemon=True)
+    thread = threading.Thread(
+        target=_undo_create_worker if point.get("kind") == "create" else _undo_worker,
+        args=(job_id, point, gate_check or _gate_check),
+        name="jarvis-note-undo", daemon=True)
     thread.start()
     thread.join(max(0.0, float(wait_s)))
     code, out = change_status(job_id)
