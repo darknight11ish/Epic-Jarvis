@@ -428,6 +428,56 @@ def t_the_reminders_yes_and_no_buttons_write_done_and_missed():
         w.close()
 
 
+def t_a_habits_steps_question_buttons_and_time_are_set_by_chat():
+    w = World()
+    try:
+        hid = H.create("Stretch")["id"]
+        ok = lambda t: H.parse_phrase(t)
+        out = H.run_phrase(*ok("the steps for stretching are stand up, reach up and touch your toes"))
+        h = H.get(hid)
+        check("steps are saved in order, capitalised, and the reply lists them",
+              h["settings"]["steps"] == ["Stand up", "Reach up", "Touch your toes"]
+              and "Saved 3 steps" in out, out)
+        check("the habit still has exactly one live reminder (the old one is gone)",
+              len([j for j in w.sched.jobs_of("reminder")]) == 1,
+              str(w.sched.jobs_of("reminder")))
+        check("the reminder card text carries the steps",
+              "1) Stand up 2) Reach up 3) Touch your toes" in H.job_text("Stretch", h["settings"]))
+        check("showing the steps reads them back",
+              "Stand up; Reach up; Touch your toes" in H.run_phrase(*ok("what are the steps for stretching")))
+        H.run_phrase(*ok("change the yes button for stretch to done it"))
+        H.run_phrase(*ok("change the question for stretch to did you loosen up"))
+        block = H.ask_block(hid, "Stretch", H.get(hid)["settings"])
+        check("the owner's question and yes-button words replace the defaults",
+              block["question"] == "Did you loosen up"
+              and block["buttons"][0]["label"] == "Done it"
+              and block["buttons"][1]["label"] == "No, not today", str(block))
+        out = H.run_phrase(*ok("remind me about stretching on weekdays at 6:30pm"))
+        rule = H.get(hid)["rule"]
+        check("time and days become a weekly rule and the reply says so",
+              rule == {"every": "week", "at": "18:30", "days": [0, 1, 2, 3, 4]}
+              and "at 18:30 on weekdays" in out, f"{rule} / {out}")
+        H.run_phrase(*ok("move my stretch habit to 7am"))
+        check("moving only the time keeps the days",
+              H.get(hid)["rule"]["at"] == "07:00" and H.get(hid)["rule"]["days"] == [0, 1, 2, 3, 4])
+        H.run_phrase(*ok("clear the steps for stretch"))
+        H.run_phrase(*ok("reset the question for stretch"))
+        check("clearing puts steps and question back",
+              "steps" not in H.get(hid)["settings"] and "question" not in H.get(hid)["settings"])
+        check("a sentence about something that is not a habit is left alone",
+              ok("move my dog to 7pm") is None and ok("remind me about taxes on friday") is None)
+        try:
+            H.update(hid, rule={"every": "fortnight"})
+            bad = False
+        except ValueError:
+            bad = True
+        check("a bad rule is refused and the habit keeps its reminder",
+              bad and len(w.sched.jobs_of("reminder")) == 1)
+        check("none of it raised a card", w.cards == [], str(w.cards))
+    finally:
+        w.close()
+
+
 def t_untick_removes_one_day_only():
     w = World()
     try:
@@ -867,6 +917,7 @@ def main():
              t_an_old_habits_db_without_status_is_upgraded_in_place,
              t_chat_phrases_log_did_and_didnt_and_leave_other_sentences_alone,
              t_the_reminders_yes_and_no_buttons_write_done_and_missed,
+             t_a_habits_steps_question_buttons_and_time_are_set_by_chat,
              t_untick_removes_one_day_only,
              t_stop_deletes_the_job_and_keeps_every_tick,
              t_stopping_twice_is_not_an_error,
