@@ -1068,6 +1068,10 @@ def _bool_action(key: str) -> Optional[str]:
             return _module("jarvis_media_index").SWITCH_ACTION
         if key == "lights_without_card":
             return _module("jarvis_asks_first").LIGHTS_ACTION
+        # Talk-to-type (2026-12-02): ON is the voice settings' one
+        # `change_own_config` card (jarvis_voice_enroll.ACTION).
+        if key == "talk_to_type":
+            return _module("jarvis_voice_enroll").ACTION
     except Unavailable:
         raise
     except Exception:
@@ -1118,6 +1122,9 @@ BOOL_CARDED = {
     # because the guide's CARD_ON_LOOSENING records it, and test_setup.py keeps
     # the two records equal - one record, no drift.
     "price_radar": "on",
+    # Talk-to-type (2026-12-02): ON is ONE `change_own_config` card, OFF is
+    # instant - the guide's CARD_ON_LOOSENING records the same.
+    "talk_to_type": "on",
 }
 
 #: Which DIRECTION of a named CHOICE raises its own existing card. EMPTY on

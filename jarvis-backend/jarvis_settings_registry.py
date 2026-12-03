@@ -1401,6 +1401,85 @@ def set_voice_check_locked(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the voice-check group (jarvis_voice_enroll.stage, 2026-12-02) --------
+# The review of 2026-12-02 (docs: claude project "settings by chat and Live")
+# found nine voice settings the Settings -> Voice page changes through
+# `jarvis_voice_enroll.stage` that chat and Live could not reach at all -
+# "turn on talk to type" even answered "no switch needed". They are all the
+# SAME function the voice page's POST /api/voice/enroll calls, and that function
+# already owns the rule: tightening is at once, loosening raises ONE
+# `change_own_config` card and changes nothing until it is approved. These
+# setters only hand it the same {"mode", "value"} body - no new way to change
+# anything, no tier of their own.
+
+def _voice_mode(mode: str, value: str, *, on_ok: str) -> Outcome:
+    try:
+        import json
+        import jarvis_voice_enroll as VE
+    except Exception:
+        return _missing("the voice settings")
+    try:
+        code, out = VE.stage(json.dumps({"mode": mode, "value": value}).encode("utf-8"))
+    except Exception as exc:
+        return Outcome(False, f"That could not be saved ({type(exc).__name__}), "
+                              f"so nothing was changed.")
+    out = out if isinstance(out, dict) else {}
+    if code >= 400 or out.get("ok") is False:
+        return Outcome(False, str(out.get("error") or "That did not work."))
+    if out.get("pending"):
+        return Outcome(True, str(out.get("message") or "Waiting for your approval."),
+                       waiting=True)
+    if out.get("changed") is False:
+        return Outcome(True, "It was already set that way.")
+    return Outcome(True, str(out.get("message") or on_ok))
+
+
+def set_talk_to_type(on: bool, *, peer=None, local=None) -> Outcome:
+    """Talk-to-type on the PC: ON is ONE card, OFF is at once."""
+    return _voice_mode("talk_to_type", "on" if on else "off",
+                       on_ok="Talk-to-type is " + ("on." if on else "off."))
+
+
+def set_voice_strictness(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("strictness", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_privacy(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("privacy", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_memory(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("memory", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_sensitive_memory(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("sensitive_memory", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_hands_free(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("hands_free", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_hands_free_screen(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("hands_free_screen", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_hands_free_live(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("hands_free_live", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_live_end(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("live_end", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_wake_confirm(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("wake_confirm", str(value), on_ok="Done - that applies now.")
+
+
+def set_voice_id_model(value: str, *, peer=None, local=None) -> Outcome:
+    return _voice_mode("voice_id_model", str(value), on_ok="Done - that applies now.")
+
+
 # --- the universal-control pass (2026-10-22) ------------------------------
 # The owner's requirement: every function or feature can be turned on or off
 # by typing at Jarvis on either app. These switches already had a real route
@@ -2848,6 +2927,15 @@ BOOL_SETTINGS: tuple = (
     # check_feature_controls.py` caught exactly that when this row first
     # carried "voice". The row link (`SETTINGS_ROWS`) is what "where is this
     # row" reads; `section` is not a place.
+    BoolSetting("talk_to_type",
+               ("talk to type", "talk-to-type", "talk to type on this pc",
+                "dictation", "typing by voice", "typing what i say"),
+               # None ON PURPOSE: a switch that names section "voice" would be
+               # the ONLY switch the feature list finds for every feature that
+               # covers settings.voice, and "turn on Say Hey Jarvis" then
+               # flipped talk-to-type (measured 2026-12-02,
+               # t_the_wake_words_own_title_points_at_the_working_phrase).
+               None, set_talk_to_type),
     BoolSetting("voice_check_locked",
                ("only checking my voice on a locked phone",
                 "checking my voice only on a locked phone",
@@ -4076,6 +4164,89 @@ CHOICE_SETTINGS: tuple = (
                           "in front": "bring_to_front"},
         set_handoff_front,
         "whether a captcha brings its window to the front"),
+    # --- the voice-check group (2026-12-02): the Settings -> Voice choices --
+    ChoiceSetting(
+        "voice_strictness",
+        # No name here starts with "voice"/"the voice": the universal control
+        # `voice` (speed, built-in voice) claims those words first.
+        ("how strict the voice check is", "how strictly jarvis checks my voice",
+         "the strictness of my voice check"),
+        "voice", {"very strict": "very_strict", "strict": "very_strict",
+                  "balanced": "balanced"},
+        set_voice_strictness,
+        "how strictly Jarvis checks your voice (very strict, or balanced; balanced asks one card)"),
+    ChoiceSetting(
+        "voice_private_answers",
+        ("private answers by voice", "reading private answers aloud",
+         "private answers aloud"),
+        "voice", {"on screen": "private_on_screen", "only on screen": "private_on_screen",
+                  "voice is enough": "voice_is_enough", "aloud": "voice_is_enough"},
+        set_voice_privacy,
+        "whether private answers are read aloud on a voice check alone (aloud asks one card)"),
+    ChoiceSetting(
+        "voice_memory_answers",
+        ("what jarvis remembers aloud", "remembered facts aloud",
+         "memory answers by voice"),
+        "voice", {"on screen": "memory_on_screen", "only on screen": "memory_on_screen",
+                  "aloud": "memory_aloud", "read aloud": "memory_aloud"},
+        set_voice_memory,
+        "whether remembered facts are read aloud (aloud asks one card)"),
+    ChoiceSetting(
+        "voice_sensitive_memory_answers",
+        ("sensitive remembered facts aloud", "sensitive memory answers by voice"),
+        "voice", {"on screen": "sensitive_on_screen", "only on screen": "sensitive_on_screen",
+                  "aloud": "sensitive_aloud", "read aloud": "sensitive_aloud"},
+        set_voice_sensitive_memory,
+        "whether sensitive remembered facts are read aloud (aloud asks one card)"),
+    ChoiceSetting(
+        "hands_free_voice_trust",
+        ("how much hands-free voice is trusted", "hands-free voice trust",
+         "hands free voice trust"),
+        "voice", {"same as the talk button": "same_as_button",
+                  "same as button": "same_as_button",
+                  "button only": "button_only", "the button only": "button_only"},
+        set_voice_hands_free,
+        "whether a hands-free voice is trusted like the talk button (the same asks one card)"),
+    ChoiceSetting(
+        "hands_free_screen_answers",
+        ("hands-free screen answers", "hands free screen answers",
+         "reading the screen aloud by hands-free voice"),
+        "voice", {"on screen": "screen_on_screen", "only on screen": "screen_on_screen",
+                  "aloud": "screen_aloud", "read aloud": "screen_aloud"},
+        set_voice_hands_free_screen,
+        "whether what is on your screen may be read aloud after a hands-free voice (aloud asks one card)"),
+    ChoiceSetting(
+        "hands_free_live_start",
+        ("how jarvis live starts by voice", "hands-free live", "starting live by voice"),
+        "voice", {"like hey jarvis": "live_like_hey_jarvis",
+                  "like the wake word": "live_like_hey_jarvis",
+                  "button start only": "live_button_start_only",
+                  "button only": "live_button_start_only",
+                  "trust fully": "live_trust_fully"},
+        set_voice_hands_free_live,
+        "how much a voice-started Live is trusted (looser choices ask one card)"),
+    ChoiceSetting(
+        "live_end_rule",
+        ("when jarvis live ends", "when live ends", "ending jarvis live"),
+        "voice", {"when app lock asks": "live_end_app_lock",
+                  "app lock": "live_end_app_lock",
+                  "when windows locks": "live_end_windows_lock",
+                  "windows lock": "live_end_windows_lock"},
+        set_voice_live_end,
+        "when Jarvis Live ends on the PC (only when Windows locks asks one card)"),
+    ChoiceSetting(
+        "wake_detectors",
+        ("the wake word detectors", "how many wake word detectors", "wake confirmation"),
+        "voice", {"both": "both", "two": "both", "one": "one"},
+        set_voice_wake_confirm,
+        "whether two detectors must hear the wake phrase (one asks one card)"),
+    ChoiceSetting(
+        "voice_id_model_choice",
+        ("the model that recognizes my voice", "the recognition model", "which model recognizes my voice"),
+        "voice", {"measured": "titanet", "titanet": "titanet",
+                  "newer": "resnet221", "resnet221": "resnet221"},
+        set_voice_id_model,
+        "which model tells your voice from others (the newer, unmeasured one asks one card)"),
     ChoiceSetting(
         "voice_speed",
         ("the voice speed", "how fast jarvis speaks", "jarvis's speed",
@@ -4718,6 +4889,20 @@ def _option_words(setting: "ChoiceSetting", value) -> Optional[str]:
     return None
 
 
+#: The ten voice-check choices (2026-12-02) -> the key `jarvis_voice` stores
+#: each under. Read back through `jarvis_voice.settings()`, the same reader the
+#: Settings -> Voice page draws from.
+_VOICE_MODE_KEYS = {
+    "voice_strictness": "strictness", "voice_private_answers": "privacy",
+    "voice_memory_answers": "memory",
+    "voice_sensitive_memory_answers": "sensitive_memory",
+    "hands_free_voice_trust": "hands_free",
+    "hands_free_screen_answers": "hands_free_screen",
+    "hands_free_live_start": "hands_free_live", "live_end_rule": "live_end",
+    "wake_detectors": "wake_confirm", "voice_id_model_choice": "voice_id_model",
+}
+
+
 def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
     """One ChoiceSetting's value, from the module that owns it, or None.
 
@@ -4735,6 +4920,10 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_handoff_front as HF
             mode = str((HF.view() or {}).get("mode") or "")
             return _option_words(setting, mode) if mode else None
+        if key in _VOICE_MODE_KEYS:
+            import jarvis_voice as V
+            val = str((V.settings() or {}).get(_VOICE_MODE_KEYS[key]) or "")
+            return _option_words(setting, val) if val else None
         if key == "voice_speed":
             # The voices pack's own view: "choice" is the id it acts on.
             import jarvis_voices as JV

@@ -469,11 +469,13 @@ def settings() -> list:
     return rows
 
 
-#: How many settings one digest may name. 47 is the measured total today (36
-#: switches + 10 choices + 1 number, and the digest carries switches and choices
-#: only), but the cap is ENFORCED rather than assumed: a registry that grows
-#: must not grow the model's context with it. `more` says what was left out.
-DIGEST_MAX = 60
+#: How many settings one digest may name. 62 is the measured total today (41
+#: switches + 21 choices; the digest carries switches and choices only - the
+#: ten voice-check choices and talk-to-type joined on 2026-12-02, which took
+#: the old cap of 60 to a `more` of 2), but the cap is ENFORCED rather than
+#: assumed: a registry that grows must not grow the model's context with it.
+#: `more` says what was left out.
+DIGEST_MAX = 80
 
 
 def live_settings_digest() -> dict:

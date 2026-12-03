@@ -758,9 +758,13 @@ def main(argv=None):
     # Settings card yet, so it is a planned Switchable row (SETTINGS_GAPS names
     # setup-ui), not an enforced one. 44 + 1 -> 45 Switchable, 108 -> 107
     # Command-Only; 184 features. Measured from the contract, not chosen.
+    # 2026-12-02: Talk-to-type joined Switchable when "turn on talk to type"
+    # began writing its real switch (the voice-settings-by-chat PR): the old
+    # "no switch needed" label had become false. Enforced on the desktop's
+    # Settings -> Voice; 45 + 1 -> 46 Switchable, 107 -> 106 Command-Only.
     expected_label_counts = {
-        LAB_SWITCH: 45, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 107, LAB_ALWAYS: 12,
+        LAB_SWITCH: 46, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_COMMAND: 106, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

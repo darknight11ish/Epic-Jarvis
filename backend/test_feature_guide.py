@@ -2142,7 +2142,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # single-switch Switchable row when its ONE `price_radar_enable` card
     # landed (`EXTRA_CONTROLS` links it; there is no Settings card yet, which
     # is why the contract records it as planned for the Settings half).
-    check("there are single-switch Switchable rows to check", len(single) == 16,
+    # 17 on 2026-12-02: Talk-to-type joined (its switch is the registry row
+    # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
+    check("there are single-switch Switchable rows to check", len(single) == 17,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2649,7 +2651,7 @@ def t_a_named_choice_answers_state_and_how_to():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("eleven named-choice settings to answer", len(real) == 11, len(real))
+    check("twenty-one named-choice settings to answer (ten voice-check rows, 2026-12-02)", len(real) == 21, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

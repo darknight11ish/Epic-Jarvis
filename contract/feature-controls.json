@@ -876,12 +876,14 @@
       "surface": "desktop",
       "where": "Hold Alt+Shift+T (changeable in Settings, Shortcuts). A quick tap keeps it listening until you press it again.",
       "control": {
-        "type": "refused",
-        "setting_keys": [],
+        "type": "title",
+        "setting_keys": [
+          "talk_to_type"
+        ],
         "turn_on": "turn on Talk-to-type",
         "turn_off": "turn off Talk-to-type",
         "adjust": [],
-        "intent": "feature_switch_refused"
+        "intent": "settings_bool"
       },
       "desktop": {
         "section": "shortcuts",
@@ -901,24 +903,28 @@
         ],
         "found": false
       },
-      "status": "not-a-setting",
+      "status": "enforced",
       "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "reason": "typed control and both Settings locations verified",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
         "example_phrase": "turn on Talk-to-type",
-        "screen_path": "desktop Settings: Settings, Shortcuts; phone: All features and abilities"
+        "screen_path": "desktop Settings: Settings, Voice; phone: All features and abilities"
       },
       "command": {
-        "status": "not-a-setting",
-        "reason_code": "not-a-setting",
-        "owner": "none-needed",
-        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
         "settings_gap": null,
-        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
-      "own_keys": [],
-      "own_intents": [],
+      "own_keys": [
+        "talk_to_type"
+      ],
+      "own_intents": [
+        "settings_bool"
+      ],
       "own_actions": {},
       "label_note": ""
     },
@@ -10703,6 +10709,25 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a price-radar Settings card yet, so asking is the switch's only control"
+    },
+    {
+      "key": "talk_to_type",
+      "names": [
+        "talk to type",
+        "talk-to-type",
+        "talk to type on this pc",
+        "dictation",
+        "typing by voice",
+        "typing what i say"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on talk to type",
+      "turn_off": "turn off talk to type",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; the desktop's Talk-to-type choice box is its own control, not a generated SETTINGS_ROWS toggle row (2026-12-02)"
     }
   ],
   "setting_rows": [
@@ -11996,13 +12021,6 @@
     },
     {
       "kind": "feature",
-      "id": "talk-to-type",
-      "status": "not-a-setting",
-      "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row."
-    },
-    {
-      "kind": "feature",
       "id": "chat-thread",
       "status": "pc-only",
       "owner": "setup-ui",
@@ -13239,6 +13257,76 @@
       "status": "pc-only",
       "owner": "Session B",
       "reason": "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent."
+    },
+    {
+      "kind": "choice-setting",
+      "id": "voice_strictness",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "voice_private_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "voice_memory_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "voice_sensitive_memory_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "hands_free_voice_trust",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "hands_free_screen_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "hands_free_live_start",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_end_rule",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "wake_detectors",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "voice_id_model_choice",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
     }
   ],
   "settings_only": [
@@ -14511,16 +14599,220 @@
       "handler": "jarvis_settings_registry.set_answer_style",
       "status": "enforced",
       "proof": "backend/test_answer_style.py: 'use bullet points' and 'no bullet points' resolve through jarvis_quick.match() to the answer_style_set intent and jarvis_answer_style.current() really reads the chosen value back (t_chat_sentences_set_the_style); 'prose' adds no system message at all, so the request bytes are what they were before the module existed (t_the_note_itself); POST /api/answer-style is driven through the module's own handler and a made-up value is refused, never silently defaulted (t_the_route_both_apps_read); backend/test_settings_registry.py resolves this row by its own key and name and the setter is the same function the route calls."
+    },
+    {
+      "key": "voice_strictness",
+      "names": [
+        "how strict the voice check is",
+        "how strictly jarvis checks my voice",
+        "the strictness of my voice check"
+      ],
+      "section": "voice",
+      "options": {
+        "very strict": "very_strict",
+        "strict": "very_strict",
+        "balanced": "balanced"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_strictness",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "voice_private_answers",
+      "names": [
+        "private answers by voice",
+        "reading private answers aloud",
+        "private answers aloud"
+      ],
+      "section": "voice",
+      "options": {
+        "on screen": "private_on_screen",
+        "only on screen": "private_on_screen",
+        "voice is enough": "voice_is_enough",
+        "aloud": "voice_is_enough"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_privacy",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "voice_memory_answers",
+      "names": [
+        "what jarvis remembers aloud",
+        "remembered facts aloud",
+        "memory answers by voice"
+      ],
+      "section": "voice",
+      "options": {
+        "on screen": "memory_on_screen",
+        "only on screen": "memory_on_screen",
+        "aloud": "memory_aloud",
+        "read aloud": "memory_aloud"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_memory",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "voice_sensitive_memory_answers",
+      "names": [
+        "sensitive remembered facts aloud",
+        "sensitive memory answers by voice"
+      ],
+      "section": "voice",
+      "options": {
+        "on screen": "sensitive_on_screen",
+        "only on screen": "sensitive_on_screen",
+        "aloud": "sensitive_aloud",
+        "read aloud": "sensitive_aloud"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_sensitive_memory",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "hands_free_voice_trust",
+      "names": [
+        "how much hands-free voice is trusted",
+        "hands-free voice trust",
+        "hands free voice trust"
+      ],
+      "section": "voice",
+      "options": {
+        "same as the talk button": "same_as_button",
+        "same as button": "same_as_button",
+        "button only": "button_only",
+        "the button only": "button_only"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_hands_free",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "hands_free_screen_answers",
+      "names": [
+        "hands-free screen answers",
+        "hands free screen answers",
+        "reading the screen aloud by hands-free voice"
+      ],
+      "section": "voice",
+      "options": {
+        "on screen": "screen_on_screen",
+        "only on screen": "screen_on_screen",
+        "aloud": "screen_aloud",
+        "read aloud": "screen_aloud"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_hands_free_screen",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "hands_free_live_start",
+      "names": [
+        "how jarvis live starts by voice",
+        "hands-free live",
+        "starting live by voice"
+      ],
+      "section": "voice",
+      "options": {
+        "like hey jarvis": "live_like_hey_jarvis",
+        "like the wake word": "live_like_hey_jarvis",
+        "button start only": "live_button_start_only",
+        "button only": "live_button_start_only",
+        "trust fully": "live_trust_fully"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_hands_free_live",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "live_end_rule",
+      "names": [
+        "when jarvis live ends",
+        "when live ends",
+        "ending jarvis live"
+      ],
+      "section": "voice",
+      "options": {
+        "when app lock asks": "live_end_app_lock",
+        "app lock": "live_end_app_lock",
+        "when windows locks": "live_end_windows_lock",
+        "windows lock": "live_end_windows_lock"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_live_end",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "wake_detectors",
+      "names": [
+        "the wake word detectors",
+        "how many wake word detectors",
+        "wake confirmation"
+      ],
+      "section": "voice",
+      "options": {
+        "both": "both",
+        "two": "both",
+        "one": "one"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_wake_confirm",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "voice_id_model_choice",
+      "names": [
+        "the model that recognizes my voice",
+        "the recognition model",
+        "which model recognizes my voice"
+      ],
+      "section": "voice",
+      "options": {
+        "measured": "titanet",
+        "titanet": "titanet",
+        "newer": "resnet221",
+        "resnet221": "resnet221"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_voice_id_model",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 106
-    },
-    "Switchable / Adjustable (Typed & Settings)": {
-      "planned": 29,
-      "enforced": 15
+      "not-a-setting": 105
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 18
@@ -14530,11 +14822,15 @@
     },
     "Settings-Only (By Design — Security Boundary)": {
       "open-only": 2
+    },
+    "Switchable / Adjustable (Typed & Settings)": {
+      "planned": 29,
+      "enforced": 16
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 107,
-    "Switchable / Adjustable (Typed & Settings)": 45,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 106,
+    "Switchable / Adjustable (Typed & Settings)": 46,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
