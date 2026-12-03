@@ -2676,6 +2676,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "search once a week for ..." (a scheduled search, 2026-12-03) ----------
+    got = _scheduled_search(s, text)
+    if got is not None:
+        return got
+
 
     # --- "read this link" (2026-11-03) -----------------------------------------
     # AFTER `_tellme`, and that order is the rule, not a preference: "tell me
@@ -5391,6 +5396,12 @@ _SEARCH_EVERY = re.compile(
     r"[\s,]+(?:(?:checking|looking|searching)\s+)?(?:(?P<daily>once\s+a\s+day|daily|every\s+day)"
     r"|(?P<weekly>once\s+a\s+week|weekly|every\s+week)|(?P<twice>twice\s+a\s+day)"
     r"|every\s+(?P<n>\d{1,3}|six|twelve|two|three)\s+(?P<u>hours?|days?))$")
+#: "search once a week for pixel 11 updates" (2026-12-03): a scheduled search.
+_SEARCH_EVERY_WORDS = (r"once\s+a\s+week|weekly|every\s+week|once\s+a\s+day|daily|every\s+day"
+                       r"|twice\s+a\s+day")
+_SEARCH_PLAIN = re.compile(
+    r"search\s+(?:the\s+web\s+)?(?:(?P<every>" + _SEARCH_EVERY_WORDS + r")\s+for\s+(?P<q>.+)"
+    r"|for\s+(?P<q2>.+?)\s+(?P<every2>" + _SEARCH_EVERY_WORDS + r"))")
 _REPO_WORDS = r"(?P<repo>[a-z0-9][a-z0-9-]{0,38}/[a-z0-9_.-]{1,100})"
 #: "tell me when CI fails on owner/repo", "... CI finishes on owner/repo main",
 #: "... the build on owner/repo (branch dev) fails".
@@ -5477,6 +5488,36 @@ def _deadline(s: str, now: float) -> Optional[float]:
 
 #: "By Friday", with no time said: the end of the working day.
 NO_REPLY_HOUR = 17
+
+
+def _scheduled_search(s: str, original) -> Optional[Intent]:
+    """"search once a week for pixel 11 updates": a repeating search watch."""
+    mm = _SEARCH_PLAIN.fullmatch(s)
+    if not mm:
+        return None
+    every = mm.group("every") or mm.group("every2")
+    q = (mm.group("q") or mm.group("q2") or "").strip(" \"'“”")
+    if not q or q in _NOT_A_THING:
+        return None
+    minutes = 7 * 1440 if "week" in every else 720 if "twice" in every else 1440
+    return Intent("tellme_search", {"words": _restore(original, q), "minutes": minutes,
+                                    "once": False, "urgent": False, "ends": None})
+
+
+def _ask_how_long(intent: Intent, conversation, now: float) -> Result:
+    """The owner (2026-12-03): ask how long before scheduling a search."""
+    import jarvis_tellme as TM
+    f = intent.f
+    options = [
+        ("30 days", "It stops by itself in 30 days",
+         Intent(intent.name, dict(f, ends=TM.days_later(now, 30)))),
+        ("90 days", "It stops by itself in 90 days",
+         Intent(intent.name, dict(f, ends=TM.days_later(now, 90)))),
+        ("Until I stop it", "It runs until you delete it",
+         Intent(intent.name, dict(f, forever=True))),
+    ]
+    return _ask_choice(conversation, "How long should this search run?", options, now,
+                       intent="search_how_long")
 
 
 def _tellme(s: str, original, now: float) -> Optional[Intent]:
@@ -6183,7 +6224,7 @@ def _repo_events_words(events: list) -> str:
     return ", ".join(got[:-1]) + " and " + got[-1]
 
 
-def _run_tellme(intent: Intent, sched, now: float) -> Result:
+def _run_tellme(intent: Intent, sched, now: float, conversation=None) -> Result:
     """"Tell me when ...": ONE approval card, raised by the scheduler. A
     device named in words ("the washing machine") is looked up first: one
     read of each of a few likely Home Assistant names, through the gate like
@@ -6228,6 +6269,8 @@ def _run_tellme(intent: Intent, sched, now: float) -> Result:
         watch = {"source": "price", "url": f["url"], "below": f["below"],
                  "currency": f.get("currency") or "", "urgent": f["urgent"], "once": f["once"]}
     elif n == "tellme_search":
+        if not f["once"] and f.get("ends") is None and not f.get("forever") and conversation:
+            return _ask_how_long(intent, conversation, now)
         watch = {"source": "search", "words": f["words"], "urgent": f["urgent"],
                  "once": f["once"]}
     elif n == "tellme_github":
@@ -6268,13 +6311,15 @@ def _run_tellme(intent: Intent, sched, now: float) -> Result:
             watch["states"] = f.get("states") or []
     try:
         j = TM.add(watch, ends=f.get("ends"), minutes=f.get("minutes"), source="quick",
-                   sched=sched)
+                   sched=sched, forever=bool(f.get("forever")))
     except (ValueError, OverflowError) as exc:
         return Result(S._sentence(exc), n, read=read)
     # Like a reminder's words, the sender or device is not said back: the
     # card shows exactly what is watched.
     rule = j.get("rule") or {}
     until = S.long_date(float(rule["ends"])) if rule.get("ends") else "its end"
+    if rule.get("forever"):
+        until = "you delete it"
     tail = "tells you once" if f["once"] else "tells you every time"
     urgent = " It is marked urgent: your phone rings until you look." if f["urgent"] else ""
     return Result(f"That needs your yes on the approval card, which shows exactly what is "
@@ -25511,13 +25556,14 @@ def _choice_key(text) -> str:
     return s.strip(" .!?,")
 
 
-def _ask_choice(conversation, question: str, options: list, now: float) -> Result:
+def _ask_choice(conversation, question: str, options: list, now: float,
+                intent: str = "note_which") -> Result:
     """Remember the question and say it. `options`: (label, description, Intent)."""
     _CHOICES[conversation] = {"at": now, "options": options}
     lines = [question]
     lines += [f"{i}. {label}" for i, (label, _d, _x) in enumerate(options, 1)]
     lines.append('Say the number, or "cancel".')
-    return Result("\n".join(lines), "note_which",
+    return Result("\n".join(lines), intent,
                   choices=[{"id": str(i), "label": label, "description": desc}
                            for i, (label, desc, _x) in enumerate(options, 1)])
 
@@ -40252,7 +40298,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n.startswith("screen_"):
         return _run_screen(intent, peer, local)
     if n.startswith("tellme_"):
-        return _run_tellme(intent, sched, now)
+        return _run_tellme(intent, sched, now, conversation)
     if n.startswith("repo_watch"):
         # The per-repository watcher (2026-11-07): its own store, its own
         # cadence, and the scheduler's own repeating job + one card.
