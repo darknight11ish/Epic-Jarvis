@@ -1,1 +1,1 @@
-- **Atlas asks which note you mean.** When two or three notes share a name and you say "add milk to my Shopping note", it lists them and you answer "the second one" or "cancel" (buttons are not drawn yet).
+- **Atlas asks which note you mean.** When two or three notes share a name and you say "add milk to my Shopping note", it lists them and you answer "the second one" or "cancel" (on the PC and the phone you can also tap the one you mean).

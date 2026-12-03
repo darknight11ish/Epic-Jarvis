@@ -579,6 +579,8 @@ data class HomeState(
      * route, or null. See [com.jarvis.client.net.ChatSession.cloudOffer].
      */
     val cloudOffer: String? = null,
+    /** "Which one?" buttons under the answer ([com.jarvis.client.net.AnswerChoices]). */
+    val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     /**
      * The Undo strip for the newest inbox tidy still open to it ("Inbox tidy
      * by voice", 2026-09-28; docs/JARVIS-API.md section 95), or null when
@@ -1044,6 +1046,9 @@ data class HomeActions(
      * new turn, one tap, never a standing choice.
      */
     val onTryCloud: () -> Unit = {},
+    /** A tap on one of [HomeState.choices], and their five minutes running out. */
+    val onPickChoice: (String) -> Unit = {},
+    val onChoicesExpired: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
     /**
@@ -2026,6 +2031,9 @@ private fun ConversationList(
                 note = state.answerNote,
                 crisis = state.crisisAnswer,
                 cloudOffer = state.cloudOffer,
+                choices = state.choices,
+                onPickChoice = actions.onPickChoice,
+                onChoicesExpired = actions.onChoicesExpired,
                 onTryCloud = actions.onTryCloud,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
                 used = UsedAnswer(
@@ -4057,6 +4065,10 @@ private fun Reply(
     // the word check and never learning from it all happen on the PC;
     // this only changes how the words already decided are shown.
     crisis: Boolean = false,
+    // "Which one?" buttons ([com.jarvis.client.net.AnswerChoices]).
+    choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
+    onPickChoice: (String) -> Unit = {},
+    onChoicesExpired: () -> Unit = {},
     // "A cloud model could give this one a second look."
     // (jarvis_router.choose(), gate "offer" - docs/JARVIS-API.md, "`offer`
     // in `X-Jarvis-Route`"): the lane [com.jarvis.client.net.CloudOffer]
@@ -4229,6 +4241,18 @@ private fun Reply(
                 // place on screen that could show both at once if that
                 // ever changed, and a crisis panel is not where a cloud
                 // upsell belongs.
+                // "Which one?": the answer lists the choices in words; these
+                // are the same ones to tap. Gone when the PC forgets them.
+                if (choices.isNotEmpty() && !crisis) {
+                    androidx.compose.runtime.LaunchedEffect(choices) {
+                        kotlinx.coroutines.delay(com.jarvis.client.net.AnswerChoices.TTL_MS)
+                        onChoicesExpired()
+                    }
+                    Gap(6)
+                    for (choice in choices) {
+                        Quiet("${choice.id}. ${choice.label}", onClick = { onPickChoice(choice.id) })
+                    }
+                }
                 if (cloudOffer != null && !crisis) {
                     Gap(6)
                     Text(
