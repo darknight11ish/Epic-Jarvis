@@ -1795,14 +1795,12 @@ PRODUCT_CHECK_ACTION = "product_check"
 #: the module) so importing jarvis_agent never imports the product check's
 #: modules, exactly like every other optional feature here.
 PRODUCT_CHECK_DESCRIPTION = (
-    "Check one Amazon product page for sponsored-review and incentive "
-    "patterns. Use when: the owner gives an Amazon product link and asks "
-    "whether its reviews look sponsored, bought, incentivised or trustworthy, "
-    "or asks you to product-check a listing. Do NOT use it for an ordinary web "
-    "page, for flights or prices, or for a shop that is not Amazon. It reads "
-    "ONE page in the owner's own signed-in browser window after one approval "
-    "card, and returns reasons, counts and examples - never a trust score and "
-    "never a fake/real verdict for one review.")
+    "Check one Amazon product page's reviews for sponsored or incentive "
+    "patterns. Use when: the owner gives an Amazon link, or pastes its reviews, "
+    "and asks if they look sponsored, bought or biased. Not for other web "
+    "pages, flights, prices or shops. A link is read in the owner's browser "
+    "after one card; pasted reviews are read on this PC. Gives reasons and "
+    "counts - never a trust score or a fake/real verdict for one review.")
 
 
 class _ProductCheckRefused:
@@ -1823,8 +1821,12 @@ def _prepare_product_check(args: dict):
         return (_ProductCheckRefused(
             f"the product check is not installed here ({type(exc).__name__})"),
             "Check one Amazon product page")
+    pasted = args.get("reviews")
     try:
-        plan_obj = PC.plan(args.get("url"))
+        if isinstance(pasted, str) and pasted.strip():
+            plan_obj = PC.plan_paste(pasted)
+        else:
+            plan_obj = PC.plan(args.get("url"))
     except Exception as exc:                                # noqa: BLE001
         return (_ProductCheckRefused(getattr(exc, "why", str(exc))),
                 "Check one Amazon product page")
@@ -7541,8 +7543,12 @@ TOOLS: dict = {
         PRODUCT_CHECK_DESCRIPTION,
         {"type": "object", "properties": {
             "url": {"type": "string",
-                    "description": "the Amazon product page's full address (https://)"}},
-         "required": ["url"]},
+                    "description": "Amazon product page address (https://); "
+                                   "omit if `reviews` is given"},
+            "reviews": {"type": "string",
+                        "description": "pasted reviews, exactly and in full; "
+                                       "omit if `url` is given"}},
+         "required": []},
         _prepare_product_check, _run_product_check,
         instead={"read_web_page": "To read a page's words out loud rather than check "
                                   "a product's reviews, use read_web_page."}),
