@@ -2393,17 +2393,19 @@ pub fn set_update_folders(
 #[cfg(test)]
 mod tests {
     use super::{
-        backend_failure_words, backend_folder, beside_lines, bound_ending_words, deploy_managed,
-        deploy_refusal, deployed_commit, duration_words, folder_of_hud, halves_line, known_mode,
-        lane_lines, marker_words, normalise_commit, notes_of, parse_mode_plan, parse_update_lock,
-        read_verdict, read_version_marker, refuse, release_marker, repo_commit,
-        repo_is_at_least_build, route_lines, setting_text, start_blocked_words, tail_of, tool_args,
-        tool_defaults_lines, unknown_mode_words, update_lock_is_valid, update_running_words,
-        write_release_marker, MarkerEnding, ModeInfo, Run, RunBound, RunWatch, UpdateLock, Verdict,
-        VersionReadBack, BACKEND_ENV, DEPLOY_MANIFEST_NAME, HUD, LOCK_CEILING_SECONDS,
-        LOCK_CLOCK_SKEW_SECONDS, LOCK_HEARTBEAT_SECONDS, SCRIPT_HARD_CEILING, SCRIPT_SILENCE_LIMIT,
-        SOURCE_COMMIT_NAME, VERSION_NAME,
+        backend_failure_words, backend_folder, beside_lines, bound_ending_words,
+        bring_repo_to_newest, deploy_managed, deploy_refusal, deployed_commit, duration_words,
+        folder_of_hud, halves_line, known_mode, lane_lines, marker_words, normalise_commit,
+        notes_of, parse_mode_plan, parse_update_lock, read_verdict, read_version_marker, refuse,
+        release_marker, repo_commit, repo_is_at_least_build, route_lines, setting_text,
+        start_blocked_words, tail_of, tool_args, tool_defaults_lines, unknown_mode_words,
+        update_lock_is_valid, update_running_words, write_release_marker, MarkerEnding, ModeInfo,
+        Run, RunBound, RunWatch, UpdateLock, Verdict, VersionReadBack, BACKEND_ENV,
+        DEPLOY_MANIFEST_NAME, HUD, LOCK_CEILING_SECONDS, LOCK_CLOCK_SKEW_SECONDS,
+        LOCK_HEARTBEAT_SECONDS, SCRIPT_HARD_CEILING, SCRIPT_SILENCE_LIMIT, SOURCE_COMMIT_NAME,
+        VERSION_NAME,
     };
+    use std::path::Path;
     use std::time::Duration;
 
     fn args(items: &[&str]) -> Vec<String> {
