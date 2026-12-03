@@ -364,14 +364,14 @@ LANE = "no AI model"
 # --------------------------------------------------------------------------
 
 _LEAD = re.compile(
-    r"^(?:(?:hey|hi|ok|okay)\s+jarvis\b[\s,]*|jarvis\b[\s,]*|please\s+|"
+    r"^(?:(?:hey|hi|ok|okay)\s+(?:jarvis|atlas)\b[\s,]*|(?:jarvis|atlas)\b[\s,]*|please\s+|"
     r"(?:can|could|would|will)\s+you\s+(?:please\s+)?|i\s+(?:want|need)\s+you\s+to\s+|"
     r"i'?d\s+like\s+you\s+to\s+)+")
 # The trailing address is stripped - EXCEPT inside "hey Jarvis", which is the
 # wake word's own name, not an address (2026-11-13). Without the lookbehind the
 # owner's own "turn on hey jarvis" became "turn on hey" and missed `_WAKE_WORD`
 # entirely, so the sentence fell to the model.
-_TAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank\s+you|(?<!hey\s)jarvis|"
+_TAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank\s+you|(?<!hey\s)(?:jarvis|atlas)|"
                    r"for\s+me))+$")
 
 
@@ -22943,7 +22943,7 @@ def _run_voice_ask() -> Result:
 PAIR_PHONE_WORDS = (
     "Two screens, one on each device. On this PC: Settings, Devices, then press "
     "\"Pair a phone\" - it shows a QR code, and a code you can type instead. On the phone: "
-    "open Jarvis, Settings, Devices, then \"Pair with your PC\", and scan the code or type "
+    "open Atlas, Settings, Devices, then \"Pair with your PC\", and scan the code or type "
     "it. A card then appears on this PC to approve that phone. The two devices have to "
     "reach each other over Tailscale or NordVPN Meshnet - there is no public tunnel."
 )
@@ -22960,11 +22960,11 @@ PAIR_BROWSER_WORDS = (
 )
 
 PAIR_SECOND_PC_WORDS = (
-    "A second PC running the Jarvis desktop app is not supported yet. Jarvis's "
+    "A second PC running the Atlas desktop app is not supported yet. Atlas's "
     "engine is this PC - the model, the memory, the notes, the files and the "
     "approval cards all live here - and the thin client that would join a second "
-    "PC's Jarvis window to this one has been designed, not built. A second PC's "
-    "own copy of the desktop app would be its own Jarvis, with its own models and "
+    "PC's Atlas window to this one has been designed, not built. A second PC's "
+    "own copy of the desktop app would be its own Atlas, with its own models and "
     "its own settings, so pairing cannot join it to this one. I will not promise "
     "it before it exists."
 )
@@ -22978,7 +22978,7 @@ PAIR_DEVICE_WORDS = (
     "with a key made at this PC's own terminal - py -3 jarvis_devices.py "
     "--add-device \"<name>\" --kind laptop (or tablet) - pasted into that "
     "device's browser at http://<this PC's mesh address>:4719/. A second PC "
-    "running the Jarvis desktop app is not supported yet. The key is a "
+    "running the Atlas desktop app is not supported yet. The key is a "
     "credential: it never goes in a chat, a note or a log."
 )
 
@@ -23007,7 +23007,12 @@ _PAIR_THING = (
 #: the PC it joins is still one whole match.
 _PAIR_TAIL = (
     r"(?:\s+(?:to|with)(?:\s+(?:my\s+|the\s+|this\s+)?"
-    r"(?:second\s+|another\s+|other\s+)?(?:pc|computer|jarvis|desktop))?)?")
+    r"(?:second\s+|another\s+|other\s+)?(?:pc|computer|jarvis|atlas|desktop))?)?"
+    # "... with a new/fresh download of Atlas" (2026-12-03 field test): the
+    # owner asked it about a laptop that has its own copy of the app.
+    r"(?:\s+(?:with|using|on)\s+(?:a\s+|the\s+|my\s+)?(?:new\s+|fresh\s+|clean\s+)?"
+    r"(?:download|install|installation|copy|version)(?:\s+of)?"
+    r"(?:\s+(?:the\s+)?(?:jarvis|atlas)(?:\s+(?:app|program|desktop(?:\s+app)?))?)?)?")
 _PAIR_PHONE = re.compile(
     r"(?:how|where)\s+(?:do|can|could|should)\s+(?:i|you)\s+(?:please\s+)?"
     r"(?:pair|connect|link|set\s*up|setup|add)\s+(?:my\s+|a\s+|the\s+|this\s+)?"
@@ -23044,6 +23049,10 @@ def _pair_phone(s: str) -> Optional[Intent]:
     if not m:
         return None
     thing = m.group("thing1") or m.group("thing2") or m.group("thing3") or "phone"
+    # "a laptop with a fresh download of Atlas" names a computer that runs its
+    # OWN copy of the app: that is the second-PC answer, not the browser key.
+    if re.search(r"\b(?:download|install|installation|copy|version)\b", s):
+        return Intent("pair_phone", {"thing": "second_pc"})
     return Intent("pair_phone", {"thing": _pair_thing_kind(thing)})
 
 

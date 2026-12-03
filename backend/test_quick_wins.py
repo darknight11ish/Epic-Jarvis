@@ -1438,6 +1438,27 @@ def t_pairing_answers_cover_more_than_a_phone():
     check("... with the same cardless Devices jump and no change",
           r is not None and r.open_settings == "devices" and not r.made, r)
 
+    # 2026-12-03 field test: the product is Atlas now, and the live app answered
+    # "how do I pair my phone?" and "how do I pair a new laptop with a fresh
+    # download of Atlas?" with an invented procedure. `normalise` only knew the
+    # old name, and the second sentence had no shape at all.
+    for said in ("how do I pair my phone with Atlas", "hey atlas, how do I pair my phone",
+                 "atlas, how do I pair my phone"):
+        got = Q.match(said)
+        check(f"{said!r} is the phone pairing how-to (Atlas name)",
+              got is not None and got.name == "pair_phone"
+              and (got.f or {}).get("thing") == "phone", got)
+    for said in ("how do I pair a new laptop with a fresh download of Atlas?",
+                 "how can I add my laptop with a new install of Atlas"):
+        got = Q.match(said)
+        check(f"{said!r} names a computer with its OWN copy: the second-PC answer",
+              got is not None and got.name == "pair_phone"
+              and (got.f or {}).get("thing") == "second_pc", got)
+    r = Q.answer("how do I pair my phone", sched=S.get(), now=time.time())
+    check("the answers say Atlas, not Jarvis, where a person reads them",
+          r is not None and "open Atlas," in r.reply and "Jarvis" not in r.reply,
+          None if r is None else r.reply)
+
     generic = Q.match("how do I add another device")
     check("'how do I add another device' names both real doors, not one guess",
           generic is not None and generic.name == "pair_phone"
