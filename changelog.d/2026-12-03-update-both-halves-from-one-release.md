@@ -1,0 +1,1 @@
+- **Both halves of an update now come from the same release** - "Update everything" used to patch the backend from the newest code on GitHub while the app installed the latest published release, so the two could disagree. The backend now follows the release's own code, so the app and backend show the same version.

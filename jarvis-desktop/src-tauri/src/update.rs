@@ -3532,8 +3532,9 @@ mod tests {
         assert!(words.contains("97edfab81"), "{words}");
         assert!(words.contains("Nothing was changed"), "{words}");
         assert!(
-            words.contains("git fetch origin; git checkout --detach origin/main")
-                && words.contains("Update everything"),
+            words.contains(
+                "git fetch origin tag desktop-latest --force; git checkout --detach desktop-latest"
+            ) && words.contains("Update everything"),
             "{words}"
         );
         // It must never read as an update, and never claim the halves are in step.

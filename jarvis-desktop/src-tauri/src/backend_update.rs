@@ -921,26 +921,25 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
                 .to_string(),
         );
     }
+    // The RELEASE's commit, not `main`'s: the app that gets installed is the
+    // published release, which can be older than `main`, and a backend patched
+    // from `main` then came out NEWER than the app (2026-12-03).
+    let release_ref = format!("+refs/tags/{RELEASE_TAG}");
     let fetched = git_in(
         repo,
-        &["fetch", "--quiet", "origin", "main"],
-        "fetching the newest code",
+        &["fetch", "--quiet", "origin", release_ref.as_str()],
+        "fetching the release's code",
         FETCH_LIMIT,
     );
     if !fetched.is_some_and(|o| o.status.success()) {
         return Some(
-            "The Jarvis program folder is older than this app, and the newest code could              not be fetched from GitHub, so it stays where it was."
+            "The Jarvis program folder is not at this release's code, and the release's code could not be fetched from GitHub, so it stays where it was."
                 .to_string(),
         );
     }
     if only_if_behind_newest {
-        // Already at the newest code (HEAD == FETCH_HEAD), or ahead of it: nothing to move.
-        let behind = git_in(
-            repo,
-            &["merge-base", "--is-ancestor", "HEAD", "FETCH_HEAD"],
-            "comparing the program folder with the newest code",
-            GIT_LIMIT,
-        );
+        // Already at the release's commit (HEAD == FETCH_HEAD): nothing to move.
+        // Ahead of it is moved BACK, because both halves must be the one release.
         let same = git_in(
             repo,
             &["rev-parse", "HEAD", "FETCH_HEAD"],
@@ -952,28 +951,28 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
             let mut lines = text.lines();
             Some(lines.next()? == lines.next()?)
         });
-        if same == Some(true) || !behind.is_some_and(|o| o.status.success()) {
+        if same == Some(true) {
             return None;
         }
     }
     let moved = git_in(
         repo,
         &["checkout", "--quiet", "--detach", "FETCH_HEAD"],
-        "moving the program folder to the newest code",
+        "moving the program folder to the release's code",
         GIT_LIMIT * 20,
     );
     if !moved.is_some_and(|o| o.status.success()) {
         return Some(
-            "The newest code was fetched, but the Jarvis program folder could not be moved              to it, so it stays where it was."
+            "The release's code was fetched, but the Jarvis program folder could not be moved to it, so it stays where it was."
                 .to_string(),
         );
     }
     let now = repo_commit(Some(repo)).map(|c| c.chars().take(9).collect::<String>());
     Some(match now {
         Some(short) => format!(
-            "The Jarvis program folder was moved to the newest code on GitHub ({short}) first,              so both halves come from the same or newer code."
+            "The Jarvis program folder was moved to the code of the release being installed ({short}) first, so both halves come from the same release."
         ),
-        None => "The Jarvis program folder was moved to the newest code on GitHub first.".to_string(),
+        None => "The Jarvis program folder was moved to the code of the release being installed first.".to_string(),
     })
 }
 
@@ -1204,7 +1203,12 @@ pub fn update_python(app: &AppHandle) -> Option<PathBuf> {
 /// The one way every message here says to bring the program folder up to date.
 /// `git pull` fails on a folder that is not on a branch, so it is not advised.
 pub const NEWEST_CODE_WORDS: &str = "in PowerShell, in the Jarvis program folder, run: \
-     git fetch origin; git checkout --detach origin/main";
+     git fetch origin tag desktop-latest --force; git checkout --detach desktop-latest";
+
+/// The rolling tag the desktop app's release is published under. The backend
+/// half is moved to exactly this tag's commit, so both halves are ONE release
+/// (the owner, 2026-12-03: "update both at the same time").
+pub const RELEASE_TAG: &str = "desktop-latest";
 
 // ---------------------------------------------------------------------------
 // A deploy-managed backend: which route may update it, and what it now holds
@@ -3684,6 +3688,8 @@ mod tests {
         git_ok(&origin, &["add", "."]);
         git_ok(&origin, &["commit", "--quiet", "-m", "one"]);
         let first = git_ok(&origin, &["rev-parse", "HEAD"]);
+        // The release is the rolling tag, as on GitHub.
+        git_ok(&origin, &["tag", "desktop-latest"]);
         git_ok(
             &root,
             &[
@@ -3699,11 +3705,17 @@ mod tests {
         std::fs::write(origin.join("a.txt"), "two").expect("write");
         git_ok(&origin, &["commit", "--quiet", "-am", "two"]);
         let second = git_ok(&origin, &["rev-parse", "HEAD"]);
+        // `main` moved on, but the release has not: the folder must NOT follow
+        // `main` (a backend newer than the app is the mismatch this prevents).
+        assert_eq!(bring_repo_to_newest(Some(repo)), None);
+        assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), first);
+        // The release is published at the second commit (the tag moves).
+        git_ok(&origin, &["tag", "-f", "desktop-latest"]);
         // The older build's own check would say the folder is fine ...
         assert_eq!(repo_is_at_least_build(Some(repo), Some(&first)), Some(true));
-        // ... but one press now moves it to the newest code.
+        // ... but one press now moves it to the release's code.
         let said = bring_repo_to_newest(Some(repo)).expect("it moved the folder");
-        assert!(said.contains("newest code"), "{said}");
+        assert!(said.contains("same release"), "{said}");
         assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
         // A folder with changes of its own is never moved.
         git_ok(
