@@ -110,12 +110,12 @@ class FaceShellRulesTest {
     @Test
     fun `a link that is down never says notes are saved for later`() {
         for (s in FaceState.values()) {
-            assertEquals("$s offline", "Atlas isn't connected", FaceWords.spoken(s, offline = true))
+            assertEquals("$s offline", "Jarvis isn't connected", FaceWords.spoken(s, offline = true))
         }
         // Connected, each state still says what it did.
-        assertEquals("Atlas has notes saved for later", FaceWords.spoken(FaceState.BANKED, offline = false))
-        assertEquals("Atlas is on standby and will not speak", FaceWords.spoken(FaceState.STANDBY, offline = false))
-        assertEquals("Atlas is waiting for your decision", FaceWords.spoken(FaceState.APPROVAL, offline = false))
+        assertEquals("Jarvis has notes saved for later", FaceWords.spoken(FaceState.BANKED, offline = false))
+        assertEquals("Jarvis is on standby and will not speak", FaceWords.spoken(FaceState.STANDBY, offline = false))
+        assertEquals("Jarvis is waiting for your decision", FaceWords.spoken(FaceState.APPROVAL, offline = false))
     }
 
     // --- a focus session is not asleep (RestingFace), owner 2026-09-29 -------
@@ -149,9 +149,9 @@ class FaceShellRulesTest {
         assertTrue(said, said.contains("will not speak"))
         assertTrue(said, said.contains("focus session"))
         // Without a focus session Quiet, idle is idle. Not connected wins over all.
-        assertEquals("Atlas is idle", FaceWords.spoken(FaceState.IDLE, offline = false))
-        assertEquals("Atlas is idle", FaceWords.spoken(FaceState.IDLE, offline = false, focusQuiet = false))
-        assertEquals("Atlas isn't connected", FaceWords.spoken(FaceState.IDLE, offline = true, focusQuiet = true))
+        assertEquals("Jarvis is idle", FaceWords.spoken(FaceState.IDLE, offline = false))
+        assertEquals("Jarvis is idle", FaceWords.spoken(FaceState.IDLE, offline = false, focusQuiet = false))
+        assertEquals("Jarvis isn't connected", FaceWords.spoken(FaceState.IDLE, offline = true, focusQuiet = true))
         // The flag changes the idle sentence and no other.
         for (s in FaceState.values()) {
             if (s == FaceState.IDLE) continue

@@ -53,7 +53,7 @@ class StateRowTest {
         assertEquals(Said.ON, StateRow.says(Handsfree.ON_DONE))
         assertEquals(Said.OFF, StateRow.says(Handsfree.OFF_DONE))
         assertEquals(Said.ON, StateRow.says("On. New chats are kept on your PC, encrypted."))
-        assertEquals(Said.OFF, StateRow.says("Off. Every fact Atlas learns waits for your yes, as a card."))
+        assertEquals(Said.OFF, StateRow.says("Off. Every fact Jarvis learns waits for your yes, as a card."))
         assertEquals(Said.ON, StateRow.says("On, but nothing new is being kept right now."))
     }
 

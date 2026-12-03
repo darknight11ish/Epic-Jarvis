@@ -487,8 +487,8 @@ class ProgressTest {
         assertEquals(Progress.w("saved"), Progress.savedLine(3))
         assertEquals("Chart saved.", Progress.savedLine(8))
         assertEquals("Chart cleared.", Progress.savedLine(0))
-        assertEquals("Could not read the Progress pictures: Atlas is not reachable.",
-            Progress.readFailedLine("Atlas is not reachable"))
+        assertEquals("Could not read the Progress pictures: Jarvis is not reachable.",
+            Progress.readFailedLine("Jarvis is not reachable"))
         assertEquals("Could not read the Progress pictures: nope.", Progress.readFailedLine("nope."))
         assertEquals("Refresh", Progress.w("refresh"))
     }

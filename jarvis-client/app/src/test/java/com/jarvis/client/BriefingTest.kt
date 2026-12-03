@@ -30,7 +30,7 @@ class BriefingTest {
                          "items":["09:30 Dentist"]},
                         {"key":"todo","title":"To-do list","state":"ok","summary":"2 open items.",
                          "items":["buy milk","post the letter"]}],
-            "not_included":["Not included: your calendar is not set up for Atlas on this PC."]},
+            "not_included":["Not included: your calendar is not set up for Jarvis on this PC."]},
           "setups":[{"id":"s00000000b1","kind":"briefing","state":"waiting","repeats":true,
                      "repeat":"every weekday (Monday to Friday) at 07:00"},
                     {"id":"all","kind":"briefing"}],
@@ -55,7 +55,7 @@ class BriefingTest {
     fun theLastLineIsThePcsOwnWithTheWeatherFromHomeAssistant() {
         // An older PC sends no outside_line: the phone's own copy.
         assertEquals(Briefing.OUTSIDE_LINE, Briefing.outsideLine(Briefing.parse(answer)!!.briefing!!))
-        val news = "News: not available. No news provider has been chosen, so Atlas fetches " +
+        val news = "News: not available. No news provider has been chosen, so Jarvis fetches " +
             "nothing from the internet for this."
         val withWeather = obj(
             """{"available":true,"briefing":{"id":"b1","heading":"h","missed":"",
@@ -122,7 +122,7 @@ class BriefingTest {
         assertNull(Briefing.readyFrom(obj("""{"id":"all","kind":"briefing","state":"ready"}""")))
         assertTrue(Briefing.isAbout(obj("""{"id":"s00000000b1","kind":"briefing","state":"fired"}""")))
         assertFalse(Briefing.isAbout(obj("""{"id":"s00000000b1","kind":"timer","state":"fired"}""")))
-        assertEquals("Atlas: your morning briefing is ready.", Briefing.LOCK_SCREEN)
+        assertEquals("Jarvis: your morning briefing is ready.", Briefing.LOCK_SCREEN)
         assertTrue(Briefing.missing(ApiError.NotFound))
     }
 
@@ -201,7 +201,7 @@ class BriefingTest {
         )!!.jobs.single()
         assertEquals("Morning briefing", Schedule.titleOf(job))
         assertEquals("Morning briefing", Schedule.title("briefing"))
-        assertEquals("Atlas: your morning briefing is ready.", Schedule.lockScreen("briefing"))
+        assertEquals("Jarvis: your morning briefing is ready.", Schedule.lockScreen("briefing"))
         assertEquals("briefing", Schedule.tag("briefing"))
     }
 
@@ -211,7 +211,7 @@ class BriefingTest {
     fun whatDidIMissIsReadOnlyFromAPcThatKnowsIt() {
         val missed = JarvisJson.parseToJsonElement(
             """{"ok":true,"briefing":{"id":"b00000000m1","source":"missed",
-               "heading":"What you missed since 14:05 today, when you last talked to Atlas.",
+               "heading":"What you missed since 14:05 today, when you last talked to Jarvis.",
                "sections":[{"key":"went_off","title":"Went off","state":"ok","summary":"1 reminder went off.",
                             "items":["15:00 call the bank"]}],"not_included":[]}}""",
         ) as kotlinx.serialization.json.JsonObject

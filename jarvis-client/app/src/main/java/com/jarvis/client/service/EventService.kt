@@ -351,7 +351,7 @@ class EventService : Service() {
                         "Open the app once it reconnects."
                 } else {
                     "That request is no longer waiting - it was handled elsewhere, " +
-                        "or Atlas restarted since the notification was posted."
+                        "or Jarvis restarted since the notification was posted."
                 }
                 runCatching { Toast.makeText(this@EventService, message, Toast.LENGTH_LONG).show() }
                 runCatching { JarvisRuntime.setNotice(message) }
@@ -412,7 +412,7 @@ class EventService : Service() {
                         "Open the app once it reconnects."
                 } else {
                     "That request is no longer waiting - it was handled elsewhere, " +
-                        "or Atlas restarted since the notification was posted."
+                        "or Jarvis restarted since the notification was posted."
                 }
                 runCatching { Toast.makeText(this@EventService, message, Toast.LENGTH_LONG).show() }
                 runCatching { JarvisRuntime.setNotice(message) }

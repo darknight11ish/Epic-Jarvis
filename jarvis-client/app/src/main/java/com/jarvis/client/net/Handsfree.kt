@@ -143,7 +143,7 @@ object Handsfree {
      * window is the PC's - a minute at most - so this says a minute, not the
      * ten seconds this app used to open (section 191.4).
      */
-    const val ABOUT = "Atlas reads each approval card out loud on this phone, " +
+    const val ABOUT = "Jarvis reads each approval card out loud on this phone, " +
         "then listens for your answer - one word, within the minute your PC allows. " +
         "It can also write a text message to a contact you ask for."
 

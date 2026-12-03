@@ -82,7 +82,7 @@ object VoiceTraining {
 
     /** The first screen, word for word. */
     const val INTRO =
-        "Atlas only listens to your voice. Read these 12 short sentences so it learns what you " +
+        "Jarvis only listens to your voice. Read these 12 short sentences so it learns what you " +
             "sound like, and how you say \"" + OrtWakeModels.WAKE_PHRASE + "\". It takes about two minutes."
 
     const val INTRO_DETAIL =

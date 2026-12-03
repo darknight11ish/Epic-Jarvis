@@ -118,6 +118,6 @@ class OwnNetworkTest {
     fun `a password in the address is not echoed`() {
         val said = OwnNetwork.problem("http://me:hunter2@evil.com:4719")!!
         assertFalse(said, "hunter2" in said)
-        assertTrue(said, said.startsWith("Atlas's address is not on your own networks"))
+        assertTrue(said, said.startsWith("Jarvis's address is not on your own networks"))
     }
 }

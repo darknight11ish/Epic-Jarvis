@@ -53,7 +53,7 @@ internal fun NotificationsFromJarvisSection(onOpen: () -> Unit) {
                 // ("Approvals") and jarvis_needs_you ("A website needs you").
                 // The last one appears in Android's own screen only after the
                 // first hand-off, because it is created when it is first needed.
-                "Android decides whether this phone shows what Atlas sends from your " +
+                "Android decides whether this phone shows what Jarvis sends from your " +
                     "PC: alarms, reminders (the morning briefing arrives as one), approvals " +
                     "and \"a website needs you\" are separate switches there, and quiet " +
                     "hours are Android's own Do Not Disturb. Which kinds your PC sends at " +

@@ -83,7 +83,7 @@ class NotionImportTest {
             200,
             json(
                 """
-                {"ok":true,"said":"Atlas would like to bring your Notion export into the vault \"My Vault\".",
+                {"ok":true,"said":"Jarvis would like to bring your Notion export into the vault \"My Vault\".",
                  "plan":{"source":"C:\\stage\\Export.zip","vault":"C:\\Users\\owner\\My Vault",
                          "name":"Notion export 2026-11-05","notes":312,"attachments":44,
                          "databases":6,"rows":12,"html_pages":3,"renamed":27,

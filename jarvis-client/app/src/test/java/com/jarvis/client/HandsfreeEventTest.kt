@@ -36,7 +36,7 @@ class HandsfreeEventTest {
             Handsfree.EVENT_CARD,
             obj(
                 """{"card_id":"card-7","action":"models_switch",
-                   "say":"Atlas wants to switch the model.","expires_in_sec":60}""",
+                   "say":"Jarvis wants to switch the model.","expires_in_sec":60}""",
             ),
         )
         assertEquals(
@@ -44,7 +44,7 @@ class HandsfreeEventTest {
                 Handsfree.Card(
                     cardId = "card-7",
                     action = "models_switch",
-                    say = "Atlas wants to switch the model.",
+                    say = "Jarvis wants to switch the model.",
                     expiresInSec = 60,
                 ),
             ),

@@ -48,7 +48,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * instead of drawing a second live copy of the same controls.
  */
 private const val NOTIFY_HOME =
-    "Your PC's notification settings are under Notifications from Atlas."
+    "Your PC's notification settings are under Notifications from Jarvis."
 
 /**
  * "Limits and how often Jarvis does things" - the phone's Settings row for the

@@ -117,7 +117,7 @@ internal fun CallRecordCard() {
                         } else {
                             CallRecordNow.say(
                                 "Android did not let it start. A microphone service can only start with " +
-                                    "Atlas open on screen.",
+                                    "Jarvis open on screen.",
                             )
                         }
                     },

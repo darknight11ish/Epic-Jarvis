@@ -35,7 +35,7 @@ object LinkWords {
      * happening and that the decision is only waiting, not lost.
      */
     const val DECISION_CATCHING_UP =
-        "Atlas is catching up with your PC to make sure it has the latest, so this decision " +
+        "Jarvis is catching up with your PC to make sure it has the latest, so this decision " +
             "waits until then."
 
     /**
@@ -46,7 +46,7 @@ object LinkWords {
      * stays as it is for the other decisions that still wait.
      */
     const val DECISION_APPROVE_CATCHING_UP =
-        "Atlas is catching up with your PC to make sure it has the latest, so approving " +
+        "Jarvis is catching up with your PC to make sure it has the latest, so approving " +
             "waits until then. Deny still works here."
 
     /**

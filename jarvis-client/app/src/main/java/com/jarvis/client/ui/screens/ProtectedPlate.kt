@@ -109,7 +109,7 @@ internal fun ProtectedSection(canAct: Boolean) {
                 )
                 v.items.isEmpty() -> Text(
                     "Nothing is protected yet. Add folders, files and programs on your PC - or ask " +
-                        "Atlas in chat from here and it will raise a card.",
+                        "Jarvis in chat from here and it will raise a card.",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )

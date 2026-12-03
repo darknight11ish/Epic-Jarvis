@@ -51,7 +51,7 @@ class ModelLaneTest {
         lane = "everyday",
         words = "the everyday model (the main one chat uses)",
         port = 11436,
-        task = "Atlas Ollama - Everyday model (RTX 2060)",
+        task = "Jarvis Ollama - Everyday model (RTX 2060)",
         state = state,
         canStart = canStart,
         why = "Nothing is answering on port 11436.",
@@ -99,7 +99,7 @@ class ModelLaneTest {
     @Test
     fun `a PC with no such task shows the reason and no button`() {
         val none = lane(canStart = false, message = "")
-            .copy(task = "", why = "This PC has no scheduled task whose name starts with \"Atlas Ollama - Everyday model\".")
+            .copy(task = "", why = "This PC has no scheduled task whose name starts with \"Jarvis Ollama - Everyday model\".")
         assertFalse(ModelLane.offers(none))
         assertEquals("", ModelLane.buttonWords(none))
         assertTrue(none.why.contains("no scheduled task"))
@@ -164,7 +164,7 @@ class ModelLaneTest {
      */
     @Test
     fun `a refusal is shown in the PC's own words`() {
-        val said = "This PC has no scheduled task whose name starts with \"Atlas Ollama - Everyday model\", so there is nothing to start."
+        val said = "This PC has no scheduled task whose name starts with \"Jarvis Ollama - Everyday model\", so there is nothing to start."
         assertEquals(said, ModelLane.failureWords(lane(canStart = false, error = said)))
         assertEquals(
             "The PC would not start it just now. The local model is still not running.",
@@ -216,11 +216,11 @@ class ModelLaneTest {
 
         val down = decode(
             """{"ok":true,"lane":"everyday","port":11436,"state":"down","can_start":true,""" +
-                """"task":"Atlas Ollama - Everyday model (RTX 2060)","why":"Nothing is answering on port 11436."}"""
+                """"task":"Jarvis Ollama - Everyday model (RTX 2060)","why":"Nothing is answering on port 11436."}"""
         )
         assertTrue(ModelLane.offers(down))
         assertEquals(11436, down.port)
-        assertEquals("Atlas Ollama - Everyday model (RTX 2060)", down.task)
+        assertEquals("Jarvis Ollama - Everyday model (RTX 2060)", down.task)
 
         val starting = decode(
             """{"ok":true,"state":"starting","can_start":false,"elapsed_s":6.0,"left_s":84.0,""" +
@@ -237,7 +237,7 @@ class ModelLaneTest {
         // A refusal carries the PC's own sentence and nothing else.
         val refused = decode(
             """{"ok":false,"changed":false,"state":"down","can_start":false,""" +
-                """"error":"This PC has no scheduled task whose name starts with \"Atlas Ollama\"."}"""
+                """"error":"This PC has no scheduled task whose name starts with \"Jarvis Ollama\"."}"""
         )
         assertFalse(refused.ok)
         assertTrue(refused.error.contains("no scheduled task"))
@@ -347,7 +347,7 @@ class ModelLaneTest {
 
     @Test
     fun `the PC's own sentence is drawn verbatim, and nothing is composed here`() {
-        val sentence = "Atlas started the local model again at 08:19, because it was " +
+        val sentence = "Jarvis started the local model again at 08:19, because it was " +
             "not running. It is waiting for it to answer."
         assertEquals(sentence, ModelLane.notice(autoLane(note = sentence)))
         // A lane with nothing to say draws nothing - and never a sentence of the
@@ -359,7 +359,7 @@ class ModelLaneTest {
 
     @Test
     fun `the capped fallback is the PC's sentence, and the warning stays standing`() {
-        val gaveUp = "Atlas started the local model 3 times and it did not come up, so " +
+        val gaveUp = "Jarvis started the local model 3 times and it did not come up, so " +
             "it has stopped trying. You can still start it yourself."
         val info = autoLane(note = gaveUp, capped = true, attempts = 3,
             state = ModelLane.DOWN)
@@ -403,12 +403,12 @@ class ModelLaneTest {
         fun decode(text: String) =
             JarvisJson.decodeFromString(ModelLaneInfo.serializer(), text)
         val info = decode(
-            "{\"ok\":true,\"state\":\"up\",\"auto_note\":\"Atlas restarted the local " +
+            "{\"ok\":true,\"state\":\"up\",\"auto_note\":\"Jarvis restarted the local " +
                 "model by itself at 08:19, and it is answering now.\",\"auto\":true," +
                 "\"auto_attempts\":2,\"auto_limit\":3,\"auto_capped\":true}"
         )
         assertEquals(
-            "Atlas restarted the local model by itself at 08:19, and it is answering now.",
+            "Jarvis restarted the local model by itself at 08:19, and it is answering now.",
             ModelLane.notice(info),
         )
         assertEquals(true, info.auto)

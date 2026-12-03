@@ -547,7 +547,7 @@ fun LiveScreen(
                                 "App lock is on: Live ends when the phone's screen locks (\"End Live " +
                                     "when\" in Security)."
                             } else {
-                                "App lock is on: Live ends when App lock would lock Atlas again " +
+                                "App lock is on: Live ends when App lock would lock Jarvis again " +
                                     "(\"Lock again after\" in Security)."
                             },
                         )

@@ -136,7 +136,7 @@ class ChatInfoTest {
 
     @Test
     fun `the four device words, and the row's short tag agrees with them`() {
-        assertEquals("Had in the Atlas bar on this PC.", ChatInfo.deviceWords("desktop"))
+        assertEquals("Had in the Jarvis bar on this PC.", ChatInfo.deviceWords("desktop"))
         assertEquals("Had in the HUD window on this PC.", ChatInfo.deviceWords("hud"))
         assertEquals("Had on your phone.", ChatInfo.deviceWords("phone"))
         assertEquals(
@@ -150,14 +150,14 @@ class ChatInfoTest {
         // The card's first line and the row's own tag are two tables in two
         // files (ChatInfo's long words, ChatLog.deviceWord's short tag); they
         // must agree about the same three devices or one of them is wrong.
-        assertEquals("Had in the Atlas bar on this PC.", ChatInfo.deviceWords("desktop"))
+        assertEquals("Had in the Jarvis bar on this PC.", ChatInfo.deviceWords("desktop"))
         assertEquals("PC", ChatLog.deviceWord("desktop"))
         assertEquals("HUD", ChatLog.deviceWord("hud"))
         assertEquals("phone", ChatLog.deviceWord("phone"))
         assertEquals("unknown", ChatLog.deviceWord(null))
         // And the card's first line is that device's own sentence, not a copy.
         assertEquals("Had on your phone.", card(everyMark(device = "phone")).lines[0])
-        assertEquals("Had in the Atlas bar on this PC.", card(everyMark(device = "desktop")).lines[0])
+        assertEquals("Had in the Jarvis bar on this PC.", card(everyMark(device = "desktop")).lines[0])
         assertEquals("Had in the HUD window on this PC.", card(everyMark(device = "hud")).lines[0])
         assertEquals(
             "The PC did not say which app this was had in.",
@@ -191,7 +191,7 @@ class ChatInfoTest {
         val got = card(plain)
         assertEquals(
             listOf(
-                "Had in the Atlas bar on this PC.",
+                "Had in the Jarvis bar on this PC.",
                 "Started: Today 14:05",
                 "Last used: Today 16:40",
                 "4 messages",
@@ -232,7 +232,7 @@ class ChatInfoTest {
         )
         assertEquals(
             listOf(
-                "Had in the Atlas bar on this PC.",
+                "Had in the Jarvis bar on this PC.",
                 "Started: Today 14:05",
                 "Last used: The PC did not say when.",
                 "2 messages",
@@ -246,7 +246,7 @@ class ChatInfoTest {
         )
         assertEquals(
             listOf(
-                "Had in the Atlas bar on this PC.",
+                "Had in the Jarvis bar on this PC.",
                 "Started: The PC did not say when.",
                 "Last used: Today 16:40",
                 "2 messages",
@@ -283,7 +283,7 @@ class ChatInfoTest {
         )
         assertEquals(
             listOf(
-                "Had in the Atlas bar on this PC.",
+                "Had in the Jarvis bar on this PC.",
                 "Started: Today 14:05",
                 "3 messages",
             ),
@@ -303,7 +303,7 @@ class ChatInfoTest {
         val without = card(base())
         assertEquals(
             listOf(
-                "Had in the Atlas bar on this PC.",
+                "Had in the Jarvis bar on this PC.",
                 "Started: Today 14:05",
                 "Last used: Today 16:40",
                 "5 messages",

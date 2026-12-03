@@ -161,7 +161,7 @@ object LocalAiWords {
 
     /** Said when the native library is not in this build. */
     const val NO_ENGINE_NOTE =
-        "This build of Atlas does not have the on-device engine yet. The screen is ready; " +
+        "This build of Jarvis does not have the on-device engine yet. The screen is ready; " +
             "the engine arrives with a later build."
 
     /** A line under the model's size and quant. */

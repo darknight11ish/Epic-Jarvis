@@ -86,7 +86,7 @@ object DeviceTiers {
         fun verdict(info: GgufInfo?): ModelVerdict {
             if (info == null) {
                 return ModelVerdict.Unknown(
-                    "Atlas could not read this model's header, so it cannot say whether it " +
+                    "Jarvis could not read this model's header, so it cannot say whether it " +
                         "fits. This phone can give a model about ${bytesText(budgetBytes)}.",
                 )
             }

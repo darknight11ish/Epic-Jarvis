@@ -224,9 +224,9 @@ object Devices {
     /** "Remove Pixel 9? ..." - asked in place before anything is sent. */
     fun removeQuestion(device: Device): String =
         if (device.thisDevice) {
-            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen."
+            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen."
         } else {
-            "Remove ${device.displayName}? It stops reaching Atlas at once. To use it again, pair it again with " +
+            "Remove ${device.displayName}? It stops reaching Jarvis at once. To use it again, pair it again with " +
                 "the QR code."
         }
 
@@ -299,7 +299,7 @@ object Devices {
 
     /** What `POST /api/devices/remove` said, in words. */
     fun removeSaid(code: Int, body: JsonObject?, name: String): String = when (code) {
-        200 -> "$name was removed. It can no longer reach Atlas."
+        200 -> "$name was removed. It can no longer reach Jarvis."
         404 -> if (body.str("reason") == "no_such_device") "$name was already removed." else MISSING
         400 -> if (body.str("reason") == "not_removable") "This PC cannot be removed." else "Not removed. Try again."
         else -> body.str("error")?.let { "Not removed. $it" } ?: "Not removed. Try again."

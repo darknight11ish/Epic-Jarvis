@@ -86,7 +86,7 @@ class ProjectsTest {
     @Test
     fun `every real answer reads`() {
         val list = Projects.parseList(cases["list_two"]!!.jsonObject)!!
-        assertEquals(listOf("Half marathon", "Atlas Desktop"), list.projects.map { it.name })
+        assertEquals(listOf("Half marathon", "Jarvis Desktop"), list.projects.map { it.name })
         assertEquals(2, list.projects[1].benchmarks)
         assertEquals("No projects yet.", Projects.parseList(cases["list_empty"]!!.jsonObject)!!.empty)
         assertNull(Projects.parseList(JsonObject(emptyMap())))

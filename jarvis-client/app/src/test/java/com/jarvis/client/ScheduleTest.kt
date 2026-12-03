@@ -118,14 +118,14 @@ class ScheduleTest {
     fun aNotificationShowsTheWordsOnlyWhenNothingIsLocked() {
         val job = Schedule.parseOne(obj(
             """{"job":{"id":"s0000000003","kind":"reminder","text":"call Mum","state":"fired",
-               "lock_screen":"Atlas: a reminder is due.","missed":"missed at 07:00","fired_at":1.0}}""",
+               "lock_screen":"Jarvis: a reminder is due.","missed":"missed at 07:00","fired_at":1.0}}""",
         ))
         assertEquals("Reminder" to "call Mum (missed at 07:00 - the PC was off or asleep.)",
             Schedule.notification("reminder", job, private = false))
         val locked = Schedule.notification("reminder", job, private = true)
-        assertEquals("Reminder" to "Atlas: a reminder is due.", locked)
+        assertEquals("Reminder" to "Jarvis: a reminder is due.", locked)
         assertFalse(locked.second.contains("Mum"))
-        assertEquals("Timer done" to "Atlas: your timer is done.", Schedule.notification("timer", null, false))
+        assertEquals("Timer done" to "Jarvis: your timer is done.", Schedule.notification("timer", null, false))
         assertEquals(
             "s0000000001" to "timer",
             Schedule.firedFrom(obj("""{"id":"s0000000001","kind":"timer","state":"fired","late":false}""")),
@@ -305,7 +305,7 @@ class ScheduleTest {
           "repeats":true,"repeat":"every 5 minutes","when":"12:05 today","urgent":true,
           "note":"Until Sunday 25 October at 12:00, or the first time it happens. Urgent: rings until you look.",
           "alert":"An email from Alex arrived.","alert_at":1790334600.0,
-          "lock_screen":"Atlas: something you asked to be told about happened."}""",
+          "lock_screen":"Jarvis: something you asked to be told about happened."}""",
     )
 
     @Test
@@ -434,7 +434,7 @@ class ScheduleTest {
         assertFalse(Schedule.heardLate(null, went, ageSeconds = 100.0))
         assertTrue(Schedule.heardLate(null, went, ageSeconds = 601.0))
         assertEquals("Missed at 07:00. Wake up", Schedule.missedWords("07:00", "Wake up"))
-        assertEquals("Missed earlier. Atlas: alarm.", Schedule.missedWords("", "Atlas: alarm."))
+        assertEquals("Missed earlier. Jarvis: alarm.", Schedule.missedWords("", "Jarvis: alarm."))
         // The desktop's words, word for word.
         val rs = listOf(java.io.File("../../jarvis-desktop/src-tauri/src/brain/schedule.rs"),
             java.io.File("../jarvis-desktop/src-tauri/src/brain/schedule.rs"))

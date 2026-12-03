@@ -464,7 +464,7 @@ class CalendarTest {
             Calendar.said(Reply(200, obj("""{"ok":true,"event":{"id":"c0000000001"}}"""))),
         )
         assertEquals(
-            true to "The Atlas calendar is off. Nothing was deleted.",
+            true to "The Jarvis calendar is off. Nothing was deleted.",
             Calendar.said(Reply(200, obj("""{"ok":true,"on":false}"""))),
         )
         // Already gone is a success: the owner wanted it gone and it is.
@@ -498,12 +498,12 @@ class CalendarTest {
         // The switch being off is a 409 with the PC's own sentence: it is an
         // answer, not a failure to read, so the error is shown as it is.
         assertEquals(
-            false to "The Atlas calendar is off. Turn it on in Settings first - nothing was changed.",
+            false to "The Jarvis calendar is off. Turn it on in Settings first - nothing was changed.",
             Calendar.said(
                 Reply(
                     409,
                     obj(
-                        """{"ok":false,"reason":"off","error":"The Atlas calendar is off. """ +
+                        """{"ok":false,"reason":"off","error":"The Jarvis calendar is off. """ +
                             """Turn it on in Settings first - nothing was changed."}""",
                     ),
                 ),

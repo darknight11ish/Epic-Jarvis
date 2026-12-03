@@ -133,7 +133,7 @@ object Calendar {
 
     /** A link that is down or catching up: never a guess. */
     const val STALE = "Not up to date"
-    const val STALE_SUB = "Tap to open Atlas and reconnect"
+    const val STALE_SUB = "Tap to open Jarvis and reconnect"
 
     /** The widget while the feature is off (design decision D5). */
     const val OFF_WIDGET = "Jarvis Calendar is off"
@@ -839,7 +839,7 @@ object Calendar {
         b != null && (b.flag("on") != null) -> if (b.flag("on") == true) {
             "The Jarvis calendar is on."
         } else {
-            "The Atlas calendar is off. Nothing was deleted."
+            "The Jarvis calendar is off. Nothing was deleted."
         }
         else -> "Done."
     }

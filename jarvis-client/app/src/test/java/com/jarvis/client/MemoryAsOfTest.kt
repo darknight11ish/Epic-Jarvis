@@ -33,7 +33,7 @@ class MemoryAsOfTest {
             "current": false}
          ],
          "known_at": 1790000000.0,
-         "note": "what Atlas believed at that moment, right or wrong. Read-only: you cannot edit the past.",
+         "note": "what Jarvis believed at that moment, right or wrong. Read-only: you cannot edit the past.",
          "learning": true, "pending": 4}
         """,
     )
@@ -51,7 +51,7 @@ class MemoryAsOfTest {
         assertEquals("true then", MemoryAsOf.tag(answer.facts[0]))
         assertEquals("no longer true", MemoryAsOf.tag(answer.facts[1]))
         assertEquals(
-            "what Atlas believed at that moment, right or wrong. Read-only: you cannot edit the past.",
+            "what Jarvis believed at that moment, right or wrong. Read-only: you cannot edit the past.",
             answer.note,
         )
     }

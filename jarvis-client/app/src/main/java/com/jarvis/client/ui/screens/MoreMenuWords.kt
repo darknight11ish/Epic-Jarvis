@@ -136,7 +136,7 @@ internal object MoreMenuWords {
      * "Presets →" door in ModelDoorsRow beside the Galaxy (2026-10-27), so this
      * row was the second way to the same plate and left the short menu.
      */
-    const val PRESETS = "Atlas Presets"
+    const val PRESETS = "Jarvis Presets"
 
     /** The line under the row: where the presets really are, so the next screen is not a surprise. */
     const val PRESETS_DETAIL = "In Brain, under Hardware"

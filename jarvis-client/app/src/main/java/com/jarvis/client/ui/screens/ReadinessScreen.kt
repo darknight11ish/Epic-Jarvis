@@ -230,7 +230,7 @@ fun ReadinessScreen(
         ReadinessItem.Fix.ASSISTANT_ROLE ->
             onRequestAssistantRole?.let {
                 CardFix(
-                    "Set Atlas as the assistant app",
+                    "Set Jarvis as the assistant app",
                     warn = false,
                     onClick = it,
                     alternative = onOpenAssistantSettings?.let { open ->

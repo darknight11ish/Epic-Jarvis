@@ -384,7 +384,7 @@ object CallRecordRules {
     const val CONSENT_LINE = "Recording - tell the other person"
 
     /** Said when the platform would not put the call on speaker. Never a claim both sides were captured. */
-    const val SPEAKER_ASK = "Turn the call on speaker so Atlas can hear both sides"
+    const val SPEAKER_ASK = "Turn the call on speaker so Jarvis can hear both sides"
 
     /** The heading of the "kept on this phone" notice, when the PC could not be reached. */
     const val WAITING_TITLE = "Call recording kept on this phone"

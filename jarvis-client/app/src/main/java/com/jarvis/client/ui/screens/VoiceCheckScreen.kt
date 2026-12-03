@@ -216,7 +216,7 @@ fun VoiceCheckScreen(
                         if (step == sentences.size) runTest()
                     },
                     nextLabel = if (step == sentences.size - 1) "Check them on your PC" else "Next sentence",
-                    heading = "Say it the way you would talk to Atlas",
+                    heading = "Say it the way you would talk to Jarvis",
                 )
                 Quiet("Stop the test", onClick = {
                     stopFlag.set(true)

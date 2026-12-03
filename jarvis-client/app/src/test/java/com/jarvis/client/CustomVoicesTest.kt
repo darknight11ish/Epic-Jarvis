@@ -64,11 +64,11 @@ class CustomVoicesTest {
         assertEquals("zipvoice", s.speakingWith)
         assertEquals(listOf("grandpa"), s.custom.map { it.id })
         assertEquals(5.3, s.custom[0].seconds, 0.0)
-        assertEquals("Atlas speaks in \"Grandpa\", made by ZipVoice, on your PC's processor.", CustomVoices.nowLine(s))
+        assertEquals("Jarvis speaks in \"Grandpa\", made by ZipVoice, on your PC's processor.", CustomVoices.nowLine(s))
         assertNull(CustomVoices.fallbackLine(s))
         assertEquals(3.0, s.limits.minSeconds, 0.0)
         assertEquals(40, s.limits.maxNameChars)
-        assertEquals("Atlas speaks in its built-in voice.", CustomVoices.nowLine(status("empty")))
+        assertEquals("Jarvis speaks in its built-in voice.", CustomVoices.nowLine(status("empty")))
     }
 
     @Test
@@ -76,7 +76,7 @@ class CustomVoicesTest {
         val s = status("fallback")
         assertEquals("kokoro", s.speakingWith)
         assertEquals(
-            "Atlas is using its built-in voice instead, because ZipVoice could not be loaded (RuntimeError).",
+            "Jarvis is using its built-in voice instead, because ZipVoice could not be loaded (RuntimeError).",
             CustomVoices.fallbackLine(s),
         )
         assertEquals(
@@ -146,7 +146,7 @@ class CustomVoicesTest {
         assertEquals("owner_voice", a.refused)
         assertFalse(a.accepted)
         val line = CustomVoices.answerLine(a)
-        assertTrue(line, line.startsWith("This sounds like you, so Atlas won't copy it. This recording sounds too much like YOUR voice"))
+        assertTrue(line, line.startsWith("This sounds like you, so Jarvis won't copy it. This recording sounds too much like YOUR voice"))
     }
 
     @Test
@@ -162,7 +162,7 @@ class CustomVoicesTest {
             )
             assertEquals(
                 why,
-                "Atlas could not make sure this is not your own voice, so it won't copy it. " +
+                "Jarvis could not make sure this is not your own voice, so it won't copy it. " +
                     "The recording could not be compared with your voice print (too quiet or too short), so it was refused.",
                 CustomVoices.answerLine(a),
             )
@@ -205,7 +205,7 @@ class CustomVoicesTest {
         assertEquals(200, builtin.code)
         assertFalse(builtin.pending)
         assertEquals("builtin", builtin.active)
-        assertEquals("Atlas speaks in its built-in voice.", CustomVoices.answerLine(builtin))
+        assertEquals("Jarvis speaks in its built-in voice.", CustomVoices.answerLine(builtin))
         assertFalse(answer("active_already").pending)
     }
 
@@ -292,7 +292,7 @@ class CustomVoicesTest {
                 "Built-in voice (Kokoro): ready.",
                 "ZipVoice, on your PC's processor: ZipVoice could not be loaded (RuntimeError).",
                 "Better voice (F5-TTS), on the second graphics card: Not running - it starts when " +
-                    "Atlas speaks in a custom voice.",
+                    "Jarvis speaks in a custom voice.",
             ),
             CustomVoices.engineLines(status("fallback")),
         )
@@ -326,7 +326,7 @@ class CustomVoicesTest {
         val a = answer("speed_faster")
         assertTrue(a.accepted)
         assertFalse("no card for the speed", a.pending)
-        assertEquals("Atlas now speaks faster.", CustomVoices.answerLine(a))
+        assertEquals("Jarvis now speaks faster.", CustomVoices.answerLine(a))
         assertEquals("The speed must be slower, normal or faster.", CustomVoices.answerLine(answer("speed_bad")))
         // A PC too old to have it sends no `speed`: nothing is shown.
         assertNull(CustomVoices.parse(JsonObject(raw("empty") - "speed"))?.speed)
@@ -350,7 +350,7 @@ class CustomVoicesTest {
         val a = answer("speaker_george")
         assertTrue(a.accepted)
         assertFalse("no card for the built-in voice choice", a.pending)
-        assertEquals("Atlas's built-in voice is now British (male) - George.", CustomVoices.answerLine(a))
+        assertEquals("Jarvis's built-in voice is now British (male) - George.", CustomVoices.answerLine(a))
         assertEquals("Choose one of the listed voices.", CustomVoices.answerLine(answer("speaker_bad")))
         // A PC too old to have it sends no `speaker`: nothing is shown.
         assertNull(CustomVoices.parse(JsonObject(raw("empty") - "speaker"))?.speaker)
@@ -420,11 +420,11 @@ class CustomVoicesTest {
         val a = answer("face_off")
         assertTrue(a.accepted)
         assertFalse("no card for the face's voice", a.pending)
-        assertEquals("Atlas's voice now stays the same whatever the face.", CustomVoices.answerLine(a))
+        assertEquals("Jarvis's voice now stays the same whatever the face.", CustomVoices.answerLine(a))
         val b = answer("face_on")
         assertTrue(b.accepted)
         assertFalse("no card for the face's voice", b.pending)
-        assertEquals("Atlas's voice now follows the face.", CustomVoices.answerLine(b))
+        assertEquals("Jarvis's voice now follows the face.", CustomVoices.answerLine(b))
         assertEquals("Choose on or off.", CustomVoices.answerLine(answer("face_bad")))
         // A PC too old to have it sends no `face_voice`: nothing is shown.
         assertNull(CustomVoices.parse(JsonObject(raw("empty") - "face_voice"))?.faceVoice)
@@ -542,10 +542,10 @@ class CustomVoicesTest {
         assertEquals("Asking the PC for the sound…", CustomVoices.TRY_ASKING)
         assertEquals("Playing the Red Panda's voice.", CustomVoices.tryPlaying("Red Panda"))
         assertEquals("That was the Red Panda's voice.", CustomVoices.tryDone("Red Panda"))
-        assertEquals("Atlas is busy talking or listening. Try it again in a moment.", CustomVoices.TRY_BUSY)
-        assertEquals("Stopped, because Atlas is talking or listening now.", CustomVoices.TRY_STOPPED)
+        assertEquals("Jarvis is busy talking or listening. Try it again in a moment.", CustomVoices.TRY_BUSY)
+        assertEquals("Stopped, because Jarvis is talking or listening now.", CustomVoices.TRY_STOPPED)
         assertEquals(
-            "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.",
+            "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
             CustomVoices.TRY_UPDATE,
         )
         // A second Try it while the PC is still making one: its own words.
@@ -574,12 +574,12 @@ class CustomVoicesTest {
             v1.choices.map { it.id },
         )
         assertEquals("af_heart", v1.choice)
-        assertTrue(v1.note, v1.note.startsWith("Ashby and Clara, two voices made for Atlas, are not made yet. To make them, run the one line "))
+        assertTrue(v1.note, v1.note.startsWith("Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line "))
         assertTrue("no plain line on a voice that is not one of the two", v1.choices.all { it.detail.isEmpty() })
         assertEquals("American (female) - Heart", v1.choices[0].label)
         assertEquals("af_heart", status("pack_v1_chosen").speaker?.choice)
         assertEquals(
-            "Atlas's built-in voice is now American (female) - Heart.",
+            "Jarvis's built-in voice is now American (female) - Heart.",
             CustomVoices.answerLine(answer("pack_v1_heart")),
         )
         // Sky is not offered, so it cannot be chosen.
@@ -604,7 +604,7 @@ class CustomVoicesTest {
         val st = requireNotNull(status("pack_v1_blends").speaker)
         assertEquals(listOf("mix_ashby", "mix_clara", "af_heart"), st.choices.map { it.id }.take(3))
         assertEquals(
-            listOf("Ashby (made for Atlas)", "Clara (made for Atlas)"),
+            listOf("Ashby (made for Jarvis)", "Clara (made for Jarvis)"),
             st.choices.take(2).map { it.label },
         )
         assertTrue(st.choices[0].detail, st.choices[0].detail.startsWith("A warm British butler, calm and a little slower."))
@@ -614,21 +614,21 @@ class CustomVoicesTest {
         // Chosen by its name; the PC says so in its own words and no card is raised.
         assertEquals("{\"speaker\":\"mix_ashby\"}", CustomVoices.speakerBody("mix_ashby"))
         assertEquals(
-            "Atlas's built-in voice is now Ashby (made for Atlas).",
+            "Jarvis's built-in voice is now Ashby (made for Jarvis).",
             CustomVoices.answerLine(answer("pack_v1_ashby")),
         )
         assertEquals("mix_ashby", status("pack_v1_ashby_chosen").speaker?.choice)
         // A voice that sounds like the owner is not listed any more, and says why.
         val refused = requireNotNull(status("pack_v1_ashby_refused_listed").speaker)
         assertEquals(listOf("mix_clara", "af_heart"), refused.choices.map { it.id }.take(2))
-        val why = "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks."
+        val why = "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks."
         assertEquals(why, refused.note)
         assertEquals(why, CustomVoices.answerLine(answer("pack_v1_ashby_refused")))
         assertEquals(why, CustomVoices.answerLine(answer("pack_v1_sample_refused")))
         // The old pack: not listed, and the picker says they need the newer pack.
         val old = requireNotNull(status("pack_old").speaker)
         assertTrue(old.choices.none { it.id.startsWith("mix_") })
-        assertTrue(old.note, old.note.endsWith("Ashby and Clara, two voices made for Atlas, need the newer voice pack (Kokoro v1.0)."))
+        assertTrue(old.note, old.note.endsWith("Ashby and Clara, two voices made for Jarvis, need the newer voice pack (Kokoro v1.0)."))
         assertEquals("Choose one of the listed voices.", CustomVoices.answerLine(answer("pack_old_ashby")))
         // No animal is offered either: an animal's list is the pack's own eleven.
         for (case in listOf("pack_v1_blends", "pack_v1_ashby_chosen")) {
@@ -642,10 +642,10 @@ class CustomVoicesTest {
         // The same sentences as custom-voices.js (the desktop's
         // tests/custom-voices.mjs reads this file and holds the two together).
         assertEquals("Hear it", CustomVoices.HEAR_LABEL)
-        assertEquals("Atlas is busy talking or listening. Try again in a moment.", CustomVoices.HEAR_BUSY)
-        assertEquals("Atlas is locked right now. Unlock it, then try again.", CustomVoices.HEAR_LOCKED)
+        assertEquals("Jarvis is busy talking or listening. Try again in a moment.", CustomVoices.HEAR_BUSY)
+        assertEquals("Jarvis is locked right now. Unlock it, then try again.", CustomVoices.HEAR_LOCKED)
         assertEquals(
-            "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.",
+            "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
             CustomVoices.HEAR_UPDATE,
         )
         assertEquals("Playing American (female) - Bella.", CustomVoices.hearPlaying("American (female) - Bella"))
@@ -681,7 +681,7 @@ class CustomVoicesTest {
         assertEquals("ZipVoice, on your PC's processor", CustomVoices.engineWords("zipvoice"))
         assertTrue(CustomVoices.engineWords("f5").contains("second graphics card"))
         val s = status("speaking_custom")
-        assertTrue(CustomVoices.deleteQuestion(s.custom[0], s).endsWith("Atlas goes back to its built-in voice."))
+        assertTrue(CustomVoices.deleteQuestion(s.custom[0], s).endsWith("Jarvis goes back to its built-in voice."))
     }
 
     private fun wav(rate: Int, channels: Int, bits: Int, seconds: Double, format: Int = 1): ByteArray {

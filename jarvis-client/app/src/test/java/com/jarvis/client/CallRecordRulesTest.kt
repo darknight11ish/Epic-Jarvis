@@ -294,7 +294,7 @@ class CallRecordRulesTest {
     fun `the conversation reminders are the contract's words`() {
         assertEquals("Recording - tell the other person", CallRecordRules.CONSENT_LINE)
         assertEquals("on", CallRecordRules.CONSENT_NOTICE)
-        assertEquals("Turn the call on speaker so Atlas can hear both sides", CallRecordRules.SPEAKER_ASK)
+        assertEquals("Turn the call on speaker so Jarvis can hear both sides", CallRecordRules.SPEAKER_ASK)
     }
 
     @Test
@@ -308,14 +308,14 @@ class CallRecordRulesTest {
     fun `a locked phone shows the app name and one fixed line`() {
         val words = CallRecordRules.noticeWords(
             locked = true,
-            appName = "Atlas",
+            appName = "Jarvis",
             title = CallRecordRules.RECORDING_TITLE,
             text = CallRecordRules.CONSENT_LINE,
         )
-        assertEquals(listOf("Atlas", CallRecordRules.LOCK_LINE), words)
+        assertEquals(listOf("Jarvis", CallRecordRules.LOCK_LINE), words)
         val open = CallRecordRules.noticeWords(
             locked = false,
-            appName = "Atlas",
+            appName = "Jarvis",
             title = CallRecordRules.RECORDING_TITLE,
             text = CallRecordRules.CONSENT_LINE,
         )

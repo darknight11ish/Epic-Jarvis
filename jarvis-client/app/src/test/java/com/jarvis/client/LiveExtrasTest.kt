@@ -173,7 +173,7 @@ class LiveExtrasTest {
             .joinToString("\n") { it.readText() }
         val flattened = kotlinSources.replace(SEAM, "")
         for (phrase in listOf(
-            "press to stop Atlas talking",
+            "press to stop Jarvis talking",
             "hold to turn the microphone off or on",
             "opens the phone's assistant instead",
         )) {

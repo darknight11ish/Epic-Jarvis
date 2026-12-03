@@ -149,7 +149,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.BUTTON_ONLY,
             "Only trust the talk button",
-            "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or " +
+            "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or " +
                 "private answers stay on screen. Safer if a recording of your voice could be played " +
                 "near the microphone.",
         ),
@@ -205,7 +205,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.LIVE_LIKE_WAKE,
             "Be as careful as with \"Hey Atlas\"",
-            "Everything said in Atlas Live gets the \"Hey Atlas\" caution: no facts learned without a " +
+            "Everything said in Jarvis Live gets the \"Hey Atlas\" caution: no facts learned without a " +
                 "card, and memory or private answers stay on screen.",
         ),
     )
@@ -384,7 +384,7 @@ object StrictVoice {
         }
         // "Voice check is enough" already reads every private answer aloud.
         val mem = if (view.privacy == VoiceStrict.VOICE_IS_ENOUGH) "" else when (view.memory) {
-            VoiceStrict.MEMORY_ALOUD -> "; answers using what Atlas remembers are read aloud"
+            VoiceStrict.MEMORY_ALOUD -> "; answers using what Jarvis remembers are read aloud"
             VoiceStrict.MEMORY_ON_SCREEN -> "; answers using what Atlas remembers stay on screen"
             else -> ""
         }

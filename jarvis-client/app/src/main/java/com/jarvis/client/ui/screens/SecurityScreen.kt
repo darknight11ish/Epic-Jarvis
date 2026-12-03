@@ -124,7 +124,7 @@ fun SecurityScreen(
                     Plate {
                         SwitchRow(
                             title = "Lock Jarvis",
-                            detail = "Opening Atlas needs your fingerprint or phone PIN.",
+                            detail = "Opening Jarvis needs your fingerprint or phone PIN.",
                             checked = security.appLock,
                             enabled = !busy,
                             onChange = { onChange(security.copy(appLock = it)) },

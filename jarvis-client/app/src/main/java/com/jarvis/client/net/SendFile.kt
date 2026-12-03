@@ -173,7 +173,7 @@ object SendFile {
     /** A slice that is not the one this phone asked for (or the file changed under it). */
     const val WRONG_SLICE =
         "The PC sent a piece of the file this phone did not ask for, so nothing was saved. " +
-            "Ask Atlas to send it again."
+            "Ask Jarvis to send it again."
 
     /** The whole file's sha256 disagrees, or its reported size keeps changing. */
     const val NOT_WHAT_WAS_SENT =
@@ -183,7 +183,7 @@ object SendFile {
     /** The file was edited on the PC while it was coming down. */
     const val CHANGED =
         "The file changed on your PC while it was coming down, so nothing was kept. " +
-            "Ask Atlas to send it again."
+            "Ask Jarvis to send it again."
 
     /** Phone-side: no app on this phone will open the file. */
     const val NO_VIEWER =

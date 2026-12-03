@@ -29,7 +29,7 @@ class HandsfreeFlowTest {
     private fun card(id: String = "c1", expires: Int = 60) = Handsfree.Card(
         cardId = id,
         action = "models_switch",
-        say = "Atlas wants to switch the model to llama3.",
+        say = "Jarvis wants to switch the model to llama3.",
         expiresInSec = expires,
     )
 

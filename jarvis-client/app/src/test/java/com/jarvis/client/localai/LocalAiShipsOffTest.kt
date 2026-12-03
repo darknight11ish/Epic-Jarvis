@@ -106,7 +106,7 @@ class LocalAiShipsOffTest {
             budgetBytes = 1L,
             words = "Too big for this phone.",
         )
-        val unreadable = DeviceTiers.ModelVerdict.Unknown("Atlas could not read this model's header.")
+        val unreadable = DeviceTiers.ModelVerdict.Unknown("Jarvis could not read this model's header.")
         val fits = DeviceTiers.ModelVerdict.Fits(
             contextTokens = 4096,
             estimatedBytes = 1L,
@@ -236,7 +236,7 @@ class LocalAiShipsOffTest {
     fun noDownloadIsOfferedAnywhere() {
         val words = source("LocalAiWords.kt")
         assertFalse("the screen must not offer a download button", words.contains("Download"))
-        assertTrue(words.contains("Atlas never downloads a model"))
+        assertTrue(words.contains("Jarvis never downloads a model"))
         assertFalse(source("LocalAiScreen.kt").contains("Download"))
         assertFalse(source("LocalAiController.kt").contains("Download"))
     }

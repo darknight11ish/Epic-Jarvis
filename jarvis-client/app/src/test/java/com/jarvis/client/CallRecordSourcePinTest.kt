@@ -123,7 +123,7 @@ class CallRecordSourcePinTest {
         // The sentence the notification shows when it was refused, and the
         // rule that it is never claimed both sides were captured.
         assertTrue(src.contains("CallRecordRules.SPEAKER_ASK"))
-        assertTrue(source("call/CallRecordRules.kt").contains("Turn the call on speaker so Atlas can hear both sides"))
+        assertTrue(source("call/CallRecordRules.kt").contains("Turn the call on speaker so Jarvis can hear both sides"))
     }
 
     // -------------------------------------------------------- the notification ---

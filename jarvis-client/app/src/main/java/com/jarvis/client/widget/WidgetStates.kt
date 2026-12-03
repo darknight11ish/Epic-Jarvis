@@ -141,11 +141,11 @@ object WidgetStates {
      * asked for words.
      */
     fun approvalWords(state: Approval): Pair<String, String> = when (state) {
-        Approval.NOT_STARTED -> "Atlas could not start" to "Tap to open and see why"
-        Approval.NOT_PAIRED -> "Approvals need a pairing token" to "Tap to open Atlas and pair"
+        Approval.NOT_STARTED -> "Jarvis could not start" to "Tap to open and see why"
+        Approval.NOT_PAIRED -> "Approvals need a pairing token" to "Tap to open Jarvis and pair"
         Approval.NOT_CHECKED -> "Not checked yet" to "Tap to open Atlas and connect"
         Approval.UNREACHABLE ->
-            "Approvals pending — desktop unreachable" to "Tap to open Atlas and reconnect"
+            "Approvals pending — desktop unreachable" to "Tap to open Jarvis and reconnect"
         Approval.EMPTY, Approval.CARD -> "" to ""
     }
 
@@ -207,7 +207,7 @@ object WidgetStates {
         Board.FAILED -> JarvisWidgets.W_FAILED to JarvisWidgets.W_STALE_SUB
         // New, and the one the owner asked for by name: an error a reader can
         // act on, not "not up to date" (which sounds like the PC's fault).
-        Board.TIMED_OUT -> "Could not reach your PC" to "Tap to open Atlas and reconnect"
+        Board.TIMED_OUT -> "Could not reach your PC" to "Tap to open Jarvis and reconnect"
         Board.CONTENT -> "" to ""
     }
 
@@ -314,8 +314,8 @@ object WidgetStates {
      * re-typed, so the widget, the screen and the Brain row cannot drift apart.
      */
     fun calendarWords(state: Cal): Pair<String, String> = when (state) {
-        Cal.NOT_STARTED -> "Atlas could not start" to "Tap to open and see why"
-        Cal.NOT_PAIRED -> "Calendar needs a pairing token" to "Tap to open Atlas and pair"
+        Cal.NOT_STARTED -> "Jarvis could not start" to "Tap to open and see why"
+        Cal.NOT_PAIRED -> "Calendar needs a pairing token" to "Tap to open Jarvis and pair"
         Cal.OFF -> Calendar.OFF_WIDGET to Calendar.OFF_WIDGET_SUB
         Cal.STALE -> Calendar.STALE to Calendar.STALE_SUB
         Cal.TIMED_OUT -> "Could not reach your PC" to Calendar.STALE_SUB

@@ -168,7 +168,7 @@ class WakeWordService : Service() {
         voice.refreshStatus()
         WakeRules.mayListen(voice.answered.value, voice.status.value)?.let { return fail(it) }
         if (!hasMicPermission()) {
-            return fail("Atlas needs the microphone for this. Allow it, then switch listening on again.")
+            return fail("Jarvis needs the microphone for this. Allow it, then switch listening on again.")
         }
         val models = runCatching {
             OrtWakeModels.load(
@@ -867,7 +867,7 @@ class WakeWordService : Service() {
             // background or without the permission. Said, never retried.
             Log.w(TAG, "startForeground refused", e)
             _state.value = WakeListen.Failed(
-                "Android did not allow Atlas to listen (${e.javaClass.simpleName}). " +
+                "Android did not allow Jarvis to listen (${e.javaClass.simpleName}). " +
                     "Open Atlas and switch listening on from there.",
             )
             running = false
@@ -918,7 +918,7 @@ class WakeWordService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java))
             }.onFailure {
                 Log.w(TAG, "could not start", it)
-                _state.value = WakeListen.Failed("Android did not allow Atlas to listen (${it.javaClass.simpleName}).")
+                _state.value = WakeListen.Failed("Android did not allow Jarvis to listen (${it.javaClass.simpleName}).")
             }
         }
 

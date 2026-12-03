@@ -52,7 +52,7 @@ object ScreenWatch {
     // The words, fixed (the sign is the safeguard, so they never vary).
     const val START_LABEL = "Watch this phone with me"
     const val STOP_LABEL = "Stop watching"
-    const val SIGN_TITLE = "Atlas is watching this phone"
+    const val SIGN_TITLE = "Jarvis is watching this phone"
     const val NOTIFICATION_TEXT = "Close pages with password boxes first. Atlas cannot pause on them."
     const val NEEDS_USAGE = "Watching needs Android's Usage access, so Atlas can tell which app " +
         "is in front and leave your private apps alone. It shows Atlas which app is open - " +
@@ -60,7 +60,7 @@ object ScreenWatch {
     const val OPEN_USAGE = "Open Usage access"
     const val NEEDS_NOTIFICATIONS = "Atlas must be allowed to show notifications, so you can always see " +
         "when it is watching. Turn them on for Atlas in Android's settings, then try again."
-    const val NEEDS_READ_ON = "Turn on \"Let Atlas read this phone's screen\" in Security first."
+    const val NEEDS_READ_ON = "Turn on \"Let Jarvis read this phone's screen\" in Security first."
     /** The one line Home shows; [HOW] is behind a tap on [WHAT_THIS_DOES] (2026-12-02). */
     const val SHORT = "Android asks you every time. Close pages with password boxes first."
     const val WHAT_THIS_DOES = "What this does"

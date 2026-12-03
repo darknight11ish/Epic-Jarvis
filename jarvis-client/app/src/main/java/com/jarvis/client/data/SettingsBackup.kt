@@ -86,7 +86,7 @@ object SettingsBackup {
         "jarvis_menus" to "which menus are shown",
         "jarvis_history_view" to "how the chat history list is sorted and filtered",
         "jarvis_app_control" to "which apps Atlas may open, and the screen-watch switches",
-        "jarvis_phone_notifications" to "which apps may tell Atlas about a notification",
+        "jarvis_phone_notifications" to "which apps may tell Jarvis about a notification",
     )
 
     /**

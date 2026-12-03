@@ -46,7 +46,7 @@ class MoneyTest {
           "ok": true,
           "available": true,
           "title": "Chatbot money limits",
-          "about": "How much Atlas may spend on this service's account in one calendar month. Raising it lets Atlas spend more of your money than it could before.",
+          "about": "How much Jarvis may spend on this service's account in one calendar month. Raising it lets Jarvis spend more of your money than it could before.",
           "can_change": true,
           "can_change_prices": true,
           "pc_only": "The API key itself is still typed on the PC. A limit and a price can be changed from either app: raising a limit asks you on a card, and lowering one, removing one or correcting a price changes at once, with no card.",
@@ -86,7 +86,7 @@ class MoneyTest {
                 "default": true
               },
               "can_change": true,
-              "line": "No monthly money limit is set for OpenAI, so Atlas will not use ChatGPT (OpenAI API) yet. Set one on the PC, in PowerShell in Atlas's folder - for example ${'$'}5 a month: py -3 jarvis_chatbot_api.py limit openai 5"
+              "line": "No monthly money limit is set for OpenAI, so Jarvis will not use ChatGPT (OpenAI API) yet. Set one on the PC, in PowerShell in Jarvis's folder - for example ${'$'}5 a month: py -3 jarvis_chatbot_api.py limit openai 5"
             },
             {
               "service": "deepseek",
@@ -130,7 +130,7 @@ class MoneyTest {
     private val unreadable = obj(
         """
         {"ok": false, "available": false, "error": "money_unreadable",
-         "message": "Atlas's record of API spending (chatbot\\api-money.json in Atlas's settings folder) cannot be read: it could not be opened (PermissionError). No API chatbot is used until it is fixed; deleting the file forgets this month's spending and every limit"}
+         "message": "Jarvis's record of API spending (chatbot\\api-money.json in Jarvis's settings folder) cannot be read: it could not be opened (PermissionError). No API chatbot is used until it is fixed; deleting the file forgets this month's spending and every limit"}
         """,
     )
 
@@ -145,7 +145,7 @@ class MoneyTest {
         val read = Money.readBody(ok)
         val view = (read as Money.Read.Shown).view
         assertEquals("Chatbot money limits", view.title)
-        assertTrue(view.about.startsWith("How much Atlas may spend"))
+        assertTrue(view.about.startsWith("How much Jarvis may spend"))
         assertTrue(view.estimates.contains("ESTIMATE"))
         assertTrue(view.pcOnly.contains("API key itself is still typed on the PC"))
         assertEquals(2, view.services.size)
@@ -210,7 +210,7 @@ class MoneyTest {
         val refused = read as Money.Read.Refused
         assertEquals(
             "the PC's own message, word for word",
-            "Atlas's record of API spending (chatbot\\api-money.json in Atlas's settings folder) " +
+            "Jarvis's record of API spending (chatbot\\api-money.json in Jarvis's settings folder) " +
                 "cannot be read: it could not be opened (PermissionError). No API chatbot is used " +
                 "until it is fixed; deleting the file forgets this month's spending and every limit",
             refused.message,

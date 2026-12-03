@@ -157,7 +157,7 @@ internal fun WidgetsSection(canAct: Boolean, privateHidden: Boolean) {
                     val options: List<String?> = listOf<String?>(null) + v.widgets.map { it.id }
                     for (slot in 0 until JarvisWidgets.SLOTS) {
                         Gap(6)
-                        Text("Atlas widget ${slot + 1}", style = MaterialTheme.typography.labelSmall,
+                        Text("Jarvis widget ${slot + 1}", style = MaterialTheme.typography.labelSmall,
                             color = chrome.textHi)
                         options.chunked(3).forEach { row ->
                             Choices(

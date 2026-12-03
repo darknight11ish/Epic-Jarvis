@@ -58,7 +58,7 @@ class MemoryCountsTest {
                 "Facts in use" to "40",
                 "No longer used" to "0",
                 "Embedding" to "bge-small",
-                "Overnight tidying" to "on - once a day Atlas may ask about facts that look out of date (review cards only)",
+                "Overnight tidying" to "on - once a day Jarvis may ask about facts that look out of date (review cards only)",
             ),
             rows,
         )

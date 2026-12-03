@@ -886,7 +886,7 @@ class VoiceSession(
             is Recorder.Result.Captured -> VoiceTraining.Take.Captured(r.wav, r.seconds)
             is Recorder.Result.Refused -> VoiceTraining.Take.Failed(
                 if (r.why == Recorder.Failure.NoPermission) {
-                    "Atlas needs the microphone for this. Tap Allow the microphone below."
+                    "Jarvis needs the microphone for this. Tap Allow the microphone below."
                 } else {
                     describe(r.why)
                 },
@@ -1750,7 +1750,7 @@ class VoiceSession(
 
     private fun describe(why: Recorder.Failure): String = when (why) {
         Recorder.Failure.NoPermission ->
-            "Atlas needs the microphone for this. Grant it in the platform checks."
+            "Jarvis needs the microphone for this. Grant it in the platform checks."
         Recorder.Failure.Unavailable ->
             "No microphone available right now."
         Recorder.Failure.TooShort ->

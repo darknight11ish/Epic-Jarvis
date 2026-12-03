@@ -55,7 +55,7 @@ import javax.crypto.spec.SecretKeySpec
 class WrongBackupPasswordException : IOException("That password does not open this backup")
 
 /** The file is well-formed enough to read a version, and it was made by a newer app. */
-class NewerBackupException : IOException("This backup was made by a newer version of the Atlas app")
+class NewerBackupException : IOException("This backup was made by a newer version of the Jarvis app")
 
 /** Not a Jarvis backup, or damaged/tampered. Never carries the password. */
 open class InvalidBackupException(message: String) : IOException(message)
@@ -141,9 +141,9 @@ object EncryptedBackup {
         try {
             data.readFully(magic)
         } catch (_: EOFException) {
-            throw InvalidBackupException("Not a Atlas settings backup")
+            throw InvalidBackupException("Not a Jarvis settings backup")
         }
-        if (!magic.contentEquals(MAGIC)) throw InvalidBackupException("Not a Atlas settings backup")
+        if (!magic.contentEquals(MAGIC)) throw InvalidBackupException("Not a Jarvis settings backup")
         val version = data.readUnsignedByte()
         if (version > FORMAT_VERSION) throw NewerBackupException()
         if (version < 1) throw InvalidBackupException("Damaged backup header")

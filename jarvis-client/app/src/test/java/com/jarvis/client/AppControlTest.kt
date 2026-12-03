@@ -588,7 +588,7 @@ class AppControlTest {
         assertFalse(AppControl.blankTree(hasWindow = true, usableNodes = 1))
         assertFalse(AppControl.blankTree(hasWindow = true, usableNodes = 120))
         assertEquals("ui_tree_blank", AppControl.CODE_BLANK_TREE)
-        assertTrue(AppControl.BLANK_TREE.contains("nothing on it Atlas can read or act on"))
+        assertTrue(AppControl.BLANK_TREE.contains("nothing on it Jarvis can read or act on"))
         assertTrue(AppControl.BLANK_TREE.contains("Nothing was sent and nothing ran."))
     }
 

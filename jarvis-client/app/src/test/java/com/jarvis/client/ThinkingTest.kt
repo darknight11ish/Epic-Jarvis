@@ -32,7 +32,7 @@ class ThinkingTest {
         val json = JsonObject(
             mapOf(
                 "title" to JsonPrimitive("Thinking levels"),
-                "detail" to JsonPrimitive("Lets Atlas think"),
+                "detail" to JsonPrimitive("Lets Jarvis think"),
                 "notice" to JsonPrimitive("Uses conversation room"),
                 "models" to JsonArray(
                     listOf(

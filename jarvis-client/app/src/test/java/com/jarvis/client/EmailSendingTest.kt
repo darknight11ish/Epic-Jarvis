@@ -79,7 +79,7 @@ class EmailSendingTest {
             put("detail", buildJsonObject { put("text", card) }.toString())
             put("prompt", "tool send_email {...}")
             put("notice", buildJsonObject {
-                put("title", "Atlas wants to send email")
+                put("title", "Jarvis wants to send email")
                 put("body", "sends the email shown on the card from your own account, to exactly " +
                     "the people it lists; once sent it cannot be taken back. nothing has happened yet.")
                 put("weight", "heavy")
@@ -95,7 +95,7 @@ class EmailSendingTest {
         assertTrue(item.summary.contains("To: alex@example.com"))
         // The title - also a notification's - is the notice's, from the
         // action alone: no recipient, subject or word of the email.
-        assertEquals("Atlas wants to send email", item.title)
+        assertEquals("Jarvis wants to send email", item.title)
         val notice = assertNotNullAndGet(item.notice)
         for (secret in listOf("alex@example.com", "sam@example.org", "Dinner", "Friday at 7")) {
             assertFalse(secret, item.title.contains(secret))

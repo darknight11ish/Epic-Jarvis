@@ -508,7 +508,7 @@ object Decks {
         messageFor(errorCode(reply))?.let { return it }
         return when {
             missing(reply) -> MISSING
-            reply.code == 503 -> "$lead Your PC's Atlas cannot do this right now."
+            reply.code == 503 -> "$lead Your PC's Jarvis cannot do this right now."
             else -> "$lead Your PC answered ${reply.code}."
         }
     }

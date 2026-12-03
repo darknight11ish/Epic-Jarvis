@@ -481,7 +481,7 @@ class MainActivity : FragmentActivity() {
         if (result.resultCode == RESULT_OK && data != null) {
             com.jarvis.client.service.ScreenWatchService.start(this, result.resultCode, data)
         } else {
-            JarvisRuntime.setNotice("Screen sharing was not allowed, so Atlas is not watching.")
+            JarvisRuntime.setNotice("Screen sharing was not allowed, so Jarvis is not watching.")
         }
     }
 
@@ -510,7 +510,7 @@ class MainActivity : FragmentActivity() {
         if (com.jarvis.client.net.ScreenWatch.state.value.on) return
         val manager = getSystemService(android.media.projection.MediaProjectionManager::class.java) ?: return
         runCatching { screenShare.launch(manager.createScreenCaptureIntent()) }
-            .onFailure { JarvisRuntime.setNotice("Android would not ask to share the screen, so Atlas is not watching.") }
+            .onFailure { JarvisRuntime.setNotice("Android would not ask to share the screen, so Jarvis is not watching.") }
     }
 
     /** Android's own Usage access screen, where the owner turns Jarvis's switch on. */
@@ -1461,7 +1461,7 @@ class MainActivity : FragmentActivity() {
         // failed, everything below this would fail with it.
         startupError.value?.let { trace ->
             CrashScreen(
-                title = "Atlas could not start",
+                title = "Jarvis could not start",
                 detail = trace,
                 onDismiss = { finish() },
                 // It closes the app, so it says so. "Continue" here promised
@@ -1472,7 +1472,7 @@ class MainActivity : FragmentActivity() {
         }
         if (!JarvisRuntime.isInitialized) {
             CrashScreen(
-                title = "Atlas could not start",
+                title = "Jarvis could not start",
                 detail = "The runtime reported that it never initialised, and did not say why.",
                 onDismiss = { finish() },
                 dismissLabel = "Close app",
@@ -2538,7 +2538,7 @@ class MainActivity : FragmentActivity() {
                         "Open the app once it reconnects."
                 } else {
                     "That request is no longer waiting - it was handled elsewhere, " +
-                        "or Atlas restarted since the notification was posted."
+                        "or Jarvis restarted since the notification was posted."
                 }
                 JarvisRuntime.setNotice(message)
                 ApprovalNotifier.cancelFor(this@MainActivity, id)

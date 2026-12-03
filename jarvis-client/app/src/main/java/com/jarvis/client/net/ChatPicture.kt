@@ -103,7 +103,7 @@ object ChatPicture {
      */
     fun sharedRefusal(read: SecondCard.Read): String? {
         if (SecondCard.picturesTaken(read)) return null
-        return "The shared picture was not attached: Atlas takes pictures only while Pictures " +
+        return "The shared picture was not attached: Jarvis takes pictures only while Pictures " +
             "on the second graphics card is working, or your PC can read the words in them" +
             (notWorkingWhy(read)?.let { " ($it)" } ?: "") + ". Nothing was sent."
     }

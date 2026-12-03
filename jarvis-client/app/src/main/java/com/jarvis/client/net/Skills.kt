@@ -70,7 +70,7 @@ object Skills {
                 verdict = verdict,
                 clean = Regex("clean|ok|pass", RegexOption.IGNORE_CASE).containsMatchIn(verdict),
                 lines = listOfNotNull(o.text("description") ?: o.text("summary"), o.text("path")) +
-                    notes.map { "Atlas's note: “$it”" },
+                    notes.map { "Jarvis's note: “$it”" },
             )
         }
     }

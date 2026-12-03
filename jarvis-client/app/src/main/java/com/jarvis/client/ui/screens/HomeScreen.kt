@@ -239,7 +239,7 @@ private const val REPLY_KEY = "reply"
  * drawn in it. Keeping the two apart is deliberate: the placeholder is what
  * the owner reads, this is what the phone says out loud.
  */
-private const val FACE_TYPE_HINT = "Type a message to Atlas"
+private const val FACE_TYPE_HINT = "Type a message to Jarvis"
 
 /**
  * What TalkBack says about the answer box on the full-screen bar when the
@@ -3236,7 +3236,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenPresets)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Atlas presets" }
+                .semantics { contentDescription = "Jarvis presets" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
         // The model list, one tap from Home - the owner's ask of 2026-10-27. It

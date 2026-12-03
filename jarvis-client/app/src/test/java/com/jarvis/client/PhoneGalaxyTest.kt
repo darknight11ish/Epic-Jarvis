@@ -140,7 +140,7 @@ class PhoneGalaxyTest {
         val heading = com.jarvis.client.ui.screens.BrainSections.sectionOf("people-and-things")
         assertTrue("no heading holds the Galaxy plate, so nothing can reach it", heading != null)
         assertEquals("knows", heading!!.key)
-        assertEquals("What Atlas knows about you", heading.title)
+        assertEquals("What Jarvis knows about you", heading.title)
 
         // The heading is drawn by the screen, so the plate is not placed under
         // a heading that does not exist.

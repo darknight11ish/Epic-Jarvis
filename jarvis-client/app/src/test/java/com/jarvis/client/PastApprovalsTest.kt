@@ -187,18 +187,18 @@ class PastApprovalsTest {
             """
             [
               {"id": "a", "action": "send_email", "created": 1, "state": "approved",
-               "notice": {"title": "Atlas wants to send an email", "body": "to the doctor"}},
+               "notice": {"title": "Jarvis wants to send an email", "body": "to the doctor"}},
               {"id": "b", "action": "run_command", "created": 2, "state": "approved"}
             ]
             """.trimIndent(),
         )
-        assertEquals("Atlas wants to send an email", read.items[0].title)
+        assertEquals("Jarvis wants to send an email", read.items[0].title)
         // The notice's one-line body is the summary when the row says no more.
         assertEquals("to the doctor", read.items[0].summary)
         // No notice: the same action-name fallback a live card with no notice
         // uses (CardWords.fallbackTitle) - which reads neither `detail` nor
         // `prompt`, the two columns a decided row never carries anyway.
-        assertEquals("Atlas wants your OK for \"run command\"", read.items[1].title)
+        assertEquals("Jarvis wants your OK for \"run command\"", read.items[1].title)
     }
 
     // ------------------------------------------------------------- the rule ----

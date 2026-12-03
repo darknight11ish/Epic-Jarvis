@@ -75,10 +75,10 @@ class CardDetailTest {
      * to name the change (`jarvis_gate.notice_for`, `approval-notice.patch`).
      */
     private fun notice() = buildJsonObject {
-        put("title", "Atlas wants to change one of its settings")
+        put("title", "Jarvis wants to change one of its settings")
         put(
             "summary",
-            "Atlas wants to change one of its settings.",
+            "Jarvis wants to change one of its settings.",
         )
         put(
             "full",
@@ -123,7 +123,7 @@ class CardDetailTest {
 
     /** The escalation card's stored detail: the SAME text plus two keys (so it survived). */
     private fun escalateDetail(): String =
-        "{\"text\": \"Atlas may send a hard question to OpenAI without asking you first.\", " +
+        "{\"text\": \"Jarvis may send a hard question to OpenAI without asking you first.\", " +
             "\"costs_money\": \"cloud\", \"pid\": \"openai\"}"
 
     // --------------------------------------------- the detail survives ----

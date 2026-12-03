@@ -122,7 +122,7 @@ object QuickTiles {
     const val NOTHING = "Nothing"
 
     // The tile's second line.
-    const val SUB_READY = "Atlas"
+    const val SUB_READY = "Jarvis"
     const val SUB_OFFLINE = "Offline"
     const val SUB_STALE = "Catching up"
     const val SUB_UNPAIRED = "Not paired"

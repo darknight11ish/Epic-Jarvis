@@ -216,7 +216,7 @@ class QuickTilesTest {
         val link = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/service/LinkTileService.kt")
             .readText()
         assertTrue("the tile draws that label", link.contains("tile.label = QuickTiles.LINK_TILE_LABEL"))
-        assertFalse("never the app's own name again", link.contains("tile.label = \"Atlas\""))
+        assertFalse("never the app's own name again", link.contains("tile.label = \"Jarvis\""))
 
         // Android's own tile editor reads the MANIFEST, not the runtime label,
         // so the service must be declared with the same words - and the string
@@ -323,7 +323,7 @@ class QuickTilesTest {
         assertFalse("no line of code may build a placeholder tile label",
             placeholder.containsMatchIn(code))
         assertFalse("nothing may assemble a label out of a slot number",
-            code.contains("tile \" + ") || code.contains("\"Atlas tile"))
+            code.contains("tile \" + ") || code.contains("\"Jarvis tile"))
         // The one label an unchosen slot has is the chooser's own words.
         assertTrue("that label is the chooser's", code.contains("const val UNASSIGNED_LABEL = SUB_CHOOSE"))
 

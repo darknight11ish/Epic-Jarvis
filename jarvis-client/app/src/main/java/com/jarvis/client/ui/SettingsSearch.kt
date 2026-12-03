@@ -159,7 +159,7 @@ object SettingsSearch {
             label = "Train my voice; Voice check; Atlas's voice; Listen on this phone; " +
                 "Stop speaking when I press the mic; interrupt Atlas; barge in",
             quotes = listOf(
-                "Whether Atlas knows your voice, how strict that check is, and ",
+                "Whether Jarvis knows your voice, how strict that check is, and ",
                 "Pair with your desktop first - these settings live on it.",
             ),
             source = SCREEN,
@@ -180,7 +180,7 @@ object SettingsSearch {
             // draws them prints those strings rather than writing its own - so
             // the words a search answers to are the words the screen shows.
             quotes = listOf(
-                "Atlas reads each approval card out loud on this phone, then listens for your answer",
+                "Jarvis reads each approval card out loud on this phone, then listens for your answer",
                 "The microphone opens only while a card is being answered",
             ),
             // No `titles`: the one switch's title is `Handsfree.ON`/`OFF`, which
@@ -241,7 +241,7 @@ object SettingsSearch {
                 "setup questionnaire; first-time setup; how Atlas behaves; " +
                 "starting out; recommended setup; what would change",
             quotes = listOf(
-                "Questions about how you want Atlas to behave, in short sections.",
+                "Questions about how you want Jarvis to behave, in short sections.",
                 "This screen only shows what your answers would change.",
             ),
             source = JUMP + listOf("net/SetupQuestionnaire.kt"),
@@ -268,7 +268,7 @@ object SettingsSearch {
             label = "Accessibility service; let Atlas control this phone; " +
                 "apps Atlas may act in; allow-list; one approval card per step",
             quotes = listOf(
-                "Off by default. Atlas can only act while this is on, only in the apps " +
+                "Off by default. Jarvis can only act while this is on, only in the apps " +
                     "you add below, and only after you approve ONE step on your PC. " +
                     "Android's own Accessibility switch is separate and must be on too.",
             ),
@@ -449,7 +449,7 @@ object SettingsSearch {
             label = "Android's own notification switches; alarms; reminders; approvals; " +
                 "which kinds this phone shows",
             quotes = listOf(
-                "Android decides whether this phone shows what Atlas sends from your ",
+                "Android decides whether this phone shows what Jarvis sends from your ",
             ),
             source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt"),
         ),
@@ -561,7 +561,7 @@ object SettingsSearch {
                 // module that owns them, the way the browser row names
                 // net/BrowserEngine.kt. Both are written as two literals there;
                 // wordsOf folds them back into one sentence.
-                "While Atlas is on screen, Atlas asks the screen for this rate. It cannot change " +
+                "While Jarvis is on screen, Jarvis asks the screen for this rate. It cannot change " +
                     "your phone's own display setting - that belongs to the phone, and only the " +
                     "phone's own Settings or a system app can change it. If the screen does not " +
                     "take the rate, this screen will say so.",
@@ -623,7 +623,7 @@ object SettingsSearch {
             // the typo contract in `SettingsSearchTest` for why that check
             // cannot be written honestly.)
             quotes = listOf(
-                "How much Atlas does at once, how long you can undo, and how long it waits before it ",
+                "How much Jarvis does at once, how long you can undo, and how long it waits before it ",
                 "Changing something here may take effect at once or ask you on the PC first, and " +
                     "nothing changes until you answer there.",
             ),
@@ -676,7 +676,7 @@ object SettingsSearch {
                 "notifications; notifications on a watch",
             quotes = listOf(
                 "All features and abilities",
-                "Every feature Atlas knows about, in the PC's own words.",
+                "Every feature Jarvis knows about, in the PC's own words.",
             ),
             // The quotes live in the plate; PLATES is the plates' folder and the
             // source list is relative to it, so the folder prefix is not itself

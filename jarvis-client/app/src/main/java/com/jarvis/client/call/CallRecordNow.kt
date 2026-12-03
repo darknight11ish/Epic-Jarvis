@@ -156,7 +156,7 @@ object CallRecordNow {
     fun onDirective(event: CallRecordRules.Event?, context: Context) {
         when (event) {
             CallRecordRules.Event.ARM -> if (!arm(context)) {
-                say("Android did not let call recording start. A microphone service can only start with Atlas open on screen.")
+                say("Android did not let call recording start. A microphone service can only start with Jarvis open on screen.")
             }
             CallRecordRules.Event.OWNER_STOP -> stop(context)
             else -> Unit

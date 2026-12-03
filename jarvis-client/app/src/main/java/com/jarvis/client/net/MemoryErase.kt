@@ -94,7 +94,7 @@ object MemoryErase {
         val backups = ChatLog.DELETE_STAYS.removePrefix("Facts Jarvis learned stay. ")
         val stays = if (others > 0) {
             (if (others == 1) "1 other fact" else "$others other facts") +
-                " Atlas learned in that chat ${if (others == 1) "stays" else "stay"}. $backups"
+                " Jarvis learned in that chat ${if (others == 1) "stays" else "stay"}. $backups"
         } else {
             ChatLog.DELETE_STAYS
         }

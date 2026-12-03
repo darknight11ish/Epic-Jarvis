@@ -282,10 +282,10 @@ object BigModel {
         Read.NotAsked -> "Asking your PC…"
         is Read.Loaded<*> -> null
         Read.OlderBackend ->
-            "Your PC's Atlas is older than this screen, so it has no big model yet. " +
+            "Your PC's Jarvis is older than this screen, so it has no big model yet. " +
                 "Update the backend on the PC with apply-patches.ps1, then tap Refresh."
         Read.NotInstalled ->
-            "Atlas on your PC could not load its big-model part (jarvis_big_model.py). " +
+            "Jarvis on your PC could not load its big-model part (jarvis_big_model.py). " +
                 "Running apply-patches.ps1 on the PC again puts it back."
         is Read.Failed -> read.reason
     }

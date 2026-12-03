@@ -141,7 +141,7 @@ class NotifyRowsTest {
            "value":true,"words":"on","note":"","pc_only":false,"app":"both","quiet_on":true},
           {"key":"notif_handoff","title":"Say when a website needs you (on your PC)","kind":"bool",
            "value":true,"words":"on","note":"","pc_only":false,"app":"both","quiet_on":true},
-          {"key":"notif_setup","title":"Say when Personalize Atlas is unfinished (on your PC)","kind":"bool",
+          {"key":"notif_setup","title":"Say when Personalize Jarvis is unfinished (on your PC)","kind":"bool",
            "value":true,"words":"on","note":"","pc_only":false,"app":"both","quiet_on":true},
           {"key":"notif_quiet_enabled","title":"Be quiet during quiet hours (on your PC)","kind":"bool",
            "value":false,"words":"off","note":"","pc_only":false,"app":"both","quiet_on":false},
@@ -306,6 +306,6 @@ class NotifyRowsTest {
         assertTrue("the limits plate draws these eight rows a second time again",
             limits.contains("rows = offered.filterNot { it.key in NotifyRows.KEYS }"))
         assertTrue("the limits plate no longer points at this card",
-            limits.contains("Notifications from Atlas"))
+            limits.contains("Notifications from Jarvis"))
     }
 }

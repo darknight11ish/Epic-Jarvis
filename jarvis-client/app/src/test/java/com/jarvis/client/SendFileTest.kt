@@ -178,7 +178,7 @@ class SendFileTest {
 
     // ------------------------------------------------------- the pieces ----
 
-    private val whole = "Atlas sent this file.".encodeToByteArray()
+    private val whole = "Jarvis sent this file.".encodeToByteArray()
     private val wholeSha = SendFile.sha256(whole)
 
     @OptIn(ExperimentalEncodingApi::class)
@@ -250,7 +250,7 @@ class SendFileTest {
             ),
         )
         assertEquals(SendFile.NOT_PIECES, (old as SendFile.Chunk.Broken).said)
-        assertTrue("the sentence tells the owner what to do", SendFile.NOT_PIECES.contains("Update Atlas"))
+        assertTrue("the sentence tells the owner what to do", SendFile.NOT_PIECES.contains("Update Jarvis"))
     }
 
     @Test

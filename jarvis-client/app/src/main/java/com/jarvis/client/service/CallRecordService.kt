@@ -752,7 +752,7 @@ class CallRecordService : Service() {
         // Android 14+ refuses a microphone service started from the
         // background, or the permission is off. Said, never retried.
         Log.w(TAG, "startForeground refused", e)
-        stopWords = "Android did not let call recording run. A microphone service can only start with Atlas open on screen."
+        stopWords = "Android did not let call recording run. A microphone service can only start with Jarvis open on screen."
         running = false
         false
     }

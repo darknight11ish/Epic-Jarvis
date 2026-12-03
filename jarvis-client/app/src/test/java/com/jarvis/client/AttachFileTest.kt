@@ -70,16 +70,16 @@ class AttachFileTest {
     fun `the refusal names the cap and the folder alternative`() {
         val why = refusal(ByteArray(AttachFile.MAX_BYTES + 1), "taxes.pdf")
         assertTrue(why, why.contains("2.5 MB"))
-        assertTrue(why, why.contains("folder Atlas may look in"))
+        assertTrue(why, why.contains("folder Jarvis may look in"))
     }
 
     @Test
     fun `a stated size says the real number, and the unknown case says 'bigger than'`() {
         assertTrue(AttachFile.tooBig(4_200_000).startsWith("That file is 4.2 MB."))
         assertTrue(AttachFile.tooBig(4_200_000).contains("Files up to 2.5 MB can be attached."))
-        assertTrue(AttachFile.tooBig(4_200_000).contains("folder Atlas may look in"))
+        assertTrue(AttachFile.tooBig(4_200_000).contains("folder Jarvis may look in"))
         assertTrue(AttachFile.overCap().startsWith("That file is bigger than 2.5 MB."))
-        assertTrue(AttachFile.overCap().contains("folder Atlas may look in"))
+        assertTrue(AttachFile.overCap().contains("folder Jarvis may look in"))
     }
 
     @Test
@@ -424,7 +424,7 @@ class AttachFileTest {
         assertEquals(AttachFile.UNREADABLE, empty)
         val zip = refusal(byteArrayOf(1, 2, 3), "holiday.zip")
         assertTrue(zip, zip.contains("holiday.zip"))
-        assertTrue(zip, zip.contains("folder Atlas may look in"))
+        assertTrue(zip, zip.contains("folder Jarvis may look in"))
         // ...and it names every kind that IS read, so a kind cannot be added
         // without the refusal (and the menu's own detail line) saying so.
         for (k in AttachFile.KINDS) {

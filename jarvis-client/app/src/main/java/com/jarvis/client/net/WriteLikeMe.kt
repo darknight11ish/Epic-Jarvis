@@ -26,7 +26,7 @@ object WriteLikeMe {
 
     const val TITLE = "Write like me"
     const val DETAIL =
-        "Teach Atlas how you write - sentence length, contractions, words you never use, and " +
+        "Teach Jarvis how you write - sentence length, contractions, words you never use, and " +
             "examples of your own messages - so drafts sound like you, not a chatbot."
     const val SWITCH_LABEL = "Write like me when drafting"
     const val SWITCH_DETAIL =

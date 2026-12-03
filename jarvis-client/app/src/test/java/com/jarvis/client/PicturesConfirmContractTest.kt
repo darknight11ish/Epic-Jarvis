@@ -399,13 +399,13 @@ class PicturesConfirmContractTest {
          */
         const val FREE_CARD_SAID =
             "Drawing needs the 12 GB card, and your everyday chat is using it. If you " +
-                "agree, Atlas sets the everyday chat aside for a few minutes, draws the " +
+                "agree, Jarvis sets the everyday chat aside for a few minutes, draws the " +
                 "picture, then loads the chat back the way it was - the conversation and " +
                 "its settings are kept. Nothing else changes."
 
         /** The one sentence a second request gets while a draw runs (same backend file). */
         const val STILL_DRAWING_SAID =
-            "Atlas is still drawing the last picture. Wait for that one to finish, " +
+            "Jarvis is still drawing the last picture. Wait for that one to finish, " +
                 "then ask again."
 
         /**

@@ -398,7 +398,7 @@ class BrainListTest {
             assertFalse(
                 "the plate \"$name\" was put under a heading: always-drawn ids may not be inside a " +
                     "brainSection( call, because a heading can be shut. attention was inside " +
-                    "\"What Atlas is doing\" on 2026-10-10, and that heading was one of the two " +
+                    "\"What Jarvis is doing\" on 2026-10-10, and that heading was one of the two " +
                     "that crashed when tapped.",
                 calls.any { call -> screen.substring(call.first, call.last).contains("plate(\"$name\")") },
             )

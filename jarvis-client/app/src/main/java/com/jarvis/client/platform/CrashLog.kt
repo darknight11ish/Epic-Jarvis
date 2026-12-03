@@ -108,7 +108,7 @@ object CrashLog {
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
         val when_ = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
         val body = buildString {
-            appendLine("Atlas client crashed at $when_")
+            appendLine("Jarvis client crashed at $when_")
             // The one line this file existed to add and never had: which
             // build produced this. Without it, a trace pasted back has no
             // way to say whether it is still reproducible on what's

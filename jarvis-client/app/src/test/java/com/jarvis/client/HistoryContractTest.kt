@@ -416,7 +416,7 @@ class HistoryContractTest {
 
     @Test
     fun `every delete dialog says what stays`() {
-        assertTrue(ChatLog.DELETE_CONFIRM.contains(ChatLog.DELETE_STAYS.substringAfter("Facts Atlas learned stay. ")))
+        assertTrue(ChatLog.DELETE_CONFIRM.contains(ChatLog.DELETE_STAYS.substringAfter("Facts Jarvis learned stay. ")))
         assertTrue(ChatLog.deleteAndForgetConfirm(0).contains(ChatLog.DELETE_STAYS))
         assertTrue(ChatLog.deleteAndForgetConfirm(2).contains(ChatLog.DELETE_STAYS_TICKED))
         assertTrue(ChatLog.keepConfirm(30).contains(ChatLog.DELETE_STAYS))

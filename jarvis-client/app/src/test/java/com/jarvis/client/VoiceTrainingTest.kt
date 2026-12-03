@@ -34,7 +34,7 @@ class VoiceTrainingTest {
     private val untrained = status(
         """{"available": true,
             "listening": {"push_to_talk": false,
-                          "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen."},
+                          "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen."},
             "gate": {"mode": "owner", "enabled": true, "enrolled": false, "samples": 0,
                      "threshold": 0.35, "embedder": "spectral-v1", "speaker_model": false,
                      "needs_retraining": false, "note": "",
@@ -86,7 +86,7 @@ class VoiceTrainingTest {
     @Test
     fun `the intro is the plain one`() {
         assertEquals(
-            "Atlas only listens to your voice. Read these 12 short sentences so it learns what " +
+            "Jarvis only listens to your voice. Read these 12 short sentences so it learns what " +
                 "you sound like, and how you say \"Hey Atlas\". It takes about two minutes.",
             VoiceTraining.INTRO,
         )
@@ -183,7 +183,7 @@ class VoiceTrainingTest {
     @Test
     fun `not trained, trained with N samples, and unknown are three different lines`() {
         assertEquals(
-            "Not trained yet. Until it is, Atlas will not act on anyone's voice.",
+            "Not trained yet. Until it is, Jarvis will not act on anyone's voice.",
             VoiceTraining.stateLine(untrained, answered = true),
         )
         assertEquals("Trained, from 5 samples.", VoiceTraining.stateLine(trained, answered = true))
@@ -269,16 +269,16 @@ class VoiceTrainingTest {
         assertEquals(
             "Last training was approved: 12 samples saved. Its \"Hey Atlas\" check was built too.",
             VoiceTraining.lastLine(
-                VoiceTrainingLast(outcome = "enrolled", samples = 12, wakeCheck = "built from 4 \"hey Atlas\" sentences"),
+                VoiceTrainingLast(outcome = "enrolled", samples = 12, wakeCheck = "built from 4 \"hey Jarvis\" sentences"),
             ),
         )
         assertEquals(
             "Last training was approved: 12 samples saved. Its \"Hey Atlas\" check was not " +
-                "built (\"hey Atlas\" was heard in 1 of the sentences; it needs at least 2).",
+                "built (\"hey Jarvis\" was heard in 1 of the sentences; it needs at least 2).",
             VoiceTraining.lastLine(
                 VoiceTrainingLast(
                     outcome = "enrolled", samples = 12,
-                    wakeCheck = "not built: \"hey Atlas\" was heard in 1 of the sentences; it needs at least 2",
+                    wakeCheck = "not built: \"hey Jarvis\" was heard in 1 of the sentences; it needs at least 2",
                 ),
             ),
         )

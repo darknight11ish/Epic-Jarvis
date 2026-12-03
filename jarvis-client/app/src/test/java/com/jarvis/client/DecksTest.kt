@@ -507,7 +507,7 @@ class DecksTest {
         assertFalse(Decks.missing(coded))
         assertEquals("That deck is not there any more.", Decks.refusalSaid(coded, "Not read."))
         assertEquals("Not saved. Your PC answered 500.", Decks.refusalSaid(Decks.Reply(500, null), "Not saved."))
-        assertEquals("Not saved. Your PC's Atlas cannot do this right now.", Decks.refusalSaid(Decks.Reply(503, null), "Not saved."))
+        assertEquals("Not saved. Your PC's Jarvis cannot do this right now.", Decks.refusalSaid(Decks.Reply(503, null), "Not saved."))
     }
 
     @Test

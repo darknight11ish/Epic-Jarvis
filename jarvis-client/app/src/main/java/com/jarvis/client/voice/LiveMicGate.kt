@@ -23,7 +23,7 @@ package com.jarvis.client.voice
  */
 object LiveMicGate {
     /** One plain sentence on the Live card: what is missing, not a diagnosis. */
-    const val NEED = "Atlas Live needs Microphone permission on this phone."
+    const val NEED = "Jarvis Live needs Microphone permission on this phone."
 
     /** The first button, when Android will still show its own dialog. */
     const val ALLOW = "Allow microphone"

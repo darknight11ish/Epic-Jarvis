@@ -144,7 +144,7 @@ class SupportTest {
     fun `the form's own checks`() {
         val v = view("nothing")
         assertNull(Support.formProblem(v, "groupon", "", "Refund", emptyList(), "15", "30", "45"))
-        assertEquals("Say what Atlas should get done.",
+        assertEquals("Say what Jarvis should get done.",
             Support.formProblem(v, "groupon", "", " ", emptyList(), "15", "30", "45"))
         assertEquals("Type the company's help page, starting with https://",
             Support.formProblem(v, "other", "", "x", emptyList(), "15", "30", "45"))

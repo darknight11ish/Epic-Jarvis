@@ -428,7 +428,7 @@ class ScreenWatchService : Service() {
             true
         } catch (e: Exception) {
             Log.w(TAG, "startForeground refused", e)
-            JarvisRuntime.setNotice("Android did not let Atlas start watching. Open Atlas and try again.")
+            JarvisRuntime.setNotice("Android did not let Jarvis start watching. Open Jarvis and try again.")
             false
         }
     }
@@ -464,7 +464,7 @@ class ScreenWatchService : Service() {
                 )
             }.onFailure {
                 Log.w(TAG, "could not start", it)
-                JarvisRuntime.setNotice("Android did not let Atlas start watching. Open Atlas and try again.")
+                JarvisRuntime.setNotice("Android did not let Jarvis start watching. Open Jarvis and try again.")
             }
         }
 

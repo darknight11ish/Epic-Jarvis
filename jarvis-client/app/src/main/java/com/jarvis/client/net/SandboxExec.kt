@@ -49,8 +49,8 @@ object SandboxExec {
     const val UNREAD = "Could not read this switch."
     const val MISSING =
         "This PC's Jarvis does not have the data sandbox switch yet. In PowerShell on the PC, " +
-            "in the Atlas folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart " +
-            "Atlas."
+            "in the Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart " +
+            "Jarvis."
     const val WAITING_LINK = "Waiting for the connection to your PC."
     const val COULD_NOT_TURN_ON = "Could not turn it on: "
 

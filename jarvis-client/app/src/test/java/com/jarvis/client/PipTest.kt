@@ -350,7 +350,7 @@ class PipTest {
         }
         assertTrue("the only action word is Expand", PipWords.EXPAND == "Expand")
         assertEquals("the fixed words are the owner's own sentences",
-            "Hidden while Atlas is locked.", PipWords.LOCKED)
+            "Hidden while Jarvis is locked.", PipWords.LOCKED)
         assertEquals("Live is off. Start it and it shows here.", PipWords.LIVE_OFF)
     }
 
@@ -409,7 +409,7 @@ class PipTest {
         assertFalse("the oldest exchanges fall off the top",
             rows.any { it.text == "question 1" })
         assertTrue("the owner's rows are marked as theirs", rows.first().fromOwner)
-        assertFalse("Atlas's rows are marked as his", rows[1].fromOwner)
+        assertFalse("Jarvis's rows are marked as his", rows[1].fromOwner)
         assertEquals("nothing is drawn for an empty conversation", 0,
             PipText.threadRows(emptyList()).size)
         // No input box, no send button, no card: the layout's own file must not

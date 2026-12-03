@@ -41,7 +41,7 @@ internal fun PipSection(
     Section(PipWords.TITLE) {
         Plate {
             Text(
-                "A small Atlas window that stays on screen while you use other apps - like the " +
+                "A small Jarvis window that stays on screen while you use other apps - like the " +
                     "next-turn box in Google Maps. It can never approve anything. Tapping it brings " +
                     "Jarvis back.",
                 style = MaterialTheme.typography.bodySmall,

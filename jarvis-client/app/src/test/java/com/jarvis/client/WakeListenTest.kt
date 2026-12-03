@@ -220,7 +220,7 @@ class WakeListenTest {
         )
         assertEquals(
             WakeRules.Verdict.IGNORE,
-            WakeRules.verdict(heard("""{"ok": false, "owner": false, "reason": "no \"hey Atlas\" in that recording"}""")),
+            WakeRules.verdict(heard("""{"ok": false, "owner": false, "reason": "no \"hey Jarvis\" in that recording"}""")),
         )
         // Someone else saying it: dropped, never announced as "not you".
         assertEquals(

@@ -76,7 +76,7 @@ class VoiceCheckRuleTest {
                 VoiceCheckRule.checks(VoiceCheckRule.LIVE_START, locked, settingOn = false),
             )
             assertTrue(
-                "hi Atlas with locked=$locked and the setting off must check",
+                "hi Jarvis with locked=$locked and the setting off must check",
                 VoiceCheckRule.checks(VoiceCheckRule.WAKE_WORD, locked, settingOn = false),
             )
         }
@@ -150,7 +150,7 @@ class VoiceCheckRuleTest {
             put("ok", JsonPrimitive(true))
             put("on", JsonPrimitive(true))
             put("waiting", JsonPrimitive(false))
-            put("message", JsonPrimitive("Your voice is checked when you say \"Hey Atlas\" on a locked phone and when Atlas Live starts on a locked phone. Starting Live on an unlocked phone does not check it. \"Hey Atlas\" on an unlocked phone is still checked for now."))
+            put("message", JsonPrimitive("Your voice is checked when you say \"Hey Atlas\" on a locked phone and when Jarvis Live starts on a locked phone. Starting Live on an unlocked phone does not check it. \"Hey Atlas\" on an unlocked phone is still checked for now."))
         }
         assertEquals(true, VoiceCheckRule.on(on))
         assertFalse(VoiceCheckRule.waiting(on))
@@ -221,7 +221,7 @@ class VoiceCheckRuleTest {
         )
         assertFalse(
             "LiveScreen re-tells the Voice card's wake-word cases",
-            drawn.contains("hi Atlas"),
+            drawn.contains("hi Jarvis"),
         )
         assertFalse(
             "LiveScreen re-tells the DEF-033 caveat, which belongs to the Voice card",

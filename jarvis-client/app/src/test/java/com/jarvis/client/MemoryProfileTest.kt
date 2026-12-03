@@ -24,7 +24,7 @@ class MemoryProfileTest {
     @Test
     fun theWordsAreBothAppsWordForWord() {
         assertEquals("Always keep in mind", MemoryProfile.TITLE)
-        assertEquals("Atlas reads these with every question, word for word. Keep it short.", MemoryProfile.UNDER)
+        assertEquals("Jarvis reads these with every question, word for word. Keep it short.", MemoryProfile.UNDER)
         assertEquals("Pin", MemoryProfile.PIN)
         assertEquals("Unpin", MemoryProfile.UNPIN)
         assertEquals("19 of 1,200 characters used", MemoryProfile.usedLine(19, 1200))
@@ -40,7 +40,7 @@ class MemoryProfileTest {
         }
         assertTrue(flat.contains("export const PIN_LABEL = \"Pin\";"))
         assertTrue(flat.contains("export const UNPIN_LABEL = \"Unpin\";"))
-        assertTrue(flat.contains("\"Your PC's Atlas does not have the \\\"Always keep in mind\\\" list yet.\""))
+        assertTrue(flat.contains("\"Your PC's Jarvis does not have the \\\"Always keep in mind\\\" list yet.\""))
         assertTrue(flat.contains("characters used`"))
     }
 
@@ -82,7 +82,7 @@ class MemoryProfileTest {
     @Test
     fun whatThePcAnsweredReadsRight() {
         val pinned = MemoryProfile.Reply(200, obj("""{"ok":true,"id":5,"pinned":true,"changed":true,
-            "chars":19,"limit":1200,"note":"Atlas will read this with every question, word for word."}"""))
+            "chars":19,"limit":1200,"note":"Jarvis will read this with every question, word for word."}"""))
         assertEquals(true to MemoryProfile.PINNED, MemoryProfile.said(pinned, pinned = true))
         val unpinned = MemoryProfile.Reply(200, obj("""{"ok":true,"id":5,"pinned":false,"changed":true}"""))
         assertEquals(true to MemoryProfile.UNPINNED, MemoryProfile.said(unpinned, pinned = false))

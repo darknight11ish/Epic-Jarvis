@@ -80,7 +80,7 @@ class SetupQuestionnaireTest {
                     putJsonArray("last_outcomes") {
                         add(buildJsonObject {
                             put("setting", "manner")
-                            put("label", "How Atlas talks")
+                            put("label", "How Jarvis talks")
                             put("effect", "instant")
                             put("state", "changed")
                             put("message", "changed.")
@@ -94,7 +94,7 @@ class SetupQuestionnaireTest {
                         })
                     }
                     put("card_wait_s", 300)
-                    put("storage", "setup.json in the Atlas settings folder")
+                    put("storage", "setup.json in the Jarvis settings folder")
                     put("about", "A guided path through settings that already exist.")
                 },
             ),
@@ -116,7 +116,7 @@ class SetupQuestionnaireTest {
             view.questions.map { it.id },
         )
         assertTrue(view.available)
-        assertEquals("setup.json in the Atlas settings folder", view.storage)
+        assertEquals("setup.json in the Jarvis settings folder", view.storage)
         assertEquals(300, view.cardWaitS ?: 0)
         assertNotNull(view.completedAt)
     }
@@ -252,12 +252,12 @@ class SetupQuestionnaireTest {
                 putJsonArray("changes") {
                     add(buildJsonObject {
                         put("setting", "manner")
-                        put("label", "How Atlas talks")
+                        put("label", "How Jarvis talks")
                         put("question", "talk_style")
                         put("from", "warm")
                         put("to", "plain")
                         put("effect", "instant")
-                        put("sentence", "How Atlas talks: warm -> plain")
+                        put("sentence", "How Jarvis talks: warm -> plain")
                     })
                     add(buildJsonObject {
                         put("setting", "email_read")
@@ -382,7 +382,7 @@ class SetupQuestionnaireTest {
             spelled.find(kicker),
         )
         // It still says what the screen is for.
-        assertTrue(kicker.contains("how you want Atlas to behave"))
+        assertTrue(kicker.contains("how you want Jarvis to behave"))
     }
 
     // -- The PC's sections ----------------------------------------------------

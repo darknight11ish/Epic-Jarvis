@@ -694,7 +694,7 @@ object ChatLog {
      * reading the pin route gets), or a chat it does not know. Says what to do.
      */
     const val ARCHIVE_OLD_PC =
-        "This PC's Atlas cannot archive chats yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Jarvis cannot archive chats yet. Update it by running apply-patches.ps1 on the PC."
 
     /** A refusal the PC gave no plain sentence for (contract 400, or anything else). */
     const val ARCHIVE_REFUSED = "The archive change was not made. Your PC did not accept it."
@@ -1141,11 +1141,11 @@ object ChatLog {
     fun chatFactsTaught(n: Int): String = when {
         n <= 0 -> "Jarvis is not using any fact it learned from this chat."
         n == 1 -> "Jarvis learned 1 fact from this chat, and still uses it:"
-        else -> "Atlas learned $n facts from this chat, and still uses them:"
+        else -> "Jarvis learned $n facts from this chat, and still uses them:"
     }
 
     fun chatFactsTaughtHidden(n: Int): String =
-        "Atlas learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
+        "Jarvis learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
             "Your memory lists are hidden, so they are not shown here."
 
     /** Why a kind cannot be continued - jarvis_chat_log.CONTINUE_WHY, for an older PC. */
@@ -1286,7 +1286,7 @@ object ChatLog {
 
     /** Said once above a tainted transcript. The same sentence as the desktop's. */
     const val TAINT_LINE =
-        "In this conversation Atlas read text that did not come from you - a web page, a file, " +
+        "In this conversation Jarvis read text that did not come from you - a web page, a file, " +
             "an email or another tool's output - from the marked message on."
 
     // ------------------------------------------- facts this chat taught ---
@@ -1334,12 +1334,12 @@ object ChatLog {
     fun chatFactsIntro(n: Int): String = if (n == 1) {
         "Jarvis learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
     } else {
-        "Atlas learned $n facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain."
+        "Jarvis learned $n facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain."
     }
 
     /** While the memory lists are hidden: not shown, and kept. */
     fun chatFactsHiddenLine(n: Int): String =
-        "Atlas learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
+        "Jarvis learned $n ${if (n == 1) "fact" else "facts"} from this chat. " +
             "Your memory lists are hidden, so they are kept. To forget any, show the memory lists first."
 
     /** The Delete button's words, with how many ticked facts go with it. */

@@ -56,7 +56,7 @@ object ScreenNever {
 
     /** Why a look was refused for an app - a fixed list, never the app's name. */
     enum class Why(val wire: String, val words: String) {
-        JARVIS("jarvis", "one of Atlas's own screens"),
+        JARVIS("jarvis", "one of Jarvis's own screens"),
         PASSWORD_MANAGER("password_manager", "a password manager"),
         BANKING("banking", "an app that looks like a bank or payment app"),
         OWNER("never_look", "an app on your Never look at list"),
@@ -81,7 +81,7 @@ object ScreenNever {
 
     // The words on the Security screen (LookPlate), fixed here so they can be
     // held by a test and are the same wherever they are shown.
-    const val SETTING_TITLE = "Let Atlas read this phone's screen"
+    const val SETTING_TITLE = "Let Jarvis read this phone's screen"
     const val SETTING_DETAIL =
         "Off by default. When on, pressing and holding Home (or your phone's assistant " +
             "gesture) lets Atlas read the WORDS on the screen in front, for your next " +

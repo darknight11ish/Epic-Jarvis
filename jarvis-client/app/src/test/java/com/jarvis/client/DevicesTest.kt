@@ -86,11 +86,11 @@ class DevicesTest {
     fun `the words`() {
         val v = Devices.parse(designList)
         assertEquals(
-            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen.",
+            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen.",
             Devices.removeQuestion(v.devices[1]),
         )
         assertEquals(
-            "Remove Tab? It stops reaching Atlas at once. To use it again, pair it again with the QR code.",
+            "Remove Tab? It stops reaching Jarvis at once. To use it again, pair it again with the QR code.",
             Devices.removeQuestion(v.devices[1].copy(name = "Tab", thisDevice = false)),
         )
         val now = 1790003600L + 120L
@@ -136,7 +136,7 @@ class DevicesTest {
     @Test
     fun `remove and retire answers`() {
         assertEquals("{\"id\":\"d3f9a1c2e\"}", Devices.removeBody("d3f9a1c2e"))
-        assertEquals("Pixel 9 was removed. It can no longer reach Atlas.", Devices.removeSaid(200, obj("{}"), "Pixel 9"))
+        assertEquals("Pixel 9 was removed. It can no longer reach Jarvis.", Devices.removeSaid(200, obj("{}"), "Pixel 9"))
         assertEquals("Pixel 9 was already removed.", Devices.removeSaid(404, obj("""{"reason":"no_such_device"}"""), "Pixel 9"))
         assertEquals("This PC cannot be removed.", Devices.removeSaid(400, obj("""{"reason":"not_removable"}"""), "x"))
         assertTrue(Devices.removedThisPhone(obj("""{"ok":true,"was_this_device":true}""")))
@@ -182,7 +182,7 @@ class DevicesTest {
         // unchanged (it never names the phone, because the owner is holding it).
         assertEquals("Garden phone", labelled.devices[0].displayName)
         assertEquals(
-            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen.",
+            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen.",
             Devices.removeQuestion(labelled.devices[0]),
         )
         // Another device, named: the label is what the question asks about,
@@ -192,7 +192,7 @@ class DevicesTest {
         assertEquals("Garden phone", d.label)
         assertEquals("Garden phone", d.displayName)
         assertEquals(
-            "Remove Garden phone? It stops reaching Atlas at once. To use it again, pair it again with the QR code.",
+            "Remove Garden phone? It stops reaching Jarvis at once. To use it again, pair it again with the QR code.",
             Devices.removeQuestion(d),
         )
 
@@ -239,7 +239,7 @@ class DevicesTest {
     @Test
     fun `the design's sentences, word for word`() {
         assertEquals(
-            "This phone's key was removed on your PC, so Atlas no longer answers it. Pair again with the QR " +
+            "This phone's key was removed on your PC, so Jarvis no longer answers it. Pair again with the QR " +
                 "code in Settings, Devices, on your PC.",
             KeyRefusal.DEVICE_REMOVED_WORDS,
         )
@@ -313,7 +313,7 @@ class DevicesTest {
     fun `the reset prompt says the PC's voice choice is kept`() {
         assertTrue(
             Devices.UNPAIR_PROMPT,
-            Devices.UNPAIR_PROMPT.contains("voice Atlas speaks in"),
+            Devices.UNPAIR_PROMPT.contains("voice Jarvis speaks in"),
         )
         assertTrue(Devices.UNPAIR_PROMPT, Devices.UNPAIR_PROMPT.contains("kept"))
         // It still promises only what the reset really does, and it must never

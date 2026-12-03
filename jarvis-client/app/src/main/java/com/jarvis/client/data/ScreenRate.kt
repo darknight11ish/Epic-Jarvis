@@ -179,9 +179,9 @@ object ScreenRate {
      * is the whole reason [took] exists.
      */
     fun tookNote(asked: Float, actual: Float): String = if (took(asked, actual)) {
-        "Atlas asked the screen for ${label(asked)} Hz and it is running at ${label(actual)} Hz."
+        "Jarvis asked the screen for ${label(asked)} Hz and it is running at ${label(actual)} Hz."
     } else {
-        "Atlas asked the screen for ${label(asked)} Hz, but it is running at ${label(actual)} Hz - " +
+        "Jarvis asked the screen for ${label(asked)} Hz, but it is running at ${label(actual)} Hz - " +
             "so the change did not take effect. Your phone's own display settings decide the real " +
             "rate; an app can only ask."
     }
@@ -251,7 +251,7 @@ object ScreenRate {
      * top of the plate so the promise is never wider than the truth.
      */
     const val HONEST_NOTE =
-        "While Atlas is on screen, Atlas asks the screen for this rate. It cannot change your " +
+        "While Jarvis is on screen, Jarvis asks the screen for this rate. It cannot change your " +
             "phone's own display setting - that belongs to the phone, and only the phone's own " +
             "Settings or a system app can change it. If the screen does not take the rate, this " +
             "screen will say so."

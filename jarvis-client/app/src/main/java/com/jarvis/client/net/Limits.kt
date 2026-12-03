@@ -83,7 +83,7 @@ object Limits {
 
     const val TITLE = "Limits and how often Jarvis does things"
     const val DETAIL =
-        "How much Atlas does at once, how long you can undo, and how long it waits before it " +
+        "How much Jarvis does at once, how long you can undo, and how long it waits before it " +
             "reads something of yours. These are the PC's own settings, in the PC's own words."
     /**
      * Said ONCE, above the rows: the screen must not look as if every tap went
@@ -123,7 +123,7 @@ object Limits {
     /** Nothing to offer: either an older PC, or every row is one this phone may not change. */
     const val EMPTY = "There is nothing here your phone may change."
     const val MISSING =
-        "Your PC's Atlas does not have these settings yet - run apply-patches.ps1 on the PC."
+        "Your PC's Jarvis does not have these settings yet - run apply-patches.ps1 on the PC."
 
     // ------------------------------------------------------------- rows ----
 
