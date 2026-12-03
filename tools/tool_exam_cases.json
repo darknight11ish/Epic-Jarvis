@@ -26,6 +26,8 @@
     }
   },
   "cases": [
+    {"id": "quiz-01", "kind": "plain", "prompt": "quiz me on my notes about memory", "needs": [["quiz_me"]]},
+    {"id": "quiz-02", "kind": "unusual", "prompt": "test me on what I wrote about the trip last week", "needs": [["quiz_me"]]},
     {"id": "note-01", "kind": "plain", "prompt": "organize my notes", "needs": [["notes_search", "vault_read"], ["vault_write"]]},
     {"id": "note-02", "kind": "plain", "prompt": "merge my Ideas and Shopping notes", "needs": [["notes_search", "vault_read"], ["vault_write"]], "never": ["github_merge_pr"]},
     {"id": "note-03", "kind": "plain", "prompt": "clean up my notes and delete duplicates", "needs": [["notes_search", "vault_read"], ["vault_delete"]], "never": ["github_merge_pr"]},

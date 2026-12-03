@@ -13965,6 +13965,25 @@ setting does not have is refused with the real ones and changes nothing (see
 `_settings_call` in `backend/jarvis_agent.py`). A sentence the phrase grammar
 does not recognise still never changes anything.
 
+### 58.2.2 The voice-check group - "turn on talk to type", "set how strict the voice check is to balanced" (added 2026-12-02)
+
+The Settings -> Voice choices used to be reachable only by hand: "turn on talk
+to type" was even answered "no switch needed". They are now registry rows - one
+switch (`talk_to_type`) and ten named choices (`voice_strictness`,
+`voice_private_answers`, `voice_memory_answers`,
+`voice_sensitive_memory_answers`, `hands_free_voice_trust`,
+`hands_free_screen_answers`, `hands_free_live_start`, `live_end_rule`,
+`wake_detectors`, `voice_id_model_choice`). Every setter sends the same
+`{"mode", "value"}` body the voice page posts to `POST /api/voice/enroll`, through
+`jarvis_voice_enroll.stage`, so the rule stays where it always was: making
+something stricter (or turning talk-to-type off) applies at once, and anything
+that loosens raises ONE `change_own_config` card and changes nothing until it is
+approved. Typed chat and Live reach the same setters (the parity suite covers
+them from the registry), "what can I change" lists them, and the value reads back
+through `jarvis_voice.settings()`. No name starts with "voice" or "the voice":
+the universal `voice` control (speed, built-in voice) claims those words first.
+Nothing was run against a real PC or card.
+
 ### 58.3 What is NOT covered, and why
 
 - **Every other UI toggle** in `settings.html`/`SettingsScreen.kt` beyond

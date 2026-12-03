@@ -1799,7 +1799,7 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("eleven named-choice settings", len(R.CHOICE_SETTINGS) == 11,
+        check("twenty-one named-choice settings (ten voice-check rows joined 2026-12-02)", len(R.CHOICE_SETTINGS) == 21,
               len(R.CHOICE_SETTINGS))
         check("one number setting", len(R.NUMBER_SETTINGS) == 1,
               len(R.NUMBER_SETTINGS))

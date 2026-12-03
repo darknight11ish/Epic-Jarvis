@@ -450,9 +450,14 @@ def t_what_it_saves():
     # lands here must widen this pin with its own measurement, which is exactly
     # what this note is for. The cost is paid only with `[tools] short_list =
     # true`, which ships OFF.
-    check("more_tools itself stays small (at most 560 tokens)",
+    # 570 since 2026-12-02: the `quiz` group (the quiz_me tool, which needed a
+    # group of its own so it does not displace the notes tools) adds one group
+    # name and one line, and the card measures 562 on this tree with this
+    # module's own estimate_tokens, against 548 without it. test_agent_retirement_wiring.py
+    # carries a copy of this pin and moved with it.
+    check("more_tools itself stays small (at most 570 tokens)",
           AG.estimate_tokens(AG.more_tools_schema(AG.more_tools_groups(every, short=True)))
-          <= 560)
+          <= 570)
 
 
 if __name__ == "__main__":

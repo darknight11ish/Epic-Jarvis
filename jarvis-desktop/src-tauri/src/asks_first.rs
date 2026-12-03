@@ -128,7 +128,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 90] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 91] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -151,6 +151,8 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 90] = [
     "vault_read",
     "vault_write",
     "vault_delete",
+    // Quiz me (2026-12-02)
+    "quiz_me",
     // Tier B (8)
     "email_check",
     "send_email",

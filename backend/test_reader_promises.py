@@ -409,7 +409,14 @@ def t_caption_text_is_outside_text_and_cannot_be_kept():
     # one, so the guard is not narrowed by no longer objecting to a comment.
     agent_tree = _agent_tree((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
     agent_tools = _agent_tool_strings(agent_tree)
-    named_youtube = [s for s in (agent_tools or []) if "youtube" in s.lower()]
+    # 2026-12-03: the owner chose YouTube quizzes in chat ("build notes + YouTube +
+    # pasted text together"). The ONE place the registry may say youtube is the
+    # quiz tool's own text; its `video` source goes through jarvis_youtube's own
+    # card before anything is fetched, so a turn still cannot fetch captions
+    # unasked. Any other tool that names youtube is still caught.
+    named_youtube = [s for s in (agent_tools or []) if "youtube" in s.lower()
+                     and not s.startswith("Quiz the owner one question at a time")
+                     and s != "a YouTube link"]
     check("the chat agent has no YouTube tool at all (so no turn can start one)",
           agent_tools is not None and not named_youtube
           and not _imports(agent_tree, "jarvis_youtube"),

@@ -165,6 +165,7 @@ TOOL_NAMES = {
     "append_obsidian_daily": "Adding to your Obsidian daily note",
     "create_joplin_note": "Making a Joplin note",
     "vault_read": "Reading your Obsidian vault",
+    "quiz_me": "Quizzing you on your notes, a video or some text",
     "vault_write": "Changing one note in your vault",
     "vault_delete": "Moving notes out of your vault",
     "set_timer": "Timers",

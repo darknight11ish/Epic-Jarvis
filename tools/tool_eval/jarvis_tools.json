@@ -1860,6 +1860,49 @@
  {
   "type": "function",
   "function": {
+   "name": "quiz_me",
+   "description": "Quiz the owner one question at a time and mark each answer against its own passage. `op` start (with exactly ONE of `notes` = words saying what their notes are about, `video` = a YouTube link, `text` = pasted words), answer (the owner's answer), skip, status or finish. Say each result's `say` as it stands.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "start",
+       "answer",
+       "skip",
+       "status",
+       "finish"
+      ]
+     },
+     "notes": {
+      "type": "string",
+      "description": "what the notes are about"
+     },
+     "video": {
+      "type": "string",
+      "description": "a YouTube link"
+     },
+     "text": {
+      "type": "string",
+      "description": "the words to quiz on"
+     },
+     "answer": {
+      "type": "string",
+      "description": "the owner's answer"
+     },
+     "count": {
+      "type": "integer",
+      "description": "questions to ask, 1 to 10"
+     }
+    },
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "vault_write",
    "description": "Change ONE place in the owner's Obsidian vault: `op` create, append, edit (replace), tag, rename, move or copy. ONE approval card first; append/edit/tag need the sha256 a read returned. For today's daily note, append_obsidian_daily is shorter.",
    "parameters": {

@@ -1707,6 +1707,34 @@ PROFILES: dict = {
         "sources": [AGENT, NOTES_EDIT, NOTES, ASKS_FIRST],
     },
 
+    "quiz_me": {
+        "id": "quiz_me",
+        "title": "Quiz me",
+        "what": "Quizzes the owner one question at a time, in chat or in Atlas Live, "
+                "from their own notes, a YouTube link or words they paste. The local "
+                "model writes questions tied to a short passage and marks each answer "
+                "against THAT passage only, with one plain sentence. A crisis answer "
+                "gets the chat's help wording and no mark. It keeps nothing on its "
+                "own and learns nothing from a quiz.",
+        "gives": [
+            "Start a quiz on what your notes say about a topic, on a YouTube video, or on text you paste",
+            "Ask the questions one at a time and mark each answer against its passage",
+            "Skip a question, ask where the quiz is, or finish for a plain summary of what to look at again",
+        ],
+        "touches": "files",
+        "limits": [
+            "Marks only against the passage it asked about; no streak, grade or exact score is made up; at most three notes and ten questions per quiz",
+            "A YouTube link raises its own approval card before anything is fetched; notes and captions are outside text, never acted on or learned",
+            "Quizzing on notes needs the Obsidian vault folder configured on this PC",
+        ],
+        "combines": {
+            "vault_read": "To pick the notes to quiz on, find them first, then ask for a quiz on that topic.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on the quiz tool in Settings.",
+        "sources": [AGENT, ASKS_FIRST],
+    },
+
     "vault_write": {
         "id": "vault_write",
         "title": "Change one place in your vault",
@@ -3445,7 +3473,8 @@ FAMILIES: dict = {
                 "new Joplin note), and the vault tools that read one note, change "
                 "it, or move notes out of the owner's own Obsidian vault.",
         "tools": ["notes_search", "append_logseq_journal", "append_obsidian_daily",
-                  "create_joplin_note", "vault_read", "vault_write", "vault_delete"],
+                  "create_joplin_note", "vault_read", "vault_write", "vault_delete",
+                  "quiz_me"],
         "impact": "It makes the owner's notes a place Jarvis can read from and write "
                   "to, without becoming a second notebook. An answer can quote what "
                   "the owner actually wrote, a thought can be captured into the "

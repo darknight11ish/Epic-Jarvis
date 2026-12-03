@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "81d21787b9aa0541b9a2510a39e185553941be3504c728849a92dd12df117be6",
+  "source_sha256": "375af11d98606d1b26ef3674cd4b33064e47be0d1ee01a9c28854b8901bb7eb0",
   "feature_count": 184,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -263,13 +263,13 @@
       "title": "Talk-to-type",
       "group": "Talking",
       "surface": "desktop",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
-      "status": "not-a-setting",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
       "label_note": "",
       "example": "turn on Talk-to-type",
       "example_ok": true,
-      "where": "desktop Settings: Settings, Shortcuts; phone: All features and abilities",
-      "where_desktop": "Settings, Shortcuts",
+      "where": "desktop Settings: Settings, Voice; phone: All features and abilities",
+      "where_desktop": "Settings, Voice",
       "where_phone": "All features and abilities",
       "note": "",
       "not_a_control": true

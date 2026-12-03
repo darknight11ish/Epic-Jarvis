@@ -643,6 +643,12 @@ def _read_write_like_me():
     return M.status().get("enabled") is True
 
 
+def _read_talk_to_type():
+    """Talk-to-type (2026-12-02): jarvis_voice's own stored choice, "on"/"off"."""
+    import jarvis_voice as M
+    return str((M.settings() or {}).get("talk_to_type") or "") == "on"
+
+
 def _read_big_model():
     import jarvis_big_model as M
     return M.status().get("enabled") is True
@@ -705,6 +711,7 @@ STATE_READERS = {
     "prompt_coach": _read_prompt_coach,
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
+    "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
     "ask_before_every_search": lambda: _read_search("ask_every_time"),
@@ -3033,7 +3040,6 @@ NO_COMMAND_REASON = {
     "interrupt": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "live": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "live-extras": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
-    "talk-to-type": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "chat-thread": ('app-local', "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.", 'setup-ui'),
     "temporary-chat": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "private-chat": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
@@ -3215,6 +3221,9 @@ EXTRA_CONTROLS = {
     # "Write like me" is enabled by its own voices control (POST
     # /api/voiceprint/enabled), not by a Settings toggle row.
     "write-like-me": ("write_like_me",),
+    # Talk-to-type (2026-12-02): its switch is the Settings -> Voice choice,
+    # reached by typing through the registry's `talk_to_type` row.
+    "talk-to-type": ("talk_to_type",),
     # "Your past chats" is the feature whose on/off switch is chat history.
     "history": ("chat_history",),
     # The lights feature's real switch is the "without a card" row in asks-first,
@@ -3395,6 +3404,7 @@ OWN_CONTROLS = {
     "web-search": (("web_search",), ("search_use", "settings_bool"), {}),
     "what-asks-first": ((), ("settings_asks_first",), {}),
     "write-like-me": (("write_like_me",), ("settings_bool",), {}),
+    "talk-to-type": (("talk_to_type",), ("settings_bool",), {}),
     # The wake word (2026-11-13): its switch is NOT a BoolSetting - it is
     # `jarvis_speech.set_wake_enabled`, drawn as a button in Settings, Voice -
     # but the typed sentence "turn on/off the wake word" really changes it, and
@@ -3919,6 +3929,7 @@ CARD_ON_LOOSENING = frozenset({
     "learn_paraphrase",      # jarvis_auto_learn.py PARAPHRASE_ACTION
     "briefing_senders",      # "ON through ONE approval card" jarvis_briefing.py:2116
     "chat_history",          # "OFF at once, ON is its own card" registry:967
+    "talk_to_type",          # "ON is ONE card, OFF is at once" jarvis_voice_enroll.py ("talk_to_type", "on")
     "media_index",           # "ON is ONE normal approval card" registry:721-725
     "headless_browser",      # BE.request(...) registry:688-694
     "screen_picture",        # SP.request(...) registry:662-668

@@ -2033,7 +2033,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -2213,6 +2214,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -5077,7 +5086,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -5257,6 +5267,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -8117,7 +8135,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -8297,6 +8316,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -11170,7 +11197,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -11350,6 +11378,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -14223,7 +14259,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -14403,6 +14440,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -17271,7 +17316,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -17451,6 +17497,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -20314,7 +20368,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -20494,6 +20549,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -23377,7 +23440,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -23557,6 +23621,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -26431,7 +26503,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -26611,6 +26684,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -29470,7 +29551,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -29650,6 +29732,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -32527,7 +32617,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -32707,6 +32798,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -35575,7 +35674,8 @@
        "append_logseq_journal",
        "vault_read",
        "vault_write",
-       "vault_delete"
+       "vault_delete",
+       "quiz_me"
       ],
       "title": "Notes and reading"
      },
@@ -35755,6 +35855,14 @@
       "last": null,
       "on": false,
       "title": "Moving notes out of your vault",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "quiz_me",
+      "last": null,
+      "on": false,
+      "title": "Quizzing you on your notes, a video or some text",
       "waiting": false
      },
      {
@@ -36641,6 +36749,7 @@
   "vault_read",
   "vault_write",
   "vault_delete",
+  "quiz_me",
   "email_check",
   "send_email",
   "draft_email",

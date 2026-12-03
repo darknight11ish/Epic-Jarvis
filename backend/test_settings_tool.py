@@ -822,15 +822,15 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
     # reconnect (ruling Q4). Its setter calls jarvis_wifi.request_enabled, the
     # ONE function its Settings switch, its chat phrases and its Live path all
     # reach: OFF is instant, ON is exactly one change_own_config card.
-    check("the count is now 39: the 23 measured on 2026-10-19, the eight added"
+    check("the count is now 41: the 23 measured on 2026-10-19, the eight added"
           " by the universal-control pass on 2026-10-22, antislop on"
           " 2026-10-28, the Jarvis calendar on 2026-10-29, one moment on"
           " 2026-11-01, learn_paraphrase on 2026-11-02, the two added on"
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27",
-          len(R.BOOL_SETTINGS) == 40, str(len(R.BOOL_SETTINGS)))
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02",
+          len(R.BOOL_SETTINGS) == 41, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1507,6 +1507,18 @@ class _Owners:
             # 2026-11-25: the typed answer's layout joined the named-choice
             # rows; its stand-in keeps the module's own three values.
             "answer_style": "auto",
+            # 2026-12-02: the ten voice-check rows. Keyed by the REGISTRY key;
+            # the stand-in stores them under jarvis_voice's own mode names.
+            "voice_strictness": "very_strict",
+            "voice_private_answers": "private_on_screen",
+            "voice_memory_answers": "memory_on_screen",
+            "voice_sensitive_memory_answers": "sensitive_on_screen",
+            "hands_free_voice_trust": "button_only",
+            "hands_free_screen_answers": "screen_on_screen",
+            "hands_free_live_start": "live_like_hey_jarvis",
+            "live_end_rule": "live_end_app_lock",
+            "wake_detectors": "both",
+            "voice_id_model_choice": "titanet",
         }
         self.calls = []
         self._saved = {}
@@ -1567,6 +1579,39 @@ class _Owners:
                 "plain paragraphs.")
         self.state["answer_style"] = value
         return True, value, f"Answer layout: {value}."
+
+    VOICE_MODES = {
+        "strictness": ("voice_strictness", ("very_strict", "balanced")),
+        "privacy": ("voice_private_answers", ("private_on_screen", "voice_is_enough")),
+        "memory": ("voice_memory_answers", ("memory_on_screen", "memory_aloud")),
+        "sensitive_memory": ("voice_sensitive_memory_answers",
+                             ("sensitive_on_screen", "sensitive_aloud")),
+        "hands_free": ("hands_free_voice_trust", ("button_only", "same_as_button")),
+        "hands_free_screen": ("hands_free_screen_answers",
+                              ("screen_on_screen", "screen_aloud")),
+        "hands_free_live": ("hands_free_live_start",
+                            ("live_like_hey_jarvis", "live_button_start_only",
+                             "live_trust_fully")),
+        "live_end": ("live_end_rule", ("live_end_app_lock", "live_end_windows_lock")),
+        "wake_confirm": ("wake_detectors", ("both", "one")),
+        "voice_id_model": ("voice_id_model_choice", ("titanet", "resnet221")),
+    }
+
+    def _voice_settings(self):
+        return {mode: self.state[key] for mode, (key, _v) in self.VOICE_MODES.items()}
+
+    def _voice_stage(self, body):
+        """`jarvis_voice_enroll.stage`'s own contract for a setting body."""
+        import json as _json
+        doc = _json.loads(body.decode("utf-8"))
+        mode, value = doc.get("mode"), doc.get("value")
+        if mode not in self.VOICE_MODES or value not in self.VOICE_MODES[mode][1]:
+            return 400, {"error": "send one of the real values"}
+        key = self.VOICE_MODES[mode][0]
+        self.calls.append((key, value))
+        self.state[key] = value
+        return 200, {"ok": True, "changed": True, "pending": False,
+                     "message": "Done - that applies now."}
 
     def _face(self, face_id):
         self.calls.append(("face", face_id))
@@ -1681,6 +1726,14 @@ class _Owners:
         js.get = self._todo_get
         js.set_todo_mode_here = self._set_todo_mode
         out["jarvis_schedule"] = js
+
+        vc = types.ModuleType("jarvis_voice")
+        vc.settings = self._voice_settings
+        out["jarvis_voice"] = vc
+
+        ve = types.ModuleType("jarvis_voice_enroll")
+        ve.stage = self._voice_stage
+        out["jarvis_voice_enroll"] = ve
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}
