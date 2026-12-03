@@ -2050,7 +2050,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _notes_chat(s)
     if got is not None:
         return got
+    _NOTE_RAW["text"] = text            # the owner's own capitals, for note titles
     got = _note_asking(s, now)
+    _NOTE_RAW["text"] = ""
     if got is not None:
         return got
     got = _local_calendar_prompt(s)
@@ -24065,6 +24067,328 @@ def _note_smart_create(s: str, now: float) -> Optional[Intent]:
     return Intent("note_create", fields)
 
 
+# ---------------------------------------------------------------------------
+# SMART NOTE CREATION (2026-12-03): a title with the date in it, and a body with
+# a list in the style the owner asked for. The owner's own sentence:
+#
+#   "make a grocery list note with today's date in the title and on the list
+#    make it bullet pointed with the items of milk, chicken, dog food"
+#
+# used to go to the language model (no grammar read it), which is the slow and
+# the unreliable route for a plain note. It is now read HERE, with no model:
+# the note is "2026-12-03 Grocery list" (the date FIRST, the owner's choice of
+# 2026-12-03) and its body is "- milk", "- chicken", "- dog food".
+#
+# What it reads, all optional and in any order:
+#   * the date in the title - "with today's date in the title" (yesterday's,
+#     tomorrow's too); "... at the end of the title" puts it last;
+#   * a list style - bullet pointed, numbered, a checklist, a block quote
+#     ("as a quote"), each line in quotation marks ("in quotes"), or a dated
+#     log ("a date log", "a date and time log");
+#   * the date and/or time written INTO the body - "put the date and time at the
+#     top of the note";
+#   * the title as a heading - "make the title a heading";
+#   * "pin it" / "favourite it", as the older create already reads them.
+#
+# THE PERMISSION MODEL IS THE OLD ONE: this builds the same `note_create`
+# intent `_run_note_create` always ran - one brand-new note, card-free, refused
+# when the file exists, with its undo receipt recorded first. Nothing here
+# edits an existing note.
+_FMT_HEAD = re.compile(
+    r"(?:please\s+)?(?:create|make|start|write|set\s+up)\s+(?:me\s+)?(?:a\s+|an\s+|one\s+)?"
+    r"(?:new\s+|brand\s+new\s+)?(?P<t>(?:[\w'’&-]+\s+){1,5}?)note\b\s*(?:for\s+me\b)?"
+    r"(?P<rest>.*)$", re.I)
+#: The words in front of "note" that are NOT a title ("make a quick note ...").
+_FMT_NOT_TITLES = frozenset({
+    "quick", "short", "little", "brief", "new", "another", "simple", "small", "fast",
+    "text", "voice", "personal", "private", "separate", "second", "first", "single",
+    "good", "nice", "great", "detailed", "long", "big", "full", "whole", "rough"})
+_FMT_PIN = re.compile(
+    r"[,\s]+(?:and\s+)?(?P<how>pin|favou?rite)\s+(?:it|this(?:\s+note)?|the\s+note)\b\s*[.!?]*\s*$",
+    re.I)
+_FMT_TITLE_DATE = re.compile(
+    r"[,\s]*(?:and\s+)?(?:(?:with|put|use|using|add|include|including|have)\s+)?"
+    r"(?:(?P<w>today|yesterday|tomorrow)(?:'s|’s|s)?\s+|(?:the|a)\s+)?date\s+"
+    r"(?:(?:in|on)\s+(?:the\s+)?(?:title|name|heading)"
+    r"|(?:at\s+the\s+|in\s+)?(?P<pos>front|start|beginning|end)\s+of\s+(?:the\s+)?(?:title|name))"
+    r"(?:\s+first)?", re.I)
+_FMT_HEADING = re.compile(
+    r"[,\s]*(?:and\s+)?(?:(?:put|make|use|have)\s+(?:the\s+)?(?:title|name)\s+(?:in\s+|as\s+)?(?:a\s+)?"
+    r"(?:heading|header)|with\s+(?:the\s+title\s+as\s+)?a\s+(?:heading|header))", re.I)
+_FMT_LOG = re.compile(
+    r"[,\s]*(?:and\s+)?(?:(?:with|make|have|as|in|use)\s+)?(?:(?:a|an|it\s+a|it\s+as\s+a)\s+)?"
+    r"(?P<what>date\s+and\s+time|time\s+and\s+date|dated|date|time|timestamp(?:ed)?)[\s-]*log\b"
+    r"(?:\s+(?:entry|entries|style))?", re.I)
+_FMT_STAMP = re.compile(
+    r"[,\s]*(?:and\s+)?(?:(?:with|put|add|include|including|log|write|have)\s+)?"
+    r"(?:(?:the|today(?:'s|’s|s)?|a|my|current)\s+)*"
+    r"(?P<what>date\s+and\s+(?:the\s+)?time|time\s+and\s+(?:the\s+)?date|timestamp|date|time)\s+"
+    r"(?:(?:at|on)\s+the\s+(?:top|start|beginning|first\s+line|very\s+top)"
+    r"|in\s+the\s+(?:note|body|text)|inside(?:\s+it)?|in\s+it)"
+    r"(?:\s+of\s+(?:the\s+)?(?:note|page|list))?", re.I)
+#: "put a blank line underneath this and then add this extra part that says X"
+#: (owner, 2026-12-03): X goes after one empty line. The words after the
+#: instruction are the extra part's own text.
+_FMT_BLANK = re.compile(
+    r"[,\s]*(?:and\s+)?(?:then\s+)?(?:put|add|leave|insert|make|have)\s+(?:in\s+)?"
+    r"(?:a\s+|an\s+|one\s+)?(?:blank|empty)\s+(?:line|space|row)\s+"
+    r"(?:underneath|under|below|after|beneath)\s+(?:this|that|it|the\s+\w+(?:\s+\w+)?)\b[\s,.]*", re.I)
+_FMT_EXTRA_LEAD = re.compile(
+    r"^(?:(?:and|then|also)\s+)*(?:(?:add|put|write|include)\s+)?(?:(?:this|that|an?|the)\s+)?"
+    r"(?:(?:extra|new|next|second)\s+)?(?:(?:part|bit|section|line|paragraph|text|note|words?)\s+)?"
+    r"(?:(?:to|in|into)\s+(?:the\s+)?note\s+)?(?:(?:that|which)\s+)?(?:(?:says?|saying|reads?|reading)\s*:?\s*)?",
+    re.I)
+#: Each style's own words. Marks ("in quotes") and block quote ("as a quote")
+#: are told apart on purpose: the owner said "quotations", and both are offered.
+_FMT_STYLES = (
+    ("marks", re.compile(r"(?:(?:put\s+|have\s+|make\s+)(?:it\s+|them\s+|that\s+|this\s+)?)?"
+                         r"(?:in|into|inside)\s+(?:double\s+)?(?:quotes|quotations|quotation\s+marks)\b", re.I)),
+    ("block", re.compile(r"(?:(?:make\s+|have\s+|put\s+)?(?:it\s+|that\s+|this\s+)?(?:as\s+|in\s+|into\s+)?(?:a\s+)?)?"
+                         r"(?:block[\s-]?quotes?|quote\s+block|quotation|quote)\b(?!\s*marks)", re.I)),
+    ("check", re.compile(r"(?:(?:make\s+|have\s+)?(?:it\s+|that\s+)?(?:as\s+|in\s+|into\s+)?(?:a\s+)?)?"
+                         r"(?:check[\s-]?list|check[\s-]?boxes|check[\s-]?box|tick[\s-]?(?:list|boxes)|"
+                         r"to[\s-]?do\s+list|checked\s+list)\b", re.I)),
+    ("number", re.compile(r"(?:(?:make\s+|have\s+)?(?:it\s+|that\s+)?(?:as\s+|in\s+|into\s+)?(?:a\s+)?)?"
+                          r"(?:numbered|ordered|number)(?:\s+list|\s+points?|\s+format)?\b", re.I)),
+    ("bullet", re.compile(r"(?:(?:make\s+|have\s+)?(?:it\s+|that\s+)?(?:as\s+|in\s+|into\s+)?(?:a\s+)?)?"
+                          r"bullet(?:ed|s)?(?:[\s-]*point(?:ed|s)?)?(?:\s+list|\s+format)?\b", re.I)),
+)
+_FMT_LIST_LEAD = re.compile(
+    r"^(?:(?:and|then|also|,)\s*)*(?:(?:on|in|for)\s+(?:the|that|this)\s+(?:list|note)\s*,?\s*)?"
+    r"(?:(?:and|then|also)\s+)*", re.I)
+_FMT_INTRO = re.compile(
+    r"^(?:(?:and|then|also)\s+)*(?:(?:with|of|containing|including|listing|using|having|for|"
+    r"saying|that\s+says?|which\s+(?:says?|has|have)|that\s+(?:has|have))\s+)?"
+    r"(?:(?:the|these|some)\s+)?(?:(?:items?|things?|entries|lines?|points?)\s*(?:of|are|:)?\s*)?"
+    r"(?::\s*)?", re.I)
+_FMT_FILLER = re.compile(
+    r"^(?:(?:and|then|also|with|on|in|the|that|this|list|it|make|have|put|a|an|of)\b[\s,:]*)+$", re.I)
+
+
+#: The sentence with the owner's capital letters, set by `match` for the one
+#: `_note_asking` call (the reader itself sees the lower-cased form).
+_NOTE_RAW = {"text": ""}
+
+
+def _fmt_case(base: str) -> str:
+    """A title with the owner's capitals ("Workout Log"); a lower-case title is
+    given a capital first letter ("Grocery list")."""
+    low = " ".join(str(base or "").split())
+    if not low:
+        return low
+    raw = _restore(_NOTE_RAW.get("text") or "", low.lower())
+    if raw and raw != low.lower() and raw.lower() == low.lower():
+        return raw
+    return low[0].upper() + low[1:]
+
+
+def _fmt_clock(now: float) -> str:
+    """The local time as `10:30 AM` - built by hand, `%-I` is not on Windows."""
+    lt = time.localtime(now)
+    h12 = lt.tm_hour % 12 or 12
+    return "%d:%02d %s" % (h12, lt.tm_min, "AM" if lt.tm_hour < 12 else "PM")
+
+
+def _fmt_items(text: str, split_and: bool) -> list:
+    """The items of "milk, chicken and dog food" - commas, semicolons, lines,
+    and (for a list) the last "and"."""
+    t = str(text or "").strip().strip(",;:").strip()
+    for _ in range(4):
+        t2 = _FMT_INTRO.sub("", t, count=1).strip()
+        if t2 == t:
+            break
+        t = t2
+    parts = [p for p in re.split(r"\s*(?:,|;|\n)\s*", t) if p.strip()]
+    out = []
+    for i, p in enumerate(parts):
+        p = re.sub(r"^(?:and|also|then|plus)\s+", "", p.strip(), flags=re.I)
+        if split_and and i == len(parts) - 1 and re.search(r"\s+and\s+", p, re.I):
+            out.extend(x.strip() for x in re.split(r"\s+and\s+", p, flags=re.I) if x.strip())
+        else:
+            out.append(p)
+    return [x.strip().rstrip(".!") .strip() for x in out if x.strip().rstrip(".!").strip()]
+
+
+def _note_format_read(title: str, rest: str, now: float):
+    """The fields of a smart create, or None when `rest` asks for no formatting.
+
+    Returns `{"name", "text", "pinned"?, "favorite"?}`. `None` means "this is
+    not a formatted create" and the older readers get the sentence unchanged.
+    """
+    r = " " + str(rest or "").strip()
+    seen = False
+    pinned = fav = None
+    extra = ""
+    m = _FMT_BLANK.search(r)
+    if m:
+        extra = _FMT_EXTRA_LEAD.sub("", r[m.end():].strip(), count=1).strip().strip("\"\u201c\u201d").strip()
+        r = r[:m.start()]
+        seen = True
+    m = _FMT_PIN.search(r)
+    if m:
+        if m.group("how").lower().startswith("pin"):
+            pinned = True
+        else:
+            fav = True
+        r = r[:m.start()]
+    # the date in the title
+    title_date, date_pos = "", "front"
+    m = _FMT_TITLE_DATE.search(r)
+    if m:
+        w = (m.group("w") or "today").lower()
+        title_date = _note_iso_day(now, {"yesterday": -1, "tomorrow": 1}.get(w, 0))
+        date_pos = "end" if (m.group("pos") or "").lower() == "end" else "front"
+        r = r[:m.start()] + " " + r[m.end():]
+        seen = True
+    heading = False
+    m = _FMT_HEADING.search(r)
+    if m:
+        heading = True
+        r = r[:m.start()] + " " + r[m.end():]
+        seen = True
+    # a dated log, then the date/time written into the body
+    log_what = ""
+    m = _FMT_LOG.search(r)
+    if m:
+        log_what = m.group("what").lower()
+        r = r[:m.start()] + " " + r[m.end():]
+        seen = True
+    stamp_what = ""
+    m = _FMT_STAMP.search(r)
+    if m:
+        stamp_what = m.group("what").lower()
+        r = r[:m.start()] + " " + r[m.end():]
+        seen = True
+    style = ""
+    for name, rx in _FMT_STYLES:
+        m = rx.search(r)
+        if m:
+            style = name
+            r = r[:m.start()] + " " + r[m.end():]
+            seen = True
+            break
+    if log_what and not style:
+        style = "log"
+    base = " ".join(str(title or "").split()).strip().strip("\"'`").strip()
+    if not base:
+        return None
+    # "make a grocery list note with milk, eggs": no style word, but a LIST.
+    if not seen and not (re.search(r"\blist\b", base, re.I) and r.strip()):
+        return None
+    if not seen and _BARE_FLAG.fullmatch(re.sub(r"^(?:and|then|also|,|\s)+", "", r.strip(), flags=re.I)):
+        return None                     # "called reading list and pin": a flag, not an item
+    base = _fmt_case(base)
+    # what is left is the filler words and the items
+    text = r.strip()
+    text = _FMT_LIST_LEAD.sub("", text).strip()
+    if _FMT_FILLER.fullmatch(text):
+        text = ""
+    if re.search(r"\blist\b", base, re.I) and not style and text:
+        style = "check" if re.search(r"to[\s-]?do|task", base, re.I) else "bullet"
+    lines = []
+    when = ""
+    if log_what or stamp_what:
+        what = log_what or stamp_what
+        want_time = "time" in what or "stamp" in what
+        want_date = "date" in what or "stamp" in what or what == "dated"
+        when = (_note_iso_day(now, 0) if want_date else "")
+        clock = _fmt_clock(now) if want_time else ""
+        if stamp_what:
+            if want_date:
+                lines.append("Date: " + _note_iso_day(now, 0))
+            if want_time:
+                lines.append("Time: " + clock)
+        else:
+            when = (when + " " + clock).strip()
+    items = _fmt_items(text, split_and=style in ("bullet", "number", "check", "log")) if text else []
+    if style in ("block", "marks") and text:
+        whole = _FMT_INTRO.sub("", text.strip().strip(",;:").strip(), count=1).strip().rstrip(".")
+        items = [whole.strip("\"'“”")] if whole else []
+    if lines and items:
+        lines.append("")
+    for i, it in enumerate(items, 1):
+        if style == "bullet":
+            lines.append("- " + it)
+        elif style == "number":
+            lines.append("%d. %s" % (i, it))
+        elif style == "check":
+            lines.append("- [ ] " + it)
+        elif style == "block":
+            lines.append("> " + it)
+        elif style == "marks":
+            lines.append("\"%s\"" % it)
+        elif style == "log":
+            lines.append("- %s: %s" % (when, it) if when else "- " + it)
+        else:
+            lines.append(it)
+    if style == "log" and not items and when:
+        lines.append("- %s: " % when)
+    if extra:
+        if lines:
+            lines.append("")
+        lines.append(extra)
+    if heading:
+        lines.insert(0, "")
+        lines.insert(0, "# " + base)
+    if title_date:
+        shown = (title_date + " " + base) if date_pos == "front" else (base + " " + title_date)
+    else:
+        shown = base
+    if not _note_title_sane(shown):
+        return None
+    fields = {"name": shown, "text": "\n".join(lines).rstrip("\n") + ("\n" if lines else "")}
+    if pinned:
+        fields["pinned"] = True
+    if fav:
+        fields[_FAVOURITE_KEY] = True
+    return fields
+
+
+def _note_formatted_create(s: str, now: float) -> Optional[Intent]:
+    """The owner's smart create: "make a grocery list note with today's date in
+    the title and ... bullet pointed with the items of milk, chicken, dog food".
+
+    Two heads. "make a <title> note ..." (the title is the words before "note")
+    and the older "note called X ..." - the second only when the rest asks for
+    formatting, so every older "called" sentence is read exactly as before.
+    """
+    text = str(s or "").strip()
+    named = _CREATE_NOTE_HEAD.fullmatch(text)
+    if named:
+        whole = named.group("rest")
+        # The name ends where the formatting starts ("called Dinner ideas as a
+        # numbered list with ..."): try each possible cut, the earliest first,
+        # so the SHORTEST name that leaves a readable request wins.
+        cuts = {len(_note_title_and_rest(whole)[0])}
+        cuts.update(c.start() for c in re.finditer(
+            r"\s+(?=(?:as|in|into|with|using|and|then|put|make|have|add)\b)", whole))
+        for cut in sorted(cuts):
+            if cut <= 0:
+                continue
+            got = _note_format_read(whole[:cut], whole[cut:], now)
+            if got:
+                return Intent("note_create", got)
+        return None
+    m = _FMT_HEAD.fullmatch(text)
+    if not m:
+        return None
+    words = m.group("t").split()
+    if not words or words[0].lower() in _FMT_NOT_TITLES or any(
+            w.lower() in ("called", "named", "titled", "about", "for", "on", "to") for w in words):
+        return None
+    title = " ".join(words)
+    got = _note_format_read(title, m.group("rest"), now)
+    if got is None:
+        # "make a grocery list note" with nothing after it: an empty, titled note.
+        if str(m.group("rest") or "").strip(" .!?"):
+            return None
+        title = _fmt_case(title)
+        got = {"name": title, "text": ""}
+        if not _note_title_sane(title):
+            return None
+    return Intent("note_create", got)
+
+
 def _note_document(text: str, *, pinned=None, favourite=None, date: str = "") -> str:
     """The bytes of a new note: front matter for pin/favourite/date, then the words.
 
@@ -26424,6 +26748,12 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
         return got
     if _NOTE_CREATE_CAPABILITY.fullmatch(s):
         return Intent("note_create_capability")
+    # Smart create (2026-12-03): a date in the title and a styled list body.
+    # Before the body-only reader, so "make a grocery list note with ..." never
+    # reaches the language model; it returns None for every older sentence.
+    got = _note_formatted_create(s, now)
+    if got is not None:
+        return got
     m = _NOTE_CREATE_FREE.fullmatch(s)
     if m:
         text = (m.group("text") or m.group("text2") or "").strip()

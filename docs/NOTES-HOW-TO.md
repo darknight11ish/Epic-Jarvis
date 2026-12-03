@@ -268,6 +268,30 @@ overwrites nothing, and nothing is saved until Save. These four toolbar bodies
 are the desktop's own simple text for now; if you want the canonical built-in
 body, say "create a workout log" in chat instead.
 
+## Notes with a date in the title, lists, quotes and a blank line, by chat
+
+Say it in one sentence. Atlas reads it itself (no model), makes ONE brand-new
+note with no approval card, and says the file it made. If the file already
+exists nothing is overwritten.
+
+Example: *make a grocery list note with today's date in the title and on the
+list make it bullet pointed with the items of milk, chicken, dog food* makes
+`2026-12-03 Grocery list.md` holding `- milk`, `- chicken`, `- dog food`.
+
+- **Date in the title:** "with today's date in the title" (also yesterday's or
+  tomorrow's). The date goes FIRST; say "at the end of the title" to put it last.
+- **List style:** "bullet pointed", "numbered", "as a checklist", "as a quote"
+  (a block quote), "in quotes" (each line in quotation marks), "as a date log" or
+  "as a date and time log" (each line starts with the date). A note whose title
+  says "list" gets bullets by itself ("make a grocery list note with milk, eggs");
+  a to-do list gets checkboxes.
+- **Date and time in the body:** "put the date and time at the top of the note"
+  writes `Date: ...` and `Time: ...` lines first.
+- **A heading:** "make the title a heading".
+- **A blank line and an extra part:** "put a blank line underneath this and then
+  add this extra part that says ..." leaves one empty line, then your words.
+- **Pin it / favourite it** work as before.
+
 ## The desktop editor's toolbar and shortcuts
 
 The Notes plate on the PC is a real editor with a formatting toolbar above the
