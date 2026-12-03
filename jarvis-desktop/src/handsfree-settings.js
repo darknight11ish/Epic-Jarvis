@@ -72,13 +72,13 @@ export const WAITING = "Waiting for your approval on the PC…";
 function els() {
   return {
     section: $("handsfree"),
-    state: $("hf-state"),
-    body: $("hf-body"),
+    state: $("hfm-state"),
+    body: $("hfm-body"),
     enabled: $("hf-enabled"),
     label: $("hf-enabled-label"),
     detail: $("hf-enabled-detail"),
     enabledStatus: $("hf-enabled-status"),
-    status: $("hf-status"),
+    status: $("hfm-status"),
     window: $("hf-window"),
     phone: $("hf-phone"),
   };

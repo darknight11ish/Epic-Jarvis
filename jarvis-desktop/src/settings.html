@@ -2404,7 +2404,7 @@
         <p class="state" id="as-addresses-state" role="status"></p>
 
         <div class="row">
-          <span class="status" id="as-status" role="status"></span>
+          <span class="status" id="acs-status" role="status"></span>
         </div>
       </section>
 
@@ -4003,10 +4003,10 @@
            The switch is handsfree-settings.js -> src-tauri/src/handsfree.rs ->
            GET/POST /api/handsfree -> jarvis_handsfree.py (JARVIS-API §191). -->
       <section class="card" id="handsfree">
-        <h2 id="hf-title">Hands-free mode</h2>
+        <h2 id="hfm-title">Hands-free mode</h2>
         <p class="note" id="hf-note">Cards are read out to your phone and a spoken yes or no answers them. Off by default. Turning it on raises one approval card; turning it off is instant.</p>
-        <p class="state" id="hf-state" role="status">Asking Jarvis…</p>
-        <div id="hf-body" hidden>
+        <p class="state" id="hfm-state" role="status">Asking Jarvis…</p>
+        <div id="hfm-body" hidden>
           <label class="toggle">
             <input id="hf-enabled" type="checkbox" />
             <span>
@@ -4017,7 +4017,7 @@
           <p class="sc-line" id="hf-enabled-status" role="status"></p>
           <p class="note" id="hf-window" hidden></p>
           <p class="note" id="hf-phone" hidden></p>
-          <span class="status" id="hf-status" role="status"></span>
+          <span class="status" id="hfm-status" role="status"></span>
         </div>
       </section>
         <!-- settings-toggles:end -->

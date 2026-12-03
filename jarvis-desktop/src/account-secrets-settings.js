@@ -64,7 +64,7 @@ async function invoke(command, args = {}) {
 const as = {
   section: $("account-secrets"),
   body: $("as-body"),
-  status: $("as-status"),
+  status: $("acs-status"),
   addressesTitle: $("as-addresses-title"),
   addressesNote: $("as-addresses-note"),
   addresses: $("as-addresses"),
