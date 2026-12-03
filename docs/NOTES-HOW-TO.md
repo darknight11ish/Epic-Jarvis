@@ -268,6 +268,32 @@ overwrites nothing, and nothing is saved until Save. These four toolbar bodies
 are the desktop's own simple text for now; if you want the canonical built-in
 body, say "create a workout log" in chat instead.
 
+## Notes with a date in the title, lists, quotes and a blank line, by chat
+
+Say it in one sentence. Atlas reads it itself (no model), makes ONE brand-new
+note with no approval card, and says the file it made. If the file already
+exists nothing is overwritten.
+
+Example: *make a grocery list note with today's date in the title and on the
+list make it bullet pointed with the items of milk, chicken, dog food* makes
+`2026-12-03 Grocery list.md` holding `- milk`, `- chicken`, `- dog food`.
+
+- **Date in the title:** "with today's date in the title" (also yesterday's or
+  tomorrow's). The date goes FIRST; say "at the end of the title" to put it last.
+- **List style:** "bullet pointed", "numbered", "as a checklist", "as a quote"
+  (a block quote), "in quotes" (each line in quotation marks), "as a date log" or
+  "as a date and time log" (each line starts with the date). A note whose title
+  says "list" gets bullets by itself ("make a grocery list note with milk, eggs");
+  a to-do list gets checkboxes.
+- **Date and time in the body:** "put the date and time at the top of the note"
+  writes `Date: ...` and `Time: ...` lines first.
+- **A heading:** "make the title a heading".
+- **A blank line and an extra part:** "put a blank line underneath this and then
+  add this extra part that says ..." leaves one empty line, then your words.
+  On a note that already exists, say "in my Ideas note put a blank line underneath
+  this and then add this extra part that says ...": it is an ordinary add to that
+  note (one approval card, undoable), and an add always leaves one empty line first.
+- **Pin it / favourite it** work as before.
 ## Undo the last note change, by chat
 
 Every answer that changes a note says "You can undo it." You can say it:
@@ -284,7 +310,9 @@ What happens:
    Nothing is written before your yes. After the yes, the note holds exactly the
    bytes it had before that change, and the answer says which note.
 2. For a **new note Atlas just made** (no card when it was made), undo removes
-   exactly that file and asks no card, because making it asked none.
+   exactly that file and asks no card, because making it asked none - when you
+   say "undo the last note change". The bare word "undo" asks the usual card
+   first (owner's choice, 2026-12-03), so a stray "undo" cannot delete a note.
 3. If the note was **changed since** - in Obsidian, or any other way - nothing is
    put back and the answer says so. Atlas never overwrites your newer words.
 4. It remembers only the last few changes since Atlas started, for about six
