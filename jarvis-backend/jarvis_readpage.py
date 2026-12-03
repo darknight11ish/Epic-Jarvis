@@ -412,7 +412,7 @@ def _default_fetch(url: str) -> tuple:
     private-address check is made again on the connection itself."""
     import jarvis_local_http as LH
     req = urllib.request.Request(url, headers={
-        "User-Agent": "Jarvis (read this page out loud)",
+        "User-Agent": "Atlas (read this page out loud)",
         "Accept": "text/html, application/xhtml+xml, text/plain;q=0.9, */*;q=0.1"})
     with LH.public_urlopen(req, TIMEOUT, _PageRedirect()) as resp:
         body = resp.read(MAX_BYTES + 1)
