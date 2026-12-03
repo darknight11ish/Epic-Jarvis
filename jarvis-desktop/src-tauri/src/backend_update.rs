@@ -3644,6 +3644,12 @@ mod tests {
 
     fn git_ok(dir: &Path, args: &[&str]) -> String {
         let mut command = std::process::Command::new("git");
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
         command
             .arg("-C")
             .arg(dir)
@@ -3656,12 +3662,6 @@ mod tests {
                 "commit.gpgsign=false",
             ])
             .args(args);
-        #[cfg(target_os = "windows")]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
-        }
         let out = command.output().expect("git runs");
         assert!(
             out.status.success(),
