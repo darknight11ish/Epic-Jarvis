@@ -922,6 +922,10 @@ pub async fn pair_phone_address(app: AppHandle) -> serde_json::Value {
 /// "tries_left"}`. The QR text itself never leaves this function.
 #[tauri::command]
 pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::Value, String> {
+    // The very first line, 2026-12-03: a freeze on "Pair a phone" left none of
+    // the later lines, so this one says whether the button's command reached
+    // Rust at all. It names no address and no code.
+    eprintln!("[jarvis] pairing: the page asked to start pairing");
     if stale(&app) {
         return Err(STALE.to_string());
     }
