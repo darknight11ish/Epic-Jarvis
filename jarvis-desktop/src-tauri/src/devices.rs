@@ -930,10 +930,16 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
     if let Some(port) = port {
         body["port"] = serde_json::json!(port);
     }
+    // Log lines, 2026-12-03: "Pair a phone" froze Atlas and both logs were
+    // silent, so nothing said which step stuck. Each line names a step and
+    // never the address, the code or the picture.
+    eprintln!("[jarvis] pairing: asking the PC to start a pairing code");
     let (status, text) = post_raw(&app, PAIR_START_PATH, body).await?;
+    eprintln!("[jarvis] pairing: the PC answered HTTP {status}");
     let started = match start_answer(status, &text) {
         Ok(started) => started,
         Err(problem) => {
+            eprintln!("[jarvis] pairing: the answer could not be used: {problem}");
             if (200..300).contains(&status) {
                 // The PC made a session this app cannot show: end it, so no
                 // code is left working that nobody can see.
@@ -950,6 +956,7 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
         }
     };
     remember_address(&app, &address_text(&host, port));
+    eprintln!("[jarvis] pairing: code ready, hiding Atlas from screen capture");
     // Before the code reaches the page, never after (design 7.1). The flag is
     // the decision and the sweep is what puts it on the windows - the same
     // sweep an unlock runs, so it cannot clear a live code's guard.
@@ -963,6 +970,7 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
     // seconds, so the guard is released a little after, unless a newer code has
     // started since.
     release_guard_after_code(&app, started.expires_in);
+    eprintln!("[jarvis] pairing: code handed to the page");
     Ok(serde_json::json!({
         "ok": true,
         "qr_svg": picture,
@@ -1144,7 +1152,7 @@ mod tests {
     fn pair_start_arms_the_guard_backstop() {
         let src = include_str!("devices.rs");
         let start = src.find("pub async fn pair_start").expect("pair_start");
-        let body = &src[start..start + 3500];
+        let body = &src[start..start + 6000];
         assert!(body.contains("release_guard_after_code(&app, started.expires_in)"));
     }
     use super::*;
