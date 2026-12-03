@@ -36,8 +36,8 @@ const settle = async () => {
 };
 
 const IDS = [
-  "handsfree", "hf-state", "hf-body", "hf-enabled", "hf-enabled-label",
-  "hf-enabled-detail", "hf-enabled-status", "hf-status", "hf-window", "hf-phone",
+  "handsfree", "hfm-state", "hfm-body", "hf-enabled", "hf-enabled-label",
+  "hf-enabled-detail", "hf-enabled-status", "hfm-status", "hf-window", "hf-phone",
 ];
 
 function makeNode(id) {

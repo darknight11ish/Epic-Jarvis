@@ -1,0 +1,1 @@
+- **The Hands-free card no longer sticks on "Asking Jarvis…"** - it shared element names with the captcha card, so its words landed in the wrong card; the Account secrets card had the same clash with Long answers. Each card now has its own names, and a test keeps every name in Settings single-use.
