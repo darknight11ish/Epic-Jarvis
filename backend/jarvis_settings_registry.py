@@ -1667,7 +1667,7 @@ _TOOL_TARGETS = {
     'vault_read': ('the vault read tool', 'vault read tool', 'the vault read', 'vault read'),
     'vault_write': ('the vault write tool', 'vault write tool', 'the vault write', 'vault write'),
     'vault_delete': ('the vault delete tool', 'vault delete tool', 'the vault delete', 'vault delete'),
-    'quiz_me': ('the quiz me tool', 'quiz me tool', 'the quiz me', 'quiz me'),
+    'quiz_me': ('the quiz me tool', 'quiz me tool', 'the quiz me', 'quiz me', 'the quiz tool', 'quiz tool'),
     'email_check': ('the email check tool', 'email check tool', 'the email check', 'email check'),
     'send_email': ('the send email tool', 'send email tool', 'the send email', 'send email'),
     'draft_email': ('the draft email tool', 'draft email tool', 'the draft email', 'draft email'),
