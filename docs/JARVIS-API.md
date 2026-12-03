@@ -20300,7 +20300,7 @@ shared cases file and checked by `backend/test_pairing_cases.py`.
 
 ### 90.4 The approval cards
 
-- **`pair_device`**, tier `ask`: "Jarvis wants to connect a new device" -
+- **`pair_device`**, tier `ask`: "Atlas wants to connect a new device" -
   the phone's name and the four words, and "If you did not press 'Pair a
   phone', deny this". In `jarvis_owner_check.PC_ONLY_ACTIONS`: approved on
   this PC only, always with Windows Hello; on a PC without Windows Hello it

@@ -349,7 +349,7 @@ ADDRESS_NOT_A_NAME = ("Jarvis's address {address} is on your own network, but th
                       "home-network name: type the name the Tailscale or NordVPN app shows "
                       "for your PC.")
 
-CARD_TITLE = "Jarvis wants to connect a new device"
+CARD_TITLE = "Atlas wants to connect a new device"
 
 #: Phase 2's sentences (design 11). Both apps' words for these come from
 #: tools/gen_approval_sign_cases.py's shared cases file.

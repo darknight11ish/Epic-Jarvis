@@ -301,10 +301,10 @@ not decoration.
 
 ### The card's title
 
-**"Jarvis wants to connect a new device"**
+**"Atlas wants to connect a new device"**
 
 Read from the code, not the design: `backend/jarvis_devices.py:292`
-(`CARD_TITLE = "Jarvis wants to connect a new device"`), produced by
+(`CARD_TITLE = "Atlas wants to connect a new device"`), produced by
 `jarvis_card_words.title_for`, whose `TITLES` entry for the action is
 `"pair_device": "connect a new device"` (`jarvis_card_words.py:160`) prefixed
 with `LEAD = "Jarvis wants to "` (`jarvis_card_words.py:176`, `:232-239`).
@@ -678,7 +678,7 @@ What he clicks, and what he should see after each.
 | 10 | Phone | Tap **Scan the code on your PC** (or **Type the code instead**) | Camera screen ("Point the camera at the QR code on your PC.") or the two typing fields |
 | 11 | Phone | Let it read the code, or type the name and the 8 letters, then **Next** | **Connect to `<your-pc>.ts.net`?** with **Name for this phone** filled in |
 | 12 | Phone | Press **Connect** | **Check the words** — four words large, and "Approve the card on your PC if it shows these same words." |
-| 13 | PC | **Look at the card** in the Jarvis bar / widget. Title: "Jarvis wants to connect a new device". Check the four words match the phone | Windows Hello asks for the PIN |
+| 13 | PC | **Look at the card** in the Jarvis bar / widget. Title: "Atlas wants to connect a new device". Check the four words match the phone | Windows Hello asks for the PIN |
 | 14 | PC | Approve it (PIN/fingerprint) | The desktop's Devices panel says "**Pixel 9** is connected." |
 | 15 | Phone | Wait a second or two | "Approved on your PC. Connecting with this phone's new key…" then the app's Home screen |
 | 16 | PC, Jarvis Desktop → Devices | Look at **Paired devices** | **Pixel 9** listed, with "Phone · paired 5 Oct · last used just now" and a **Remove…** button |

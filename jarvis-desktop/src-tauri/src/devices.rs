@@ -35,7 +35,7 @@
 //!   stricter, immediate and never held; Bring it back is looser - one card
 //!   with Windows Hello on the PC - and held on a stale link.
 //!
-//! The approval itself - "Jarvis wants to connect a new device" - is an
+//! The approval itself - "Atlas wants to connect a new device" - is an
 //! ordinary card, answered in the Jarvis bar or the widget through
 //! [`crate::commands::decide_approval`] like every other one, with Windows
 //! Hello asked by the backend. Nothing here approves anything.
