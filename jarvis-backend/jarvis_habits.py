@@ -309,6 +309,36 @@ def _scheduler():
         return None
 
 
+def ask_block(habit_id: str, text: str) -> dict:
+    """The yes / no question a habit's reminder asks (2026-12-03): "Did you do
+    this today: <habit>?" with three buttons - the owner's own "yes, I did",
+    "no, not today" and "later". The first two write that day's row through
+    `record_tick`; the third is the scheduler's ordinary snooze. Both apps
+    already draw reminder questions, so this needs no screen of its own."""
+    words = str(text)
+    if len(words) > 120:
+        words = words[:117].rstrip() + "..."
+    return {"kind": "ask",
+            "question": f"Did you do this today: {words}?",
+            "buttons": [{"label": "Yes, I did", "does": "record", "result": "done"},
+                        {"label": "No, not today", "does": "record", "result": "missed"},
+                        {"label": "Later", "does": "snooze", "minutes": 60}],
+            "record": {"history": True, "habit": str(habit_id)}}
+
+
+def _add_checkin(sched, habit_id: str, text: str, rule: dict) -> dict:
+    """The repeating job for a new habit: a reminder that asks yes or no. A PC
+    whose scheduler will not take that (an old build) falls back to the plain
+    check-in kind, so making a habit never fails for this."""
+    try:
+        return sched.get().add_repeat("reminder", rule, text=text, source="app",
+                                      action=ask_block(habit_id, text))
+    except ValueError as exc:
+        if "rule" in str(exc).lower():
+            raise
+        return sched.get().add_repeat(KIND, rule, text=text, source="app")
+
+
 def create(text, rule=None) -> dict:
     """A new habit and its repeating nudge, at once, with NO card: the same
     class as a plain repeating reminder (Kind.plain_repeat, decided
@@ -339,7 +369,7 @@ def create(text, rule=None) -> dict:
             hid = _new_id()
         # add_repeat validates the rule through the scheduler's own check_rule
         # and, because this kind is plain_repeat, raises nothing at all.
-        job = sched.get().add_repeat(KIND, clean_rule, text=text, source="app")
+        job = _add_checkin(sched, hid, text, clean_rule)
         try:
             now = time.time()
             with _connect() as c:

@@ -179,7 +179,8 @@ def t_a_new_habit_sets_up_one_repeat_and_raises_no_card():
         check("NO card was raised by creating a habit", w.cards == [], str(w.cards))
         jobs = w.sched.listed()
         check("exactly ONE scheduler job exists", len(jobs) == 1, str(len(jobs)))
-        check("... and it is a habit_checkin", jobs[0]["kind"] == H.KIND, jobs[0]["kind"])
+        check("... and it is a reminder that asks yes or no",
+              jobs[0]["kind"] == "reminder", jobs[0]["kind"])
         check("... whose own text is the habit's words",
               jobs[0]["text"] == "Walk after lunch", jobs[0]["text"])
         check("the job's id is the one the habit remembers",
@@ -393,6 +394,36 @@ def t_chat_phrases_log_did_and_didnt_and_leave_other_sentences_alone():
         stopped = H.run_phrase(*ok("stop tracking stretch"))
         check("stopping keeps the history and says so",
               "Everything you recorded stays" in stopped, stopped)
+    finally:
+        w.close()
+
+
+def t_the_reminders_yes_and_no_buttons_write_done_and_missed():
+    w = World()
+    try:
+        habit = H.create("Walk after lunch", {"every": "day", "at": "13:00"})
+        jid = habit["checkin"]["id"]
+        block = habit["checkin"].get("action") or {}
+        labels = [b["label"] for b in block.get("buttons", [])]
+        check("the reminder asks with yes / no / later",
+              labels == ["Yes, I did", "No, not today", "Later"], str(labels))
+        check("... and the yes/no buttons name the habit and say done or missed",
+              block["record"].get("habit") == habit["id"]
+              and [b.get("result") for b in block["buttons"][:2]] == ["done", "missed"],
+              str(block))
+        w.clock.t = float(habit["checkin"]["due"]) + 1.0
+        w.sched.tick()
+        code, out = w.sched.answer(jid, 1)
+        check("answering 'No, not today' succeeds", code == 200, str(out))
+        h = H.get(habit["id"])
+        check("... and writes that day as missed, not as a tick",
+              [t["status"] for t in h["history"]] == ["missed"] and h["last_tick"] == "",
+              str(h["history"]))
+        code, out = w.sched.answer(jid, 0)
+        h = H.get(habit["id"])
+        check("answering 'Yes, I did' afterwards changes the same day to done",
+              code == 200 and [t["status"] for t in h["history"]] == ["done"], str(h["history"]))
+        check("neither answer raised a card", w.cards == [], str(w.cards))
     finally:
         w.close()
 
@@ -835,6 +866,7 @@ def main():
              t_a_missed_day_is_a_row_that_can_change_and_is_counted_apart,
              t_an_old_habits_db_without_status_is_upgraded_in_place,
              t_chat_phrases_log_did_and_didnt_and_leave_other_sentences_alone,
+             t_the_reminders_yes_and_no_buttons_write_done_and_missed,
              t_untick_removes_one_day_only,
              t_stop_deletes_the_job_and_keeps_every_tick,
              t_stopping_twice_is_not_an_error,
