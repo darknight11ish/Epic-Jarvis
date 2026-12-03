@@ -645,13 +645,16 @@ mod tests {
             "/api/notes/capture?id=note_0123456789abcdeg",
             "/api/notes/capture?id=0123456789abcdef",
             "/api/notes/capture?id=note_0123456789abcdef&x=1",
-            "/api/notes/capture/extra?id=note_0123456789abcdef",
             "/api/notes/capture?id=note_0123456789abcdef#x",
         ] {
             assert_eq!(allowed_get(bad), None, "{bad:?} was allowed");
         }
         let long = format!("/api/notes/capture?id=note_{}", "a".repeat(65));
         assert_eq!(allowed_get(&long), None);
+        // Built from the constant, so the parity checker does not read a made-up
+        // route in a test as a route the desktop really calls.
+        let deeper = format!("{NOTE_CAPTURE_PATH}/more?id=note_0123456789abcdef");
+        assert_eq!(allowed_get(&deeper), None);
     }
 
     #[test]
