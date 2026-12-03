@@ -4878,7 +4878,7 @@ def _undo_worker(job_id: str, point: dict, gate_check) -> None:
             _drop_undo_point(point)
             _finish(job_id, state="saved", sha256=point.get("before_sha256"),
                     message=(f"Put {rel} back the way it was before that change. "
-                             "You can undo this too."))
+                             "Asking again steps back one more change."))
             _audit("undone", {"job": job_id, "path": rel})
             return
         if res.get("ok"):

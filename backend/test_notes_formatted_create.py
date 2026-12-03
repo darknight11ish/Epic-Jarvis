@@ -273,6 +273,39 @@ def t_older_sentences_are_unchanged():
           (VAULT / "Workout Log.md").is_file(), sorted(p.name for p in VAULT.glob("*.md")))
 
 
+def t_audit_sentences_are_read_as_before():
+    """The 2026-12-03 audit: sentences the smart reader wrongly took over."""
+    for s in ("make a note about the date in the title",
+              "make a note with the date in the title, saying hello",
+              "make a note numbered with a, b",
+              "make a note as a numbered list of a, b",
+              "make a note in quotes",
+              "make a note with bullet points a, b",
+              "make a note and put a blank line below it and add x",
+              "make a funny note", "write a thank you note", "make a sticky note",
+              "write a suicide note", "create a project note",
+              "make a grocery list note about dinner",
+              "make a task list note that reminds me to call bob",
+              "make a shopping list note and remind me at 5pm",
+              "make a shopping list note for tomorrow"):
+        got = Q._note_formatted_create(s, NOW)
+        check("audit: not taken: " + s, got is None, got)
+    # "and" inside a name stays inside the name
+    for s, name, body in (
+            ("make a note called Salt and Pepper as a checklist with x", "Salt and Pepper.md", "- [ ] x\n"),
+            ("make a note called Rock and roll as a numbered list with a, b", "Rock and roll.md", "1. a\n2. b\n"),
+            ("make a note called Pros and cons with the date in the title", TODAY + " Pros and cons.md", "")):
+        text = made(s, name)
+        check("audit: body of " + name, text == body, repr(text))
+    # capital letters in items and in the extra part are kept
+    text = made("make a grocery list note with Milk, Eggs, Dog Food", "Grocery list.md")
+    check("audit: item capitals kept", text == "- Milk\n- Eggs\n- Dog Food\n", repr(text))
+    text = made("make a numbered list note with a, b", "Numbered list.md")
+    check("audit: numbered list title gives numbers", text == "1. a\n2. b\n", repr(text))
+    got = Q._note_formatted_create("make a grocery list note", NOW)
+    check("audit: a bare list note is still made empty", got is not None and got.f["name"] == "Grocery list")
+
+
 def t_collision():
     reset_vault()
     set_gate(Gate())
@@ -315,7 +348,7 @@ def t_twins_and_docs_agree():
 
 
 TESTS = [t_the_owner_sentence, t_styles, t_date_and_time, t_blank_line_and_extra_part,
-         t_pin_still_works, t_older_sentences_are_unchanged, t_collision, t_blank_line_on_an_existing_note,
+         t_pin_still_works, t_older_sentences_are_unchanged, t_audit_sentences_are_read_as_before, t_collision, t_blank_line_on_an_existing_note,
          t_twins_and_docs_agree]
 
 

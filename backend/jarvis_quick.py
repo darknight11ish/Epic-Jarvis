@@ -24196,6 +24196,15 @@ def _fmt_case(base: str) -> str:
     return low[0].upper() + low[1:]
 
 
+def _fmt_raw(piece: str) -> str:
+    """`piece` (from the lower-cased sentence) with the owner's capitals back."""
+    p = str(piece or "").strip()
+    if not p:
+        return p
+    raw = _restore(_NOTE_RAW.get("text") or "", p.lower())
+    return raw if raw and raw.lower() == p.lower() else p
+
+
 def _fmt_clock(now: float) -> str:
     """The local time as `10:30 AM` - built by hand, `%-I` is not on Windows."""
     lt = time.localtime(now)
@@ -24220,7 +24229,7 @@ def _fmt_items(text: str, split_and: bool) -> list:
             out.extend(x.strip() for x in re.split(r"\s+and\s+", p, flags=re.I) if x.strip())
         else:
             out.append(p)
-    return [x.strip().rstrip(".!") .strip() for x in out if x.strip().rstrip(".!").strip()]
+    return [_fmt_raw(x.strip().rstrip(".!").strip()) for x in out if x.strip().rstrip(".!").strip()]
 
 
 def _note_format_read(title: str, rest: str, now: float):
@@ -24235,7 +24244,7 @@ def _note_format_read(title: str, rest: str, now: float):
     extra = ""
     m = _FMT_BLANK.search(r)
     if m:
-        extra = _FMT_EXTRA_LEAD.sub("", r[m.end():].strip(), count=1).strip().strip("\"\u201c\u201d").strip()
+        extra = _fmt_raw(_FMT_EXTRA_LEAD.sub("", r[m.end():].strip(), count=1).strip().strip("\"\u201c\u201d").strip())
         r = r[:m.start()]
         seen = True
     m = _FMT_PIN.search(r)
@@ -24286,9 +24295,14 @@ def _note_format_read(title: str, rest: str, now: float):
     base = " ".join(str(title or "").split()).strip().strip("\"'`").strip()
     if not base:
         return None
-    # "make a grocery list note with milk, eggs": no style word, but a LIST.
-    if not seen and not (re.search(r"\blist\b", base, re.I) and r.strip()):
+    # "make a grocery list note with milk, eggs": no style word, but a LIST - and
+    # the items must be introduced ("with", "of", "containing" ...), so "make a
+    # grocery list note about dinner" / "... and remind me at 5" stay as before.
+    if not seen and not (re.search(r"\blist\b", base, re.I)
+                         and re.match(r"[\s,]*(?:with|of|containing|including|listing|having|:)\b|[\s]*:", r)):
         return None
+    if not style and re.search(r"\b(?:numbered|ordered)\s+list\b", base, re.I) and r.strip():
+        style = "number"
     if not seen and _BARE_FLAG.fullmatch(re.sub(r"^(?:and|then|also|,|\s)+", "", r.strip(), flags=re.I)):
         return None                     # "called reading list and pin": a flag, not an item
     base = _fmt_case(base)
@@ -24317,7 +24331,7 @@ def _note_format_read(title: str, rest: str, now: float):
     items = _fmt_items(text, split_and=style in ("bullet", "number", "check", "log")) if text else []
     if style in ("block", "marks") and text:
         whole = _FMT_INTRO.sub("", text.strip().strip(",;:").strip(), count=1).strip().rstrip(".")
-        items = [whole.strip("\"'“”")] if whole else []
+        items = [_fmt_raw(whole.strip("\"'“”"))] if whole else []
     if lines and items:
         lines.append("")
     for i, it in enumerate(items, 1):
@@ -24382,7 +24396,8 @@ def _note_blank_append(s: str) -> Optional[Intent]:
             return None
         after = (after[:nm.start()] + " " + after[nm.end():]).strip()
     name = nm.group("name").strip()
-    words = _FMT_EXTRA_LEAD.sub("", after, count=1).strip().strip("\"\u201c\u201d").strip()
+    words = _fmt_raw(_FMT_EXTRA_LEAD.sub("", after, count=1).strip().strip("\"\u201c\u201d").strip())
+    name = _fmt_raw(name)
     if not name or not words or _note_title_sane(name) is False:
         return None
     return Intent("note_append", {"name": name, "text": words})
@@ -24405,7 +24420,9 @@ def _note_formatted_create(s: str, now: float) -> Optional[Intent]:
         # so the SHORTEST name that leaves a readable request wins.
         cuts = {len(_note_title_and_rest(whole)[0])}
         cuts.update(c.start() for c in re.finditer(
-            r"\s+(?=(?:as|in|into|with|using|and|then|put|make|have|add)\b)", whole))
+            r"\s+(?=(?:as|in|into|with|using|put|make|have|add)\b|"
+            r"(?:and|then)\s+(?:also\s+)?(?:as|in|into|with|using|put|make|have|add|pin|favou?rite|"
+            r"the\s+date|today|bullet|number|check|quote)\b)", whole))
         for cut in sorted(cuts):
             if cut <= 0:
                 continue
@@ -24417,14 +24434,18 @@ def _note_formatted_create(s: str, now: float) -> Optional[Intent]:
     if not m:
         return None
     words = m.group("t").split()
-    if not words or words[0].lower() in _FMT_NOT_TITLES or any(
+    if not words or words[0].lower() in _FMT_NOT_TITLES | {"a", "an", "one", "the", "my", "me"} or any(
             w.lower() in ("called", "named", "titled", "about", "for", "on", "to") for w in words):
         return None
     title = " ".join(words)
     got = _note_format_read(title, m.group("rest"), now)
     if got is None:
-        # "make a grocery list note" with nothing after it: an empty, titled note.
+        # "make a grocery list note" with nothing after it: an empty, titled note
+        # - only for a LIST title; "make a funny note" and "create a project note"
+        # keep their older readers (the template reader, the language model).
         if str(m.group("rest") or "").strip(" .!?"):
+            return None
+        if not re.search(r"\blist\b", title, re.I):
             return None
         title = _fmt_case(title)
         got = {"name": title, "text": ""}
@@ -41145,8 +41166,8 @@ def _run_undo(f: dict, sched, now: float, conversation, peer=None,
         if taken is not None:
             return taken
         # Nothing else of ours to take back: the last NOTE change, if one was
-        # made recently (2026-12-03). It raises its own card, so "undo" cannot
-        # silently remove or restore a note.
+        # made recently (2026-12-03). Changing a note raises its own card; a note
+        # I CREATED is removed without one (its bytes must be unchanged).
         if _note_undo_ready():
             return _run_note_undo({})
     fits = rec is not None and (noun is None or noun in (rec.get("nouns") or ()))
