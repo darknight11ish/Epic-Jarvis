@@ -3783,11 +3783,25 @@ _UNDO_NOUNS = {"timer": "timer", "alarm": "alarm", "reminder": "reminder",
                "todo item": "item", "card": "card", "one": None, "": None}
 
 
+#: "undo the last note change" (2026-12-03): the answers to every note edit say
+#: "You can undo it", and no sentence reached that Undo. Both shapes name the
+#: NOTE, so "undo that change" alone still means whatever else it meant.
+_NOTE_UNDO = re.compile(
+    r"(?:undo|revert|take\s+back|put\s+back|reverse)\s+(?:(?:that|the|my|this)\s+)?"
+    r"(?:(?:last|latest|previous|recent|final)\s+)?"
+    r"(?:(?:note|notes|obsidian|vault)\s+(?:change|edit|update|write|addition)s?"
+    r"|(?:change|edit|update|write|addition)s?\s+(?:to|in|of|on|for)\s+(?:my\s+|the\s+)?"
+    r"(?:obsidian\s+|vault\s+)?(?:note|notes|vault)(?:\s+\S+){0,3})"
+    r"(?:\s+(?:please|now))?")
+
+
 def _undo(s: str) -> Optional[Intent]:
     """"cancel that", "never mind", "undo", "delete that reminder" - the
     last thing this fast path set in this conversation. Never "forget
     that": that is memory's word."""
     t = re.sub(r"^(?:(?:no|oh|actually|sorry|wait|oops|hmm|ah)\b[\s,]*)+", "", s).strip()
+    if _NOTE_UNDO.fullmatch(t):
+        return Intent("note_undo", {})
     if re.fullmatch(r"never\s*mind(?:\s+that)?", t):
         # Soft: with nothing just set here, or set too long ago, it is not
         # about a reminder at all - the model answers, as before.
@@ -25424,6 +25438,32 @@ def _run_note_create(f: dict) -> Result:
     return _note_write_result(body, "note_created", "note_create_waiting", "note_create_refused")
 
 
+def _note_undo_ready() -> bool:
+    """True when a recent note change can be put back. Never raises."""
+    try:
+        import jarvis_notes_edit as E
+        return bool(E.has_undo_point())
+    except Exception:                       # noqa: BLE001
+        return False
+
+
+def _run_note_undo(f: dict) -> Result:
+    """"undo the last note change": one card for an edit, none for a note this
+    PC just created (its receipt was recorded first). See `handle_undo`."""
+    if _notes_write_hidden():
+        return Result(NOTE_HIDDEN_SAID, "note_write_hidden")
+    try:
+        import jarvis_notes_edit as E
+        code, body = E.handle_undo({}, by="chat", wait_s=1.5)
+    except Exception as exc:                # noqa: BLE001
+        return Result(f"The note change could not be put back ({type(exc).__name__}), "
+                      "so nothing was changed.", "note_undo_refused")
+    if code not in (200, 202):
+        said = str((body or {}).get("error") or "Nothing was changed.") if isinstance(body, dict) else "Nothing was changed."
+        return Result(said, "note_undo_refused")
+    return _note_write_result(body, "note_undone", "note_undo_waiting", "note_undo_refused")
+
+
 def _run_note_append(f: dict) -> Result:
     if _notes_write_hidden():
         return Result(NOTE_HIDDEN_SAID, "note_write_hidden")
@@ -39349,6 +39389,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_location(f, hidden=_notes_write_hidden())
     if n == "note_append":
         return _run_note_append(f)
+    if n == "note_undo":
+        return _run_note_undo(f)
     if n == "note_tag":
         return _run_note_tag(f)
     # The five FULL-CONTROL verbs of 2026-11-25 that had no chat sentence, plus
@@ -41102,6 +41144,11 @@ def _run_undo(f: dict, sched, now: float, conversation, peer=None,
         taken = _run_settings_undo(conversation, peer, local)
         if taken is not None:
             return taken
+        # Nothing else of ours to take back: the last NOTE change, if one was
+        # made recently (2026-12-03). It raises its own card, so "undo" cannot
+        # silently remove or restore a note.
+        if _note_undo_ready():
+            return _run_note_undo({})
     fits = rec is not None and (noun is None or noun in (rec.get("nouns") or ()))
     if rec is None or not fits:
         # Nothing of ours to take back. "cancel that timer" / "... alarm"
