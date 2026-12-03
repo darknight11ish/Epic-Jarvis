@@ -1063,6 +1063,15 @@ _CARD_WAITING_FOR_YOU = re.compile(
     r"confirm|permission|consent)[\s-]+(?:card|request)|card)\s+waiting\b",
     re.I)
 
+#: "This raises an approval card - say yes on this PC" (measured 2026-12-03,
+#: for "add calculator to my phone apps": no card existed). It needs the
+#: instruction to approve in the same sentence, so an explanation such as
+#: "adding an app raises one approval card" is never read as a claim.
+_CARD_THIS_RAISES = re.compile(
+    r"\bthis\s+(?:raises|will\s+raise|creates|will\s+create)\s+(?:an?\s+|one\s+)?"
+    r"(?:approval|confirmation)\s+card\b[^.!?\n]{0,10}?\b(?:say\s+yes|approve|confirm)\b",
+    re.I)
+
 #: Quoted text and code spans, blanked before the patterns are read: a reply
 #: that says `the owner's words were "raise a card"` (or prints a code block) is
 #: not the assistant claiming a card was raised. Only the straight and curly
@@ -1093,6 +1102,7 @@ def _sentence_claims_a_card(sentence: str) -> bool:
                 or _CARD_PENDING.search(sentence)
                 or _CARD_PASSIVE.search(sentence)
                 or _CARD_HUD.search(sentence)
+                or _CARD_THIS_RAISES.search(sentence)
                 or _CARD_WAITING_FOR_YOU.search(sentence))
 
 
