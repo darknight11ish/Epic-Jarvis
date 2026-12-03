@@ -1,0 +1,1 @@
+- **Habits by chat** - say "track a habit of walking", "I did my walk", "I didn't stretch because I was tired", "how are my habits", "stop tracking stretch" or "turn on the weekly habit summary" and Atlas does it at once, with no card and no AI model. A sentence that names no habit you track still goes to the model as before.

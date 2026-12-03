@@ -696,6 +696,186 @@ def render_week(summary: dict) -> str:
     return "\n".join(lines)
 
 
+# --------------------------------------------------------------------------
+#   Chat phrases (2026-12-03): the owner's own sentences, no model
+# --------------------------------------------------------------------------
+#
+# jarvis_quick.py calls `parse_phrase(sentence)` with the already-normalised,
+# lower-cased sentence and, on a match, `run_phrase(kind, fields)`. It is a
+# GRAMMAR: the whole sentence must fit, and a "did"/"didn't" sentence only
+# counts when its words name exactly one habit the owner is tracking - so "I
+# did the laundry" with no laundry habit goes on to the model untouched.
+# Nothing here raises a card: it only does what a tap in the app does.
+
+_STOP_WORDS = frozenset("a an the my of to and for some any more".split())
+def _note(k: str = "") -> str:
+    return (r"(?:\s*(?:,|;|-|\bbecause\b|\bbut\b|\bso\b)\s*(?P<note" + k
+            + r">.+))?")
+
+
+_DAYWORD = r"(?:\s+(?:today|this\s+morning|this\s+afternoon|this\s+evening|tonight))?"
+_ART = r"(?:(?:my|the|a|an)\s+)?"
+
+_P_WEEK = re.compile(
+    r"(?P<way>turn\s+on|start|enable|turn\s+off|stop|disable)\s+(?:the\s+|my\s+)?"
+    r"(?:weekly\s+habit\s+(?:summary|review)|habit\s+week\s+in\s+review|"
+    r"week\s+in\s+review|weekly\s+summary\s+of\s+my\s+habits)")
+_P_LIST = re.compile(
+    r"(?:how\s+are\s+my\s+habits(?:\s+going)?|how\s+am\s+i\s+doing\s+(?:with|on)\s+my\s+habits|"
+    r"(?:show|list|what\s+are)\s+my\s+habits|my\s+habits|habit\s+status|"
+    r"what\s+habits\s+(?:am\s+i\s+tracking|do\s+i\s+have))")
+_P_MAKE = re.compile(
+    r"(?:(?:start|begin)\s+tracking\s+(?:a\s+|the\s+)?habit(?:\s+of|\s+to)?\s+"
+    r"|track\s+(?:a\s+|the\s+)?habit(?:\s+of|\s+to)?\s+"
+    r"|(?:add|create|make|set\s+up)\s+(?:a\s+|new\s+|a\s+new\s+)?habit(?:\s+of|\s+to|:)?\s+"
+    r"|i\s+want\s+to\s+(?:build|start|form)\s+(?:a\s+|the\s+)?habit\s+(?:of|to)\s+"
+    r"|help\s+me\s+(?:build|form|start)\s+(?:a\s+)?habit\s+(?:of|to)\s+)"
+    r"(?P<x>[a-z][a-z0-9' ,-]{1,120})")
+_P_STOP = re.compile(
+    r"(?:stop\s+tracking\s+(?:the\s+|my\s+)?(?:habit\s+(?:of\s+)?)?(?P<x>[a-z][a-z0-9' -]{1,120})"
+    r"|(?:stop|delete|remove)\s+(?:the\s+|my\s+)?(?P<y>[a-z][a-z0-9' -]{1,120}?)\s+habit)")
+_P_MISSED = re.compile(
+    r"(?:i\s+(?:didn't|did\s+not|haven't|have\s+not|couldn't|could\s+not|skipped|missed)\s+"
+    r"(?:(?:do|manage\s+to|get\s+to|finish|go\s+for|go)\s+)?" + _ART +
+    r"(?P<x>[a-z][a-z0-9' -]{1,80}?)" + _DAYWORD + _note() + r"|"
+    r"(?:mark|log|tick)\s+" + _ART + r"(?P<y>[a-z][a-z0-9' -]{1,80}?)\s+as\s+"
+    r"(?:missed|not\s+done|skipped)" + _DAYWORD + _note("2") + r")")
+_P_DONE = re.compile(
+    r"(?:(?:i\s+|i've\s+|i\s+have\s+)(?:did|done|completed|finished|managed|just\s+did)\s+"
+    r"(?:(?:to\s+)?(?:do|go\s+for)\s+)?" + _ART +
+    r"(?P<x>[a-z][a-z0-9' -]{1,80}?)" + _DAYWORD + _note() + r"|"
+    r"(?:mark|log|tick|check\s+off)\s+" + _ART + r"(?P<y>[a-z][a-z0-9' -]{1,80}?)\s+"
+    r"(?:as\s+)?(?:done|complete|completed)" + _DAYWORD + _note("2") + r")")
+
+
+def _stem(tok: str) -> str:
+    for suffix, keep in (("ing", 4), ("ed", 3), ("es", 3), ("s", 3), ("e", 3)):
+        if tok.endswith(suffix) and len(tok) - len(suffix) >= keep:
+            return tok[: -len(suffix)]
+    return tok
+
+
+def _stems(text: str) -> set:
+    return {_stem(t) for t in re.findall(r"[a-z0-9']+", str(text).lower())
+            if t not in _STOP_WORDS}
+
+
+def _match_habits(words: str) -> list:
+    """The ACTIVE habits whose own words contain every word of `words`
+    (stemmed, so "stretching" finds "Stretch"). Empty when nothing fits."""
+    want = _stems(words)
+    if not want:
+        return []
+    with _LOCK, _connect() as c:
+        rows = c.execute("SELECT id, text FROM habits WHERE stopped IS NULL "
+                         "ORDER BY created DESC").fetchall()
+    hits = [(str(r["id"]), str(r["text"])) for r in rows if want <= _stems(r["text"])]
+    exact = [h for h in hits if _stems(h[1]) == want]
+    return exact if len(exact) == 1 else hits
+
+
+def parse_phrase(s: str):
+    """(kind, fields) when the whole sentence is a habit command, else None."""
+    s = str(s or "").strip()
+    if not s or len(s) > 300:
+        return None
+    m = _P_WEEK.fullmatch(s)
+    if m:
+        on = m.group("way") in ("turn on", "start", "enable") or m.group("way").startswith("turn on")
+        return ("week_on" if on else "week_off"), {}
+    if _P_LIST.fullmatch(s):
+        return "list", {}
+    m = _P_MAKE.fullmatch(s)
+    if m:
+        text = m.group("x").strip(" ,-")
+        return ("make", {"text": text}) if text else None
+    m = _P_STOP.fullmatch(s)
+    if m:
+        words = m.group("x") or m.group("y") or ""
+        hits = _match_habits(words)
+        if not hits:
+            return None
+        return ("ask", {"names": [h[1] for h in hits]}) if len(hits) > 1 \
+            else ("stop", {"id": hits[0][0], "text": hits[0][1]})
+    for pattern, status in ((_P_MISSED, "missed"), (_P_DONE, "done")):
+        m = pattern.fullmatch(s)
+        if m:
+            words = m.group("x") or m.group("y") or ""
+            hits = _match_habits(words)
+            if not hits:
+                return None
+            if len(hits) > 1:
+                return "ask", {"names": [h[1] for h in hits]}
+            note = (m.group("note") or m.group("note2") or "").strip()
+            return "log", {"id": hits[0][0], "text": hits[0][1],
+                           "status": status, "note": note}
+    return None
+
+
+def _week_counts(hid: str) -> tuple:
+    """(done, missed) for this habit over the last seven days, counts only."""
+    since = (_today() - _dt.timedelta(days=6)).isoformat()
+    with _LOCK, _connect() as c:
+        rows = c.execute("SELECT status, COUNT(*) AS n FROM ticks WHERE habit = ? "
+                         "AND day >= ? GROUP BY status", (hid, since)).fetchall()
+    got = {str(r["status"]): int(r["n"]) for r in rows}
+    return got.get("done", 0), got.get("missed", 0)
+
+
+def run_phrase(kind: str, f: dict) -> str:
+    """Do what a tap would do and answer in one short plain sentence."""
+    try:
+        if kind == "make":
+            out = create(f["text"])
+            return (f'Tracking "{out.get("text") or f["text"]}". '
+                    "It will check in with you, and you can answer yes or no. "
+                    "Say \"how are my habits\" any time.")
+        if kind == "ask":
+            return "Which one do you mean: " + " or ".join(f'"{n}"' for n in f["names"]) + "?"
+        if kind == "stop":
+            stop(f["id"])
+            return f'Stopped tracking "{f["text"]}". Everything you recorded stays on your list.'
+        if kind == "week_on":
+            return start_week()["said"]
+        if kind == "week_off":
+            return stop_week()["said"]
+        if kind == "log":
+            out = record_tick(f["id"], words=f.get("note", ""), source="chat",
+                              status=f.get("status", "done"))
+            done, missed = _week_counts(f["id"])
+            if f.get("status") == "missed":
+                head = f'Noted - "{f["text"]}" not done today. That is fine; it stays on your list.'
+            elif out.get("changed"):
+                head = f'Changed - "{f["text"]}" is done for today.'
+            elif out.get("added"):
+                head = f'Ticked "{f["text"]}" for today.'
+            else:
+                head = f'"{f["text"]}" was already ticked for today.'
+            return f"{head} Last 7 days: {done} done, {missed} not done."
+        if kind == "list":
+            with _LOCK, _connect() as c:
+                rows = c.execute("SELECT id, text FROM habits WHERE stopped IS NULL "
+                                 "ORDER BY created DESC").fetchall()
+            if not rows:
+                return 'You are not tracking any habits yet. Say "track a habit of walking".'
+            today = _today().isoformat()
+            lines = []
+            for r in rows:
+                done, missed = _week_counts(str(r["id"]))
+                with _LOCK, _connect() as c:
+                    t = c.execute("SELECT status FROM ticks WHERE habit = ? AND day = ?",
+                                  (str(r["id"]), today)).fetchone()
+                now = {"done": "done today", "missed": "not done today"}.get(
+                    str(t["status"]) if t is not None else "", "not answered today")
+                lines.append(f'{r["text"]}: {done} done, {missed} not done in 7 days; {now}')
+            return "\n".join(lines)
+    except KeyError:
+        return "I could not find that habit."
+    except (ValueError, RuntimeError) as exc:
+        return str(exc) or "That could not be done."
+    return "That could not be done."
+
+
 def _capture_target() -> str:
     """The first journal target this PC is actually set up for, or ""."""
     try:

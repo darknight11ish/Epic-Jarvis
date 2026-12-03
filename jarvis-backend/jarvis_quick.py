@@ -670,6 +670,31 @@ def _voice_speed(s: str) -> Optional[Intent]:
     return None
 
 
+def _habit_phrase(s: str) -> Optional[Intent]:
+    try:
+        import jarvis_habits as H
+        got = H.parse_phrase(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("habit_phrase", {"kind": kind, **fields})
+
+
+def _run_habit_phrase(intent: Intent) -> Result:
+    """The same actions a tap in the app makes (jarvis_habits), in one short
+    sentence. A habit's own words and ticks are never learned as memory."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_habits as H
+        return Result(H.run_phrase(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That habit step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _run_voice_speed(intent: Intent,
                      conversation: Optional[str] = None) -> Result:
     """The SAME action as POST /api/voice/voices/speed (jarvis_voices.
@@ -2058,6 +2083,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # screen reads are PR #691's Live path, not this fast path; see the block
     # above this language section.
     got = _voice_speed(s)
+    if got is not None:
+        return got
+
+    # --- habits by chat (2026-12-03): "I did my walk", "I didn't stretch
+    # because I was tired", "how are my habits", "track a habit of ...". The
+    # grammar lives in jarvis_habits.py; a did/didn't sentence only counts when
+    # it names exactly one habit the owner tracks. No card, no model.
+    got = _habit_phrase(s)
     if got is not None:
         return got
 
@@ -38879,6 +38912,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # that already exists and already has its own permission model.
     if n == "voice_speed":
         return _run_voice_speed(intent, conversation=conversation)
+    if n == "habit_phrase":
+        return _run_habit_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel

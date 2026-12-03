@@ -351,6 +351,52 @@ def t_an_old_habits_db_without_status_is_upgraded_in_place():
         w.close()
 
 
+def t_chat_phrases_log_did_and_didnt_and_leave_other_sentences_alone():
+    w = World()
+    try:
+        walk = H.create("Walk 10 minutes")["id"]
+        H.create("Stretch")
+        ok = lambda t: H.parse_phrase(t)
+        check("'i did my walk' is a done tick for the one matching habit",
+              ok("i did my walk")[0] == "log" and ok("i did my walk")[1]["id"] == walk
+              and ok("i did my walk")[1]["status"] == "done")
+        check("'i didn't stretch because i was tired' is a missed day with the note",
+              ok("i didn't stretch because i was tired")[1]["status"] == "missed"
+              and ok("i didn't stretch because i was tired")[1]["note"] == "i was tired")
+        check("a stem match works: 'i did my stretching' finds 'Stretch'",
+              ok("i did my stretching")[1]["text"] == "Stretch")
+        check("a sentence that names no habit goes on to the model",
+              ok("i did the laundry") is None and ok("i didn't sleep well") is None)
+        check("'how are my habits' is the list", ok("how are my habits") == ("list", {}))
+        check("'track a habit of drinking water' makes one",
+              ok("track a habit of drinking water") == ("make", {"text": "drinking water"}))
+        check("'start tracking my expenses' (no 'habit') is NOT ours",
+              ok("start tracking my expenses") is None)
+        check("the weekly summary switches parse both ways",
+              ok("turn on the weekly habit summary")[0] == "week_on"
+              and ok("turn off the weekly habit summary")[0] == "week_off")
+        out = H.run_phrase(*ok("i did my walk"))
+        check("running it ticks the day and says the week's counts, no score",
+              "Ticked" in out and "1 done, 0 not done" in out and "%" not in out, out)
+        out = H.run_phrase(*ok("i didn't walk because it rained"))
+        check("saying no afterwards changes the same day (the sentence says so)",
+              "not done today" in out and len(H.get(walk)["history"]) == 1, out)
+        made = H.run_phrase(*ok("track a habit of drinking water"))
+        check("making a habit names it and raises no card",
+              "drinking water" in made and w.cards == [], made)
+        H.create("Walk the dog")
+        check("two habits that both fit ask which one, and change nothing",
+              ok("i did my walk")[0] == "ask")
+        listed = H.run_phrase("list", {})
+        check("the list shows counts and today's answer",
+              "done" in listed and "not answered today" in listed, listed)
+        stopped = H.run_phrase(*ok("stop tracking stretch"))
+        check("stopping keeps the history and says so",
+              "Everything you recorded stays" in stopped, stopped)
+    finally:
+        w.close()
+
+
 def t_untick_removes_one_day_only():
     w = World()
     try:
@@ -788,6 +834,7 @@ def main():
              t_record_tick_is_the_reminder_lanes_entry_point,
              t_a_missed_day_is_a_row_that_can_change_and_is_counted_apart,
              t_an_old_habits_db_without_status_is_upgraded_in_place,
+             t_chat_phrases_log_did_and_didnt_and_leave_other_sentences_alone,
              t_untick_removes_one_day_only,
              t_stop_deletes_the_job_and_keeps_every_tick,
              t_stopping_twice_is_not_an_error,
