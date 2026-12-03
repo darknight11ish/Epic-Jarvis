@@ -170,7 +170,7 @@ def _make_root() -> Path:
 
 
 @contextmanager
-def _no_pin(repo, *, ref=None, say=print):
+def _no_pin(repo, *, ref=None, say=print, installed=""):
     """`deploy_source`'s answer for a fixture that is NOT a git checkout.
 
     The Q5 pin (2026-11-27) resolves a commit before anything runs, and every
@@ -4511,17 +4511,11 @@ def t_a_manual_ref_head_still_deploys_the_commit_head_names():
           [line for line in said if line.startswith("PIN")])
 
 
-def t_a_release_that_lags_origin_main_never_wins():
-    """DEF-100's second half, measured on the owner's PC 2026-11-27.
+def t_the_release_wins_over_a_newer_origin_main():
+    """Both halves from the same release (the owner, 2026-12-03).
 
-    The release manifest names the commit the DESKTOP INSTALLER was built from,
-    and that release lags `main` between releases. Preferring it
-    unconditionally deployed a DOWNGRADE on this PC - `c424daa492b3` went to
-    `17a92e5f86de`, an ancestor of both main and what was already installed -
-    and only a second run with `--ref` put it back.
-
-    This fixture is exactly that shape: `head` is the release's commit and
-    `origin` is its CHILD. The newer commit must win, decided by ancestry.
+    `head` is the published release's commit and what is installed; `origin` is
+    its CHILD, not released yet. The release is deployed, not origin/main.
     """
     root = _make_root()
     fixture = _pin_repo(root)
@@ -4533,13 +4527,32 @@ def t_a_release_that_lags_origin_main_never_wins():
         code = U.update(repo, backend, "responsive", run=fake, say=said.append,
                         clock=lambda: 0.0, timings_path=root / "timings.json",
                         deploy=_pin_deploy(backend, seen), full_proof=True)
-    check("a release commit that is an ANCESTOR of origin/main does not win",
+    check("the published release is deployed although origin/main is newer",
+          code == 0 and seen.get("sha") == fixture["head"],
+          (code, seen.get("sha"), fixture["head"], fixture["origin"]))
+    check("... and the PIN line names the release",
+          any(line.startswith("PIN  the published desktop release 0.2.519")
+              for line in said), [line for line in said if line.startswith("PIN")])
+
+
+def t_a_backend_past_the_release_is_never_moved_backwards():
+    """DEF-100's second half, measured on the owner's PC 2026-11-27: a release
+    that lags what is INSTALLED must not deploy a downgrade."""
+    root = _make_root()
+    fixture = _pin_repo(root)
+    repo, backend = fixture["repo"], fixture["backend"]
+    (backend / "SOURCE-COMMIT").write_text(
+        json.dumps({"commit": fixture["origin"]}), encoding="utf-8")
+    seen, said = {}, []
+    fake = FakeRun(_refusal_then_suites(repo, backend))
+    with _with_published({"version": "0.2.519", "commit": fixture["head"],
+                          "why": ""}):
+        code = U.update(repo, backend, "responsive", run=fake, say=said.append,
+                        clock=lambda: 0.0, timings_path=root / "timings.json",
+                        deploy=_pin_deploy(backend, seen), full_proof=True)
+    check("the installed commit is kept when the release is older than it",
           code == 0 and seen.get("sha") == fixture["origin"],
           (code, seen.get("sha"), fixture["head"], fixture["origin"]))
-    check("... and the PIN line says which commit is newer",
-          any(line.startswith("PIN ")
-              and "newer than the published desktop release 0.2.519" in line
-              for line in said), [line for line in said if line.startswith("PIN")])
     check("... and the run says why the release was not used",
           any("would have moved this PC backwards" in line for line in said),
           [line for line in said if "backwards" in line])

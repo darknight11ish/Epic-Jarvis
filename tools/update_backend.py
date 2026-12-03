@@ -3577,7 +3577,20 @@ def read_published_release(repo, *, opener=None) -> dict:
     return {"version": version, "commit": commit, "why": ""}
 
 
-def resolve_deploy_commit(repo, *, ref=None) -> dict:
+def installed_commit(backend) -> str:
+    """The commit the live files were last deployed from, "" when no marker says."""
+    for name in (DEPLOY_MANIFEST_NAME, SOURCE_COMMIT_NAME):
+        try:
+            doc = json.loads((Path(backend) / name).read_text(encoding="utf-8"))
+            commit = str(doc.get("commit") or "").strip().lower()
+        except Exception:                               # noqa: BLE001 - never a crash
+            continue
+        if re.fullmatch(r"[0-9a-f]{7,40}", commit):
+            return commit
+    return ""
+
+
+def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
     """{"commit", "from", "why", "note"} - what this run deploys, and in whose words.
 
     `ref` is the developer's `--ref ...`, and it is the ONLY way to deploy
@@ -3633,47 +3646,38 @@ def resolve_deploy_commit(repo, *, ref=None) -> dict:
     if release["version"]:
         release_words = f"the published desktop release {release['version']}"
 
-    # THE RELEASE MARKER IS NOT A TIP (DEF-100's second half, 2026-11-27).
-    # `latest.json` names the commit the DESKTOP INSTALLER was built from, and
-    # that release lags `main` between releases - so preferring it
-    # unconditionally DEPLOYED A DOWNGRADE on this PC (c424daa492b3 ->
-    # 17a92e5f86de) until a second run passed `--ref`. When both are known the
-    # NEWER one wins, decided by ANCESTRY and never by date: deploying an
-    # ancestor of what is already here moves the owner's machine backwards.
-    if published and origin:
-        if published == origin:
-            return {"commit": published, "from": release_words, "why": "", "note": note}
-        if _is_ancestor(repo, published, origin):
-            return {"commit": origin, "why": "",
-                    "from": f"{PIN_BRANCH}, which is newer than {release_words}",
-                    "note": note or (
-                        f"{release_words} names {published[:12]}, which is an ancestor "
-                        f"of {PIN_BRANCH}; deploying it would have moved this PC "
-                        f"backwards, so {PIN_BRANCH} was used instead")}
-        if _is_ancestor(repo, origin, published):
-            return {"commit": published, "from": release_words, "why": "", "note": note}
-        # Diverged: neither contains the other, so ancestry cannot choose. This
-        # repository's own tip wins and the note says plainly what was seen,
-        # rather than presenting the newer-LOOKING one as the newer one.
-        return {"commit": origin, "why": "",
-                "from": f"{PIN_BRANCH} (it and the release have diverged)",
-                "note": note or (
-                    f"{release_words} names {published[:12]}, which has diverged from "
-                    f"{PIN_BRANCH}; {PIN_BRANCH} was used and neither is an ancestor of "
-                    f"the other")}
+    # BOTH HALVES FROM THE SAME RELEASE, NEVER BACKWARDS (the owner,
+    # 2026-12-03). The published release's commit is deployed even when
+    # `origin/main` is already ahead of it. The one exception is DEF-100's
+    # (2026-11-27): the live folder is never moved backwards, so a backend that
+    # is already past the release stays at its own commit until a release
+    # catches up. Decided by ancestry against what is INSTALLED, never by date.
+    target = published or origin
+    if not target:
+        why_release = release_why or "the published release was not read"
+        return {"commit": "", "from": "", "note": note,
+                "why": (f"nothing could be pinned: {why_release}, and {PIN_BRANCH} "
+                        f"could not be read either"
+                        + (f" ({note})" if note else "")
+                        + ". The code in this folder was NOT deployed in its place.")}
     if published:
-        return {"commit": published, "from": release_words, "why": "", "note": note}
-    why_release = release_why or "the published release was not read"
-    if origin:
-        return {"commit": origin, "why": "", "note": note or why_release,
-                "from": (f"{PIN_BRANCH} after a read-only git fetch"
-                         if not fetch_failed else
-                         f"the last known {PIN_BRANCH} (the fetch failed)")}
-    return {"commit": "", "from": "", "note": note,
-            "why": (f"nothing could be pinned: {why_release}, and {PIN_BRANCH} "
-                    f"could not be read either"
-                    + (f" ({note})" if note else "")
-                    + ". The code in this folder was NOT deployed in its place.")}
+        source = release_words
+    else:
+        note = note or release_why or "the published release was not read"
+        source = (f"{PIN_BRANCH} after a read-only git fetch" if not fetch_failed
+                  else f"the last known {PIN_BRANCH} (the fetch failed)")
+    have = _resolve_commit(repo, installed)
+    if have and have != target and not _is_ancestor(repo, have, target):
+        return {"commit": have, "why": "",
+                "from": f"the commit already installed, which {source} does not contain",
+                "note": note or (
+                    f"{source} names {target[:12]}, which does not contain the "
+                    f"installed {have[:12]}; deploying it would have moved this PC "
+                    f"backwards, so the installed commit was kept")}
+    if installed and not have:
+        note = note or (f"the installed commit {installed[:12]} is not in this "
+                        f"checkout, so it could not be compared with {target[:12]}")
+    return {"commit": target, "from": source, "why": "", "note": note}
 
 
 def _detached_worktree(repo, commit: str) -> dict:
@@ -3747,7 +3751,7 @@ def _release_worktree(repo, tree=None, root=None) -> None:
 
 
 @contextmanager
-def deploy_source(repo, *, ref=None, say=print):
+def deploy_source(repo, *, ref=None, say=print, installed=""):
     """Yield {"tree", "commit", "from", "why", "note"} - where THIS run reads code.
 
     `tree` is the caller's own folder ONLY when there is nothing to pin. Whenever
@@ -3760,7 +3764,7 @@ def deploy_source(repo, *, ref=None, say=print):
     working tree to avoid a `why` - that silent fallback is DEF-099.
     """
     repo = Path(repo)
-    found = resolve_deploy_commit(repo, ref=ref)
+    found = resolve_deploy_commit(repo, ref=ref, installed=installed)
     tree = root = None
     try:
         if found["commit"]:
@@ -3984,7 +3988,8 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
     # re-acquires it.
     lock_outstanding = bool(taken.get("ok"))
     try:
-        with pin(repo, ref=ref, say=say) as source:
+        with pin(repo, ref=ref, say=say,
+                 installed=installed_commit(backend)) as source:
             pinned = Path(source["tree"])
             if pinned != repo:
                 # THE PINNED COPY IS A WHOLE CHECKOUT and it is what the run

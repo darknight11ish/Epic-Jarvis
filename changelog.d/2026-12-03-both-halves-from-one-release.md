@@ -1,0 +1,1 @@
+- **Updating now takes both halves from the same release.** The backend no longer picks up newer, unreleased code than the app you are installing, and it is never moved backwards.
