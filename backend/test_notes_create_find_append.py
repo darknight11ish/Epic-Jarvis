@@ -1109,10 +1109,158 @@ def t_twins_and_docs_agree():
               needle in api, "missing from JARVIS-API.md")
 
 
+
+
+# --------------------------------------------------------------------------
+# 9. "UNDO THE LAST NOTE CHANGE" (2026-12-03)
+# --------------------------------------------------------------------------
+def t_undo_the_last_note_change():
+    reset_vault()
+    before = read_bytes(WORKOUT_REL)
+    gate = Gate()
+    set_gate(gate)
+    got = ask("add to the workout log that I did light cardio")
+    check("undo: the append that comes first is made",
+          got is not None and got.intent == "note_appended",
+          got.intent if got else "model")
+    changed = read_bytes(WORKOUT_REL)
+    check("undo: the note really changed", changed != before)
+    gate.calls.clear()
+    undone = ask("undo the last note change")
+    check("undo: the phrase is the fast path, not the model",
+          undone is not None and undone.intent == "note_undone",
+          undone.intent if undone else "model")
+    check("undo: the note is back to exactly the old bytes",
+          read_bytes(WORKOUT_REL) == before)
+    check("undo: ONE card, the existing undo card",
+          len(gate.calls) == 1 and gate.calls[0][0] == "undo_action", gate.calls)
+    check("undo: the answer names the note",
+          undone is not None and WORKOUT_REL in undone.reply,
+          undone.reply if undone else "")
+    again = ask("undo the last note change")
+    check("undo: a second ask has nothing left to put back",
+          again is not None and again.intent == "note_undo_refused",
+          (again.intent, again.reply) if again else "model")
+
+
+def t_undo_phrases_name_the_note():
+    ok = ["undo the last note change", "undo my last note edit",
+          "undo that note change", "revert the last note change",
+          "take back the last change to my note",
+          "undo the last change to my notes", "undo the last obsidian edit",
+          "put back the latest edit to my note please"]
+    for sentence in ok:
+        got = Q.match(sentence, NOW)
+        check(f"undo phrase: {sentence!r} is a note undo",
+              got is not None and got.name == "note_undo",
+              got.name if got else "None")
+    for sentence in ["undo that change", "undo the last change",
+                     "undo the last setting change", "cancel that reminder"]:
+        got = Q.match(sentence, NOW)
+        check(f"undo phrase: {sentence!r} is NOT a note undo",
+              got is None or got.name != "note_undo",
+              got.name if got else "")
+
+
+def t_plain_undo_falls_back_to_the_last_note_change():
+    reset_vault()
+    before = read_bytes(WORKOUT_REL)
+    nothing = ask("undo that")
+    check("undo fallback: with nothing to take back it says so",
+          nothing is not None and nothing.reply == Q.UNDO_NOTHING_SAID,
+          nothing.reply if nothing else "model")
+    gate = Gate()
+    set_gate(gate)
+    ask("add to the workout log that I did light cardio")
+    got = ask("undo that")
+    check("undo fallback: plain 'undo that' puts the note back",
+          got is not None and got.intent == "note_undone"
+          and read_bytes(WORKOUT_REL) == before,
+          (got.intent, got.reply) if got else "model")
+
+
+def t_undo_never_overwrites_a_note_changed_since():
+    reset_vault()
+    set_gate(Gate())
+    ask("add to the workout log that I did light cardio")
+    with open(str(VAULT / WORKOUT_REL), "a", encoding="utf-8", newline="\n") as fh:
+        fh.write("typed in Obsidian\n")
+    edited = read_bytes(WORKOUT_REL)
+    gate = Gate()
+    set_gate(gate)
+    got = ask("undo the last note change")
+    check("undo changed-since: refused in plain words, naming the note",
+          got is not None and got.intent == "note_undo_refused"
+          and "changed since" in got.reply and WORKOUT_REL in got.reply,
+          (got.intent, got.reply) if got else "model")
+    check("undo changed-since: the note was left exactly as it is",
+          read_bytes(WORKOUT_REL) == edited)
+    check("undo changed-since: no card was asked", gate.calls == [], gate.calls)
+
+
+def t_undo_denied_changes_nothing():
+    reset_vault()
+    set_gate(Gate())
+    ask("add to the workout log that I did light cardio")
+    appended = read_bytes(WORKOUT_REL)
+    deny = Gate(allowed=False, outcome="denied")
+    set_gate(deny)
+    got = ask("undo the last note change")
+    check("undo denied: the note is untouched",
+          read_bytes(WORKOUT_REL) == appended)
+    check("undo denied: the card was asked once and the answer says it was not changed",
+          len(deny.calls) == 1 and got is not None
+          and got.intent == "note_undo_refused", (deny.calls, got.reply if got else ""))
+    set_gate(Gate())
+    retry = ask("undo the last note change")
+    check("undo denied: asking again still works (the point is kept)",
+          retry is not None and retry.intent == "note_undone", retry.intent if retry else "")
+
+
+def t_undo_removes_a_note_it_just_created():
+    reset_vault()
+    set_gate(Gate())
+    before = rel_files()
+    got = ask("make a new note called Zebra Test that says hello")
+    new = sorted(rel_files() - before)
+    check("undo create: a note is made first", len(new) == 1, (new, got.reply if got else ""))
+    if len(new) != 1:
+        return
+    gate = Gate()
+    set_gate(gate)
+    undone = ask("undo the last note change")
+    check("undo create: the new note is removed",
+          not (VAULT / new[0]).exists() and undone is not None
+          and undone.intent == "note_undone", (undone.reply if undone else "", rel_files()))
+    check("undo create: removing a note this PC created asks no card",
+          gate.calls == [], gate.calls)
+    check("undo create: every other note is still there",
+          rel_files() == before, rel_files() ^ before)
+
+
+def t_undo_forgets_points_after_the_window():
+    reset_vault()
+    set_gate(Gate())
+    ask("add to the workout log that I did light cardio")
+    with E._lock:
+        for point in E._undo_points:
+            point["at"] = time.time() - E.UNDO_WINDOW_S - 60
+    got = ask("undo the last note change")
+    check("undo window: a change from too long ago is not put back",
+          got is not None and got.intent == "note_undo_refused"
+          and "no note change" in got.reply, (got.intent, got.reply) if got else "model")
+
 # --------------------------------------------------------------------------
 # runner
 # --------------------------------------------------------------------------
 TESTS = [
+    t_undo_the_last_note_change,
+    t_undo_phrases_name_the_note,
+    t_plain_undo_falls_back_to_the_last_note_change,
+    t_undo_never_overwrites_a_note_changed_since,
+    t_undo_denied_changes_nothing,
+    t_undo_removes_a_note_it_just_created,
+    t_undo_forgets_points_after_the_window,
     t_create_from_a_sentence_with_a_title,
     t_plain_create_is_one_sane_note,
     t_the_sentence_is_never_a_filename,

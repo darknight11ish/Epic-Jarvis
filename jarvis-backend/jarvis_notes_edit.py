@@ -390,6 +390,28 @@ _UNCLASSIFIED_NOTE = (  # docs only; the gate decides the card's own line
 _lock = threading.Lock()
 _jobs: dict = {}            # id -> public job record
 
+#: What "undo the last note change" can put back (2026-12-03). The owner's note
+#: answers all say "You can undo it", and the only Undo was a Brain-window route
+#: no chat phrase reached. Each saved edit leaves one point here - the note, the
+#: File Guardian fingerprint of the copy taken BEFORE the write, and the
+#: fingerprint the write left - and a brand-new note (no card) leaves its
+#: receipt. Kept in memory only: it is "the last thing done since this backend
+#: started", never a history, and it stays small. The note's bytes are never
+#: kept here.
+UNDO_WINDOW_S = 6 * 3600
+_UNDO_MAX = 20
+_undo_points: list = []     # newest last
+_undo_seeds: dict = {}      # change job id -> {"full", "before_sha256"}
+
+
+def _remember_undo_point(point: dict) -> None:
+    """Add one undo point (newest last); the oldest fall off."""
+    entry = dict(point)
+    entry["at"] = time.time()
+    with _lock:
+        _undo_points.append(entry)
+        del _undo_points[:-_UNDO_MAX]
+
 # ---------------------------------------------------------------------------
 #   Small shared helpers
 # ---------------------------------------------------------------------------
@@ -751,10 +773,20 @@ def _write_note(full: Path, data: bytes) -> None:
 
 
 def _finish(job_id: str, **fields) -> None:
+    point = None
     with _lock:
         if job_id in _jobs:
             _jobs[job_id].update(fields)
             _jobs[job_id]["updated"] = time.time()
+            if fields.get("state") == "saved":
+                seed = _undo_seeds.pop(job_id, None)
+                if seed and fields.get("sha256"):
+                    point = {"kind": "edit", "path": _jobs[job_id].get("path"),
+                             "full": seed["full"],
+                             "before_sha256": seed["before_sha256"],
+                             "after_sha256": fields.get("sha256")}
+    if point:
+        _remember_undo_point(point)
 
 
 def _save_change_words(old_text: str, new_text: str, rel: str) -> tuple:
@@ -1486,6 +1518,12 @@ def _change_worker(kind: str, job_id: str, full: Path, rel: str, payload,
                              "not be saved first: " + words))
             _audit(kind + "_failed", {"job": job_id, "path": rel, "why": "guardian"})
             return
+        if snap.get("before_sha256"):
+            with _lock:
+                for stale in [k for k in _undo_seeds if k not in _jobs]:
+                    _undo_seeds.pop(stale, None)
+                _undo_seeds[job_id] = {"full": str(full),
+                                       "before_sha256": str(snap["before_sha256"])}
         if kind == "append":
             block = payload
             try:
@@ -1659,6 +1697,8 @@ def _finish_create(job_id: str, full: Path, rel: str, data: bytes,
                 "Obsidian vault.")
     else:
         said = f"Created {rel} in your Obsidian vault."
+    _remember_undo_point({"kind": "create", "path": rel, "full": str(full),
+                          "after_sha256": _sha256(data), "receipt": rid})
     _finish(job_id, state="saved", sha256=_sha256(data), receipt=rid,
             message=said + " You can undo it.")
     _audit("created", {"job": job_id, "path": rel, "bytes": len(data),
@@ -1766,6 +1806,8 @@ def _create_now(full: Path, rel: str, data: bytes) -> tuple:
         return 503, {"ok": False, "state": "refused", "path": rel,
                      "error": ("The note was made but could not be read back, so "
                                "check Obsidian.")}
+    _remember_undo_point({"kind": "create", "path": rel, "full": str(full),
+                          "after_sha256": _sha256(data), "receipt": rid})
     _audit("created", {"path": rel, "bytes": len(data), "sha256": _sha256(data),
                        "card": False})
     return 200, {"ok": True, "state": "created", "path": rel,
@@ -4799,6 +4841,137 @@ def change_by_suffix(suffix: str) -> dict:
     return {}
 
 
+def _newest_undo_point(now: float = 0.0):
+    """The newest undo point still inside the window, or None. Reads only."""
+    now = now or time.time()
+    with _lock:
+        for point in reversed(_undo_points):
+            if now - float(point.get("at") or 0) <= UNDO_WINDOW_S:
+                return dict(point)
+    return None
+
+
+def has_undo_point() -> bool:
+    """True when "undo the last note change" has something to put back."""
+    return _newest_undo_point() is not None
+
+
+def _drop_undo_point(point: dict) -> None:
+    with _lock:
+        for i in range(len(_undo_points) - 1, -1, -1):
+            if _undo_points[i].get("at") == point.get("at"):
+                del _undo_points[i]
+                return
+
+
+def _undo_worker(job_id: str, point: dict, gate_check) -> None:
+    """Ask the existing undo card, then (and only then) put the old note back."""
+    rel = str(point.get("path") or "that note")
+    try:
+        import jarvis_file_guardian as FG
+        res = FG.restore_version(
+            point["full"], point["before_sha256"],
+            gate=lambda action, detail, prompt: (gate_check or _gate_check)(
+                action, detail, prompt),
+            reason="undo the last note change")
+        if res.get("ok") and res.get("changed"):
+            _drop_undo_point(point)
+            _finish(job_id, state="saved", sha256=point.get("before_sha256"),
+                    message=(f"Put {rel} back the way it was before that change. "
+                             "You can undo this too."))
+            _audit("undone", {"job": job_id, "path": rel})
+            return
+        if res.get("ok"):
+            _drop_undo_point(point)
+            _finish(job_id, state="saved",
+                    message=f"{rel} was already the way it was, so nothing was changed.")
+            return
+        outcome = str(res.get("outcome") or "")
+        state = "denied" if outcome in ("denied", "timed_out") else "failed"
+        _finish(job_id, state=state, outcome=outcome,
+                message=str(res.get("words") or res.get("error")
+                            or "Nothing was changed."))
+        _audit("undo_refused", {"job": job_id, "path": rel, "outcome": outcome})
+    except Exception as exc:                                # noqa: BLE001
+        _finish(job_id, state="failed",
+                message=f"The undo failed ({type(exc).__name__}), so nothing was changed.")
+        _audit("undo_failed", {"job": job_id, "path": rel, "why": "exception"})
+
+
+def handle_undo(body=None, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
+                by: str = "api") -> tuple:
+    """Put the newest note change back, from chat: "undo the last note change".
+
+    An edit goes through the File Guardian's own restore and its existing
+    undo card (nothing is written before the yes). A note this PC just created
+    with no card goes through the receipt that was recorded before the file
+    existed, and only while the file still holds exactly the bytes the create
+    wrote. In both cases a note changed by anything else since is refused, never
+    overwritten, and the answer says which note.
+    """
+    point = _newest_undo_point()
+    if point is None:
+        return _error(404, ("I have no note change to put back. I only keep the "
+                            "last few since Atlas started, for a few hours; the "
+                            "Brain window's File Guardian lists older versions."),
+                      state="refused")
+    rel = str(point.get("path") or "that note")
+    full = Path(str(point.get("full") or ""))
+    if not full.is_file():
+        _drop_undo_point(point)
+        return _error(409, f"{rel} is no longer in your Obsidian vault, so there is "
+                           "nothing to put back.", state="refused")
+    try:
+        current = _sha256(_read_bytes(full))
+    except OSError as exc:
+        return _error(503, f"{rel} could not be read ({type(exc).__name__}), so "
+                           "nothing was changed.", state="refused")
+    if current != point.get("after_sha256"):
+        return _error(409, (f"{rel} has changed since that change (in Obsidian or "
+                            "another way), so I did not put anything back."),
+                      state="refused")
+    if point.get("kind") == "create":
+        try:
+            import jarvis_receipts as R
+            R.undo(str(point.get("receipt") or ""))
+        except Exception as exc:                            # noqa: BLE001
+            return _error(503, f"The new note could not be taken back "
+                               f"({type(exc).__name__}), so it was left alone.",
+                          state="refused")
+        if full.exists():
+            return _error(409, f"{rel} could not be removed, so it was left alone.",
+                          state="refused")
+        _drop_undo_point(point)
+        _audit("undone", {"path": rel, "kind": "create"})
+        return 200, {"ok": True, "state": "saved", "kind": "undo", "path": rel,
+                     "message": f"Removed {rel}, the note I created."}
+    with _lock:
+        waiting = sum(1 for j in _jobs.values() if j.get("state") == "waiting")
+        if waiting >= MAX_WAITING:
+            return _error(429, (f"{MAX_WAITING} note changes are already waiting for "
+                                "approval - answer those cards first, then ask "
+                                "this one."), state="refused")
+        job_id = "noteundo_" + secrets.token_hex(8)
+        _jobs[job_id] = {
+            "id": job_id, "kind": "undo", "state": "waiting", "path": rel,
+            "sha256": None, "current_sha256": None,
+            "message": "Waiting for your approval card.",
+            "created": time.time(), "updated": time.time(), "by": by,
+        }
+        while len(_jobs) > MAX_JOBS:
+            oldest = min(_jobs, key=lambda k: _jobs[k]["created"])
+            _jobs.pop(oldest, None)
+    thread = threading.Thread(target=_undo_worker,
+                              args=(job_id, point, gate_check or _gate_check),
+                              name="jarvis-note-undo", daemon=True)
+    thread.start()
+    thread.join(max(0.0, float(wait_s)))
+    code, out = change_status(job_id)
+    if out.get("state") == "waiting":
+        out["id"] = job_id
+    return (202 if out.get("state") == "waiting" else 200), out
+
+
 def change_status(job_id: str) -> tuple:
     """GET /api/notes/change?id=: waiting / saved / denied / failed, never text."""
     jid = str(job_id or "").strip()
@@ -5515,3 +5688,5 @@ def _reset_for_tests() -> None:
     """Clear the job table between tests; nothing else uses this."""
     with _lock:
         _jobs.clear()
+        _undo_points.clear()
+        _undo_seeds.clear()
