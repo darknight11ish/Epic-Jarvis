@@ -694,6 +694,9 @@ ASK_BLOCK_KEYS = frozenset({"kind", "question", "buttons", "record"})
 #: own sentence so the owner is told why rather than "not a kind".
 ASK_DOES = ("record", "done", "snooze")
 
+#: What a record button may tell a habit: the day was done, or was not.
+ASK_RESULTS = ("done", "missed")
+
 #: The words someone may reach for that this build refuses BY NAME, so the
 #: refusal is about what they asked for instead of a generic one. Their message
 #: is `ASK_NO_ACT`.
@@ -3244,7 +3247,8 @@ class Scheduler:
                 why = _write_goal(str(record["goal"]), line, now)
                 (problems if why else wrote).append(why if why else "goal progress")
             if record.get("habit"):
-                why = _write_habit(str(record["habit"]), line, now)
+                why = _write_habit(str(record["habit"]), line, now,
+                                   status=str(button.get("result") or "done"))
                 (problems if why else wrote).append(why if why else "a habit tick")
         said = _wrote_words(wrote, problems)
         if does == "done" and not state:
@@ -5729,7 +5733,16 @@ def _clean_button(raw) -> dict:
         # A button that does not snooze carries no time: a block that said both
         # would be one the app could not draw honestly.
         raise ValueError("Only a snooze button has minutes on it.")
-    if set(raw) - {"label", "does", "minutes"}:
+    if "result" in raw:
+        # What a RECORD button says to a habit (2026-12-03): "done" is the old
+        # tick and "missed" is the owner's own "no, I didn't". Only a record
+        # button can carry it - the other two verbs record nothing.
+        result = raw.get("result")
+        if does != "record" or result not in ASK_RESULTS:
+            raise ValueError("A button's result is \"done\" or \"missed\", and only a "
+                             "button that records an answer has one.")
+        out["result"] = str(result)
+    if set(raw) - {"label", "does", "minutes", "result"}:
         raise ValueError(ASK_NO_ACT)
     return out
 
@@ -6452,7 +6465,26 @@ def _write_goal(goal_id: str, line: str, at: float) -> str:
     return ""
 
 
-def _write_habit(habit_id: str, line: str, at: float) -> str:
+def habit_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a habit command, else None.
+    The fast path (jarvis_quick) asks HERE rather than naming the habit lane,
+    because that module can learn facts and must not be able to reach a habit's
+    words (test_learning_exclusion.py)."""
+    habits = _optional_module("jarvis_habits")
+    fn = getattr(habits, "parse_phrase", None) if habits is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def habit_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed habit sentence says and answer in one short sentence."""
+    habits = _optional_module("jarvis_habits")
+    fn = getattr(habits, "run_phrase", None) if habits is not None else None
+    if not callable(fn):
+        return HABIT_NOT_SET_UP
+    return fn(kind, fields)
+
+
+def _write_habit(habit_id: str, line: str, at: float, status: str = "done") -> str:
     """'' when a tick was recorded, else one sentence.
 
     Wired by the life-coach lane (``backend/jarvis_habits.py``, #1108). The seam
@@ -6479,7 +6511,8 @@ def _write_habit(habit_id: str, line: str, at: float) -> str:
     if not callable(fn):
         return HABIT_NOT_SET_UP
     try:
-        got = fn(habit_id, words=line)
+        got = fn(habit_id, words=line) if status == "done" \
+            else fn(habit_id, words=line, status=status)
     except KeyError:
         return "That habit is not on this PC any more."
     except Exception:

@@ -1,0 +1,1 @@
+- **Habit reminders ask "yes, I did / no, not today / later"** - a new habit's reminder now asks the question with three buttons on both the PC and the phone; "no" is written as a not-done day (with no streak or score), and answering again the same day changes it. Habits you made before keep their old reminder.
