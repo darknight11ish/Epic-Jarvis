@@ -3141,6 +3141,7 @@ async fn pump_chat(
         if let Ok(Some(note)) = open_app_from_route(header, app) {
             let _ = on_event.send(note);
         }
+        crate::lock::apply_screen_hiding_from_route(header, app);
     }
 
     // Lines are cut from raw bytes so a multi-byte character split across two

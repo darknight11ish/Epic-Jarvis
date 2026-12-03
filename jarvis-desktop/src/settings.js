@@ -1834,6 +1834,7 @@ const secDom = {
   approvalsNote: $("sec-approvals-note"),
   privateAnswers: $("sec-private"),
   privateDetail: $("sec-private-detail"),
+  hideCapture: $("sec-hide-capture"),
   status: $("sec-status"),
 };
 const sec = { settings: null, hello: null, busy: false };
@@ -1848,6 +1849,7 @@ function paintSecurity() {
   secDom.hello.dataset.tone = sec.hello === "ready" ? "ok" : "";
   secDom.appLock.checked = s.appLock;
   secDom.privateAnswers.checked = s.privateAnswers;
+  secDom.hideCapture.checked = s.hideFromCapture;
   secDom.appLockDetail.textContent = appLockDetail();
   secDom.privateDetail.textContent = privateDetail();
   secDom.relockNote.textContent = relockNote(s);
@@ -1862,6 +1864,7 @@ function paintSecurity() {
   mark(secDom.approvals, s.approvals);
   secDom.appLock.disabled = !known || sec.busy;
   secDom.privateAnswers.disabled = !known || sec.busy;
+  secDom.hideCapture.disabled = !known || sec.busy;
 }
 
 async function loadSecurity() {
@@ -1910,6 +1913,8 @@ if (secDom.hello) {
     changeSecurity({ appLock: secDom.appLock.checked }));
   secDom.privateAnswers.addEventListener("change", () =>
     changeSecurity({ privateAnswers: secDom.privateAnswers.checked }));
+  secDom.hideCapture.addEventListener("change", () =>
+    changeSecurity({ hideFromCapture: secDom.hideCapture.checked }));
   paintSecurity();
   loadSecurity();
 }

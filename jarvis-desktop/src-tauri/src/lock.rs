@@ -391,12 +391,14 @@ pub fn set_pairing_code_shown(on: bool) {
 /// capture guard (`devices.rs`) is one of its reasons now, not a second writer
 /// of the same attribute.
 pub fn capture_blocked(app: &AppHandle) -> bool {
-    capture_blocked_from(
-        app_locked(app),
-        &current(app),
-        private_hidden(app),
-        pairing_code_shown(),
-    )
+    // Nothing is hidden unless the owner turned the setting on (2026-12-03).
+    current(app).hide_from_capture
+        && capture_blocked_from(
+            app_locked(app),
+            &current(app),
+            private_hidden(app),
+            pairing_code_shown(),
+        )
 }
 
 /// The decision inside [`capture_blocked`], pure so every case is testable
@@ -1354,6 +1356,58 @@ pub async fn set_security_settings(
     window: WebviewWindow,
     settings: Security,
 ) -> Result<Security, String> {
+    apply_settings(app, Asker::window(&window), settings).await
+}
+
+/// "Hide Atlas from screen capture", asked for in chat: acted on when a
+/// fast-path answer's `X-Jarvis-Route` says `screen_hiding`. It takes the same
+/// road as the switch in Settings, so turning it off asks Windows Hello.
+pub fn apply_screen_hiding_from_route(header: &str, app: &AppHandle) {
+    let Some(on) = screen_hiding_from_route(header) else {
+        return;
+    };
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut settings = current(&app);
+        settings.hide_from_capture = on;
+        let asker = Asker::tray(&app);
+        if let Err(why) = apply_settings(app, asker, settings).await {
+            eprintln!("[jarvis] screen hiding not changed from chat: {why}");
+        }
+    });
+}
+
+fn screen_hiding_from_route(header: &str) -> Option<bool> {
+    let route: serde_json::Value = serde_json::from_str(header).ok()?;
+    if route.get("quick")?.as_str()? != "screen_hiding" {
+        return None;
+    }
+    route.get("screen_hiding")?.as_bool()
+}
+
+#[cfg(test)]
+mod screen_hiding_route_tests {
+    use super::screen_hiding_from_route as read;
+
+    #[test]
+    fn only_the_quick_answer_that_names_it_counts() {
+        assert_eq!(
+            read(r#"{"quick":"screen_hiding","screen_hiding":true}"#),
+            Some(true)
+        );
+        assert_eq!(read(r#"{"screen_hiding":true}"#), None);
+        assert_eq!(
+            read(r#"{"quick":"screen_hiding","screen_hiding":"yes"}"#),
+            None
+        );
+    }
+}
+
+async fn apply_settings(
+    app: AppHandle,
+    asker: Asker,
+    settings: Security,
+) -> Result<Security, String> {
     settings.validate()?;
     let state = app.state::<LockState>();
     let _one = state.writing.lock().await;
@@ -1365,7 +1419,7 @@ pub async fn set_security_settings(
         return Err(TURN_ON_NEEDS_HELLO.to_string());
     }
     if change_needs_hello(&old, &settings) {
-        let outcome = ask(&app, &Asker::window(&window), LOOSEN_MESSAGE.to_string()).await;
+        let outcome = ask(&app, &asker, LOOSEN_MESSAGE.to_string()).await;
         strict_verdict(outcome)?;
     }
     save(&app, &settings)?;

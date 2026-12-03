@@ -470,6 +470,9 @@ async fn pump(
             .ok()
             .flatten()
     });
+    if let Some(raw) = route.as_deref() {
+        crate::lock::apply_screen_hiding_from_route(raw, app);
+    }
     send_frame(
         on_event,
         &ChatFrame::Head {
