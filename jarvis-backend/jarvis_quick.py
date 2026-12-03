@@ -25485,7 +25485,91 @@ def _run_note_undo(f: dict, card_for_create: bool = False) -> Result:
     return _note_write_result(body, "note_undone", "note_undo_waiting", "note_undo_refused")
 
 
-def _run_note_append(f: dict) -> Result:
+# --------------------------------------------------------------------------
+#   A question with choices (2026-12-03, the owner's "notes first")
+# --------------------------------------------------------------------------
+#
+# When one sentence could mean two or three notes, Atlas asks which, remembers
+# the question for CHOICE_TTL seconds in that conversation, and runs the same
+# change on the note picked. A pick only chooses WHICH note: the change then
+# goes through its ordinary path and raises its ordinary card. In memory only,
+# one question per conversation, and any other message drops it.
+
+CHOICE_TTL = 5 * 60
+CHOICE_MOST = 3
+CHOICE_CANCELLED_SAID = "Okay, nothing was changed."
+_CHOICES: dict = {}
+_CHOICE_WORDS = {"1": 0, "one": 0, "first": 0, "2": 1, "two": 1, "second": 1,
+                 "3": 2, "three": 2, "third": 2}
+_CHOICE_CANCEL = frozenset(("cancel", "cancel that", "never mind", "nevermind", "neither",
+                            "none", "none of them", "stop", "no"))
+
+
+def _choice_key(text) -> str:
+    s = " ".join(str(text or "").lower().split()).strip(" .!?\"'")
+    s = re.sub(r"^please\s+|[,\s]+please$", "", s)
+    return s.strip(" .!?,")
+
+
+def _ask_choice(conversation, question: str, options: list, now: float) -> Result:
+    """Remember the question and say it. `options`: (label, description, Intent)."""
+    _CHOICES[conversation] = {"at": now, "options": options}
+    lines = [question]
+    lines += [f"{i}. {label}" for i, (label, _d, _x) in enumerate(options, 1)]
+    lines.append('Say the number, or "cancel".')
+    return Result("\n".join(lines), "note_which",
+                  choices=[{"id": str(i), "label": label, "description": desc}
+                           for i, (label, desc, _x) in enumerate(options, 1)])
+
+
+def _take_choice(conversation, text, now: float):
+    """The Intent the owner picked, "cancel", or None (not an answer). The
+    question is dropped either way, so a later "one" never catches it."""
+    if not conversation:
+        return None
+    pending = _CHOICES.pop(conversation, None)
+    if pending is None or not 0 <= now - pending["at"] <= CHOICE_TTL:
+        return None
+    said = _choice_key(text)
+    if said in _CHOICE_CANCEL:
+        return "cancel"
+    options = pending["options"]
+    short = re.sub(r"^(?:the\s+|option\s+|number\s+)+", "", said)
+    short = re.sub(r"\s+one$", "", short) or said
+    at = _CHOICE_WORDS.get(short)
+    if at is not None:
+        return options[at][2] if at < len(options) else None
+    for label, _desc, intent in options:
+        full = label.lower()
+        if said in (full, full.rsplit(".", 1)[0]):
+            return intent
+    return None
+
+
+def _ask_which_note(name: str, intent_name: str, f: dict, conversation,
+                    now: float) -> Optional[Result]:
+    """The question for a name that two or three notes answer to, or None."""
+    if not conversation:
+        return None
+    try:
+        import jarvis_notes_edit as E
+        row, why, matches = _resolve_named(E, name)
+    except Exception:                       # noqa: BLE001 - the old words say it
+        return None
+    paths = [str(r.get("path") or "") for r in (matches or [])]
+    if row is not None or why != "ambiguous" or not 2 <= len(paths) <= CHOICE_MOST \
+            or not all(paths):
+        return None
+    options = []
+    for path in paths:
+        folder = path.rsplit("/", 1)[0] if "/" in path else ""
+        desc = f"The note in {folder}" if folder else "The note at the top of your vault"
+        options.append((path, desc, Intent(intent_name, dict(f, name=path))))
+    return _ask_choice(conversation, f"{len(paths)} notes match that name. Which one?",
+                       options, now)
+
+
+def _run_note_append(f: dict, conversation=None, now: Optional[float] = None) -> Result:
     if _notes_write_hidden():
         return Result(NOTE_HIDDEN_SAID, "note_write_hidden")
     name = str(f.get("name") or "").strip()
@@ -25497,7 +25581,9 @@ def _run_note_append(f: dict) -> Result:
     if path is None:
         if why == "not_found":
             return Result(NOTE_NOT_FOUND_SAID.format(name=name), "note_append_refused")
-        return Result(why, "note_append_refused")
+        asked = _ask_which_note(name, "note_append", f, conversation,
+                                time.time() if now is None else now)
+        return asked or Result(why, "note_append_refused")
     sha, why = _note_read_for_write(path)
     if why:
         return Result(why, "note_append_refused")
@@ -36462,6 +36548,9 @@ class Result:
     # the section id both apps already use for their own settings screen, so
     # they can jump there. None for every other answer made here.
     open_settings: Optional[str] = None
+    # A question with choices (2026-12-03): [{"id", "label", "description"}]
+    # an app may draw as buttons. The reply lists the same choices in words.
+    choices: Optional[list] = None
     # "hide the finance menu" (jarvis_menus.py, 2026-09-30): {"action", "target"}
     # each app applies to its OWN menu list. None for every other answer.
     menu_visibility: Optional[dict] = None
@@ -39409,7 +39498,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "note_location":
         return _run_note_location(f, hidden=_notes_write_hidden())
     if n == "note_append":
-        return _run_note_append(f)
+        return _run_note_append(f, conversation, now)
     if n == "note_undo":
         return _run_note_undo(f)
     if n == "note_tag":
@@ -41644,7 +41733,13 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     if _made is not None:
         return Result(str(_made.get("reply") or ""),
                       str(_made.get("intent") or "personality_draft"))
-    intent = match(text, now, conversation, said=newest_jarvis_words(messages))
+    # An answer to Atlas's own question comes first: "the second one" means
+    # nothing to the grammar below. Never in a private chat (no writes there).
+    intent = None if private else _take_choice(conversation, text, now)
+    if intent == "cancel":
+        return Result(CHOICE_CANCELLED_SAID, "note_which_cancelled")
+    if intent is None:
+        intent = match(text, now, conversation, said=newest_jarvis_words(messages))
     if intent is None:
         # GOOGLE CALENDAR: READS AND EVENT CHANGES, AND ONLY THOSE (2026-10-28).
         # Asked HERE - after the fast path has declined - so one sentence has
@@ -42294,6 +42389,8 @@ def route_fields(res: Result) -> dict:
                           "name": str(res.project_name or "")}
     if res.private:
         out["gate"] = "private"
+    if res.choices:
+        out["choices"] = res.choices
     if res.facts:
         # "Where did I put ...?" (2026-09-28): the answer quotes saved facts,
         # so it says so exactly as a model answer that used memory does -

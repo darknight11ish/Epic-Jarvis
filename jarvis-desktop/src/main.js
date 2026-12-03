@@ -405,6 +405,7 @@ const dom = {
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
   answerCloudOffer: $("answer-cloud-offer"),
+  answerChoices: $("answer-choices"),
   cloudOfferTry: $("cloud-offer-try"),
   cloudOfferDismiss: $("cloud-offer-dismiss"),
   approvalOptionsWhy: $("approval-options-why"),
@@ -793,6 +794,7 @@ const state = {
    *  gate "offer"): the lane name it would use, or null when this answer
    *  carries no offer. Cleared on every new turn and once acted on. */
   cloudOffer: null,
+  choices: [],
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
   previousAnswer: null,
@@ -1703,6 +1705,7 @@ function applyHeaderRoute(route) {
   openSettingsFromRoute(state.turnRoute);
   applyFaceTuningFromRoute(state.turnRoute);
   cloudOfferFromRoute(state.turnRoute);
+  state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
   menuVisibilityFromRoute(state.turnRoute);
   const next = routeFromHeader(route);
@@ -4409,6 +4412,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // any) says otherwise - the last answer's offer does not carry over.
   state.cloudOffer = null;
   paintCloudOffer();
+  state.choices = [];
+  paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
   spokenUpTo = 0;
@@ -4644,6 +4649,41 @@ async function sendMark(mark) {
 if (dom.markRight) dom.markRight.addEventListener("click", () => sendMark("right"));
 if (dom.markWrong) dom.markWrong.addEventListener("click", () => sendMark("wrong"));
 
+/** How long the PC remembers its question (jarvis_quick.CHOICE_TTL). */
+const CHOICE_TTL_MS = 5 * 60 * 1000;
+let choiceTimer = null;
+
+/** The buttons under "Which one?". A tap sends the number, exactly as typing
+ *  it would; any change it picks still raises its ordinary card. */
+function paintChoices() {
+  const box = dom.answerChoices;
+  if (!box) return;
+  clearTimeout(choiceTimer);
+  const list = state.phase === "done" ? state.choices || [] : [];
+  box.replaceChildren(
+    ...list.map((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "text-button";
+      b.textContent = `${c.id}. ${c.label}`;
+      b.title = c.description || "";
+      b.addEventListener("click", () => {
+        state.choices = [];
+        paintChoices();
+        send(c.id, "typed");
+      });
+      return b;
+    })
+  );
+  box.hidden = list.length === 0;
+  if (list.length) {
+    choiceTimer = setTimeout(() => {
+      state.choices = [];
+      paintChoices();
+    }, CHOICE_TTL_MS);
+  }
+}
+
 /** Shows or hides "A cloud model could give this one a second look." */
 function paintCloudOffer() {
   if (!dom.answerCloudOffer) return;
@@ -4742,6 +4782,7 @@ function finishStream(phase, statusText) {
   // "A cloud model could give this one a second look." - shown only once
   // the answer is really done, and only when this one earned an offer.
   paintCloudOffer();
+  paintChoices();
 
   // Once, at the end. The answer element carries no live region any more —
   // announcing a growing buffer per repaint is what left a screen reader

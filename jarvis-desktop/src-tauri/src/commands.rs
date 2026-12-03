@@ -2622,6 +2622,12 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
     if let Some(b) = route.get("open_app_built").and_then(|v| v.as_bool()) {
         out.insert("open_app_built".to_string(), serde_json::json!(b));
     }
+    // "Which note did you mean?" (jarvis_quick.py, 2026-12-03): at most three
+    // buttons under the answer, which already lists the same choices in words.
+    let choices = choices_from_route(&route);
+    if !choices.is_empty() {
+        out.insert("choices".to_string(), serde_json::Value::Array(choices));
+    }
     // "Used in this answer": which remembered facts went in, as the fact ids
     // alone (`injected_ids`' "mem:<id>" entries, as numbers) - never a word
     // of them. The quickbar asks for the words only when the owner opens the
@@ -2647,6 +2653,31 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
         }
     }
     (!out.is_empty()).then(|| serde_json::Value::Object(out).to_string())
+}
+
+/// `X-Jarvis-Route`'s `choices`: up to three `{id, label, description}`,
+/// where `id` is "1", "2" or "3" (what a tap sends back, the same as typing
+/// the number). Anything else in the list is left out.
+fn choices_from_route(route: &serde_json::Value) -> Vec<serde_json::Value> {
+    let Some(list) = route.get("choices").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+    list.iter()
+        .filter_map(|c| {
+            let id = c.get("id")?.as_str()?;
+            let label = c.get("label")?.as_str()?;
+            if !matches!(id, "1" | "2" | "3") || label.is_empty() {
+                return None;
+            }
+            let description = c.get("description").and_then(|v| v.as_str()).unwrap_or("");
+            Some(serde_json::json!({
+                "id": id,
+                "label": label.chars().take(200).collect::<String>(),
+                "description": description.chars().take(200).collect::<String>(),
+            }))
+        })
+        .take(3)
+        .collect()
 }
 
 /// `X-Jarvis-Route`'s `quick` field — the fast-path intent's own name
@@ -7890,6 +7921,19 @@ mod turn_tests {
     /// The route line carries lane, where and gate - and never the reason
     /// text or the memory ids. An older backend has no `where`; the page
     /// then reads the gate (only "escalate" is a cloud lane).
+    #[test]
+    fn a_question_with_choices_reaches_the_page_and_junk_does_not() {
+        let line = super::route_line_from_header(
+            r#"{"choices":[{"id":"1","label":"a.md","description":"d"},
+                {"id":"9","label":"no"},{"id":"2","label":"b.md"}]}"#,
+        )
+        .expect("a route line");
+        let got: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(got["choices"].as_array().unwrap().len(), 2);
+        assert_eq!(got["choices"][1]["id"], "2");
+        assert_eq!(got["choices"][1]["description"], "");
+    }
+
     #[test]
     fn the_route_line_is_built_from_the_real_header() {
         let doc = cases();

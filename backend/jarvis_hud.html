@@ -3454,6 +3454,8 @@ html[data-hud-shell="split-stage"] .dock-label{
 .hud-nav-flash{animation:hud-nav-flash-pulse 1s ease-out 1;}
 @media (prefers-reduced-motion: reduce){ .hud-nav-flash{animation:none;} }
 
+  .answer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
+  .answer-choices button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 </style>
 
 <!-- ==================================================================== *
@@ -8061,6 +8063,37 @@ function answerMarkAsk(text){
 }
 
 let SEND_INFLIGHT = null;
+/** The buttons under "Which one?" (X-Jarvis-Route `choices`, 2026-12-03).
+ *  A tap sends the number, exactly as typing it would, and leaves a half
+ *  written message in the box alone. Gone after 5 minutes, when the PC has
+ *  forgotten the question. */
+function offerChoices(node, route){
+  const list = route && Array.isArray(route.choices) ? route.choices.slice(0, 3) : [];
+  const bubble = node && node.closest(".msg");
+  if(!bubble || !list.length) return;
+  const row = document.createElement("div");
+  row.className = "answer-choices";
+  for(const c of list){
+    if(!c || !["1","2","3"].includes(c.id)) continue;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = c.id + ". " + String(c.label || "");
+    b.title = String(c.description || "");
+    b.addEventListener("click", () => {
+      row.remove();
+      const draft = $("input").value;
+      $("input").value = c.id;
+      S.inputTag = "typed";
+      send();                     // reads and empties the box before it waits
+      $("input").value = draft;
+    });
+    row.appendChild(b);
+  }
+  bubble.appendChild(row);
+  $("log").scrollTop = $("log").scrollHeight;
+  setTimeout(() => row.remove(), 5 * 60 * 1000);
+}
+
 async function send(){
   const text = $("input").value.trim();
   if(!text) return;
@@ -8104,6 +8137,8 @@ async function send(){
   // one of them reporting "an error was shown for a good reply". A per-turn
   // value must be per-turn.
   turnRoute = null;
+  // A new message drops Atlas's open question, so its buttons go too.
+  document.querySelectorAll("#log .answer-choices").forEach(el => el.remove());
   // One turn at a time. Sending while a stream is still open pushed the
   // second user turn into history ahead of the first assistant turn, and
   // the next request carried an out-of-order transcript upstream.
@@ -8388,6 +8423,7 @@ async function send(){
       // A note change left on its approval card: follow it, so this answer
       // says what really happened instead of "Waiting…" for ever.
       followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
+      offerChoices(shownNode, turnRoute);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
     $("r-latency").textContent = Math.round(performance.now()-started) + " ms";

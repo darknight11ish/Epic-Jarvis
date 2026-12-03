@@ -368,6 +368,22 @@ class ChatSession(
      */
     val cloudOffer: StateFlow<String?> = _cloudOffer.asStateFlow()
 
+    private val _choices = MutableStateFlow<List<AnswerChoices.Choice>>(emptyList())
+
+    /** "Which one?" buttons under the answer on screen; empty when there is
+     *  no question. Cleared with the answer, like [cloudOffer]. */
+    val choices: StateFlow<List<AnswerChoices.Choice>> = _choices.asStateFlow()
+
+    fun dismissChoices() {
+        _choices.value = emptyList()
+    }
+
+    /** A tap on a choice: the number, sent as typed words. */
+    suspend fun pickChoice(id: String) {
+        dismissChoices()
+        send(id, provenance = Provenance.TYPED)
+    }
+
     private val _openSettings = MutableStateFlow<String?>(null)
 
     private val _fileUnder = MutableStateFlow<ChatTags.FileUnder?>(null)
@@ -677,6 +693,7 @@ class ChatSession(
         _topicPick.value = null
         _topicsLeftOut.value = 0
         _cloudOffer.value = null
+        _choices.value = emptyList()
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
         val asTemporary = _temporary.value
@@ -908,6 +925,7 @@ class ChatSession(
                         // read the same way as [crisis] and [usedIds]
                         // above, off the same header.
                         _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
+                        _choices.value = AnswerChoices.fromHeader(routeHeader)
                     }
                     val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader)
                     // Decoded as CHARACTERS, not as whatever bytes happened
@@ -1248,6 +1266,7 @@ class ChatSession(
         _topicPick.value = null
         _topicsLeftOut.value = 0
         _cloudOffer.value = null
+        _choices.value = emptyList()
     }
 
     /**

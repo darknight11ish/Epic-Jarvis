@@ -6561,6 +6561,17 @@ answer stays on screen under the apps' private-answer rule. Both apps show
 a small line under such an answer: **"Done - answered on this PC without the
 AI model."**
 
+**A question with choices** (2026-12-03). When two or three notes answer to
+the name in "add ... to my X note", the reply asks which, lists them with
+numbers, and `X-Jarvis-Route` also carries `choices`:
+`[{"id": "1", "label": "Home/Shopping.md", "description": "..."}]` with
+`"quick": "note_which"`. The next message in the same `conversation_id` may be
+the number ("2", "the second one"), the label, or "cancel"; anything else
+drops the question, and it expires after five minutes. A pick only chooses
+the note: the change raises its ordinary card. The PC's main window and quick bar and the
+phone draw them as buttons under the answer; a tap sends the number, and the
+buttons go after five minutes or with the next message.
+
 **A temporary chat** still sets the reminder - it is an action, not memory -
 and, as for any temporary chat, the chat is not kept and nothing is learned.
 

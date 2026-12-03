@@ -2115,6 +2115,7 @@ class MainActivity : FragmentActivity() {
         // "`offer` in `X-Jarvis-Route`") - the lane named on the answer on
         // screen's route, or null.
         val cloudOffer by chat.cloudOffer.collectAsState()
+        val answerChoices by chat.choices.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
         // minutes run down on the runtime's clock, and an Undo whose ten
@@ -4529,6 +4530,7 @@ class MainActivity : FragmentActivity() {
                             answerTableId = answerTableId,
                             crisisAnswer = crisisAnswer,
                             cloudOffer = cloudOffer,
+                            choices = answerChoices,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -5056,6 +5058,8 @@ class MainActivity : FragmentActivity() {
                                 // mid-answer already cancels an ordinary
                                 // question the same way.
                                 onTryCloud = { scope.launch { chat.tryCloudForLast() } },
+                                onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
+                                onChoicesExpired = { chat.dismissChoices() },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.

@@ -1253,6 +1253,35 @@ def t_undo_forgets_points_after_the_window():
 # --------------------------------------------------------------------------
 # runner
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# 13. TWO NOTES WITH ONE NAME: ASK WHICH, THEN CHANGE THAT ONE (2026-12-03)
+# --------------------------------------------------------------------------
+
+def t_which_note():
+    reset_vault(alias_note=False, collision=False)
+    _write("Home/Shopping.md", "# Shopping\n")
+    _write("Work/Shopping.md", "# Shopping\n")
+    gate = Gate()
+    set_gate(gate)
+
+    def say(text):
+        return Q.answer(text, sched=Stub(), now=NOW, peer="127.0.0.1", local=True,
+                        conversation="whichnote1")
+
+    asked = say("add oat milk to my Shopping note")
+    check("which: two notes with one name make a question with two choices",
+          asked.intent == "note_which" and len(asked.choices or []) == 2, asked.reply)
+    check("which: nothing is asked of the card yet", not gate.calls, repr(gate.calls))
+    picked = asked.choices[1]["label"]
+    done = say("the second one")
+    time.sleep(0.5)
+    check("which: the pick raises the ordinary card once",
+          len(gate.calls) == 1 and gate.calls[0][0] == "edit_vault_note", done.reply)
+    check("which: only the picked note changed",
+          b"oat milk" in read_bytes(picked)
+          and b"oat milk" not in read_bytes(asked.choices[0]["label"]), picked)
+
+
 TESTS = [
     t_undo_the_last_note_change,
     t_undo_phrases_name_the_note,
@@ -1283,7 +1312,7 @@ TESTS = [
     t_an_and_inside_a_name_is_still_a_name,
     t_the_favourite_claim_matches_the_written_property,
     t_twins_and_docs_agree,
-]
+         t_which_note]
 
 
 def main():
