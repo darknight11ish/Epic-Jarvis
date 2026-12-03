@@ -1949,10 +1949,9 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     };
     // Bring the program folder up to this app's code first (2026-12-01): the
     // backend half is patched FROM that folder, and nothing else ever moves it.
-    let folder_note = crate::backend_update::bring_repo_up_to_date(
-        here.repo.as_deref(),
-        crate::backend_update::app_commit().as_deref(),
-    );
+    // One press must finish both halves: the app about to be installed is newer than
+    // the one running, so the folder is moved to the newest code, not only to this build.
+    let folder_note = crate::backend_update::bring_repo_to_newest(here.repo.as_deref());
     if let Some(note) = &folder_note {
         crate::logfile::log(&format!("[jarvis] update both: {note}"));
     }

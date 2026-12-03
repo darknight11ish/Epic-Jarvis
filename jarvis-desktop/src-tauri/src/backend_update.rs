@@ -887,6 +887,25 @@ pub fn bring_repo_up_to_date(repo: Option<&str>, build_commit: Option<&str>) -> 
     if repo_is_at_least_build(Some(repo), build_commit) == Some(true) {
         return None;
     }
+    move_repo_to_newest(repo, false)
+}
+
+/// ONE PRESS, BOTH HALVES AT THE NEWEST CODE (the owner, 2026-12-02, found on his
+/// PC: the first press patched the backend from a program folder that matched the
+/// OLD app, then installed the NEW app, so the backend came out one release behind
+/// and a second press was needed).
+///
+/// The same move as [`bring_repo_up_to_date`], but it does not stop when the folder
+/// already matches the app that is running now - that app is about to be replaced.
+/// It fetches `main`, and moves a clean folder forward when the folder is strictly
+/// behind it. A folder that is already at or past the newest code, one with changes
+/// of its own, or one that cannot be fetched is left alone, with one sentence saying so.
+pub fn bring_repo_to_newest(repo: Option<&str>) -> Option<String> {
+    let repo = repo.map(str::trim).filter(|r| !r.is_empty())?;
+    move_repo_to_newest(repo, true)
+}
+
+fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String> {
     let status = git_in(
         repo,
         &["status", "--porcelain"],
@@ -913,6 +932,29 @@ pub fn bring_repo_up_to_date(repo: Option<&str>, build_commit: Option<&str>) -> 
             "The Jarvis program folder is older than this app, and the newest code could              not be fetched from GitHub, so it stays where it was."
                 .to_string(),
         );
+    }
+    if only_if_behind_newest {
+        // Already at the newest code (HEAD == FETCH_HEAD), or ahead of it: nothing to move.
+        let behind = git_in(
+            repo,
+            &["merge-base", "--is-ancestor", "HEAD", "FETCH_HEAD"],
+            "comparing the program folder with the newest code",
+            GIT_LIMIT,
+        );
+        let same = git_in(
+            repo,
+            &["rev-parse", "HEAD", "FETCH_HEAD"],
+            "reading the program folder's commit",
+            GIT_LIMIT,
+        )
+        .and_then(|o| {
+            let text = String::from_utf8(o.stdout).ok()?;
+            let mut lines = text.lines();
+            Some(lines.next()? == lines.next()?)
+        });
+        if same == Some(true) || !behind.is_some_and(|o| o.status.success()) {
+            return None;
+        }
     }
     let moved = git_in(
         repo,
@@ -2351,17 +2393,19 @@ pub fn set_update_folders(
 #[cfg(test)]
 mod tests {
     use super::{
-        backend_failure_words, backend_folder, beside_lines, bound_ending_words, deploy_managed,
-        deploy_refusal, deployed_commit, duration_words, folder_of_hud, halves_line, known_mode,
-        lane_lines, marker_words, normalise_commit, notes_of, parse_mode_plan, parse_update_lock,
-        read_verdict, read_version_marker, refuse, release_marker, repo_commit,
-        repo_is_at_least_build, route_lines, setting_text, start_blocked_words, tail_of, tool_args,
-        tool_defaults_lines, unknown_mode_words, update_lock_is_valid, update_running_words,
-        write_release_marker, MarkerEnding, ModeInfo, Run, RunBound, RunWatch, UpdateLock, Verdict,
-        VersionReadBack, BACKEND_ENV, DEPLOY_MANIFEST_NAME, HUD, LOCK_CEILING_SECONDS,
-        LOCK_CLOCK_SKEW_SECONDS, LOCK_HEARTBEAT_SECONDS, SCRIPT_HARD_CEILING, SCRIPT_SILENCE_LIMIT,
-        SOURCE_COMMIT_NAME, VERSION_NAME,
+        backend_failure_words, backend_folder, beside_lines, bound_ending_words,
+        bring_repo_to_newest, deploy_managed, deploy_refusal, deployed_commit, duration_words,
+        folder_of_hud, halves_line, known_mode, lane_lines, marker_words, normalise_commit,
+        notes_of, parse_mode_plan, parse_update_lock, read_verdict, read_version_marker, refuse,
+        release_marker, repo_commit, repo_is_at_least_build, route_lines, setting_text,
+        start_blocked_words, tail_of, tool_args, tool_defaults_lines, unknown_mode_words,
+        update_lock_is_valid, update_running_words, write_release_marker, MarkerEnding, ModeInfo,
+        Run, RunBound, RunWatch, UpdateLock, Verdict, VersionReadBack, BACKEND_ENV,
+        DEPLOY_MANIFEST_NAME, HUD, LOCK_CEILING_SECONDS, LOCK_CLOCK_SKEW_SECONDS,
+        LOCK_HEARTBEAT_SECONDS, SCRIPT_HARD_CEILING, SCRIPT_SILENCE_LIMIT, SOURCE_COMMIT_NAME,
+        VERSION_NAME,
     };
+    use std::path::Path;
     use std::time::Duration;
 
     fn args(items: &[&str]) -> Vec<String> {
@@ -3596,6 +3640,81 @@ mod tests {
             .collect();
         assert!(leftovers.is_empty(), "left behind: {leftovers:?}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn git_ok(dir: &Path, args: &[&str]) -> String {
+        let mut command = std::process::Command::new("git");
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
+        command
+            .arg("-C")
+            .arg(dir)
+            .args([
+                "-c",
+                "user.email=t@t",
+                "-c",
+                "user.name=t",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args);
+        let out = command.output().expect("git runs");
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    #[test]
+    fn one_press_moves_a_folder_that_matches_the_running_app_to_the_newest_code() {
+        // The 2026-12-02 bug: the folder equalled the RUNNING app's commit, so nothing
+        // moved, and the backend came out one release behind the app being installed.
+        let root = marker_folder("newest");
+        let origin = root.join("origin");
+        let clone = root.join("clone");
+        std::fs::create_dir_all(&origin).expect("origin dir");
+        git_ok(&origin, &["init", "--quiet", "-b", "main"]);
+        std::fs::write(origin.join("a.txt"), "one").expect("write");
+        git_ok(&origin, &["add", "."]);
+        git_ok(&origin, &["commit", "--quiet", "-m", "one"]);
+        let first = git_ok(&origin, &["rev-parse", "HEAD"]);
+        git_ok(
+            &root,
+            &[
+                "clone",
+                "--quiet",
+                origin.to_str().expect("utf8"),
+                clone.to_str().expect("utf8"),
+            ],
+        );
+        let repo = clone.to_str().expect("utf8");
+        // Already at the newest: nothing to say, nothing moves.
+        assert_eq!(bring_repo_to_newest(Some(repo)), None);
+        std::fs::write(origin.join("a.txt"), "two").expect("write");
+        git_ok(&origin, &["commit", "--quiet", "-am", "two"]);
+        let second = git_ok(&origin, &["rev-parse", "HEAD"]);
+        // The older build's own check would say the folder is fine ...
+        assert_eq!(repo_is_at_least_build(Some(repo), Some(&first)), Some(true));
+        // ... but one press now moves it to the newest code.
+        let said = bring_repo_to_newest(Some(repo)).expect("it moved the folder");
+        assert!(said.contains("newest code"), "{said}");
+        assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
+        // A folder with changes of its own is never moved.
+        git_ok(
+            &origin,
+            &["commit", "--quiet", "--allow-empty", "-m", "three"],
+        );
+        std::fs::write(clone.join("a.txt"), "mine").expect("write");
+        let said = bring_repo_to_newest(Some(repo)).expect("it says it left it");
+        assert!(said.contains("changes of its own"), "{said}");
+        assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
