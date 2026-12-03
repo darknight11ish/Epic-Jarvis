@@ -1420,6 +1420,7 @@ pub fn run() {
             sidecar::start_backend,
             sidecar::stop_backend,
             crash_notes::crash_notes,
+            logfile::backend_log_tail,
             pyfind::find_python,
             commands::get_theme,
             commands::set_theme,
