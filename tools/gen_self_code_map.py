@@ -571,7 +571,7 @@ SUBSYSTEMS = (
                    "chose, the wake word, and the Live conversation - all on this PC.",
         "modules": (
             "jarvis_speech", "jarvis_voices", "jarvis_voice_enroll",
-            "jarvis_voice_flow", "jarvis_voice_training", "jarvis_voice_ui",
+            "jarvis_voice_flow", "jarvis_polish", "jarvis_voice_training", "jarvis_voice_ui",
             "jarvis_voicebank", "jarvis_voiceprint", "jarvis_voicestudio",
             "jarvis_wakeword", "jarvis_wakebank", "jarvis_microwake",
             "jarvis_mouth", "jarvis_kokoro", "jarvis_f5_worker", "jarvis_barge_in",
@@ -586,7 +586,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_speech", "jarvis_wakeword", "jarvis_live",
                         "jarvis_voices"),
         "tests": ("backend/test_speech.py", "backend/test_wakeword.py",
-                  "backend/test_live.py", "backend/test_voice_flow.py",
+                  "backend/test_live.py", "backend/test_voice_flow.py", "backend/test_polish.py",
                   "backend/test_voices.py", "backend/test_read_aloud.py"),
         "docs": ("docs/DESIGN-VOICE-BARGE-IN.md", "docs/VOICESTUDIO.md", "docs/ARCHITECTURE.md"),
     },
