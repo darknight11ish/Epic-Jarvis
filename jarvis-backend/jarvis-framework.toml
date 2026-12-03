@@ -1050,6 +1050,15 @@ record_call              = "ask"
 # reads and no check has a card of its own.
 price_radar_enable       = "ask"
 
+# The product check's ONE switch (jarvis_product_check.py; the owner's choice of
+# 2026-12-03; jarvis-backend/jarvis_gate.py carries the action's own _RISK row in
+# its end-of-file update block). OFF at once, never carded; ON is ONE approval
+# card that writes [product_check] enabled = true only after the owner says yes.
+# It must be "ask": the module refuses to raise the card at any other tier. This
+# is the SWITCH's card; reading a product page keeps its own PC-only card
+# (product_check, above).
+product_check_enable     = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still

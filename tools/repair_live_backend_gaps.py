@@ -1821,6 +1821,45 @@ QUIZ_ME_TOOL_ACTION = Repair(
         "loses the tier and words its action already carries",
 )
 
+#: The product check's switch (2026-12-03). Same two repairs as the price radar
+#: above, for the same reason: the published base carries the action's `_RISK`
+#: row and `_NO_RULE_FROM_DENIAL` entry in the end-of-file update blocks, and a
+#: live install predates them, so without these the gate would classify a
+#: local, reversible settings write as an unclassified action that leaves the PC
+#: (Windows Hello) and a denied card would offer a standing "no". The row text
+#: is copied from the published base byte for byte.
+PRODUCT_CHECK_ENABLE_RISK = Repair(
+    name="product-check-enable-risk",
+    filename="jarvis_gate.py",
+    probes=('"product_check_enable": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-03): the product check's\n"
+        "    # switch. Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),\n'
+    ),
+    why="without this row a local, reversible switch write is classified as an "
+        "unclassified action that leaves the PC, so its one card demands Windows "
+        "Hello",
+)
+
+PRODUCT_CHECK_ENABLE_NO_RULE = Repair(
+    name="product-check-enable-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"product_check_enable",  # jarvis_product_check.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-03): a denied enable\n"
+        "    # answers that ONE card, never a standing rule.\n"
+        '    "product_check_enable",  # jarvis_product_check.py acts only on tier "ask": ONE card to turn the product check on; a denial answers that one card and must not become a standing rule (2026-12-03)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering to turn the product check on again",
+)
+
+
 REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
@@ -1830,6 +1869,7 @@ REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
                               CANCEL_SCHEDULED_TOOL_ACTION,
                               CONNECT_MAIL_RISK,
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
+                              PRODUCT_CHECK_ENABLE_RISK, PRODUCT_CHECK_ENABLE_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

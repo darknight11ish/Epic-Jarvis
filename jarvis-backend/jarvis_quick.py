@@ -17692,6 +17692,7 @@ CHANGE_BY_ASKING = frozenset({
     "write_like_me", "big_model", "big_model_wiki",
     "big_model_deep_questions",
     "price_radar",  # 2026-11-27: its switch exists; OFF instant, ON its one card
+    "product_check",  # 2026-12-03: its switch exists; OFF instant, ON its one card
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
 })
 

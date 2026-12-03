@@ -2672,6 +2672,23 @@ def set_price_radar(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the product check (jarvis_product_check.py, 2026-12-03) ----------------
+
+def set_product_check(on: bool, *, peer=None, local=None) -> Outcome:
+    """The product check's ONE switch: OFF at once, ON is ONE approval card.
+
+    `jarvis_product_check.request_enabled` is the ONE implementation this chat
+    phrase, any Settings row and the module's own route reach - never a second
+    writer. It raises the `product_check_enable` card only on the way ON and
+    writes nothing until the owner approves it."""
+    try:
+        import jarvis_product_check as P
+    except Exception:
+        return _missing("the product check")
+    code, out = P.request_enabled(bool(on))
+    return _say(code, out)
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3007,6 +3024,14 @@ BOOL_SETTINGS: tuple = (
                ("price radar", "flight radar", "price and flight radar",
                 "flight price radar"),
                None, set_price_radar),
+    # The product check's one switch (2026-12-03, the owner's choice). OFF at
+    # once; ON is ONE `product_check_enable` card, decided by the module's own
+    # `request_enabled`. `section` is None for the same reason as the radar:
+    # this build draws no product-check card on either Settings page yet.
+    BoolSetting("product_check",
+               ("product check", "review check", "the product check",
+                "review checker"),
+               None, set_product_check),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

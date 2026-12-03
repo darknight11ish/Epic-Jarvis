@@ -1352,6 +1352,9 @@ HARD_LIMITS = frozenset({
     # the only consent for outbound page reads), the same shape as
     # web_search_enable above - so it is never loosened from an app.
     "price_radar_enable",
+    # The product check's ONE switch (2026-12-03): the module refuses to raise
+    # the card at any tier but "ask", so the page never offers to loosen it.
+    "product_check_enable",
     # Updating Jarvis itself (2026-10-26): the module refuses anything but a
     # person's yes, and the card replaces this PC's executable and patches the
     # folder Jarvis runs from. It must never become a standing yes.
@@ -1604,6 +1607,9 @@ GROUPS = (
                       # (test_asks_first.py); the switch writes the settings file's
                       # own [price_radar] enabled line only after that card.
                       "price_radar_enable",
+                      # The product check's ONE switch (jarvis_product_check.py,
+                      # 2026-12-03). A card can name it, so the page names it.
+                      "product_check_enable",
                       "control_browser", "browser_form_submit", "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",

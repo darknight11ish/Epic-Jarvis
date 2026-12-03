@@ -981,8 +981,9 @@ def the_two_settings_numbers_reconcile():
     # 50 -> 51. 2026-11-27: `price_radar` joined BOOL_SETTINGS (the radar's
     # ONE `price_radar_enable` card), so the derived count moves 51 -> 52.
     # Measured from the three tables, not chosen. 2026-12-02: talk-to-type and
-    # the ten voice-check choices joined, so the derived count moves 52 -> 63.
-    check("the registry's own row count is 63", registry_rows == 63,
+    # the ten voice-check choices joined, so the derived count moves 52 -> 63. 2026-12-03: the product check's
+    # switch joined, 63 -> 64.
+    check("the registry's own row count is 64", registry_rows == 64,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

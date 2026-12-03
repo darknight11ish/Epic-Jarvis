@@ -6,7 +6,7 @@
 export const FEATURE_DIRECTORY = {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "375af11d98606d1b26ef3674cd4b33064e47be0d1ee01a9c28854b8901bb7eb0",
+  "source_sha256": "a383d44ba768c7188b76c09ef6e036494f9c1e8d9319bf4ab6da52eba1fb4126",
   "feature_count": 184,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -2892,15 +2892,15 @@ export const FEATURE_DIRECTORY = {
       "title": "Check a product's reviews",
       "group": "Money and health",
       "surface": "desktop",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
-      "status": "not-a-setting",
-      "label_note": "",
-      "example": "turn on Do arithmetic",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "planned",
+      "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on), and the Settings card is setup-ui's next slice.",
+      "example": "turn on the product check",
       "example_ok": true,
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
-      "note": "",
+      "note": "Settings control still to come: the switch works in chat today (ONE card to turn it on), and the Settings card is setup-ui's next slice.",
       "not_a_control": true
     },
     {
