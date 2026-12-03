@@ -109,6 +109,16 @@ WEEK_KIND = "week_review"
 #: never presented as a measurement or a recommendation.
 DEFAULT_RULE = {"every": "day", "at": "09:00"}
 
+#: What the owner may set on one habit by chat (2026-12-03): the steps shown on
+#: its reminder, the wording of the question, the words on the yes / no
+#: buttons, and (through the rule) the time and days. Stored as one small JSON
+#: object in `habits.settings`; nothing here is ever learned as a memory fact.
+MAX_STEPS = 8
+MAX_STEP = 60
+MAX_QUESTION = 150
+MAX_LABEL = 24
+MAX_JOB_TEXT = 240
+
 #: The weekly review's own plain default: Monday morning, like the goals
 #: check-in (jarvis_goals.DEFAULT_RULE). The owner may pass another rule.
 WEEK_RULE = {"every": "week", "at": "09:00", "days": [0]}
@@ -162,7 +172,8 @@ CREATE TABLE IF NOT EXISTS habits (
     job      TEXT,
     created  REAL NOT NULL,
     changed  REAL NOT NULL,
-    stopped  REAL
+    stopped  REAL,
+    settings TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS ticks (
     habit    TEXT NOT NULL,
@@ -189,6 +200,10 @@ def _migrate(c) -> None:
     cols = {str(r[1]) for r in c.execute("PRAGMA table_info(ticks)").fetchall()}
     if "status" not in cols:
         c.execute("ALTER TABLE ticks ADD COLUMN status TEXT NOT NULL DEFAULT 'done'")
+        c.commit()
+    hcols = {str(r[1]) for r in c.execute("PRAGMA table_info(habits)").fetchall()}
+    if "settings" not in hcols:
+        c.execute("ALTER TABLE habits ADD COLUMN settings TEXT NOT NULL DEFAULT '{}'")
         c.commit()
 
 
@@ -272,6 +287,7 @@ def _habit_view(row, last_tick: str = "") -> dict:
         "id": str(row["id"]),
         "text": str(row["text"]),
         "rule": _json(row["rule"], {}),
+        "settings": _json(row["settings"] if "settings" in row.keys() else "{}", {}),
         "created": float(row["created"]),
         "changed": float(row["changed"]),
         "stopped": (float(row["stopped"]) if row["stopped"] is not None else None),
@@ -309,34 +325,119 @@ def _scheduler():
         return None
 
 
-def ask_block(habit_id: str, text: str) -> dict:
+def ask_block(habit_id: str, text: str, settings=None) -> dict:
     """The yes / no question a habit's reminder asks (2026-12-03): "Did you do
     this today: <habit>?" with three buttons - the owner's own "yes, I did",
     "no, not today" and "later". The first two write that day's row through
     `record_tick`; the third is the scheduler's ordinary snooze. Both apps
-    already draw reminder questions, so this needs no screen of its own."""
+    already draw reminder questions, so this needs no screen of its own. The
+    owner's own wording (`settings`) replaces the defaults when they set it."""
+    settings = settings if isinstance(settings, dict) else {}
     words = str(text)
     if len(words) > 120:
         words = words[:117].rstrip() + "..."
+    question = str(settings.get("question") or f"Did you do this today: {words}?")
     return {"kind": "ask",
-            "question": f"Did you do this today: {words}?",
-            "buttons": [{"label": "Yes, I did", "does": "record", "result": "done"},
-                        {"label": "No, not today", "does": "record", "result": "missed"},
+            "question": question,
+            "buttons": [{"label": str(settings.get("yes") or "Yes, I did"),
+                         "does": "record", "result": "done"},
+                        {"label": str(settings.get("no") or "No, not today"),
+                         "does": "record", "result": "missed"},
                         {"label": "Later", "does": "snooze", "minutes": 60}],
             "record": {"history": True, "habit": str(habit_id)}}
 
 
-def _add_checkin(sched, habit_id: str, text: str, rule: dict) -> dict:
-    """The repeating job for a new habit: a reminder that asks yes or no. A PC
+def job_text(text: str, settings=None) -> str:
+    """What the reminder card says: the habit, and its steps when it has some
+    ("Stretch - steps: 1) stand up 2) reach up"). Capped like any job text."""
+    steps = (settings or {}).get("steps") if isinstance(settings, dict) else None
+    out = str(text)
+    if isinstance(steps, list) and steps:
+        out += " - steps: " + " ".join(f"{n}) {t}" for n, t in enumerate(steps, 1))
+    if len(out) > MAX_JOB_TEXT:
+        out = out[: MAX_JOB_TEXT - 3].rstrip() + "..."
+    return out
+
+
+def _add_checkin(sched, habit_id: str, text: str, rule: dict, settings=None) -> dict:
+    """The repeating job for a habit: a reminder that asks yes or no. A PC
     whose scheduler will not take that (an old build) falls back to the plain
     check-in kind, so making a habit never fails for this."""
     try:
-        return sched.get().add_repeat("reminder", rule, text=text, source="app",
-                                      action=ask_block(habit_id, text))
+        return sched.get().add_repeat("reminder", rule, text=job_text(text, settings),
+                                      source="app",
+                                      action=ask_block(habit_id, text, settings))
     except ValueError as exc:
         if "rule" in str(exc).lower():
             raise
         return sched.get().add_repeat(KIND, rule, text=text, source="app")
+
+
+def _clean_steps(steps) -> list:
+    if isinstance(steps, str):
+        steps = re.split(r"\s*(?:,|;|\bthen\b|\band\b)\s*", steps)
+    out = []
+    for raw in steps or []:
+        t = _clean(raw, MAX_STEP, "a step")
+        if t:
+            out.append(t[0].upper() + t[1:])
+    if len(out) > MAX_STEPS:
+        raise ValueError(f"a habit can have at most {MAX_STEPS} steps")
+    return out
+
+
+def update(habit_id, *, rule=None, question=None, yes=None, no=None, steps=None) -> dict:
+    """Change one habit's reminder: its time and days (`rule`), the question's
+    words, the yes / no button words, or its steps. Only what is passed
+    changes; an empty string puts a wording back to the default and an empty
+    list clears the steps. The new reminder is made BEFORE the old one is
+    deleted, so a refusal (a bad rule) leaves the habit exactly as it was."""
+    row = _row(habit_id)
+    if row is None or row["stopped"] is not None:
+        raise KeyError("no such habit")
+    sched = _scheduler()
+    if sched is None:
+        raise RuntimeError("the scheduler is not available")
+    settings = dict(_json(row["settings"], {}))
+    new_rule = _json(row["rule"], {}) if rule is None else rule
+    if not isinstance(new_rule, dict):
+        raise ValueError("a rule is a small object")
+    for key, value, cap, what in (("question", question, MAX_QUESTION, "the question"),
+                                  ("yes", yes, MAX_LABEL, "a button's words"),
+                                  ("no", no, MAX_LABEL, "a button's words")):
+        if value is None:
+            continue
+        t = _clean(value, cap, what)
+        if t:
+            settings[key] = t
+        else:
+            settings.pop(key, None)
+    if steps is not None:
+        clean = _clean_steps(steps)
+        if clean:
+            settings["steps"] = clean
+        else:
+            settings.pop("steps", None)
+    hid, text, old = str(row["id"]), str(row["text"]), row["job"]
+    job = _add_checkin(sched, hid, text, new_rule, settings)
+    try:
+        with _LOCK, _connect() as c:
+            c.execute("UPDATE habits SET rule = ?, settings = ?, job = ?, changed = ? "
+                      "WHERE id = ?", (json.dumps(new_rule), json.dumps(settings),
+                                       job.get("id"), time.time(), hid))
+    except Exception:
+        try:
+            sched.get().act(str(job.get("id")), "delete")
+        except Exception:
+            pass
+        raise
+    if old:
+        try:
+            sched.get().act(str(old), "delete")
+        except Exception:
+            pass
+    _audit("habits.update", {"id": hid})
+    return dict(get(hid), checkin=job)
 
 
 def create(text, rule=None) -> dict:
@@ -778,6 +879,121 @@ _P_DONE = re.compile(
     r"(?:as\s+)?(?:done|complete|completed)" + _DAYWORD + _note("2") + r")")
 
 
+_H = r"(?:my\s+|the\s+)?(?P<x>[a-z][a-z0-9' -]{1,60}?)(?:\s+habit)?"
+_SETTING_PATTERNS = (
+    ("steps_set", re.compile(r"(?:set\s+)?(?:the\s+)?steps\s+(?:for|of|on)\s+" + _H
+                             + r"\s+(?:are|to|:)\s*(?P<v>.+)")),
+    ("steps_set", re.compile(r"for\s+" + _H + r",?\s+the\s+steps\s+are\s+(?P<v>.+)")),
+    ("steps_show", re.compile(r"(?:what\s+are|show|list)\s+(?:the\s+)?steps\s+(?:for|of|on)\s+"
+                              + _H)),
+    ("steps_clear", re.compile(r"(?:clear|remove|delete)\s+(?:the\s+)?steps\s+(?:for|of|on)\s+"
+                               + _H)),
+    ("question", re.compile(r"(?:change|set)\s+(?:the\s+)?(?:reminder\s+)?question\s+"
+                            r"(?:for|of|on)\s+" + _H + r"\s+to\s+(?P<v>.+)")),
+    ("question_reset", re.compile(r"reset\s+(?:the\s+)?(?:reminder\s+)?question\s+"
+                                  r"(?:for|of|on)\s+" + _H)),
+    ("label", re.compile(r"(?:change|set|rename|call)\s+(?:the\s+)?(?P<which>yes|no)\s+button\s+"
+                         r"(?:for|of|on)\s+" + _H + r"\s+(?:to|as)\s+(?P<v>.+)")),
+    ("when", re.compile(r"remind\s+me\s+(?:about|to\s+do|to)\s+" + _H
+                        + r"\s+(?P<v>(?:at|on|every|each|daily|weekdays|weekends)\b.+)")),
+    ("when", re.compile(r"(?:move|change|set)\s+" + _H + r"(?:\s+reminder)?\s+to\s+(?P<v>.+)")),
+)
+
+_DAY_NAMES = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
+              "friday": 4, "saturday": 5, "sunday": 6}
+
+
+def parse_when(text: str, current=None):
+    """A new rule from words like "7pm", "19:30", "weekdays", "mondays and
+    fridays" or "every day" - or None when the words name neither a time nor
+    days. Whatever the words leave out keeps what the habit already has."""
+    t = " ".join(str(text or "").lower().replace(".", " ").split())
+    base = dict(current) if isinstance(current, dict) else dict(DEFAULT_RULE)
+    at = None
+    m = re.search(r"\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)\b", t)
+    if m:
+        h = int(m.group(1)) % 12 + (12 if m.group(3) == "pm" else 0)
+        at = f"{h:02d}:{m.group(2) or '00'}"
+    else:
+        m = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", t)
+        if m:
+            at = f"{int(m.group(1)):02d}:{m.group(2)}"
+        elif re.search(r"\bnoon\b", t):
+            at = "12:00"
+    days = None
+    if re.search(r"\bweekdays?\b", t):
+        days = [0, 1, 2, 3, 4]
+    elif re.search(r"\bweekends?\b", t):
+        days = [5, 6]
+    elif re.search(r"\b(?:every\s+day|daily|each\s+day)\b", t):
+        days = [0, 1, 2, 3, 4, 5, 6]
+    else:
+        named = sorted({_DAY_NAMES[d] for d in re.findall(
+            r"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", t)})
+        days = named or None
+    if at is None and days is None:
+        return None
+    if at is not None:
+        base["at"] = at
+    base.setdefault("at", DEFAULT_RULE["at"])
+    if days is not None:
+        if len(days) == 7:
+            base = {"every": "day", "at": base["at"]}
+        else:
+            base = {"every": "week", "at": base["at"], "days": days}
+    return base
+
+
+def _describe_rule(rule: dict) -> str:
+    at = str(rule.get("at") or "")
+    if rule.get("every") == "week" and rule.get("days"):
+        names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        days = [d for d in rule["days"] if isinstance(d, int) and 0 <= d <= 6]
+        if days == [0, 1, 2, 3, 4]:
+            on = "on weekdays"
+        elif days == [5, 6]:
+            on = "on weekends"
+        else:
+            on = "on " + ", ".join(names[d] for d in days)
+        return f"at {at} {on}".strip()
+    return f"at {at} every day".strip()
+
+
+def _upper(t: str) -> str:
+    t = t.strip(" .")
+    return t[:1].upper() + t[1:]
+
+
+def _parse_setting(s: str):
+    for kind, pattern in _SETTING_PATTERNS:
+        m = pattern.fullmatch(s)
+        if not m:
+            continue
+        hits = _match_habits(m.group("x"))
+        if not hits:
+            return None
+        if len(hits) > 1:
+            return "ask", {"names": [h[1] for h in hits]}
+        hid, text = hits[0]
+        f = {"id": hid, "text": text}
+        value = m.groupdict().get("v")
+        if kind == "when":
+            row = _row(hid)
+            rule = parse_when(value, _json(row["rule"], {}) if row is not None else None)
+            if rule is None:
+                return None
+            f["rule"] = rule
+        elif kind == "label":
+            f["which"] = m.group("which")
+            f["value"] = _upper(value)
+        elif kind == "question":
+            f["value"] = _upper(value)
+        elif kind == "steps_set":
+            f["value"] = value
+        return kind, f
+    return None
+
+
 def _stem(tok: str) -> str:
     for suffix, keep in (("ing", 4), ("ed", 3), ("es", 3), ("s", 3), ("e", 3)):
         if tok.endswith(suffix) and len(tok) - len(suffix) >= keep:
@@ -827,6 +1043,9 @@ def parse_phrase(s: str):
             return None
         return ("ask", {"names": [h[1] for h in hits]}) if len(hits) > 1 \
             else ("stop", {"id": hits[0][0], "text": hits[0][1]})
+    got = _parse_setting(s)
+    if got is not None:
+        return got
     for pattern, status in ((_P_MISSED, "missed"), (_P_DONE, "done")):
         m = pattern.fullmatch(s)
         if m:
@@ -865,6 +1084,31 @@ def run_phrase(kind: str, f: dict) -> str:
         if kind == "stop":
             stop(f["id"])
             return f'Stopped tracking "{f["text"]}". Everything you recorded stays on your list.'
+        if kind in ("steps_set", "steps_clear", "question", "question_reset",
+                    "label", "when"):
+            args = {"steps_set": {"steps": f.get("value")}, "steps_clear": {"steps": []},
+                    "question": {"question": f.get("value")},
+                    "question_reset": {"question": ""},
+                    "label": {("yes" if f.get("which") == "yes" else "no"): f.get("value")},
+                    "when": {"rule": f.get("rule")}}[kind]
+            got = update(f["id"], **args)
+            if kind == "steps_set":
+                steps = got["settings"].get("steps", [])
+                return (f'Saved {len(steps)} step{"" if len(steps) == 1 else "s"} for '
+                        f'"{f["text"]}". They show on its reminder: ' + "; ".join(steps) + ".")
+            if kind == "steps_clear":
+                return f'Cleared the steps for "{f["text"]}".'
+            if kind == "when":
+                return f'"{f["text"]}" will remind you {_describe_rule(got["rule"])}.'
+            if kind == "label":
+                return f'The {f["which"]} button for "{f["text"]}" now says "{f["value"]}".'
+            return (f'The question for "{f["text"]}" is now: {f["value"]}' if kind == "question"
+                    else f'The question for "{f["text"]}" is back to the usual one.')
+        if kind == "steps_show":
+            steps = (get(f["id"]) or {}).get("settings", {}).get("steps", [])
+            return (f'Steps for "{f["text"]}": ' + "; ".join(steps) + "." if steps
+                    else f'"{f["text"]}" has no steps yet. Say "the steps for {f["text"].lower()} '
+                         'are first thing, second thing".')
         if kind == "week_on":
             return start_week()["said"]
         if kind == "week_off":
