@@ -1,0 +1,1 @@
+- **Atlas no longer says it asked your phone when it did not.** "Open the calculator on my phone" now says phone control is off (with it on, the phone tool handles it), and a made-up "this raises an approval card" is corrected.

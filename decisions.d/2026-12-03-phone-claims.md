@@ -1,0 +1,1 @@
+- **2026-12-03 — Phone claims: say it plainly instead:** after the first test on the spare phone, the owner chose to fix Atlas saying it had asked the PC, or raised a card, when neither happened. "Open X on my phone" is never treated as a program on the PC.

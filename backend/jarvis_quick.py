@@ -31647,6 +31647,10 @@ def _run_phone_link() -> Result:
     return Result(said, "phone_link")
 
 
+#: An "open ..." name that ends by naming the phone.
+_OPEN_ON_PHONE = re.compile(r"\s(?:on|in|from)\s+(?:my|the)\s+phone\s*$", re.I)
+
+
 def _open(s: str) -> Optional[Intent]:
     """"open Notion", "open settings", "open Jarvis settings" (jarvis_open.py,
     the owner's request of 2026-10-10), and Jarvis's own windows and places
@@ -31679,6 +31683,16 @@ def _open(s: str) -> Optional[Intent]:
     if got is None:
         return None
     what, is_jarvis = got
+    # "OPEN THE CALCULATOR ON MY PHONE" IS NOT A PC PROGRAM (2026-12-03,
+    # measured on the spare phone): it was answered "I have asked this PC to
+    # open calculator on my phone" and nothing happened. With phone control on
+    # it belongs to the model, which has the phone tool; with it off, say so.
+    if _OPEN_ON_PHONE.search(str(what or "")):
+        if "control_phone" in _enabled_tools_turn():
+            return None
+        return Intent("honest_chat", {"shape": "capability_off",
+                                      "subject": "Opening an app on your phone",
+                                      "action": "control_phone"})
     opened = OPEN.resolve(what, is_jarvis)
     return Intent("open_app", {"opened": opened})
 
