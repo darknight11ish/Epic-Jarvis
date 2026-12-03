@@ -282,6 +282,24 @@ def t_collision():
     check("collision: the existing note is never overwritten", read("Grocery list.md") == first)
 
 
+def t_blank_line_on_an_existing_note():
+    reset_vault()
+    gate = Gate()
+    set_gate(gate)
+    write_note("Ideas.md", "# Ideas\n\nfirst idea\n")
+    for sentence in ("in my ideas note put a blank line underneath this and then add this extra part that says second idea",
+                     "put a blank line underneath this in my ideas note and add that says second idea"):
+        write_note("Ideas.md", "# Ideas\n\nfirst idea\n")
+        gate.calls.clear()
+        got = ask(sentence)
+        check("existing note: answered by the fast path: " + sentence[:40],
+              got is not None and got.intent in ("note_changed", "note_appended"), got.intent if got else "model")
+        check("  -> ONE edit card", len(gate.calls) == 1, gate.calls)
+        text = read("Ideas.md")
+        check("  -> a blank line, then the extra words",
+              text == "# Ideas\n\nfirst idea\n\nsecond idea\n", repr(text))
+
+
 def _same_text(a, b):
     try:
         return Path(a).read_bytes() == Path(b).read_bytes()
@@ -297,7 +315,7 @@ def t_twins_and_docs_agree():
 
 
 TESTS = [t_the_owner_sentence, t_styles, t_date_and_time, t_blank_line_and_extra_part,
-         t_pin_still_works, t_older_sentences_are_unchanged, t_collision,
+         t_pin_still_works, t_older_sentences_are_unchanged, t_collision, t_blank_line_on_an_existing_note,
          t_twins_and_docs_agree]
 
 

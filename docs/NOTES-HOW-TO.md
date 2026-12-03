@@ -290,6 +290,9 @@ list make it bullet pointed with the items of milk, chicken, dog food* makes
 - **A heading:** "make the title a heading".
 - **A blank line and an extra part:** "put a blank line underneath this and then
   add this extra part that says ..." leaves one empty line, then your words.
+  On a note that already exists, say "in my Ideas note put a blank line underneath
+  this and then add this extra part that says ...": it is an ordinary add to that
+  note (one approval card, undoable), and an add always leaves one empty line first.
 - **Pin it / favourite it** work as before.
 
 ## The desktop editor's toolbar and shortcuts

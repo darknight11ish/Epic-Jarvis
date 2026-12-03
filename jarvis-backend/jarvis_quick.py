@@ -24344,6 +24344,36 @@ def _note_format_read(title: str, rest: str, now: float):
     return fields
 
 
+_FMT_APPEND_NAME = re.compile(
+    r"(?:\b(?:in|on|to|into)\s+(?:my\s+|the\s+)?(?P<name>[^,]+?)\s+note\b)", re.I)
+
+
+def _note_blank_append(s: str) -> Optional[Intent]:
+    """"in my Ideas note put a blank line underneath this and then add this
+    extra part that says X": an append. The append already leaves ONE empty
+    line before new words, so this is the plain append with the extra part's
+    words, which keeps its one card, its File Guardian copy and its undo."""
+    text = str(s or "").strip()
+    if re.match(r"(?:please\s+)?(?:create|make|start|write|set\s+up)\b", text, re.I):
+        return None                     # a NEW note: `_note_formatted_create`
+    m = _FMT_BLANK.search(text)
+    if not m:
+        return None
+    before, after = text[:m.start()], text[m.end():].strip()
+    nm = _FMT_APPEND_NAME.search(before)
+    if nm is None:
+        # "put a blank line ... and then add this to my Ideas note that says X"
+        nm = _FMT_APPEND_NAME.search(after)
+        if nm is None:
+            return None
+        after = (after[:nm.start()] + " " + after[nm.end():]).strip()
+    name = nm.group("name").strip()
+    words = _FMT_EXTRA_LEAD.sub("", after, count=1).strip().strip("\"\u201c\u201d").strip()
+    if not name or not words or _note_title_sane(name) is False:
+        return None
+    return Intent("note_append", {"name": name, "text": words})
+
+
 def _note_formatted_create(s: str, now: float) -> Optional[Intent]:
     """The owner's smart create: "make a grocery list note with today's date in
     the title and ... bullet pointed with the items of milk, chicken, dog food".
@@ -26917,6 +26947,9 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     # to my focus session"), and those own their words. A named list keeps its
     # grammar too ("add milk to my shopping list").
     _says_note = re.search(r"\bnotes?\b", s, re.I) is not None
+    got = _note_blank_append(s)
+    if got is not None:
+        return got
 
     m = _NOTE_APPEND_TO_THAT.fullmatch(s)
     name = _note_append_name(m.group("name")) if m else ""
