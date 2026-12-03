@@ -31518,6 +31518,7 @@ _TOOL_GROUP_AREA = {
     "send_email": "Email",
     "draft_email": "Email",
     "notes": "Notes",
+    "quiz": "Notes",
     "home_control": "Smart home",
     "documents": "Files and documents",
     "files": "Files and documents",
