@@ -268,6 +268,30 @@ overwrites nothing, and nothing is saved until Save. These four toolbar bodies
 are the desktop's own simple text for now; if you want the canonical built-in
 body, say "create a workout log" in chat instead.
 
+## Undo the last note change, by chat
+
+Every answer that changes a note says "You can undo it." You can say it:
+
+- **"undo the last note change"** (also "undo my last note edit", "revert the
+  last note change", "take back the last change to my note"), or just **"undo"**
+  when nothing else here is waiting to be taken back.
+
+What happens:
+
+1. For a change to a note that was already there (a line added, a tag, a bold
+   word, a replaced sentence), Atlas raises **ONE card** - the same "put a saved
+   version back" card the Brain window's File Guardian uses - naming the note.
+   Nothing is written before your yes. After the yes, the note holds exactly the
+   bytes it had before that change, and the answer says which note.
+2. For a **new note Atlas just made** (no card when it was made), undo removes
+   exactly that file and asks no card, because making it asked none.
+3. If the note was **changed since** - in Obsidian, or any other way - nothing is
+   put back and the answer says so. Atlas never overwrites your newer words.
+4. It remembers only the last few changes since Atlas started, for about six
+   hours. For older versions, open the Brain window's File Guardian.
+5. Asking again steps back one more change. The phone says it the same way,
+   because the words are answered on the PC.
+
 ## The desktop editor's toolbar and shortcuts
 
 The Notes plate on the PC is a real editor with a formatting toolbar above the
