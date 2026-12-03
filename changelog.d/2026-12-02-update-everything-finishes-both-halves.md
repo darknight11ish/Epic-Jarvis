@@ -1,0 +1,1 @@
+- **One press of "Update everything" now finishes both halves** - before patching the backend, the update moves a clean program folder to the newest code on GitHub, instead of only to the build that was running. Before, a first press left the backend one release behind the new app and a second press was needed.
