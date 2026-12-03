@@ -1,0 +1,1 @@
+- **Habits can record "no, I didn't"** - a habit's day can now be marked not done (with your own words, e.g. why), changed later if you did it after all, and the weekly review counts done and not-done apart. Counts only: no streak, no score. Chat controls and screens for it follow.

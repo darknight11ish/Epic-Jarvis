@@ -289,6 +289,68 @@ def t_record_tick_is_the_reminder_lanes_entry_point():
         w.close()
 
 
+def t_a_missed_day_is_a_row_that_can_change_and_is_counted_apart():
+    w = World()
+    try:
+        hid = H.create("Walk")["id"]
+        a = H.record_missed(hid, day="2026-11-02", words="rained all day")
+        check("a missed day is added in plain words",
+              a["added"] is True and a["said"] == H.WORDS["missed"], str(a))
+        check("... with the status and the owner's words on the row",
+              a["tick"]["status"] == "missed" and a["tick"]["words"] == "rained all day")
+        check("a missed day is not a tick: last_tick stays empty",
+              H.get(hid)["last_tick"] == "", H.get(hid)["last_tick"])
+        b = H.record_missed(hid, day="2026-11-02")
+        check("saying no twice changes nothing",
+              b["added"] is False and b["changed"] is False and b["said"] == H.WORDS["already"])
+        c = H.record_tick(hid, day="2026-11-02")
+        check("'actually yes' changes the one row to done, still ONE row",
+              c["changed"] is True and c["tick"]["status"] == "done"
+              and c["said"] == H.WORDS["changed_to_done"]
+              and len(H.get(hid)["history"]) == 1, str(c))
+        check("... and the earlier note is kept", c["tick"]["words"] == "rained all day")
+        H.record_missed(hid, day="2026-11-01")
+        H.record_tick(hid, day="2026-10-31")
+        try:
+            H.record_tick(hid, day="2026-11-02", status="maybe")
+            bad = False
+        except ValueError:
+            bad = True
+        check("a status other than done/missed is refused in words", bad)
+        week = H.week_summary(day="2026-11-02")
+        check("the week counts done and missed apart",
+              week["habit_ticks"] == 1 and week["habit_missed"] == 1, str(week))
+        check("... and the review text names the missed count with no score",
+              "Marked not done: 1" in week["text"] and "%" not in week["text"], week["text"])
+        check("answering raised no card", w.cards == [], str(w.cards))
+    finally:
+        w.close()
+
+
+def t_an_old_habits_db_without_status_is_upgraded_in_place():
+    import sqlite3
+    w = World()
+    try:
+        path = H.db_path()
+        con = sqlite3.connect(path)
+        con.executescript("DROP TABLE IF EXISTS ticks; CREATE TABLE ticks (habit TEXT NOT NULL, "
+                          "day TEXT NOT NULL, at REAL NOT NULL, words TEXT NOT NULL "
+                          "DEFAULT '', PRIMARY KEY (habit, day));"
+                          "INSERT INTO ticks VALUES ('hx','2026-11-01',1.0,'old');")
+        con.commit()
+        con.close()
+        import jarvis_sqlite
+        jarvis_sqlite.forget_initialized(path)
+        con = sqlite3.connect(path)
+        con.row_factory = sqlite3.Row
+        H._migrate(con)
+        row = con.execute("SELECT status FROM ticks WHERE habit='hx'").fetchone()
+        con.close()
+        check("an old tick becomes a done row", row is not None and row["status"] == "done")
+    finally:
+        w.close()
+
+
 def t_untick_removes_one_day_only():
     w = World()
     try:
@@ -724,6 +786,8 @@ def main():
              t_one_tick_is_one_row_and_a_second_tick_same_day_adds_nothing,
              t_a_different_day_is_a_second_row,
              t_record_tick_is_the_reminder_lanes_entry_point,
+             t_a_missed_day_is_a_row_that_can_change_and_is_counted_apart,
+             t_an_old_habits_db_without_status_is_upgraded_in_place,
              t_untick_removes_one_day_only,
              t_stop_deletes_the_job_and_keeps_every_tick,
              t_stopping_twice_is_not_an_error,
