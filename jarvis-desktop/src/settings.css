@@ -1968,6 +1968,6 @@ select:focus-visible {
   word-break: break-word;
   font-size: 0.78rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid var(--line, #243238);
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
