@@ -878,7 +878,8 @@ fn git_in(repo: &str, args: &[&str], what: &str, limit: Duration) -> Option<std:
 /// patched from the Jarvis program folder and nothing ever moved that folder).
 ///
 /// Before a backend run: when the folder is a git checkout that is BEHIND this
-/// app's own commit and has NO changes of its own, fetch `main` from GitHub and
+/// app's own commit and has NO changes of its own, fetch the published release's
+/// tag from GitHub and
 /// move the folder to it (a detached checkout - no branch is moved or deleted).
 /// A folder with uncommitted changes is never touched. Returns the one sentence
 /// the update says about it, or `None` when there was nothing to do.
@@ -890,20 +891,25 @@ pub fn bring_repo_up_to_date(repo: Option<&str>, build_commit: Option<&str>) -> 
     move_repo_to_newest(repo, false)
 }
 
-/// ONE PRESS, BOTH HALVES AT THE NEWEST CODE (the owner, 2026-12-02, found on his
+/// ONE PRESS, BOTH HALVES AT THE PUBLISHED RELEASE (the owner, 2026-12-02, found on his
 /// PC: the first press patched the backend from a program folder that matched the
 /// OLD app, then installed the NEW app, so the backend came out one release behind
 /// and a second press was needed).
 ///
 /// The same move as [`bring_repo_up_to_date`], but it does not stop when the folder
 /// already matches the app that is running now - that app is about to be replaced.
-/// It fetches `main`, and moves a clean folder forward when the folder is strictly
-/// behind it. A folder that is already at or past the newest code, one with changes
+/// It fetches the release tag, and moves a clean folder forward when the folder is
+/// strictly behind it. A folder that is already at or past the release, one with changes
 /// of its own, or one that cannot be fetched is left alone, with one sentence saying so.
 pub fn bring_repo_to_newest(repo: Option<&str>) -> Option<String> {
     let repo = repo.map(str::trim).filter(|r| !r.is_empty())?;
     move_repo_to_newest(repo, true)
 }
+
+/// The rolling tag the desktop release is published under. BOTH HALVES FROM THE
+/// SAME RELEASE (the owner, 2026-12-03): the installer installs that release, so
+/// the program folder goes to it and not to `main`, which may be further on.
+const RELEASE_REF: &str = "refs/tags/desktop-latest";
 
 fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String> {
     let status = git_in(
@@ -923,13 +929,13 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
     }
     let fetched = git_in(
         repo,
-        &["fetch", "--quiet", "origin", "main"],
-        "fetching the newest code",
+        &["fetch", "--quiet", "origin", RELEASE_REF],
+        "fetching the published release's code",
         FETCH_LIMIT,
     );
     if !fetched.is_some_and(|o| o.status.success()) {
         return Some(
-            "The Jarvis program folder is older than this app, and the newest code could              not be fetched from GitHub, so it stays where it was."
+            "The Jarvis program folder is older than this app, and the published release's code could              not be fetched from GitHub, so it stays where it was."
                 .to_string(),
         );
     }
@@ -964,16 +970,17 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
     );
     if !moved.is_some_and(|o| o.status.success()) {
         return Some(
-            "The newest code was fetched, but the Jarvis program folder could not be moved              to it, so it stays where it was."
+            "The published release's code was fetched, but the Jarvis program folder could not be moved              to it, so it stays where it was."
                 .to_string(),
         );
     }
     let now = repo_commit(Some(repo)).map(|c| c.chars().take(9).collect::<String>());
     Some(match now {
         Some(short) => format!(
-            "The Jarvis program folder was moved to the newest code on GitHub ({short}) first,              so both halves come from the same or newer code."
+            "The Jarvis program folder was moved to the published release's code ({short}) first,              so both halves come from the same release."
         ),
-        None => "The Jarvis program folder was moved to the newest code on GitHub first.".to_string(),
+        None => "The Jarvis program folder was moved to the published release's code first."
+            .to_string(),
     })
 }
 
@@ -3672,7 +3679,7 @@ mod tests {
     }
 
     #[test]
-    fn one_press_moves_a_folder_that_matches_the_running_app_to_the_newest_code() {
+    fn one_press_moves_a_folder_that_matches_the_running_app_to_the_release() {
         // The 2026-12-02 bug: the folder equalled the RUNNING app's commit, so nothing
         // moved, and the backend came out one release behind the app being installed.
         let root = marker_folder("newest");
@@ -3684,6 +3691,7 @@ mod tests {
         git_ok(&origin, &["add", "."]);
         git_ok(&origin, &["commit", "--quiet", "-m", "one"]);
         let first = git_ok(&origin, &["rev-parse", "HEAD"]);
+        git_ok(&origin, &["tag", "desktop-latest"]);
         git_ok(
             &root,
             &[
@@ -3694,22 +3702,29 @@ mod tests {
             ],
         );
         let repo = clone.to_str().expect("utf8");
-        // Already at the newest: nothing to say, nothing moves.
+        // Already at the release: nothing to say, nothing moves.
         assert_eq!(bring_repo_to_newest(Some(repo)), None);
         std::fs::write(origin.join("a.txt"), "two").expect("write");
         git_ok(&origin, &["commit", "--quiet", "-am", "two"]);
         let second = git_ok(&origin, &["rev-parse", "HEAD"]);
+        git_ok(&origin, &["tag", "-f", "desktop-latest"]);
+        // main goes on past the release; the folder must not follow it.
+        git_ok(
+            &origin,
+            &["commit", "--quiet", "--allow-empty", "-m", "unreleased"],
+        );
         // The older build's own check would say the folder is fine ...
         assert_eq!(repo_is_at_least_build(Some(repo), Some(&first)), Some(true));
-        // ... but one press now moves it to the newest code.
+        // ... but one press moves it to the published release.
         let said = bring_repo_to_newest(Some(repo)).expect("it moved the folder");
-        assert!(said.contains("newest code"), "{said}");
+        assert!(said.contains("published release"), "{said}");
         assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
         // A folder with changes of its own is never moved.
         git_ok(
             &origin,
             &["commit", "--quiet", "--allow-empty", "-m", "three"],
         );
+        git_ok(&origin, &["tag", "-f", "desktop-latest"]);
         std::fs::write(clone.join("a.txt"), "mine").expect("write");
         let said = bring_repo_to_newest(Some(repo)).expect("it says it left it");
         assert!(said.contains("changes of its own"), "{said}");

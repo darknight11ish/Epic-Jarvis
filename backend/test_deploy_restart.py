@@ -482,7 +482,7 @@ def _drive_update(*, code=0, carried=True, restart=True, restart_fn=None,
     U._update_locked = fake_locked
     try:
         got = U.update("repo", "C:/fake/backend", "responsive", say=said.append,
-                       pin=lambda repo, ref=None, say=print: _fake_pin(repo),
+                       pin=lambda repo, ref=None, say=print, installed="": _fake_pin(repo),
                        restart=restart, restart_fn=fake_restart)
     finally:
         (U.preflight, U.acquire_lock, U.release_lock, U._update_locked) = saved
