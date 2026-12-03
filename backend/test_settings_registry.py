@@ -1889,5 +1889,19 @@ def t_every_setting_reads_back_and_never_guesses():
             mod._config_dir = original
 
 
+def t_the_quiz_tool_answers_to_the_way_a_person_says_it():
+    """Field test 2026-12-03: "turn on the quiz tool" went to the model, which
+    guessed at where the switch lives. The tool is quiz_me; a person says "the
+    quiz tool". The setup quiz must stay its own switch."""
+    import jarvis_settings_registry as R
+
+    for phrase in ("the quiz tool", "quiz tool", "the quiz me tool", "quiz me"):
+        check(f"'{phrase}' names the quiz me tool",
+              R.find_tool_target(phrase) == "quiz_me", R.find_tool_target(phrase))
+    check("the setup quiz tool is still the setup quiz",
+          R.find_tool_target("the setup quiz tool") == "setup_quiz",
+          R.find_tool_target("the setup quiz tool"))
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

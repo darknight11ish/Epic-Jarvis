@@ -122,6 +122,9 @@ EXTRA_NAMES = {
     "read_web_page": ("one web page", "web page"),
     "read_web_pages": ("web pages", "three web pages"),
     "send_file_to_phone": ("file to phone",),
+    # "turn on the quiz tool" (2026-12-03, field test): the tool is quiz_me, but a person
+    # says "the quiz tool", and that sentence went to the model, which guessed.
+    "quiz_me": ("the quiz tool", "quiz tool"),
     # The owner says "pull request", and the tool's own name says "pr" (wave 16,
     # 2026-11-10: the cockpit, the carded merge and the carded fix-and-push).
     # The EXACT tool name is the real name and stays the first form; these are
