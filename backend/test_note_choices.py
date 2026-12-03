@@ -17,13 +17,12 @@ sys.path.insert(0, str(_where.BACKEND))
 
 import jarvis_quick as Q  # noqa: E402
 
-FAILED = []
+PASSED, FAILED = [], []
 
 
 def check(ok, what):
-    print(("PASS  " if ok else "FAIL  ") + what)
-    if not ok:
-        FAILED.append(what)
+    (PASSED if ok else FAILED).append(what)
+    print(("ok    " if ok else "FAIL  ") + what)
 
 
 def options():
@@ -64,5 +63,5 @@ check(Q._take_choice("conversation2", "1", 1010.0) is None, "another conversatio
 check(Q._ask_which_note("Shopping", "note_append", {}, None, 0.0) is None,
       "no conversation, no question")
 
-print(f"\n{len(FAILED)} failed" if FAILED else "\nall passed")
+print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
