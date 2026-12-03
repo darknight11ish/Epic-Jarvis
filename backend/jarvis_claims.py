@@ -1333,3 +1333,61 @@ def fabricated_references(text: str, steps=(), owner_words: str = "") -> list:
 def fabricated_reference_line(spoken: bool = False) -> str:
     """The one plain correction said after an invented PR/issue number."""
     return FABRICATED_REF_LINE_SPOKEN if spoken else FABRICATED_REF_LINE
+
+
+# --------------------------------------------------------------------------
+#   GitHub work described without reading it (2026-12-03)
+# --------------------------------------------------------------------------
+#
+# MEASURED ON THE OWNER'S PC (Atlas 0.2.588, 2026-12-03): with the GitHub
+# research tool switched OFF, "What is pull request 1692 about?" and then the
+# repository name was answered "pull request 1692 is open there ... about
+# updating the way the Jarvis bar handles shortcut keys" - the real title is
+# "Pairing: release the screen-capture guard when the code expires" - and asked
+# whether it had read it, the model said it had "pulled the details" earlier.
+# No GitHub tool ran. The invented-number guard above could not fire: the owner
+# had typed the number. So this is the other half - not a number nobody typed,
+# but a DESCRIPTION of a pull request or issue, or a claim to have fetched one,
+# with no GitHub tool behind it.
+#
+# NARROW ON PURPOSE. It fires only on (a) a pull request or issue number given a
+# state or subject ("is open", "is about", "merged"), or (b) "I pulled / fetched
+# / checked / read ... the details / the pull request / the repo". Code, inline
+# code and quoted text are masked first, as above, and it never fires when a
+# GitHub tool really ran.
+UNREAD_GITHUB_LINE = (
+    "(Correction - I described GitHub work, but I did not look at GitHub in this "
+    "answer, so treat what I said about it as unchecked.)")
+UNREAD_GITHUB_LINE_SPOKEN = (
+    "Correction: I described GitHub work, but I did not look at GitHub in this "
+    "answer, so treat what I said about it as unchecked.")
+
+_DOUBLE_QUOTED = re.compile(r'"[^"\n]*"')
+_UNREAD_STATE = re.compile(
+    r"\b(?:pull\s+request|pr|issue)\s*#?\d{1,7}\b[^.\n]{0,40}?"
+    r"\b(?:is|was|has\s+been|got)\s+(?:still\s+)?"
+    r"(?:open|opened|closed|merged|about|a\s+fix|failing|passing)\b", re.I)
+_UNREAD_FETCHED = re.compile(
+    r"\bI(?:'ve|\s+have)?\s+(?:pulled|fetched|read|checked|looked\s+up|retrieved)\b"
+    r"[^.\n]{0,40}?\b(?:details|pull\s+request|pr|issue|repo|repository)\b", re.I)
+
+
+def unread_github_claim(text: str, steps=()) -> bool:
+    """True when the answer describes a pull request or issue, or says it
+    fetched one, and no GitHub tool really ran. Never raises."""
+    try:
+        if _github_tool_ran(steps) or not text:
+            return False
+        masked = _FENCED_CODE.sub(" ", str(text))
+        masked = _INLINE_CODE.sub(" ", masked)
+        # Double quotes only: a single quote is an apostrophe in "That's ...
+        # It's ...", and masking between two of them hid the claim (measured).
+        masked = _DOUBLE_QUOTED.sub(" ", masked)
+        return bool(_UNREAD_STATE.search(masked) or _UNREAD_FETCHED.search(masked))
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
+def unread_github_line(spoken: bool = False) -> str:
+    """The one plain correction said after an unread GitHub description."""
+    return UNREAD_GITHUB_LINE_SPOKEN if spoken else UNREAD_GITHUB_LINE

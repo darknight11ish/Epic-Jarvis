@@ -21221,6 +21221,19 @@ def _fabricated_reference_line(text: str, steps: list, owner_words: str,
     return ""
 
 
+def _unread_github_line(text: str, steps: list, spoken: bool = False) -> str:
+    """The one plain correction for a pull request or issue described with no
+    GitHub tool run (2026-12-03), or "". A missing or broken jarvis_claims.py
+    adds nothing, so a broken checker never fails an answer."""
+    try:
+        import jarvis_claims
+        if jarvis_claims.unread_github_claim(text, steps):
+            return jarvis_claims.unread_github_line(spoken)
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 # --------------------------------------------------------------------------
 #   Claims an answer cannot back: a search, the feature guide's contents, a
 #   calculation, or a setting that "is not available" (D1c, D2, D5, D7 - the
@@ -21961,6 +21974,15 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
         line = ""
     if line:
         kinds.append(("claim", line))
+    # 2026-12-03: a pull request or issue DESCRIBED (or "pulled") with no GitHub
+    # tool run - the owner's number was typed, so the check above stayed quiet.
+    if not line:
+        try:
+            line = _unread_github_line(text, list(steps or ()), spoken)
+        except Exception:                                    # noqa: BLE001
+            line = ""
+        if line:
+            kinds.append(("claim", line))
     # The approval-CARD claim needs the turn's own card count, which is not in
     # the model's words: taken from the caller when it passes one, else from the
     # turn's _TurnWatch. None means "this caller cannot tell", never zero - a

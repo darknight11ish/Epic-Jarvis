@@ -141,6 +141,34 @@ def t_an_honest_answer_gets_nothing():
           AG._fabricated_reference_line("Paris is the capital of France.", (), "") == "")
 
 
+def t_a_described_pull_request_with_no_tool_is_corrected():
+    """2026-12-03, measured on the owner's PC: the GitHub research tool was OFF,
+    the owner typed the number, and Atlas still described the pull request and
+    said it had "pulled the details". Real title: "Pairing: release the
+    screen-capture guard when the code expires"."""
+    said = ("That's your repo\u2014pull request 1692 is open there. It's about "
+            "merging a fix for a bug in the main branch.")
+    fetched = ("As for PR 1692, I pulled the details from your repo "
+               "(darknight11ish/Epic-Jarvis) earlier, but without the research tool.")
+    for text in (said, fetched):
+        check("a described or 'pulled' pull request gets the one line",
+              CL.unread_github_claim(text, ()), text)
+        lines = [line for _kind, line in AG.postscript_lines(
+            text, (), owner_words="darknight11ish/Epic-Jarvis")]
+        check("the line is in the postscript", CL.unread_github_line() in lines, repr(lines))
+    spoken = [line for _kind, line in AG.postscript_lines(said, (), owner_words="x", spoken=True)]
+    check("the spoken line is used on a voice turn",
+          CL.unread_github_line(True) in spoken, repr(spoken))
+    check("a GitHub tool that really ran backs it",
+          not CL.unread_github_claim(said, [{"tool": "github_pr_scan", "ran": True}]))
+    for fine in ("To check pull request 1692, I need the repository name.",
+                 "Use `PR 12 is open` in the example.",
+                 'The label says "PR 7 is open" on the page.',
+                 "Paris is the capital of France."):
+        check("an honest or code-only answer gets nothing",
+              not CL.unread_github_claim(fine, ()), fine)
+
+
 def main():
     t_the_measured_fabrication_is_caught()
     t_a_number_next_to_pull_request_or_issue_is_a_claim()
@@ -149,6 +177,7 @@ def main():
     t_code_is_never_read_as_a_claim()
     t_the_answer_correction_is_wired_into_the_postscript()
     t_an_honest_answer_gets_nothing()
+    t_a_described_pull_request_with_no_tool_is_corrected()
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:
         print("failed: " + ", ".join(FAILED))
