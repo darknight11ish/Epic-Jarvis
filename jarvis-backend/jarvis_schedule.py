@@ -6465,6 +6465,25 @@ def _write_goal(goal_id: str, line: str, at: float) -> str:
     return ""
 
 
+def habit_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a habit command, else None.
+    The fast path (jarvis_quick) asks HERE rather than naming the habit lane,
+    because that module can learn facts and must not be able to reach a habit's
+    words (test_learning_exclusion.py)."""
+    habits = _optional_module("jarvis_habits")
+    fn = getattr(habits, "parse_phrase", None) if habits is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def habit_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed habit sentence says and answer in one short sentence."""
+    habits = _optional_module("jarvis_habits")
+    fn = getattr(habits, "run_phrase", None) if habits is not None else None
+    if not callable(fn):
+        return HABIT_NOT_SET_UP
+    return fn(kind, fields)
+
+
 def _write_habit(habit_id: str, line: str, at: float, status: str = "done") -> str:
     """'' when a tick was recorded, else one sentence.
 

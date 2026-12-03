@@ -671,9 +671,12 @@ def _voice_speed(s: str) -> Optional[Intent]:
 
 
 def _habit_phrase(s: str) -> Optional[Intent]:
+    # Reached through the scheduler, never by name: this module can learn
+    # facts, and a habit's words and ticks must never be reachable from it
+    # (test_learning_exclusion.py holds that line).
     try:
-        import jarvis_habits as H
-        got = H.parse_phrase(s)
+        import jarvis_schedule as S
+        got = S.habit_phrase_parse(s)
     except Exception:                                           # noqa: BLE001
         return None
     if got is None:
@@ -683,13 +686,13 @@ def _habit_phrase(s: str) -> Optional[Intent]:
 
 
 def _run_habit_phrase(intent: Intent) -> Result:
-    """The same actions a tap in the app makes (jarvis_habits), in one short
-    sentence. A habit's own words and ticks are never learned as memory."""
+    """The same actions a tap in the app makes, in one short sentence. A
+    habit's own words and ticks are never learned as memory."""
     f = dict(intent.f)
     kind = str(f.pop("kind", ""))
     try:
-        import jarvis_habits as H
-        return Result(H.run_phrase(kind, f), intent.name, private=True)
+        import jarvis_schedule as S
+        return Result(S.habit_phrase_run(kind, f), intent.name, private=True)
     except Exception as exc:                                    # noqa: BLE001
         return Result(f"That habit step could not be done ({type(exc).__name__}).",
                       intent.name)
@@ -2088,7 +2091,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # --- habits by chat (2026-12-03): "I did my walk", "I didn't stretch
     # because I was tired", "how are my habits", "track a habit of ...". The
-    # grammar lives in jarvis_habits.py; a did/didn't sentence only counts when
+    # grammar lives with the habit lane; a did/didn't sentence only counts when
     # it names exactly one habit the owner tracks. No card, no model.
     got = _habit_phrase(s)
     if got is not None:
