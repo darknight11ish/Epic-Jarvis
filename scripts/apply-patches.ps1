@@ -2352,6 +2352,7 @@ $SHIPPED = @(
     'jarvis_learning_switch.py'  # learning-asks.patch: turning learning on raises an approval card
     'jarvis_voicebank.py'        # other people's voices (numbers only): the voice check's comparison step, jarvis_voice.cohort_for
     'jarvis_voice_flow.py'       # voice-flow.patch: interrupting by talking, the delay in numbers, the "One moment." clip; jarvis_speech.py calls it
+    'jarvis_polish.py'           # Talk-to-type, polished (2026-12-02): this PC's own model tidies what was said, and a spoken "make it shorter" rewrites the last text; jarvis_speech.py calls it, no patch
     'jarvis_voiceprint.py'       # "Write Like Me": how the owner WRITES, measured from his own words, with names and numbers stripped before anything reaches a model. Its own voiceprint.db, every write guarded by jarvis_scrub. plugins\ready\voiceprint names it - NO patch
     'jarvis_mouth.py'            # the animals' mouths timed by Kokoro itself (a "jmth" chunk in say()'s WAV); jarvis_speech.py calls it, no patch. One-time step: backend\README.md "Mouths that match the words"
     'jarvis_chat_log.py'         # chat-history.patch: chat history kept on this PC, encrypted
@@ -2559,6 +2560,7 @@ $SHIPPED = @(
     'eval_quiz_grader.py'        # run by hand on the PC: checks the quiz's marking against the real local model and writes quiz_grader_results.json beside jarvis_quiz.py (quiz_grader_cases.json is copied in step 3b)
     # --- "Review decks" (2026-09-30, decks.patch) ---
     'jarvis_decks.py'            # decks.patch: kept quiz questions studied again on a spaced schedule (py-fsrs), sealed in study.db under their own key; the owner rates each card, no model is called; the one quiet `review` scheduler kind
+    'jarvis_study_record.py'     # the Study tab's sealed record of finished quizzes (day, source, right out of total, questions missed); advice is plain code; no network, no model call
     # --- "Spending summaries" (2026-09-30, spending.patch) ---
     'jarvis_spending.py'         # spending.patch: totals from a bank CSV/Excel export the owner dropped in a listed folder (the my_spending tool), a table shown on screen only, the layout box (PC only) and the categories; every number from code, the model's one sentence checked against the table
     'jarvis_money_parse.py'      # money, dates and bank-file headers read exactly (Decimal, whole cents); shared by jarvis_spending.py and the retirement what-if to come

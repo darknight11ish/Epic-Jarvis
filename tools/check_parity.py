@@ -1180,6 +1180,10 @@ PHONE_STATUSES = {"phone-only", "desktop-todo"}
 # When an app starts calling one of these, the check FAILS and says to remove
 # the entry: a backend-only reason that has stopped being true is a lie.
 BACKEND_ONLY = {
+    # The Study tab's read (2026-12-02, JARVIS-API section 102.5). Backend only on
+    # BOTH apps today: this lane is the backend half; the desktop Study screen and
+    # the phone's Study plate are the next two lanes, and this row goes when they land.
+    "/api/study": "2026-12-02's Study tab read (JARVIS-API section 102.5; jarvis_study_record.py, answered by jarvis_decks.py's handler): finished quizzes, a total and plain advice on what to quiz again. Neither app has a screen for it yet - the desktop Study screen and the phone's Study plate are the next two pull requests.",
     # Habit check-ins and the owner's own mood log (2026-11-02, JARVIS-API
     # section 180). Backend only on BOTH apps today: this lane is the
     # backend half, and the Habits / Mood section on the Reminders screen is

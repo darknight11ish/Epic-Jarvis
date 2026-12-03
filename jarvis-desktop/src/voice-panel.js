@@ -34,6 +34,7 @@
 import { announce, APPROVE_WHERE, onEvent, onLink, onQueue } from "./jarvis-link.js";
 import * as VT from "./voice-training.js";
 import * as CV from "./custom-voices.js";
+import * as VF from "./voice-flow.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -1172,6 +1173,16 @@ export function paintVoicePanel(voiceStatus) {
   paintTest();
   paintHeldOut();
   paintOthers();
+  paintReplyTimings();
+}
+
+/** "How fast is a spoken reply?": the PC's step-by-step numbers, in plain lines. */
+function paintReplyTimings() {
+  const view = VF.replyTimingView(status);
+  const ul = $("rt-lines");
+  if (!ul) return;
+  ul.replaceChildren(...view.lines.map((t) => node("li", "sc-gpu", t)));
+  $("rt-none").hidden = view.show;
 }
 
 /* ==========================================================================

@@ -215,6 +215,39 @@ export function flowFromStatus(status) {
   };
 }
 
+/**
+ * "How fast is a spoken reply?": the PC's `flow.summary` (one row per step,
+ * median and worst over the last turns it timed), turned into plain lines.
+ * Numbers only - the PC never sends words from a turn. An older PC with no
+ * `flow` gives no lines. Steps nobody measured yet are left out.
+ */
+export function replyTimingView(status) {
+  const flow = status && typeof status === "object" && status.flow && typeof status.flow === "object"
+    ? status.flow
+    : null;
+  const rows = flow && Array.isArray(flow.summary) ? flow.summary : [];
+  const secs = (ms) => `${(Number(ms) / 1000).toFixed(1)} s`;
+  const lines = [];
+  let total = null;
+  for (const r of rows) {
+    if (!r || typeof r !== "object" || !Number.isFinite(Number(r.median_ms)) || r.median_ms === null) continue;
+    const label = String(r.label || "").trim();
+    if (!label) continue;
+    const times = `usually ${secs(r.median_ms)}, slowest ${secs(r.worst_ms)}`;
+    if (r.step === "total_ms") {
+      total = { text: `All of it, from you finishing to the first sound: ${times}.`, turns: Number(r.turns) || 0 };
+    } else {
+      lines.push(`${label.charAt(0).toUpperCase()}${label.slice(1)}: ${times}.`);
+    }
+  }
+  const turns = total ? total.turns : Math.max(0, ...rows.map((r) => (r && Number(r.turns)) || 0));
+  return {
+    show: lines.length > 0 || total !== null,
+    turns,
+    lines: total ? [...lines, total.text] : lines,
+  };
+}
+
 /* ── The "One moment." switch - this PC's own, like "Interrupt Jarvis while it talks" ── */
 
 /** The localStorage key. */

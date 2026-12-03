@@ -15339,10 +15339,12 @@ transport behind them.
   side-talk rules and the same tool list as a typed turn apply) and the
   phone's own token, then speaks the answer with `jarvis_speech.say()` and
   sends its PCM as the design's frames. A voice that is not the owner, and a
-  clip that made no words, are silent: no answer, no speech. **The hand-off is
-  whole-WAV for now** - the owner hears nothing until the whole answer exists;
-  first-fragment TTS streaming is a later phase, and the extra loopback hop is
-  measured in the design's G4 slice rather than assumed cheap.
+  clip that made no words, are silent: no answer, no speech. **Since 2026-12-02 the
+  PC speaks sentence by sentence** - each sentence is made and sent as soon as
+  the model has finished it (the first may end at a comma), so the owner no
+  longer waits for the whole answer. This is shown by a test on a fake chat,
+  not timed on a phone; speech inside a sentence is not streamed, and the extra
+  loopback hop is measured in the design's G4 slice rather than assumed cheap.
 - **It is switched OFF and nothing turns it on automatically.** The switch is
   the owner's: one approval card raised from either app (design section 8),
   and that card path is a later slice too. The switch is the only way in.
@@ -16413,6 +16415,32 @@ the same as the talk button. `jarvis_speech.hear()` then:
 
 Another client gains nothing from this source: the words are the ones the
 talk button would return, minus the fillers.
+
+**72.2a Polished and "change what I just typed" (added 2026-12-02,
+`jarvis_polish.py`).** Two more sources, gated by the same switch and the
+same checks in the same order, chosen by the desktop (the phone never sends
+them - a client must not do speech-to-text):
+
+- `source=talk_to_type_polished`: after the cleaning above, the words go to
+  THIS PC's own model (127.0.0.1 only), which removes filler and false
+  starts, keeps only the correction when the speaker corrects themselves, and
+  fixes punctuation. `polished` is `true` when the model's tidy was used. A
+  missing model, no answer or an answer that fails the check (empty, much
+  longer, or not made of the speaker's own words) gives the plainly cleaned
+  words with `polished: false`: the polish never costs the dictation.
+- `source=talk_to_type_polished_redo`: the same, sent only when the desktop
+  has just typed text it can swap. If the WHOLE short utterance is an edit
+  command - "make it shorter / longer / more formal / more casual /
+  friendlier / simpler", "rewrite that", "undo that" - nothing is typed as
+  words. The reply has `rewrite: true`, the new `text` and `replaces_chars`
+  (how many characters the PC remembers handing the desktop). With nothing
+  to change (none in the last two minutes, or the model gave no usable
+  answer) `text` is empty and `reason` says so in words; nothing is typed or
+  changed. A sentence that merely contains those words is ordinary dictation.
+
+`polished`, `rewrite` and `replaces_chars` are additive keys of the
+utterance reply (all `false`/`0` for every other source). The PC keeps the
+last text in memory only, for two minutes: no file, no log, no chat history.
 
 ### 72.3 What the desktop does with them
 
@@ -22082,6 +22110,10 @@ Automatic learning saves a fact only from a message this PC saw arrive live, and
 Also since the fork audit: the desktop clears its kind, tag and search narrowing after a fork and opens the new chat (its row is put in from the answer and its transcript is drawn above the list if the row is not in it), so a fork made from a Live-only list is not lost.
 
 Tests: `backend/test_chat_fork.py` (now also `upto` far too large, `updated` = the fork's moment, the `erased` flag, and a "said again" count with an `at` unlike the live registry's), with `test_chat_log.py` and `test_chat_tags.py` updated for the new per-turn `idx` and the new route in the patch. Shared words and worked examples are in `history-cases.json` (`words.fork*`, `fork_labels`, `fork_error_cases`).
+
+### 102.5 The Study tab's read: `GET /api/study` (added 2026-12-02)
+
+Read-only; answered by `jarvis_decks.py`'s handler after the server's own origin and token checks, from `jarvis_study_record.py`. Returns `{"ok": true, "quizzes": N, "right": R, "total": T, "recent": [{"id", "day", "kind", "title", "right", "total", "missed": [...]}], "recommendations": [{"title", "kind", "words"}]}` (at most 10 recent, 3 recommendations). `kind` is `notes`, `video` or `text`. If the record cannot be opened (no encryption package, or a key that does not match) the answer is `{"ok": false, "code": "record_unavailable", "words": "..."}` in plain words. Nothing writes to the record through a route yet: the quiz-me tool will fill it in a later step. Screens on both apps are planned and not built; until they are, no app calls this route.
 
 ## 103. Retirement what-if (added 2026-09-30; backend, chat door and both apps built)
 

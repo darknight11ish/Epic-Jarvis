@@ -21,14 +21,20 @@ THE PATH, step by step (all local, all on this PC):
      tested path. Reusing the route means no HUD base or patch edit, and the
      cost - one extra loopback hop per turn - is measured in the design's G4
      slice rather than assumed cheap.
-  3. `jarvis_speech.say(answer)` - the same text-to-speech the apps call - and
-     its WAV is split into the design's 64 ms PCM frames.
+  3. `jarvis_speech.say(sentence)` - the same text-to-speech the apps call -
+     once per SENTENCE as the model finishes it (changed 2026-12-02; before
+     that the whole answer was spoken in one go), each WAV split into the
+     design's 64 ms PCM frames and sent while the next sentence is still
+     being written.
 
 WHAT IT DOES NOT DO (honest limits, said here so no doc can overclaim):
-  * The speech hand-off is whole-WAV: `say()` returns the complete answer and
-    this module chunks it. FIRST-FRAGMENT TTS STREAMING IS A LATER PHASE; the
-    owner hears nothing until the whole answer exists. That is the first
-    honest slice, not the final latency.
+  * Speech starts after the first finished sentence (or a long-enough first
+    clause ending in a comma). It is NOT yet audio streamed inside a
+    sentence, and nothing here was timed on a real phone: the gain is shown
+    by a test on a fake chat, not measured. While a long answer is still
+    being spoken the stream reads nothing from the phone, so a `cancel` sent
+    in that time is seen only when the speech ends; the phone stops its own
+    playback at once, the PC finishes making the rest.
   * No audio is written to a file, logged or kept: WAVs exist in RAM for the
     length of one turn.
   * The switch `[live] stream` must still be ON (it ships OFF) before anything
@@ -123,9 +129,19 @@ def _terminal(chunk: dict) -> bool:
     return False
 
 
-def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S,
-           history=None, deadline: float = CHAT_DEADLINE_S) -> dict:
-    """Ask the PC's own `/api/chat` for one answer -> {"ok", "text"|"why"}.
+class _ChatFailed(Exception):
+    """The loopback chat could not give an answer; `why` is a plain sentence."""
+
+    def __init__(self, why: str):
+        super().__init__(why)
+        self.why = why
+
+
+def _chat_deltas(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S,
+                 history=None, deadline: float = CHAT_DEADLINE_S):
+    """Ask the PC's own `/api/chat` and YIELD each piece of the answer as it
+    arrives. Raises _ChatFailed (a plain sentence) when the route refuses, an
+    error line comes, or the whole answer is not in by `deadline` seconds.
 
     It sends the same token the phone's stream arrived with (never logged),
     marks the message `live: true` AND `provenance: "voice"` - the two marks
@@ -136,8 +152,7 @@ def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S,
 
     `history` is the earlier turns of this Live session as [{"role", "content"}]
     pairs (see `_history_for`); they go in front of the newest question, which
-    alone carries the live and voice marks. The whole answer must arrive within
-    `deadline` seconds; a turn past it is a plain "took too long", not a wait.
+    alone carries the live and voice marks.
     """
     earlier = [{"role": m["role"], "content": m["content"]}
                for m in (history or []) if isinstance(m, dict)
@@ -148,19 +163,24 @@ def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S,
     end_by = time.monotonic() + float(deadline)
     conn = http.client.HTTPConnection("127.0.0.1", int(port), timeout=timeout)
     try:
-        conn.request("POST", "/api/chat", body=body, headers={
-            "Content-Type": "application/json",
-            "X-Jarvis-Token": token,
-            "X-Jarvis-Client": "hud",
-        })
-        resp = conn.getresponse()
+        try:
+            conn.request("POST", "/api/chat", body=body, headers={
+                "Content-Type": "application/json",
+                "X-Jarvis-Token": token,
+                "X-Jarvis-Client": "hud",
+            })
+            resp = conn.getresponse()
+        except Exception:
+            raise _ChatFailed(WORDS["chat_failed"])
         if resp.status != 200:
-            return {"ok": False, "why": WORDS["chat_failed"]}
-        words = []
+            raise _ChatFailed(WORDS["chat_failed"])
         while True:
             if time.monotonic() > end_by:
-                return {"ok": False, "why": WORDS["too_long"]}
-            line = resp.readline()
+                raise _ChatFailed(WORDS["too_long"])
+            try:
+                line = resp.readline()
+            except Exception:
+                raise _ChatFailed(WORDS["chat_failed"])
             if not line:
                 break
             line = line.decode("utf-8", "replace").strip()
@@ -176,23 +196,72 @@ def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S,
             if not isinstance(chunk, dict):
                 continue
             if chunk.get("error"):
-                if isinstance(chunk["error"], dict):
-                    chunk["error"] = chunk["error"].get("message") or str(chunk["error"])
-                return {"ok": False, "why": WORDS["chat_failed"]}
-            words.append(_delta(chunk))
+                raise _ChatFailed(WORDS["chat_failed"])
+            piece = _delta(chunk)
+            if piece:
+                yield piece
             if _terminal(chunk):
                 break
-        answer = "".join(words).strip()
-        if not answer:
-            return {"ok": False, "why": WORDS["chat_failed"]}
-        return {"ok": True, "text": answer}
-    except Exception:
-        return {"ok": False, "why": WORDS["chat_failed"]}
     finally:
         try:
             conn.close()
         except Exception:
             pass
+
+
+def ask_pc(text: str, *, token: str, port: int, timeout: float = CHAT_TIMEOUT_S,
+           history=None, deadline: float = CHAT_DEADLINE_S) -> dict:
+    """Ask the PC's own `/api/chat` for one whole answer -> {"ok", "text"|"why"}.
+
+    A turn past `deadline` seconds is a plain "took too long", not a wait.
+    """
+    try:
+        answer = "".join(_chat_deltas(text, token=token, port=port, timeout=timeout,
+                                      history=history, deadline=deadline)).strip()
+    except _ChatFailed as exc:
+        return {"ok": False, "why": exc.why}
+    if not answer:
+        return {"ok": False, "why": WORDS["chat_failed"]}
+    return {"ok": True, "text": answer}
+
+
+#: The first spoken piece may end at a comma once it is this long, so sound
+#: starts sooner (the apps' own first-comma rule); every later piece waits for
+#: a sentence end.
+FIRST_COMMA_CHARS = 30
+
+
+def sentences(pieces):
+    """Group a stream of answer pieces into speakable sentences, yielding each
+    as soon as it is complete. A sentence ends at . ! ? or an ellipsis followed
+    by a space or the end of a line; "3.5" never splits. The first piece may
+    also end at a comma after FIRST_COMMA_CHARS characters. Whatever is left
+    at the end is yielded too. Nothing is dropped or reworded."""
+    buf = ""
+    first = True
+    for piece in pieces:
+        buf += piece
+        while True:
+            cut = -1
+            for i, ch in enumerate(buf):
+                if ch in ".!?\u2026" and (i + 1 == len(buf) or buf[i + 1].isspace()):
+                    if i + 1 == len(buf):
+                        break   # the next piece may continue it ("3." then "5")
+                    cut = i + 1
+                    break
+                if first and ch == "," and i + 1 >= FIRST_COMMA_CHARS \
+                        and i + 1 < len(buf) and buf[i + 1].isspace():
+                    cut = i + 1
+                    break
+            if cut < 0:
+                break
+            out, buf = buf[:cut].strip(), buf[cut:]
+            if out:
+                first = False
+                yield out
+    tail = buf.strip()
+    if tail:
+        yield tail
 
 
 def _to_16k(pcm: bytes, rate: int) -> bytes:
@@ -298,6 +367,62 @@ def _is_side_talk(answer: str) -> bool:
 
 # --------------------------------------------------------------------- turn ----
 
+def _speak(sentence: str):
+    """One sentence as PCM frames, or [] when no voice could make it."""
+    try:
+        raw = (SAY or _default_say)(sentence)
+    except Exception:
+        raw = None
+    pcm = pcm_from_wav(raw) if raw else b""
+    return speech_frames(pcm) if pcm else []
+
+
+def _turn_streaming(text: str, token: str, port: int, device: str, earlier: list) -> dict:
+    """The real answer path: speak each sentence as soon as the model has
+    finished it, instead of waiting for the whole answer.
+
+    The FIRST sentence is made here, before the function returns, so every
+    failure before any sound (chat down, took too long, no voice engine) is
+    still a plain refusal and nothing is half-answered. The rest of the
+    answer is a generator the stream layer drains frame by frame: if the chat
+    or the voice fails part-way, the speech simply ends where it got to - the
+    same as the owner cutting it off - and what was said is what is
+    remembered for the next turn. `text` in the result is the first sentence.
+    """
+    pieces = sentences(_chat_deltas(text, token=token, port=port,
+                                    **({"history": earlier} if earlier else {})))
+    try:
+        first = next(pieces, "")
+    except _ChatFailed as exc:
+        return {"ok": False, "why": exc.why, "speech": []}
+    if not first:
+        return {"ok": False, "why": WORDS["chat_failed"], "speech": []}
+    first_frames = _speak(first)
+    if not first_frames:
+        pieces.close()
+        return {"ok": False, "why": WORDS["no_voice"], "speech": []}
+
+    def speech():
+        said = [first]
+        try:
+            yield from first_frames
+            for sentence in pieces:
+                frames = _speak(sentence)
+                if not frames:
+                    break
+                said.append(sentence)
+                yield from frames
+        except _ChatFailed:
+            pass
+        finally:
+            pieces.close()
+            answer = " ".join(said)
+            if not _is_side_talk(answer):
+                _remember(device, text, answer)
+
+    return {"ok": True, "text": first, "speech": speech()}
+
+
 def turn(wav: bytes, ctx: dict | None = None) -> dict:
     """One WAV in, one answer out: {"ok", "text"?, "speech", "not_owner"?}.
 
@@ -324,6 +449,8 @@ def turn(wav: bytes, ctx: dict | None = None) -> dict:
         return {"ok": False, "why": WORDS["no_link"], "speech": []}
     device = str(ctx.get("device") or "phone")
     earlier = _history_for(device)
+    if CHAT is None:
+        return _turn_streaming(text, token, port, device, earlier)
     asked = (CHAT or ask_pc)(text, token=token, port=port,
                              **({"history": earlier} if earlier else {}))
     if not asked.get("ok"):
