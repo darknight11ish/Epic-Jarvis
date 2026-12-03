@@ -168,6 +168,11 @@ def _chat_deltas(text: str, *, token: str, port: int, timeout: float = CHAT_TIME
                 "Content-Type": "application/json",
                 "X-Jarvis-Token": token,
                 "X-Jarvis-Client": "hud",
+                # The phone's own stream is the only caller, so say so: the
+                # PC's chat route reads this once per request (jarvis_surface)
+                # and without it a spoken phone turn was "unknown", so
+                # device-aware answers fell back to the desktop wording.
+                "X-Jarvis-Surface": "phone",
             })
             resp = conn.getresponse()
         except Exception:
