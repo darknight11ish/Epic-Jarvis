@@ -63,5 +63,34 @@ check(Q._take_choice("conversation2", "1", 1010.0) is None, "another conversatio
 check(Q._ask_which_note("Shopping", "note_append", {}, None, 0.0) is None,
       "no conversation, no question")
 
+
+# "There is already a note at X" asks what to do (add to it / make a new one).
+import tempfile  # noqa: E402
+import jarvis_notes_edit as E  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    (Path(tmp) / "Shopping.md").write_text("x", encoding="utf-8")
+    (Path(tmp) / "Shopping 2.md").write_text("x", encoding="utf-8")
+    real = E.handle_create, E._vault, Q._notes_write_hidden
+    E.handle_create = lambda body, **k: (409, {"code": "content_preexists",
+                                               "path": body["path"], "error": "There is already"})
+    E._vault = lambda *a, **k: (Path(tmp), "")
+    Q._notes_write_hidden = lambda: False
+    try:
+        got = Q._run_note_create({"name": "Shopping", "text": "milk"}, "conversation3", 1000.0)
+        check(got.intent == "note_which" and [c["label"] for c in got.choices]
+              == ["Add to it", "Make a new one"], "an existing note asks what to do")
+        pick = Q._take_choice("conversation3", "2", 1001.0)
+        check(pick.name == "note_create" and pick.f["name"] == "Shopping 3.md"
+              and pick.f["text"] == "milk", "the new one gets the next free name")
+        Q._run_note_create({"name": "Shopping", "text": "milk"}, "conversation3", 1000.0)
+        pick = Q._take_choice("conversation3", "add to it", 1001.0)
+        check(pick.name == "note_append" and pick.f["name"] == "Shopping.md",
+              "add to it appends to the existing note")
+        got = Q._run_note_create({"name": "Shopping", "text": ""}, "conversation3", 1000.0)
+        check(got.intent == "note_create_refused", "nothing to add, no question")
+    finally:
+        E.handle_create, E._vault, Q._notes_write_hidden = real
+
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

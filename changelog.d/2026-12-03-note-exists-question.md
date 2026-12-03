@@ -1,0 +1,1 @@
+- **Asking for a note that already exists now gives you a choice.** Atlas offers to add your words to it or to make a second note with a new name, as tappable choices; "cancel" changes nothing. It asks only when you gave words to put in the note.

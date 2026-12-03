@@ -25386,7 +25386,39 @@ def _note_write_tainted() -> str:
         return "after_outside_text"
 
 
-def _run_note_create(f: dict) -> Result:
+def _ask_note_exists(f: dict, path: str, text: str, conversation,
+                     now: float) -> Optional[Result]:
+    """"There is already a note at X": offer to add the words to it, or to make
+    a second one. None (the plain refusal) when there is nothing to add, when
+    the sentence also asked to pin or date it, or when no free name is found."""
+    if not conversation or not text.strip() or f.get("pinned") or f.get("date") \
+            or f.get(_FAVOURITE_KEY):
+        return None
+    try:
+        import jarvis_notes_edit as E
+        vault, _why = E._vault()
+        stem, dot, ext = path.rpartition(".")
+        if vault is None or not dot:
+            return None
+        other = next((f"{stem} {n}" for n in range(2, 10)
+                      if not Path(vault).joinpath(*f"{stem} {n}.{ext}".split("/")).exists()),
+                     None)
+    except Exception:                       # noqa: BLE001 - the old words say it
+        return None
+    if other is None:
+        return None
+    new_name = f"{other}.{ext}"
+    options = [
+        ("Add to it", f"Add the words to {path}",
+         Intent("note_append", {"name": path, "text": text})),
+        ("Make a new one", f"Create {new_name}",
+         Intent("note_create", dict(f, name=new_name))),
+    ]
+    return _ask_choice(conversation, f"There is already a note at {path}. What should I do?",
+                       options, now)
+
+
+def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) -> Result:
     hidden = _notes_write_hidden()
     name = str(f.get("name") or "").strip()
     text = str(f.get("text") or "")
@@ -25432,6 +25464,11 @@ def _run_note_create(f: dict) -> Result:
     if code not in (200, 202):
         if hidden:
             return Result("Nothing was created.", "note_create_refused")
+        if code == 409 and isinstance(body, dict) and body.get("code") == "content_preexists":
+            asked = _ask_note_exists(f, str(body.get("path") or path), text, conversation,
+                                     time.time() if now is None else now)
+            if asked is not None:
+                return asked
         said = str((body or {}).get("error") or "Nothing was created.") if isinstance(body, dict) else "Nothing was created."
         return Result(said, "note_create_refused")
     body = body if isinstance(body, dict) else {}
@@ -39491,7 +39528,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "note_make":
         return _run_note_make(f)
     if n == "note_create":
-        return _run_note_create(f)
+        return _run_note_create(f, conversation, now)
     if n == "note_create_ask":
         return Result(NOTE_CREATE_ASK_SAID, "note_create_refused")
     if n == "note_create_capability":
