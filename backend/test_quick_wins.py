@@ -793,7 +793,7 @@ def t_what_did_i_miss_covers_timed_out_cards_auto_facts_and_real_matches():
           "approved one, not the one before 'since'",
           sec["timed_out"]["state"] == "ok"
           and sec["timed_out"]["items"] == [f"{S.clock(local(2026, 9, 25, 13, 15))} "
-                                            "Jarvis wants to send an email"]
+                                            "Atlas wants to send an email"]
           and sec["timed_out"]["summary"].startswith("1 approval card timed out"),
           sec.get("timed_out"))
     check("facts saved automatically: only the one saved after 'since'",

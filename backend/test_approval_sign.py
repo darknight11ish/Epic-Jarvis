@@ -357,7 +357,7 @@ def t_the_card_is_pc_only_and_in_every_table():
           why(res) == (403, "pc_only"), res)
     import jarvis_asks_first as AF
     import jarvis_card_words as CW
-    check("card words title", CW.title_for("register_approval_key").startswith("Jarvis wants to let a phone"))
+    check("card words title", CW.title_for("register_approval_key").startswith("Atlas wants to let a phone"))
     check("What asks first: a hard limit, must-ask, on the page",
           "register_approval_key" in AF.HARD_LIMITS and "register_approval_key" in AF.MUST_ASK
           and any("register_approval_key" in rows for _title, rows in AF.GROUPS))

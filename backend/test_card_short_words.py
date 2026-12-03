@@ -146,7 +146,7 @@ def t_the_short_words_are_short_and_plain():
 
 def _notice(**kw) -> dict:
     """A row's notice shape, for the fallback checks."""
-    d = {"title": "Jarvis wants to do the thing"}
+    d = {"title": "Atlas wants to do the thing"}
     d.update(kw)
     return d
 
@@ -194,7 +194,7 @@ def t_a_plugin_programs_card_gets_its_own_short_words():
     for action in ("mcp_start__my_program", "mcp__my_program__some_tool"):
         got = W.summary_for(action, "")
         check(f"{action}: a summary, not the id and not blank",
-              got.startswith("Jarvis wants to ") and "mcp" not in got, got)
+              got.startswith("Atlas wants to ") and "mcp" not in got, got)
         check(f"{action}: short enough to read at a glance",
               len(got.split()) <= W.SUMMARY_MAX_WORDS + 4, got)
 

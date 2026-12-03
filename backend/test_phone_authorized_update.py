@@ -721,10 +721,10 @@ def t_the_card_says_exactly_what_a_person_reads():
 
     check("the gate's own title is the one written for this action",
           W.title_for(U.ACTION) ==
-          "Jarvis wants to update Jarvis itself - the backend first, then this app",
+          "Atlas wants to update Atlas itself - the backend first, then this app",
           W.title_for(U.ACTION))
     check("... its short summary is the written one too",
-          W.summary_for(U.ACTION) == "Jarvis wants to update Jarvis, then restart it.",
+          W.summary_for(U.ACTION) == "Atlas wants to update Atlas, then restart it.",
           W.summary_for(U.ACTION))
     check("... and it has written words, not the fallback", W.has_written_title(U.ACTION))
     what = U.CARD_WHAT.lower()

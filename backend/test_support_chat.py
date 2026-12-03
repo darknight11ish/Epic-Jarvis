@@ -997,7 +997,7 @@ def t_shipped_and_documented():
     import jarvis_card_words as W
     import jarvis_asks_first as AF
     for a in (S.ACTION, S.OFFER_ACTION):
-        check(f"{a}: a plain card title", W.title_for(a).startswith("Jarvis wants to"),
+        check(f"{a}: a plain card title", W.title_for(a).startswith("Atlas wants to"),
               W.title_for(a))
         check(f"{a}: 'What asks first' lists it, always asks, never loosened",
               a in AF.HARD_LIMITS and a in AF.MUST_ASK

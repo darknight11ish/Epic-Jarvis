@@ -688,7 +688,7 @@ def t_the_cleanup_card_is_a_replacing_card():
           G.replaces_for(H.CLEANUP_ACTION, {"text": "x"}) is False)
     check("... and the card's title reads the agreed sentence",
           W.title_for("storage_cleanup")
-          == "Jarvis wants to clear Jarvis's temporary files",
+          == "Atlas wants to clear Atlas's temporary files",
           W.title_for("storage_cleanup"))
 
 

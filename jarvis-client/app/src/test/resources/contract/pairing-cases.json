@@ -648,7 +648,7 @@
  },
  "sentences": {
   "pc_only": "This can only be done on the PC itself.",
-  "card_title": "Jarvis wants to connect a new device",
+  "card_title": "Atlas wants to connect a new device",
   "phone": {
    "not_mesh": "Pairing only works over Tailscale or NordVPN Meshnet. Turn one on, on this phone and on your PC.",
    "this_pc": "Pairing is for another device - this PC already has its own key.",

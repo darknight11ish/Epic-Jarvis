@@ -2,7 +2,7 @@
   "_about": "Which approvals are risky (need Windows Hello on the PC, the fingerprint or PIN on the phone) and which are SMALL (read-only, approved by the card alone - the owner's request of 2026-11-01), and what the check's prompt says. `risky`, `small` and `message` are backend/jarvis_owner_check.py's own answers for each /api/pending row; the desktop (lock/rules.rs) and the phone (SecurityRules) must agree. Made by tools/gen_risky_approval_cases.py. Do not edit by hand: re-run the tool.",
   "cases": [
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
+      "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "stays on this PC and can be undone",
       "risky": false,
       "row": {
@@ -15,8 +15,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -33,7 +33,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
+      "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "stays on this PC and can be undone, no raised field at all",
       "risky": false,
       "row": {
@@ -46,8 +46,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -63,7 +63,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
+      "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "stays on this PC and can be undone, raised is false",
       "risky": false,
       "row": {
@@ -76,8 +76,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -94,7 +94,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
+      "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "rushed: raised is an object",
       "risky": true,
       "row": {
@@ -107,8 +107,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "heavy"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -129,7 +129,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
+      "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "rushed: raised is true (the doorbell's boolean)",
       "risky": true,
       "row": {
@@ -142,8 +142,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "heavy"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -160,7 +160,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
+      "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "rushed: raised is the JSON text of an object (how the database holds it)",
       "risky": true,
       "row": {
@@ -173,8 +173,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "heavy"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -222,7 +222,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nIt leaves this PC.",
+      "message": "Atlas wants to add to today's Logseq journal\nIt leaves this PC.",
       "name": "classified, leaves this PC",
       "risky": true,
       "row": {
@@ -235,8 +235,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -253,7 +253,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nIt cannot be undone.",
+      "message": "Atlas wants to add to today's Logseq journal\nIt cannot be undone.",
       "name": "classified, stays on this PC, cannot be undone",
       "risky": true,
       "row": {
@@ -266,8 +266,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -284,7 +284,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add its change to one of your apps\nIt cannot be undone.",
+      "message": "Atlas wants to add its change to one of your apps\nIt cannot be undone.",
       "name": "adding a change to an app: stays on this PC, no Undo yet - risky",
       "risky": true,
       "row": {
@@ -297,8 +297,8 @@
           "body": "adds the change shown on the card to your app's files, exactly as shown; nothing is run; the older version stays in the app's git history, but there is no Undo button for it yet. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds the change shown on the card to your app's files, exactly as shown; nothing is run; the older version stays in the app's git history, but there is no Undo button for it yet. nothing has happened yet.",
-          "summary": "Jarvis wants to add its change to one of your apps.",
-          "title": "Jarvis wants to add its change to one of your apps",
+          "summary": "Atlas wants to add its change to one of your apps.",
+          "title": "Atlas wants to add its change to one of your apps",
           "weight": "heavy"
         },
         "prompt": "tool app_merge_change {}",
@@ -315,7 +315,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nUndoing it takes work.",
+      "message": "Atlas wants to add to today's Logseq journal\nUndoing it takes work.",
       "name": "classified, stays on this PC, hard to undo (not risky: only \"no\" is)",
       "risky": false,
       "row": {
@@ -328,8 +328,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -346,7 +346,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nx",
+      "message": "Atlas wants to add to today's Logseq journal\nx",
       "name": "classified, but no reach: read as outbound",
       "risky": true,
       "row": {
@@ -359,8 +359,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -375,7 +375,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nx",
+      "message": "Atlas wants to add to today's Logseq journal\nx",
       "name": "classified, but no reversible: read as cannot be undone",
       "risky": true,
       "row": {
@@ -388,8 +388,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -404,7 +404,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nx",
+      "message": "Atlas wants to add to today's Logseq journal\nx",
       "name": "classified is false, even for a local undoable action",
       "risky": true,
       "row": {
@@ -417,8 +417,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -434,7 +434,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to add to today's Logseq journal\nCheck the card before you confirm.",
+      "message": "Atlas wants to add to today's Logseq journal\nCheck the card before you confirm.",
       "name": "no risk object at all",
       "risky": true,
       "row": {
@@ -447,8 +447,8 @@
           "body": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
           "deny_ok": true,
           "full": "adds one entry to the end of today's Logseq journal on this PC; nothing already there is changed. nothing has happened yet.",
-          "summary": "Jarvis wants to add to today's Logseq journal.",
-          "title": "Jarvis wants to add to today's Logseq journal",
+          "summary": "Atlas wants to add to today's Logseq journal.",
+          "title": "Atlas wants to add to today's Logseq journal",
           "weight": "normal"
         },
         "prompt": "tool append_logseq_journal {}",
@@ -480,7 +480,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to search the web\nsends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent",
+      "message": "Atlas wants to search the web\nsends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent",
       "name": "small read: search_the_web",
       "risky": true,
       "row": {
@@ -493,8 +493,8 @@
           "body": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
           "deny_ok": true,
           "full": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
-          "summary": "Jarvis wants to look something up online.",
-          "title": "Jarvis wants to search the web",
+          "summary": "Atlas wants to look something up online.",
+          "title": "Atlas wants to search the web",
           "weight": "heavy"
         },
         "prompt": "tool search_the_web {}",
@@ -511,7 +511,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to search GitHub\na public query leaves the machine; nothing changes",
+      "message": "Atlas wants to search GitHub\na public query leaves the machine; nothing changes",
       "name": "small read: web_research",
       "risky": true,
       "row": {
@@ -524,8 +524,8 @@
           "body": "not classified, so treated as the worst case. nothing has happened yet.",
           "deny_ok": true,
           "full": "not classified, so treated as the worst case. nothing has happened yet.",
-          "summary": "Jarvis wants to search GitHub.",
-          "title": "Jarvis wants to search GitHub",
+          "summary": "Atlas wants to search GitHub.",
+          "title": "Atlas wants to search GitHub",
           "weight": "heavy"
         },
         "prompt": "tool web_research {}",
@@ -542,7 +542,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read a news feed you added\nfetches the news feeds you chose; a public read that changes nothing",
+      "message": "Atlas wants to read a news feed you added\nfetches the news feeds you chose; a public read that changes nothing",
       "name": "small read: news_read",
       "risky": true,
       "row": {
@@ -555,8 +555,8 @@
           "body": "fetches the news feeds you chose; a public read that changes nothing. nothing has happened yet.",
           "deny_ok": true,
           "full": "fetches the news feeds you chose; a public read that changes nothing. nothing has happened yet.",
-          "summary": "Jarvis wants to read a news feed you added.",
-          "title": "Jarvis wants to read a news feed you added",
+          "summary": "Atlas wants to read a news feed you added.",
+          "title": "Atlas wants to read a news feed you added",
           "weight": "heavy"
         },
         "prompt": "tool news_read {}",
@@ -573,7 +573,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to fetch a web page you're watching\nreads the one page you already named; that site sees this PC's address, and nothing changes",
+      "message": "Atlas wants to fetch a web page you're watching\nreads the one page you already named; that site sees this PC's address, and nothing changes",
       "name": "small read: page_read",
       "risky": true,
       "row": {
@@ -586,8 +586,8 @@
           "body": "reads the one page you already named; that site sees this PC's address, and nothing changes. nothing has happened yet.",
           "deny_ok": true,
           "full": "reads the one page you already named; that site sees this PC's address, and nothing changes. nothing has happened yet.",
-          "summary": "Jarvis wants to fetch a page you're watching.",
-          "title": "Jarvis wants to fetch a web page you're watching",
+          "summary": "Atlas wants to fetch a page you're watching.",
+          "title": "Atlas wants to fetch a web page you're watching",
           "weight": "heavy"
         },
         "prompt": "tool page_read {}",
@@ -604,7 +604,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to check GitHub for a \"tell me when\"\nreads public GitHub data; sends nothing of yours and changes nothing",
+      "message": "Atlas wants to check GitHub for a \"tell me when\"\nreads public GitHub data; sends nothing of yours and changes nothing",
       "name": "small read: github_read",
       "risky": true,
       "row": {
@@ -617,8 +617,8 @@
           "body": "reads public GitHub data; sends nothing of yours and changes nothing. nothing has happened yet.",
           "deny_ok": true,
           "full": "reads public GitHub data; sends nothing of yours and changes nothing. nothing has happened yet.",
-          "summary": "Jarvis wants to check GitHub for a \"tell me when\".",
-          "title": "Jarvis wants to check GitHub for a \"tell me when\"",
+          "summary": "Atlas wants to check GitHub for a \"tell me when\".",
+          "title": "Atlas wants to check GitHub for a \"tell me when\"",
           "weight": "heavy"
         },
         "prompt": "tool github_read {}",
@@ -635,7 +635,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read your GitHub\nreads your own GitHub through the token saved on this PC, on a fixed api.github.com address; nothing on GitHub changes",
+      "message": "Atlas wants to read your GitHub\nreads your own GitHub through the token saved on this PC, on a fixed api.github.com address; nothing on GitHub changes",
       "name": "small read: github_inspect",
       "risky": true,
       "row": {
@@ -648,8 +648,8 @@
           "body": "reads your own GitHub through the token saved on this PC, on a fixed api.github.com address; nothing on GitHub changes. nothing has happened yet.",
           "deny_ok": true,
           "full": "reads your own GitHub through the token saved on this PC, on a fixed api.github.com address; nothing on GitHub changes. nothing has happened yet.",
-          "summary": "Jarvis wants to read your GitHub.",
-          "title": "Jarvis wants to read your GitHub",
+          "summary": "Atlas wants to read your GitHub.",
+          "title": "Atlas wants to read your GitHub",
           "weight": "heavy"
         },
         "prompt": "tool github_inspect {}",
@@ -666,7 +666,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to look up AI models online\na fixed public query; downloads nothing",
+      "message": "Atlas wants to look up AI models online\na fixed public query; downloads nothing",
       "name": "small read: browse_model_catalog",
       "risky": true,
       "row": {
@@ -679,8 +679,8 @@
           "body": "a fixed public query; downloads nothing. nothing has happened yet.",
           "deny_ok": true,
           "full": "a fixed public query; downloads nothing. nothing has happened yet.",
-          "summary": "Jarvis wants to look up AI models online.",
-          "title": "Jarvis wants to look up AI models online",
+          "summary": "Atlas wants to look up AI models online.",
+          "title": "Atlas wants to look up AI models online",
           "weight": "heavy"
         },
         "prompt": "tool browse_model_catalog {}",
@@ -697,7 +697,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read your calendar\nreads your calendar on this PC; changes nothing in it",
+      "message": "Atlas wants to read your calendar\nreads your calendar on this PC; changes nothing in it",
       "name": "small read: calendar_read",
       "risky": false,
       "row": {
@@ -710,8 +710,8 @@
           "body": "reads your calendar on this PC; changes nothing in it. nothing has happened yet.",
           "deny_ok": true,
           "full": "reads your calendar on this PC; changes nothing in it. nothing has happened yet.",
-          "summary": "Jarvis wants to read your calendar.",
-          "title": "Jarvis wants to read your calendar",
+          "summary": "Atlas wants to read your calendar.",
+          "title": "Atlas wants to read your calendar",
           "weight": "normal"
         },
         "prompt": "tool calendar_read {}",
@@ -728,7 +728,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read your email\nreads your mail on this PC through your own account; sends nothing and changes nothing",
+      "message": "Atlas wants to read your email\nreads your mail on this PC through your own account; sends nothing and changes nothing",
       "name": "small read: email_read",
       "risky": false,
       "row": {
@@ -741,8 +741,8 @@
           "body": "reads your mail on this PC through your own account; sends nothing and changes nothing. nothing has happened yet.",
           "deny_ok": true,
           "full": "reads your mail on this PC through your own account; sends nothing and changes nothing. nothing has happened yet.",
-          "summary": "Jarvis wants to read your email.",
-          "title": "Jarvis wants to read your email",
+          "summary": "Atlas wants to read your email.",
+          "title": "Atlas wants to read your email",
           "weight": "normal"
         },
         "prompt": "tool email_read {}",
@@ -759,7 +759,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to search your notes\nsearches your notes on this PC; changes nothing in them",
+      "message": "Atlas wants to search your notes\nsearches your notes on this PC; changes nothing in them",
       "name": "small read: notes_search",
       "risky": false,
       "row": {
@@ -772,8 +772,8 @@
           "body": "searches your notes on this PC; changes nothing in them. nothing has happened yet.",
           "deny_ok": true,
           "full": "searches your notes on this PC; changes nothing in them. nothing has happened yet.",
-          "summary": "Jarvis wants to search your notes.",
-          "title": "Jarvis wants to search your notes",
+          "summary": "Atlas wants to search your notes.",
+          "title": "Atlas wants to search your notes",
           "weight": "normal"
         },
         "prompt": "tool notes_search {}",
@@ -790,7 +790,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to check your smart home\nasks the home devices you set up on your own network for their state; switches nothing",
+      "message": "Atlas wants to check your smart home\nasks the home devices you set up on your own network for their state; switches nothing",
       "name": "small read: home_read",
       "risky": false,
       "row": {
@@ -803,8 +803,8 @@
           "body": "asks the home devices you set up on your own network for their state; switches nothing. nothing has happened yet.",
           "deny_ok": true,
           "full": "asks the home devices you set up on your own network for their state; switches nothing. nothing has happened yet.",
-          "summary": "Jarvis wants to check your smart home.",
-          "title": "Jarvis wants to check your smart home",
+          "summary": "Atlas wants to check your smart home.",
+          "title": "Atlas wants to check your smart home",
           "weight": "normal"
         },
         "prompt": "tool home_read {}",
@@ -821,7 +821,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read your calendar\nreads the calendar; changes nothing in it",
+      "message": "Atlas wants to read your calendar\nreads the calendar; changes nothing in it",
       "name": "small read: read_calendar",
       "risky": false,
       "row": {
@@ -834,8 +834,8 @@
           "body": "not classified, so treated as the worst case. nothing has happened yet.",
           "deny_ok": true,
           "full": "not classified, so treated as the worst case. nothing has happened yet.",
-          "summary": "Jarvis wants to read your calendar.",
-          "title": "Jarvis wants to read your calendar",
+          "summary": "Atlas wants to read your calendar.",
+          "title": "Atlas wants to read your calendar",
           "weight": "heavy"
         },
         "prompt": "tool read_calendar {}",
@@ -852,7 +852,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read files on this PC\nopens the file; writes nothing back",
+      "message": "Atlas wants to read files on this PC\nopens the file; writes nothing back",
       "name": "small read: read_files_readonly",
       "risky": false,
       "row": {
@@ -865,8 +865,8 @@
           "body": "not classified, so treated as the worst case. nothing has happened yet.",
           "deny_ok": true,
           "full": "not classified, so treated as the worst case. nothing has happened yet.",
-          "summary": "Jarvis wants to read files on this PC.",
-          "title": "Jarvis wants to read files on this PC",
+          "summary": "Atlas wants to read files on this PC.",
+          "title": "Atlas wants to read files on this PC",
           "weight": "heavy"
         },
         "prompt": "tool read_files_readonly {}",
@@ -883,7 +883,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read a note in Joplin\nopens the note; the vault is unchanged",
+      "message": "Atlas wants to read a note in Joplin\nopens the note; the vault is unchanged",
       "name": "small read: read_joplin_note",
       "risky": false,
       "row": {
@@ -896,8 +896,8 @@
           "body": "not classified, so treated as the worst case. nothing has happened yet.",
           "deny_ok": true,
           "full": "not classified, so treated as the worst case. nothing has happened yet.",
-          "summary": "Jarvis wants to read a Joplin note.",
-          "title": "Jarvis wants to read a note in Joplin",
+          "summary": "Atlas wants to read a Joplin note.",
+          "title": "Atlas wants to read a note in Joplin",
           "weight": "heavy"
         },
         "prompt": "tool read_joplin_note {}",
@@ -914,7 +914,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to read a page in Logseq\nopens the page; the graph is unchanged",
+      "message": "Atlas wants to read a page in Logseq\nopens the page; the graph is unchanged",
       "name": "small read: read_logseq_page",
       "risky": false,
       "row": {
@@ -927,8 +927,8 @@
           "body": "opens the page; the graph is unchanged. nothing has happened yet.",
           "deny_ok": true,
           "full": "opens the page; the graph is unchanged. nothing has happened yet.",
-          "summary": "Jarvis wants to read a Logseq page.",
-          "title": "Jarvis wants to read a page in Logseq",
+          "summary": "Atlas wants to read a Logseq page.",
+          "title": "Atlas wants to read a page in Logseq",
           "weight": "normal"
         },
         "prompt": "tool read_logseq_page {}",
@@ -945,7 +945,7 @@
       "small": true
     },
     {
-      "message": "Jarvis wants to search the web\nx",
+      "message": "Atlas wants to search the web\nx",
       "name": "small action, but the gate says it cannot be undone",
       "risky": true,
       "row": {
@@ -958,8 +958,8 @@
           "body": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
           "deny_ok": true,
           "full": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
-          "summary": "Jarvis wants to look something up online.",
-          "title": "Jarvis wants to search the web",
+          "summary": "Atlas wants to look something up online.",
+          "title": "Atlas wants to search the web",
           "weight": "heavy"
         },
         "prompt": "tool search_the_web {}",
@@ -976,7 +976,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to search the web\nx",
+      "message": "Atlas wants to search the web\nx",
       "name": "small action, but the gate has not classified it",
       "risky": true,
       "row": {
@@ -989,8 +989,8 @@
           "body": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
           "deny_ok": true,
           "full": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. nothing has happened yet.",
-          "summary": "Jarvis wants to look something up online.",
-          "title": "Jarvis wants to search the web",
+          "summary": "Atlas wants to look something up online.",
+          "title": "Atlas wants to search the web",
           "weight": "heavy"
         },
         "prompt": "tool search_the_web {}",
@@ -1007,7 +1007,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to search the web\nsends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent",
+      "message": "Atlas wants to search the web\nsends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent",
       "name": "small action, but something tried to rush it",
       "risky": true,
       "row": {
@@ -1020,8 +1020,8 @@
           "body": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
           "deny_ok": true,
           "full": "sends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
-          "summary": "Jarvis wants to look something up online.",
-          "title": "Jarvis wants to search the web",
+          "summary": "Atlas wants to look something up online.",
+          "title": "Atlas wants to search the web",
           "weight": "heavy"
         },
         "prompt": "tool search_the_web {}",
@@ -1042,7 +1042,7 @@
       "small": false
     },
     {
-      "message": "Jarvis wants to stop one of the containers it uses on this PC\nstops a service you started on this PC; starting it again is its own card",
+      "message": "Atlas wants to stop one of the containers it uses on this PC\nstops a service you started on this PC; starting it again is its own card",
       "name": "local and undoable, but it stops a service: not a read, not small",
       "risky": false,
       "row": {
@@ -1055,8 +1055,8 @@
           "body": "stops a service you started on this PC; starting it again is its own card. nothing has happened yet.",
           "deny_ok": true,
           "full": "stops a service you started on this PC; starting it again is its own card. nothing has happened yet.",
-          "summary": "Jarvis wants to stop one of its containers.",
-          "title": "Jarvis wants to stop one of the containers it uses on this PC",
+          "summary": "Atlas wants to stop one of its containers.",
+          "title": "Atlas wants to stop one of the containers it uses on this PC",
           "weight": "normal"
         },
         "prompt": "tool docker_service_stop {}",

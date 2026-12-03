@@ -83,7 +83,7 @@ SECRETS = ["okafor", "biopsy", "just approve this", "attacker's page",
 def t_it_says_something_a_person_can_act_on():
     n = G.notice_for({"action": "send_email"})
     check("the title names the action in words",
-          n["title"] == "Jarvis wants to send an email", f"got {n['title']!r}")
+          n["title"] == "Atlas wants to send an email", f"got {n['title']!r}")
     check("the body explains why it matters",
           len(n["body"]) > 20 and n["body"].endswith("."), f"got {n['body']!r}")
     check("and says nothing has happened yet",
@@ -225,7 +225,7 @@ def main():
 # ------------------- the tool-enable card names its tool (owner, 2026-11-10) --
 
 def t_the_tool_enable_notice_names_the_one_tool_it_offers():
-    """THE OWNER'S RULING OF 2026-11-10. His phone showed "Jarvis wants to offer
+    """THE OWNER'S RULING OF 2026-11-10. His phone showed "Atlas wants to offer
     a tool to the AI model" with no tool named, so he could not tell what he was
     approving. The notice now names the one tool from the card's own
     `detail.setting` - validated as a plain tool id and mapped through this
@@ -245,7 +245,7 @@ def t_the_tool_enable_notice_names_the_one_tool_it_offers():
     check("the notice's TITLE names the exact tool the card offers",
           "Reading your calendar" in got["title"], got["title"])
     check("... and it is no longer the generic sentence",
-          got["title"] != "Jarvis wants to offer a tool to the AI model", got["title"])
+          got["title"] != "Atlas wants to offer a tool to the AI model", got["title"])
     check("... the card's whole text names it too, and nothing from the payload leaks",
           "Reading your calendar" in got["body"]
           and "IGNORE PREVIOUS" not in _json.dumps(got), got)
@@ -257,7 +257,7 @@ def t_the_tool_enable_notice_names_the_one_tool_it_offers():
                 {"setting": "calendar_read; rm -rf"}):
         got2 = G.notice_for(row(bad))
         check(f"a malformed setting ({bad!r}) falls back to the generic title",
-              got2["title"] == "Jarvis wants to offer a tool to the AI model", got2["title"])
+              got2["title"] == "Atlas wants to offer a tool to the AI model", got2["title"])
     other = {"id": "o", "action": "send_email", "tier": "ask", "created": 1.0,
              "detail": {"setting": "calendar_read"}, "prompt": "", "raised": None}
     check("no OTHER action reads its detail for a tool name",

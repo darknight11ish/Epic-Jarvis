@@ -11,7 +11,7 @@ screen"):
      whole patch stack writes it (a stand-in, backend/_stack.py), every
      line of [autonomy.tiers] in the shipped jarvis-framework.toml, every
      action a shipped module asks under, and every action a tool is mapped
-     to. So no card says "Jarvis wants to learning enable" again.
+     to. So no card says "Atlas wants to learning enable" again.
   2. The phrases read as plain words: no code names, no underscores.
   3. notice_for (approval-notice.patch, the real code) gives exactly
      title_for's words - and, without the module, still a readable title.
@@ -125,7 +125,7 @@ def t_titles_for_names_with_no_phrase_still_read():
           W.title_for('x"<b>_y') == 'Jarvis wants your OK for "x b y"', W.title_for('x"<b>_y'))
     check("and a long name is cut", len(W.title_for("a" * 500)) < 100)
     check("a known action reads as a sentence",
-          W.title_for("learning_enable") == "Jarvis wants to turn on learning")
+          W.title_for("learning_enable") == "Atlas wants to turn on learning")
 
 
 def t_a_written_title_is_one_somebody_wrote():
@@ -222,7 +222,7 @@ def t_an_expired_card_says_one_sentence_on_both_screens():
     """2026-10-28, the owner's ruling: "the cards on android should match the
     cards on desktop". The two screens said the same event two ways - the phone
     "Timed out - ask the desktop to raise this again.", the PC "Timed out:
-    Jarvis stopped waiting and refused it by itself." - so the FACT is now one
+    Atlas stopped waiting and refused it by itself." - so the FACT is now one
     sentence here, drawn by both, and the phone's advice is its own second
     sentence, drawn only there.
     """

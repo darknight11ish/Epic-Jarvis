@@ -117,7 +117,7 @@ class ExpiredCardShowsNoButtonsTest {
         // CardWords, which holds `backend/jarvis_card_words.py`'s
         // TIMED_OUT / TIMED_OUT_NEXT - and CardWordsContractTest holds those to
         // the generated contract file, so the PC's words are the only source.
-        val facts = Regex("Timed out: Jarvis stopped waiting").findAll(src).count()
+        val facts = Regex("Timed out: Atlas stopped waiting").findAll(src).count()
         val advice = Regex("Ask the desktop to raise this again").findAll(src).count()
         assertTrue(
             "the expiry sentence is written out in the card ($facts fact / $advice advice " +
@@ -135,7 +135,7 @@ class ExpiredCardShowsNoButtonsTest {
             .readText()
         assertTrue(
             "CardWords no longer carries the PC's TIMED_OUT fact",
-            words.contains("const val TIMED_OUT = \"Timed out: Jarvis stopped waiting"),
+            words.contains("const val TIMED_OUT = \"Timed out: Atlas stopped waiting"),
         )
         assertTrue(
             "CardWords no longer carries the phone's TIMED_OUT_NEXT advice",

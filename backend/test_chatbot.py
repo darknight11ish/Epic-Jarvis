@@ -1296,7 +1296,7 @@ def t_shipped_and_listed():
     import jarvis_card_words as W
     import jarvis_asks_first as AF
     check("the card has a plain title", W.title_for(CB.ACTION)
-          == "Jarvis wants to hold a conversation with an AI chatbot for you")
+          == "Atlas wants to hold a conversation with an AI chatbot for you")
     check("'What asks first' lists it, always asks, never loosened",
           CB.ACTION in AF.HARD_LIMITS and CB.ACTION in AF.MUST_ASK
           and any(CB.ACTION in rows for _, rows in AF.GROUPS)
