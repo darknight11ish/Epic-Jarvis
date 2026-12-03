@@ -3743,7 +3743,14 @@
           <p class="state" id="crash-notes-state">—</p>
           <div class="row">
             <button class="btn ghost small" id="refresh-crash-notes" type="button">Refresh</button>
+            <button class="btn ghost small" id="show-backend-log" type="button">Show the newest backend messages</button>
           </div>
+          <p class="note" id="backend-log-note" hidden>
+            The last lines Jarvis (the backend) printed, newest at the bottom.
+            Passwords and keys are taken out first, but read them before you
+            send them to anybody. Nothing here changes anything.
+          </p>
+          <pre class="backend-log" id="backend-log" tabindex="0" hidden></pre>
         </section>
       </details>
 

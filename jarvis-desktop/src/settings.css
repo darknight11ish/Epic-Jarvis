@@ -1960,3 +1960,14 @@ select:focus-visible {
 .asf-dial-label { font-size: var(--text-sm); color: var(--text); }
 .asf-dial-why { font-size: var(--text-xs); color: var(--text-muted); }
 #asf-modes-list { border: 0; padding: 0; margin: 0; }
+
+.backend-log {
+  max-height: 22rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.78rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

@@ -173,6 +173,9 @@ const dom = {
   crashNotesList: $("crash-notes-list"),
   crashNotesState: $("crash-notes-state"),
   refreshCrashNotes: $("refresh-crash-notes"),
+  showBackendLog: $("show-backend-log"),
+  backendLogNote: $("backend-log-note"),
+  backendLog: $("backend-log"),
 
   updateAuto: $("update-auto"),
   updateState: $("update-state"),
@@ -269,6 +272,7 @@ const OPEN_READS = new Set([
   "get_floating",
   "get_log_info",
   "crash_notes",
+  "backend_log_tail",
   "get_autostart",
   "get_hotkeys",
   "update_status",
@@ -1345,6 +1349,23 @@ async function paintCrashNotes() {
 }
 
 dom.refreshCrashNotes.addEventListener("click", () => paintCrashNotes());
+
+/** The newest lines the backend printed, so a problem can be read here instead
+ * of hunted for in a folder. Read only; the words are scrubbed by the app. */
+async function paintBackendLog() {
+  dom.backendLogNote.hidden = false;
+  dom.backendLog.hidden = false;
+  dom.backendLog.textContent = "Reading...";
+  try {
+    const text = await invoke("backend_log_tail");
+    dom.backendLog.textContent = String(text || "").trim() || "The backend log is empty.";
+    dom.backendLog.scrollTop = dom.backendLog.scrollHeight;
+  } catch (error) {
+    dom.backendLog.textContent = String((error && error.message) || error);
+  }
+}
+
+dom.showBackendLog.addEventListener("click", () => paintBackendLog());
 
 async function paintAutostart() {
   let info;

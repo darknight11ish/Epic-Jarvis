@@ -234,6 +234,59 @@ fn stamp() -> String {
     format!("{y:04}-{mth:02}-{d:02} {h:02}:{m:02}:{s:02}")
 }
 
+/// How many of the newest backend lines the Settings card shows.
+const BACKEND_TAIL_LINES: usize = 80;
+/// Never read more than this from the end of `backend.log` (it is capped and
+/// rotated elsewhere, but a tail should not depend on that).
+const BACKEND_TAIL_BYTES: u64 = 64 * 1024;
+
+/// The newest `max_lines` lines of `text`, each one scrubbed.
+///
+/// Pure on purpose, so a test can hold it. Two scrubbers run, the same two the
+/// writers already use (`crash_notes::scrub` for secret-shaped pairs and the
+/// Windows user folder, `log_scrub::scrub_log_line` for the log-line shapes),
+/// because the card shows these words on screen and a pattern list is never a
+/// guarantee: the card says so.
+fn newest_scrubbed_lines(text: &str, max_lines: usize) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines.len().saturating_sub(max_lines);
+    lines[start..]
+        .iter()
+        .map(|line| crate::log_scrub::scrub_log_line(&crate::crash_notes::scrub(line.trim_end())))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The newest lines the Python backend printed, for the Settings card "Hang and
+/// crash notes" - so the owner (or whoever is helping) can read why Jarvis
+/// misbehaves without hunting for a file. Read only: nothing is changed.
+#[tauri::command]
+pub fn backend_log_tail() -> Result<String, String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let path = dir()
+        .ok_or_else(|| "The log folder is not set up yet.".to_string())?
+        .join("backend.log");
+    let mut file = File::open(&path).map_err(|_| {
+        "There is no backend log yet - Jarvis has not run from this app.".to_string()
+    })?;
+    let len = file.metadata().map(|m| m.len()).unwrap_or(0);
+    let from = len.saturating_sub(BACKEND_TAIL_BYTES);
+    file.seek(SeekFrom::Start(from))
+        .map_err(|_| "The backend log could not be read.".to_string())?;
+    let mut raw = Vec::new();
+    file.take(BACKEND_TAIL_BYTES)
+        .read_to_end(&mut raw)
+        .map_err(|_| "The backend log could not be read.".to_string())?;
+    let text = String::from_utf8_lossy(&raw);
+    // A tail that starts mid-file may start mid-line; drop that first fragment.
+    let text = if from > 0 {
+        text.split_once('\n').map(|(_, rest)| rest).unwrap_or("")
+    } else {
+        &text
+    };
+    Ok(newest_scrubbed_lines(text, BACKEND_TAIL_LINES))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -355,5 +408,14 @@ mod tests {
         assert!(body.trim_end().ends_with("SCRUBBED"), "{body}");
         assert!(!body.contains("whatever the caller passed"), "{body}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+    #[test]
+    fn the_backend_tail_keeps_only_the_newest_lines_and_scrubs_them() {
+        let text = "one\ntwo\nthree token=hunter2abc\nfour\n";
+        let got = newest_scrubbed_lines(text, 2);
+        assert!(!got.contains("one") && !got.contains("two"), "{got}");
+        assert!(got.contains("four"), "{got}");
+        assert!(!got.contains("hunter2abc"), "{got}");
+        assert_eq!(newest_scrubbed_lines("", 5), "");
     }
 }

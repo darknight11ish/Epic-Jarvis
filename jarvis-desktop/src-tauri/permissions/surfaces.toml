@@ -1000,6 +1000,9 @@ permissions = [
   # point it at.
   "allow-get-log-info",
   "allow-open-log-folder",
+  # "Show the engine's log" (Settings -> crash notes card): the newest 80 lines
+  # of the backend log, each line scrubbed first. Read-only, settings window only.
+  "allow-backend-log-tail",
   # Starting with Windows. A registry write under HKEY_CURRENT_USER\...\Run,
   # which is a thing that survives uninstalling carelessly, so it belongs with
   # the other settings-only powers rather than anywhere a chat page can reach.
