@@ -1417,7 +1417,7 @@ def _searxng_preflight(base: str) -> None:
     """
     url = f"{str(base).rstrip('/')}/"
     req = urllib.request.Request(url, headers={"Accept": "*/*",
-                                               "User-Agent": "jarvis-search"})
+                                               "User-Agent": "atlas-search"})
     try:
         if _HTTP is not None:
             _HTTP(req, local=True)
@@ -1482,7 +1482,7 @@ def _searxng(p: Plan) -> list:
     _searxng_preflight(base)
     url = f"{base}/search?" + urllib.parse.urlencode({"q": p.query, "format": "json"})
     req = urllib.request.Request(url, headers={"Accept": "application/json",
-                                               "User-Agent": "jarvis-search"})
+                                               "User-Agent": "atlas-search"})
     try:
         status, body = _send(req, local=True)      # no key: nothing to substitute
     except SearchError:
@@ -1529,7 +1529,7 @@ def _tavily(p: Plan) -> list:
                        "include_images": False}).encode("utf-8")
     req = urllib.request.Request(TAVILY_URL, data=data, method="POST", headers={
         "Content-Type": "application/json", "Accept": "application/json",
-        "User-Agent": "jarvis-search",
+        "User-Agent": "atlas-search",
         "Authorization": f"Bearer {_vault_handle('tavily', key)}"})
     try:
         status, body = _send(req, local=False, service_host="api.tavily.com")
@@ -1573,7 +1573,7 @@ def _exa(p: Plan) -> list:
                        "contents": {"highlights": True}}).encode("utf-8")
     req = urllib.request.Request(EXA_URL, data=data, method="POST", headers={
         "Content-Type": "application/json", "Accept": "application/json",
-        "User-Agent": "jarvis-search", "x-api-key": _vault_handle("exa", key)})
+        "User-Agent": "atlas-search", "x-api-key": _vault_handle("exa", key)})
     try:
         status, body = _send(req, local=False, service_host="api.exa.ai")
     except SearchError:
@@ -1610,7 +1610,7 @@ def _brave(p: Plan) -> list:
         raise SearchError("key_missing", readiness("brave")[1])
     url = BRAVE_URL + "?" + urllib.parse.urlencode({"q": p.query, "count": MAX_RESULTS})
     req = urllib.request.Request(url, headers={
-        "Accept": "application/json", "User-Agent": "jarvis-search",
+        "Accept": "application/json", "User-Agent": "atlas-search",
         "X-Subscription-Token": _vault_handle("brave", key)})
     try:
         status, body = _send(req, local=False, service_host="api.search.brave.com")
@@ -1672,7 +1672,7 @@ def _deepseek(p: Plan) -> list:
                        "need_content": False}).encode("utf-8")
     req = urllib.request.Request(DEEPSEEK_URL, data=data, method="POST", headers={
         "Content-Type": "application/json", "Accept": "application/json",
-        "User-Agent": "jarvis-search",
+        "User-Agent": "atlas-search",
         "Authorization": f"Bearer {_vault_handle('deepseek', key)}"})
     try:
         status, body = _send(req, local=False, service_host="api.deepseek.com")
