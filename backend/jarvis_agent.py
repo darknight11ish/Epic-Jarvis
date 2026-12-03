@@ -2650,6 +2650,57 @@ def _run_vault_read(args: dict, plan_obj, **_) -> dict:
     return module.read(dict(args or {}))
 
 
+# --------------------------------------------------------------------------
+#   "Quiz me" (jarvis_quiz_tool.py; the owner's ask of 2026-12-02): a quiz from
+#   the owner's notes, a YouTube link or pasted words, one question at a time,
+#   each answer marked against its own passage by jarvis_quiz. Decided under the
+#   notes read's own card-free action (a read of the owner's own notes); a
+#   YouTube source raises ITS OWN approval card inside jarvis_youtube before
+#   anything is fetched. Nothing is written to disk and nothing is learned.
+# --------------------------------------------------------------------------
+def _quiz_tool():
+    """jarvis_quiz_tool, or None on a backend older than it."""
+    try:
+        import jarvis_quiz_tool
+        return jarvis_quiz_tool
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def _prepare_quiz_me(args: dict):
+    """prepare() for `quiz_me`: validate the operation and say it in plain words."""
+    arg = dict(args or {})
+    op = str(arg.get("op") or "").strip().lower()
+    if not op:
+        op = "start" if any(str(arg.get(k) or "").strip()
+                            for k in ("notes", "video", "text")) else "status"
+    if op not in ("start", "answer", "skip", "status", "finish"):
+        return None, ("Quiz: op must be start, answer, skip, status or finish "
+                      f"(got {op!r}).")
+    arg["op"] = op
+    if op == "start":
+        given = [k for k in ("notes", "video", "text") if str(arg.get(k) or "").strip()]
+        if len(given) != 1:
+            return None, ("Quiz: start needs exactly one of notes (what the notes are "
+                          "about), video (a YouTube link) or text (the words themselves).")
+    if op == "answer" and not str(arg.get("answer") or "").strip():
+        return None, "Quiz: answer needs the owner's answer to the question being asked."
+    words = {"start": "start a quiz",
+             "answer": "mark the owner's answer to the quiz question",
+             "skip": "skip this quiz question",
+             "status": "check where the quiz is",
+             "finish": "finish the quiz and sum it up"}[op]
+    return {"op": op, "args": arg}, "No card for this step: " + words
+
+
+def _run_quiz_me(args: dict, plan_obj, **_) -> dict:
+    module = _quiz_tool()
+    if module is None:
+        return {"ok": False, "error": "the quiz tool is not available here"}
+    plan = plan_obj if isinstance(plan_obj, dict) else {"args": dict(args or {})}
+    return module.run(dict(plan.get("args") or args or {}))
+
+
 def _run_vault_write(args: dict, plan_obj, **_) -> dict:
     module = _vault_tools()
     if module is None:
@@ -7834,6 +7885,23 @@ TOOLS: dict = {
         gate_lookup_name=lambda args: "vault_read",
         instead={"notes_search": "For a plain word search across the notes, use "
                                  "notes_search; this is for reading or listing."}),
+    "quiz_me": Tool(
+        "quiz_me",
+        "Quiz the owner one question at a time and mark each answer against its own "
+        "passage. `op` start (with exactly ONE of `notes` = words saying what their "
+        "notes are about, `video` = a YouTube link, `text` = pasted words), answer "
+        "(the owner's answer), skip, status or finish. Say each result's `say` as it "
+        "stands.",
+        {"type": "object", "properties": {
+            "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish"]},
+            "notes": {"type": "string", "description": "what the notes are about"},
+            "video": {"type": "string", "description": "a YouTube link"},
+            "text": {"type": "string", "description": "the words to quiz on"},
+            "answer": {"type": "string", "description": "the owner's answer"},
+            "count": {"type": "integer", "description": "questions to ask, 1 to 10"}},
+         "required": []},
+        _prepare_quiz_me, _run_quiz_me,
+        gate_lookup_name=lambda args: "quiz_me"),
     "vault_write": Tool(
         "vault_write",
         "Change ONE place in the owner's Obsidian vault: `op` create, append, "
@@ -13484,6 +13552,9 @@ TOOL_GROUPS = (
     ("notes", "add to Logseq, Obsidian or Joplin notes",
      ("append_logseq_journal", "append_obsidian_daily", "create_joplin_note",
       "vault_read", "vault_write", "vault_delete")),
+    # Its own group, so a note request is never crowded by it (2026-12-02): a
+    # quiz is studying, not editing notes.
+    ("quiz", "quiz me or test me", ("quiz_me",)),
     ("home_control", "switch a light or device", ("home_control",)),
     # Its own group, not "files": asking about the owner's documents must not
     # also put the command tool in front of the model. Offered only while a
@@ -13925,6 +13996,8 @@ TOOL_HINTS = {
     # duplicates and in-place vault edits land on the composites.
     "vault_read": (r"\bvault\b", r"\bobsidian\b", r"\blist\b", r"\bduplicate",
                    r"\b(identical )?cop(y|ies)\b", r"\bnotes? in\b"),
+    "quiz_me": (r"\bquiz\b", r"\btest me\b", r"\bquestions? (on|about)\b",
+                r"\bflash ?cards?\b", r"\bpractice questions?\b"),
     "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
                     r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
     "vault_delete": (r"\bvault\b", r"\bobsidian\b", r"\bdelete\b", r"\btrash\b",

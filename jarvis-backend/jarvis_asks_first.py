@@ -498,6 +498,8 @@ TIER_A = (
     # vault, changing one note, and moving notes out of it. Each has its own
     # Tools-page switch here; the two changing ones still raise their ONE card.
     "vault_read", "vault_write", "vault_delete",
+    # Quiz me (2026-12-02): its own switch; no card of its own
+    "quiz_me",
 )
 
 #: The conversation web-search approval and its instant stop are NOT rows here
@@ -696,7 +698,7 @@ TOOL_GROUPS = (
       "create_joplin_note", "append_logseq_journal",
       # The three vault tools (2026-11-30, PR-N1): each has its own switch
       # here; the two changing ones still raise their ONE card.
-      "vault_read", "vault_write", "vault_delete")),
+      "vault_read", "vault_write", "vault_delete", "quiz_me")),
     ("Timers, lists and plans",
      ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
       "cancel_scheduled", "snooze_scheduled", "edit_scheduled")),

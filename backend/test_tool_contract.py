@@ -216,6 +216,7 @@ CATALOGUE = [
     "project_seed_plan",
     "propose_plan",
     "protect_from_jarvis",
+    "quiz_me",
     "rea_investigate",
     "read_web_page",
     "read_web_pages",
