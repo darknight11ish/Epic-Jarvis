@@ -191,6 +191,7 @@ class _ChatHandler(BaseHTTPRequestHandler):
             "path": self.path,
             "token": self.headers.get("X-Jarvis-Token"),
             "client": self.headers.get("X-Jarvis-Client"),
+            "surface": self.headers.get("X-Jarvis-Surface"),
             "live": (body.get("messages") or [{}])[0].get("live"),
             "provenance": (body.get("messages") or [{}])[0].get("provenance"),
             "text": (body.get("messages") or [{}])[0].get("content"),
@@ -229,6 +230,9 @@ def t_the_real_loopback_chat_call():
           seen.get("path") == "/api/chat", seen)
     check("it carries the phone's token and the HUD client header",
           seen.get("token") == "phone-token" and seen.get("client") == "hud", seen)
+    check("it says the turn came from the phone (X-Jarvis-Surface), so the PC's "
+          "device-aware answers use the phone's wording",
+          seen.get("surface") == "phone", seen)
     check("the message is marked live and asks for the streaming answer",
           seen.get("live") is True and seen.get("stream") is True
           and seen.get("text") == "what time is it", seen)
