@@ -1,0 +1,1 @@
+- **2026-12-04 — Tool results kept for follow-ups:** the apps send back only questions and answers, so the PC keeps a short copy of recent tool results per conversation, in memory only, local model only, carrying the outside-text mark; spending and crisis turns are left out.
