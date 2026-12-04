@@ -1160,6 +1160,21 @@ object ChatLog {
 
     const val COPY = "Copy"
     const val COPY_TITLE = "Copy this answer."
+
+    /** The whole chat on the clipboard - the desktop's "Copy transcript" words and shape. */
+    const val COPY_ALL = "Copy transcript"
+    const val COPIED_ALL = "Copied"
+
+    fun transcriptText(turns: List<Turn>): String =
+        turns.filter { it.text.isNotBlank() }.joinToString("\n\n") { turn ->
+            val who = when (turn.role) {
+                "user" -> "You"
+                "assistant" -> "Atlas"
+                "" -> "Turn"
+                else -> turn.role.replaceFirstChar { it.uppercase() }
+            }
+            "$who: ${turn.text}"
+        }
     const val COPIED = "Copied."
     const val FORGET_RANGE_LINK = "Forget a time frame…"
     const val FORGET_RANGE_LINK_TITLE = "Forget what Jarvis learned, and delete chats, from some days."

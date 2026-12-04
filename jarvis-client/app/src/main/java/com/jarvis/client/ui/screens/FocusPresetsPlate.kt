@@ -1,9 +1,12 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -217,6 +220,20 @@ private fun FocusPresetList(
     if (view == null) {
         Text(FocusPresets.UPDATE, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
         return
+    }
+    FocusPresets.statusBox(view, busy)?.let { (words, ok) ->
+        val ink = if (ok) chrome.okInk else chrome.warnInk
+        Gap(6)
+        Text(
+            words,
+            style = MaterialTheme.typography.titleSmall,
+            color = ink,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(2.dp, ink, RoundedCornerShape(8.dp))
+                .padding(10.dp)
+                .liveStatus(),
+        )
     }
     Gap(6)
     for (p in view.presets) {

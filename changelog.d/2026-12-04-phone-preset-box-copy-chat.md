@@ -1,0 +1,1 @@
+- **Phone: see what's loaded, and copy a whole chat.** The preset list now starts with a box saying what is loading or in use. An old chat in History has a Copy transcript button.

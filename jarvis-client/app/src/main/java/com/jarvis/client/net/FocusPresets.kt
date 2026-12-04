@@ -89,6 +89,25 @@ object FocusPresets {
     const val NO_CHOICE = "No preset chosen"
     const val USE_THIS = "Use this preset"
 
+    /**
+     * The box at the top of the list: what is loading, what is in use, or that
+     * the pick is not what is running. Null when the PC does not say. "In use"
+     * needs the PC to have named both its saved pick and its lane.
+     */
+    fun statusBox(view: View, busyId: String?): Pair<String, Boolean>? {
+        if (busyId != null) {
+            val name = view.preset(busyId)?.title ?: busyId
+            return "Loading $name... this can take a few minutes." to false
+        }
+        val chosen = view.current ?: return null
+        if (runningKey(view) == null) return null
+        return if (chosenNotRunning(view)) {
+            "Not loaded: you picked ${chosen.title}, but your PC is running something else." to false
+        } else {
+            "\u2713 In use now: ${chosen.title}" to true
+        }
+    }
+
     /** The memory-size slider's one sentence - the same words the desktop's Presets menu says. */
     const val WINDOW_WORDS =
         "How much a conversation can hold before it forgets the start. A bigger size is " +
