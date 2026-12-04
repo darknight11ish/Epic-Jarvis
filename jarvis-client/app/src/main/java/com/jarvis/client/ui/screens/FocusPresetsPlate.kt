@@ -82,6 +82,7 @@ fun FocusPresetChip(link: LinkState, stale: Boolean) {
     // the list the owner had open.
     val applying by JarvisRuntime.presetApplying.collectAsState()
     val notice by JarvisRuntime.presetNotice.collectAsState()
+    val noticeId by JarvisRuntime.presetNoticeId.collectAsState()
     var open by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { JarvisRuntime.refreshFocusPresets() }
     val view = (read as? FocusPresets.Read.Loaded)?.view
@@ -107,10 +108,13 @@ fun FocusPresetChip(link: LinkState, stale: Boolean) {
                 link = link,
                 stale = stale,
                 busy = applying,
+                notice = notice,
+                noticeId = noticeId,
                 onUse = { id, size -> JarvisRuntime.useFocusPresetNow(id, size) },
             )
         }
-        notice?.let {
+        // Open, the list says this itself, by the button.
+        notice?.takeIf { !open || view == null }?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.labelSmall,
@@ -133,6 +137,7 @@ internal fun FocusPresetsSection(canAct: Boolean) {
     val read by JarvisRuntime.focusPresets.collectAsState()
     val applying by JarvisRuntime.presetApplying.collectAsState()
     val notice by JarvisRuntime.presetNotice.collectAsState()
+    val noticeId by JarvisRuntime.presetNoticeId.collectAsState()
     LaunchedEffect(Unit) { JarvisRuntime.refreshFocusPresets() }
     val view = (read as? FocusPresets.Read.Loaded)?.view
     Gap(12)
@@ -176,12 +181,10 @@ internal fun FocusPresetsSection(canAct: Boolean) {
         link = LinkState.CONNECTED,
         stale = !canAct,
         busy = applying,
+        notice = notice,
+        noticeId = noticeId,
         onUse = { id, size -> JarvisRuntime.useFocusPresetNow(id, size) },
     )
-    notice?.let {
-        Gap(6)
-        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk, modifier = Modifier.liveStatus())
-    }
     // The PC's cloud setting, said once and read-only: the phone has no switch
     // for it (turning escalation on is a loosening that needs the PC's card).
     view.cloud?.let { cloud ->
@@ -214,6 +217,8 @@ private fun FocusPresetList(
     link: LinkState,
     stale: Boolean,
     busy: String?,
+    notice: String?,
+    noticeId: String?,
     onUse: (String, Int?) -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -221,7 +226,7 @@ private fun FocusPresetList(
         Text(FocusPresets.UPDATE, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
         return
     }
-    FocusPresets.statusBox(view, busy)?.let { (words, ok) ->
+    FocusPresets.statusBox(view, busy, notice, noticeId)?.let { (words, ok) ->
         val ink = if (ok) chrome.okInk else chrome.warnInk
         Gap(6)
         Text(
@@ -316,6 +321,18 @@ private fun FocusPresetList(
         }
         val blocker = FocusPresets.blocker(view, p, stale = stale, linkUp = link == LinkState.CONNECTED)
         Gap(6)
+        // What the last press on THIS row answered, right where the button is.
+        if (noticeId == p.id && busy == null) {
+            notice?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.warnInk,
+                    modifier = Modifier.liveStatus(),
+                )
+                Gap(4)
+            }
+        }
         if (blocker != null) {
             Text(blocker, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         } else {
