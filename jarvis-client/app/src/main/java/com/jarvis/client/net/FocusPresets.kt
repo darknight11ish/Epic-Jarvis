@@ -89,6 +89,40 @@ object FocusPresets {
     const val NO_CHOICE = "No preset chosen"
     const val USE_THIS = "Use this preset"
 
+    /**
+     * The box at the top of the list: what is loading, what is in use, or that
+     * the pick is not what is running. Null when the PC does not say. "In use"
+     * needs the PC to have named both its saved pick and its lane.
+     */
+    fun statusBox(
+        view: View,
+        busyId: String?,
+        notice: String? = null,
+        noticeId: String? = null,
+    ): Pair<String, Boolean>? {
+        // A press that did not work is said at the top, with the PC's reason
+        // (owner's report 2026-12-04: the reason sat far below the button).
+        if (busyId == null && notice != null && noticeId != null && pressFailed(notice)) {
+            val name = view.preset(noticeId)?.title ?: noticeId
+            return "$name did not load. $notice" to false
+        }
+        if (busyId != null) {
+            val name = view.preset(busyId)?.title ?: busyId
+            return "Loading $name... this can take a few minutes." to false
+        }
+        val chosen = view.current ?: return null
+        if (runningKey(view) == null) return null
+        return if (chosenNotRunning(view)) {
+            "Not loaded: you picked ${chosen.title}, but your PC is running something else." to false
+        } else {
+            "\u2713 In use now: ${chosen.title}" to true
+        }
+    }
+
+    /** True when a press's sentence says it did not work, or could not be confirmed. */
+    fun pressFailed(notice: String): Boolean =
+        notice.startsWith("Not changed") || notice == COULD_NOT_CONFIRM
+
     /** The memory-size slider's one sentence - the same words the desktop's Presets menu says. */
     const val WINDOW_WORDS =
         "How much a conversation can hold before it forgets the start. A bigger size is " +

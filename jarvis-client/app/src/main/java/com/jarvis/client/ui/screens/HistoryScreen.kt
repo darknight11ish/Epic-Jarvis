@@ -2194,6 +2194,20 @@ private fun Conversation(
                     Text(ChatLog.KIND_TITLE[t.kind].orEmpty(), style = MaterialTheme.typography.labelSmall,
                         color = chrome.textMid)
                 }
+                // The whole chat in one press, copied the private way.
+                if (t != null && t.turns.any { it.text.isNotBlank() }) {
+                    var copied by remember(id) { mutableStateOf(false) }
+                    Gap(6)
+                    Quiet(
+                        if (copied) ChatLog.COPIED_ALL else ChatLog.COPY_ALL,
+                        color = chrome.textMid,
+                        modifier = Modifier.liveStatus(),
+                        onClick = {
+                            PrivateClipboard.copy(context, ChatLog.transcriptText(t.turns))
+                            copied = true
+                        },
+                    )
+                }
                 // The chat's tag and "Move to" (docs/CHAT-TAGS-DESIGN.md section 10),
                 // the same list the rows have. Only when the PC has tags.
                 if (t != null && tags.isNotEmpty()) {

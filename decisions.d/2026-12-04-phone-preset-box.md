@@ -1,0 +1,1 @@
+- **2026-12-04 — Phone preset status box and Copy transcript:** the box names the preset only, not the memory size, because the PC saves a picked size even when the load then fails; copying a chat uses the private clipboard, and the button words match the desktop's.

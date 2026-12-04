@@ -826,6 +826,10 @@ object JarvisRuntime {
     private val _presetNotice = MutableStateFlow<String?>(null)
     val presetNotice: StateFlow<String?> = _presetNotice.asStateFlow()
 
+    /** Which preset the press behind [presetNotice] was for, so the words can sit by its button. */
+    private val _presetNoticeId = MutableStateFlow<String?>(null)
+    val presetNoticeId: StateFlow<String?> = _presetNoticeId.asStateFlow()
+
     private val _power = MutableStateFlow("active")
     val power: StateFlow<String> = _power.asStateFlow()
 
@@ -3278,6 +3282,7 @@ object JarvisRuntime {
         if (!presetApplyLock.tryLock()) return FocusPresets.ALREADY_APPLYING
         _presetApplying.value = id
         _presetNotice.value = null
+        _presetNoticeId.value = id
         try {
             val said = postPresetAndWatch(id, context)
             _presetNotice.value = said
