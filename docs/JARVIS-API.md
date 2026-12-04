@@ -938,6 +938,12 @@ it, which is the desktop Brain's job. The quickbar gets the id from
 `pump_chat` as its own line (`TURN_LINE_PREFIX`); the HUD page's mark
 (`hud_bootstrap.js`) appears only once the answer has finished.
 
+**`screen_hiding` in `X-Jarvis-Route`** (2026-12-03): `true` or `false` on a
+fast-path answer (`"quick": "screen_hiding"`) to "hide Atlas from screen
+capture" or "turn off screen hiding". The setting is the PC app's own: the
+desktop applies it, asking Windows Hello before turning it off. The phone
+ignores the field.
+
 **`where` in `X-Jarvis-Route`** (`chat-stream.patch`): `"local"` or
 `"cloud"` - where the answer was made - with `lane` set to the lane that
 really answered. The apps' Local/Cloud badge reads it (an older backend

@@ -18,6 +18,7 @@ export const DEFAULTS = Object.freeze({
   relockAfterSecs: 60,
   approvals: "risky",
   privateAnswers: false,
+  hideFromCapture: false,
 });
 
 /** "Lock again after" - the only four values lock.rs accepts. */
@@ -58,6 +59,7 @@ export function normalise(settings) {
     relockAfterSecs: relock,
     approvals: s.approvals === "every" ? "every" : "risky",
     privateAnswers: s.privateAnswers === true,
+    hideFromCapture: s.hideFromCapture === true,
   };
 }
 
@@ -76,8 +78,9 @@ export function needsHello(prev, next) {
     (prev.appLock && !next.appLock) ||
     next.relockAfterSecs > prev.relockAfterSecs ||
     (prev.approvals === "every" && next.approvals === "risky") ||
-    (prev.privateAnswers && !next.privateAnswers);
-  return anyLockOn(prev) && loosens;
+    (prev.privateAnswers && !next.privateAnswers) ||
+    (prev.hideFromCapture && !next.hideFromCapture);
+  return (anyLockOn(prev) || prev.hideFromCapture) && loosens;
 }
 
 /** Where to set Windows Hello up, one way of saying it everywhere. */
@@ -185,6 +188,11 @@ export function savedLine(prev, next) {
     return b.privateAnswers
       ? "The Brain's memory lists and chat history are hidden until you press Show."
       : "The Brain's memory lists and chat history are shown without asking.";
+  }
+  if (a.hideFromCapture !== b.hideFromCapture) {
+    return b.hideFromCapture
+      ? "Atlas now hides from screen capture while a pairing code or hidden list needs it."
+      : "Atlas stays visible to screen capture and remote screens.";
   }
   return "Nothing changed.";
 }

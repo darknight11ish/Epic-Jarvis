@@ -2141,6 +2141,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "hide the finance menu" (menu visibility, 2026-09-30) -------------------
     # Before the settings block below: "show the voice menu" is about the menu
     # list, while "show me the voice settings" still opens Settings.
+    # --- "hide atlas from screen capture" (2026-12-03) --------------------------
+    # Before the menu block: "hide ..." would otherwise be read as a menu name.
+    got = _screen_hiding(s)
+    if got is not None:
+        return got
+
     got = _menu_visibility(s)
     if got is not None:
         return got
@@ -6897,6 +6903,36 @@ _MENU_ONE = re.compile(
     r"(hide|unhide|show|collapse|expand)\s+(?:me\s+)?(?:the\s+|my\s+)?(.+?)\s+(menu|menus|section)")
 _MENU_VERB = {"hide": "hide", "unhide": "show", "show": "show", "collapse": "collapse",
               "expand": "expand"}
+
+
+_CAPTURE = r"(?:screen ?capture|screen ?shots|screen sharing|remote screens)"
+_SCREEN_HIDING_ON = re.compile(
+    r"(?:(?:turn|switch) on (?:screen hiding|hide (?:atlas|jarvis) from " + _CAPTURE + r")"
+    r"|hide (?:atlas|jarvis|yourself) from " + _CAPTURE + r")")
+_SCREEN_HIDING_OFF = re.compile(
+    r"(?:(?:turn|switch) off (?:screen hiding|hide (?:atlas|jarvis) from " + _CAPTURE + r")"
+    r"|(?:stop hiding|do not hide|don't hide) (?:atlas|jarvis|yourself) from " + _CAPTURE + r"|"
+    r"show (?:atlas|jarvis) on " + _CAPTURE + r")")
+
+
+def _screen_hiding(s: str) -> Optional[Intent]:
+    if _SCREEN_HIDING_ON.fullmatch(s):
+        return Intent("screen_hiding", {"on": True})
+    if _SCREEN_HIDING_OFF.fullmatch(s):
+        return Intent("screen_hiding", {"on": False})
+    return None
+
+
+def _run_screen_hiding(f: dict) -> Result:
+    """"Hide Atlas from screen capture". The setting lives in the PC app, so the
+    route field asks the app that heard this to apply it; the phone ignores it,
+    which is why the reply says where it works."""
+    on = bool(f["on"])
+    words = ("Hiding Atlas from screen capture is a PC setting. If you asked on "
+             "the PC, it is being turned " + ("on." if on else
+             "off - confirm with Windows Hello, or nothing changes.")
+             + " From your phone, change it on the PC in Settings, Security.")
+    return Result(words, "screen_hiding", screen_hiding=on)
 
 
 def _menu_visibility(s: str) -> Optional[Intent]:
@@ -36651,6 +36687,9 @@ class Result:
     # "hide the finance menu" (jarvis_menus.py, 2026-09-30): {"action", "target"}
     # each app applies to its OWN menu list. None for every other answer.
     menu_visibility: Optional[dict] = None
+    # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
+    # that heard it to apply. None for every other answer.
+    screen_hiding: Optional[bool] = None
     # Sharpness or frame rate asked for by voice or chat (2026-09-28): one of
     # jarvis_animal.DEVICE_CHANGES. Per device, so the PC changes nothing -
     # the app that asked applies it to itself (jarvis_animal.step_device).
@@ -39716,6 +39755,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_defect_register(f, now)
     if n == "heritage":
         return _run_heritage(f)
+    if n == "screen_hiding":
+        return _run_screen_hiding(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "settings_bool":
@@ -42528,6 +42569,8 @@ def route_fields(res: Result) -> dict:
             out["open_place"] = res.open_place or ""
         if res.open_app_note:
             out["open_app_note"] = res.open_app_note
+    if res.screen_hiding is not None:
+        out["screen_hiding"] = res.screen_hiding
     if res.menu_visibility:
         # "Hide the finance menu" (jarvis_menus.py, 2026-09-30): per device, so each
         # app that hears this applies it to its own menu list. Additive, like

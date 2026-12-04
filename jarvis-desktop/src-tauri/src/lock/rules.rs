@@ -150,6 +150,10 @@ pub struct Security {
     /// The Brain's memory lists and chat history stay hidden until Show passes
     /// Windows Hello (brain_read, brain/history.rs and brain/auto_learn.rs).
     pub private_answers: bool,
+    /// "Hide Atlas from screen capture" (the owner, 2026-12-03). Off by
+    /// default: hidden windows look black on a remote screen. On, the rule in
+    /// `lock::capture_blocked` applies.
+    pub hide_from_capture: bool,
 }
 
 impl Default for Security {
@@ -159,6 +163,7 @@ impl Default for Security {
             relock_after_secs: 60,
             approvals: ApprovalCheck::Risky,
             private_answers: false,
+            hide_from_capture: false,
         }
     }
 }
@@ -261,6 +266,7 @@ pub fn parse_stored(value: serde_json::Value) -> Security {
         relock_after_secs,
         approvals,
         private_answers: stored_flag(map.get("privateAnswers")),
+        hide_from_capture: stored_flag(map.get("hideFromCapture")),
     }
     .normalised()
 }
@@ -273,6 +279,7 @@ pub fn loosens(old: &Security, new: &Security) -> bool {
         || new.relock_after_secs > old.relock_after_secs
         || (old.approvals == ApprovalCheck::Every && new.approvals == ApprovalCheck::Risky)
         || (old.private_answers && !new.private_answers)
+        || (old.hide_from_capture && !new.hide_from_capture)
 }
 
 /// True when changing `old` to `new` needs a confirmed Windows Hello check
@@ -280,7 +287,7 @@ pub fn loosens(old: &Security, new: &Security) -> bool {
 /// on at all, "Lock again after" governs nothing yet, so moving it is not
 /// held up - turning a lock on later is a tightening either way.
 pub fn change_needs_hello(old: &Security, new: &Security) -> bool {
-    old.any_lock_on() && loosens(old, new)
+    (old.any_lock_on() || old.hide_from_capture) && loosens(old, new)
 }
 
 /// True when `new` turns on a lock `old` did not have. Instant - but refused
@@ -288,6 +295,7 @@ pub fn change_needs_hello(old: &Security, new: &Security) -> bool {
 pub fn adds_lock(old: &Security, new: &Security) -> bool {
     (!old.app_lock && new.app_lock)
         || (!old.private_answers && new.private_answers)
+        || (!old.hide_from_capture && new.hide_from_capture)
         || (old.approvals == ApprovalCheck::Risky && new.approvals == ApprovalCheck::Every)
 }
 
@@ -923,6 +931,7 @@ mod tests {
             relock_after_secs: 900,
             approvals: ApprovalCheck::Every,
             private_answers: true,
+            hide_from_capture: true,
         };
         assert_eq!(parse_stored(serde_json::to_value(d).unwrap()), d);
     }
@@ -934,12 +943,14 @@ mod tests {
         assert_eq!(d.relock_after_secs, 60);
         assert_eq!(d.approvals, ApprovalCheck::Risky);
         assert!(!d.private_answers);
+        assert!(!d.hide_from_capture);
         assert!(!d.any_lock_on());
         // The stored names the page sends.
         assert_eq!(
             serde_json::to_value(d).unwrap(),
             json!({ "appLock": false, "relockAfterSecs": 60,
-                    "approvals": "risky", "privateAnswers": false })
+                    "approvals": "risky", "privateAnswers": false,
+                    "hideFromCapture": false })
         );
     }
 
