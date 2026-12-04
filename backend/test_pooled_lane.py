@@ -1325,6 +1325,21 @@ def t_a_pooled_start_can_ask_the_model_to_stay_resident():
           loads2 and len(loads2[0]) == 4, loads2)
 
 
+def t_too_few_cards_refuses_before_anything_is_paused():
+    eng = Engine(lanes_loaded=True)
+    eng.cards_in_pc = lambda: ["one card"]
+    asked = []
+    code, body = L.start_pooled_lane(
+        engine=eng, gate=lambda *a, **k: asked.append(a) or Verdict(True))
+    check("one card of three is refused with the count",
+          code == 409 and body.get("ok") is False
+          and "can see 1" in body.get("error", ""), (code, body))
+    check("... with no card, no announcement, no server, no pause and no load",
+          not asked and not [c for c in eng.calls if c[0] != "ps"], (asked, eng.calls))
+    check("... and the everyday model is still loaded", bool(eng.lane_models()),
+          eng.lane_rows)
+
+
 def t_a_suite_run_can_never_touch_the_owners_live_files():
     saved = os.environ.pop("OPENJARVIS_CONFIG_DIR", None)
     try:
@@ -1347,6 +1362,7 @@ def main() -> int:
                t_a_denied_card_touches_nothing,
                t_a_gate_that_cannot_be_asked_fails_closed,
                t_a_task_running_refuses_before_the_card,
+               t_too_few_cards_refuses_before_anything_is_paused,
                t_a_lane_that_will_not_pause_stops_the_whole_start,
                t_a_pause_that_claims_success_is_checked_against_every_lane,
                t_the_owners_click_refuses_and_the_chat_road_still_cards,

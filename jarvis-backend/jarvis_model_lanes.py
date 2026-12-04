@@ -868,6 +868,19 @@ def start_pooled_lane(*, gate=None, engine=None, by: str = "",
                       "was loaded"),
         }
 
+    # TOO FEW CARDS is said HERE, before the card, the announcement or any
+    # pause (2026-12-04, the owner's PC showing 1 of 3 cards): `load_coder`
+    # already refused it, but only after the everyday model had been unloaded,
+    # and it then did not come back cleanly. An unreadable count is not "too few".
+    cards = getattr(eng, "cards_in_pc", lambda: None)()
+    if cards is not None and len(cards) < profile["needs_cards"]:
+        return 409, {
+            "ok": False, "changed": False, "running": False, "lane": POOLED_KEY,
+            "error": (f"{profile['model']} needs {profile['needs_cards']} graphics cards, "
+                      f"and this PC can see {len(cards)} right now. Nothing was paused "
+                      "and nothing was loaded."),
+        }
+
     words = pooled_card_text(mode=profile["key"], engine=eng)
     verdict = (gate or _pooled_gate)(
         "switch_model",
