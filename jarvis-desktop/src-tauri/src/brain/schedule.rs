@@ -526,6 +526,9 @@ pub(crate) fn redact_list(mut list: serde_json::Value) -> serde_json::Value {
                         if o.contains_key("broken") {
                             o.insert("broken".into(), serde_json::json!(""));
                         }
+                        // A scheduled search's past results say what he
+                        // searched for, so none of them goes to the page.
+                        o.remove("results");
                         // A reminder for next time's subject is the owner's
                         // words too (jarvis_next_time.py, 2026-09-28).
                         if o.contains_key("about") {

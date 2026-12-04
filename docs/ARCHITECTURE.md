@@ -2638,6 +2638,8 @@ are architectural rather than configuration:
 
 **Both apps read ONE "Coming up" grouping** (2026-11-30, PR-S2; the owner's 2026-11-29 21:45 PT ruling): `GET /api/schedule/upcoming` is the only place the today / tomorrow / this week / overdue arithmetic lives, so the Android app reads it instead of re-implementing the scheduler in Kotlin, and the phone keeps the last answer as a small cache for an offline read. Its own nudge is a periodic WorkManager job, never an exact alarm. This replaces nothing: `GET /api/schedule` stays the edit read both apps already use.
 
+**One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
+
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,
 HUD, Brain, Faces, onboarding, Settings, the floating face, the Jarvis Live
 badge - one capability file each in `src-tauri/capabilities/`), per-window ACL capabilities. The Rust commands are the real API — buttons are a courtesy, and

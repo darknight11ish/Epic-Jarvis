@@ -10465,6 +10465,21 @@ async function helpWithTodo(job) {
   }
 }
 
+/** A scheduled search's past results, folded away. Web text: plain text only,
+ *  nothing here is a link that opens by itself. */
+function pastResults(job) {
+  const box = el("details", "past-results");
+  box.append(el("summary", "", `Past results (${job.results.length})`));
+  for (const r of job.results) {
+    const line = el("div", "past-result");
+    const day = r.found ? new Date(r.found * 1000).toLocaleDateString() : "";
+    line.append(el("div", "", [day, r.title || "(no title)"].filter(Boolean).join(" \u2013 ")));
+    line.append(el("div", "past-result-url", r.url));
+    box.append(line);
+  }
+  return box;
+}
+
 function scheduleRow(job, groupJobs, carry = "") {
   const since = Date.now() - upL.readAt;
   const item = row({
@@ -10476,6 +10491,7 @@ function scheduleRow(job, groupJobs, carry = "") {
       button(labelOf(a), () => scheduleAct(job, a), { live: true, danger: a === "delete" })),
   });
   item.dataset.id = job.id;
+  if (job.results.length && !job.hidden) item.append(pastResults(job));
   // Phase 2: ONE Edit control (and, on a to-do inside its list, Up/Down),
   // drawn only when the PC's read says the backend can do it.
   if (canEdit(job, { phase2: Boolean(upL.view && upL.view.phase2),
