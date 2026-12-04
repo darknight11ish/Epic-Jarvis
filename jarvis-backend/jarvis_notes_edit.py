@@ -774,6 +774,9 @@ def _write_note(full: Path, data: bytes) -> None:
 
 def _finish(job_id: str, **fields) -> None:
     point = None
+    if fields.get("outcome") == "timed_out":
+        # Nobody answered: never "You said no" (2026-12-03).
+        fields["message"] = "The approval card ran out of time, so nothing was changed."
     with _lock:
         if job_id in _jobs:
             _jobs[job_id].update(fields)
@@ -5563,7 +5566,7 @@ def note_aliases(text: str) -> list:
         return []
 
 
-def find_name(phrase: str) -> tuple:
+def find_name(phrase: str, prefer_pinned: bool = True) -> tuple:
     """`(row, why, matches)` - a compatibility shape over the ONE resolver.
 
     `jarvis_notes.resolve_note()` is where a name is resolved (exact vault path,
@@ -5574,7 +5577,8 @@ def find_name(phrase: str) -> tuple:
     """
     try:
         import jarvis_notes as N
-        got = N.resolve_note(phrase)
+        got = (N.resolve_note(phrase) if prefer_pinned
+               else N.resolve_note(phrase, prefer_pinned=False))
     except Exception:                       # noqa: BLE001 - module absent
         return None, "unreadable", []
     rows = [{"path": str(r.get("path") or ""), "title": str(r.get("title") or "")}

@@ -24033,6 +24033,7 @@ def _note_append_name(raw: str) -> str:
     pin it that ..." cuts to "my log and", which trims back to "my log".
     """
     name, _rest = _note_title_and_rest(str(raw or ""))
+    name = re.sub(r"^note\s+(?:called\s+|named\s+)?(?=\S)", "", name.strip(), flags=re.I)
     return re.sub(r"\s+(?:and|then)\s*$", "", name).strip()
 
 
@@ -24634,6 +24635,10 @@ _NOTE_APPEND_COLON = re.compile(
     r"(?:add|append|write)\s+(?:this\s+|(?:a|another|one)\s+(?:new\s+)?line\s+)?"
     r"to\s+(?:my|the)\s+(?:note\s+(?:called\s+|named\s+)?)?(?P<name>.+?)"
     r"(?:\s+note)?\s*[:,-]\s*(?P<text>.+)$")
+_NOTE_APPEND_NAMED = re.compile(
+    r"(?:add|append|write)\s+(?:this\s+|(?:a|another|one)\s+(?:new\s+)?line\s+)?"
+    r"to\s+(?:(?:my|the)\s+)?note\s+(?:(?:called|named)\s+)?"
+    r"(?!(?:about|for|that|saying)\b)(?P<name>[^:]+?)\s*(?::|\s[-\u2013]\s)\s*(?P<text>.+)$")
 _NOTE_APPEND_PLAIN = re.compile(
     r"(?:add|append|write)\s+(?P<text>.+?)\s+(?:to|into|at\s+the\s+end\s+of)\s+"
     r"(?:my|the)\s+(?P<name>.+?)(?:\s+note)?\s*$")
@@ -25131,7 +25136,7 @@ _NOTE_NAMED_LEAD = re.compile(
     r"^(?:(?:my|the)\s+)?note\s+(?:called|named|titled)\s+", re.I)
 
 
-def _resolve_named(E, name: str):
+def _resolve_named(E, name: str, prefer_pinned: bool = True):
     """`(row, why, matches)` for the name as said - and as the owner titled it.
 
     The note grammars take the word "note" off the end of a name ("my Shopping
@@ -25143,7 +25148,10 @@ def _resolve_named(E, name: str):
     Note.md") then names one exactly. A name that is already a path (a slash,
     or .md/.txt) is asked as written and nothing else.
     """
-    row, why, matches = E.find_name(name)
+    # `prefer_pinned=False` is for "is it pinned?", where picking the pinned
+    # one would make the answer always yes.
+    kw = {} if prefer_pinned else {"prefer_pinned": False}
+    row, why, matches = E.find_name(name, **kw)
     said = " ".join(str(name or "").split()).strip().strip("\"'`").strip()
     if not said or "/" in said or "\\" in said or said.lower().endswith((".md", ".txt")):
         return row, why, matches
@@ -25152,7 +25160,7 @@ def _resolve_named(E, name: str):
     bare = _NOTE_NAMED_LEAD.sub("", said).strip().strip("\"'`").strip() or said
     found = [row] if row is not None else []
     if row is None and bare != said:
-        got, got_why, got_matches = E.find_name(bare)
+        got, got_why, got_matches = E.find_name(bare, **kw)
         if got is not None:
             found.append(got)
         elif got_why != "not_found":
@@ -26731,7 +26739,7 @@ def _run_note_flag(f: dict) -> Result:
                       "not read the note's properties.", "note_flag")
     try:
         from urllib.parse import quote
-        row, why, matches = _resolve_named(E, name)
+        row, why, matches = _resolve_named(E, name, prefer_pinned=False)
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
         return Result(f"Your Obsidian vault could not be read "
                       f"({type(exc).__name__}), so I did not read the note.",
@@ -27107,6 +27115,17 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     if m:
         return Intent("note_tag", {"name": m.group("name").strip(),
                                    "tag": m.group("tag").strip(), "action": "remove"})
+    # "add to the note Workout Log: ..." names a note, so it is never a line
+    # for the daily note (2026-12-03). A colon or a spaced dash is needed, so
+    # "add to my note buy milk, eggs" stays a daily capture.
+    m = _NOTE_APPEND_NAMED.fullmatch(s)
+    if m:
+        name = _note_append_name(m.group("name"))
+        if name and not _list_owns_name(name):
+            text, ask = _note_append_text(m.group("text"), now)
+            if ask:
+                return Intent("note_append_ask", {"name": name})
+            return Intent("note_append", {"name": name, "text": text})
     for rx in (_DAILY_NOTE_ADD, _NOTE_TEXT_COLON, _NOTE_THIS, _JOT_DOWN,
                _NOTE_THAT, _NOTE_TEXT_SPACE):
         m = rx.fullmatch(s)

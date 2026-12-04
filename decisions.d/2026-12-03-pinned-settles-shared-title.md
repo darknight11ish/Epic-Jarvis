@@ -1,0 +1,1 @@
+- **2026-12-03 — A pinned note settles a shared title:** when exactly one of the notes with the same title is pinned, Atlas uses it and the approval card still shows which file it is. With none or two pinned it asks, as before.

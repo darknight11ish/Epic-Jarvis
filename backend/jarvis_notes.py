@@ -1108,7 +1108,21 @@ def _near_candidates(want: str, notes: list) -> list:
     return found
 
 
-def resolve_note(name, *, vault=None) -> dict:
+def _is_pinned(row: dict) -> bool:
+    """True when the note's own front matter says `pinned: true`."""
+    try:
+        with open(row["full"], "rb") as fh:
+            head = fh.read(RESOLVE_HEAD_BYTES).decode("utf-8", "replace")
+    except OSError:
+        return False
+    head = head.lstrip("\ufeff").replace("\r\n", "\n")
+    if not head.startswith("---\n"):
+        return False
+    front = head[4:].split("\n---", 1)[0]
+    return re.search(r"(?mi)^pinned:\s*(?:true|yes)\s*$", front) is not None
+
+
+def resolve_note(name, *, vault=None, prefer_pinned=True) -> dict:
     """Resolve ONE name to ONE note, or refuse - the ONE resolver.
 
     Returns a dict:
@@ -1144,6 +1158,13 @@ def resolve_note(name, *, vault=None) -> dict:
         if len(hits) == 1:
             return _match(hits[0], "basename")
         if len(hits) > 1:
+            # One of them pinned (the owner's own "pin my X note") settles it.
+            # Never when the question IS "which is pinned?" (prefer_pinned).
+            pinned = [row for row in hits if prefer_pinned and _is_pinned(row)]
+            if len(pinned) == 1:
+                return _match(pinned[0], "basename",
+                              said=(f'Using {pinned[0]["path"]}, the pinned one of '
+                                    f'{len(hits)} notes called "{want}".'))
             return _refusal(
                 "ambiguous_note",
                 (f'"{want}" matches {len(hits)} notes: '
