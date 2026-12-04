@@ -869,6 +869,21 @@ NOTE_EDIT_RISK = Repair(
         "never approve them",
 )
 
+#: Field test 2026-12-03: `undo_action` had no `_RISK` row, so the undo card
+#: claimed the change was permanent and left the PC.
+UNDO_RISK = Repair(
+    name="undo-risk",
+    filename="jarvis_gate.py",
+    probes=('"undo_action": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-03): the undo card.\n"
+        '    "undo_action": ("yes", "local", "puts back something Atlas changed earlier on this PC, such as a note or a setting; the version that is there now is saved first where it is a file, and nothing is sent anywhere"),\n'
+    ),
+    why="without this row the undo card says it is permanent and leaves the PC",
+)
+
 #: Wave 24 (2026-11-23): the owner asked for Obsidian notes to be deletable in
 #: batches, up to twenty, "always require a card with fingerprint or windows
 #: hello confirmation", with the notes named on the card and in the
@@ -1860,7 +1875,7 @@ PRODUCT_CHECK_ENABLE_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK,
+REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
                               PROJECT_GATE_ROWS,

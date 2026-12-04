@@ -4292,3 +4292,13 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),
 })
+
+# --------------------------------------------------------------------------
+#   Undo (jarvis_receipts.py / jarvis_file_guardian.py, `undo_action`)
+# --------------------------------------------------------------------------
+# Field test 2026-12-03: with no row, putting a note back raised a card saying
+# "No undo - leaves this machine / Unclassified action". Every restorer is a
+# change on this PC. HERE, AT THE END OF THE FILE (the 2026-11-14 ruling).
+_RISK.update({
+    "undo_action": ("yes", "local", "puts back something Atlas changed earlier on this PC, such as a note or a setting; the version that is there now is saved first where it is a file, and nothing is sent anywhere"),
+})
