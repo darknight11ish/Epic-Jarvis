@@ -3677,7 +3677,32 @@ def resolve_deploy_commit(repo, *, ref=None, installed="") -> dict:
     if installed and not have:
         note = note or (f"the installed commit {installed[:12]} is not in this "
                         f"checkout, so it could not be compared with {target[:12]}")
-    return {"commit": target, "from": source, "why": "", "note": note}
+    return {"commit": target, "from": source, "why": "", "note": note,
+            "release_version": release["version"] if published else ""}
+
+
+def _version_key(text):
+    """"0.2.605" -> (0, 2, 605); () for anything that is not dotted numbers."""
+    parts = str(text or "").strip().split(".")
+    return tuple(int(p) for p in parts) if all(p.isdigit() for p in parts) else ()
+
+
+def release_stamp_reader(release_version, installed_reader):
+    """The version to write as `VERSION` when this run deploys the published release.
+
+    HALF-UPDATE FIX (2026-12-03). One press patches the backend FIRST and installs
+    the desktop after it, so "the installed desktop's version" was the OLD app's:
+    new code, old label, and every press ended on "the two halves do not match"
+    until a second one. The deployed commit is the release's own, so its label is
+    the release's version - unless the installed desktop is already newer. No
+    installed desktop still means no label.
+    """
+    def read(exe):
+        installed = installed_reader(exe)
+        if installed and _version_key(release_version) > _version_key(installed) != ():
+            return release_version
+        return installed
+    return read
 
 
 def _detached_worktree(repo, commit: str) -> dict:
@@ -4274,7 +4299,14 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
 
             deploy_start = clock()
             try:
-                report = deploy(repo, backend, say=on_deploy)
+                released = (source or {}).get("release_version") or ""
+                if released and deploy is deploy_route:
+                    tool = load_deploy_tool()
+                    report = deploy(repo, backend, say=on_deploy, module=tool,
+                                    version_reader=release_stamp_reader(
+                                        released, tool.read_desktop_version))
+                else:
+                    report = deploy(repo, backend, say=on_deploy)
             except UpdateRefused as exc:
                 report = {"ok": False, "why": exc.message, "lines": []}
             except Exception as exc:           # noqa: BLE001 - never a crash
