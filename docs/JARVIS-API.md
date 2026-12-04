@@ -16061,10 +16061,12 @@ Set up "Tell me when".
 
 Watching for: new results when Jarvis searches the web for "Kokoro voices".
 How: every day, Jarvis searches for exactly those words with SearXNG (on this PC) - the web search you chose in Settings - the same way as when you ask it. What leaves this PC: those words, and nothing else, to your SearXNG at http://127.0.0.1:8888, which asks several search engines for you - they see the words and your internet address.
-It compares the addresses of the results (up to 5) with the ones it has seen before, and keeps only a short fingerprint of each address - never the titles, text or the addresses themselves. The results are outside text: never learned from, never acted on, and never sent to the AI model.
+It compares the addresses of the results (up to 5) with the ones it has seen before. It keeps each new result's title and address on this PC for 90 days; deleting the watch deletes them. No page text is kept. The results are outside text: never learned from, never acted on, and never sent to the AI model.
 The first look only notes what is there now. If you choose another web search later, the watch uses that one from then on (and starts afresh); it never switches by itself - if the search service is down, it says so under the watch and tells you.
 Until: ...
 ```
+
+**Scheduled searches** (2026-12-03): "search once a week for pixel 11 updates" sets one up from chat. Chat first asks how long it should run (30 days, 90 days, or until deleted; the last sets `"forever": true` on the rule, for a repeating search only). No app shows the kept results yet.
 
 A price card says "Watching for: the price on <url> - when it drops below
 £25.", how the price is read (plain code, never the AI model), "It never

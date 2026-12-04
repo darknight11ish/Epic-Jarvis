@@ -182,9 +182,10 @@ sources, each ONE card like the others, each only notifying:
     often, once a week at the least) through the web search the owner chose
     in Settings (jarvis_search.plan/run: SearXNG by default; never another
     provider by itself - if the chosen one is down, the look says so and
-    offers to switch, as a chat search does). Only a short fingerprint of
-    each result's ADDRESS is kept; a match is "an address not seen before".
-    Titles, snippets and the addresses themselves are never kept, shown or
+    offers to switch, as a chat search does). A match is "an address not
+    seen before" (by a short fingerprint). Since 2026-12-03 each result's
+    TITLE and ADDRESS are also kept on this PC for RESULT_KEEP_DAYS, so the
+    owner can look back; snippets and page text are never kept. Nothing is
     sent to the AI model - the results are outside text, never learned
     from and never acted on. If the owner switches provider, the next look
     only re-records (another provider's results are not comparable).
@@ -274,6 +275,11 @@ PAGE_MINUTES = 30
 PAGE_MAX_MINUTES = 24 * 60
 DEFAULT_DAYS = 30
 MAX_DAYS = 90
+#: "Until I stop it" for a repeating web search: ten years on.
+FOREVER_DAYS = 3650
+#: How long a search watch's found results (title and address) are kept.
+RESULT_KEEP_DAYS = 90
+RESULT_KEEP_MOST = 500
 #: At most this many at once, and this many that read email (each is one
 #: sign-in to the mail server every EMAIL_MINUTES).
 MAX_WATCHES = 10
@@ -821,6 +827,13 @@ def check_rule(rule, now: float) -> dict:
     if not isinstance(start, (int, float)) or isinstance(start, bool):
         start = now
     ends = rule.get("ends")
+    # "Until I stop it" (2026-12-03): a repeating web search only, and only
+    # when the owner picked it. Stored with a far end so every reader of
+    # "ends" still works.
+    forever = (rule.get("forever") is True and watch["source"] == "search"
+               and not watch.get("once", True))
+    if forever:
+        ends = days_later(now, FOREVER_DAYS)
     if watch.get("missing"):
         # The watch runs to its time and one look after it - and waits up to
         # NO_REPLY_GRACE for a PC that was off then, so the owner is still
@@ -839,10 +852,14 @@ def check_rule(rule, now: float) -> dict:
     ends = float(ends)
     if ends <= now + n * 60:
         raise ValueError("that ends before it could look even once")
-    if ends > days_later(now, MAX_DAYS) + 60 + (NO_REPLY_GRACE if watch.get("missing") else 0):
+    if not forever and ends > days_later(now, MAX_DAYS) + 60 + (
+            NO_REPLY_GRACE if watch.get("missing") else 0):
         raise ValueError(f"a \"tell me when\" can run for up to {MAX_DAYS} days")
-    return {"every": "minutes", "minutes": n, "start": float(start), "ends": ends,
-            "watch": watch}
+    out = {"every": "minutes", "minutes": n, "start": float(start), "ends": ends,
+           "watch": watch}
+    if forever:
+        out["forever"] = True
+    return out
 
 
 def days_later(now: float, days: int) -> float:
@@ -1031,6 +1048,8 @@ def card(rule: dict, text: str, now: float) -> str:
     if w.get("missing"):
         until = ("Until: " + _end_words(float(w["by"]), now) + ". If the PC is off then, it "
                  "tells you when it is next on, up to a day later, marked as missed.")
+    elif rule.get("forever"):
+        until = "Until: you delete it. It tells you every time it happens until then."
     else:
         until = ("Until: " + _end_words(float(rule["ends"]), now)
                  + (", or the first time it happens - whichever comes first." if w["once"]
@@ -1096,10 +1115,11 @@ def _search_card_lines(w: dict, every: str) -> list:
         f"How: {every}, Jarvis searches for exactly those words with {label} - the web search "
         f"you chose in Settings - the same way as when you ask it. What leaves this PC: those "
         f"words, and nothing else, to {where}.",
-        "It compares the addresses of the results (up to 5) with the ones it has seen before, "
-        "and keeps only a short fingerprint of each address - never the titles, text or the "
-        "addresses themselves. The results are outside text: never learned from, never acted "
-        "on, and never sent to the AI model.",
+        "It compares the addresses of the results (up to 5) with the ones it has seen before. "
+        f"It keeps each new result's title and address on this PC for {RESULT_KEEP_DAYS} days "
+        "so you can look back; deleting the watch deletes them. No page text is kept. The "
+        "results are outside text: never learned from, never acted on, and never sent to the "
+        "AI model.",
         "The first look only notes what is there now. If you choose another web search later, "
         "the watch uses that one from then on (and starts afresh); it never switches by "
         "itself - if the search service is down, it says so under the watch and tells you.",
@@ -1147,6 +1167,14 @@ CREATE TABLE IF NOT EXISTS tellme (
     matched_at  REAL,
     matched_n   INTEGER NOT NULL DEFAULT 0,
     alert_count INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tellme_results (
+    job_id   TEXT NOT NULL,
+    print    TEXT NOT NULL,
+    found_at REAL NOT NULL,
+    title    TEXT NOT NULL,
+    url      TEXT NOT NULL,
+    PRIMARY KEY (job_id, print)
 );
 """
 #: Added 2026-09-28, for a watch that breaks - added to an older table in
@@ -1207,6 +1235,7 @@ def _tidy(sched) -> None:
         c = _db(sched)
         try:
             c.execute("DELETE FROM tellme WHERE id NOT IN (SELECT id FROM jobs)")
+            c.execute("DELETE FROM tellme_results WHERE job_id NOT IN (SELECT id FROM jobs)")
             c.commit()
         except Exception:
             pass
@@ -2581,12 +2610,52 @@ def _search_said(problem: str, offer: str = "") -> str:
     return "Could not look: " + said
 
 
+def _keep_results(job_id: str, found: list, sched) -> None:
+    """Each result's title and address, once, for RESULT_KEEP_DAYS. Never
+    page text. A failure here never stops the look."""
+    try:
+        sched = sched or _sched()
+        now = sched.now()
+        with _LOCK:
+            c = _db(sched)
+            try:
+                with c:
+                    c.executemany(
+                        "INSERT OR IGNORE INTO tellme_results VALUES (?,?,?,?,?)",
+                        [(job_id, p, now, t, u) for p, t, u in found])
+                    c.execute("DELETE FROM tellme_results WHERE found_at < ?",
+                              (now - RESULT_KEEP_DAYS * 86400,))
+                    c.execute("DELETE FROM tellme_results WHERE job_id=? AND print NOT IN "
+                              "(SELECT print FROM tellme_results WHERE job_id=? "
+                              "ORDER BY found_at DESC LIMIT ?)",
+                              (job_id, job_id, RESULT_KEEP_MOST))
+            finally:
+                c.close()
+    except Exception as exc:                # noqa: BLE001
+        _audit("tellme.results_not_kept", {"id": job_id, "why": type(exc).__name__})
+
+
+def results(job_id: str, sched=None) -> list:
+    """A search watch's kept results, newest first."""
+    sched = sched or _sched()
+    with _LOCK:
+        c = _db(sched)
+        try:
+            rows = c.execute(
+                "SELECT found_at, title, url FROM tellme_results WHERE job_id=? "
+                "AND found_at >= ? ORDER BY found_at DESC, rowid",
+                (job_id, sched.now() - RESULT_KEEP_DAYS * 86400)).fetchall()
+        finally:
+            c.close()
+    return [dict(r) for r in rows]
+
+
 def _look_search(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple:
     """(how many result addresses are new, the sentence for Coming up). The
     owner's words, through the ONE web search they chose - jarvis_search's
     own plan and run, so the secret check, the one-provider rule and "no
     silent fallback" are the same as in a chat. Nothing read goes to the AI
-    model; only fingerprints of the addresses are kept."""
+    model; fingerprints, titles and addresses are kept (see _keep_results)."""
     import jarvis_search as WS
     try:
         s = WS.settings()
@@ -2604,11 +2673,14 @@ def _look_search(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple
     _audit("tellme.search", {"id": job_id, "provider": provider, "ok": bool(out.get("ok"))})
     if not out.get("ok") and out.get("state") != "no_results":
         return 0, _search_said(out.get("error"), out.get("offer") or "")
-    prints = []
+    prints, found = [], []
     for r in out.get("results") or []:
         a = address_print((r or {}).get("url")) if isinstance(r, dict) else ""
         if a and a not in prints:
             prints.append(a)
+            found.append((a, " ".join(str(r.get("title") or "").split())[:200],
+                          str(r.get("url"))[:PAGE_MAX_URL]))
+    _keep_results(job_id, found, sched)
     before = str(st.get("last_state") or "")
     head = f"{SEARCH_PRINT}{provider}:"
     if not before.startswith(head):
@@ -2969,6 +3041,8 @@ def note(job_id: str) -> str:
         if watch.get("missing"):
             parts.append(f"Until {S.long_date(float(watch.get('by') or now))}: tells you if "
                          f"no email from {watch.get('sender', '')} has arrived by then.")
+        elif rule.get("forever"):
+            parts.append("Runs until you delete it.")
         else:
             ends = float(rule.get("ends") or now)
             parts.append(f"Until {S.long_date(ends)}"
@@ -3084,7 +3158,8 @@ def _count(listed: list, sched, sources: tuple) -> int:
 
 
 def add(watch: dict, *, ends: Optional[float] = None, minutes: Optional[int] = None,
-        source: str = "app", sched=None, deps: Optional[Deps] = None) -> dict:
+        source: str = "app", sched=None, deps: Optional[Deps] = None,
+        forever: bool = False) -> dict:
     """ONE card; nothing looks before it is approved. ValueError or
     OverflowError with a sentence."""
     deps = deps or DEPS
@@ -3141,6 +3216,8 @@ def add(watch: dict, *, ends: Optional[float] = None, minutes: Optional[int] = N
         rule["minutes"] = minutes
     if ends is not None:
         rule["ends"] = ends
+    if forever:
+        rule["forever"] = True
     return sched.add_repeat(KIND, rule, what_words(w), source=source)
 
 

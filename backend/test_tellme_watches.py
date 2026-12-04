@@ -290,7 +290,7 @@ def t_search_one_card_and_its_words():
     check("the card: the exact words, the provider, once a day, what leaves, what is kept",
           "“Kokoro voices”" in prompt and "SearXNG" in prompt
           and "every day" in prompt and "127.0.0.1:8888" in prompt
-          and "fingerprint of each address" in prompt and "outside text" in prompt
+          and "title and address on this PC for 90 days" in prompt and "outside text" in prompt
           and "never sent to the AI model" in prompt, prompt)
     _r, rule, watch = TM._watch_of(j["id"], w.s)
     check("the provider is the one chosen in Settings, never the one an app sent",

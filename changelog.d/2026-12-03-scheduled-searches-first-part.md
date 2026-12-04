@@ -1,0 +1,1 @@
+- **Scheduled searches, first part.** Say "search once a week for pixel 11 updates". Atlas asks how long it should run (30 days, 90 days, or until you delete it) and then raises its approval card. Each new result's title and link is kept on your PC for 90 days. A page to see them, filtering in your own words and choosing a start day are not built yet.
