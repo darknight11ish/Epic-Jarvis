@@ -24627,8 +24627,12 @@ def _list_owns_name(name: str) -> bool:
     return n in _LIST_NAMES_TO_LEAVE or n.endswith(" list")
 
 
+#: "add a line to my note Shopping: eggs" is this shape too (2026-12-03, field
+#: test): without the optional "a line" and "note called" the plain shape below
+#: read the whole tail as the note's name and wrote nothing.
 _NOTE_APPEND_COLON = re.compile(
-    r"(?:add|append)\s+(?:this\s+)?to\s+(?:my|the)\s+(?P<name>.+?)"
+    r"(?:add|append|write)\s+(?:this\s+|(?:a|another|one)\s+(?:new\s+)?line\s+)?"
+    r"to\s+(?:my|the)\s+(?:note\s+(?:called\s+|named\s+)?)?(?P<name>.+?)"
     r"(?:\s+note)?\s*[:,-]\s*(?P<text>.+)$")
 _NOTE_APPEND_PLAIN = re.compile(
     r"(?:add|append|write)\s+(?P<text>.+?)\s+(?:to|into|at\s+the\s+end\s+of)\s+"

@@ -964,6 +964,30 @@ async fn prepare_desktop_half(
     let recorded = write_desktop_record(app, &record, verified, backend, backend_commit)?;
     Ok(stop_backend_for_installer(app, recorded))
 }
+/// The one refusal that is not a failure: this app is already the newest.
+const NO_NEWER_VERSION: &str = "there is no newer version to install";
+
+/// The desktop step when [`prepare_desktop_half`] refused. Already being the
+/// newest is a finished half, not "did not finish" (field test 2026-12-03:
+/// the backend had updated and the window said the update failed).
+fn desktop_refused_step(err: &str) -> Step {
+    if err == NO_NEWER_VERSION {
+        return Step::ok(
+            STEP_DESKTOP,
+            "Jarvis Desktop is already the newest version, so there was nothing to \
+             install. The backend half above is done."
+                .to_string(),
+        );
+    }
+    Step::failed(
+        STEP_DESKTOP,
+        format!(
+            "Jarvis Desktop was NOT installed: {err}. The backend half above is \
+             done; press Install on its own below to try this half again."
+        ),
+    )
+}
+
 /// Step (b): checks for a newer release, downloads it and verifies its
 /// signature. Nothing on this PC is changed, and nothing is executed.
 ///
@@ -987,7 +1011,7 @@ async fn verify_desktop_package(app: &AppHandle, record: &Path) -> Result<Verifi
         .check()
         .await
         .map_err(|e| friendly(&e.to_string()))?
-        .ok_or_else(|| "there is no newer version to install".to_string())?;
+        .ok_or_else(|| NO_NEWER_VERSION.to_string())?;
     let target = update.version.clone();
 
     // `on_chunk` reports the size of the piece JUST received, not a running
@@ -2075,15 +2099,9 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
         Err(err) => {
             // Refused before anything on this PC was replaced: say so, and say
             // that the backend half above is not undone by it.
-            let failed = Step::failed(
-                STEP_DESKTOP,
-                format!(
-                    "Jarvis Desktop was NOT installed: {err}. The backend half above is \
-                     done; press Install on its own below to try this half again."
-                ),
-            );
-            announce_step(&app, &failed);
-            steps.push(failed);
+            let step = desktop_refused_step(&err);
+            announce_step(&app, &step);
+            steps.push(step);
             let outcome = BothOutcome {
                 updated_both: both_updated(&steps),
                 steps,
@@ -3522,6 +3540,13 @@ mod tests {
                 "{door} runs a backend half without saying it is running"
             );
         }
+    }
+
+    #[test]
+    fn already_the_newest_desktop_is_not_a_failed_update() {
+        use super::{desktop_refused_step, NO_NEWER_VERSION};
+        assert_eq!(desktop_refused_step(NO_NEWER_VERSION).state, "ok");
+        assert_eq!(desktop_refused_step("the download broke").state, "failed");
     }
 
     #[test]
