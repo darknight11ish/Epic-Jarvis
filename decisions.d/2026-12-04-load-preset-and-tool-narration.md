@@ -1,0 +1,1 @@
+- **2026-12-04 — "load X preset" and empty tool talk:** "load" is the same ask as "use", taken only when the name is a real preset; a sentence that only announces a tool call is removed, with the nothing-was-done line added only when no tool ran at all.
