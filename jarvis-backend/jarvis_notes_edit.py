@@ -5566,7 +5566,7 @@ def note_aliases(text: str) -> list:
         return []
 
 
-def find_name(phrase: str) -> tuple:
+def find_name(phrase: str, prefer_pinned: bool = True) -> tuple:
     """`(row, why, matches)` - a compatibility shape over the ONE resolver.
 
     `jarvis_notes.resolve_note()` is where a name is resolved (exact vault path,
@@ -5577,7 +5577,8 @@ def find_name(phrase: str) -> tuple:
     """
     try:
         import jarvis_notes as N
-        got = N.resolve_note(phrase)
+        got = (N.resolve_note(phrase) if prefer_pinned
+               else N.resolve_note(phrase, prefer_pinned=False))
     except Exception:                       # noqa: BLE001 - module absent
         return None, "unreadable", []
     rows = [{"path": str(r.get("path") or ""), "title": str(r.get("title") or "")}

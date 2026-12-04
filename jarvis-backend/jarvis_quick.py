@@ -25136,7 +25136,7 @@ _NOTE_NAMED_LEAD = re.compile(
     r"^(?:(?:my|the)\s+)?note\s+(?:called|named|titled)\s+", re.I)
 
 
-def _resolve_named(E, name: str):
+def _resolve_named(E, name: str, prefer_pinned: bool = True):
     """`(row, why, matches)` for the name as said - and as the owner titled it.
 
     The note grammars take the word "note" off the end of a name ("my Shopping
@@ -25148,7 +25148,10 @@ def _resolve_named(E, name: str):
     Note.md") then names one exactly. A name that is already a path (a slash,
     or .md/.txt) is asked as written and nothing else.
     """
-    row, why, matches = E.find_name(name)
+    # `prefer_pinned=False` is for "is it pinned?", where picking the pinned
+    # one would make the answer always yes.
+    kw = {} if prefer_pinned else {"prefer_pinned": False}
+    row, why, matches = E.find_name(name, **kw)
     said = " ".join(str(name or "").split()).strip().strip("\"'`").strip()
     if not said or "/" in said or "\\" in said or said.lower().endswith((".md", ".txt")):
         return row, why, matches
@@ -25157,7 +25160,7 @@ def _resolve_named(E, name: str):
     bare = _NOTE_NAMED_LEAD.sub("", said).strip().strip("\"'`").strip() or said
     found = [row] if row is not None else []
     if row is None and bare != said:
-        got, got_why, got_matches = E.find_name(bare)
+        got, got_why, got_matches = E.find_name(bare, **kw)
         if got is not None:
             found.append(got)
         elif got_why != "not_found":
@@ -26736,7 +26739,7 @@ def _run_note_flag(f: dict) -> Result:
                       "not read the note's properties.", "note_flag")
     try:
         from urllib.parse import quote
-        row, why, matches = _resolve_named(E, name)
+        row, why, matches = _resolve_named(E, name, prefer_pinned=False)
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
         return Result(f"Your Obsidian vault could not be read "
                       f"({type(exc).__name__}), so I did not read the note.",

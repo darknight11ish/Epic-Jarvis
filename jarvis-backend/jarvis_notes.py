@@ -1122,7 +1122,7 @@ def _is_pinned(row: dict) -> bool:
     return re.search(r"(?mi)^pinned:\s*(?:true|yes)\s*$", front) is not None
 
 
-def resolve_note(name, *, vault=None) -> dict:
+def resolve_note(name, *, vault=None, prefer_pinned=True) -> dict:
     """Resolve ONE name to ONE note, or refuse - the ONE resolver.
 
     Returns a dict:
@@ -1159,7 +1159,8 @@ def resolve_note(name, *, vault=None) -> dict:
             return _match(hits[0], "basename")
         if len(hits) > 1:
             # One of them pinned (the owner's own "pin my X note") settles it.
-            pinned = [row for row in hits if _is_pinned(row)]
+            # Never when the question IS "which is pinned?" (prefer_pinned).
+            pinned = [row for row in hits if prefer_pinned and _is_pinned(row)]
             if len(pinned) == 1:
                 return _match(pinned[0], "basename",
                               said=(f'Using {pinned[0]["path"]}, the pinned one of '
