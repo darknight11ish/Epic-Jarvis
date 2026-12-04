@@ -3544,6 +3544,7 @@ mod tests {
 
     #[test]
     fn already_the_newest_desktop_is_not_a_failed_update() {
+        use super::{desktop_refused_step, NO_NEWER_VERSION};
         assert_eq!(desktop_refused_step(NO_NEWER_VERSION).state, "ok");
         assert_eq!(desktop_refused_step("the download broke").state, "failed");
     }
