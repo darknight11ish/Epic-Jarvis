@@ -1,0 +1,1 @@
+- **One press of "Update everything" now finishes both halves.** The backend was getting the new code but the old version number, so Settings said the two halves did not match until you pressed it again.
