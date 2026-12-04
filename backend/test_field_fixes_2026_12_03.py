@@ -32,9 +32,11 @@ for said, name in (("add a line to my note atlas practice zebra: kite test", "at
     check(got is not None and got.name == "note_append" and got.f["name"] == name
           and got.f["text"] == "kite test", said + " -> " + str(got and (got.name, got.f)))
 
-sys.path.insert(0, str(HERE.parent / "jarvis-backend"))
-gate = (HERE.parent / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
-check('"undo_action": ("yes", "local",' in gate, "the undo card has its own risk row")
+sys.path.insert(1, str(HERE.parent / "jarvis-backend"))
+import jarvis_gate as G  # noqa: E402
+
+check(G._RISK.get("undo_action", ("", ""))[:2] == ("yes", "local"),
+      "the undo card has its own risk row")
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

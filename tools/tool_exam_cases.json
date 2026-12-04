@@ -5,13 +5,9 @@
   "floors": {
     "today": 67,
     "new": 79,
-    "quick_wrong_max": 4
+    "quick_wrong_max": 3
   },
   "quick_wrong": {
-    "note-05": {
-      "intent": "note_append_ask",
-      "why": "asks what to add although the words are after the colon"
-    },
     "pick-35": {
       "intent": "connect_account",
       "why": "asked to add a journal entry, answers about connecting accounts"
