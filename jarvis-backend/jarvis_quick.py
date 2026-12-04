@@ -24033,6 +24033,7 @@ def _note_append_name(raw: str) -> str:
     pin it that ..." cuts to "my log and", which trims back to "my log".
     """
     name, _rest = _note_title_and_rest(str(raw or ""))
+    name = re.sub(r"^note\s+(?:called\s+|named\s+)?(?=\S)", "", name.strip(), flags=re.I)
     return re.sub(r"\s+(?:and|then)\s*$", "", name).strip()
 
 
@@ -24634,6 +24635,10 @@ _NOTE_APPEND_COLON = re.compile(
     r"(?:add|append|write)\s+(?:this\s+|(?:a|another|one)\s+(?:new\s+)?line\s+)?"
     r"to\s+(?:my|the)\s+(?:note\s+(?:called\s+|named\s+)?)?(?P<name>.+?)"
     r"(?:\s+note)?\s*[:,-]\s*(?P<text>.+)$")
+_NOTE_APPEND_NAMED = re.compile(
+    r"(?:add|append|write)\s+(?:this\s+|(?:a|another|one)\s+(?:new\s+)?line\s+)?"
+    r"to\s+(?:(?:my|the)\s+)?note\s+(?:(?:called|named)\s+)?"
+    r"(?!(?:about|for|that|saying)\b)(?P<name>[^:]+?)\s*(?::|\s[-\u2013]\s)\s*(?P<text>.+)$")
 _NOTE_APPEND_PLAIN = re.compile(
     r"(?:add|append|write)\s+(?P<text>.+?)\s+(?:to|into|at\s+the\s+end\s+of)\s+"
     r"(?:my|the)\s+(?P<name>.+?)(?:\s+note)?\s*$")
@@ -27107,6 +27112,17 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     if m:
         return Intent("note_tag", {"name": m.group("name").strip(),
                                    "tag": m.group("tag").strip(), "action": "remove"})
+    # "add to the note Workout Log: ..." names a note, so it is never a line
+    # for the daily note (2026-12-03). A colon or a spaced dash is needed, so
+    # "add to my note buy milk, eggs" stays a daily capture.
+    m = _NOTE_APPEND_NAMED.fullmatch(s)
+    if m:
+        name = _note_append_name(m.group("name"))
+        if name and not _list_owns_name(name):
+            text, ask = _note_append_text(m.group("text"), now)
+            if ask:
+                return Intent("note_append_ask", {"name": name})
+            return Intent("note_append", {"name": name, "text": text})
     for rx in (_DAILY_NOTE_ADD, _NOTE_TEXT_COLON, _NOTE_THIS, _JOT_DOWN,
                _NOTE_THAT, _NOTE_TEXT_SPACE):
         m = rx.fullmatch(s)

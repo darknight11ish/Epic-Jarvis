@@ -1,0 +1,1 @@
+- **Three notes fixes.** "Add to the note Workout Log: ..." now adds to that note instead of your daily note. If two notes share a title and one is pinned, the pinned one is used. A card that runs out of time no longer says "You said no".

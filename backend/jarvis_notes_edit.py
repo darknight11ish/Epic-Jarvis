@@ -774,6 +774,9 @@ def _write_note(full: Path, data: bytes) -> None:
 
 def _finish(job_id: str, **fields) -> None:
     point = None
+    if fields.get("outcome") == "timed_out":
+        # Nobody answered: never "You said no" (2026-12-03).
+        fields["message"] = "The approval card ran out of time, so nothing was changed."
     with _lock:
         if job_id in _jobs:
             _jobs[job_id].update(fields)
