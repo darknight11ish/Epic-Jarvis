@@ -307,6 +307,10 @@ export function readSchedule(answer) {
     alert: text(j.alert),
     hidden: j.hidden === true,
     list: text(j.list),
+    // A scheduled search's kept results (outside text: shown as text only).
+    results: (Array.isArray(j.results) ? j.results : []).slice(0, 20)
+      .filter((r) => r && typeof r === "object")
+      .map((r) => ({ found: num(r.found_at), title: text(r.title), url: text(r.url) })),
     // A to-do's own priority (low|normal|high) and due day (YYYY-MM-DD), 2026-12-02: the PC
     // already stores both; both apps now say them under the item.
     priority: text(j.priority),

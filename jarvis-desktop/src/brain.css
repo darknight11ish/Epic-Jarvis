@@ -4091,3 +4091,4 @@ mark.find-current {
 .model-filters-body {
   padding-top: 4px;
 }
+.past-results{margin:4px 0 0 0;} .past-result{margin:4px 0 0 0; user-select:text;} .past-result-url{opacity:.7; overflow-wrap:anywhere;}

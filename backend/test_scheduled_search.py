@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE))
 
 import _where  # noqa: E402
 
-_where.require_shipped("jarvis_quick.py", "jarvis_tellme.py")
+_where.require_shipped("jarvis_quick.py", "jarvis_tellme.py", "jarvis_schedule.py")
 sys.path.insert(0, str(_where.BACKEND))
 
 import jarvis_quick as Q  # noqa: E402
@@ -70,6 +70,11 @@ with tempfile.TemporaryDirectory() as tmp:
     TM._keep_results("j1", [("a", "Again", "https://x/a"), ("b", "New", "https://x/b")], s)
     got = TM.results("j1", s)
     check(sorted(r["title"] for r in got) == ["New", "Old"], "each result is kept once")
+    import jarvis_schedule as S
+    shown = S._with_past_results({"jobs": [{"id": "j1", "kind": "tellme"},
+                                           {"id": "j1", "kind": "reminder"}]}, s)["jobs"]
+    check(len(shown[0].get("results") or []) == 2 and "results" not in shown[1],
+          "the Coming up list carries a search's past results, and only a watch's")
     s.at += 91 * 86400
     check(TM.results("j1", s) == [], "results go after 90 days")
 

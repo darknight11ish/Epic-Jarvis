@@ -5256,7 +5256,23 @@ def handle_get(query="") -> tuple:
             return 404, {"ok": False, "reason": "no_such_job",
                          "error": "That is not on the list any more."}
         return 200, {"available": True, "job": v}
-    return 200, s.status()
+    return 200, _with_past_results(s.status(), s)
+
+
+def _with_past_results(out: dict, sched) -> dict:
+    """Add a scheduled search's kept results (newest 20) to its row, for the
+    owner's own screen only: this read is the apps', never a model tool's.
+    The titles are outside text. A failure leaves the list without them."""
+    try:
+        import jarvis_tellme
+        for job in out.get("jobs") or []:
+            if job.get("kind") == jarvis_tellme.KIND:
+                found = jarvis_tellme.results(job["id"], sched)[:20]
+                if found:
+                    job["results"] = found
+    except Exception:                       # noqa: BLE001 - the list still shows
+        pass
+    return out
 
 
 def _num(v) -> Optional[float]:
