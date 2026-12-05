@@ -253,7 +253,7 @@ class PhoneAddressTest {
         assertFalse(PhoneAddress.MESSAGE.contains(".local"))
         val said = PhoneAddress.message("http://me:hunter2@192.168.1.20:4719")
         assertFalse(said, "hunter2" in said)
-        assertTrue(said, said.startsWith("Jarvis's address is on your own network"))
+        assertTrue(said, said.startsWith("Atlas's address is on your own network"))
     }
 
     /**

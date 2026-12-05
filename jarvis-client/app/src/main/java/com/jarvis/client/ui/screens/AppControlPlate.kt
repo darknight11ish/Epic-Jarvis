@@ -266,7 +266,7 @@ private fun AppControlAskRow(stale: Boolean, refresh: Int) {
                 )
                 if (ask.busy) {
                     Quiet("Stop", modifier = Modifier.semantics {
-                        contentDescription = "Stop Jarvis"
+                        contentDescription = "Stop Atlas"
                     }, onClick = { AppControlExecutor.stop() })
                 }
             }

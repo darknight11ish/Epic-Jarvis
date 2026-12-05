@@ -503,7 +503,7 @@ class CalendarTest {
                 Reply(
                     409,
                     obj(
-                        """{"ok":false,"reason":"off","error":"The Jarvis calendar is off. """ +
+                        """{"ok":false,"reason":"off","error":"The Atlas calendar is off. """ +
                             """Turn it on in Settings first - nothing was changed."}""",
                     ),
                 ),

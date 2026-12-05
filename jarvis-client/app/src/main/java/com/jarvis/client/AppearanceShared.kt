@@ -67,7 +67,7 @@ object AppearanceShared {
                 "rate, which stay on this phone. Nothing else on this screen " +
                 "leaves the phone."
         Status.NOT_SENT ->
-            "Not sent to your desktop - Jarvis could not reach it, so for now " +
+            "Not sent to your desktop - Atlas could not reach it, so for now " +
                 "the face and the state colours are on this phone only. They go " +
                 "over again the next time a change is made with the link up. " +
                 "Nothing else on this screen leaves the phone."

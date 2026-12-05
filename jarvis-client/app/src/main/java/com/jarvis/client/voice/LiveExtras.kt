@@ -31,7 +31,7 @@ object LiveExtras {
     /** What the tile shows: on (Live on this phone) or off, and its second line. */
     data class Tile(val on: Boolean, val subtitle: String)
 
-    const val TILE_LABEL = "Jarvis Live"
+    const val TILE_LABEL = "Atlas Live"
 
     fun tile(status: JsonObject?, connected: Boolean, me: String = LiveRules.ME): Tile {
         if (LiveRules.onHere(status, me)) {

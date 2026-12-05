@@ -481,7 +481,7 @@ class MainActivity : FragmentActivity() {
         if (result.resultCode == RESULT_OK && data != null) {
             com.jarvis.client.service.ScreenWatchService.start(this, result.resultCode, data)
         } else {
-            JarvisRuntime.setNotice("Screen sharing was not allowed, so Jarvis is not watching.")
+            JarvisRuntime.setNotice("Screen sharing was not allowed, so Atlas is not watching.")
         }
     }
 
@@ -510,7 +510,7 @@ class MainActivity : FragmentActivity() {
         if (com.jarvis.client.net.ScreenWatch.state.value.on) return
         val manager = getSystemService(android.media.projection.MediaProjectionManager::class.java) ?: return
         runCatching { screenShare.launch(manager.createScreenCaptureIntent()) }
-            .onFailure { JarvisRuntime.setNotice("Android would not ask to share the screen, so Jarvis is not watching.") }
+            .onFailure { JarvisRuntime.setNotice("Android would not ask to share the screen, so Atlas is not watching.") }
     }
 
     /** Android's own Usage access screen, where the owner turns Jarvis's switch on. */
@@ -1461,7 +1461,7 @@ class MainActivity : FragmentActivity() {
         // failed, everything below this would fail with it.
         startupError.value?.let { trace ->
             CrashScreen(
-                title = "Jarvis could not start",
+                title = "Atlas could not start",
                 detail = trace,
                 onDismiss = { finish() },
                 // It closes the app, so it says so. "Continue" here promised
@@ -1472,7 +1472,7 @@ class MainActivity : FragmentActivity() {
         }
         if (!JarvisRuntime.isInitialized) {
             CrashScreen(
-                title = "Jarvis could not start",
+                title = "Atlas could not start",
                 detail = "The runtime reported that it never initialised, and did not say why.",
                 onDismiss = { finish() },
                 dismissLabel = "Close app",
@@ -1485,9 +1485,9 @@ class MainActivity : FragmentActivity() {
                 // mid-sentence" against "it closed" - and both arrive through
                 // this one note, so its first line picks the title.
                 title = if (trace.startsWith(CrashLog.HANG_PREFIX)) {
-                    "Jarvis stopped responding"
+                    "Atlas stopped responding"
                 } else {
-                    "Jarvis stopped unexpectedly"
+                    "Atlas stopped unexpectedly"
                 },
                 detail = trace,
                 onDismiss = {
@@ -2539,7 +2539,7 @@ class MainActivity : FragmentActivity() {
                         "Open the app once it reconnects."
                 } else {
                     "That request is no longer waiting - it was handled elsewhere, " +
-                        "or Jarvis restarted since the notification was posted."
+                        "or Atlas restarted since the notification was posted."
                 }
                 JarvisRuntime.setNotice(message)
                 ApprovalNotifier.cancelFor(this@MainActivity, id)
@@ -5158,7 +5158,7 @@ class MainActivity : FragmentActivity() {
         ) {
             // Jarvis listens only with a notification saying it is.
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            return "Allow notifications first - Jarvis only listens with a notification " +
+            return "Allow notifications first - Atlas only listens with a notification " +
                 "showing that it is. Then tap Listen on this phone again."
         }
         WakeWordService.start(this)
@@ -5532,9 +5532,9 @@ class MainActivity : FragmentActivity() {
 
     private fun unlockApp() {
         ownerCheck(
-            title = "Open Jarvis",
+            title = "Open Atlas",
             method = currentSecurity().method,
-            whatStays = "Jarvis stays locked",
+            whatStays = "Atlas stays locked",
             onStop = { lockMessage.value = it },
         ) {
             lockSession.unlock()
@@ -5926,7 +5926,7 @@ class MainActivity : FragmentActivity() {
         val available = rm != null &&
             runCatching { rm.isRoleAvailable(RoleManager.ROLE_ASSISTANT) }.getOrDefault(false)
         if (!available) {
-            assistantRoleNote.value = "This phone's Android does not offer Jarvis the " +
+            assistantRoleNote.value = "This phone's Android does not offer Atlas the " +
                 "assistant role, so there is nothing to ask it for. Tap Open Android's " +
                 "assistant settings to see whether it can be picked there."
             return
@@ -6056,8 +6056,8 @@ private val pairingBusy = mutableStateOf(false)
  * owner's handset.
  */
 private const val ASSISTANT_ROLE_NOT_DONE =
-    "Android has not made Jarvis your assistant. Use Open Android's assistant " +
-        "settings and pick Jarvis there."
+    "Android has not made Atlas your assistant. Use Open Android's assistant " +
+        "settings and pick Atlas there."
 
 /**
  * The app lock's clock ([LockSession]): whether Jarvis is unlocked and

@@ -186,7 +186,7 @@ class FaceShotTest {
         shell("rm -rf $SHOT_DIR")
         shell("mkdir -p $SHOT_DIR")
 
-        note("Jarvis face photographs - FaceShotTest")
+        note("Atlas face photographs - FaceShotTest")
         note("device: ${Build.MANUFACTURER} ${Build.MODEL}, API ${Build.VERSION.SDK_INT}")
         // What the one-time GPU check saw (GpuProbe). A software renderer puts
         // Auto adjust at Low before the first face draws.

@@ -42,7 +42,7 @@ internal fun FloatingAvatarSection(
     Section("Floating Jarvis") {
         Plate {
             Text(
-                "A small Jarvis avatar that stays on your screen while you use other " +
+                "A small Atlas avatar that stays on your screen while you use other " +
                     "apps. Voice only - there is no text box on it, and it cannot change a " +
                     "setting or approve a card. Say \"open a chat\" (or tap it) to bring up " +
                     "the real app.",
@@ -92,14 +92,14 @@ private fun BubbleExplainer(onOpenBubbleSettings: () -> Unit) {
     Text(
         "Ties into the same notification \"Listen on this phone\" already shows: it " +
             "gets a small floating circle you can drag around, that opens into a " +
-            "little Jarvis window. Android also has its own switch for this, " +
-            "separate from Jarvis's - \"Allow bubbles\" - and it can be off even " +
+            "little Atlas window. Android also has its own switch for this, " +
+            "separate from Atlas's - \"Allow bubbles\" - and it can be off even " +
             "when everything here is right.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textMid,
     )
     Gap(8)
-    Quiet("Check Android's bubble setting for Jarvis", onClick = onOpenBubbleSettings)
+    Quiet("Check Android's bubble setting for Atlas", onClick = onOpenBubbleSettings)
     Gap(8)
     // Android 17 (docs/JARVIS-API.md section 81.4). Help only: nothing in
     // this app changed. MainActivity is resizeable, which that feature needs.
@@ -116,7 +116,7 @@ private fun BubbleExplainer(onOpenBubbleSettings: () -> Unit) {
  */
 internal const val ANDROID_17_BUBBLE_LINE =
     "On Android 17 and later you can also try Android's own way: touch and hold " +
-        "the Jarvis app icon and choose \"Bubble\". If that option is not there, " +
+        "the Atlas app icon and choose \"Bubble\". If that option is not there, " +
         "your phone does not offer it."
 
 /**
@@ -131,7 +131,7 @@ private fun OverlayExplainer(granted: Boolean, onRequestOverlay: () -> Unit) {
     val chrome = LocalChrome.current
     if (granted) {
         Text(
-            "Allowed. A small draggable Jarvis avatar sits on top of whatever app " +
+            "Allowed. A small draggable Atlas avatar sits on top of whatever app " +
                 "you are using.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.okInk,
@@ -139,9 +139,9 @@ private fun OverlayExplainer(granted: Boolean, onRequestOverlay: () -> Unit) {
         return
     }
     Text(
-        "\"Draw over other apps\" lets Jarvis paint a small window on top of " +
+        "\"Draw over other apps\" lets Atlas paint a small window on top of " +
             "whatever you are looking at - the same permission a video-call app's " +
-            "floating picture uses. Jarvis asks for it only to show the avatar " +
+            "floating picture uses. Atlas asks for it only to show the avatar " +
             "itself; it cannot see or touch anything else on your screen with it.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textMid,
@@ -150,8 +150,8 @@ private fun OverlayExplainer(granted: Boolean, onRequestOverlay: () -> Unit) {
     Text(
         "Some ad-heavy apps have misused this same permission to cover your " +
             "screen with things you did not ask for, so Android shows its own " +
-            "warning screen before you can turn it on for any app, Jarvis " +
-            "included. That warning is Android's, not a sign Jarvis is doing " +
+            "warning screen before you can turn it on for any app, Atlas " +
+            "included. That warning is Android's, not a sign Atlas is doing " +
             "something wrong.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textMid,

@@ -146,7 +146,7 @@ class CustomVoicesTest {
         assertEquals("owner_voice", a.refused)
         assertFalse(a.accepted)
         val line = CustomVoices.answerLine(a)
-        assertTrue(line, line.startsWith("This sounds like you, so Jarvis won't copy it. This recording sounds too much like YOUR voice"))
+        assertTrue(line, line.startsWith("This sounds like you, so Atlas won't copy it. This recording sounds too much like YOUR voice"))
     }
 
     @Test

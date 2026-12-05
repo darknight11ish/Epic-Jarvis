@@ -70,7 +70,7 @@ object WorkSetups {
     const val TITLE = "Work setups"
     const val KICKER = "What are you about to work on?"
     const val HOW_TO =
-        "Pick the one that matches the work. Jarvis shows what each one is for, which " +
+        "Pick the one that matches the work. Atlas shows what each one is for, which " +
             "models it uses and what it costs before you choose anything. Choosing only " +
             "remembers the choice - switching a model still asks you with its own card."
     const val NOT_A_CATALOGUE =

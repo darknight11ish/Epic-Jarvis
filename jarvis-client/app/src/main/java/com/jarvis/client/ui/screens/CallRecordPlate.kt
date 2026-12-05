@@ -117,14 +117,14 @@ internal fun CallRecordCard() {
                         } else {
                             CallRecordNow.say(
                                 "Android did not let it start. A microphone service can only start with " +
-                                    "Jarvis open on screen.",
+                                    "Atlas open on screen.",
                             )
                         }
                     },
                 )
                 Gap(4)
                 Text(
-                    "The microphone stays closed until a call starts. Say \"record call\" to Jarvis to do " +
+                    "The microphone stays closed until a call starts. Say \"record call\" to Atlas to do " +
                         "this from the chat.",
                     style = MaterialTheme.typography.labelSmall,
                     color = chrome.textMid,

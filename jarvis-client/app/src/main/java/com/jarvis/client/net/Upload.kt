@@ -110,7 +110,7 @@ object Upload {
     const val TITLE = "Send a file from your phone"
 
     /** The sentence under the action, and the promise behind it. */
-    val DETAIL: String = "Pick one or more files and they go into a folder Jarvis may look in, into " +
+    val DETAIL: String = "Pick one or more files and they go into a folder Atlas may look in, into " +
         "a new folder called From my phone. Each is saved as a plain file: never run, never " +
         "opened, never added to the search index, and never shown to a model on this path. " +
         "Files up to ${capWords(Purpose.DOCUMENT)} can be sent, and your PC asks you once per file " +

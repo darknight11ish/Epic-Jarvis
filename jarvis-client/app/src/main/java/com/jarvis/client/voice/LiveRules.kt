@@ -47,7 +47,7 @@ import kotlinx.serialization.json.intOrNull
  */
 object LiveRules {
     const val ME = "phone"
-    const val TITLE = "Jarvis Live"
+    const val TITLE = "Atlas Live"
     const val DOT = " · "
     const val LINK_WORDS = "Paused: link lost - Live carries on when the link is back"
 
@@ -65,7 +65,7 @@ object LiveRules {
      * Jarvis notifier on this phone already replaces state with a fixed line
      * when the lock is on (`ScheduleNotifier.locked`). This is the same shape.
      */
-    const val LOCKED_LINE = "Jarvis is on."
+    const val LOCKED_LINE = "Atlas is on."
 
     /**
      * What a Live notice says: [title] and [text] as the session built them, or

@@ -311,11 +311,11 @@ object AttachFile {
             "can be attached. " + FOLDER_ALTERNATIVE
 
     /** The one thing that works for a file too big for chat. */
-    const val FOLDER_ALTERNATIVE = "For a bigger one, put it in a folder Jarvis may look in and ask about it there."
+    const val FOLDER_ALTERNATIVE = "For a bigger one, put it in a folder Atlas may look in and ask about it there."
 
     /** Why this kind is refused: what IS read, and the same folder alternative. */
     fun wrongKind(name: String): String =
-        "$name is not a kind Jarvis reads in chat. Attach a PDF, Word, Excel, PowerPoint, " +
+        "$name is not a kind Atlas reads in chat. Attach a PDF, Word, Excel, PowerPoint, " +
             "text, Markdown or CSV file, a recording (WAV, MP3, M4A, AAC, FLAC, OGG, OPUS " +
             "or WMA) - or put it in a folder Jarvis may look in."
 

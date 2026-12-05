@@ -387,7 +387,7 @@ class BoardButtonCallback : ActionCallback {
     companion object {
         val PARAM_ACTION = ActionParameters.Key<String>("board_action")
         const val UNLOCK_FIRST = "Unlock your phone first, then tap it again."
-        const val OPEN_FOR_BRIEFING = "Open Jarvis to hear your briefing."
+        const val OPEN_FOR_BRIEFING = "Open Atlas to hear your briefing."
     }
 }
 

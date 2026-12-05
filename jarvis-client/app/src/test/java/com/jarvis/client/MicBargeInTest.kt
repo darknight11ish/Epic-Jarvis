@@ -227,7 +227,7 @@ class MicBargeInTest {
         // The note says whose switch it is, and which one it is NOT: the
         // "Interrupting Jarvis" choice beside it is about the phone listening
         // by itself, not about the microphone button.
-        assertTrue("the note does not separate it from Interrupting Jarvis", "Interrupting Jarvis" in MicBargeIn.NOTE)
+        assertTrue("the note does not separate it from Interrupting Atlas", "Interrupting Jarvis" in MicBargeIn.NOTE)
         assertTrue("the note does not say it is this phone's", "phone" in MicBargeIn.NOTE.lowercase())
     }
 

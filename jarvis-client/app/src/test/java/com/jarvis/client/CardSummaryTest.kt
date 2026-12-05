@@ -219,7 +219,7 @@ class CardSummaryTest {
         assertFalse(
             "so it is drawn folded",
             CardSummary.shown(
-                CardSummary.START_SHORT, "Jarvis wants to send the email shown.",
+                CardSummary.START_SHORT, "Atlas wants to send the email shown.",
                 "the whole card", expanded = open["card-b"] ?: false,
             ).expanded,
         )
@@ -314,7 +314,7 @@ class CardSummaryTest {
         assertEquals(
             "the first whole sentence, never cut",
             "replaces your memory and notes with an older backup.",
-            CardWords.summaryFallback(whole, "Jarvis wants to restore from a backup."),
+            CardWords.summaryFallback(whole, "Atlas wants to restore from a backup."),
         )
         assertEquals(
             "no full stop at all: the lot, with one added",

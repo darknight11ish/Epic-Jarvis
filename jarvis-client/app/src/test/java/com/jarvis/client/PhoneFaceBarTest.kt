@@ -72,7 +72,7 @@ class PhoneFaceBarTest {
         )
         assertTrue(
             "the visible words and the spoken name became the same string",
-            FaceBarPlan.ASK_WORDS != "Type a message to Jarvis",
+            FaceBarPlan.ASK_WORDS != "Type a message to Atlas",
         )
         // The chat's own empty box shows these same words - which is where they
         // come from: two boxes, one sentence, so the phone does not say two

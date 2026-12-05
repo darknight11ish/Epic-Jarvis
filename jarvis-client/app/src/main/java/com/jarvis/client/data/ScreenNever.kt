@@ -56,11 +56,11 @@ object ScreenNever {
 
     /** Why a look was refused for an app - a fixed list, never the app's name. */
     enum class Why(val wire: String, val words: String) {
-        JARVIS("jarvis", "one of Jarvis's own screens"),
+        JARVIS("jarvis", "one of Atlas's own screens"),
         PASSWORD_MANAGER("password_manager", "a password manager"),
         BANKING("banking", "an app that looks like a bank or payment app"),
         OWNER("never_look", "an app on your Never look at list"),
-        UNKNOWN_APP("unknown_app", "a screen Jarvis cannot tell which app it belongs to"),
+        UNKNOWN_APP("unknown_app", "a screen Atlas cannot tell which app it belongs to"),
     }
 
     /**
@@ -81,19 +81,19 @@ object ScreenNever {
 
     // The words on the Security screen (LookPlate), fixed here so they can be
     // held by a test and are the same wherever they are shown.
-    const val SETTING_TITLE = "Let Jarvis read this phone's screen"
+    const val SETTING_TITLE = "Let Atlas read this phone's screen"
     const val SETTING_DETAIL =
         "Off by default. When on, pressing and holding Home (or your phone's assistant " +
-            "gesture) lets Jarvis read the WORDS on the screen in front, for your next " +
-            "question - this works only when Jarvis is set as your phone's assistant app. " +
+            "gesture) lets Atlas read the WORDS on the screen in front, for your next " +
+            "question - this works only when Atlas is set as your phone's assistant app. " +
             "Set this in Android Settings, Default apps, Digital assistant app. " +
-            "It also lets you start \"Watch this phone with me\" on Home, where Jarvis " +
+            "It also lets you start \"Watch this phone with me\" on Home, where Atlas " +
             "takes one picture only when you ask a question. Nothing is saved, and the " +
             "words or picture go only to your PC, over your private link. Turning it on " +
             "asks for your fingerprint or PIN."
     const val LIST_TITLE = "Never look at list"
     const val LIST_DETAIL =
-        "Jarvis never looks at itself, at a password manager, or at an app that looks like " +
+        "Atlas never looks at itself, at a password manager, or at an app that looks like " +
             "a bank or payment app. That last check is a guess from the app's name and " +
             "category, not a promise, so add any app you want left alone. Password boxes " +
             "are left out of what is read, but Android does not always mark them, so add " +

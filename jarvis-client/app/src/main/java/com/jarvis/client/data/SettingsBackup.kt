@@ -85,8 +85,8 @@ object SettingsBackup {
         "jarvis_appearance" to "the face, colours and theme",
         "jarvis_menus" to "which menus are shown",
         "jarvis_history_view" to "how the chat history list is sorted and filtered",
-        "jarvis_app_control" to "which apps Jarvis may open, and the screen-watch switches",
-        "jarvis_phone_notifications" to "which apps may tell Jarvis about a notification",
+        "jarvis_app_control" to "which apps Atlas may open, and the screen-watch switches",
+        "jarvis_phone_notifications" to "which apps may tell Atlas about a notification",
     )
 
     /**
@@ -163,11 +163,11 @@ object SettingsBackup {
             "nothing on this phone was changed."
 
     const val NEWER =
-        "This backup was made by a newer version of the Jarvis app. Update the app on this phone " +
+        "This backup was made by a newer version of the Atlas app. Update the app on this phone " +
             "first; nothing on this phone was changed."
 
     const val DAMAGED =
-        "This file is not a Jarvis settings backup, or it is damaged. Nothing on this phone was changed."
+        "This file is not an Atlas settings backup, or it is damaged. Nothing on this phone was changed."
 
     const val WRONG_FILE = "Choose a .jarvisbackup file to restore."
 
@@ -191,7 +191,7 @@ object SettingsBackup {
     fun doneLine(snapshot: Snapshot): String =
         "Restored ${snapshot.settingCount} settings from a backup made on " +
             "${dateText(snapshot.createdAtMillis)} with version ${snapshot.appVersionName}. " +
-            "Close and reopen Jarvis so every screen picks them up."
+            "Close and reopen Atlas so every screen picks them up."
 
     /**
      * Why [password] cannot be used to SAVE a backup, or null when it can.

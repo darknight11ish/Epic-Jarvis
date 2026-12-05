@@ -22,7 +22,7 @@ class UpdateCheckTest {
 
     private fun release(
         assets: String = """[{"name":"jarvis-client-4cc383c.apk","state":"uploaded","content_type":"application/vnd.android.package-archive","size":31000000,"created_at":"2026-09-24T08:37:36Z"}]""",
-        title: String = "Jarvis client - latest build (claude/admiring-ritchie-5urg5h @ 4cc383c)",
+        title: String = "Atlas client - latest build (claude/admiring-ritchie-5urg5h @ 4cc383c)",
     ) = """
         {"tag_name":"client-latest","target_commitish":"e5160fdabbfccb17682b30f112e10c746caa7dd5",
          "name":"$title","draft":false,"prerelease":true,
@@ -207,7 +207,7 @@ class UpdateCheckTest {
     fun `a title the workflow did not write shows no branch`() {
         assertNull(found(release(title = "Something else entirely")).branch)
         assertNull(UpdateCheck.branchOf(null))
-        assertEquals("main", UpdateCheck.branchOf("Jarvis client - latest build (main @ abc1234)"))
+        assertEquals("main", UpdateCheck.branchOf("Atlas client - latest build (main @ abc1234)"))
     }
 
     @Test
@@ -271,7 +271,7 @@ class UpdateCheckTest {
     ): String {
         val link = if (url == null) "" else "\"browser_download_url\":\"$url\","
         return """
-            {"tag_name":"client-latest","name":"Jarvis client - latest build (main @ 4cc383c)",
+            {"tag_name":"client-latest","name":"Atlas client - latest build (main @ 4cc383c)",
              "draft":false,"prerelease":true,"body":${quote(body)},
              "assets":[{"name":"jarvis-client-4cc383c.apk","state":"uploaded",
                         "size":$size,
@@ -298,7 +298,7 @@ class UpdateCheckTest {
     @Test
     fun `the changelog is the commit subjects the publish step wrote, as plain lines`() {
         val body = """
-            **Jarvis for Android 0.2.1183** - from `main`, commit [`4cc383c`](https://example/commit), built 2026-10-11.
+            **Atlas for Android 0.2.1183** - from `main`, commit [`4cc383c`](https://example/commit), built 2026-10-11.
 
             ## What's changed
 

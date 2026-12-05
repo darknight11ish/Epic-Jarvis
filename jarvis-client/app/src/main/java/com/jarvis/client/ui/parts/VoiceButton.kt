@@ -245,7 +245,7 @@ fun VoiceButton(
                 contentDescription = if (capturing) {
                     "Recording. Tap to send, or wait for pause to send automatically. Slide up to cancel."
                 } else {
-                    "Talk to Jarvis. Tap or hold to speak."
+                    "Talk to Atlas. Tap or hold to speak."
                 }
                 role = Role.Button
                 if (!enabled) disabled()

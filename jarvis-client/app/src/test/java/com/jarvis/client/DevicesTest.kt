@@ -136,7 +136,7 @@ class DevicesTest {
     @Test
     fun `remove and retire answers`() {
         assertEquals("{\"id\":\"d3f9a1c2e\"}", Devices.removeBody("d3f9a1c2e"))
-        assertEquals("Pixel 9 was removed. It can no longer reach Jarvis.", Devices.removeSaid(200, obj("{}"), "Pixel 9"))
+        assertEquals("Pixel 9 was removed. It can no longer reach Atlas.", Devices.removeSaid(200, obj("{}"), "Pixel 9"))
         assertEquals("Pixel 9 was already removed.", Devices.removeSaid(404, obj("""{"reason":"no_such_device"}"""), "Pixel 9"))
         assertEquals("This PC cannot be removed.", Devices.removeSaid(400, obj("""{"reason":"not_removable"}"""), "x"))
         assertTrue(Devices.removedThisPhone(obj("""{"ok":true,"was_this_device":true}""")))

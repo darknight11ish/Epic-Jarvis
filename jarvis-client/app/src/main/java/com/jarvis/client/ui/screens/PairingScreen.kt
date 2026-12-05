@@ -245,7 +245,7 @@ fun PairingScreen(
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                "This is Jarvis: an assistant that runs on your own PC, not " +
+                "This is Atlas: an assistant that runs on your own PC, not " +
                     "someone else's server. Connect this phone to it below.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = chrome.textMid,
@@ -349,7 +349,7 @@ fun PairingScreen(
                 // otherwise meet with nothing to go on: on Android 17 the
                 // app's own connection error says "Your PC isn't answering",
                 // which reads as a backend fault rather than a permission.
-                "Jarvis is not allowed on your local network, so it cannot " +
+                "Atlas is not allowed on your local network, so it cannot " +
                     "reach your PC - that is what Android is blocking, not your " +
                     "desktop. Allow it and try again, or connect from the PC " +
                     "instead.",

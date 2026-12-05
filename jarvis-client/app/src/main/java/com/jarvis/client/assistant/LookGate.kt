@@ -44,8 +44,8 @@ object LookGate {
      * the assistant app is off. Fixed words; nothing was read.
      */
     const val NO_SCREEN =
-        "Android did not give Jarvis the screen. In Android's settings, under the default " +
-            "assistant app, turn on \"Use text from screen\" for Jarvis, then try again."
+        "Android did not give Atlas the screen. In Android's settings, under the default " +
+            "assistant app, turn on \"Use text from screen\" for Atlas, then try again."
 
     /** Is the assistant gesture allowed to read the screen right now? */
     fun readingOn(): Boolean =

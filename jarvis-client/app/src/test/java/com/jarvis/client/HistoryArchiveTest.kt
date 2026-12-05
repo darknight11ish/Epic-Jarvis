@@ -164,7 +164,7 @@ class HistoryArchiveTest {
         // A bodyless 404 reaching the runtime is a PC without the route, not a
         // refusal - the runtime turns it into its own plain sentence.
         assertEquals(
-            "This PC's Jarvis cannot archive chats yet. Update it by running apply-patches.ps1 on the PC.",
+            "This PC's Atlas cannot archive chats yet. Update it by running apply-patches.ps1 on the PC.",
             ChatLog.ARCHIVE_OLD_PC,
         )
     }

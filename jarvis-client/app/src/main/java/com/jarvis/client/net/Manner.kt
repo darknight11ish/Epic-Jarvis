@@ -72,8 +72,8 @@ object Manner {
      * control that could disagree with the PC's own.
      */
     const val DIALS_ON_PC =
-        "Wit, answer length, formality and how Jarvis addresses you are set on your PC, " +
-            "in Settings \u2192 How Jarvis talks."
+        "Wit, answer length, formality and how Atlas addresses you are set on your PC, " +
+            "in Settings \u2192 How Atlas talks."
 
     /** The list's heading on Mind, above the PC's presets. */
     const val PERSONALITIES_TITLE = "Personalities"

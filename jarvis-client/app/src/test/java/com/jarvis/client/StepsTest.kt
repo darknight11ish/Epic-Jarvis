@@ -29,7 +29,7 @@ class StepsTest {
 
     @Test
     fun anUnknownToolIsNamedAsOneJarvisDoesNotHave() {
-        assertEquals("using a tool Jarvis does not have", said("""{"phase":"tool_started","tool":"unknown"}"""))
+        assertEquals("using a tool Atlas does not have", said("""{"phase":"tool_started","tool":"unknown"}"""))
         assertEquals(
             "the model asked for a tool Jarvis does not have",
             said("""{"phase":"tool_refused","tool":"unknown"}"""),

@@ -130,7 +130,7 @@ class MoneyTest {
     private val unreadable = obj(
         """
         {"ok": false, "available": false, "error": "money_unreadable",
-         "message": "Jarvis's record of API spending (chatbot\\api-money.json in Jarvis's settings folder) cannot be read: it could not be opened (PermissionError). No API chatbot is used until it is fixed; deleting the file forgets this month's spending and every limit"}
+         "message": "Atlas's record of API spending (chatbot\\api-money.json in Atlas's settings folder) cannot be read: it could not be opened (PermissionError). No API chatbot is used until it is fixed; deleting the file forgets this month's spending and every limit"}
         """,
     )
 

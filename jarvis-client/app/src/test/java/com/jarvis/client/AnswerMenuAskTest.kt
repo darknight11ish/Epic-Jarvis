@@ -53,7 +53,7 @@ class AnswerMenuAskTest {
     @Test
     fun `a leading hey jarvis or jarvis is allowed`() {
         assertTrue(AnswerMenuAsk.matches("hey jarvis, was this answer right?"))
-        assertTrue(AnswerMenuAsk.matches("Hey Jarvis was that right"))
+        assertTrue(AnswerMenuAsk.matches("Hey Atlas was that right"))
         assertTrue(AnswerMenuAsk.matches("jarvis, was the last answer right?"))
         assertTrue(AnswerMenuAsk.matches("JARVIS was this right"))
         // The product's own name, the same way.

@@ -352,7 +352,7 @@ object Schedule {
         Briefing.KIND -> Briefing.TITLE
         TELLME -> TELLME_TITLE
         QUOTE -> QUOTE_TITLE
-        else -> "Jarvis"
+        else -> "Atlas"
     }
 
     /** What a locked screen may show, by kind, when the PC did not say. */

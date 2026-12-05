@@ -76,7 +76,7 @@ object NoteCapture {
     /** A failed request for the list. A 404 is a desktop from before the list existed. */
     fun targetsFailure(e: ApiError, generic: String): Targets.Unknown = Targets.Unknown(
         if (e == ApiError.NotFound) {
-            "the desktop's Jarvis does not say which note apps are set up yet - copy the " +
+            "the desktop's Atlas does not say which note apps are set up yet - copy the " +
                 "new backend files in on the PC (run apply-patches.ps1)"
         } else {
             generic

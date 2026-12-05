@@ -53,7 +53,7 @@ class ChatSourcesTest {
     fun theSourcesAreReadByKindAndUnknownOrEmptyOnesAreDropped() {
         val v = ChatSources.parse(obj("""{"sources":[
             {"kind":"note","ref":"Recipes/Soup.md","title":"Soup ideas"},
-            {"kind":"wiki","ref":"Jarvis Wiki/Recipes.md"},
+            {"kind":"wiki","ref":"Atlas Wiki/Recipes.md"},
             {"kind":"web","url":"https://example.com/soup","title":"Example Soup Co"},
             {"kind":"file","path":"C:\\notes.txt"},
             {"kind":"spreadsheet","ref":"x"},

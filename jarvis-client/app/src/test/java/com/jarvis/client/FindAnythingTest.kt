@@ -160,7 +160,7 @@ class FindAnythingTest {
             for (name in m.names) {
                 assertTrue(
                     "${row.id}: the name \"$name\" is not searched for, so the phone's box " +
-                        "knows less than Jarvis does",
+                        "knows less than Atlas does",
                     words.contains(FindAnything.fold(name)),
                 )
             }

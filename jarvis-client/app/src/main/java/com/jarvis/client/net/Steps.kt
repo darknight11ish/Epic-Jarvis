@@ -64,7 +64,7 @@ object Steps {
 
     /** Said under the lines - the desktop's own note, for a phone. */
     const val NOTE =
-        "What Jarvis is doing, newest last: asking the model, each tool it uses and whether it " +
+        "What Atlas is doing, newest last: asking the model, each tool it uses and whether it " +
             "worked, then writing the answer. Tools show here only when they are switched on " +
             "([tools] enabled in the config on your PC). The model's own step-by-step thinking " +
             "is not shown: it can quote your email or files, and it would reach this phone."

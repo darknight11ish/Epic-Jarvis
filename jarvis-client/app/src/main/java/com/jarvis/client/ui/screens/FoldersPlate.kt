@@ -121,7 +121,7 @@ internal fun FoldersSection(
                 missing -> Text(Folders.MISSING, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)
                 v == null -> Text(
-                    if (err != null) "Couldn't ask Jarvis which folders it may look in: $err"
+                    if (err != null) "Couldn't ask Atlas which folders it may look in: $err"
                     else "Reading…",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (err != null) chrome.warnInk else chrome.textLo,

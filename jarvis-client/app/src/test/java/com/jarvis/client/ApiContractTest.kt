@@ -170,7 +170,7 @@ class ApiContractTest {
                 "pending":[{"id":"a1","action":"send_email","tier":"ask",
                             "detail":"{\"to\": \"dana@example.com\"}",
                             "prompt":"Send the email to Dana",
-                            "notice":{"title":"Jarvis wants to send an email",
+                            "notice":{"title":"Atlas wants to send an email",
                                       "body":"there is no unsend. nothing has happened yet.",
                                       "weight":"heavy","deny_ok":true,"approve_ok":false},
                             "risk":{"why":"leaves this machine","swipe_ok":false},

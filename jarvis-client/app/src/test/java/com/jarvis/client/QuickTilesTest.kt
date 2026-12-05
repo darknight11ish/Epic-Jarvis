@@ -323,7 +323,7 @@ class QuickTilesTest {
         assertFalse("no line of code may build a placeholder tile label",
             placeholder.containsMatchIn(code))
         assertFalse("nothing may assemble a label out of a slot number",
-            code.contains("tile \" + ") || code.contains("\"Jarvis tile"))
+            code.contains("tile \" + ") || code.contains("\"Atlas tile"))
         // The one label an unchosen slot has is the chooser's own words.
         assertTrue("that label is the chooser's", code.contains("const val UNASSIGNED_LABEL = SUB_CHOOSE"))
 

@@ -234,7 +234,7 @@ object Topics {
     const val NAME_PLACEHOLDER = "Topic name"
     const val READING = "Reading\u2026"
     /** Said when the PC answered something that is not a topics list. */
-    const val READ_ODD = "Your PC sent an answer Jarvis could not read."
+    const val READ_ODD = "Your PC sent an answer Atlas could not read."
     const val NOT_HELD = "Not connected to the desktop, so changes wait until the link is back."
 
     /** Said when a write is refused because the memory lists are hidden (names and fact words are not on screen). */

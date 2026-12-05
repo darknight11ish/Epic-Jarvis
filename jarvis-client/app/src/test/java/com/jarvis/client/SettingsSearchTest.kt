@@ -304,7 +304,7 @@ class SettingsSearchTest {
         // section drawing the switch is among the answers.
         assertTrue(
             "\"Lock Jarvis\" must find the section that draws that switch",
-            SettingsSearch.matching("Lock Jarvis").contains("security"),
+            SettingsSearch.matching("Lock Atlas").contains("security"),
         )
         // ...and switches in ANOTHER section, to prove the field is searched
         // rather than one row being hand-fed. Containment again, for the same

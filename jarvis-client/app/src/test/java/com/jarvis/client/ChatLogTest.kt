@@ -213,7 +213,7 @@ class ChatLogTest {
         assertEquals("assistant", f.snippet.role)
         assertTrue(f.snippet.cutBefore)
         assertEquals(listOf(ChatLog.Part("at 3, on ", false), ChatLog.Part("Mill", true)), f.snippet.parts)
-        assertEquals("Jarvis: ", ChatLog.snippetWho(f.snippet))
+        assertEquals("Atlas: ", ChatLog.snippetWho(f.snippet))
         assertEquals("found in 2 messages", ChatLog.hitsLine(2))
         assertNull(ChatLog.hitsLine(0))
         assertTrue(ChatLog.searchMoreLine(s)!!.contains("newest matches only"))
@@ -413,12 +413,12 @@ class ChatLogTest {
         // The desktop asks the same sentence (one wording for both apps).
         assertEquals(
             "Delete every conversation older than 30 days from your PC now, and from then on? " +
-                "This cannot be undone. Facts Jarvis learned stay. Copies in older backups stay until they age out.",
+                "This cannot be undone. Facts Atlas learned stay. Copies in older backups stay until they age out.",
             ChatLog.keepConfirm(30),
         )
         assertEquals(
             "Delete every conversation older than 1 year from your PC now, and from then on? " +
-                "This cannot be undone. Facts Jarvis learned stay. Copies in older backups stay until they age out.",
+                "This cannot be undone. Facts Atlas learned stay. Copies in older backups stay until they age out.",
             ChatLog.keepConfirm(365),
         )
     }
@@ -523,7 +523,7 @@ class ChatLogTest {
         )
         assertTrue(
             ChatLog.chatFactsIntro(2)
-                .startsWith("Jarvis learned 2 facts from this chat. They are kept unless you tick them"),
+                .startsWith("Atlas learned 2 facts from this chat. They are kept unless you tick them"),
         )
         assertTrue(
             ChatLog.deleteAndForgetConfirm(0)

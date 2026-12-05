@@ -29,8 +29,8 @@ object WakeResume {
     // (`OrtWakeModels.WAKE_PHRASE`), so these notices cannot name a phrase the
     // phone's own spotter does not hear.
     const val TITLE_BOOT = "\"" + OrtWakeModels.WAKE_PHRASE + "\" is off since the phone restarted"
-    const val TITLE_UPDATED = "\"" + OrtWakeModels.WAKE_PHRASE + "\" is off since Jarvis was updated"
-    const val TEXT = "Tap to turn it back on. Jarvis never opens the microphone by itself."
+    const val TITLE_UPDATED = "\"" + OrtWakeModels.WAKE_PHRASE + "\" is off since Atlas was updated"
+    const val TEXT = "Tap to turn it back on. Atlas never opens the microphone by itself."
 
     /** Said on Home once listening is back on from the notification. */
     const val BACK_ON = "Listening for \"" + OrtWakeModels.WAKE_PHRASE + "\" on this phone again."

@@ -349,7 +349,7 @@ internal fun PicturesSection(
                     Gap(4)
                     // The app's own sentence for a link that cannot be
                     // confirmed live (rule 4) - the same words Home uses.
-                    Quiet("Catching up… the buttons come back when Jarvis is up to date.", enabled = false) { }
+                    Quiet("Catching up… the buttons come back when Atlas is up to date.", enabled = false) { }
                 }
                 Gap(12)
             }
@@ -395,7 +395,7 @@ internal fun PicturesSection(
                                         said = if (wrote) {
                                             Pictures.WORDS.getValue("saved_phone")
                                         } else {
-                                            "Your phone would not let Jarvis save that picture."
+                                            "Your phone would not let Atlas save that picture."
                                         }
                                     }
                                     is ApiResult.Failed -> {

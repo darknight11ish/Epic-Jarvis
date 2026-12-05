@@ -41,7 +41,7 @@ object HandsfreeNotice {
      * (`R.string.approval_locked`), so the screen cannot show two dialects of
      * the same fact - and `HandsfreeNoticeTest` holds the two together.
      */
-    val LOCKED = Words("Jarvis", "A decision is waiting. Unlock to see it.")
+    val LOCKED = Words("Atlas", "A decision is waiting. Unlock to see it.")
 
     /**
      * The lock screen's PUBLIC copy, on every notification: the approval

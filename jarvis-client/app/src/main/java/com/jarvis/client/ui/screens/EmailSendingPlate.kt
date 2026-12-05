@@ -64,7 +64,7 @@ internal fun EmailSendingSection() {
                 missing -> Text(EmailSending.MISSING, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)
                 v == null -> Text(
-                    if (err != null) "Couldn't read whether Jarvis can send email: $err" else "Reading…",
+                    if (err != null) "Couldn't read whether Atlas can send email: $err" else "Reading…",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )

@@ -198,7 +198,7 @@ internal fun HandsfreeSection(canAct: Boolean = false) {
                 if (armed && !canRecord) {
                     Gap(4)
                     Text(
-                        "Microphone permission is off, so Jarvis can read a card out but " +
+                        "Microphone permission is off, so Atlas can read a card out but " +
                             "cannot hear your answer. Allow it in Android's settings for this app.",
                         style = MaterialTheme.typography.labelSmall,
                         color = chrome.warnInk,

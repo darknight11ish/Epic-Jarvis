@@ -54,7 +54,7 @@ object MicOwner {
 
     /** The five capture paths. [CALL_RECORD] outranks the rest. */
     enum class Use(val words: String) {
-        LIVE("Jarvis Live"),
+        LIVE("Atlas Live"),
         WAKE("\"Hey Atlas\""),
         TALK("the talk button, a voice check or a training clip"),
         HANDSFREE("the hands-free answer window"),
@@ -93,7 +93,7 @@ object MicOwner {
      * microphone: the card was read out, but no window was opened over a
      * sentence the owner is already speaking.
      */
-    const val TALKING = "You were talking to Jarvis, so the card was not read out."
+    const val TALKING = "You were talking to Atlas, so the card was not read out."
 
     /**
      * The talk button's sentence while the answer window holds it - and the

@@ -118,7 +118,7 @@ object ChatTags {
     const val EDIT = "Edit"
     const val NONE_LOADED = "None loaded yet. \"Load older\" may bring in more."
     const val OLD_PC =
-        "This PC's Jarvis has no chat tags yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas has no chat tags yet. Update it by running apply-patches.ps1 on the PC."
     const val COLOUR = "Colour"
     const val ICON = "Icon"
     const val SAVE = "Save"

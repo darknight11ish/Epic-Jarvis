@@ -46,7 +46,7 @@ object ReadMemoriesCommand {
     /** The state answer, in the switch's own words. */
     fun stateLine(on: Boolean): String = if (on) {
         "Yes - remembered answers are read aloud by default on this phone, including in " +
-            "Jarvis Live and after \"Hey Atlas\". Say \"stop reading remembered answers " +
+            "Atlas Live and after \"Hey Atlas\". Say \"stop reading remembered answers " +
             "out loud\" to turn that off. An extremely sensitive saved fact always stays " +
             "on your screen."
     } else {

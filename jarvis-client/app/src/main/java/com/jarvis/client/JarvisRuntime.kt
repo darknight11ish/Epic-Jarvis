@@ -5281,9 +5281,9 @@ object JarvisRuntime {
         if (skipped > 0) {
             Log.w(TAG, "$skipped approval row(s) could not be read")
             _notice.value = if (skipped == 1) {
-                "1 waiting approval could not be read on this phone. Open Jarvis on the desktop to see it."
+                "1 waiting approval could not be read on this phone. Open Atlas on the desktop to see it."
             } else {
-                "$skipped waiting approvals could not be read on this phone. Open Jarvis on the desktop to see them."
+                "$skipped waiting approvals could not be read on this phone. Open Atlas on the desktop to see them."
             }
         }
         // A model request whose card has been answered - approved,
@@ -5998,7 +5998,7 @@ object JarvisRuntime {
         }
         if (approve && item.needsChoice) {
             val msg = "This proposal offers ${item.options.size} options, and no " +
-                "Jarvis client can pick one yet. Deny still works."
+                "Atlas client can pick one yet. Deny still works."
             _notice.value = msg
             return ApiResult.Failed(ApiError.Unreachable(msg))
         }

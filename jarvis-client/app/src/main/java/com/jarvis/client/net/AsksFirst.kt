@@ -67,7 +67,7 @@ object AsksFirst {
             "It takes an approval card and Windows Hello."
     const val LIGHTS_LABEL = "Lights, plugs and fans without a card"
     const val LIGHTS_DETAIL =
-        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis " +
+        "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Atlas " +
             "switches it without an approval card. Locks, doors, alarms, covers and garage doors " +
             "always ask, each with a card of its own, and so does everything after Jarvis has " +
             "read outside text in the chat. Turning this on shows you an approval card first; " +
