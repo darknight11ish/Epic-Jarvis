@@ -1,0 +1,1 @@
+- **2026-12-05 — Slow answers, first step:** the owner chose "A": note whether the model was already loaded on the normal route, rather than moving chats to Ollama's native route for exact load and prompt timings.
