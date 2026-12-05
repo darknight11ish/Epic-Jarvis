@@ -28776,6 +28776,8 @@ _K_PRESET_SIZES = re.compile(
     r"(?:\s*,?\s+and\s+how\s+fast\s+(?:is\s+each|are\s+they)(?:\s+one)?)?\s*\??$"
     r"|(?:what|which)\s+(?:context\s+)?sizes\s+(?:does|can)\s+(?:the\s+)?(.+?)\s+preset"
     r"\s+(?:have|use|load(?:\s+at)?)(?:\s*,?\s+and\s+how\s+fast\s+(?:is\s+each|are\s+they)(?:\s+one)?)?\s*\??$"
+    r"|(?:what|which)\s+(?:context\s+)?sizes\s+(?:can|could)\s+i\s+(?:load|use|run|pick|choose|have)"
+    r"\s+(?:for\s+|on\s+)?(?:the\s+)?(.+?)\s+preset(?:\s+(?:at|with))?\s*\??$"
     r"|how\s+fast\s+is\s+each\s+context\s+size(?:\s+(?:for|on)\s+(?:the\s+)?(.+?)(?:\s+preset)?)?\s*\??$")
 
 #: "is the preset loaded yet", "how is the preset loading going"
