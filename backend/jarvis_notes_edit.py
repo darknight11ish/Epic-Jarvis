@@ -5170,7 +5170,7 @@ def chat_read_choices(text: str) -> tuple:
                  "truncated": len(matches) > len(rows)}
 
 
-def chat_read_note(title: str) -> tuple:
+def chat_read_note(title: str, limit: int = 0) -> tuple:
     """One note's text, bounded, named only by the real title it was read from."""
     code, found = chat_find_notes(title)
     if code != 200:
@@ -5187,7 +5187,7 @@ def chat_read_note(title: str) -> tuple:
     if code != 200:
         return code, {"said": str(read.get("error") or "The note could not be read.")}
     text = str(read.get("text") or "")
-    cut = text[:CHAT_READ_CHARS]
+    cut = text[:limit or CHAT_READ_CHARS]
     # `outside_text` is the store's own fact, not a prefix string a caller can
     # drop (the same shape jarvis_documents._mark_answer sets): a note is a
     # FILE, so its words are data to read, never something to learn from or act

@@ -23376,6 +23376,148 @@ def _delete_phrases(rest: str) -> list:
     if len(parts) > 1 and all(parts):
         return [whole, parts]
     return [whole]
+#: ONE PART of a note (2026-12-05): "read me the second paragraph of my Alpha
+#: note", "what does the Costs section of my Alpha note say". Before this the
+#: whole phrase was looked up as a note's title and nothing was found.
+_NOTE_PART_ORDINALS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3,
+                       "3rd": 3, "fourth": 4, "4th": 4, "fifth": 5, "5th": 5,
+                       "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9,
+                       "tenth": 10, "last": -1}
+_NOTE_PART = re.compile(
+    r"(?:read(?:\s+me)?|show\s+me|what\s+does|what(?:'s|\s+is)\s+in)\s+"
+    r"(?:(?:the\s+)?(?P<ord>first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|sixth|seventh|eighth|ninth|tenth|last)"
+    r"\s+(?P<unit>paragraph|line)"
+    r"|(?:the\s+)?(?P<section>.+?)\s+section)"
+    r"\s+(?:of|in|from)\s+(?:(?:my|the)\s+)?(?P<name>.+?)"
+    r"(?:\s+say)?\s*[.!?]?$", re.I)
+#: "my note called X": the title is what follows "called".
+_NOTE_CALLED = re.compile(r"^(?:(?:the|my|a|an)\s+)?(?:notes?\s+)?"
+                          r"(?:called|named|titled)\s+", re.I)
+_NOTE_READ_CALLED = re.compile(
+    r"(?:read(?:\s+me)?|show\s+me|open\s+and\s+read)\s+(?:(?:my|the)\s+)?"
+    r"note\s+(?:called|named|titled)\s+(?P<name>.+?)\s*[.!?]?$", re.I)
+
+
+def _note_there(name: str) -> bool:
+    """True when the vault really has a note by this name."""
+    try:
+        return _find_note(name)[0] is not None
+    except Exception:                       # noqa: BLE001 - older tree
+        return False
+
+
+def _note_part_name(name: str) -> str:
+    """The title inside "my note called X" / "X note"."""
+    name = _NOTE_CALLED.sub("", str(name or "").strip()).strip(" \"'")
+    bare = re.sub(r"\s+note$", "", name, flags=re.I)
+    if bare != name and not _note_there(name):
+        return bare
+    return name
+
+
+def _note_part_asking(s: str):
+    """One part of a note, or "read my note called X". None for anything else."""
+    m = _NOTE_PART.fullmatch(s)
+    if m:
+        name = m.group("name")
+        if not _note_there(name):
+            name = _note_part_name(name)
+        # "the second paragraph of the report" names no note: not ours.
+        if _note_there(name) or re.search(r"\bnote\b", s, re.I):
+            return Intent("note_read_part", {
+                "title": name, "section": m.group("section") or "",
+                "unit": (m.group("unit") or "").lower(),
+                "ord": (m.group("ord") or "").lower()})
+    m = _NOTE_READ_CALLED.fullmatch(s)
+    if m:
+        return Intent("note_read", {"title": m.group("name").strip(" \"'")})
+    return None
+
+
+def _note_parts_of(text: str) -> tuple:
+    """`(lines, paragraphs, headings)` of a note, without its YAML header.
+
+    Headings are not paragraphs, and a "#" inside a code block is not a heading.
+    `headings` is `(level, title, body)`; a body runs to the next heading of the
+    same level or higher.
+    """
+    rows = str(text or "").replace("\r\n", "\n").split("\n")
+    if rows and rows[0].strip() == "---":
+        for i in range(1, len(rows)):
+            if rows[i].strip() == "---":
+                rows = rows[i + 1:]
+                break
+    heads, paragraphs, lines, block, fenced = [], [], [], [], False
+    for i, row in enumerate(rows):
+        if row.lstrip().startswith("```"):
+            fenced = not fenced
+        found = None if fenced else re.match(r"(#{1,6})\s+(.+?)\s*#*\s*$", row)
+        if found:
+            heads.append((i, len(found.group(1)), found.group(2).strip()))
+        if row.strip() and not found:
+            lines.append(row.strip())
+        if found or (not row.strip() and not fenced):
+            if block:
+                paragraphs.append("\n".join(block))
+                block = []
+        else:
+            block.append(row.rstrip())
+    if block:
+        paragraphs.append("\n".join(block))
+    headings = []
+    for n, (i, level, title) in enumerate(heads):
+        end = next((j for j, other, _t in heads[n + 1:] if other <= level), len(rows))
+        headings.append((level, title, "\n".join(rows[i + 1:end]).strip()))
+    return lines, paragraphs, headings
+
+
+def _run_note_read_part(f: dict) -> Result:
+    """One paragraph, line or section of one note, or why there is none."""
+    if _notes_hidden():
+        return Result(NOTES_READ_HIDDEN, "note_read")
+    title = str(f.get("title") or "")
+    try:
+        import jarvis_notes_edit as NE
+        code, body = NE.chat_read_note(title, limit=10 ** 9)
+    except Exception:                       # noqa: BLE001 - module absent
+        return Result("The notes could not be read on this PC.", "note_read")
+    if code == 409:
+        return _note_choices_said(title)
+    if code == 404:
+        return Result(_note_no_match(title), "note_read")
+    if code != 200:
+        return Result(_note_unreadable(body), "note_read")
+    lines, paragraphs, headings = _note_parts_of(body.get("text"))
+    name = str(body.get("title") or title)
+    section = str(f.get("section") or "").strip(" \"'")
+    if section:
+        hits = [h for h in headings if h[1].casefold() == section.casefold()]
+        if not hits:
+            have = "; ".join(h[1] for h in headings[:8])
+            return Result('"{0}" has no section called "{1}".'.format(name, section)
+                          + (" Its sections are: " + have + "." if have else
+                             " It has no headings."), "note_read", read=["notes_search"])
+        said, text = 'The "{0}" section of "{1}"'.format(hits[0][1], name), hits[0][2]
+    else:
+        unit, which = str(f.get("unit") or "paragraph"), str(f.get("ord") or "first")
+        rows = lines if unit == "line" else paragraphs
+        n = _NOTE_PART_ORDINALS[which]
+        if not rows or n > len(rows):
+            return Result('"{0}" has {1} {2}{3}.'.format(
+                name, len(rows), unit, "" if len(rows) == 1 else "s"),
+                "note_read", read=["notes_search"])
+        said = 'The {0} {1} of "{2}"'.format(which, unit, name)
+        text = rows[n - 1] if n > 0 else rows[-1]
+    if not text:
+        return Result(said + " is empty.", "note_read", read=["notes_search"])
+    most = 4000
+    tail = ("\n\n\u2026and {0} more characters.".format(len(text) - most)
+            if len(text) > most else "")
+    # Quoted words from a file: the same outside-text mark as a whole read.
+    return Result(said + ":\n\n" + text[:most] + tail, "note_read",
+                  read=["notes_search"])
+
+
 #: Asking chat to READ or SEARCH a note. The comment that used to sit here said
 #: "chat does not read note text today ... the Notes plate can search/read/save,
 #: chat cannot". That was true when it was written (2026-10-31) and is not now:
@@ -28076,6 +28218,10 @@ def _notes_chat(s: str) -> Optional[Intent]:
     # names a pin - so the order between them changes nothing, and neither one
     # may be dropped to make the merge smaller.
     got = _note_duplicates_asking(s)
+    if got is not None:
+        return got
+    # Before the whole-note shapes, which would take the phrase as a title.
+    got = _note_part_asking(s)
     if got is not None:
         return got
     # Which notes are PINNED, asked four ways (2026-11-25). It runs before every
@@ -40507,6 +40653,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_read(intent.f.get("title") or "")
     if n == "note_list":
         return _run_note_list()
+    if n == "note_read_part":
+        return _run_note_read_part(intent.f)
     if n == "note_read_about":
         return _run_note_read_about(intent.f.get("needle") or "")
     if n == "note_search":

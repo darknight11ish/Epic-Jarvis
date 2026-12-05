@@ -215,6 +215,36 @@ def main():
           r is not None and Q.LIVE_NOTE_START not in r.reply
           and "A" * 4000 in r.reply)
 
+    # --- one part of a note (2026-12-05). ---------------------------------
+    (VAULT / "Parts.md").write_text(
+        "---\ntags: x\n---\n# Parts\n\nOne para.\n\nTwo para.\n\n"
+        "## Costs\n\n```\n# not a heading\n```\n\nThree para.\n",
+        encoding="utf-8")
+    for words, want in (
+            ("read me the second paragraph of my Parts note", "Two para."),
+            ("read the first line of my Parts note", "One para."),
+            ("read me the last paragraph of Parts", "Three para."),
+            ("what does the Costs section of my Parts note say", "not a heading"),
+            ("read my note called Parts", "Two para."),
+            ("read the Nope section of my Parts note", "has no section"),
+            ("read me the ninth paragraph of Parts", "paragraphs.")):
+        r = ask(words)
+        check("part: " + words, r is not None and want in r.reply,
+              f"got {getattr(r, 'reply', None)!r}")
+    r = ask("read me the second paragraph of my Parts note")
+    check("part: quoted words count as outside text, and only that part",
+          r is not None and r.read == ["notes_search"] and "One para." not in r.reply)
+    check("part: a sentence naming no note is not claimed",
+          Q.match("read the second paragraph of the report") is None)
+    PV.note_state(app_locked=False, hide_memory_lists=True)
+    try:
+        r = ask("read me the second paragraph of my Parts note")
+        check("part: hidden lists show no title and no word",
+              r is not None and "Parts" not in r.reply and "Two" not in r.reply)
+    finally:
+        PV.note_state(app_locked=False, hide_memory_lists=False)
+    (VAULT / "Parts.md").unlink()
+
     # --- the topic question is a read: one match reads, several lists. -----
     r = ask("what did I write about alpha")
     check("topic: exactly one note mentions it, so its text is read",
