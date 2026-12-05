@@ -1,0 +1,1 @@
+- **"What version is Atlas?" is answered:** version questions now work with the name Atlas, for the PC and the phone.

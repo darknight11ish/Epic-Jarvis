@@ -557,6 +557,8 @@ def t_a_missing_map_is_an_honest_answer_not_an_exception():
 def t_the_old_owners_keep_their_own_sentences():
     rows = [
         ("what version are you", "self_version"),
+        ("what version is atlas", "self_version"),
+        ("what is atlas's version", "self_version"),
         ("what is your version", "self_version"),
         ("what tools do you have", "tools_inventory"),
         ("what cards are installed", "self_hardware"),
