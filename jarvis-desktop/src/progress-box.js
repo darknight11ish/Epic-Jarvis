@@ -1,0 +1,58 @@
+/**
+ * The floating progress box (progress_box.rs). Draws the PC's "now" list:
+ * a title, a line of plain facts, and a bar only when the PC gave a percent.
+ * Nothing is invented here and the page can do nothing but read the theme.
+ */
+const TAURI = globalThis.__TAURI__;
+const list = document.getElementById("list");
+
+function span(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+}
+
+function line(item) {
+  const parts = [];
+  if (item.step) parts.push(item.of ? `${item.step} of ${item.of}` : String(item.step));
+  if (Number.isFinite(item.seconds)) parts.push(`${span(item.seconds)} so far`);
+  if (Number.isFinite(item.seconds_left)) {
+    parts.push(`about ${span(item.seconds_left)} left${item.estimated ? " (estimate)" : ""}`);
+  }
+  return parts.join(" · ");
+}
+
+function render(items) {
+  list.replaceChildren(
+    ...items.slice(0, 2).map((item) => {
+      const li = document.createElement("li");
+      const title = document.createElement("span");
+      title.className = "title";
+      title.textContent = String(item.title || "Working");
+      const detail = document.createElement("span");
+      detail.className = "line";
+      detail.textContent = line(item);
+      li.append(title, detail);
+      if (Number.isFinite(item.percent)) {
+        const bar = document.createElement("progress");
+        bar.max = 100;
+        bar.value = item.percent;
+        li.append(bar);
+      }
+      return li;
+    }),
+  );
+}
+
+function applyTheme(name) {
+  if (["deep-space", "paper", "high-contrast"].includes(name)) {
+    document.documentElement.setAttribute("data-theme", name);
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+}
+
+if (TAURI && TAURI.event) {
+  TAURI.event.listen("progress-box", (event) => render(Array.isArray(event.payload) ? event.payload : []));
+  TAURI.event.listen("theme-changed", (event) => applyTheme(event.payload));
+  TAURI.core.invoke("get_theme").then(applyTheme).catch(() => {});
+}

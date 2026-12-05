@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/windows-schema.json",
+  "identifier": "progress-box",
+  "description": "The floating progress box (progress_box.rs, progress-box.html): shown only while Atlas is working. The work list is pushed to it; it listens, can be dragged, and reads the theme. No approvals, no chat.",
+  "windows": [
+    "progress-box"
+  ],
+  "permissions": [
+    "core:app:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "theme-read"
+  ]
+}

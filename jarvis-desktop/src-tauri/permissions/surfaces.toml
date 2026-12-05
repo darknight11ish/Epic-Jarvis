@@ -2600,3 +2600,11 @@ permissions = ["allow-get-wifi-reconnect"]
 identifier = "wifi-reconnect-write"
 description = "Turn the auto Wi-Fi reconnect on or off (Settings -> On this PC). Cardless both ways."
 permissions = ["allow-set-wifi-reconnect"]
+
+[[set]]
+identifier = "progress-box-switch"
+description = "Settings only: read and change this computer's floating progress box switch."
+permissions = [
+  "allow-get-progress-box",
+  "allow-set-progress-box",
+]

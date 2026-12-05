@@ -151,11 +151,11 @@ await check("the catalogue is the fixture, row for row and in order", async () =
   }
 });
 
-await check("the fixture says how many rows there are, and it is 35 desktop toggles", async () => {
-  assert.equal(FIX.counts.desktop, 35);
-  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 35);
+await check("the fixture says how many rows there are, and it is 36 desktop toggles", async () => {
+  assert.equal(FIX.counts.desktop, 36);
+  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 36);
   assert.equal(FIX.counts.phone, 3);
-  assert.equal(FIX.counts.all, 38);
+  assert.equal(FIX.counts.all, 39);
   // The number this whole feature was briefed with was wrong once already
   // ("all 19"): the 19 is the count of rows with a BARE `<label class="toggle">`,
   // and the seven rows that also carry a label id were left out of it.
@@ -177,7 +177,8 @@ await check("the fixture says how many rows there are, and it is 35 desktop togg
   // moves 25 to 26 and the desktop total 33 to 34.
   const bare = (HTML.match(/^[ \t]*<label class="toggle">[ \t]*$/gm) || []).length;
   // "Hide Atlas from screen capture" (2026-12-03) is bare: 26 to 27, 34 to 35.
-  assert.equal(bare, 27, "the bare-label count moved - re-read the 35 claim");
+  // "Floating progress box" (2026-12-04) is bare: 27 to 28, 35 to 36.
+  assert.equal(bare, 28, "the bare-label count moved - re-read the 36 claim");
   assert.equal(FIX.counts.desktop, bare + 8);
 });
 
