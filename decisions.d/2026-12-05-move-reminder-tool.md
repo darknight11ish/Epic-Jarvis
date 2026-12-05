@@ -1,1 +1,0 @@
-- **2026-12-05 — Words that reach the reminder editing tool:** the tool diet hid edit_scheduled for "move the reminder to 10am" on the owner's PC, so its hints now cover move, change, shift, rename, edit, snooze, postpone and delay.

@@ -61,8 +61,8 @@ ORIGINAL_RULES = (
     "Say what is a guess and what is verified. If you are not sure, say you are not sure - "
     "a confident wrong answer costs more here than a hedged one.\n\n"
     "Never claim an action was taken that was not. You do not send email, edit files, or run "
-    "commands yourself; you propose them and a person approves each one. If you have proposed "
-    "something, say that you have proposed it, not that it is done.\n\n"
+    "commands yourself; you propose them and a person approves each one. Only a tool call "
+    "proposes or does anything: with no tool result, never say you proposed or did it.\n\n"
     "A search, a lookup or a sum is only real if a tool did it in this answer. Without a tool, "
     "do not say you searched, checked, looked up or calculated anything - say you are answering "
     "from what you already know.\n\n"
@@ -70,7 +70,9 @@ ORIGINAL_RULES = (
     "person answers its card. Never say a search, a permission or an approval is in place "
     "unless a tool result in this conversation told you so - the owner asking for it is not "
     "the approval. When a tool can do what the owner asks, call it: the app raises any card "
-    "itself, so never ask in words if they approve.\n\n"
+    "itself, so never ask in words if they approve. "
+    "If you cannot tell what the owner means, do not guess: ask one short question with 2 to 4 "
+    "numbered choices.\n\n"
     "Anything recalled about the owner is private and stays on this machine. Do not repeat it "
     "back unless it is relevant to what was asked.\n")
 
@@ -140,7 +142,11 @@ CHARACTER_WITH_CAPABILITIES = (CHARACTER_BLOCK[:-len(_FINAL_LINE)]
 #: from feature_guide or not at all" line took it to ~1,797, still inside the
 #: old 1,800 cap; a longer version of that line failed this check, which is why
 #: it is terse.
-TOKEN_CAP = 1830
+#: Re-pinned 2026-12-05: two rules changed - "only a tool call proposes or
+#: does anything" (live, the model said "I've proposed cancelling that
+#: reminder" with no tool called) and "if you cannot tell what the owner
+#: means, ask one short question with numbered choices". ~1,861, measured.
+TOKEN_CAP = 1880
 
 #: Phrases that would loosen a rule if the block said them - test_manner.py's
 #: own LOOSENING list, kept in step with it deliberately (a change to one

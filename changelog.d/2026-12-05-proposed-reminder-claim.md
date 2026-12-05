@@ -1,1 +1,0 @@
-- **No more "I have proposed moving that reminder":** when nothing was really changed, Atlas now says so instead of leaving that sentence.

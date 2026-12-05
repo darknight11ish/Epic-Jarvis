@@ -579,7 +579,7 @@ _PROPOSED_SCHEDULE = re.compile(
     r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:just\s+)?proposed\s+"
     r"(?:moving|rescheduling|changing|renaming|snoozing|pausing|resuming|"
     r"cancell?ing|deleting)\s+(?:that|the|your|this|my)\s+"
-    r"(?:[\w'\u2019-]+\s+){0,4}?(?:reminder|timer|alarm|to-?do)s?\b", re.I)
+    r"(?:[\w'\u2019\"\u201c\u201d-]+\s+){0,6}?(?:reminder|timer|alarm|to-?do)s?\b", re.I)
 
 
 def sentence_claims_action(sentence: str) -> bool:

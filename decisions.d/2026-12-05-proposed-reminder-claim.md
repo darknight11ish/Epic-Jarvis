@@ -1,1 +1,0 @@
-- **2026-12-05 — A proposed reminder change counts as a claim:** live, Atlas said it had proposed a move while nothing changed and no card exists for reminders, so that wording is now replaced unless a change really ran.

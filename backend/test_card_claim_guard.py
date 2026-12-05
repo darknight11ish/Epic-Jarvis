@@ -324,7 +324,8 @@ def t_a_proposed_reminder_change_with_nothing_done():
     out, replaced = c.replace_false_completion(live, [])
     check("the live reminder sentence is replaced",
           replaced and out == c.NOTHING_DONE_LINE, repr(out))
-    for said in ("I have proposed rescheduling your water the test plant reminder.",
+    for said in ('I\'ve proposed cancelling the "water the test plant" reminder.',
+                 "I have proposed rescheduling your water the test plant reminder.",
                  "I\u2019ve proposed pausing the timer."):
         check("also caught: " + said, c.unbacked_claim(said, []), said)
     done = [{"tool": "edit_scheduled", "ran": True, "ok": True}]

@@ -1,1 +1,0 @@
-- **Moving a reminder by chat can work again:** saying move, change or snooze about a reminder, timer, alarm or to-do now hands the AI model the editing tool.
