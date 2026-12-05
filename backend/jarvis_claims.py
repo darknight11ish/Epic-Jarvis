@@ -1123,7 +1123,9 @@ _CARD_APPROVE_TO = re.compile(
 #: The sentence before it: a "proposal" of something that changes GitHub.
 _CARD_PROPOSED_ACTION = re.compile(
     r"\b(?:i|we)" + _CARD_AUX + r"\s+proposed\s+"
-    r"(?:opening|posting|creating|merging|closing|pushing|commenting|re-?running)\b",
+    r"(?:opening|posting|creating|merging|closing|pushing|commenting|re-?running|"
+    # 2026-12-05, live: "I've proposed a scan of `o/r`." with an empty queue.
+    r"scanning|a\s+(?:scan|merge|push))\b",
     re.I)
 
 #: Quoted text and code spans, blanked before the patterns are read: a reply

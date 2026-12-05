@@ -1,0 +1,1 @@
+- **2026-12-05 — A proposed scan counts as a card claim:** found in live testing, the reply said it had proposed a scan of a repository while the approval queue was empty, so the existing false-claim replacement now covers a proposed scan, merge or push; a proposed fix or plan in words is still left alone.

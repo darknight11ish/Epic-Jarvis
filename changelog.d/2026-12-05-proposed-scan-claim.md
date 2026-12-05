@@ -1,0 +1,1 @@
+- **Atlas no longer says it proposed a scan when nothing was proposed.** "I've proposed a scan of ..." with no approval card is now replaced by the plain "I couldn't raise an approval card" line.
