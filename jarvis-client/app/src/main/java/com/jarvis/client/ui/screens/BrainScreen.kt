@@ -1921,7 +1921,9 @@ private fun LiveModelsBody(
                 }
                 Spacer(Modifier.width(8.dp))
                 if (isCurrent) {
-                    Pill("Active", color = chrome.okInk)
+                    // "Current" = the chosen model. It said "Active" even when nothing was
+                    // loaded yet (a pooled model), which read as running.
+                    Pill("Current", color = chrome.okInk)
                 } else if (chats) {
                     Quiet(
                         if (busy) "…" else "Use",
@@ -1958,7 +1960,7 @@ private fun LiveModelsBody(
  * The offline replay: the phone's own last successful read, clearly marked
  * as old, and with nothing that only means anything about a running Ollama
  * (docs/OFFLINE-MODELS-DESIGN-2026-09-27.md section 5) - there is no offload
- * or speed field on [CachedModels] to show stale by mistake, and no "Active"
+ * or speed field on [CachedModels] to show stale by mistake, and no "Current"
  * pill drawn as though it were live: the current model gets a quieter note
  * instead, saying plainly this is as of the last connection, not now.
  */
@@ -2025,7 +2027,7 @@ private fun StaleModelsBody(
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                // Never an "Active" pill here - that would say this is true
+                // Never a "Current" pill here - that would say this is true
                 // right now, which nothing offline can promise. Use stays on
                 // screen but dimmed by canAct, the same as every other write
                 // on this screen while the link is down (rule 4).
