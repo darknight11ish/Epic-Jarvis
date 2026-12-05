@@ -2223,19 +2223,11 @@ def epub_text(path: str) -> dict:
     return {"ok": True, "text": text}
 
 
-#: The book is read in a program of its own, under the converter's clock, so a
-#: book built to be slow cannot stall Atlas itself. It runs epub_text above.
-_EPUB_CHILD = """import json, sys
-out, sys.stdout = sys.stdout.buffer, sys.stderr
-sys.path.insert(0, sys.argv[1])
-import jarvis_documents
-out.write(json.dumps(jarvis_documents.epub_text(sys.argv[2])).encode("ascii"))
-"""
-
-
 def _default_epub(path: str) -> dict:
-    here = os.path.dirname(os.path.abspath(__file__))
-    return _run_child(["-c", _EPUB_CHILD, here, path], b"")
+    """The book is read in a program of its own, under the converter's clock,
+    so a book built to be slow cannot stall Atlas itself. That program is this
+    file run with --epub (the bottom of the file), which calls epub_text."""
+    return _run_child([os.path.abspath(__file__), "--epub", path], b"")
 
 
 #: The text of the last few files read, in memory only.
@@ -2911,6 +2903,9 @@ def _reset_for_tests() -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--epub"]:
+        sys.stdout.write(json.dumps(epub_text(sys.argv[2])))   # ASCII JSON
+        sys.exit(0)
     st = load()
     print(f"  {TITLE}: {len(st['folders'])} listed" + (f" ({st['why']})" if st["why"] else ""))
     for f in st["folders"]:
