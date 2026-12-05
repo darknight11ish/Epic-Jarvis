@@ -636,7 +636,7 @@
     },
     {
       "action": "wiki_update",
-      "title": "Atlas wants to write pages in the Jarvis Wiki"
+      "title": "Atlas wants to write pages in the Atlas Wiki"
     },
     {
       "action": "write_notes_after_outside_text",
@@ -2511,8 +2511,8 @@
     {
       "action": "wiki_update",
       "notice": {
-        "title": "Atlas wants to write pages in the Jarvis Wiki",
-        "summary": "Atlas wants to write pages in the Jarvis Wiki.",
+        "title": "Atlas wants to write pages in the Atlas Wiki",
+        "summary": "Atlas wants to write pages in the Atlas Wiki.",
         "full": "writes pages in the Jarvis Wiki folder of your vault on this PC; the earlier copy of any page it changes is kept in .versions, and index.md and log.md are added to, with no copy kept. nothing has happened yet.",
         "body": "writes pages in the Jarvis Wiki folder of your vault on this PC; the earlier copy of any page it changes is kept in .versions, and index.md and log.md are added to, with no copy kept. nothing has happened yet.",
         "weight": "normal",
