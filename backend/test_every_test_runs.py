@@ -47,6 +47,8 @@ def main() -> int:
             bad.append(f"{path.name}: defined twice, so one is lost: {', '.join(twice)}")
     for line in bad:
         print("FAIL ", line)
+    if not bad:
+        print(f"ok    every test function in {len(files)} suites is run, once")
     print(f"\n{len(files)} suites checked, {len(bad)} failed")
     return 1 if bad or len(files) < 100 else 0
 
