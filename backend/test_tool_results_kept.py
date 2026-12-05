@@ -46,6 +46,19 @@ def main() -> int:
           bool(sent) and "Zebra copy.md" in str(sent[0].get("messages")), sent[:1])
     AG.forget_seen()
     check("forgetting clears it", AG.with_seen_note(list(chat), CID)[2] == "")
+    # Deleting the chat (or "Forget a time frame") drops them too (2026-12-05).
+    import jarvis_chat_log as CL
+    AG.keep_seen(CID, turn, tainted=False)
+    AG.keep_seen("conv-other-0002", turn, tainted=False)
+    CL._forget_tool_results([CID])
+    check("a deleted chat's results are gone", AG.with_seen_note(list(chat), CID)[2] == "")
+    check("another chat keeps its own",
+          AG.with_seen_note(list(chat), "conv-other-0002")[2] != "")
+    AG.forget_seen()
+    src = open(CL.__file__, encoding="utf-8").read()
+    check("delete and take_out both call it",
+          "_forget_tool_results([cid])" in src and "_forget_tool_results(list(held))" in src)
+
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:
         print("failed: " + ", ".join(FAILED))

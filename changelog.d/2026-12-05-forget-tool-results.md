@@ -1,0 +1,1 @@
+- **A deleted chat forgets what the tools found:** deleting a chat, or Forget a time frame, now also clears the tool results Atlas kept in memory for follow-up questions.

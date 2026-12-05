@@ -1,0 +1,1 @@
+- **2026-12-05 — Deleting a chat clears remembered tool results:** chat delete and Forget a time frame call the agent to drop what it kept for follow-ups.

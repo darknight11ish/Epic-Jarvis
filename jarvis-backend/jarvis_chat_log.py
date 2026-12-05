@@ -141,6 +141,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import threading
 import time
 import unicodedata
@@ -226,6 +227,20 @@ KEEP_DAYS = (0, 30, 90, 365)
 #: words were never scrubbed, even by a plain delete). The cost is bounded on
 #: the receipts side instead: one pass over the table per 200 words
 #: (`jarvis_receipts.purge_many`).
+
+
+def _forget_tool_results(cids) -> None:
+    """Drop what tools found in these chats (jarvis_agent keeps it in memory for
+    follow-up questions): a deleted chat must not keep it (2026-12-05). Only an
+    agent already loaded can be holding any. Never raises."""
+    agent = sys.modules.get("jarvis_agent")
+    if agent is None:
+        return
+    for cid in cids:
+        try:
+            agent.forget_seen(cid)
+        except Exception:                                  # noqa: BLE001
+            pass
 
 
 def _purge_receipts(words) -> None:
@@ -3283,6 +3298,7 @@ class ChatLog:
         if found:
             self._deleted()
             _purge_receipts(words)
+            _forget_tool_results([cid])
         return found
 
     def _words_for_receipts(self, c, cid) -> list:
@@ -3482,6 +3498,7 @@ class ChatLog:
                     self._drop(c, [cid])
         if held:
             self._deleted()
+            _forget_tool_results(list(held))
         return held
 
     def purge_held_receipts(self, held) -> int:
