@@ -6437,6 +6437,33 @@ if (-not (Test-Path -LiteralPath $cfgSrc)) {
     }
 }
 
+# --- the base-file pieces no patch carries (2026-12-04) --------------------------
+#
+# New gate rows reach a live install only through the repair tool (the owner's
+# ruling of 2026-11-14), and nothing ran it: the undo card on the owner's PC
+# still said "permanent" after the fix had shipped. Each repair is anchored,
+# backed up and compile-checked by the tool itself. One that refuses is
+# reported and the run carries on. HERE, before the record is written, so the
+# record holds the repaired files.
+$repairTool = Join-Path (Join-Path $RepoRoot 'tools') 'repair_live_backend_gaps.py'
+if ($py -and (Test-Path -LiteralPath $repairTool -PathType Leaf)) {
+    Say ""
+    Say "Repairs : adding the pieces no patch carries (each file is backed up first)." Cyan
+    $eapWas = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $repairOut = @(& $py.Exe $repairTool --backend-path $BackendPath --apply --each 2>&1)
+        $repairCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $eapWas
+    }
+    foreach ($line in $repairOut) { Say "          $line" }
+    if ($repairCode -ne 0) {
+        Warn "some repairs could not be made; those files were left as they were."
+        Add-Note "Some repairs (tools\repair_live_backend_gaps.py) could not be made. The lines starting REFUSED above say which; those files were not changed."
+    }
+}
+
 # --- write the record of this run (docs/UPDATER-REDESIGN.md section 5 step 2) ----
 #
 # Here, and not earlier, on purpose: the patches are on, every module this

@@ -20025,6 +20025,15 @@ _REVIEW_PR = re.compile(
     r"|review\s+(?:the\s+)?branch\s+(?:for\s+)?(?:pull\s+request|pr)\s*#?(\d{1,6})\b")
 
 
+# A pull request ON A NAMED REPOSITORY ("... pull request 1 on some-repo") is
+# not this PC's checkout. It used to be answered with the local folder's diff
+# (measured 2026-12-04), so it now falls through to the GitHub tools.
+_REVIEW_ELSEWHERE = re.compile(
+    r"\b(?:pull\s+request|pr)\s*#?\d{1,6}\s+(?:on|in|of|from)\s+(?:the\s+)?"
+    r"[\w.]+[-/][\w./-]+", re.I)
+_REVIEW_ANY_PR = re.compile(r"\b(?:pull\s+request|pr)\s*#?(\d{1,6})\b", re.I)
+
+
 def _review_gate_module():
     """`jarvis_review`, or None on a backend that predates it."""
     try:
@@ -20060,9 +20069,9 @@ def _review_args(s: str) -> dict:
     the sentence is passed through so `review pr 1222` finds the local branch.
     """
     args: dict = {}
-    match = _REVIEW_PR.search(s or "")
+    match = _REVIEW_PR.search(s or "") or _REVIEW_ANY_PR.search(s or "")
     if match:
-        number = match.group(1) or match.group(2)
+        number = next((g for g in match.groups() if g), None)
         if number:
             args["pr"] = int(number)
     return args
@@ -20070,6 +20079,8 @@ def _review_args(s: str) -> dict:
 
 def _self_review(s: str) -> Optional[Intent]:
     """The two pre-push sentences, matched before the model can narrate them."""
+    if _REVIEW_ELSEWHERE.search(s or ""):
+        return None
     if _RECORD_CHECK_SENT.fullmatch(s):
         return Intent("record_check", dict(_review_args(s), short=True))
     if _REVIEW_SENT.fullmatch(s):
@@ -28741,6 +28752,55 @@ def _run_working_now() -> Result:
     return Result("Right now:\n" + "\n".join(lines), "working_now")
 
 
+#: A context size said with a load: "... at 64k", "... with 48k context"
+#: (2026-12-04, the owner's question). Taken off BEFORE the preset shapes run,
+#: and only when what is left is a load of a real preset.
+_K_PRESET_SIZE = re.compile(
+    r"(.+?\bpreset(?:\s+.+?)??)\s+(?:at|with)\s+(?:a\s+|the\s+)?(\d{1,3}\s*k|\d{4,7})"
+    r"(?:\s+(?:tokens?|context(?:\s+(?:size|window|length))?|window))?\s*\??$")
+
+#: "what context sizes does the coding preset have, and how fast is each"
+_K_PRESET_SIZES = re.compile(
+    r"(?:what|which)\s+(?:context\s+(?:size|window|length)s?|context\s+options)"
+    r"(?:\s+(?:are\s+(?:there|available)|can\s+i\s+(?:choose|pick|use|load)|do\s+i\s+have))?"
+    r"(?:\s+(?:for|on|with)\s+(?:the\s+)?(.+?)(?:\s+preset)?)?"
+    r"(?:\s*,?\s+and\s+how\s+fast\s+(?:is\s+each|are\s+they)(?:\s+one)?)?\s*\??$"
+    r"|(?:what|which)\s+(?:context\s+)?sizes\s+(?:does|can)\s+(?:the\s+)?(.+?)\s+preset"
+    r"\s+(?:have|use|load(?:\s+at)?)(?:\s*,?\s+and\s+how\s+fast\s+(?:is\s+each|are\s+they)(?:\s+one)?)?\s*\??$"
+    r"|how\s+fast\s+is\s+each\s+context\s+size(?:\s+(?:for|on)\s+(?:the\s+)?(.+?)(?:\s+preset)?)?\s*\??$")
+
+#: "is the preset loaded yet", "how is the preset loading going"
+_K_PRESET_STATUS = re.compile(
+    r"is\s+the\s+(?:new\s+)?preset\s+(?:loaded|ready|done|still\s+loading)(?:\s+yet)?\s*\??$"
+    r"|how\s+is\s+the\s+preset(?:\s+load(?:ing)?)?(?:\s+(?:going|coming\s+along))?\s*\??$"
+    r"|did\s+the\s+preset\s+(?:load|finish(?:\s+loading)?)\s*\??$")
+
+
+def _size_number(text: str) -> int:
+    t = text.replace(" ", "").lower()
+    return int(t[:-1]) * 1024 if t.endswith("k") else int(t)
+
+
+def _preset_intent(s: str):
+    """The preset shapes that name a size, ask for sizes or ask how it went."""
+    if _K_PRESET_STATUS.fullmatch(s):
+        return Intent("preset_status")
+    m = _K_PRESET_SIZES.fullmatch(s)
+    if m:
+        name = next((g for g in m.groups() if g), "")
+        if not name or _is_a_preset(name):
+            return Intent("preset_sizes", {"name": name})
+    m = _K_PRESET_SIZE.fullmatch(s)
+    if m:
+        rest = m.group(1)
+        got = _K_PRESET_SWITCH.fullmatch(rest) or _K_PRESET_LOAD.fullmatch(rest)
+        name = (got.group(1) or got.group(2) or "") if got else ""
+        if name and _is_a_preset(name):
+            return Intent("preset_switch",
+                          {"name": name, "context": _size_number(m.group(2))})
+    return None
+
+
 def _is_a_preset(name: str) -> bool:
     try:
         import jarvis_model_knowledge as K
@@ -29190,6 +29250,9 @@ def _model_chat(s: str) -> Optional[Intent]:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
     if _K_NOW.fullmatch(s):
         return Intent("working_now")
+    got_preset = _preset_intent(s)
+    if got_preset:
+        return got_preset
     if _K_PRESETS_LIST.fullmatch(s):
         return Intent("presets_list")
     if _K_MODELS_LIST.fullmatch(s):
@@ -31480,18 +31543,110 @@ def _model_switch_words(code, body, what) -> str:
     return f"{what}: nothing was changed - {reason}"
 
 
-def _run_preset_switch(name) -> Result:
+#: How long the chat waits for a preset to finish before saying it is still
+#: going. The apps give up on a silent reply after 120 s, and a big model can
+#: take longer than that - which used to read as "Could not reach Atlas".
+PRESET_CHAT_WAIT = 45.0
+
+#: The one load this chat started: {"title", "words" (None while running)}.
+_PRESET_JOB: dict = {}
+
+
+def _apply_and_say(preset: dict, context) -> str:
+    """Apply one preset (at a chosen size when given) and say how it went."""
+    import jarvis_model_knowledge as K
+    title = preset.get("title")
+    what = f'Applying the "{title}" preset'
+    try:
+        if not context:
+            code, body = K.apply_preset(preset.get("id"))
+        else:
+            import jarvis_presets as P
+            pid = preset.get("id")
+            before = P.chosen_window(pid)
+            what += f" at {context // 1024}K"
+            code, body = P.apply_from_body({"preset": pid, "context": context})
+            # A load that did not happen must not leave the new size saved.
+            if before and (code not in (200, 202) or not (body or {}).get("ok", True)):
+                P.set_window(pid, before)
+        return _model_switch_words(code, body, what)
+    except Exception:
+        return "The preset could not be applied on this PC."
+
+
+def _run_preset_switch(name, context=None) -> Result:
     try:
         import jarvis_model_knowledge as K
         preset = K.preset_by_name(name)
-        if not preset:
-            return Result(_preset_words_for(name), "preset_switch")
-        code, body = K.apply_preset(preset.get("id"))
-        return Result(_model_switch_words(code, body,
-                                    f'Applying the "{preset.get("title")}" preset'),
-                      "preset_switch")
     except Exception:
         return Result("The preset could not be applied on this PC.", "preset_switch")
+    if not preset:
+        return Result(_preset_words_for(name), "preset_switch")
+    if _PRESET_JOB and _PRESET_JOB.get("words") is None:
+        return Result(f'I am still applying the "{_PRESET_JOB["title"]}" preset. '
+                      "Ask again when it has finished.", "preset_switch")
+    job = {"title": preset.get("title"), "words": None}
+    _PRESET_JOB.clear()
+    _PRESET_JOB.update(job)
+
+    def work() -> None:
+        _PRESET_JOB["words"] = _apply_and_say(preset, context)
+
+    worker = threading.Thread(target=work, name="preset-from-chat", daemon=True)
+    worker.start()
+    worker.join(PRESET_CHAT_WAIT)
+    if worker.is_alive():
+        return Result(f'Still applying the "{preset.get("title")}" preset - a big '
+                      "model takes a while. If an approval card is up on your PC, "
+                      'it is waiting for you. Ask "is the preset loaded" to check.',
+                      "preset_switch")
+    return Result(_PRESET_JOB.get("words")
+                  or "The preset could not be applied on this PC.", "preset_switch")
+
+
+def _run_preset_status() -> Result:
+    if not _PRESET_JOB:
+        return Result("I have not been asked to load a preset from chat since I "
+                      "started. The Models screen shows what is loaded now.",
+                      "preset_status")
+    if _PRESET_JOB.get("words") is None:
+        return Result(f'Not yet - I am still applying the "{_PRESET_JOB["title"]}" '
+                      "preset.", "preset_status")
+    return Result(str(_PRESET_JOB["words"]), "preset_status")
+
+
+def _run_preset_sizes(name) -> Result:
+    """The measured context sizes of one preset, with the measured speeds."""
+    try:
+        import jarvis_model_knowledge as K
+        import jarvis_presets as P
+        if name:
+            preset = K.preset_by_name(name)
+        else:
+            preset = P.by_id(P.choice())
+            preset = preset.view() if preset else None
+        if not preset:
+            return Result("Say which preset, for example \"what context sizes does "
+                          "the General preset have\".", "preset_sizes")
+        pid, title = preset.get("id"), preset.get("title")
+        rungs = P.window_rungs(pid)
+        if not rungs:
+            return Result(f'The "{title}" preset has one context size; there is '
+                          "nothing to choose.", "preset_sizes")
+        chosen = P.chosen_window(pid)
+        lines = [f'The "{title}" preset can load at these sizes, as measured on '
+                 "this PC:"]
+        for r in rungs:
+            lines.append("- {0}: writes about {1:.0f} tokens a second; first word "
+                         "about {2:.0f} s when the space is full{3}".format(
+                             r["label"], r["write_tps"], r["first_word_s"],
+                             " (chosen now)" if r["ctx"] == chosen else ""))
+        lines.append(f'To use one, say "load the {title} preset at '
+                     f'{rungs[-1]["label"]}".')
+        return Result("\n".join(lines), "preset_sizes")
+    except Exception:
+        return Result("The context sizes are not available on this PC.",
+                      "preset_sizes")
 
 
 def _run_startup_preset(f: dict) -> Result:
@@ -40394,7 +40549,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "both_cards":
         return _run_both_cards()
     if n == "preset_switch":
-        return _run_preset_switch(intent.f.get("name") or "")
+        return _run_preset_switch(intent.f.get("name") or "",
+                                  intent.f.get("context"))
+    if n == "preset_status":
+        return _run_preset_status()
+    if n == "preset_sizes":
+        return _run_preset_sizes(intent.f.get("name") or "")
     if n == "startup_preset":
         # The preset that loads when Atlas itself starts (2026-11-22), through
         # `jarvis_presets.set_startup_preset` - the same door the route calls.

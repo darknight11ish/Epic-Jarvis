@@ -10659,6 +10659,41 @@ def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
     return form.format(tools=" or ".join(item[2] for item in scored[:2]))
 
 
+#: The card-claim nudge (2026-12-04, the owner's PC): "I've proposed opening
+#: an issue ... check the card" with no tool called, so no card. Calling the
+#: tool only RAISES the card; nothing runs until the owner approves it.
+CARD_CLAIM_NUDGE = (
+    "There is no approval card: one only appears when you call the tool. Call "
+    "{tool} now. It does nothing until the owner approves the card.")
+_CARD_CLAIM_TOOL_WORDS = (
+    ("github_open_issue", ("issue",)),
+    ("github_open_pr", ("pull request",)),
+    ("github_comment", ("comment",)),
+    ("github_create_repo", ("repositor", "new repo")),
+)
+
+
+def card_claim_nudge(answer_text: str, shown) -> str:
+    """The one system line when a reply claims a card no call raised, or "".
+
+    Only for the GitHub writes above, only when the tool was SHOWN this turn
+    and the reply uses its own word (the first match in that order).
+    """
+    text = str(answer_text or "")
+    try:
+        import jarvis_claims
+        if not jarvis_claims.card_claim(text):
+            return ""
+    except Exception:
+        return ""
+    lower = text.lower()
+    offered = set(shown or ())
+    for name, words in _CARD_CLAIM_TOOL_WORDS:
+        if name in offered and any(w in lower for w in words):
+            return CARD_CLAIM_NUDGE.format(tool=name)
+    return ""
+
+
 def _tokens_for_turn(messages, base: int) -> int:
     """The answer budget for a turn that did not ask for one: `base`, moved by
     how hard the newest owner message looks (2026-10-06; the idea is
@@ -20668,6 +20703,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     ran_tools = [str(s.get("tool")) for s in steps if s.get("ran")]
                     nudge = continuation_nudge("".join(last.text), offer["shown"], ran_tools,
                                                first_reply=first_reply)
+                    if not nudge and first_reply:
+                        nudge = card_claim_nudge("".join(last.text), offer["shown"])
                     if nudge:
                         continuation_used = True
                         convo.append({"role": "assistant", "content": "".join(last.text)})

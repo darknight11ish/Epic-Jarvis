@@ -285,6 +285,18 @@ def t_the_gate_keeps_a_claim_when_a_card_was_really_raised():
     check("... and the turn's counter saw it", sink["dropped"] == 1, sink)
 
 
+def t_a_claimed_card_asks_for_the_real_call():
+    said = ("I've proposed opening an issue on `o/r` titled \"Zebra\". "
+            "Please approve the card to proceed.")
+    got = AG.card_claim_nudge(said, ["github_open_pr", "github_open_issue"])
+    check("the shown tool the reply is about is named",
+          "github_open_issue" in got, got)
+    check("a tool that was not offered is never named",
+          AG.card_claim_nudge(said, ["calculator"]) == "")
+    check("an honest answer gets no nudge",
+          AG.card_claim_nudge("You have two open issues.", ["github_open_issue"]) == "")
+
+
 def t_the_issue_proposal_wording_is_caught():
     # 2026-12-04, live: no card existed for either sentence.
     import jarvis_claims as C
@@ -295,6 +307,11 @@ def t_the_issue_proposal_wording_is_caught():
           changed and out == C.CARD_CLAIM_REPLACEMENT, out)
     check("a real card keeps the words",
           C.replace_false_card_claim(said, 1)[1] is False)
+    live2 = ("I\u2019ve proposed opening an issue on `o/r` titled \u201cZebra\u201d. "
+             "Check the card to approve it.")
+    out2, changed2 = C.replace_false_card_claim(live2, 0, waiting=0)
+    check("the curly-apostrophe wording is replaced too",
+          changed2 and out2 == C.CARD_CLAIM_REPLACEMENT, out2)
     for honest in ("Once you approve the card, I will open it.",
                    "I have proposed a plan for the week.",
                    "Shall I propose opening an issue?"):
@@ -302,7 +319,8 @@ def t_the_issue_proposal_wording_is_caught():
 
 
 if __name__ == "__main__":
-    for fn in (t_the_issue_proposal_wording_is_caught,
+    for fn in (t_a_claimed_card_asks_for_the_real_call,
+               t_the_issue_proposal_wording_is_caught,
                t_every_variant_is_replaced, t_the_honest_line_is_said_once,
                t_false_positives_are_untouched, t_the_count_guards_hold,
                t_the_old_footer_family_still_works,
