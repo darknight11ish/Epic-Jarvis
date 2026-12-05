@@ -420,6 +420,10 @@ def _init() -> None:
             _audit("jobs.resume_failed", {"error": type(exc).__name__})
 
 
+#: Put in front of the name of a job that was cut off and started again.
+RESTARTED_PREFIX = "Restarted after a shutdown: "
+
+
 def _reclaim(c: sqlite3.Connection) -> dict:
     """A process that died mid-run leaves a row saying `running` with nobody
     running it, exactly as jarvis_gate.py's approvals table ends up with a
@@ -447,10 +451,13 @@ def _reclaim(c: sqlite3.Connection) -> dict:
         "WHERE state='running' AND cancel=0 AND heartbeat < ? AND attempts >= ?",
         (now, f"the process running this died {tries} times without finishing",
          stale, tries)).rowcount
+    # SAID, NOT SILENT (the owner's choice, 2026-12-04): the job's name says it
+    # was restarted. The name, because both apps already show it.
     back = c.execute(
-        "UPDATE jobs SET state='queued', started=NULL, heartbeat=NULL, due=? "
+        "UPDATE jobs SET state='queued', started=NULL, heartbeat=NULL, due=?, "
+        "label=CASE WHEN label LIKE ? THEN label ELSE ? || label END "
         "WHERE state='running' AND cancel=0 AND heartbeat < ?",
-        (now, stale)).rowcount
+        (now, RESTARTED_PREFIX + "%", RESTARTED_PREFIX, stale)).rowcount
     if dead or back:
         _audit("jobs.reclaimed", {"requeued": back, "failed": dead})
     return {"requeued": back, "failed": dead}

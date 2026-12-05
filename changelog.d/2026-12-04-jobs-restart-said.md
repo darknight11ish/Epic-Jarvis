@@ -1,0 +1,1 @@
+- **A background job that gets restarted now says so.** If Atlas shuts down partway through a job, the job still starts again, and its name now begins "Restarted after a shutdown".

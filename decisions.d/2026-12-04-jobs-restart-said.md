@@ -1,0 +1,1 @@
+- **2026-12-04 — Cut-off background jobs:** the owner chose "restart and tell"; the job is still requeued, and its label is prefixed so both apps show it with no client change.
