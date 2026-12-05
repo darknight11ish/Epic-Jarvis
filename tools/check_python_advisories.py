@@ -37,7 +37,7 @@ HOW THE LOCK IS MADE (by hand, when a package changes or once a month):
         --exclude-newer-package pillow=2026-10-21T00:00:00Z \\
         --exclude-newer-package rapidocr=2026-10-13T00:00:00Z \\
         --exclude-newer-package certifi=2026-10-20T03:00:00Z \\
-        --exclude-newer-package filelock=2026-10-17T17:00:00Z \\
+        --exclude-newer-package filelock=2026-11-22T03:00:00Z \\
         --exclude-newer-package soupsieve=2026-11-06T00:00:00Z \\
         --no-header -o backend/requirements.lock
 

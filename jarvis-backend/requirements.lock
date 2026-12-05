@@ -20,7 +20,7 @@
 # this file's body on 2026-11-13 with uv 0.12.9; the 2026-10-25 compile used
 # the same one without the soupsieve exception):
 #
-#   uv pip compile backend/requirements.txt --universal --generate-hashes --python-version 3.11.5 --exclude-newer 2026-09-19T00:00:00Z --exclude-newer-package markitdown=2026-09-26T00:00:00Z --exclude-newer-package pillow=2026-10-21T00:00:00Z --exclude-newer-package rapidocr=2026-10-13T00:00:00Z --exclude-newer-package certifi=2026-10-20T03:00:00Z --exclude-newer-package filelock=2026-10-17T17:00:00Z --exclude-newer-package soupsieve=2026-11-06T00:00:00Z --no-header -o backend/requirements.lock
+#   uv pip compile backend/requirements.txt --universal --generate-hashes --python-version 3.11.5 --exclude-newer 2026-09-19T00:00:00Z --exclude-newer-package markitdown=2026-09-26T00:00:00Z --exclude-newer-package pillow=2026-10-21T00:00:00Z --exclude-newer-package rapidocr=2026-10-13T00:00:00Z --exclude-newer-package certifi=2026-10-20T03:00:00Z --exclude-newer-package filelock=2026-11-22T03:00:00Z --exclude-newer-package soupsieve=2026-11-06T00:00:00Z --no-header -o backend/requirements.lock
 #
 # --no-header, because the header below is written by hand and the compile
 # writes only the body; put this header back on top of its output.
@@ -45,10 +45,11 @@
 #                        hence the move off 3.10).
 #   certifi 2026.10.19 - the GHSA-6q48-6c7w-9gw2 fix that #670 merged on
 #                        2026-10-20; newer than the 2026-09-19 cut-off.
-#   filelock 4.2.1     - uploaded 2026-10-17T16:48Z; fixes 4.0.0's three
-#                        advisories (GHSA-v4x8-3wr5-3wq8, GHSA-9vhv-jxww-xfm5,
-#                        GHSA-567q-5qvw-pf92). backend/requirements.txt names
-#                        filelock with >=4.2.1, so this floor cannot quietly
+#   filelock 4.3.0     - uploaded 2026-11-22T02:15Z (older than the 7-day
+#                        wait on 2026-12-05); the first release that clears the
+#                        30 advisories published against 4.2.1 (for example
+#                        GHSA-v72p-9mx4-gh3c). backend/requirements.txt names
+#                        filelock with >=4.3.0, so this floor cannot quietly
 #                        move back.
 #   soupsieve 4.0.1    - uploaded 2026-11-04T16:36Z; the first release that
 #                        clears BOTH of its advisories (GHSA-4j63-6c4x-wfg4 is
@@ -132,6 +133,11 @@
 #   that runs below it, 2.10, still carries GHSA-mmhr-3c5m-f64f - a
 #   3.11.0-3.11.4 lane cannot be covered by a clean pin at all. Both lock copies
 #   are byte-identical.
+#
+# 2026-12-05 - filelock 4.2.1 -> 4.3.0, clearing the 30 advisories published
+#   against 4.2.1, and the only body line that moved: the global cut-off stayed
+#   and the one package got a new exception date. A fresh compile with the
+#   command above (uv 0.11.32) gives the same body.
 #
 # 2026-11-18 - img2pdf 0.6.3 and pikepdf 10.13.0.post1, added for the picture
 #   conversion (jarvis_image_convert.py: pictures into ONE PDF, or one picture
@@ -541,9 +547,9 @@ et-xmlfile==2.0.0 \
     --hash=sha256:7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa \
     --hash=sha256:dab3f4764309081ce75662649be815c4c9081e88f0837825f90fd28317d4da54
     # via openpyxl
-filelock==4.2.1 \
-    --hash=sha256:7be2662e9e826b9bba28afc0f843a123280d799a2ea44bb5d35ccec67905ae44 \
-    --hash=sha256:c4c937ccac2a813cee448e662a56366cfb374c0f8702e75f295c412cc1c5d5a3
+filelock==4.3.0 \
+    --hash=sha256:143407310acf479e82d88068e3b9a6486f45fb410c0ed8729fe7359eaabeb6f1 \
+    --hash=sha256:f933f39f7e01249a4a49b9abab30edc6d4b874624c3de5dd0b0d137aa8adb979
     # via
     #   -r backend/requirements.txt
     #   huggingface-hub

@@ -2486,7 +2486,7 @@ ddgs 9.16.0 - MIT
 defusedxml 0.7.1 - PSF-2.0 (declared: "PSFL")
 espeakng-loader 0.2.4 - unknown
 et-xmlfile 2.0.0 - MIT
-filelock 4.2.1 - MIT
+filelock 4.3.0 - MIT
 flatbuffers 25.12.19 - Apache-2.0 (declared: "Apache 2.0")
 fsrs 6.3.2 - MIT (declared: "MIT License")
 fsspec 2026.9.0 - BSD-3-Clause
