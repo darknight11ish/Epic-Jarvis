@@ -7474,7 +7474,8 @@ TOOLS: dict = {
         "web_search",
         "Search the public web for current or outside information. Returns up "
         "to 5 results: title, link, snippet. Use a few plain search words; never "
-        "put private details in them.",
+        "put private details in them. Atlas is your own name: for its "
+        "competitors, search AI personal assistants.",
         {"type": "object", "properties": {
             "query": {"type": "string", "description": "the search words, short"}},
          "required": ["query"]},
