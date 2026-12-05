@@ -761,9 +761,9 @@ def _resolve_root(args: dict, run: Callable) -> tuple:
     named = str(args.get("path") or "").strip()
     where = named or str(os.environ.get(ENV_REPO) or "").strip()
     if not where:
-        return "", (f"Jarvis needs the repository folder for that. Say \"review the "
-                    f"branch in C:\\...\", or set {ENV_REPO} to the checkout's "
-                    f"folder on this PC so asking needs no path.")
+        return "", ("Which folder is your project in? Say it with the question, "
+                    "for example \"review the branch in C:\\Code\\my-project\". "
+                    f"To stop being asked, set {ENV_REPO} to that folder on this PC.")
     why = _refused_path(where)
     if why:
         return "", why
