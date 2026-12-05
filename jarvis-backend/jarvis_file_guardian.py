@@ -319,6 +319,16 @@ def _protection():
         return None
 
 
+def _refuse_protected(real: str, *, write: bool) -> None:
+    """Protected from Jarvis: no saved copy and no shown difference of a file
+    the owner protected (2026-12-04; only a restore used to ask)."""
+    P = _protection()
+    if P is not None:
+        said = P.path_refusal(real, write=write)
+        if said:
+            raise Refused(said)
+
+
 def _config_dir() -> Path:
     """The settings folder - the same rule jarvis_receipts.py follows.
 
@@ -1341,6 +1351,7 @@ def snapshot_before_write(path, *, reason: str = "", roots=None, now=None,
     limit = _file_limit(max_file_bytes)
     try:
         real, _root_list = _check_path(path, roots)
+        _refuse_protected(real, write=True)
         try:
             if os.path.isdir(real):
                 raise Refused(WORDS["folder"])
@@ -1436,6 +1447,7 @@ def diff_versions(path, sha_before, *, roots=None, max_bytes=MAX_DIFF_BYTES) -> 
         if not _SHA.match(sha):
             raise Refused(WORDS["bad_sha"])
         real, _roots = _check_path(path, roots)
+        _refuse_protected(real, write=False)
         old = _load_blob(sha)
         new = _check_file(real)
         new_sha = sha256_bytes(new)
