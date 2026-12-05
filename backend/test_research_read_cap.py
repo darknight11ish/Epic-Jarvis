@@ -23,10 +23,10 @@ def main() -> int:
     try:
         R.MAX_REPLY_BYTES = 32
         R.urllib.request.build_opener = served(b'{"total_count": 1}')
-        check("a small reply is read", R._get("https://api.github.com/x") == {"total_count": 1})
+        check("a small reply is read", R._get("https://example.invalid/x") == {"total_count": 1})
         R.urllib.request.build_opener = served(b'{"a": "' + b"x" * 100 + b'"}')
         try:
-            R._get("https://api.github.com/x")
+            R._get("https://example.invalid/x")
             check("a huge reply is refused", False, "it was read")
         except ValueError as exc:
             check("a huge reply is refused", "too big" in str(exc), exc)
