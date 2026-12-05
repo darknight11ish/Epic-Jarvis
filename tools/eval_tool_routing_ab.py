@@ -43,7 +43,7 @@ TURN-2 TTFT ARBITRATION. A/B calls interleaved in one process can colour a
 latency comparison (different tools arrays and cache state alternate per
 prompt). `--candidate a|b` runs ONE candidate alone, in its own process and its
 own `/api/chat` loop, including both the 40 first turns and the 8 follow-up
-turns; `--port` pins the Ollama port (validated against `/api/ps`, never a
+turns (each follow-up straight after its own first turn); `--port` pins the Ollama port (validated against `/api/ps`, never a
 silent substitute) and each run records `/api/ps` at start and end.
 `--combine A.json B.json` then compares the two runs' turn-2 mean prompt tokens
 and TTFT, refuses to compare runs that differ in model/port/context/counts, and
@@ -317,7 +317,8 @@ def find_model(model: str, rows: list):
 
 
 def chat_stream(port: int, model: str, messages: list, tools: list,
-                temperature: float = 0.0, timeout: float = 180.0) -> dict:
+                temperature: float = 0.0, timeout: float = 180.0,
+                num_ctx=None) -> dict:
     """One streaming `/api/chat` call. Records TTFT, the answer text, the tool
     names the model asked for, and Ollama's own timing counters - including
     `prompt_eval_duration`, which is how the turn-2 cache experiment tells a
@@ -330,11 +331,17 @@ def chat_stream(port: int, model: str, messages: list, tools: list,
     one candidate run sat 15+ minutes with no progress). Elapsed time is checked
     on every chunk and the response is abandoned with `timed_out: true` when the
     deadline passes, so one row can never hang a whole run."""
+    options = {"temperature": float(temperature)}
+    # The size the model is ALREADY loaded at. Without it Ollama reloads the
+    # model at its own default size, which changes what the owner is running
+    # and what is being measured.
+    if isinstance(num_ctx, int) and num_ctx > 0:
+        options["num_ctx"] = num_ctx
     payload = {
         "model": model,
         "messages": messages,
         "stream": True,
-        "options": {"temperature": float(temperature)},
+        "options": options,
     }
     if tools:
         payload["tools"] = tools
@@ -572,6 +579,42 @@ def _diet_rows(agent, offered, corpus) -> list:
     return rows
 
 
+def follow_up(agent, router, card_msg, offered, off_tools, label, pid, question,
+              entry1, port, chosen, temperature) -> dict:
+    """The second turn of one conversation ("go on"), for one candidate."""
+    history = list(entry1["tools"])
+    follow = "go on"
+    msgs = [{"role": "system", "content": agent.LANE_SYSTEM}]
+    if label == "A":
+        sel2 = candidate_a(agent, offered, follow, history)
+    else:
+        sel2 = candidate_b(router, agent, offered, off_tools, follow, history)
+        msgs.append(dict(card_msg))
+    msgs += [{"role": "user", "content": question},
+             {"role": "assistant", "content": entry1["answer_excerpt"]},
+             {"role": "user", "content": follow}]
+    schemas = schemas_for(agent, sel2["tools"])
+    tokens = prompt_tokens(agent, msgs, schemas)
+    reply = chat_stream(port, chosen["model"], msgs, schemas,
+                        temperature=temperature,
+                        num_ctx=chosen.get("context_length"))
+    return {
+        "id": pid, "candidate": label,
+        "tools": list(sel2["tools"]),
+        "fallback": sel2["fallback"],
+        "tokens_est": tokens,
+        "prompt_eval_count": reply.get("prompt_eval_count"),
+        "prompt_eval_ms": reply.get("prompt_eval_ms"),
+        "load_ms": reply.get("load_ms"),
+        "done_reason": reply.get("done_reason"),
+        "timed_out": reply.get("timed_out"),
+        "ttft_ms": reply.get("ttft_ms"),
+        "total_ms": reply.get("total_ms"),
+        "ok": reply.get("ok"),
+        "picked": [c["name"] for c in (reply.get("tool_calls") or ())],
+    }
+
+
 # --------------------------------------------------------------------------
 #   The live run
 # --------------------------------------------------------------------------
@@ -634,7 +677,9 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
         "results": [],
     }
     port = int(chosen["port"])
+    num_ctx = chosen.get("context_length")
     uses = list(prompts)
+    turn2 = []
     for index, prompt in enumerate(uses, 1):
         pid = str(prompt.get("id"))
         question = str(prompt.get("prompt") or "")
@@ -654,7 +699,7 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
             schemas = schemas_for(agent, tools)
             tokens = prompt_tokens(agent, msgs, schemas)
             reply = chat_stream(port, chosen["model"], msgs, schemas,
-                                temperature=temperature)
+                                temperature=temperature, num_ctx=num_ctx)
             picked = [c["name"] for c in (reply.get("tool_calls") or ())]
             chosen_score = score_choice(expected, reply.get("tool_calls") or (),
                                         picked, offered)
@@ -693,6 +738,12 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
                 "answer_excerpt": str(reply.get("text") or "")[:220],
             }
             row["candidates"][label] = entry
+            # Turn 2, straight after this candidate's own turn 1, so nothing
+            # else has used the model's cache in between (2026-12-04).
+            if pid in set(turn2_ids):
+                turn2.append(follow_up(agent, router, card_msg, offered, off_tools,
+                                       label, pid, question, entry, port,
+                                       chosen, temperature))
         cases = _misfire_cases(corpus)
         row["misfire"] = _misfire_rows(
             candidate_a(agent, offered, question, ()),
@@ -706,54 +757,6 @@ def run_live(agent, card, router, corpus, *, model, config_dir, out_json,
                 for lab in labels if lab in row["candidates"])
             print("[%2d/%d] %s  %s" % (index, len(uses), pid, shown), flush=True)
 
-    # Turn 2, same conversation: the KV-cached follow-up.
-    turn2 = []
-    for prompt in uses:
-        if str(prompt.get("id")) not in set(turn2_ids):
-            continue
-        pid = str(prompt.get("id"))
-        question = str(prompt.get("prompt") or "")
-        first = next((r for r in run["results"] if r["id"] == pid), None)
-        if first is None:
-            continue
-        for label in labels:
-            entry1 = first["candidates"].get(label)
-            history = list(entry1["tools"])
-            follow = "go on"
-            if label == "A":
-                sel2 = candidate_a(agent, offered, follow, history)
-                msgs = [{"role": "system", "content": agent.LANE_SYSTEM},
-                        {"role": "user", "content": question},
-                        {"role": "assistant", "content": entry1["answer_excerpt"]},
-                        {"role": "user", "content": follow}]
-            else:
-                sel2 = candidate_b(router, agent, offered, off_tools, follow, history)
-                msgs = [{"role": "system", "content": agent.LANE_SYSTEM},
-                        dict(card_msg),
-                        {"role": "user", "content": question},
-                        {"role": "assistant", "content": entry1["answer_excerpt"]},
-                        {"role": "user", "content": follow}]
-            schemas = schemas_for(agent, sel2["tools"])
-            tokens = prompt_tokens(agent, msgs, schemas)
-            reply = chat_stream(port, chosen["model"], msgs, schemas,
-                                temperature=temperature)
-            turn2.append({
-                "id": pid, "candidate": label,
-                "tools": list(sel2["tools"]),
-                "fallback": sel2["fallback"],
-                "tokens_est": tokens,
-                "prompt_eval_count": reply.get("prompt_eval_count"),
-                "prompt_eval_ms": reply.get("prompt_eval_ms"),
-                "load_ms": reply.get("load_ms"),
-                "done_reason": reply.get("done_reason"),
-                "timed_out": reply.get("timed_out"),
-                "ttft_ms": reply.get("ttft_ms"),
-                "total_ms": reply.get("total_ms"),
-                "ok": reply.get("ok"),
-                "picked": [c["name"] for c in (reply.get("tool_calls") or ())],
-            })
-        if progress:
-            print("[turn2] %s done" % pid, flush=True)
     run["turn2"] = turn2
     run["ended"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     run["ps_end"] = ps_table()
@@ -1629,6 +1632,28 @@ def selftest() -> int:
           RESCOPE_TEXT_ANSWERS)
     check("every re-scope exclusion states why it is a text answer",
           all(pid in RESCOPE_TEXT_ANSWER_WHY for pid in RESCOPE_TEXT_ANSWERS))
+    # Order and size of the live calls, with a pretend model: each follow-up is
+    # straight after its own first turn, at the size the model is loaded at.
+    seen = []
+
+    def pretend_chat(port, model, msgs, schemas, temperature=0.0, num_ctx=None):
+        seen.append((msgs[-1]["content"], num_ctx))
+        return {"ok": True, "text": "ok", "tool_calls": []}
+
+    real = globals()["chat_stream"], globals()["ps_table"]
+    globals()["chat_stream"] = pretend_chat
+    globals()["ps_table"] = lambda: [{"port": 1, "error": None, "models": [
+        {"name": "pretend:1b", "context_length": 32768}]}]
+    try:
+        run_live(agent, card, router, data, model="pretend:1b", config_dir=None,
+                 out_json=None, ids=["r01", "r02"], progress=False)
+    finally:
+        globals()["chat_stream"], globals()["ps_table"] = real
+    asked = [text == "go on" for text, _ in seen]
+    check("each follow-up comes straight after its own first turn",
+          asked == [False, True] * 4, asked)
+    check("every call keeps the loaded context size",
+          {n for _, n in seen} == {32768}, seen)
     print("selftest: %d checks passed" % checks)
     return 0
 
