@@ -203,7 +203,7 @@ CONTROLS = {
 # DESIGN.md section 2's table, verbatim, one constant each so a test can assert
 # the exact words rather than a prefix of them.
 
-ANSWER_STREAMING = ("Jarvis is answering. Measuring now would time the queue, "
+ANSWER_STREAMING = ("Atlas is answering. Measuring now would time the queue, "
                     "not the model.")
 ALREADY_RUNNING = "a benchmark is already running; it takes a minute or two"
 STANDBY = ("Jarvis is on standby, which keeps the graphics card free; "
@@ -1567,6 +1567,27 @@ def running_tasks() -> list:
         return list(jarvis_power_switch._running_tasks() or [])
     except Exception:
         return []
+
+
+def own_turn_hold() -> Optional[str]:
+    """`answer_streaming()` for a benchmark asked for IN CHAT.
+
+    The turn that asks is itself counted as "answering", so without this every
+    chat request was refused (measured on the owner's PC, 2026-12-04). One turn
+    and its own busy mark are ignored; a second turn, a Live conversation, a
+    waiting card and the rest still refuse.
+    """
+    with _IN_CHAT_LOCK:
+        if int(_IN_CHAT.get("depth") or 0) > 1:
+            return ANSWER_STREAMING
+    try:
+        import jarvis_power  # type: ignore
+        held = jarvis_power.in_flight(include_tasks=False, include_activity=False)
+    except Exception:
+        return None
+    if not held:
+        return None
+    return f"Atlas is busy ({held}). Measuring now would time the queue, not the model."
 
 
 def check_job(body: dict, *, model: str = "", lane: str = "",

@@ -319,7 +319,8 @@ def idle_seconds() -> float:
 _BUSY_ACTIVITY = ("thinking", "speaking", "working")
 
 
-def in_flight(include_tasks: bool = True) -> Optional[str]:
+def in_flight(include_tasks: bool = True,
+              include_activity: bool = True) -> Optional[str]:
     """A plain-words reason NOT to unload right now, or None.
 
     Every branch is a real signal in this codebase, not an assumption:
@@ -362,7 +363,9 @@ def in_flight(include_tasks: bool = True) -> Optional[str]:
         except AttributeError:
             pass                      # an older jarvis_events: nothing to do
         state = str((jarvis_events.activity() or {}).get("state") or "").strip().lower()
-        if state in _BUSY_ACTIVITY:
+        # `include_activity=False` is for a request made BY a chat turn, whose
+        # own busy mark is not a reason to refuse it (jarvis_bench).
+        if include_activity and state in _BUSY_ACTIVITY:
             return f"Jarvis is {state} right now"
     except Exception:
         pass
