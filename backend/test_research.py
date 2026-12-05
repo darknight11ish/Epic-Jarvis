@@ -234,7 +234,7 @@ def t_authenticated_requests_are_opt_in_and_disclosed():
                     class Resp:
                         def __enter__(self__): return self__
                         def __exit__(self__, *a): return False
-                        def read(self__): return b'{"items": []}'
+                        def read(self__, n=-1): return b'{"items": []}'
                     return Resp()
             return Opener()
         urllib.request.build_opener = fake_build_opener
