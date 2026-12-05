@@ -26518,6 +26518,10 @@ def _folder_as_said(name: str, path: str) -> bool:
     return "/" not in said or found == said or found.endswith("/" + said)
 
 
+_NOTE_IN_FOLDER = re.compile(
+    r"(.+?)\s+(?:in|from|inside)\s+(?:the\s+|my\s+)?(.+?)\s+folder", re.I)
+
+
 def _run_note_delete(f: dict) -> Result:
     """Delete one note, or several, from the owner's own words (2026-11-23).
 
@@ -26538,12 +26542,19 @@ def _run_note_delete(f: dict) -> Result:
     for names in tries:
         paths, why = [], ""
         for name in names:
-            path, bad, _title = _find_note(str(name or ""))
-            if path is not None and not _folder_as_said(str(name or ""), path):
+            asked = str(name or "")
+            path, bad, _title = _find_note(asked)
+            # "X in the Work folder" is a folder said in words (2026-12-05).
+            # Only when the whole phrase is no note's own title.
+            said = _NOTE_IN_FOLDER.fullmatch(asked.strip())
+            if path is None and bad == "not_found" and said:
+                asked = f"{said.group(2)}/{said.group(1)}"
+                path, bad, _title = _find_note(asked)
+            if path is not None and not _folder_as_said(asked, path):
                 path, bad = None, "not_found"
             if path is None:
                 if bad == "not_found":
-                    why = NOTE_DELETE_NO_NOTE.format(name=name)
+                    why = NOTE_DELETE_NO_NOTE.format(name=asked)
                 else:
                     # _find_note's own sentences end "so nothing was changed";
                     # for a delete the honest verb is a different one.
