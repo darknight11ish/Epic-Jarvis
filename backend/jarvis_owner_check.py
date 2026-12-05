@@ -187,6 +187,13 @@ UNLABELLED = ("Jarvis has no written words for this action yet, so it will not a
 #: WHERE it may be confirmed. Nothing on the phone installs anything - the
 #: approval is what lets the PC run its own updater (backend/jarvis_update.py
 #: for the phone's road, the desktop shell's own for the PC's).
+#: SINCE 2026-12-05 THESE ARE NO LONGER PC ONLY. The owner: "The phone should be
+#: able to approve everything the PC can, with fingerprint being the equivalent
+#: to windows hello." The name stays; what it now means is ALWAYS CHECKED:
+#: Windows Hello on this PC, or a signed fingerprint/PIN approval from a phone
+#: paired with its own key - never the old shared key, and never unsigned,
+#: whatever the card's risk or the small-card setting says. A phone's FIRST
+#: approval key can still only be approved on the PC: it has no key to sign with.
 PC_ONLY_ACTIONS = frozenset({"loosen_what_asks_first", "restore_backup",
                              "pair_device", "unretire_shared_key", "register_approval_key",
                              "handoff_keep_offering",
@@ -222,8 +229,8 @@ PC_ONLY_ACTIONS = frozenset({"loosen_what_asks_first", "restore_backup",
                              # the same 403 that this set produces on approval.
                              # Turning it OFF is still instant, from either app.
                              "github_mode"})
-PC_ONLY = ("This card can only be approved on the PC, with Windows Hello, so nothing was "
-           "approved")
+PHONE_NEEDS_OWN_KEY = ("This card needs a fingerprint or PIN from a phone paired with its "
+                       "own key, with signed approvals on, so nothing was approved")
 
 #: The shipped approval_timeout_seconds, used when a row carries no
 #: `expires_in` (a backend older than approval-expiry.patch, or no field because
@@ -505,6 +512,56 @@ def asks_for_small() -> bool:
     return approvals_mode() != MODE_SMALL
 
 
+#: THE OWNER'S CHOICE OF 2026-12-05 ("too much security or steps when
+#: unnecessary"): these are approved by the card alone as well. The card stays.
+#: Unlike SMALL_ACTIONS they are not all reads, and some cannot be taken back.
+#: `home_control` is not listed: only a card marked `everyday` (light, plug or
+#: fan - see `_everyday_home`) counts, so a lock, door or alarm keeps the check.
+CARD_ONLY_ACTIONS = frozenset({
+    "read_web_page",
+    "read_web_pages",
+    "send_file_to_phone",
+    "draft_email",
+    "tidy_inbox",
+    "github_issue_labels",
+    "github_issue_state",
+})
+
+
+def _everyday_home(row: dict) -> bool:
+    """True when a home card is only lights, plugs and fans. The mark is put in
+    the card's `detail` by the PC's own code (jarvis_agent, from
+    jarvis_home.everyday_problem), never from the model's words. Anything
+    unreadable is not everyday."""
+    if row.get("action") != "home_control":
+        return False
+    detail = row.get("detail")
+    if isinstance(detail, str):
+        try:
+            detail = json.loads(detail)
+        except Exception:
+            return False
+    return isinstance(detail, dict) and detail.get("everyday") is True
+
+
+def is_card_only(row: Optional[dict]) -> bool:
+    """True when `row` is on the owner's 2026-12-05 list: no Windows Hello or
+    phone lock, though the card is still a risky one in every other way (no
+    swipe, no Approve from a notification). Not for a rushed card or one the
+    gate has not classified."""
+    if not isinstance(row, dict):
+        return False
+    action = row.get("action")
+    if not isinstance(action, str):
+        return False
+    if action not in CARD_ONLY_ACTIONS and not _everyday_home(row):
+        return False
+    risk = row.get("risk")
+    if not isinstance(risk, dict) or risk.get("classified") is not True:
+        return False
+    return not _raised(row)
+
+
 def is_small(row: Optional[dict]) -> bool:
     """True when `row` (a /api/pending row) is a SMALL approval: a read-only
     action on the list above, whose own risk row says it changes nothing.
@@ -518,7 +575,9 @@ def is_small(row: Optional[dict]) -> bool:
     if not isinstance(row, dict):
         return False
     action = row.get("action")
-    if not isinstance(action, str) or action not in SMALL_ACTIONS:
+    if not isinstance(action, str):
+        return False
+    if action not in SMALL_ACTIONS:
         return False
     risk = row.get("risk")
     if not isinstance(risk, dict) or risk.get("classified") is not True:
@@ -1878,10 +1937,6 @@ def _approval_extras(action) -> dict:
 #: The first of two yeses. The card stays waiting; nothing is approved yet.
 SECOND_YES = ("That is your first yes. Approve the card once more to confirm - "
               "nothing has been approved yet.")
-#: A card that needs two yeses is answered on this PC, for the phone too: its
-#: one-tap approval cannot carry a second yes.
-SECOND_YES_PC_ONLY = ("This card needs two yeses, so it is approved on the PC only, "
-                      "so nothing was approved here")
 
 _SECOND_LOCK = threading.Lock()
 #: request id -> the moment its first yes arrived. Memory only; a restart
@@ -1968,15 +2023,9 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
         _take_off(request_id, "the request that asked had stopped waiting")
         return 409, {"ok": False, "error": LATE_APPROVAL, "owner_check": "gone"}
     here = from_this_pc(peer, local, own)
-    if (action in PC_ONLY_ACTIONS or need_hello or need_twice) and not here:
-        # Approved on the PC only, with Windows Hello (PC_ONLY_ACTIONS), or
-        # because the owner made this action stricter (2026-11-05): Windows
-        # Hello for it is a PC check, and a second yes cannot ride on the
-        # phone's one-tap approval.
-        if need_twice and action not in PC_ONLY_ACTIONS and not need_hello:
-            return 403, {"ok": False, "error": SECOND_YES_PC_ONLY,
-                         "owner_check": "pc_only", "pc_only": True}
-        return 403, {"ok": False, "error": PC_ONLY, "owner_check": "pc_only"}
+    # A card that is always checked (PC_ONLY_ACTIONS), or one the owner made
+    # stricter: from another device it needs that phone's own signed approval.
+    must_sign = action in PC_ONLY_ACTIONS or need_hello or need_twice
     # THE SMALL-CARD EXEMPTION (2026-11-01) is decided once, on the row that is
     # waiting now, and read by both rules below: the phone's signature and this
     # PC's Windows Hello prompt. One answer, so the two cannot disagree about
@@ -1984,8 +2033,14 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     # is the same card this PC will not ask Windows Hello for. The owner's own
     # `windows_hello` for this action (2026-11-05) overrides it: a check the
     # owner asked for is never skipped as "small".
-    small_skips = is_small(row) and not asks_for_small() and not need_hello
-    if not here and is_risky(row) and not small_skips:
+    small_skips = ((is_small(row) or is_card_only(row))
+                   and not asks_for_small() and not need_hello)
+    if not here and (must_sign or is_risky(row) and not small_skips):
+        # `_signed_check` passes the shared key and an unknown caller through,
+        # which is fine for an ordinary card and never for one of these.
+        if must_sign and (not isinstance(device, str) or device in ("", "pc", "shared")):
+            return 403, {"ok": False, "error": PHONE_NEEDS_OWN_KEY,
+                         "owner_check": "no_approval_key"}
         refused = _signed_check(body, row, device)
         if refused is not None:
             return refused

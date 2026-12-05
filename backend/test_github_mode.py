@@ -262,8 +262,8 @@ def t_on_is_one_card_and_writes_nothing_before_the_verdict():
 
 #: Each (needle, why it must be there). One check per needle.
 CARD_FACTS = (
-    ("only be approved on this PC, with Windows Hello",
-     "the card says it is PC-only"),
+    ("needs Windows Hello on this PC, or your phone's fingerprint or PIN",
+     "the card says what approving it takes"),
     ("all twenty GitHub and review tools",
      "the twenty tools are offered"),
     ("the eighteen GitHub tools and both local review gates",

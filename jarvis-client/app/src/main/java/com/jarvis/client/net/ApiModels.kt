@@ -423,30 +423,20 @@ data class ProposalOption(
 )
 
 /**
- * The approvals the PC only ever answers on the PC itself, with Windows Hello:
- * a client-side copy of `jarvis_owner_check.PC_ONLY_ACTIONS` (ten on
- * 2026-11-04; nine since 2026-11-10, when the owner ruled that the phone may
- * approve tool switches too), listed here in the PC's own order).
+ * The approvals that are ALWAYS checked, whatever the card's risk and whatever
+ * "Ask me to confirm" is set to: Windows Hello on the PC, this phone's own
+ * fingerprint or PIN signature here. A client-side copy of
+ * `jarvis_owner_check.PC_ONLY_ACTIONS`, in the PC's own order; `AuditPlumbingTest`
+ * holds the two together through `contract/card-words-cases.json`.
  *
- * The phone cannot ask the server which cards are PC-only, and copying only the
- * one action it used to know is what offered an Approve button on the other
- * seven, then blamed the pairing key when the PC refused (the full audit's C2,
- * 2026-10-24). `desktop_update` was the same drift again: the PC added it to
- * its set on 2026-10-26 (the update card replaces THIS PC's own executable, so
- * only the PC can say yes), the phone never heard, and the copy looked
- * complete. So the list is no longer held by a hand-written test alone:
- * `AuditPlumbingTest` reads `contract/card-words-cases.json`'s
- * `pc_only_actions`, which `tools/gen_card_words_cases.py` builds from the PC's
- * own `jarvis_owner_check.PC_ONLY_ACTIONS`, and the JVM test in the required
- * `phone-unit-tests` job fails the moment the two differ - instead of an
- * Approve button that can only fail.
+ * Until 2026-12-05 the phone could not approve these at all. The owner: "The
+ * phone should be able to approve everything the PC can, with fingerprint
+ * being the equivalent to windows hello." The names kept "PC only" because it
+ * is the PC's own list name. The PC refuses an unsigned approval of any of
+ * them from another device.
  *
- * `enable_reading_tool` is NOT here since 2026-11-10 (the owner: "let the
- * phone approve tool switches too"). It is still a RISKY card - the gate's own
- * `_RISK` row says the choice cannot be taken back once the model has used the
- * ability - so this phone's Approve offers its fingerprint or PIN
- * ([SecurityRules]), and a phone with no approval key is refused with the
- * existing "no_approval_key" sentence so it can offer signing on.
+ * `desktop_update` and `enable_reading_tool` are not here: the owner allowed
+ * them from the phone earlier, and they are risky cards, so they are signed.
  */
 object PcOnlyActions {
     val ALL: Set<String> = setOf(
@@ -469,21 +459,14 @@ object PcOnlyActions {
         // the existing "no_approval_key" sentence so it can offer signing on.
         // Nothing on the phone installs anything: the approval lets the PC run
         // its own updater.
-        // 2026-11-04, the PC's tenth: the product check opens one Amazon
-        // product page in the owner's own signed-in browser window on the PC,
-        // so only the PC can approve it, with Windows Hello. Approving it here
-        // would promise a read nothing on the phone can perform.
+        // 2026-11-04: the product check opens one Amazon product page in the
+        // owner's own signed-in browser window on the PC.
         "product_check",
-        // 2026-11-05, the PC's tenth: the ONE card that makes Jarvis ask LESS
-        // about one thing - what needs a card, a second yes, or Windows Hello.
-        // It removes a check, so it is approved on the PC only, with Windows
-        // Hello, and this phone is refused if it tries (403 pc_only).
+        // 2026-11-05: the ONE card that makes Jarvis ask LESS about one thing -
+        // what needs a card, a second yes, or Windows Hello.
         "change_approval_policy",
-        // 2026-11-25: full GitHub mode's own switch - the one loosening the
-        // owner asked to need a card, and the PC's card is where it is answered
-        // (Windows Hello there). This phone shows the mode read-only and may
-        // turn it OFF; turning it ON here is refused 403 pc_only, so the mode's
-        // row offers no ON.
+        // 2026-11-25: full GitHub mode's card. ASKING to turn the mode on is
+        // still done on the PC; its card may be approved from either app.
         "github_mode",
     )
 }
@@ -559,6 +542,11 @@ data class PendingItem(
     val detail: String? = null,
     val action: String? = null,
     val risk: Risk = Risk(),
+    /**
+     * The PC's mark on a home card that only switches lights, plugs or fans
+     * (`SecurityRules.isCardOnly`). Set by [PendingRows] from the raw detail.
+     */
+    val everyday: Boolean = false,
     val raised: Raised? = null,
     val notice: Notice? = null,
     @SerialName("expires_at_ms") val expiresAtMs: Long? = null,
@@ -657,15 +645,11 @@ data class PendingItem(
             ?.content?.toDoubleOrNull()
 
     /**
-     * Whether this card may only be approved on the PC itself, with Windows
-     * Hello: any of [PcOnlyActions.ALL].
-     *
-     * The PC refuses its approval from any other device
-     * (`jarvis_owner_check.PC_ONLY_ACTIONS`). Denying still works here. The list
-     * used to be one hard-coded action, so seven PC-only cards were offered an
-     * Approve button that could only fail (C2, 2026-10-24).
+     * Always checked, here too: any of [PcOnlyActions.ALL]. Approve takes the
+     * signed path ([com.jarvis.client.data.SecurityRules]), and a notification
+     * offers Review rather than Approve.
      */
-    val pcOnly: Boolean get() = action in PcOnlyActions.ALL
+    val alwaysChecked: Boolean get() = action in PcOnlyActions.ALL
 
     /**
      * Whether a swipe may decide this item.

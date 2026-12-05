@@ -478,8 +478,8 @@ def t_a_loosening_card_is_approved_on_the_pc_only_with_windows_hello():
     try:
         got = OC.approve_check({"id": "r1"}, peer="100.64.0.9", local="100.64.0.2",
                                pending=lambda: [row], own=["100.64.0.2"])
-        check("approved from another device (the phone): 403, nothing asked",
-              got is not None and got[0] == 403 and got[1]["owner_check"] == "pc_only"
+        check("from another device with no approval key of its own: 403, nothing asked",
+              got is not None and got[0] == 403 and got[1]["owner_check"] == "no_approval_key"
               and asked == [], got)
         got = OC.approve_check({"id": "r1"}, peer="127.0.0.1", pending=lambda: [row])
         check("from this PC: Windows Hello, even though the card is not risky",

@@ -22,7 +22,9 @@ import kotlinx.serialization.json.contentOrNull
  *    approval card that needs Windows Hello there - and the PC refuses it
  *    from the phone anyway (ARCHITECTURE section 8, "One-sided on purpose").
  *    The row says where to do it ([PHONE_LOOSEN]);
- *  - the loosening card itself cannot be approved here ([APPROVE_ON_PC]);
+ *  - the loosening card itself is approved here with the fingerprint signature,
+ *    like every always-checked card (2026-12-05). [APPROVE_ON_PC] is only for a
+ *    PC not yet updated, which still refuses;
  *  - "Lights, plugs and fans without a card": ON is one approval card on the
  *    PC, held on a stale link; OFF is at once.
  *  - Lockdown (2026-09-28): one tap makes every way out of the PC ask first,
@@ -102,7 +104,7 @@ object AsksFirst {
         "Everything that would leave the PC asks you first, and anything that runs by itself " +
             "has stopped. It can be turned off only on the PC: Settings, What asks first."
 
-    /** On the approval card of [LOOSEN_ACTION], in place of Approve. */
+    /** Said when a PC not yet updated refuses an approval from the phone. */
     const val APPROVE_ON_PC =
         "Approve this one on the PC - it needs Windows Hello there. Deny still works here."
 

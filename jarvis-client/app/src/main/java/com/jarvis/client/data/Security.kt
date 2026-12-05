@@ -258,6 +258,29 @@ object SecurityRules {
     }
 
     /**
+     * The owner's choice of 2026-12-05: these are approved by the card alone
+     * too. The same list as `jarvis_owner_check.CARD_ONLY_ACTIONS`. A home
+     * card counts only when the PC marked it `everyday` (lights, plugs, fans).
+     * They are not [SMALL_ACTIONS]: a notification still cannot approve them.
+     */
+    val CARD_ONLY_ACTIONS: Set<String> = setOf(
+        "read_web_page",
+        "read_web_pages",
+        "send_file_to_phone",
+        "draft_email",
+        "tidy_inbox",
+        "github_issue_labels",
+        "github_issue_state",
+    )
+
+    /** `jarvis_owner_check.is_card_only`: never a rushed or unclassified card. */
+    fun isCardOnly(item: PendingItem): Boolean {
+        val action = item.action ?: return false
+        val listed = action in CARD_ONLY_ACTIONS || (action == "home_control" && item.everyday)
+        return listed && item.risk.classified && item.raised == null
+    }
+
+    /**
      * True when [item] is a SMALL approval: a read-only action on
      * [SMALL_ACTIONS] whose own risk row says it changes nothing.
      *
@@ -290,8 +313,8 @@ object SecurityRules {
      * card that is not small. [ApprovalCheck.RISKY] is exactly today's rule;
      * [ApprovalCheck.EVERY] asks on every card.
      */
-    fun approvalNeedsCheck(s: Security, item: PendingItem): Boolean = when (s.approvals) {
-        ApprovalCheck.SMALL -> riskyByToday(item) && !isSmall(item)
+    fun approvalNeedsCheck(s: Security, item: PendingItem): Boolean = item.alwaysChecked || when (s.approvals) {
+        ApprovalCheck.SMALL -> riskyByToday(item) && !isSmall(item) && !isCardOnly(item)
         ApprovalCheck.RISKY -> riskyByToday(item)
         ApprovalCheck.EVERY -> true
     }
@@ -307,7 +330,7 @@ object SecurityRules {
      * signature). A card that is not risky never needed one.
      */
     fun approveTakesSignedPath(s: Security, item: PendingItem): Boolean =
-        riskyByToday(item) && approvalNeedsCheck(s, item)
+        item.alwaysChecked || (riskyByToday(item) && approvalNeedsCheck(s, item))
 
     /**
      * THE OWNER'S RULING OF 2026-10-30, ON THE CARD ITSELF: *"if there is
@@ -360,7 +383,7 @@ object SecurityRules {
         // really happen, not promise a prompt that will not appear. A null
         // state (not read yet / the read failed) is honestly the prompt case:
         // the PLAIN path still runs the local check.
-        if (riskyByToday(item)) {
+        if (item.alwaysChecked || riskyByToday(item)) {
             when (signed) {
                 SignedApproval.State.OFF -> return APPROVE_ASKS_SIGNED_OFF
                 SignedApproval.State.AGAIN -> return APPROVE_ASKS_SIGNED_AGAIN

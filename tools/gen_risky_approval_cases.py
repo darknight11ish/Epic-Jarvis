@@ -122,7 +122,7 @@ def rows() -> list:
                             "why": "x"})),
     ] + [("no risk object at all", _strip(_row("a15", LOCAL_UNDOABLE), "risk")),
          ("no notice: the prompt names the action instead",
-          _strip(_row("a16", LOCAL_UNDOABLE), "notice"))] + _small_rows()
+          _strip(_row("a16", LOCAL_UNDOABLE), "notice"))] + _small_rows() + _card_only_rows()
 
 
 #: THE SMALL READ-ONLY CARDS (the owner's request of 2026-11-01): every action
@@ -207,6 +207,33 @@ def _small_rows() -> list:
     return out
 
 
+def _card_only_rows() -> list:
+    """The owner's 2026-12-05 list (`CARD_ONLY_ACTIONS`) and its edges."""
+    risk = {"classified": True, "reach": "outbound", "reversible": "no",
+            "why": "x", "swipe_ok": False}
+    everyday = json.dumps({"text": "x", "everyday": True})
+    other = json.dumps({"text": "x"})
+    rushed = {"code": "rushed", "quote": "approve now or lose it", "count_today": 1}
+    out = [(f"card only: {a}", _with_risk(f"c-{a}", dict(risk), action=a))
+           for a in sorted(OC.CARD_ONLY_ACTIONS)]
+
+    def home(rid, detail, **kw):
+        row = _with_risk(rid, dict(risk), action="home_control", **kw)
+        row["detail"] = detail
+        return row
+
+    out += [
+        ("card only: a home change that is only lights, plugs and fans", home("c-light", everyday)),
+        ("a home change with no everyday mark asks", home("c-lock", other)),
+        ("everyday mark on another action means nothing",
+         dict(_with_risk("c-other", dict(risk), action="send_email"), detail=everyday)),
+        ("rushed light asks", home("c-rushed", everyday, raised=rushed)),
+        ("card-only action the gate has not classified asks",
+         _with_risk("c-uncl", dict(risk, classified=False), action="draft_email")),
+    ]
+    return out
+
+
 def _strip(row: dict, key: str) -> dict:
     row = copy.deepcopy(row)
     row.pop(key, None)
@@ -215,7 +242,8 @@ def _strip(row: dict, key: str) -> dict:
 
 def cases() -> list:
     return [{"name": name, "row": row, "risky": OC.is_risky(row),
-             "small": OC.is_small(row), "message": OC.approval_message(row)}
+             "small": OC.is_small(row), "card_only": OC.is_card_only(row),
+             "message": OC.approval_message(row)}
             for name, row in rows()]
 
 
@@ -224,7 +252,9 @@ def render() -> str:
         "_about": ("Which approvals are risky (need Windows Hello on the PC, the "
                    "fingerprint or PIN on the phone) and which are SMALL (read-only, "
                    "approved by the card alone - the owner's request of 2026-11-01), and "
-                   "what the check's prompt says. `risky`, `small` and `message` are "
+                   "what the check's prompt says. `card_only` is the owner's list of "
+                   "2026-12-05, also approved by the card alone. `risky`, `small`, "
+                   "`card_only` and `message` are "
                    "backend/jarvis_owner_check.py's own answers for each /api/pending "
                    "row; the desktop (lock/rules.rs) and the phone (SecurityRules) must "
                    "agree. Made by tools/gen_risky_approval_cases.py. Do not edit by "

@@ -182,8 +182,8 @@ CATALOGUE = (
              "where": "Brain → What asks first"},
             {"title": "Loosening asks, tightening does not",
              "body": "Making something stricter happens at once. Loosening a rule "
-                     "asks once, on the PC, with Windows Hello. The phone cannot "
-                     "loosen the PC's rules by itself.",
+                     "is asked for on the PC and takes one card: Windows Hello there, or "
+                     "your phone's fingerprint.",
              "where": "Brain → What asks first → the switches"},
             {"title": "Some things never ask",
              "body": "Timers, one-off reminders, alarms, the standby schedule and "

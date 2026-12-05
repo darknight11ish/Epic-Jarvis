@@ -9431,6 +9431,28 @@ def _lights_without_card(plan_obj, watch: "_TurnWatch") -> bool:
         return False
 
 
+def _everyday_lights(plan_obj) -> bool:
+    """True when every change in this home_control plan is a light, plug or fan
+    (jarvis_home.everyday_problem). Marks the card so it needs no Windows Hello
+    (the owner's choice, 2026-12-05). Fails closed: any error is False."""
+    try:
+        import jarvis_home
+        return jarvis_home.everyday_problem(plan_obj) == ""
+    except Exception:
+        return False
+
+
+def _card_detail(name: str, plan_text: str, plan_obj) -> dict:
+    """The card's `detail`. A lights-only home card gets the `everyday` mark,
+    unless the mark would push the card past what the gate keeps."""
+    detail = {"text": plan_text}
+    if name == "home_control" and _everyday_lights(plan_obj):
+        marked = dict(detail, everyday=True)
+        if len(json.dumps(marked)) < _GATE_DETAIL_LIMIT:
+            return marked
+    return detail
+
+
 def _record_lights_no_card(plan_obj) -> None:
     try:
         import jarvis_asks_first as AF
@@ -23809,7 +23831,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                   else _gate_prompt(name, args))
         if name == SEND_TEXT_TOOL:
             prompt = plan_text
-        verdict = checker(action_name, {"text": plan_text}, prompt)
+        detail = _card_detail(name, plan_text, state)
+        verdict = checker(action_name, detail, prompt)
         out.card_answered(verdict)
         out.set_status("thinking")
         if _a_card_was_shown(verdict):

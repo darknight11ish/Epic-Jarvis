@@ -914,6 +914,25 @@ def t_a_plan_too_long_for_its_card_is_refused_before_anyone_is_asked():
           not AG._card_would_be_cut("control_computer", "control_computer", edge[:-1]))
 
 
+def t_only_a_lights_card_is_marked_everyday():
+    real = AG._everyday_lights
+    try:
+        AG._everyday_lights = lambda plan: True
+        check("a lights card carries the mark",
+              AG._card_detail("home_control", "x", None) == {"text": "x", "everyday": True})
+        check("another tool never does",
+              AG._card_detail("send_email", "x", None) == {"text": "x"})
+        long = "x" * (AG._GATE_DETAIL_LIMIT - len(json.dumps({"text": ""})) - 1)
+        check("the mark is left off rather than cut the card",
+              AG._card_detail("home_control", long, None) == {"text": long})
+        AG._everyday_lights = lambda plan: False
+        check("a lock or door card has no mark",
+              AG._card_detail("home_control", "x", None) == {"text": "x"})
+    finally:
+        AG._everyday_lights = real
+    check("an unreadable plan is not everyday", AG._everyday_lights(object()) is False)
+
+
 def t_a_long_note_at_auto_is_not_refused_for_its_length():
     """Owner decision 2026-09-23: notes save straight away at the config's
     tier. At auto no card is shown, so there is nothing to cut off."""
@@ -1786,7 +1805,7 @@ if __name__ == "__main__":
                t_a_tool_let_through_without_asking_says_plain_words,
                t_every_outbound_gate_action_is_covered,
                t_a_plan_too_long_for_its_card_is_refused_before_anyone_is_asked,
-               t_a_long_note_at_auto_is_not_refused_for_its_length,
+               t_only_a_lights_card_is_marked_everyday, t_a_long_note_at_auto_is_not_refused_for_its_length,
                t_calculator_cannot_reach_names_or_calls,
                t_enabled_tools_actually_restricts_what_the_model_is_offered_and_can_call,
                t_empty_enabled_tools_offers_nothing,

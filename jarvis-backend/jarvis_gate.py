@@ -612,8 +612,8 @@ _RISK: dict[str, tuple[str, str, str]] = {
     # key of its own; only the key's SHA-256 is kept on this PC, and the
     # device can be removed at any time (Settings, Devices), which cuts it
     # off at once - so "yes" and "local". Both cards are also in
-    # jarvis_owner_check.PC_ONLY_ACTIONS: approved on this PC only, always
-    # with Windows Hello, whatever this line says.
+    # jarvis_owner_check.PC_ONLY_ACTIONS: always checked (Windows Hello on this
+    # PC, or the phone's signed fingerprint), whatever this line says.
     "pair_device": ("yes", "local", "gives the phone named on the card its own key to talk to Jarvis, after you check it shows the same four words; you can remove it any time in Settings, Devices, and that cuts it off at once"),
     # Bringing the old shared key back for other devices (a loosening):
     # retiring it again is instant, so "yes"; it only decides who may talk
@@ -4290,7 +4290,7 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "product_check_enable",  # jarvis_product_check.py acts only on tier "ask": ONE card to turn the product check on; a denial answers that one card and must not become a standing rule (2026-12-03)
 }
 _RISK.update({
-    "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),
+    "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, and it happens on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),
 })
 
 # --------------------------------------------------------------------------
@@ -4301,4 +4301,17 @@ _RISK.update({
 # change on this PC. HERE, AT THE END OF THE FILE (the 2026-11-14 ruling).
 _RISK.update({
     "undo_action": ("yes", "local", "puts back something Atlas changed earlier on this PC, such as a note or a setting; the version that is there now is saved first where it is a file, and nothing is sent anywhere"),
+})
+
+# --------------------------------------------------------------------------
+#   Home changes and sending a file to the phone (2026-12-05)
+# --------------------------------------------------------------------------
+# An audit found neither had a row, so their cards said "Unclassified action".
+# The owner then chose that a light, plug or fan, and a file sent to his own
+# phone, are approved by the card alone (jarvis_owner_check CARD_ONLY_ACTIONS
+# and its home rule); a lock, door or alarm keeps the check, which is why the
+# row stays "no"/"outbound". HERE, AT THE END OF THE FILE (2026-11-14 ruling).
+_RISK.update({
+    "home_control": ("no", "outbound", "changes something in your home exactly as the card lists - a light, plug or fan, or a lock, door, alarm or other device; a door or lock that opens stays open until it is changed back"),
+    "send_file_to_phone": ("no", "outbound", "sends the one file named on the card to your own paired phone; a copy then stays on the phone until you delete it there"),
 })

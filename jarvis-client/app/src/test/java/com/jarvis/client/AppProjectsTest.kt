@@ -383,7 +383,7 @@ class AppProjectsTest {
         assertTrue("heavy: slower Approve, full text first", mergeCard.isHeavy)
         assertTrue("it interrupts (cannot be undone)", mergeCard.shouldInterrupt)
         assertFalse("never a swipe", mergeCard.swipeable)
-        assertFalse("not PC-only: the owner allowed the phone (2026-09-29)", mergeCard.pcOnly)
+        assertFalse("not PC-only: the owner allowed the phone (2026-09-29)", mergeCard.alwaysChecked)
         assertFalse("the notice never offers a one-tap approve", mergeCard.notice!!.approveOk)
         assertTrue(SecurityRules.riskyByToday(mergeCard))
         // Default settings still ask for the fingerprint or PIN on a risky card.

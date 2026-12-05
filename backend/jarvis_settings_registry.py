@@ -3874,7 +3874,7 @@ def set_small_approvals(ask: bool, *, peer=None, local=None) -> Outcome:
         return Outcome(True, "Every risky approval already asks for your fingerprint, "
                              "the small read-only ones too.")
     if not ask and was == OC.MODE_SMALL:
-        return Outcome(True, "Small read-only cards are already approved by the card "
+        return Outcome(True, "Small cards are already approved by the card "
                              "alone, and everything else that is risky still asks.")
     try:
         OC.set_approvals_mode(OC.MODE_RISKY if ask else OC.MODE_SMALL)
@@ -3883,10 +3883,10 @@ def set_small_approvals(ask: bool, *, peer=None, local=None) -> Outcome:
                               f"({type(exc).__name__}), so nothing was changed.")
     if ask:
         return Outcome(True, "Every risky approval asks for your fingerprint again, the "
-                             "small read-only ones included.")
-    return Outcome(True, "Small read-only cards - a web search, a page, the news - are "
-                         "approved by the card alone. Everything else that is risky still "
-                         "asks.")
+                             "small ones included.")
+    return Outcome(True, "Small cards - a web search, a page, a light, an email draft - "
+                         "are approved by the card alone. Everything else that is risky "
+                         "still asks.")
 
 
 #: Said when a phone (or another device) asks for the loosening. It is this
@@ -4388,9 +4388,9 @@ CHOICE_SETTINGS: tuple = (
          "the fingerprint for small things", "the fingerprint for small cards",
          "the fingerprint for small cards and approvals", "small approvals"),
         "security", dict(_SMALL_APPROVALS_CHOICES), set_small_approvals,
-        "whether the small read-only approvals (a web search, a page, the news, "
-        "reading your calendar or notes) ask for your fingerprint as well as the "
-        "card's own yes",
+        "whether the small approvals (looking things up, lights and plugs, an "
+        "email draft, tidying your inbox, GitHub labels, sending a file to your "
+        "phone) ask for your fingerprint as well as the card's own yes",
     ),
     # THE TO-DO LIST'S DAY CARRY-OVER (the owner's choice of 2026-11-02: BOTH
     # ways, full daily rollover as the default). One setting, two answers, and

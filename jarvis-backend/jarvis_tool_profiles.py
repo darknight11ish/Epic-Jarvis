@@ -2662,8 +2662,8 @@ PROFILES: dict = {
         ],
         "touches": "settings, network service",
         "limits": [
-            "Turning it ON is ONE `github_mode` card that can only be approved on "
-            "this PC, with Windows Hello; nothing is written before that yes, and "
+            "Turning it ON is ONE `github_mode` card that needs Windows Hello on this "
+            "PC, or your phone's fingerprint; nothing is written before that yes, and "
             "turning it OFF is instant from either app with no card",
             "Merge, push, open a pull request, comment, re-run, create-repo, "
             "workflow, labels, edit-PR and review each keep their OWN card - the "

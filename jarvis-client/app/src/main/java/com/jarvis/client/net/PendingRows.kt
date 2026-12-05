@@ -217,6 +217,13 @@ internal fun normalisePendingRow(row: JsonElement, nowMs: Long): JsonObject? {
         is JsonPrimitive -> if (rawDetail.isString) parseObject(rawDetail.content) else null
         else -> null
     }
+    // Lights, plugs and fans only (SecurityRules.isCardOnly): from the raw
+    // detail, and always set or removed here.
+    if (action == "home_control" && detailObj?.let { boolOf(it["everyday"]) } == true) {
+        out["everyday"] = JsonPrimitive(true)
+    } else {
+        out.remove("everyday")
+    }
     val detailText: String? = when {
         detailObj != null -> PrettyJson.encodeToString(JsonObject.serializer(), detailObj)
         rawDetail is JsonPrimitive && rawDetail !is JsonNull -> rawDetail.content.takeIf { it.isNotBlank() }

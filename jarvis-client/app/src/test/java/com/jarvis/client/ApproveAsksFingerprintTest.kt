@@ -159,19 +159,39 @@ class ApproveAsksFingerprintTest {
     @Test
     fun `no risky card is refused on the phone for being too risky to answer`() {
         // The other half of the ruling: these are cards the owner MAY answer
-        // here. Approve is drawn unless the card is one of the PC's own
-        // ceremonies (`item.pcOnly` - a decision about WHERE it can happen, not
-        // about how much checking) or a proposal that needs a named plan
-        // (`item.needsChoice`, which the PC's decide route cannot carry yet).
-        // Neither is the risk level refusing the phone.
+        // here. Approve is drawn unless the proposal needs a named plan, which
+        // the PC's decide route cannot carry yet.
         for (c in items()) {
             if (!c.risky) continue
-            assertTrue("${c.name} would not even draw an Approve button here", !c.item.pcOnly)
             assertTrue("${c.name} would not even draw an Approve button here", !c.item.needsChoice)
         }
     }
 
     // ------------------------------------------------- plain words ----
+
+    @Test
+    fun `an always-checked card asks and signs in every mode, risky or not`() {
+        val item = PendingItem(
+            id = "a",
+            action = "pair_device",
+            risk = Risk(reversible = "yes", reach = "local", classified = true),
+        )
+        for (mode in ApprovalCheck.values()) {
+            val s = Security(approvals = mode)
+            assertTrue(mode.name, SecurityRules.approvalNeedsCheck(s, item))
+            assertTrue(mode.name, SecurityRules.approveTakesSignedPath(s, item))
+        }
+        assertEquals(
+            SecurityRules.APPROVE_ASKS_SIGNED_OFF,
+            SecurityRules.approveCheckWords(Security(), item, SignedApproval.State.OFF),
+        )
+    }
+
+    @Test
+    fun `the first of two yeses is explained, not shown as approved`() {
+        val body = """{"ok":false,"owner_check":"second_confirmation","first_yes":true}"""
+        assertEquals(SignedApproval.FIRST_YES, SignedApproval.refusalWords(SignedApproval.refusalIn(body)))
+    }
 
     @Test
     fun `the line names the fingerprint, and says PIN only when the PIN is allowed`() {

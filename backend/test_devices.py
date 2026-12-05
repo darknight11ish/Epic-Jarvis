@@ -1137,8 +1137,8 @@ def t_a_pairing_card_is_approved_on_the_pc_only_with_windows_hello():
     try:
         out = OC.approve_check({"id": "r1"}, peer=MESH, local="100.64.1.1",
                                pending=lambda: [row], own=())
-        check("from the phone: refused (pc_only)", out and out[0] == 403
-              and out[1]["owner_check"] == "pc_only", out)
+        check("from a phone with no key of its own: refused", out and out[0] == 403
+              and out[1]["owner_check"] == "no_approval_key", out)
         out = OC.approve_check({"id": "r1"}, peer="127.0.0.1", pending=lambda: [row], own=())
         check("from this PC: Windows Hello asked, although the card is not 'risky'",
               out is None and len(said) == 1, (out, said))
@@ -2022,8 +2022,8 @@ def t_bite3_revoking_one_device_leaves_the_other_working():
 
 def t_bite4_a_remote_web_client_is_not_this_pc():
     """Bite 4 (adapted): a browser session from another device on the mesh is
-    `not from_this_pc`, and the PC-only boundary holds - a PC-only card is
-    refused 403 from there, an ordinary card is still approved, and a risky
+    `not from_this_pc`, and the boundary holds - an always-checked card is
+    refused 403 from there without that device's own signature, an ordinary card is still approved, and a risky
     card needs that device's own signed approval. The boundary is production
     code in jarvis_owner_check.approve_check; this is the web-client proof."""
     check("Bite 4: loopback is this PC",
@@ -2041,9 +2041,9 @@ def t_bite4_a_remote_web_client_is_not_this_pc():
                "risk": {"classified": True, "reach": "local", "reversible": "yes"}}
     got = OC.approve_check({"id": "bite4-pc"}, peer=MESH, local=PC_MESH,
                            pending=lambda: [pc_only], own=())
-    check("Bite 4: a PC-only card from the mesh web client is refused 403 pc_only",
+    check("Bite 4: an always-checked card from the mesh web client with no signature is 403",
           got is not None and got[0] == 403
-          and got[1].get("owner_check") == "pc_only", got)
+          and got[1].get("owner_check") == "no_approval_key", got)
     safe = {"id": "bite4-safe", "action": "capture_note",
             "risk": {"classified": True, "reach": "local", "reversible": "yes"}}
     got = OC.approve_check({"id": "bite4-safe"}, peer=MESH, local=PC_MESH,

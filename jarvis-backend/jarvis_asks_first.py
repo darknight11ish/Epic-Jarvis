@@ -913,8 +913,8 @@ GITHUB_MODE_OFF_WORDS = (
     "twenty tools may still be offered by the group's own switch - switch that off "
     "too if you want them hidden - and every card is back either way.")
 GITHUB_MODE_PC_ONLY = (
-    "Turning full GitHub mode on can only be done from the PC: its one card is "
-    "approved here, with Windows Hello. Turning it off is instant from either app.")
+    "Turning full GitHub mode on can only be asked for on the PC. Its one card needs "
+    "Windows Hello there, or your phone's fingerprint. Turning it off is instant from either app.")
 #: The last-answer line, keyed on the card's outcome (the group switch's own shape).
 GITHUB_MODE_LAST_WORDS = {
     "enabled": "Turned on. The AI model is offered the twenty GitHub and review tools, the "
@@ -956,7 +956,7 @@ def _github_mode_card(with_chat: bool) -> str:
             "give that per-file approval in that chat.")
     return "\n\n".join([
         "Turn on full GitHub mode?",
-        "This card can only be approved on this PC, with Windows Hello.",
+        "Approving it needs Windows Hello on this PC, or your phone's fingerprint or PIN.",
         "If you approve, the AI model is offered all twenty GitHub and review tools - "
         "the eighteen GitHub tools and both local review gates. Every use is still "
         "decided by its own card, as each row of \"What asks first\" says.",
@@ -2416,7 +2416,7 @@ def loosen_card(action: str) -> str:
         "",
         extra,
         "",
-        "Approving it needs Windows Hello on this PC. You can make it ask again at any "
+        "Approving it needs Windows Hello on this PC, or your phone's fingerprint. You can make it ask again at any "
         "time from either app, and that is instant.",
         "",
         "If you did not just do this, say no.",
@@ -3074,7 +3074,7 @@ def github_tools_group_card(*, on_now: Optional[set] = None) -> str:
         lines += [f"{len(have)} of the twenty are already on. This card offers the other "
                   f"{len(missing)} and leaves those {len(have)} on.", ""]
     lines += [
-        "Approving it needs Windows Hello on this PC. You can turn all twenty off again at "
+        "Approving it needs Windows Hello on this PC, or your phone's fingerprint. You can turn all twenty off again at "
         "any time from either app, and that is instant.",
         "",
         "If you did not just do this, say no.",
@@ -4273,7 +4273,7 @@ LOCKDOWN_CARD = "\n".join([
     "",
     "Nothing in your settings file changes - Lockdown only sits on top of it.",
     "",
-    "Approving it needs Windows Hello on this PC. You can turn Lockdown on again at any time "
+    "Approving it needs Windows Hello on this PC, or your phone's fingerprint. You can turn Lockdown on again at any time "
     "from either app, and that is instant.",
     "",
     "If you did not just do this, say no.",

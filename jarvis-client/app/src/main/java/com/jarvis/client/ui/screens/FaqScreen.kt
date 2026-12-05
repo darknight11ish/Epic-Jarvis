@@ -159,9 +159,9 @@ private val FAQS = listOf(
         // Kept in step with SecurityScreen.kt and data/Security.kt.
         "Out of the box, your fingerprint (or phone PIN) is asked for the risky " +
             "ones: actions that leave your PC, cannot be undone, were not " +
-            "labelled by Atlas, or arrived flagged as rushed - apart from the " +
-            "small read-only cards, like asking Atlas to search the web or read " +
-            "the news, which are approved by the card alone. A phone " +
+            "labelled by Atlas, or arrived flagged as rushed - apart from some " +
+            "everyday cards, like a web search, switching a light or an email " +
+            "draft, which are approved by the card alone. A phone " +
             "is the device most likely to be picked up by someone who is not " +
             "you, so approving one of those checks that whoever is holding it " +
             "right now is really the owner. If you want it for the small ones " +

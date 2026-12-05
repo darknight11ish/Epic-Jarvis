@@ -3737,7 +3737,14 @@ class JarvisApi(
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
                 shortCall.newCall(req).execute().use {
+                    // 202 is a success status, and the first of two yeses
+                    // answers with it: nothing has been approved yet.
+                    val firstYes = it.code == 202 &&
+                        SignedApproval.refusalIn(runCatching { it.peekBody(2_048L).string() }.getOrNull()) ==
+                        SignedApproval.REFUSAL_SECOND_YES
+                    if (firstYes) ApprovalRefusal.note(runCatching { it.peekBody(2_048L).string() }.getOrNull())
                     when {
+                        firstYes -> ApiResult.Failed(ApiError.Unreachable(SignedApproval.FIRST_YES))
                         it.isSuccessful -> ApiResult.Ok(Unit)
                         it.code == 409 -> ApiResult.Failed(ApiError.AlreadyHandled)
                         else -> {

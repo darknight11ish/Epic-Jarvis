@@ -1852,7 +1852,7 @@ PRODUCT_CHECK_ENABLE_RISK = Repair(
         "_RISK: dict[str, tuple[str, str, str]] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-03): the product check's\n"
         "    # switch. Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
-        '    "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),\n'
+        '    "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, and it happens on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),\n'
     ),
     why="without this row a local, reversible switch write is classified as an "
         "unclassified action that leaves the PC, so its one card demands Windows "
@@ -1875,7 +1875,26 @@ PRODUCT_CHECK_ENABLE_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
+#: 2026-12-05: neither action had a `_RISK` row, so their cards said
+#: "Unclassified action", and without a row the owner's choice that a light or
+#: a file to his phone needs only the card cannot apply.
+HOME_SEND_RISK = Repair(
+    name="home-send-risk",
+    filename="jarvis_gate.py",
+    probes=('"home_control": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-05): home changes and\n"
+        "    # sending a file. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "home_control": ("no", "outbound", "changes something in your home exactly as the card lists - a light, plug or fan, or a lock, door, alarm or other device; a door or lock that opens stays open until it is changed back"),\n'
+        '    "send_file_to_phone": ("no", "outbound", "sends the one file named on the card to your own paired phone; a copy then stays on the phone until you delete it there"),\n'
+    ),
+    why="without these rows a light or a file to your phone shows as an "
+        "unclassified action and still asks Windows Hello",
+)
+
+REPAIRS = {r.name: r for r in (HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
                               PROJECT_GATE_ROWS,

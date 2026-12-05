@@ -186,11 +186,13 @@ fun SecurityScreen(
                             // approved by the card alone. The list itself is
                             // SecurityRules.SMALL_ACTIONS; these words say what it
                             // means without naming every action on it.
-                            "Small cards are the read-only ones - a web search, a page, " +
-                                "the news, reading your calendar or notes - and they are " +
-                                "approved by the card alone. Risky still asks for anything " +
-                                "that leaves your PC with your words, cannot be undone, was " +
-                                "not labelled by Atlas, or was rushed. Denying never asks.",
+                            "Some cards are approved by the card alone: looking things up " +
+                                "(a web search or page, the news, your calendar or notes), " +
+                                "lights, plugs and fans, sending a file to this phone, an " +
+                                "email draft, tidying your inbox, and GitHub labels or " +
+                                "closing an issue. Other risky cards still ask, and so does " +
+                                "any card that was rushed. Risky only asks for all of " +
+                                "these too. Denying never asks.",
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textLo,
                         )

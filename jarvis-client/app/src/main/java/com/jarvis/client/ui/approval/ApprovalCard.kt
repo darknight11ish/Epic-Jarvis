@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
-import com.jarvis.client.net.AsksFirst
 import com.jarvis.client.net.CardDetail
 import com.jarvis.client.net.CardSummary
 import com.jarvis.client.net.CardWords
@@ -353,13 +352,12 @@ fun ApprovalCard(
     // the sRGB button would send a yes to a change the owner was never shown.
     // The swipe below reads this same fact, so the gesture cannot approve what
     // the button refuses.
-    val canApprove = canDecide && !item.needsChoice && !item.pcOnly &&
+    val canApprove = canDecide && !item.needsChoice &&
         heavyGateOk && detailOffers.approve
 
     // WHAT PRESSING APPROVE WILL ASK FOR (the owner's ruling of 2026-10-30,
     // corrected for DEF-022 on 2026-10-31). Null when Approve asks for nothing,
-    // or when this card has no Approve to press at all: a PC-only card's button
-    // is not drawn (it can only be approved there, with Windows Hello) and a
+    // or when this card has no Approve to press at all: a
     // `needsChoice` card's is drawn but disabled until the PC knows which plan -
     // neither can reach a prompt, so neither may promise one. The sentence
     // itself is [SecurityRules.approveCheckWords]'s, from the same rules the
@@ -367,7 +365,7 @@ fun ApprovalCard(
     // would only offer to turn signed approvals on says THAT, never a
     // fingerprint prompt.
     val approveCheck =
-        if (item.pcOnly || item.needsChoice || !detailOffers.approve) {
+        if (item.needsChoice || !detailOffers.approve) {
             null
         } else {
             SecurityRules.approveCheckWords(security, item, signedApprovals)
@@ -521,7 +519,6 @@ fun ApprovalCard(
         item.needsChoice ->
             "This proposal offers ${item.options.size} options, and no Atlas client " +
                 "can pick one yet. Deny still works here."
-        item.pcOnly -> AsksFirst.APPROVE_ON_PC
         else -> null
     }
 
@@ -939,17 +936,6 @@ fun ApprovalCard(
             // expired this row draws NOTHING AT ALL. Nothing to tap, and the
             // reason is said ONCE, above, where the decision would have been -
             // not twice on one small card (the lead's ruling, 2026-10-11).
-            // AND A PC-ONLY CARD LOSES ITS APPROVE, KEEPING ITS DENY.
-            //
-            // Same measurement, the other branch: a LIVE card the phone may not
-            // approve (`raise_api_limit`) drew a dimmed **Approve** that could
-            // never work. The gate knew (`canApprove`'s `!item.pcOnly`, and
-            // `decide()`'s own refusal); only the drawing disagreed with it.
-            //
-            // **Deny stays**, because it does still work here and
-            // `AsksFirst.APPROVE_ON_PC` says so in as many words - "Deny still
-            // works here." Emptying this whole row for a pcOnly card would make
-            // the phone's own sentence a lie.
             if (!expired) {
                 Refuse(CardWords.BUTTONS[0], enabled = canDeny && !decided, onClick = deny)
                 // APPROVE BECOMES REFRESH WHEN THE CARD CANNOT SAY WHAT IT IS
@@ -959,16 +945,13 @@ fun ApprovalCard(
                 // captioned by a line nobody connects to it reads as a bug
                 // (DEF-010's lesson). Deny is outside this branch on purpose:
                 // refusing needs no reading and is never held.
-                //
-                // It is drawn for a pc-only card too: the PC still owns the
-                // decision there, and a re-read is just as useful on that card.
                 if (detailOffers.refresh) {
                     Quiet(
                         CardDetail.REFRESH,
                         enabled = !decided,
                         onClick = onRefresh,
                     )
-                } else if (!item.pcOnly) {
+                } else {
                     // Review ruling 8.2: on a state-replacing card the first
                     // press only arms it - the label says which press this is,
                     // so a person reading the button sees the state change and

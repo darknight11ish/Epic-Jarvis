@@ -3683,6 +3683,10 @@ that keeps it:
   raises cards, so the advice would be about the machine he is sitting at. This
   is a written rule, not a gap: both strings come from the one module and both
   apps' tests hold their copy to it.
+- **Changed 2026-12-05: the phone answers these too.** The owner: the phone
+  should approve everything the PC can, with its fingerprint standing in for
+  Windows Hello. The PC refuses an unsigned approval of them from the phone
+  (JARVIS-API section 236). What follows is the earlier record.
 - **A PC-only card is answered on the PC, and the phone says so.** The set is
   `jarvis_owner_check.PC_ONLY_ACTIONS` (nine on 2026-11-18; `desktop_update` was
   its newest member until that day, when the owner ruled the phone may answer
@@ -5238,7 +5242,8 @@ what is missing is only the Settings screen agreeing about who turned it off.
   at all - so this feature needs no patch, no `build_patch_history` run and no
   patch-stack round trip, and it cannot be half-applied: the module that reads
   the policy and the module that enforces it ship together.
-  **Why a two-yes card is approved on the PC only:** the phone's approval is
+  **Changed 2026-12-05:** a phone may give both yeses, each signed. The earlier
+  reason a two-yes card was approved on the PC only: the phone's approval is
   one tap plus a one-use signed challenge, so a second yes cannot be carried
   without a client change; refusing it there with the existing "answer it on
   the PC" words is the honest limit, recorded rather than implied. **And there

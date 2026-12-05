@@ -1,7 +1,8 @@
 {
-  "_about": "Which approvals are risky (need Windows Hello on the PC, the fingerprint or PIN on the phone) and which are SMALL (read-only, approved by the card alone - the owner's request of 2026-11-01), and what the check's prompt says. `risky`, `small` and `message` are backend/jarvis_owner_check.py's own answers for each /api/pending row; the desktop (lock/rules.rs) and the phone (SecurityRules) must agree. Made by tools/gen_risky_approval_cases.py. Do not edit by hand: re-run the tool.",
+  "_about": "Which approvals are risky (need Windows Hello on the PC, the fingerprint or PIN on the phone) and which are SMALL (read-only, approved by the card alone - the owner's request of 2026-11-01), and what the check's prompt says. `card_only` is the owner's list of 2026-12-05, also approved by the card alone. `risky`, `small`, `card_only` and `message` are backend/jarvis_owner_check.py's own answers for each /api/pending row; the desktop (lock/rules.rs) and the phone (SecurityRules) must agree. Made by tools/gen_risky_approval_cases.py. Do not edit by hand: re-run the tool.",
   "cases": [
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "stays on this PC and can be undone",
       "risky": false,
@@ -33,6 +34,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "stays on this PC and can be undone, no raised field at all",
       "risky": false,
@@ -63,6 +65,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "stays on this PC and can be undone, raised is false",
       "risky": false,
@@ -94,6 +97,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "rushed: raised is an object",
       "risky": true,
@@ -129,6 +133,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "rushed: raised is true (the doorbell's boolean)",
       "risky": true,
@@ -160,6 +165,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "rushed: raised is the JSON text of an object (how the database holds it)",
       "risky": true,
@@ -191,6 +197,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Jarvis wants your OK for \"some tool nobody classified\"\nnot classified, so treated as the worst case",
       "name": "not in the gate's table: unclassified",
       "risky": true,
@@ -222,6 +229,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nIt leaves this PC.",
       "name": "classified, leaves this PC",
       "risky": true,
@@ -253,6 +261,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nIt cannot be undone.",
       "name": "classified, stays on this PC, cannot be undone",
       "risky": true,
@@ -284,6 +293,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add its change to one of your apps\nIt cannot be undone.",
       "name": "adding a change to an app: stays on this PC, no Undo yet - risky",
       "risky": true,
@@ -315,6 +325,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nUndoing it takes work.",
       "name": "classified, stays on this PC, hard to undo (not risky: only \"no\" is)",
       "risky": false,
@@ -346,6 +357,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nx",
       "name": "classified, but no reach: read as outbound",
       "risky": true,
@@ -375,6 +387,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nx",
       "name": "classified, but no reversible: read as cannot be undone",
       "risky": true,
@@ -404,6 +417,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nx",
       "name": "classified is false, even for a local undoable action",
       "risky": true,
@@ -434,6 +448,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to add to today's Logseq journal\nCheck the card before you confirm.",
       "name": "no risk object at all",
       "risky": true,
@@ -458,6 +473,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Approve: append_logseq_journal\nadds one entry to the end of today's Logseq journal on this PC; nothing already there is changed",
       "name": "no notice: the prompt names the action instead",
       "risky": false,
@@ -480,6 +496,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to search the web\nsends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent",
       "name": "small read: search_the_web",
       "risky": true,
@@ -511,6 +528,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to search GitHub\na public query leaves the machine; nothing changes",
       "name": "small read: web_research",
       "risky": true,
@@ -542,6 +560,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read a news feed you added\nfetches the news feeds you chose; a public read that changes nothing",
       "name": "small read: news_read",
       "risky": true,
@@ -573,6 +592,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to fetch a web page you're watching\nreads the one page you already named; that site sees this PC's address, and nothing changes",
       "name": "small read: page_read",
       "risky": true,
@@ -604,6 +624,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to check GitHub for a \"tell me when\"\nreads public GitHub data; sends nothing of yours and changes nothing",
       "name": "small read: github_read",
       "risky": true,
@@ -635,6 +656,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read your GitHub\nreads your own GitHub through the token saved on this PC, on a fixed api.github.com address; nothing on GitHub changes",
       "name": "small read: github_inspect",
       "risky": true,
@@ -666,6 +688,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to look up AI models online\na fixed public query; downloads nothing",
       "name": "small read: browse_model_catalog",
       "risky": true,
@@ -697,6 +720,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read your calendar\nreads your calendar on this PC; changes nothing in it",
       "name": "small read: calendar_read",
       "risky": false,
@@ -728,6 +752,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read your email\nreads your mail on this PC through your own account; sends nothing and changes nothing",
       "name": "small read: email_read",
       "risky": false,
@@ -759,6 +784,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to search your notes\nsearches your notes on this PC; changes nothing in them",
       "name": "small read: notes_search",
       "risky": false,
@@ -790,6 +816,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to check your smart home\nasks the home devices you set up on your own network for their state; switches nothing",
       "name": "small read: home_read",
       "risky": false,
@@ -821,6 +848,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read your calendar\nreads the calendar; changes nothing in it",
       "name": "small read: read_calendar",
       "risky": false,
@@ -852,6 +880,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read files on this PC\nopens the file; writes nothing back",
       "name": "small read: read_files_readonly",
       "risky": false,
@@ -883,6 +912,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read a note in Joplin\nopens the note; the vault is unchanged",
       "name": "small read: read_joplin_note",
       "risky": false,
@@ -914,6 +944,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to read a page in Logseq\nopens the page; the graph is unchanged",
       "name": "small read: read_logseq_page",
       "risky": false,
@@ -945,6 +976,7 @@
       "small": true
     },
     {
+      "card_only": false,
       "message": "Atlas wants to search the web\nx",
       "name": "small action, but the gate says it cannot be undone",
       "risky": true,
@@ -976,6 +1008,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to search the web\nx",
       "name": "small action, but the gate has not classified it",
       "risky": true,
@@ -1007,6 +1040,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to search the web\nsends the search words shown on the card to the web search you chose; what comes back is read as outside text, and nothing else of yours is sent",
       "name": "small action, but something tried to rush it",
       "risky": true,
@@ -1042,6 +1076,7 @@
       "small": false
     },
     {
+      "card_only": false,
       "message": "Atlas wants to stop one of the containers it uses on this PC\nstops a service you started on this PC; starting it again is its own card",
       "name": "local and undoable, but it stops a service: not a read, not small",
       "risky": false,
@@ -1067,6 +1102,394 @@
           "reversible": "yes",
           "swipe_ok": true,
           "why": "stops a service you started on this PC; starting it again is its own card"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to write an email draft\nx",
+      "name": "card only: draft_email",
+      "risky": true,
+      "row": {
+        "action": "draft_email",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-draft_email",
+        "notice": {
+          "approve_ok": false,
+          "body": "saves the draft shown on the card to your own Drafts folder; nothing is sent, and you can change or delete the draft yourself afterward. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "saves the draft shown on the card to your own Drafts folder; nothing is sent, and you can change or delete the draft yourself afterward. nothing has happened yet.",
+          "summary": "Atlas wants to save an email draft.",
+          "title": "Atlas wants to write an email draft",
+          "weight": "heavy"
+        },
+        "prompt": "tool draft_email {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to change the labels on an issue\nx",
+      "name": "card only: github_issue_labels",
+      "risky": true,
+      "row": {
+        "action": "github_issue_labels",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-github_issue_labels",
+        "notice": {
+          "approve_ok": false,
+          "body": "adds and/or removes labels on ONE GitHub issue or pull request in your name; no other field changes, nothing is closed or reopened, and the whole new label set is sent in ONE request. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "adds and/or removes labels on ONE GitHub issue or pull request in your name; no other field changes, nothing is closed or reopened, and the whole new label set is sent in ONE request. nothing has happened yet.",
+          "summary": "Atlas wants to change labels.",
+          "title": "Atlas wants to change the labels on an issue",
+          "weight": "heavy"
+        },
+        "prompt": "tool github_issue_labels {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to close or reopen one issue\nx",
+      "name": "card only: github_issue_state",
+      "risky": true,
+      "row": {
+        "action": "github_issue_state",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-github_issue_state",
+        "notice": {
+          "approve_ok": false,
+          "body": "closes ONE issue or reopens ONE closed issue on GitHub in your name; the same tool changes it back, and it never touches a pull request, more than one issue, a delete or a transfer. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "closes ONE issue or reopens ONE closed issue on GitHub in your name; the same tool changes it back, and it never touches a pull request, more than one issue, a delete or a transfer. nothing has happened yet.",
+          "summary": "Atlas wants to close or reopen an issue.",
+          "title": "Atlas wants to close or reopen one issue",
+          "weight": "heavy"
+        },
+        "prompt": "tool github_issue_state {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to read a web page out loud\nx",
+      "name": "card only: read_web_page",
+      "risky": true,
+      "row": {
+        "action": "read_web_page",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-read_web_page",
+        "notice": {
+          "approve_ok": false,
+          "body": "makes this PC fetch the one web page named on the card, so it can read its words out loud to you; that website will see this PC's address and the request cannot be taken back, only that one page is fetched (never a link on it), and its words are outside text - never learned, never acted on. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "makes this PC fetch the one web page named on the card, so it can read its words out loud to you; that website will see this PC's address and the request cannot be taken back, only that one page is fetched (never a link on it), and its words are outside text - never learned, never acted on. nothing has happened yet.",
+          "summary": "Atlas wants to read a web page out loud.",
+          "title": "Atlas wants to read a web page out loud",
+          "weight": "heavy"
+        },
+        "prompt": "tool read_web_page {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to read up to three web pages\nx",
+      "name": "card only: read_web_pages",
+      "risky": true,
+      "row": {
+        "action": "read_web_pages",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-read_web_pages",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to read up to three web pages.",
+          "title": "Atlas wants to read up to three web pages",
+          "weight": "heavy"
+        },
+        "prompt": "tool read_web_pages {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to send a file from your PC to your phone\nx",
+      "name": "card only: send_file_to_phone",
+      "risky": true,
+      "row": {
+        "action": "send_file_to_phone",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-send_file_to_phone",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to send one file from your folders to your phone.",
+          "title": "Atlas wants to send a file from your PC to your phone",
+          "weight": "heavy"
+        },
+        "prompt": "tool send_file_to_phone {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to tidy your inbox (archive, star, mark read or trash)\nx",
+      "name": "card only: tidy_inbox",
+      "risky": true,
+      "row": {
+        "action": "tidy_inbox",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-tidy_inbox",
+        "notice": {
+          "approve_ok": false,
+          "body": "archives, stars, marks as read or moves to Trash exactly the emails listed on the card, in your own mailbox on your mail provider's server; nothing is deleted for good, and for 10 minutes one tap on Undo puts every one back. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "archives, stars, marks as read or moves to Trash exactly the emails listed on the card, in your own mailbox on your mail provider's server; nothing is deleted for good, and for 10 minutes one tap on Undo puts every one back. nothing has happened yet.",
+          "summary": "Atlas wants to tidy your inbox.",
+          "title": "Atlas wants to tidy your inbox (archive, star, mark read or trash)",
+          "weight": "heavy"
+        },
+        "prompt": "tool tidy_inbox {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
+      "message": "Atlas wants to change something in your home\nx",
+      "name": "card only: a home change that is only lights, plugs and fans",
+      "risky": true,
+      "row": {
+        "action": "home_control",
+        "created": 1799999970.0,
+        "detail": "{\"text\": \"x\", \"everyday\": true}",
+        "id": "c-light",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to change something in your home.",
+          "title": "Atlas wants to change something in your home",
+          "weight": "heavy"
+        },
+        "prompt": "tool home_control {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to change something in your home\nx",
+      "name": "a home change with no everyday mark asks",
+      "risky": true,
+      "row": {
+        "action": "home_control",
+        "created": 1799999970.0,
+        "detail": "{\"text\": \"x\"}",
+        "id": "c-lock",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to change something in your home.",
+          "title": "Atlas wants to change something in your home",
+          "weight": "heavy"
+        },
+        "prompt": "tool home_control {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to send an email\nx",
+      "name": "everyday mark on another action means nothing",
+      "risky": true,
+      "row": {
+        "action": "send_email",
+        "created": 1799999970.0,
+        "detail": "{\"text\": \"x\", \"everyday\": true}",
+        "id": "c-other",
+        "notice": {
+          "approve_ok": false,
+          "body": "sends the email shown on the card from your own account, to exactly the people it lists; once sent it cannot be taken back. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "sends the email shown on the card from your own account, to exactly the people it lists; once sent it cannot be taken back. nothing has happened yet.",
+          "summary": "Atlas wants to send the email shown.",
+          "title": "Atlas wants to send an email",
+          "weight": "heavy"
+        },
+        "prompt": "tool send_email {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to change something in your home\nx",
+      "name": "rushed light asks",
+      "risky": true,
+      "row": {
+        "action": "home_control",
+        "created": 1799999970.0,
+        "detail": "{\"text\": \"x\", \"everyday\": true}",
+        "id": "c-rushed",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. something in the text it read tried to hurry you, so this was raised for a closer look. nothing has happened yet.",
+          "summary": "Atlas wants to change something in your home.",
+          "title": "Atlas wants to change something in your home",
+          "weight": "heavy"
+        },
+        "prompt": "tool home_control {}",
+        "raised": {
+          "code": "rushed",
+          "count_today": 1,
+          "quote": "approve now or lose it"
+        },
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to write an email draft\nx",
+      "name": "card-only action the gate has not classified asks",
+      "risky": true,
+      "row": {
+        "action": "draft_email",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-uncl",
+        "notice": {
+          "approve_ok": false,
+          "body": "saves the draft shown on the card to your own Drafts folder; nothing is sent, and you can change or delete the draft yourself afterward. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "saves the draft shown on the card to your own Drafts folder; nothing is sent, and you can change or delete the draft yourself afterward. nothing has happened yet.",
+          "summary": "Atlas wants to save an email draft.",
+          "title": "Atlas wants to write an email draft",
+          "weight": "heavy"
+        },
+        "prompt": "tool draft_email {}",
+        "raised": null,
+        "risk": {
+          "classified": false,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
         },
         "tier": "ask"
       },
