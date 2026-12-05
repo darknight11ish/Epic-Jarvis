@@ -1,0 +1,1 @@
+- **New tool picker (still switched off): memory search stays when the wanted tool is off:** asking about something whose tool is switched off now still lets Atlas look at what it remembers. The picker test also counts "what should the reminder say?" as a right answer and shows that count beside the pass mark.

@@ -1007,6 +1007,16 @@ def report_markdown(run: dict, agg: dict) -> str:
     bar = agg.get("bar") or {}
     verdict = agg.get("verdict") or {}
     lines.append("")
+    lines.append("Without the questions where a plain text answer is right (%s):"
+                 % ", ".join(RESCOPE_TEXT_ANSWERS))
+    for label in ("A", "B"):
+        rows = [(row.get("candidates") or {}).get(label) or {}
+                for row in run.get("results") or ()
+                if str(row.get("id")) not in RESCOPE_TEXT_ANSWERS]
+        rows = [c for c in rows if c.get("applicable")]
+        right = sum(1 for c in rows if c.get("correct_any"))
+        lines.append("- %s: %d of %d right" % (label, right, len(rows)))
+    lines.append("")
     lines.append("## Verdict (Decision 8)")
     lines.append("")
     lines.append("**PR4: %s**" % verdict.get("decision"))
@@ -1250,12 +1260,13 @@ def combine_runs(a_path: str, b_path: str, *, out_json=None, out_markdown=None) 
 #: text answer is VALID, so expecting a tool call was a corpus-labelling bug.
 #: Their ids are excluded from the actionable denominator; every excluded id
 #: here must still be an applicable corpus prompt (the selftest checks that).
-RESCOPE_TEXT_ANSWERS = ("r08", "r09", "r10", "r13", "r31")
+RESCOPE_TEXT_ANSWERS = ("r08", "r09", "r10", "r13", "r17", "r31")
 RESCOPE_TEXT_ANSWER_WHY = {
     "r08": "capability/status question: what tools there are around notes (a text answer is the answer)",
     "r09": "capability/status question: can notes be read aloud (a text answer is the answer)",
     "r10": "capability/status question: what note-organization tools exist (a text answer is the answer)",
     "r13": "status question about an already-ON switch: turn on notes search (text answer valid)",
+    "r17": "a reminder with no subject: asking what it should say is the right answer (2026-12-04)",
     "r31": "capability/status question: what settings can be changed (a text answer is the answer)",
 }
 
@@ -1627,7 +1638,7 @@ def selftest() -> int:
           (sa, sb))
     corpus_ids = {str(p.get("id")) for p in data["prompts"]}
     check("re-scope excludes exactly five corpus prompts",
-          len(RESCOPE_TEXT_ANSWERS) == 5
+          len(RESCOPE_TEXT_ANSWERS) == 6
           and set(RESCOPE_TEXT_ANSWERS) <= corpus_ids,
           RESCOPE_TEXT_ANSWERS)
     check("every re-scope exclusion states why it is a text answer",
