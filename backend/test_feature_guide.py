@@ -1032,9 +1032,13 @@ def t_always_on_rules_own_no_switch_and_point_to_their_exception():
         if row is None:
             continue
         check(f"{aid} (Always On) owns no switch", row["switch_keys"] == [], row["switch_keys"])
-        check(f"{aid} (Always On) is not a switch/adjust row",
-              row["status"] not in ("switch", "adjust"), row["status"])
-        check(f"{aid} (Always On) carries a reason", bool(row["reason"]), row)
+        # One exception: how an approval card is DRAWN (short or whole) can be
+        # said by voice. It changes words on a card, never what needs a yes.
+        shown_only = {a["intent"] for a in row["adjust"]} == {"settings_card_mode"}
+        check(f"{aid} (Always On) cannot be switched or adjusted, display aside",
+              row["status"] != "switch" and (row["status"] != "adjust" or shown_only),
+              (row["status"], row["adjust"]))
+        check(f"{aid} (Always On) carries a reason", bool(row["reason"]) or shown_only, row)
         check(f"{aid} (Always On) names a screen path",
               "Settings" in row["screen_path"], row["screen_path"])
     # The exception is not hidden: it is reachable through its own setting.
@@ -1044,9 +1048,10 @@ def t_always_on_rules_own_no_switch_and_point_to_their_exception():
           got is not None and got.name == "settings_bool"
           and got.f.get("key") == "learn_sensitive_topics", got)
     learning = {r["id"]: r for r in FG.control_matrix()}["memory-learning"]
-    check("the memory-learning row still names both learning switches",
+    check("the memory-learning row still names its three learning switches",
           set(learning["switch_keys"]) == {"background_learning",
-                                           "learn_sensitive_topics"},
+                                           "learn_sensitive_topics",
+                                           "learn_paraphrase"},
           learning["switch_keys"])
     words = FG.ability_explanation(FG.row_by_id("sensitive-facts"))
     check("sensitive-facts explains the rule and points to the exception",
@@ -2931,7 +2936,9 @@ def t_the_layer_one_shapes_reach_every_catalogue_title():
 
 
 if __name__ == "__main__":
-    for fn in (t_every_row_is_looked_up_and_its_facts_equal_the_json,
+    for fn in (t_always_on_rules_own_no_switch_and_point_to_their_exception,
+               t_cloud_sync_is_answered_not_padded,
+               t_every_row_is_looked_up_and_its_facts_equal_the_json,
                t_unknown_and_ambiguous_never_guess,
                t_every_switch_has_a_state_reader,
                t_current_on_off_is_read_from_the_owners_module,

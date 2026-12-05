@@ -208,7 +208,8 @@ def t_the_fallback_without_the_module():
 
 
 if __name__ == "__main__":
-    for fn in (t_the_answer_shape, t_every_phrasing_is_answered_with_no_model,
+    for fn in (t_the_model_question_moved_to_its_own_lane,
+               t_the_answer_shape, t_every_phrasing_is_answered_with_no_model,
                t_answer_turn_end_to_end, t_fixed_text_no_card_no_setting,
                t_the_fallback_without_the_module):
         print(f"\n--- {fn.__name__} ---")
