@@ -293,7 +293,7 @@ class RetrieveCountTest {
 
     @Test
     fun theWordsAreBothAppsWordForWord() {
-        assertEquals("Your PC's Jarvis cannot count what it reached for yet - run " +
+        assertEquals("Your PC's Atlas cannot count what it reached for yet - run " +
             "apply-patches.ps1 on the PC to update it.", RetrieveCount.MISSING)
         assertEquals("/api/retrieve", RetrieveCount.PATH)
         assertEquals("retrieve_count", RetrieveCount.CAPABILITY)

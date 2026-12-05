@@ -808,6 +808,17 @@
           </span>
         </label>
 
+        <label class="toggle">
+          <input id="progress-box-show" type="checkbox" />
+          <span>
+            Floating progress box
+            <span class="toggle-detail" id="progress-box-detail">
+              A small box in the bottom right corner, shown only while Atlas is
+              working on something. On to start.
+            </span>
+          </span>
+        </label>
+        <p class="note" id="progress-box-status" role="status"></p>
         <h3 class="subhead">Shared with your phone</h3>
         <p class="note">
           The face and the state colours — which face Atlas wears, and the
@@ -4239,6 +4250,7 @@
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>
+    <script type="module" src="progress-box-settings.js"></script>
     <script type="module" src="hud-window-settings.js"></script>
     <script type="module" src="read-aloud-settings.js"></script>
     <script type="module" src="wifi-reconnect-settings.js"></script>

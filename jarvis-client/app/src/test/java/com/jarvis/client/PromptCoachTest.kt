@@ -235,7 +235,7 @@ class PromptCoachTest {
         assertEquals("2026-09-28", t.checked)
         assertFalse(t.stale)
         assertTrue(t.advice.startsWith("ChatGPT (OpenAI API"))
-        assertEquals("What Jarvis knows, from preset notes in jarvis_chatbot_api.py",
+        assertEquals("What Atlas knows, from preset notes in jarvis_chatbot_api.py",
             PromptCoach.sourceLine(t.source))
     }
 
@@ -249,7 +249,7 @@ class PromptCoachTest {
                 {"ok": true, "coach": {"score": 5, "clear": false, "issues": [], "missing": [],
                   "suggestion": "", "advice_given": true, "said": "",
                   "target": {"known": false, "id": "", "name": "",
-                             "advice": "Jarvis does not know \"mystery-9000\" yet, so it cannot say what that one handles badly.",
+                             "advice": "Atlas does not know \"mystery-9000\" yet, so it cannot say what that one handles badly.",
                              "quirks": [], "style": [], "checked": "", "source": "", "stale": false}}}
                 """.trimIndent(),
             ) as JsonObject,

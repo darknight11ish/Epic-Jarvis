@@ -244,7 +244,7 @@ object MenuPlaces {
         // SETTINGS: it is a button drawn inside the Voice item, so it has no
         // `item(key = ...)` of its own, and being in INSIDE is also what
         // exempts it from the MenuFrame rule (no screen wraps a button in one).
-        "settings.voices" to "SettingsScreen: the Jarvis's voice button in the Voice item",
+        "settings.voices" to "SettingsScreen: the Atlas's voice button in the Voice item",
         // `settings.briefing-settings` (the parity audit of 2026-10-10): the
         // BOTH half of the morning briefing. The plate is `brain.work.briefing`
         // (BrainScreen.kt, item key "briefing"); this id hides only the "When
@@ -293,7 +293,7 @@ object MenuPlaces {
         // backend/jarvis_menus.py), so no screen reads `menus.shows(...)` for it;
         // it is here because FindAnything lists every phone menu that has a
         // place, and the phone draws this one inside that row.
-        "settings.notifications" to "SettingsScreen: the PC's own eight notification settings, inside the Notifications from Jarvis row",
+        "settings.notifications" to "SettingsScreen: the PC's own eight notification settings, inside the Notifications from Atlas row",
     )
 
     /**

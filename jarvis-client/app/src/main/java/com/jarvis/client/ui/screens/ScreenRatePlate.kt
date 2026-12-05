@@ -139,9 +139,9 @@ internal fun ScreenRateSection(
             Text(
                 if (note.isBlank()) {
                     if (chosen == null) {
-                        "Jarvis is leaving the screen's refresh rate to your phone."
+                        "Atlas is leaving the screen's refresh rate to your phone."
                     } else {
-                        "Asking the screen for ${ScreenRate.label(chosen)} Hz while Jarvis is on screen."
+                        "Asking the screen for ${ScreenRate.label(chosen)} Hz while Atlas is on screen."
                     }
                 } else {
                     note

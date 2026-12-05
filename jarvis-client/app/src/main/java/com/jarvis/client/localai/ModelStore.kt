@@ -233,14 +233,14 @@ class ModelStore(
 
         private fun outOfSpaceWords(copied: Long, available: Long): String =
             "The phone ran out of free space after ${DeviceTiers.bytesText(copied)}. " +
-                "It has about ${DeviceTiers.bytesText(available)} left, and Jarvis keeps a " +
+                "It has about ${DeviceTiers.bytesText(available)} left, and Atlas keeps a " +
                 "little free on purpose. Nothing was kept."
 
         const val NOT_A_MODEL_WORDS =
             "That file is not a .gguf model. Pick a model file whose name ends in .gguf."
 
         const val NO_FOLDER_WORDS =
-            "Jarvis could not make a models folder on this phone. Nothing was copied."
+            "Atlas could not make a models folder on this phone. Nothing was copied."
 
         const val ALREADY_HERE_WORDS =
             "A model called %s is already on this phone. Delete it first if you want to replace it."

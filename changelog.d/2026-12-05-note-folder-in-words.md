@@ -1,0 +1,1 @@
+- **"Delete the note … in the … folder" now means that folder.** Before, the folder words were read as part of the note's name.

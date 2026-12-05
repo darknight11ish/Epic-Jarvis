@@ -315,7 +315,7 @@ object AttachFile {
 
     /** Why this kind is refused: what IS read, and the same folder alternative. */
     fun wrongKind(name: String): String =
-        "$name is not a kind Jarvis reads in chat. Attach a PDF, Word, Excel, PowerPoint, " +
+        "$name is not a kind Atlas reads in chat. Attach a PDF, Word, Excel, PowerPoint, " +
             "text, Markdown or CSV file, a recording (WAV, MP3, M4A, AAC, FLAC, OGG, OPUS " +
             "or WMA) - or put it in a folder Jarvis may look in."
 

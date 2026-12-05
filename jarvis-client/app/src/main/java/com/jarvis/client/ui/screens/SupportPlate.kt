@@ -285,7 +285,7 @@ private fun ChatPart(
             Text("Your goal: ${c.goal}", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
         }
         if (c.details.isNotEmpty()) {
-            Text("Jarvis may give: " + c.details.joinToString("; ") { "${it.name}: ${it.value}" },
+            Text("Atlas may give: " + c.details.joinToString("; ") { "${it.name}: ${it.value}" },
                 style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
         if (c.question.isNotEmpty()) {
@@ -306,7 +306,7 @@ private fun ChatPart(
                     Pill("outside text", color = chrome.warnInk)
                 }
                 Text(o.words, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
-                Text("If you approve the card, Jarvis sends: \"${o.reply}\"",
+                Text("If you approve the card, Atlas sends: \"${o.reply}\"",
                     style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                 Text(Support.OFFER_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                 if (o.card == "no") {

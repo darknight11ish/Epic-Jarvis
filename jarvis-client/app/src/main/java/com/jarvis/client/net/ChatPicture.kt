@@ -103,7 +103,7 @@ object ChatPicture {
      */
     fun sharedRefusal(read: SecondCard.Read): String? {
         if (SecondCard.picturesTaken(read)) return null
-        return "The shared picture was not attached: Jarvis takes pictures only while Pictures " +
+        return "The shared picture was not attached: Atlas takes pictures only while Pictures " +
             "on the second graphics card is working, or your PC can read the words in them" +
             (notWorkingWhy(read)?.let { " ($it)" } ?: "") + ". Nothing was sent."
     }
@@ -131,7 +131,7 @@ object ChatPicture {
 
     /** The PC reads the words in the picture, and nothing else of it. */
     const val WORDS_ONLY =
-        "It goes only to your PC, which reads the words in it for Jarvis - the layout and " +
+        "It goes only to your PC, which reads the words in it for Atlas - the layout and " +
             "anything else in it are not seen. The words count as outside text."
 
     /**

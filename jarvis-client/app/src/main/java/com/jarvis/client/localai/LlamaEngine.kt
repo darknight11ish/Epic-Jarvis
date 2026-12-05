@@ -190,7 +190,7 @@ class LlamaEngine(
         const val MIN_CONTEXT_TOKENS = 128
 
         const val NO_LIBRARY_WORDS =
-            "This build of Jarvis does not have the on-device model engine yet. " +
+            "This build of Atlas does not have the on-device model engine yet. " +
                 "Nothing was loaded and nothing left this phone."
 
         const val NO_ENGINE_WORDS =

@@ -49,7 +49,7 @@ class ApprovalNotificationPolicyTest {
         extra: String = "",
         detail: String = "A short change.",
     ): PendingItem = item(
-        """{"id":"$id","title":"Jarvis wants to do a thing","summary":"A short summary.",
+        """{"id":"$id","title":"Atlas wants to do a thing","summary":"A short summary.",
              "tier":"ask","detail":"$detail","action":"$action","risk":$risk$extra}""",
     )
 
@@ -107,7 +107,7 @@ class ApprovalNotificationPolicyTest {
             assertFalse("'$detail' must not open-for-approve either", ApprovalNotificationPolicy.plan(
                 blank, Security(), false, blank.title, "A short summary.",
             ).offers(Action.APPROVE_IN_APP))
-            assertTrue("'$detail' is Review in Jarvis", ApprovalNotificationPolicy.plan(
+            assertTrue("'$detail' is Review in Atlas", ApprovalNotificationPolicy.plan(
                 blank, Security(), false, blank.title, "A short summary.",
             ).offers(Action.REVIEW))
             assertTrue("and Deny is kept", ApprovalNotificationPolicy.plan(

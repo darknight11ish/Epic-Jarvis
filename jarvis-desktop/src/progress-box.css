@@ -1,0 +1,10 @@
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden;
+  font: 13px/1.35 system-ui, "Segoe UI", sans-serif; }
+.box { margin: 4px; padding: 8px 12px; height: calc(100vh - 8px); box-sizing: border-box;
+  overflow: hidden; border-radius: 14px; border: 1px solid var(--border-accent);
+  background: var(--bg-window); color: var(--text); }
+ul { list-style: none; margin: 0; padding: 0; }
+li { margin: 0 0 6px; }
+.title { display: block; font-weight: 600; }
+.line { display: block; color: var(--text-muted); }
+progress { width: 100%; height: 6px; accent-color: var(--accent); }

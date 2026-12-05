@@ -1,0 +1,1 @@
+- **The phone says "Atlas" in many more places.** The ask box and about 600 other phone-only messages now say Atlas. Messages the phone shares with the PC still say Jarvis until the PC is changed too.

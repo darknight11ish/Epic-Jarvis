@@ -47,6 +47,7 @@ const ALLOWED_INLINE = {
   "jarvis_hud.html": 4,
   "live-badge.html": 1,
   "onboarding.html": 2,
+  "progress-box.html": 0,
   "settings.html": 1,
   "watch-badge.html": 1,
   "widget.html": 1,

@@ -62,7 +62,7 @@ class PresetsLandingTest {
         // one-tap "Presets ->" door on Home is now the one way in, and the action
         // still lands on the same Brain hardware plate.
         val home = source("ui/screens/HomeScreen.kt")
-        assertFalse("the More menu still carries Jarvis Presets", home.contains("MoreMenuWords.PRESETS"))
+        assertFalse("the More menu still carries Atlas Presets", home.contains("MoreMenuWords.PRESETS"))
         assertTrue("Home's Presets door does not call actions.onOpenPresets", home.contains("actions.onOpenPresets"))
         // The words still name the destination, wherever the owner reads them.
         assertTrue(MoreMenuWords.PRESETS_DETAIL.contains("Brain"))
@@ -131,7 +131,7 @@ class PresetsLandingTest {
         // TalkBack is given a name, not the arrow glyph read as punctuation.
         assertTrue(
             "the Presets entry has no read-aloud name",
-            button.contains("contentDescription = \"Jarvis presets\""),
+            button.contains("contentDescription = \"Atlas presets\""),
         )
 
         // Navigation only: no read, no route, no write, no apply button.

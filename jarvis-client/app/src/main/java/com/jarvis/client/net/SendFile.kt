@@ -134,7 +134,7 @@ object SendFile {
 
     /** An older PC without the module (404/501 from the list route). */
     const val MISSING =
-        "Your PC's Jarvis cannot send files to your phone yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot send files to your phone yet - run apply-patches.ps1 on the PC."
 
     /**
      * The phone's own sentence while the private lists are hidden. This route
@@ -167,23 +167,23 @@ object SendFile {
      * would save it as a broken file, so it is refused instead.
      */
     const val NOT_PIECES =
-        "Your PC's Jarvis is still sending whole files rather than pieces, so nothing was " +
+        "Your PC's Atlas is still sending whole files rather than pieces, so nothing was " +
             "saved. Update Jarvis on the PC, then ask for the file again."
 
     /** A slice that is not the one this phone asked for (or the file changed under it). */
     const val WRONG_SLICE =
         "The PC sent a piece of the file this phone did not ask for, so nothing was saved. " +
-            "Ask Jarvis to send it again."
+            "Ask Atlas to send it again."
 
     /** The whole file's sha256 disagrees, or its reported size keeps changing. */
     const val NOT_WHAT_WAS_SENT =
         "The file that arrived did not match what your PC said it was sending, so it was " +
-            "not kept. Ask Jarvis to send it again."
+            "not kept. Ask Atlas to send it again."
 
     /** The file was edited on the PC while it was coming down. */
     const val CHANGED =
         "The file changed on your PC while it was coming down, so nothing was kept. " +
-            "Ask Jarvis to send it again."
+            "Ask Atlas to send it again."
 
     /** Phone-side: no app on this phone will open the file. */
     const val NO_VIEWER =
@@ -653,7 +653,7 @@ object SendFile {
             "It is ${sizeWords(sizeBytes)}, and saving it safely needs about " +
             "${sizeWords(bytesNeeded(sizeBytes))} free - one copy is kept while it is " +
             "checked, and then one goes to Downloads. Only ${sizeWords(free)} of free " +
-            "space is left, so nothing was fetched. Free some space, then ask Jarvis to " +
+            "space is left, so nothing was fetched. Free some space, then ask Atlas to " +
             "send it again."
     }
 

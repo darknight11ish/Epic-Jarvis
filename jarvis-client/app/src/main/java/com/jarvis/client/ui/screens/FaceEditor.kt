@@ -94,7 +94,7 @@ internal fun FaceEditor(
 
     Gap(12)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Setting(title = "State", caption = "Only changes the preview above, never Jarvis.") {
+        Setting(title = "State", caption = "Only changes the preview above, never Atlas.") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FaceState.entries.chunked(4).forEach { row ->
                     Choices(

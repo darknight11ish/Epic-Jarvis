@@ -1,0 +1,1 @@
+- **2026-12-05 — A folder said in words counts as a folder:** Only when the whole phrase is not a note's own title; a wrong folder still deletes nothing and raises no card.

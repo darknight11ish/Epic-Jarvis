@@ -484,12 +484,12 @@ def t_every_page_only_row_answers_honestly():
     """Every `NOT_BY_ASKING` id answers with its own refusal - and no change."""
     expected = {"sec-app-lock", "sec-private", "floating-enabled",
                 "floating-click-through", "follow-system", "voice-heard-sound",
-                "hud-open-bar-show", "supervise", "autostart"}
+                "hud-open-bar-show", "supervise", "autostart", "progress-box-show"}
     # face-auto is NOT here, and that is the measured truth: "turn on auto
     # adjust" really does change it, so its refusal would be false. It explains
     # itself through its own `device` kind instead
     # (t_face_auto_explains_with_the_phrase_that_works pins both halves).
-    check("the page-only table holds the nine originals, and NOT face-auto",
+    check("the page-only table holds the ten page-only rows, and NOT face-auto",
           set(R.NOT_BY_ASKING) == expected, sorted(R.NOT_BY_ASKING))
     for dom_id, names in R.NOT_BY_ASKING.items():
         for name in names:

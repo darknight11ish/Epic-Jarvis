@@ -996,7 +996,9 @@ fun Section(
             // the only way through them was one swipe per row. Here rather than
             // in Kicker, because a Kicker is also a field label and a "Jarvis"
             // tag on a reply, and those are not headings.
-            Kicker(title, Modifier.semantics { heading() })
+            // weight, not its natural width: a long title used to take the whole
+            // row and squeeze the buttons into a column of letters (2026-12-05).
+            Kicker(title, Modifier.weight(1f, fill = false).semantics { heading() })
             if (trailing != null || fold != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (trailing != null && (fold == null || !fold.folded)) trailing()

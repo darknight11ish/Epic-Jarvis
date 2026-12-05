@@ -49,14 +49,14 @@ object NotificationStyle {
 
     const val TITLE = "Notification styles"
     const val DETAIL =
-        "Describe how Jarvis' notifications should look and Jarvis makes a preview: a colour, " +
+        "Describe how Atlas' notifications should look and Atlas makes a preview: a colour, " +
             "a figure, an animation and a speed, from a fixed menu. You see the preview first, " +
             "and nothing changes until you tap Add."
     const val PHONE_HINT =
         "For example: \"warm orange, a spark, pulsing, for reminders\". You can also say " +
-            "\"make my notifications look like ...\" to Jarvis. A style never changes what a " +
+            "\"make my notifications look like ...\" to Atlas. A style never changes what a " +
             "notification says, what it offers, or whether it makes a sound - and while your " +
-            "phone is locked, or App lock is on, Jarvis uses the plain notification instead."
+            "phone is locked, or App lock is on, Atlas uses the plain notification instead."
     const val EMPTY = "No styles yet."
     const val MISSING = "Your PC's Jarvis cannot style notifications yet - run apply-patches.ps1 on the PC."
     const val PREVIEW_TITLE = "Preview - not added yet"
@@ -74,7 +74,7 @@ object NotificationStyle {
     const val STILL = "still"
     const val CARD_NOTE =
         "A style is not an approval card: it shows nothing new, adds no button, and changes " +
-            "nothing about what Jarvis may do."
+            "nothing about what Atlas may do."
 
     // ---------------------------------------------------------------- kinds
 

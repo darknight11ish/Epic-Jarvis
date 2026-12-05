@@ -174,7 +174,7 @@ class PicturesTest {
         // Nothing set up: the PC's one plain sentence, not a code and not blank.
         val notSetUp = obj(
             "ok" to true, "available" to true, "enabled" to true,
-            "folder" to "C:\\Pictures\\Jarvis", "count" to 0, "bytes" to 0,
+            "folder" to "C:\\Pictures\\Atlas", "count" to 0, "bytes" to 0,
             "size_words" to "0 B",
             "words" to ("Jarvis has no picture-making program set up yet, so it "
                 + "cannot draw one. Install ComfyUI or stable-diffusion.cpp's "
@@ -188,9 +188,9 @@ class PicturesTest {
         assertTrue(r.words.startsWith("Jarvis has no picture-making program"))
         assertTrue(r.words.endsWith("under Pictures."))
         // A refusal comes back as its own sentence, as sent.
-        val refused = obj("ok" to false, "error" to "Jarvis is set to use ComfyUI, but it is not answering. Start it on this PC, then ask again.")
+        val refused = obj("ok" to false, "error" to "Atlas is set to use ComfyUI, but it is not answering. Start it on this PC, then ask again.")
         assertEquals(
-            "Jarvis is set to use ComfyUI, but it is not answering. Start it on this PC, then ask again.",
+            "Atlas is set to use ComfyUI, but it is not answering. Start it on this PC, then ask again.",
             Pictures.refusal(refused),
         )
         // A refusal with no sentence at all still says something true.
@@ -400,7 +400,7 @@ class PicturesTest {
         assertEquals(oldWords, (answer as PicturesAnswer.OldPc).said)
         // The phone's one added line says this PC needs the NEWER Jarvis, and
         // it is never a raw status code.
-        assertTrue(Pictures.OLD_PC_WORDS.contains("needs the newer Jarvis"))
+        assertTrue(Pictures.OLD_PC_WORDS.contains("needs the newer Atlas"))
         assertTrue(Pictures.OLD_PC_WORDS.contains("apply-patches.ps1"))
         assertFalse(Pictures.OLD_PC_WORDS.contains("403"))
         assertFalse(Pictures.OLD_PC_WORDS.contains("pc_only"))

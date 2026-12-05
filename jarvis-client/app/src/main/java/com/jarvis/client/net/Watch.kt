@@ -310,7 +310,7 @@ object Watch {
 
     /** The warning before Forget - the desktop's own, in plainer words. */
     fun forgetWarning(name: String): String =
-        "Forget \"$name\"? Everything Jarvis remembers about this topic goes with it - which " +
+        "Forget \"$name\"? Everything Atlas remembers about this topic goes with it - which " +
             "projects it has already seen, and what it already told you. Adding it back " +
             "starts from nothing."
 
@@ -340,7 +340,7 @@ object Watch {
     /** A request that failed before the PC could answer it, in words. Null means use the generic one. */
     fun failure(e: ApiError): String? = when (e) {
         ApiError.NotFound, ApiError.NotAvailable ->
-            "Your PC's Jarvis has no watch list (jarvis_watch.py is not there)."
+            "Your PC's Atlas has no watch list (jarvis_watch.py is not there)."
         else -> null
     }
 }

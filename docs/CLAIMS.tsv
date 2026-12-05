@@ -85,7 +85,7 @@ A06	a late alarm on the desktop is marked "Missed earlier." instead of ringing n
 A07	a late urgent alert on the phone becomes a silent "Missed" notice	grep:jarvis-client/app/src/main/java/com/jarvis/client/JarvisRuntime.kt:Late urgent alerts become a silent	built	docs/DECISIONS.md:1718
 A08	reminders and the morning briefing have their own phone notification channel	grep:jarvis-client/app/src/main/res/values/strings.xml:channel_schedule_desc	built	docs/DECISIONS.md:1718
 A09	the phone's Notifications from Jarvis plate opens Android's own per-app notification settings, and quiet hours there are Android's Do Not Disturb (the owner's decision of 2026-10-09, instead of a phone-owned screen)	grep:jarvis-client:Open Android's notification settings	built	jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/JarvisNotifyPlate.kt:64
-A10	tap-to-talk on the phone is built (a tap starts recording, a second tap sends)	grep:jarvis-client/app/src/main/java/com/jarvis/client/ui/parts/VoiceButton.kt:Talk to Jarvis. Tap or hold to speak.	built	docs/DECISIONS.md:1720
+A10	tap-to-talk on the phone is built (a tap starts recording, a second tap sends)	grep:jarvis-client/app/src/main/java/com/jarvis/client/ui/parts/VoiceButton.kt:Talk to Atlas. Tap or hold to speak.	built	docs/DECISIONS.md:1720
 A11	"approvals waiting" is offered as a widget source	grep:jarvis-desktop/src/widget-board.js:approvals	built	docs/DECISIONS.md:1722
 A12	"graphics memory" is offered as a fixed widget source and reads every card's used and total memory	test:backend/test_gpu_memory.py	built	docs/DECISIONS.md:1723
 A13	"tokens per second" is offered as a fixed widget source	grep:jarvis-desktop/src/widget-board.js:tokens_per_s	built	docs/DECISIONS.md:1723

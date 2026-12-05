@@ -196,6 +196,13 @@ def t_progress_and_stop_read_the_suite_runner():
             old_dir, old_path, old_snapshot)
 
 
+def t_a_preset_is_measured_on_its_own_lane():
+    for pid, lane in (("general", "pooled"), ("coding", "pooled"),
+                      ("fast", "everyday"), ("", "everyday")):
+        check(f"preset {pid!r} benchmarks on the {lane} lane",
+              Q._bench_lane(pid) == lane, Q._bench_lane(pid))
+
+
 def t_a_refusal_is_relayed_in_its_own_words():
     old_start, old_model = B.start_suites, Q._model_record
     try:

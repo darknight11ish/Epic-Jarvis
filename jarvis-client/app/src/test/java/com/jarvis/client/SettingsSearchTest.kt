@@ -244,7 +244,7 @@ class SettingsSearchTest {
         // Case and accents, the same folding the desktop does.
         assertTrue(SettingsSearch.matches("voice", "VOICE"))
         assertTrue(SettingsSearch.matches("menu-visibility", "menü"))
-        assertTrue(SettingsSearch.matches("voice", "jarvis's"))
+        assertTrue(SettingsSearch.matches("voice", "atlas's"))
         // Nothing typed is nothing matched - the screen shows everything then.
         assertFalse(SettingsSearch.matches("voice", "   "))
         assertEquals(emptyList<String>(), SettingsSearch.matching(""))
@@ -304,7 +304,7 @@ class SettingsSearchTest {
         // section drawing the switch is among the answers.
         assertTrue(
             "\"Lock Jarvis\" must find the section that draws that switch",
-            SettingsSearch.matching("Lock Jarvis").contains("security"),
+            SettingsSearch.matching("Lock Atlas").contains("security"),
         )
         // ...and switches in ANOTHER section, to prove the field is searched
         // rather than one row being hand-fed. Containment again, for the same

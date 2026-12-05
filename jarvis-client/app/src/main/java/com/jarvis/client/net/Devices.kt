@@ -161,7 +161,7 @@ object Devices {
 
     // ── Words ─────────────────────────────────────────────────────────────
 
-    const val MISSING = "Your PC's Jarvis does not have a device list yet."
+    const val MISSING = "Your PC's Atlas does not have a device list yet."
 
     /**
      * What this card says when the phone has NOT reached the PC at all, which
@@ -284,7 +284,7 @@ object Devices {
     /** Asked in place before "Retire for other devices". */
     fun retireQuestion(shared: Shared, nowSec: Long): String {
         val recent = shared.lastOtherSeen != null && nowSec - shared.lastOtherSeen < 30L * 86_400L
-        val base = "Retire the old shared key for other devices? Any device still using it stops reaching Jarvis " +
+        val base = "Retire the old shared key for other devices? Any device still using it stops reaching Atlas " +
             "at once. This PC keeps using it."
         return if (recent && shared.lastOtherAddress != null) {
             "$base It was used from ${shared.lastOtherAddress} " + ago(nowSec - shared.lastOtherSeen!!) + "."
@@ -299,7 +299,7 @@ object Devices {
 
     /** What `POST /api/devices/remove` said, in words. */
     fun removeSaid(code: Int, body: JsonObject?, name: String): String = when (code) {
-        200 -> "$name was removed. It can no longer reach Jarvis."
+        200 -> "$name was removed. It can no longer reach Atlas."
         404 -> if (body.str("reason") == "no_such_device") "$name was already removed." else MISSING
         400 -> if (body.str("reason") == "not_removable") "This PC cannot be removed." else "Not removed. Try again."
         else -> body.str("error")?.let { "Not removed. $it" } ?: "Not removed. Try again."
@@ -339,7 +339,7 @@ object Devices {
     /** What [removeSaid] plus the local half said, once the token is gone. */
     fun unpairSaid(removedOnPc: Boolean): String =
         if (removedOnPc) {
-            "Unpaired. This phone's token is cleared and the PC removed it from its list. Pair again to use Jarvis."
+            "Unpaired. This phone's token is cleared and the PC removed it from its list. Pair again to use Atlas."
         } else {
             "Unpaired. This phone's token is cleared. The PC could not be reached, so remove this " +
                 "device there too (Settings, Devices)."

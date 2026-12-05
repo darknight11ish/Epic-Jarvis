@@ -1,0 +1,1 @@
+- **2026-12-05 — Long section headings wrap, their buttons do not:** Seen on the spare phone; fixed in the shared section header, so every screen gets it.

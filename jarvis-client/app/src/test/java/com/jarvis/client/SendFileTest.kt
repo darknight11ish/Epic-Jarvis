@@ -178,7 +178,7 @@ class SendFileTest {
 
     // ------------------------------------------------------- the pieces ----
 
-    private val whole = "Jarvis sent this file.".encodeToByteArray()
+    private val whole = "Atlas sent this file.".encodeToByteArray()
     private val wholeSha = SendFile.sha256(whole)
 
     @OptIn(ExperimentalEncodingApi::class)

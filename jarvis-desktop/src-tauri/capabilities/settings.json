@@ -6,6 +6,7 @@
     "settings"
   ],
   "permissions": [
+    "progress-box-switch",
     "core:app:default",
     "core:event:allow-listen",
     "core:event:allow-unlisten",

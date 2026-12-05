@@ -63,7 +63,7 @@ object CallRecordWire {
 
     /** A whole sentence for the one failure the owner can act on. */
     const val NO_ROUTE =
-        "This PC's Jarvis has no call recording yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas has no call recording yet. Update it by running apply-patches.ps1 on the PC."
 
     // ----------------------------------------------------------- requests ---
 

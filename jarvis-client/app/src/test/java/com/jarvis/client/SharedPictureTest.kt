@@ -89,7 +89,7 @@ class SharedPictureTest {
             assertTrue("$read", said != null && said.startsWith("The shared picture was not attached"))
         }
         assertEquals(
-            "The shared picture was not attached: Jarvis takes pictures only while Pictures on the " +
+            "The shared picture was not attached: Atlas takes pictures only while Pictures on the " +
                 "second graphics card is working, or your PC can read the words in them (timed out). " +
                 "Nothing was sent.",
             ChatPicture.sharedRefusal(SecondCard.Read.Failed("timed out")),

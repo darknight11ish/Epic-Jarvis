@@ -352,12 +352,104 @@ def effective_activity(state: str, detail: str = "") -> tuple:
                       f"Resume asks you first; Stop forgets it.")
 
 
+# ---- what is being worked on right now (2026-12-04) -------------------------
+# The owner's ask: see what Atlas is doing, with a percent and a time left.
+# ONE read-only list, for both apps and for chat. Two rules: a percent and a
+# time left appear only where there is something real to count, and no chat,
+# note, search or file text is ever in it (it can end up in a notification).
+
+_BUSY_WORDS = {"thinking": "Thinking about your message",
+               "working": "Working on your message",
+               "speaking": "Reading an answer aloud"}
+
+
+def _item(kind: str, title: str, *, step=None, of=None, elapsed=None,
+          percent=None, left=None, estimated: bool = False) -> dict:
+    return {"kind": kind, "title": title, "step": step, "of": of,
+            "percent": percent, "seconds": None if elapsed is None else int(elapsed),
+            "seconds_left": None if left is None else int(left),
+            "estimated": estimated}
+
+
+def _tool_words(tool: str) -> str:
+    try:
+        import jarvis_reach
+        return str(jarvis_reach.TOOL_NAMES.get(tool) or "A task with several steps")
+    except Exception:
+        return "A task with several steps"
+
+
+def _task_items(now: float) -> list:
+    return [_item("task", _tool_words(str(t.get("tool") or "")),
+                  elapsed=max(0, now - float(t.get("started") or now)))
+            for t in running()]
+
+
+def _bench_items() -> list:
+    import jarvis_bench
+    with jarvis_bench._RUNS_LOCK:
+        states = [dict(v) for v in jarvis_bench._RUNS.values()
+                  if v.get("state") == "running"]
+    out = []
+    for st in states:
+        step, of = st.get("step"), st.get("of")
+        counted = (isinstance(step, int) and isinstance(of, int) and of > 0)
+        out.append(_item("benchmark", "Running a benchmark",
+                         step=step if counted else None, of=of if counted else None,
+                         percent=min(99, 100 * step // of) if counted else None))
+    return out
+
+
+def _preset_items(now: float) -> list:
+    import jarvis_presets
+    got = jarvis_presets.loading()
+    if not got:
+        return []
+    elapsed = max(0.0, now - got["started"])
+    if got.get("carded") and _pending_ids():
+        # A load asked for in chat waits for its card first: that is not
+        # loading, so no percent.
+        return [_item("preset", f'Waiting for your approval card ("{got["title"]}" '
+                                "preset)", elapsed=elapsed)]
+    usual = got.get("usual_seconds")
+    percent = left = None
+    if usual:
+        percent = min(95, int(100 * elapsed / usual))
+        left = max(0, usual - elapsed)
+    return [_item("preset", f'Loading the "{got["title"]}" preset', elapsed=elapsed,
+                  percent=percent, left=left, estimated=usual is not None)]
+
+
+def _turn_items() -> list:
+    import jarvis_events
+    state = str((jarvis_events.activity() or {}).get("state") or "").lower()
+    age = getattr(jarvis_events, "activity_age", lambda: None)()
+    stale = getattr(jarvis_events, "ACTIVITY_STALE_SECONDS", None)
+    if state not in _BUSY_WORDS or (age is not None and stale and age > stale):
+        return []
+    return [_item("answer", _BUSY_WORDS[state])]
+
+
+def now_items(now: Optional[float] = None) -> list:
+    """What is being worked on, longest-running kinds first. Never raises."""
+    now = time.time() if now is None else now
+    out: list = []
+    for read in (lambda: _task_items(now), _bench_items,
+                 lambda: _preset_items(now), _turn_items):
+        try:
+            out += read()
+        except Exception:
+            pass          # a part this PC does not have is simply not listed
+    return out
+
+
 def status() -> dict:
     """GET /api/task - what is running, what is paused. No note text."""
     with _lock:
         last = dict(_last_result)
         log = list(_log)[-10:]
-    return {"available": True, "running": running(), "paused": paused(),
+    return {"available": True, "now": now_items(),
+            "running": running(), "paused": paused(),
             "last_resumed": last or None, "recent": log}
 
 

@@ -347,7 +347,7 @@ object SignedApproval {
     const val NEEDS_CRYPTO =
         "Signed approvals need the cryptography package on your PC. Nothing was turned on."
 
-    const val MISSING = "Your PC's Jarvis does not have signed approvals yet."
+    const val MISSING = "Your PC's Atlas does not have signed approvals yet."
 
     const val KEY_NOT_MADE =
         "This phone could not make the approval key. It needs a screen lock (Android's Settings, " +

@@ -39,7 +39,7 @@ object SandboxExec {
     const val DETAIL =
         "Off by default. The AI model may run a small Python script for sums, averages and " +
             "percentages, in its own sandbox: no network, no file writes, only files you have " +
-            "already listed for Jarvis, a hard time limit and an output limit. It refuses " +
+            "already listed for Atlas, a hard time limit and an output limit. It refuses " +
             "dangerous code before it starts anything. Turning it on asks first, with one " +
             "approval card on the PC; turning it off is instant."
     const val OFF_LINE = "Off. The AI model is not offered the data and maths sandbox."
@@ -50,7 +50,7 @@ object SandboxExec {
     const val MISSING =
         "This PC's Jarvis does not have the data sandbox switch yet. In PowerShell on the PC, " +
             "in the Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart " +
-            "Jarvis."
+            "Atlas."
     const val WAITING_LINK = "Waiting for the connection to your PC."
     const val COULD_NOT_TURN_ON = "Could not turn it on: "
 

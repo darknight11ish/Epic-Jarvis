@@ -11,7 +11,7 @@ package com.jarvis.client.ui.screens
  * box also takes its whole cell instead of a fixed 48-96dp width, which is what
  * the owner asked for - "i want the blank box in this screenshot in the bottom
  * right corner to take up rhe remaining exmptyspace around it" - with the words
- * "Ask Jarvis" in it while it is empty.
+ * "Ask Atlas" in it while it is empty.
  *
  * WHY IT IS A SEPARATE, PLAIN FILE. A Compose screen cannot be driven from this
  * project's JVM unit tests, so what a test can hold is numbers and one
@@ -57,10 +57,10 @@ internal object FaceBarPlan {
 
     /**
      * The words the empty box shows (the owner's ask of 2026-11-04: "with the
-     * wording \"Ask Jarvis\" present"). The same words the chat's own box shows
+     * wording \"Ask Atlas\" present"). The same words the chat's own box shows
      * above itself when it is empty, so the two boxes say the same thing.
      */
-    const val ASK_WORDS = "Ask Jarvis"
+    const val ASK_WORDS = "Ask Atlas"
 
     /**
      * Whether the box shows [ASK_WORDS]: while it holds nothing and the owner

@@ -268,7 +268,7 @@ class CardBodyWordsTest {
 
     @Test
     fun anOrdinaryCardWithAShortSummaryAndPlainDetailIsUnchanged() {
-        val summary = "Jarvis wants to email the clinic."
+        val summary = "Atlas wants to email the clinic."
         val full = "It sends the one email shown and changes nothing else. nothing has happened yet."
         val detail = "To: doctor@clinic.example\nSubject: your appointment"
         val folded = CardSummary.shown(CardSummary.START_SHORT, summary, full, detail)

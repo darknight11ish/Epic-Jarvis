@@ -239,7 +239,7 @@ object PromptCoach {
     const val UNKNOWN_TITLE = "Jarvis does not know this AI yet"
 
     /** The line under the target's own sentence, naming where it came from. */
-    fun sourceLine(source: String): String = "What Jarvis knows, from $source"
+    fun sourceLine(source: String): String = "What Atlas knows, from $source"
 
     /**
      * While the model reads the question. The design says plainly that nobody

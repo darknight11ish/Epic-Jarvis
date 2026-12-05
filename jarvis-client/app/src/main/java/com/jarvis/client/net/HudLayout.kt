@@ -169,7 +169,7 @@ object HudLayout {
         Card("brain.model.compute", "Compute", "What the cards are doing.", BODY, menu = "brain.model.compute"),
         Card("brain.model.skills", "Skills", "What Jarvis has been taught to do.", BODY, menu = "brain.model.skills"),
         Card("brain.trust.ledger", "Audit chain", "The record of what was approved and when.", BODY, menu = "brain.trust.ledger"),
-        Card("brain.watch.watchlist", "GitHub watchlist", "Repos Jarvis watches for you.", BODY, menu = "brain.watch.watchlist"),
+        Card("brain.watch.watchlist", "GitHub watchlist", "Repos Atlas watches for you.", BODY, menu = "brain.watch.watchlist"),
         Card("brain.projects.progress", "Progress", "How the projects are moving.", BODY, menu = "brain.projects.progress"),
         Card("settings.spending", "Spending", "Spending summaries from a bank file.", BODY, menu = "settings.spending"),
         Card("settings.hardware", "Hardware and models", "Your graphics cards and the three setups.", BODY, menu = "settings.hardware"),

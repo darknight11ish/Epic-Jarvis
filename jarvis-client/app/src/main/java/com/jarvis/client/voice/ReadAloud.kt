@@ -66,7 +66,7 @@ object ReadAloud {
     const val NOTHING = "There is no answer here to read aloud yet."
 
     /** A spoken question or answer has the speaker/microphone just now. */
-    const val BUSY = "Jarvis is using the microphone or the speaker just now. Try again after this turn."
+    const val BUSY = "Atlas is using the microphone or the speaker just now. Try again after this turn."
 
     /** The PC has no voice engine for this answer. */
     const val NO_ENGINE = "Your PC has no voice for this, so the answer stays on screen."

@@ -915,6 +915,12 @@ def select_tools_for_turn(question: str, enabled: Iterable[str], *,
             off_matched = list(offrank["tools"])
         fallback = "off" if off_matched else "chitchat"
         selected = _escape_set(candidates, escape_tools, agent=agent)
+        # The wanted tool is switched off: keep memory search too, so the
+        # model can still answer from what it already knows (the 2026-12-04
+        # run: calendar off, "when is my dentist appointment").
+        if (fallback == "off" and "memory_search" in candidates
+                and "memory_search" not in selected):
+            selected.append("memory_search")
     # A caller-named escape name that is not a tool candidate (the internal
     # `more_tools` opener is one) rides at the end: it is a route, not a tool,
     # and the agent owns its schema. Its slots are RESERVED inside the union's

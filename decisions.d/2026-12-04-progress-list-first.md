@@ -1,0 +1,1 @@
+- **2026-12-04 — Progress display, the shared list first:** Of the three progress styles the owner asked for, this builds the one list they all read. A percent or time left is shown only where something real is counted; a preset load is marked as an estimate from the last time; no chat or note text is ever in it.

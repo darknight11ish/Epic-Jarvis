@@ -219,7 +219,7 @@ internal fun AnimalOptionsSection(
                 Gap(6)
                 Text(
                     "Auto adjust, speed and Battery saver are in the Face editor above. You can also ask " +
-                        "Jarvis: \"make the animal sharper\" or \"make the animal smoother\" changes the " +
+                        "Atlas: \"make the animal sharper\" or \"make the animal smoother\" changes the " +
                         "device you ask from.",
                     style = MaterialTheme.typography.labelSmall,
                     color = chrome.textLo,

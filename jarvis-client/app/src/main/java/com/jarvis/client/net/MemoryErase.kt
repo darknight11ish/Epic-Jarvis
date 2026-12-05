@@ -113,7 +113,7 @@ object MemoryErase {
     const val TOO_OLD =
         "Not erased. Your PC's Jarvis cannot erase words yet - run apply-patches.ps1 on the PC to update it."
 
-    const val NOT_RUNNING = "Not erased. Jarvis's memory is not running on your PC right now."
+    const val NOT_RUNNING = "Not erased. Atlas's memory is not running on your PC right now."
 
     /** What the PC answered, kept whole: the status and the JSON body, if any. */
     data class Reply(val code: Int, val body: JsonObject?)

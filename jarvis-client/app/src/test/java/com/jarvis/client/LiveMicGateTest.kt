@@ -80,7 +80,7 @@ class LiveMicGateTest {
 
     @Test
     fun theWordsAreTheOnesTheCardShows() {
-        assertEquals("Jarvis Live needs Microphone permission on this phone.", LiveMicGate.NEED)
+        assertEquals("Atlas Live needs Microphone permission on this phone.", LiveMicGate.NEED)
         assertEquals("Allow microphone", LiveMicGate.ALLOW)
         assertEquals("Open app permission settings", LiveMicGate.OPEN_SETTINGS)
     }

@@ -50,7 +50,7 @@ class AutoLearnTest {
         assertEquals("Saved automatically", AutoLearn.TITLE)
         assertEquals("said aloud", AutoLearn.VOICE_MARK)
         assertEquals("Jarvis remembered 2 things", AutoLearn.rememberedLine(2))
-        assertEquals("Jarvis remembered 1 thing", AutoLearn.rememberedLine(1))
+        assertEquals("Atlas remembered 1 thing", AutoLearn.rememberedLine(1))
         assertNull(AutoLearn.rememberedLine(0))
         assertNull(AutoLearn.rememberedLine(-3))
         for (w in Which.entries) {
@@ -284,7 +284,7 @@ class AutoLearnTest {
         val off = DesktopWrite.classify(200, obj("""{"ok":true,"auto":false}"""))
         assertTrue(off is ApiResult.Ok && off.value is DesktopWrite.Outcome.Done)
         assertEquals(
-            "Jarvis no longer learns automatically. New facts wait for your yes.",
+            "Atlas no longer learns automatically. New facts wait for your yes.",
             AutoLearn.said(Which.AUTO, false, (off as ApiResult.Ok).value),
         )
         assertEquals(
@@ -302,7 +302,7 @@ class AutoLearnTest {
     // ------------------------------------------------------------- list ---
 
     private val pageJson = """{"facts":[
-        {"id":9,"text":"The owner's project is called Jarvis","saved_at":1727180400,"provenance":"typed","device":"desktop"},
+        {"id":9,"text":"The owner's project is called Atlas","saved_at":1727180400,"provenance":"typed","device":"desktop"},
         {"id":8,"text":"The owner prefers tea","saved_at":1727180300.25,"provenance":"voice","device":"phone"},
         {"id":"7","text":"an id that is not a number"},
         {"id":6,"text":"   "},

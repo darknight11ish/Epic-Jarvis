@@ -674,6 +674,25 @@ def t_a_wrong_folder_never_drops_or_swaps_a_note():
     check("... and raises no card", GATE["calls"] == [], GATE["calls"])
 
 
+def t_a_folder_said_in_words_is_a_folder():
+    reset_all()
+    put("Home/Trip.md")
+    got = ask("delete the note Trip in the Nowhere folder")
+    check("a wrong folder said in words deletes nothing", here("Home/Trip.md"))
+    check("... and raises no card", GATE["calls"] == [], GATE["calls"])
+    check("... and names it as a folder",
+          "Nowhere/Trip" in (got.reply if got else ""), got.reply if got else "")
+    ask("delete the note Trip in the Home folder")
+    check("the right folder said in words deletes it", not here("Home/Trip.md"))
+
+
+def t_the_word_note_is_not_part_of_the_title():
+    reset_all()
+    put("Home/Trip.md")
+    ask("delete my Trip note in the Home folder")
+    check("'my X note in the Y folder' finds X", not here("Home/Trip.md"))
+
+
 def t_the_lane_caps_a_batch_at_the_module_limit():
     reset_all()
     names = [f"N{i:02d}" for i in range(1, E.MAX_DELETE + 2)]

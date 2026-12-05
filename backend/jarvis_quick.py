@@ -26518,6 +26518,10 @@ def _folder_as_said(name: str, path: str) -> bool:
     return "/" not in said or found == said or found.endswith("/" + said)
 
 
+_NOTE_IN_FOLDER = re.compile(
+    r"(.+?)\s+(?:in|from|inside)\s+(?:the\s+|my\s+)?(.+?)\s+folder", re.I)
+
+
 def _run_note_delete(f: dict) -> Result:
     """Delete one note, or several, from the owner's own words (2026-11-23).
 
@@ -26538,12 +26542,24 @@ def _run_note_delete(f: dict) -> Result:
     for names in tries:
         paths, why = [], ""
         for name in names:
-            path, bad, _title = _find_note(str(name or ""))
-            if path is not None and not _folder_as_said(str(name or ""), path):
+            asked = str(name or "")
+            path, bad, _title = _find_note(asked)
+            # "X in the Work folder" is a folder said in words (2026-12-05).
+            # Only when the whole phrase is no note's own title.
+            said = _NOTE_IN_FOLDER.fullmatch(asked.strip())
+            if path is None and bad == "not_found" and said:
+                asked = f"{said.group(2)}/{said.group(1)}"
+                path, bad, _title = _find_note(asked)
+                # "my X note in the Y folder": "note" is not part of the title.
+                bare = re.sub(r"\s+note$", "", said.group(1), flags=re.I)
+                if path is None and bad == "not_found" and bare != said.group(1):
+                    asked = f"{said.group(2)}/{bare}"
+                    path, bad, _title = _find_note(asked)
+            if path is not None and not _folder_as_said(asked, path):
                 path, bad = None, "not_found"
             if path is None:
                 if bad == "not_found":
-                    why = NOTE_DELETE_NO_NOTE.format(name=name)
+                    why = NOTE_DELETE_NO_NOTE.format(name=asked)
                 else:
                     # _find_note's own sentences end "so nothing was changed";
                     # for a delete the honest verb is a different one.
@@ -28726,6 +28742,41 @@ _K_PRESET_LOAD = re.compile(
     r"|load\s+(?:the\s+)?preset\s+(.+?)\s*\??$")
 
 
+#: "what are you doing right now", "how far along are you" (2026-12-04). Only
+#: the shapes that ask about THIS moment: a bare "what are you doing" stays the
+#: model's.
+_K_NOW = re.compile(
+    r"what\s+are\s+you\s+(?:doing|working\s+on)\s+right\s+now\s*\??$"
+    r"|how\s+far\s+(?:along|through)\s+are\s+you\s*\??$"
+    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$")
+
+
+def _run_working_now() -> Result:
+    try:
+        import jarvis_task_control as TC
+        # The message asking is itself being answered; it is not news.
+        items = [i for i in TC.now_items() if i.get("kind") != "answer"]
+    except Exception:
+        return Result("I cannot read what is running on this PC.", "working_now")
+    if not items:
+        return Result("Nothing is running in the background right now.",
+                      "working_now")
+    lines = []
+    for i in items:
+        said = i["title"]
+        if i.get("step") is not None:
+            said += f", step {i['step']} of {i['of']}"
+        if i.get("percent") is not None:
+            said += (f", about {i['percent']}% (estimated from last time)"
+                     if i.get("estimated") else f", {i['percent']}% done")
+        if i.get("seconds_left"):
+            said += f", about {i['seconds_left']} s left"
+        elif i.get("seconds") is not None:
+            said += f", {i['seconds']} s so far"
+        lines.append("- " + said)
+    return Result("Right now:\n" + "\n".join(lines), "working_now")
+
+
 #: A context size said with a load: "... at 64k", "... with 48k context"
 #: (2026-12-04, the owner's question). Taken off BEFORE the preset shapes run,
 #: and only when what is left is a load of a real preset.
@@ -28741,6 +28792,8 @@ _K_PRESET_SIZES = re.compile(
     r"(?:\s*,?\s+and\s+how\s+fast\s+(?:is\s+each|are\s+they)(?:\s+one)?)?\s*\??$"
     r"|(?:what|which)\s+(?:context\s+)?sizes\s+(?:does|can)\s+(?:the\s+)?(.+?)\s+preset"
     r"\s+(?:have|use|load(?:\s+at)?)(?:\s*,?\s+and\s+how\s+fast\s+(?:is\s+each|are\s+they)(?:\s+one)?)?\s*\??$"
+    r"|(?:what|which)\s+(?:context\s+)?sizes\s+(?:can|could)\s+i\s+(?:load|use|run|pick|choose|have)"
+    r"\s+(?:for\s+|on\s+)?(?:the\s+)?(.+?)\s+preset(?:\s+(?:at|with))?\s*\??$"
     r"|how\s+fast\s+is\s+each\s+context\s+size(?:\s+(?:for|on)\s+(?:the\s+)?(.+?)(?:\s+preset)?)?\s*\??$")
 
 #: "is the preset loaded yet", "how is the preset loading going"
@@ -29222,6 +29275,8 @@ def _model_chat(s: str) -> Optional[Intent]:
     m = _K_MODEL_RECOMMEND.fullmatch(s)
     if m:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
+    if _K_NOW.fullmatch(s):
+        return Intent("working_now")
     got_preset = _preset_intent(s)
     if got_preset:
         return got_preset
@@ -40502,6 +40557,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "is ollama running?" (the same audit): whether the lane's server
         # answers its own /api/tags - the probe both apps' lane warning makes.
         return _run_ollama_running()
+    if n == "working_now":
+        return _run_working_now()
     if n == "presets_list":
         return _run_presets_list()
     if n == "focus_presets":
@@ -43637,6 +43694,19 @@ def _run_bench_history() -> Result:
                   'Model, Models.', "bench_history")
 
 
+def _bench_lane(preset_id) -> str:
+    """The benchmark lane a preset really runs on. "pooled" presets use every
+    card; measuring one on the one-card everyday lane makes it spill."""
+    try:
+        import jarvis_presets as P
+        for p in P.PRESETS:
+            if p.id == str(preset_id or ""):
+                return "pooled" if p.lane == "pooled" else "everyday"
+    except Exception:                       # noqa: BLE001 - older PC
+        pass
+    return "everyday"
+
+
 def _bench_target_row(words: str):
     """The preset row a named benchmark target means, or None (never a guess)."""
     words = " ".join(str(words or "").lower().split()).strip(" ?.!,")
@@ -43681,7 +43751,7 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
                           'the coding model" or "start a benchmark" for the current '
                           "model.", "bench_run")
         model = str(row.get("model") or "")
-        lane = "coding" if "coding" in str(row.get("id") or "").lower() else "everyday"
+        lane = _bench_lane(row.get("id"))
         if not model:
             return Result("Nothing was measured: the \"" + str(row.get("title") or target)
                           + "\" preset has no local model to benchmark.", "bench_run")
@@ -43701,8 +43771,8 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
         pid = str(P.choice() or "").lower()
     except Exception:
         pid = ""
-    if (not target or target == "current") and "coding" in pid:
-        lane = "coding"
+    if not target or target == "current":
+        lane = _bench_lane(pid)
     body = {"model": model, "lane": lane,
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
     try:
@@ -43760,8 +43830,7 @@ def _run_bench_suites() -> Result:
         pid = str(P.choice() or "").lower()
     except Exception:
         pid = ""
-    if "coding" in pid:
-        lane = "coding"
+    lane = _bench_lane(pid)
     body = {"model": model, "lane": lane, "mode": "owner",
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
     try:

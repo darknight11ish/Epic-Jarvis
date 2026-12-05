@@ -41,7 +41,7 @@ internal fun StepsSection() {
         Plate {
             if (steps.isEmpty()) {
                 Text(
-                    "Nothing yet. Steps appear here while Jarvis answers with its tools.",
+                    "Nothing yet. Steps appear here while Atlas answers with its tools.",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )

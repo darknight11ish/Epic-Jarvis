@@ -95,7 +95,7 @@ object Entities {
     const val EMPTY =
         "Nothing here yet. When a saved fact mentions a person, pet, place or thing, it appears here by name - and two names appear together when one fact mentions both."
     const val MISSING =
-        "Your PC's Jarvis cannot list these names yet - run apply-patches.ps1 on the PC to update it."
+        "Your PC's Atlas cannot list these names yet - run apply-patches.ps1 on the PC to update it."
     const val BACK = "Back to the list"
 
     // The connections' own words (2026-10-11). Phone-only, like TITLE and
@@ -104,7 +104,7 @@ object Entities {
     const val WITH = "Shares facts with"
     const val ALONE = "No other name appears in this one's facts yet."
     const val ALONE_WHY =
-        "The Galaxy joins two names when one saved fact mentions both, so this fills in as Jarvis learns."
+        "The Galaxy joins two names when one saved fact mentions both, so this fills in as Atlas learns."
 
     // The panel's words, word for word from the fixture (`words`).
     const val PANEL = "Facts behind this dot ({count})"

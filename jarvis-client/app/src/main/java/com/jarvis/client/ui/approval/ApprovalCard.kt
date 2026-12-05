@@ -519,7 +519,7 @@ fun ApprovalCard(
         // `decide_approval` drops `option_id` before it reaches the
         // server. Neither client can send a choice today.
         item.needsChoice ->
-            "This proposal offers ${item.options.size} options, and no Jarvis client " +
+            "This proposal offers ${item.options.size} options, and no Atlas client " +
                 "can pick one yet. Deny still works here."
         item.pcOnly -> AsksFirst.APPROVE_ON_PC
         else -> null

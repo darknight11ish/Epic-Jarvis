@@ -98,7 +98,7 @@ internal fun WatchSection(canAct: Boolean) {
     Section(badge, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(
-                "Jarvis checks GitHub for new projects on these topics. Nothing here is ever " +
+                "Atlas checks GitHub for new projects on these topics. Nothing here is ever " +
                     "spoken aloud. A project with no licence stated gives you no permission to use it.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textLo,

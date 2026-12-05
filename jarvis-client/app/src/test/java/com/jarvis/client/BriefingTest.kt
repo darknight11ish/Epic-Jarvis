@@ -30,7 +30,7 @@ class BriefingTest {
                          "items":["09:30 Dentist"]},
                         {"key":"todo","title":"To-do list","state":"ok","summary":"2 open items.",
                          "items":["buy milk","post the letter"]}],
-            "not_included":["Not included: your calendar is not set up for Jarvis on this PC."]},
+            "not_included":["Not included: your calendar is not set up for Atlas on this PC."]},
           "setups":[{"id":"s00000000b1","kind":"briefing","state":"waiting","repeats":true,
                      "repeat":"every weekday (Monday to Friday) at 07:00"},
                     {"id":"all","kind":"briefing"}],

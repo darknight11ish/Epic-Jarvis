@@ -5281,9 +5281,9 @@ object JarvisRuntime {
         if (skipped > 0) {
             Log.w(TAG, "$skipped approval row(s) could not be read")
             _notice.value = if (skipped == 1) {
-                "1 waiting approval could not be read on this phone. Open Jarvis on the desktop to see it."
+                "1 waiting approval could not be read on this phone. Open Atlas on the desktop to see it."
             } else {
-                "$skipped waiting approvals could not be read on this phone. Open Jarvis on the desktop to see them."
+                "$skipped waiting approvals could not be read on this phone. Open Atlas on the desktop to see them."
             }
         }
         // A model request whose card has been answered - approved,
@@ -5998,7 +5998,7 @@ object JarvisRuntime {
         }
         if (approve && item.needsChoice) {
             val msg = "This proposal offers ${item.options.size} options, and no " +
-                "Jarvis client can pick one yet. Deny still works."
+                "Atlas client can pick one yet. Deny still works."
             _notice.value = msg
             return ApiResult.Failed(ApiError.Unreachable(msg))
         }
@@ -6060,6 +6060,28 @@ object JarvisRuntime {
             "model_switch", "model_install" -> "Model: roll back anytime in settings."
             "setting_change", "toggle_feature" -> "Settings: turn back off anytime."
             "write_note", "smart_home_light" -> null
+            // A card that only reads has nothing to undo (2026-12-05).
+            "calendar_read",
+            "email_read",
+            "github_inspect",
+            "github_read",
+            "github_search_run",
+            "github_search_run_authenticated",
+            "home_read",
+            "news_read",
+            "notes_search",
+            "page_read",
+            "phone_notifications_read",
+            "read_calendar",
+            "read_files_readonly",
+            "read_joplin_note",
+            "read_logseq_page",
+            "read_web_page",
+            "read_web_pages",
+            "research_authenticated",
+            "search_the_web",
+            "web_research",
+            "youtube_captions_read" -> null
             else -> if (item.risk.reversible == "yes") "Undo is available for this action." else null
         }
     }

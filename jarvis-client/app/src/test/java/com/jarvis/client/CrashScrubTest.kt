@@ -49,7 +49,7 @@ class CrashScrubTest {
     @Test
     fun `nothing private is left in a normal-looking fixture`() {
         val body = """
-            Jarvis client crashed at 2026-10-18 12:00:00
+            Atlas client crashed at 2026-10-18 12:00:00
             version: 1.0 (12)
             thread: main
             java.io.IOException: unexpected end of stream

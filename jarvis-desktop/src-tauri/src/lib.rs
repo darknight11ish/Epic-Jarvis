@@ -111,6 +111,7 @@ pub mod pyfind;
 pub mod reach;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
+pub mod progress_box;
 pub mod reminder_open;
 pub mod sandbox_exec;
 pub mod screen_work;
@@ -1750,6 +1751,8 @@ pub fn run() {
             live::live_hold,
             // "Look at this" and "Watch with me" (look.rs): read the session,
             // one verb on it, and the Never look at list.
+            progress_box::get_progress_box,
+            progress_box::set_progress_box,
             look::screen_status,
             look::screen_watch,
             look::screen_never,
@@ -2175,6 +2178,9 @@ pub fn run() {
             // A Watch with me session that was on when this app started gets
             // its sign back (look.rs).
             look::adopt(&handle);
+
+            // The floating progress box (progress_box.rs).
+            progress_box::spawn(handle.clone());
 
             // Windows Hello's app lock: hides the Jarvis bar, the Brain and
             // Settings once the owner has been away longer than "Lock again

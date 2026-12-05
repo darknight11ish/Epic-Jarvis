@@ -213,7 +213,7 @@ class ChatLogTest {
         assertEquals("assistant", f.snippet.role)
         assertTrue(f.snippet.cutBefore)
         assertEquals(listOf(ChatLog.Part("at 3, on ", false), ChatLog.Part("Mill", true)), f.snippet.parts)
-        assertEquals("Jarvis: ", ChatLog.snippetWho(f.snippet))
+        assertEquals("Atlas: ", ChatLog.snippetWho(f.snippet))
         assertEquals("found in 2 messages", ChatLog.hitsLine(2))
         assertNull(ChatLog.hitsLine(0))
         assertTrue(ChatLog.searchMoreLine(s)!!.contains("newest matches only"))
