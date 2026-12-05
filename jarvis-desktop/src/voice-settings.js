@@ -125,7 +125,7 @@ export function checkLine(status) {
   const gate = obj(status.gate);
   if (status.available === false) return null;
   if (yes(gate.speaker_model)) {
-    return { text: "Voice check: the better one is installed, so Jarvis can tell your voice from other people's.", tone: "ok" };
+    return { text: "Voice check: the better one is installed, so Atlas can tell your voice from other people's.", tone: "ok" };
   }
   return {
     text: "Using the basic voice check, which cannot reliably tell two people apart. Install the better one on your PC for more reliable results.",
@@ -295,7 +295,7 @@ export function stopWordLine(status) {
   if (!wake.stop_word || typeof wake.stop_word !== "object") return null;
   const s = obj(wake.stop_word);
   if (yes(s.available)) {
-    return { text: "The word \"stop\": this PC can hear it, to silence Jarvis while it talks.", tone: "ok" };
+    return { text: "The word \"stop\": this PC can hear it, to silence Atlas while it talks.", tone: "ok" };
   }
   const why = sentence(s.why);
   return { text: `The word "stop": this PC cannot hear it yet.${why ? ` ${why}` : ""}`, tone: "" };
@@ -350,11 +350,11 @@ export function turnLine(status) {
   const t = obj(status.turn);
   const what = "Knowing when you have finished speaking (Smart Turn)";
   if (!yes(t.enabled)) {
-    return { text: `${what}: switched off in the PC's settings. Jarvis waits for a fixed pause instead.`, tone: "" };
+    return { text: `${what}: switched off in the PC's settings. Atlas waits for a fixed pause instead.`, tone: "" };
   }
   if (yes(t.available)) {
-    return { text: `${what}: on. Jarvis waits until you have finished, not just paused.`, tone: "ok" };
+    return { text: `${what}: on. Atlas waits until you have finished, not just paused.`, tone: "ok" };
   }
   const why = sentence(t.why);
-  return { text: `${what}: not installed on this PC, so Jarvis waits for a fixed pause instead.${why ? ` ${why}` : ""}`, tone: "" };
+  return { text: `${what}: not installed on this PC, so Atlas waits for a fixed pause instead.${why ? ` ${why}` : ""}`, tone: "" };
 }

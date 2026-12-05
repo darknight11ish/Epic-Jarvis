@@ -34,13 +34,13 @@
 
 export const TITLE = "Widgets";
 export const DETAIL =
-  "Describe a small widget and Jarvis makes a preview: a heading, numbers, short lists, a bar " +
+  "Describe a small widget and Atlas makes a preview: a heading, numbers, short lists, a bar " +
   "and up to four buttons, from a fixed menu. You see the preview first, and nothing is added " +
   "until you tap Add. Delete removes one at once.";
 export const HINT =
   "For example: \"my next 3 reminders, my to-do count and a 10-minute timer button\". You can " +
-  "also say \"make me a widget showing ...\" to Jarvis. Show one on your desktop from the " +
-  "widget window's \"Your widget\" list, or on your phone's home screen as a Jarvis widget.";
+  "also say \"make me a widget showing ...\" to Atlas. Show one on your desktop from the " +
+  "widget window's \"Your widget\" list, or on your phone's home screen as a Atlas widget.";
 export const EMPTY = "No widgets yet.";
 export const MISSING =
   "Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.";
@@ -51,7 +51,7 @@ export const ADD_LABEL = "Add";
 export const DISCARD_LABEL = "Discard";
 export const DELETE_LABEL = "Delete";
 export const PICK_LABEL = "Your widget";
-export const FACE_OPTION = "Jarvis's face";
+export const FACE_OPTION = "Atlas's face";
 export const HIDDEN_WORDS = "Hidden - open Jarvis to see it.";
 export const MAX_WORDS = 300;
 

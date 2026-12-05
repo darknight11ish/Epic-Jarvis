@@ -79,7 +79,7 @@ function live() {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Could not ask Jarvis. Try again in a moment, or restart Jarvis Desktop.";
+    return "Could not ask Atlas. Try again in a moment, or restart Jarvis Desktop.";
   }
   return said;
 }

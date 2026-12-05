@@ -73,7 +73,7 @@ export const WORDS = {
   queue_waiting: "Waiting in the queue",
   waiting_for_chat:
     "Open the chat on the company's help page in the window on the PC (its Chat or Help " +
-    "button). Jarvis starts once it shows.",
+    "button). Atlas starts once it shows.",
   agent_line: "Talking with {agent}",
   question_title: "Handed to you",
   question_note:

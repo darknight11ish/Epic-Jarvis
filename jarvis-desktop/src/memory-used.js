@@ -45,7 +45,7 @@ export const TEMPORARY_LINE =
   "Incognito: Jarvis won't use or learn from your memory, and this chat isn't kept.";
 /** The toggle's two titles. */
 export const TEMPORARY_ON_TITLE =
-  "Start an incognito chat: Jarvis won't use or learn from your memory, and it isn't kept";
+  "Start an incognito chat: Atlas won't use or learn from your memory, and it isn't kept";
 export const TEMPORARY_OFF_TITLE = "End the incognito chat and start a normal one";
 /** Said when the owner turns it on or off (a new conversation each time). */
 export const TEMPORARY_STARTED = "Incognito started. Nothing in it is remembered or kept.";
@@ -106,16 +106,16 @@ export function usedLine(n) {
 export const USED_TITLE = "Used in this answer";
 export const REMEMBERED_TITLE = "Remembered just now";
 export const USED_LINE_TITLE = "Show which of your saved facts this answer used.";
-export const REMEMBERED_LINE_TITLE = "Show what Jarvis just saved automatically.";
+export const REMEMBERED_LINE_TITLE = "Show what Atlas just saved automatically.";
 /** The Brain's way on to the whole list, as before. */
 export const SHOW_ALL = "Show everything saved automatically";
 
 /** What each fact can say beside its words. */
 export const PINNED_MARK = "pinned";
-export const PINNED_MARK_TITLE = "On \"Always keep in mind\": Jarvis reads it with every question.";
+export const PINNED_MARK_TITLE = "On \"Always keep in mind\": Atlas reads it with every question.";
 export const NOT_CURRENT_MARK = "no longer in use";
 export const NOT_CURRENT_TITLE =
-  "Jarvis no longer uses this fact (it was forgotten, corrected or ran out). An answer about " +
+  "Atlas no longer uses this fact (it was forgotten, corrected or ran out). An answer about " +
   "the past can still mention it.";
 
 /** A PC without the read route (Rust answers `{available: false}`). */
@@ -227,7 +227,7 @@ export function rowActions(f) {
 export const SOURCES_TITLE = "Where this came from";
 /** The quiet line under an answer - a label, not a count (see above). */
 export const SOURCES_LINE = "Where this came from";
-export const SOURCES_LINE_TITLE = "Show what Jarvis actually read for this answer.";
+export const SOURCES_LINE_TITLE = "Show what Atlas actually read for this answer.";
 
 /** A PC without the read route (Rust answers `{available: false}`). */
 export const SOURCES_MISSING =
@@ -237,7 +237,7 @@ export const SOURCES_MISSING =
 /** Beside a quoted phrase the PC could not find in what it read this turn -
  *  a warning only: it changes nothing about the answer already shown. */
 export const QUOTE_WARNING_TITLE =
-  "Jarvis quoted this, but it is not in what Jarvis actually read this turn - it may have " +
+  "Atlas quoted this, but it is not in what Atlas actually read this turn - it may have " +
   "the quote wrong.";
 export const QUOTE_WARNING_LABEL = "not found in what Jarvis read";
 

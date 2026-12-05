@@ -243,7 +243,7 @@ const CLEAR_WHAT_IT_DOES_TEMPLATE =
   "the \"{p}\" check built from those recordings, and the small notes it " +
   "kept from learning your voice in Live. It does not delete your custom " +
   "speaking voices, your chat history or your phone pairing. ONE card approves " +
-  "it: nothing is deleted until you say yes, and voice commands and Jarvis Live " +
+  "it: nothing is deleted until you say yes, and voice commands and Atlas Live " +
   "are refused until you train your voice again.";
 
 /** What the ONE card does, in the phrase this PC reports. */
@@ -655,7 +655,7 @@ export function introLines(plan, status) {
   if (p.again) {
     lines.push("Record again the recordings your PC left out, so it knows your voice in those conditions too. They are added to what it already knows; nothing it had is deleted.");
   } else if (p.add) {
-    lines.push("Train more: these recordings are added to what Jarvis already knows about your voice on this PC. Nothing it had is deleted.");
+    lines.push("Train more: these recordings are added to what Atlas already knows about your voice on this PC. Nothing it had is deleted.");
   } else {
     lines.push(`Jarvis only listens to your voice. This training records ${p.readCount} short phrases - chosen to cover the vowels, the hard consonant clusters, and short, medium and long sentences - and ${p.freeCount} prompts in your own words, across ${p.total} listening conditions.`);
     if (readPer) {
@@ -664,7 +664,7 @@ export function introLines(plan, status) {
     }
   }
   lines.push(...planLimitLines(p));
-  lines.push("Speak normally, at the distance you usually sit from the microphone. Jarvis then asks you to approve the change on an approval card - nothing changes until you do. The recordings are kept in memory only, never saved to a file, and deleted once the card is answered.");
+  lines.push("Speak normally, at the distance you usually sit from the microphone. Atlas then asks you to approve the change on an approval card - nothing changes until you do. The recordings are kept in memory only, never saved to a file, and deleted once the card is answered.");
   return lines;
 }
 
@@ -784,7 +784,7 @@ export function outlierLine(last) {
   if (l.outcome !== "enrolled") return null;
   const where = listWords(list.map((o) => `round ${o.round}, recording ${o.clip}`));
   const n = list.length === 1 ? "1 recording" : `${list.length} recordings`;
-  return `Jarvis left out ${n} because ${list.length === 1 ? "it" : "they"} did not sound like the rest: ${where}. Record ${list.length === 1 ? "it" : "them"} again so it knows your voice in those conditions too.`;
+  return `Atlas left out ${n} because ${list.length === 1 ? "it" : "they"} did not sound like the rest: ${where}. Record ${list.length === 1 ? "it" : "them"} again so it knows your voice in those conditions too.`;
 }
 
 /**
@@ -994,8 +994,8 @@ const SETTING_NAME_TEMPLATES = {
   sensitive_memory: "answers that use sensitive saved facts",
   hands_free: "how far \"{p}\" is trusted",
   hands_free_screen: "answers about your screen or the camera after \"{p}\"",
-  hands_free_live: "how far Jarvis Live is trusted",
-  live_end: "when Jarvis Live ends on this PC",
+  hands_free_live: "how far Atlas Live is trusted",
+  live_end: "when Atlas Live ends on this PC",
   talk_to_type: "talk-to-type",
   wake_confirm: "the second \"{p}\" check",
   voice_id_model: "the voice-ID model",
@@ -1152,12 +1152,12 @@ export const LIVE_END = Object.freeze([
     id: "live_end_app_lock",
     label: "When App lock would ask again",
     recommended: true,
-    detail: "With App lock on, Jarvis Live ends when App lock would ask for Windows Hello again (\"Lock again after\" in Security), counted from when you last touched a Jarvis window. Talking does not count.",
+    detail: "With App lock on, Atlas Live ends when App lock would ask for Windows Hello again (\"Lock again after\" in Security), counted from when you last touched a Atlas window. Talking does not count.",
   },
   {
     id: "live_end_windows_lock",
     label: "Only when Windows locks",
-    detail: "Jarvis Live keeps going until Windows itself locks, even after App lock would ask again. Someone who sits down at this PC before then could talk to Jarvis.",
+    detail: "Atlas Live keeps going until Windows itself locks, even after App lock would ask again. Someone who sits down at this PC before then could talk to Atlas.",
   },
 ]);
 
@@ -1464,9 +1464,9 @@ export function repeatLines(status) {
     if (!accepted && !refused && !short) continue;
     let text;
     if (accepted) {
-      text = `${c.label}: Jarvis asked you to repeat ${again} of the last ${accepted} times.`;
+      text = `${c.label}: Atlas asked you to repeat ${again} of the last ${accepted} times.`;
     } else {
-      text = `${c.label}: Jarvis has not let a spoken command through yet.`;
+      text = `${c.label}: Atlas has not let a spoken command through yet.`;
     }
     const extra = [];
     if (refused) extra.push(`${refused} turned away`);
@@ -1475,14 +1475,14 @@ export function repeatLines(status) {
     lines.push({ id: c.id, text, tone: accepted && again / accepted > 0.25 ? "warn" : "" });
   }
   if (!lines.length) {
-    return [{ id: "none", text: "No spoken commands yet since Jarvis last started, so there is nothing to count.", tone: "" }];
+    return [{ id: "none", text: "No spoken commands yet since Atlas last started, so there is nothing to count.", tone: "" }];
   }
   return lines;
 }
 
 /** The note under those counts. */
 export const REPEAT_NOTE =
-  "Counted since Jarvis last started, for this PC and your phone together; nothing is kept on disk.";
+  "Counted since Atlas last started, for this PC and your phone together; nothing is kept on disk.";
 
 /**
  * A guided test's result (`measure` answer, or `measure_last`) in words,
@@ -1497,7 +1497,7 @@ export function measureLines(result) {
   const p1 = count(vs.passed);
   const p2 = count(ba.passed);
   const lines = [`Very strict let ${p1} of ${n} through; balanced ${p2} of ${ba.of ? count(ba.of) : n}.`];
-  lines.push(`So at very strict, Jarvis would have asked you to repeat ${n - p1} of ${n} sentences; at balanced, ${(count(ba.of) || n) - p2}.`);
+  lines.push(`So at very strict, Atlas would have asked you to repeat ${n - p1} of ${n} sentences; at balanced, ${(count(ba.of) || n) - p2}.`);
   const short = count(vs.too_short);
   if (short) {
     lines.push(`${short} of them ${short === 1 ? "was" : "were"} too short for very strict, which needs about 2 seconds of speech. Saying a little more helps.`);
@@ -1597,7 +1597,7 @@ export function thresholdReply(answer, approveWhere) {
 
 /** The guided test's first screen. */
 export const TEST_INTRO =
-  "Read 20 sentences. Jarvis checks each one the way it checks a spoken command, at both settings, and tells you how many would have got through. Nothing is saved, no card is raised, and it does not count towards the numbers above.";
+  "Read 20 sentences. Atlas checks each one the way it checks a spoken command, at both settings, and tells you how many would have got through. Nothing is saved, no card is raised, and it does not count towards the numbers above.";
 
 /** What the PC answered to the guided test, in words: `{lines, heldOut, tone}`. */
 export function measureReply(answer) {
@@ -1639,7 +1639,7 @@ export function modelLine(status) {
     };
   }
   return {
-    text: "No voice-ID model is installed, so Jarvis refuses every spoken command and training cannot help yet. Install it first: \"Install the better voice check\" in the backend's README.",
+    text: "No voice-ID model is installed, so Atlas refuses every spoken command and training cannot help yet. Install it first: \"Install the better voice check\" in the backend's README.",
     tone: "warn",
     link: README_MODEL,
     linkText: "Open the README at that step",

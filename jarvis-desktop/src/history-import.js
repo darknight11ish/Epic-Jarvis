@@ -37,7 +37,7 @@ export const HISTORY_IMPORT = {
     "replies - on this PC, with the AI model on this PC. Every possible fact waits under " +
     "“Waiting for you” for your yes, one at a time; nothing is saved by itself. " +
     "The chats are not added to your History. It can take hours for a big export, and " +
-    "Jarvis may answer more slowly while it runs.",
+    "Atlas may answer more slowly while it runs.",
   how: "How to get the file: in ChatGPT, Settings, Data controls, Export data - an email " +
     "brings a link to a .zip. In Claude, Settings, Privacy, Export data. For Gemini, " +
     "Google Takeout (takeout.google.com) with only “My Activity”, Gemini Apps, " +

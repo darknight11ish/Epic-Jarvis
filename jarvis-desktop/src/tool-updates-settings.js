@@ -38,7 +38,7 @@ const $ = (id) => document.getElementById(id);
 const DETAIL = "Jarvis can look up whether the Python packages, the Rust building blocks and " +
   "any pinned GitHub-hosted tool it is built from have a newer version out. It only reports - " +
   "it never installs or changes anything itself; it shows the exact command to run yourself. " +
-  "The first time you press the button, Jarvis asks once, because it means reaching the " +
+  "The first time you press the button, Atlas asks once, because it means reaching the " +
   "websites that publish them (PyPI for Python, crates.io for Rust, and GitHub) over the " +
   "internet; after that one yes it never asks again.";
 const MISSING = "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 " +
@@ -92,7 +92,7 @@ function say(text, tone) {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Could not ask Jarvis. Try again in a moment, or restart Jarvis Desktop.";
+    return "Could not ask Atlas. Try again in a moment, or restart Jarvis Desktop.";
   }
   return said;
 }

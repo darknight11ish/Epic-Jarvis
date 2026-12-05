@@ -42,16 +42,16 @@ export const PHONE_LOOSEN =
   "It takes an approval card and Windows Hello.";
 export const LIGHTS_LABEL = "Lights, plugs and fans without a card";
 export const LIGHTS_DETAIL =
-  "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis " +
+  "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Atlas " +
   "switches it without an approval card. Locks, doors, alarms, covers and garage doors " +
-  "always ask, each with a card of its own, and so does everything after Jarvis has " +
+  "always ask, each with a card of its own, and so does everything after Atlas has " +
   "read outside text in the chat. Turning this on shows you an approval card first; " +
   "turning it off happens at once.";
 export const LIGHTS_WAITING = "Waiting for your yes on the approval card, on your PC or phone.";
 
 /** The desktop's own line when the PC did not see this request come from itself. */
 export const NOT_HERE =
-  "Jarvis did not see this request come from the PC itself, so it will not let this go " +
+  "Atlas did not see this request come from the PC itself, so it will not let this go " +
   "ahead without asking from here.";
 /** While another loosening card waits: one at a time. */
 export const ONE_AT_A_TIME = "Answer the card that is waiting first.";

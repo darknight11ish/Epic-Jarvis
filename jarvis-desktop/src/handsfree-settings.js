@@ -46,7 +46,7 @@ export const DETAIL =
   "deny, cancel, stop, don't - answers THAT one card, within a minute of " +
   "hearing it. It also answers the cards that would otherwise wait for Windows " +
   "Hello or your phone's fingerprint; that is the part to understand before " +
-  "turning it on. The words are made on your PC, never by the phone; Jarvis " +
+  "turning it on. The words are made on your PC, never by the phone; Atlas " +
   "checks the voice is yours BEFORE it turns the clip into words; with no " +
   "voice trained it will not take a spoken yes at all; and one card gets one " +
   "decision - an unclear answer is asked once more and then treated as a no. " +

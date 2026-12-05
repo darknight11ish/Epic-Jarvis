@@ -304,7 +304,7 @@ export function voiceRows(status) {
     if (!ready) {
       detail = `Cannot be used: ${String(v.why || "it is not ready").trim().replace(/\.$/, "")}.`;
     } else if (builtin) {
-      detail = "Jarvis's own voice. Always there to fall back on.";
+      detail = "Atlas's own voice. Always there to fall back on.";
     } else {
       detail = `A ${num(v.seconds).toFixed(1)}-second recording.`;
     }
@@ -447,7 +447,7 @@ export function voiceReply(answer, approveWhere) {
   }
   if (a.ok === true && a.deleted) return { text: "Deleted.", detail: "", tone: "ok", waiting: false };
   if (a.ok === true) return { text: sentence(a.message) || "Done.", detail: "", tone: "ok", waiting: false };
-  return { text: "Jarvis did not say whether it changed.", detail: "", tone: "bad", waiting: false };
+  return { text: "Atlas did not say whether it changed.", detail: "", tone: "bad", waiting: false };
 }
 
 /** The question asked before deleting a voice. */

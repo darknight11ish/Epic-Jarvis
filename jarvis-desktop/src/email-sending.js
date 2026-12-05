@@ -51,10 +51,10 @@ export const NOTE =
 export const MISSING = "Your PC's Jarvis cannot send email yet - run apply-patches.ps1 on the PC.";
 
 /** The widget's line for an email card, and its Approve button. */
-export const EMAIL_DETAIL = "An email - open the Jarvis bar to read all of it before approving.";
-export const EMAIL_APPROVE = "Read it in the Jarvis bar";
+export const EMAIL_DETAIL = "An email - open the Atlas bar to read all of it before approving.";
+export const EMAIL_APPROVE = "Read it in the Atlas bar";
 /** The widget's line for an inbox tidy's card (the same button). */
-export const TIDY_DETAIL = "Emails to tidy - open the Jarvis bar to read every one before approving.";
+export const TIDY_DETAIL = "Emails to tidy - open the Atlas bar to read every one before approving.";
 
 /** Whether a card is an email - sent, or a draft - or a tidy of the inbox
  * (all show the whole text word for word and must never be Markdown-rendered

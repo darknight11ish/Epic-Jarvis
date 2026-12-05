@@ -53,7 +53,7 @@ async function load() {
     es.said.hidden = true;
     es.state.hidden = false;
     es.state.dataset.tone = "bad";
-    es.state.textContent = `Jarvis could not be asked whether it can send email. ${problemWords(error)}`;
+    es.state.textContent = `Atlas could not be asked whether it can send email. ${problemWords(error)}`;
     return;
   }
   if (mine !== seq) return;

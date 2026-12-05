@@ -145,7 +145,7 @@ export const MISSING =
  *  to trust: a typed question is silent, and a private answer is never read. */
 export function describeReadAloud(on) {
   return on
-    ? "On: a voice answer - the quickbar's push-to-talk, Jarvis Live, " +
+    ? "On: a voice answer - the quickbar's push-to-talk, Atlas Live, " +
         '"hey Atlas" - is read aloud in Jarvis\'s voice. A typed question is ' +
         "never read automatically: use the speaker beside an answer, or " +
         '"Read out loud" in its menu. A private answer always stays on screen.'

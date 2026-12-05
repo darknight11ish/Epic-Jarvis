@@ -53,12 +53,12 @@ export const MODES = [
   {
     id: "blocked",
     label: MODE_BLOCKED,
-    hint: "Jarvis cannot read, write, search or act on it at all.",
+    hint: "Atlas cannot read, write, search or act on it at all.",
   },
   {
     id: "readonly",
     label: MODE_READONLY,
-    hint: "Jarvis may read it; every write, delete, rename or action is refused.",
+    hint: "Atlas may read it; every write, delete, rename or action is refused.",
   },
 ];
 
@@ -83,13 +83,13 @@ export function modeWords(mode) {
 export function modeHint(mode, kind) {
   if (mode === "blocked") {
     return kind === "program"
-      ? "Jarvis cannot open, close or control it, and cannot read its window."
-      : "Jarvis cannot read, write, search or open it at all.";
+      ? "Atlas cannot open, close or control it, and cannot read its window."
+      : "Atlas cannot read, write, search or open it at all.";
   }
   if (mode === "readonly") {
     return kind === "program"
-      ? "See it, never act: Jarvis may read its window, but clicking, typing, opening or closing it is refused."
-      : "Jarvis may read it; every write, delete, rename or restore is refused.";
+      ? "See it, never act: Atlas may read its window, but clicking, typing, opening or closing it is refused."
+      : "Atlas may read it; every write, delete, rename or restore is refused.";
   }
   return "";
 }
@@ -163,7 +163,7 @@ export function describeAdd(answer) {
   const a = answer && typeof answer === "object" ? answer : {};
   const said = text(a.message).trim() || text(a.error).trim() || text(a.why).trim();
   if (a.ok === true) {
-    return { text: said || "Protected. Jarvis will leave it alone.", tone: "ok" };
+    return { text: said || "Protected. Atlas will leave it alone.", tone: "ok" };
   }
   return { text: said || "That entry was not added. Nothing was changed.", tone: "bad" };
 }

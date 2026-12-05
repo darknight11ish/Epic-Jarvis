@@ -1190,7 +1190,7 @@ export function mountHudPresets(options = {}) {
     // the older shape (2026-10-27 audit F8).
     if (pcPresets.available === false) {
       group.appendChild(note(pcPresets.error || pcPresets.why
-        || "This PC's Jarvis cannot list presets yet."));
+        || "This PC's Atlas cannot list presets yet."));
       return group;
     }
     const rows = modelPresetRows(pcPresets);
@@ -1411,7 +1411,7 @@ export function mountHudPresets(options = {}) {
       return group;
     }
     if (pcManner.available === false) {
-      group.appendChild(note(pcManner.why || "This PC's Jarvis cannot list its personalities yet."));
+      group.appendChild(note(pcManner.why || "This PC's Atlas cannot list its personalities yet."));
       return group;
     }
     const { rows } = personalityRows(pcManner);
@@ -1420,7 +1420,7 @@ export function mountHudPresets(options = {}) {
       group.appendChild(note("The PC listed no personalities."));
       return group;
     }
-    group.appendChild(note("Switching is immediate: it changes how Jarvis talks and asks for no card."));
+    group.appendChild(note("Switching is immediate: it changes how Atlas talks and asks for no card."));
     for (const row of builtIns) {
       const asking = pcBusy.personality === row.id;
       const button = menuItem(
@@ -1922,7 +1922,7 @@ function focusWords(presets) {
     // The PC's own reason key is `error` (a 503 body); `why` is the older
     // shape and is still read (2026-10-27 audit F8).
     return [{ text: stringOf(body.error) || stringOf(body.why)
-      || "This PC's Jarvis cannot list focus presets.", dim: true }];
+      || "This PC's Atlas cannot list focus presets.", dim: true }];
   }
   const chosen = stringOf(body.chosen_preset);
   if (!chosen) return [{ text: NO_PRESET_CHOSEN, dim: false }];
@@ -2301,7 +2301,7 @@ export { MENU_ID, PANEL_ID, STATUS_ID };
 
 const FACE_PANEL_ID = "hud-faces-menu";
 const FACE_DOOR_ID = "rail-faces";
-const FACE_NO_SHELL = "Switching the face needs the Jarvis desktop window.";
+const FACE_NO_SHELL = "Switching the face needs the Atlas desktop window.";
 
 /** The face the owner's document names, or the spec's own first face. */
 export function currentFaceId(spec, appearance) {
@@ -2444,8 +2444,8 @@ export function mountFacePicker(options = {}) {
     panel.id = FACE_PANEL_ID;
     panel.hidden = true;
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Jarvis faces");
-    panel.appendChild(nodeOf(doc, "p", "hud-presets-title", "Jarvis faces"));
+    panel.setAttribute("aria-label", "Atlas faces");
+    panel.appendChild(nodeOf(doc, "p", "hud-presets-title", "Atlas faces"));
     panel.appendChild(sizeRow());
     panel.appendChild(nodeOf(doc, "div", "hud-presets-scroll"));
     const line = nodeOf(doc, "p", "hud-presets-line");
@@ -2455,7 +2455,7 @@ export function mountFacePicker(options = {}) {
     const actions = nodeOf(doc, "div", "hud-models-actions");
     const closeButton = nodeOf(doc, "button", "hud-presets-close", "Close");
     closeButton.type = "button";
-    closeButton.setAttribute("aria-label", "Close the Jarvis faces panel");
+    closeButton.setAttribute("aria-label", "Close the Atlas faces panel");
     closeButton.addEventListener("click", () => close(true));
     actions.appendChild(closeButton);
     panel.appendChild(actions);
@@ -2542,7 +2542,7 @@ export function mountFacePicker(options = {}) {
   async function pick(row) {
     if (!row || busy) return;
     if (row.current) {
-      note = `${row.name} is already the face Jarvis wears.`;
+      note = `${row.name} is already the face Atlas wears.`;
       render();
       return;
     }

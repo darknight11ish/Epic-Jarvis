@@ -45,7 +45,7 @@ for (const id of ["pc-title", "pc-subtitle", "pc-state", "pc-body", "pc-detail",
 /** Pinned wording this page draws; every other sentence is the PC's. */
 const NOTE =
   "Asking for one, and seeing the ones you kept, is in the Brain, under Projects, Pictures. " +
-  "A picture is never sent anywhere by Jarvis.";
+  "A picture is never sent anywhere by Atlas.";
 const NOTHING = "Nothing chosen yet";
 
 let state = null;
@@ -53,7 +53,7 @@ let busy = false;
 
 async function invoke(command, args = {}) {
   const core = globalThis.__TAURI__ && globalThis.__TAURI__.core;
-  if (!core || !core.invoke) throw new Error("This window cannot reach Jarvis.");
+  if (!core || !core.invoke) throw new Error("This window cannot reach Atlas.");
   return core.invoke(command, args);
 }
 

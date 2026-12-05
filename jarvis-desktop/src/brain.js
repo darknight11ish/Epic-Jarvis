@@ -1918,14 +1918,14 @@ function advisorFailure(error, action) {
   const message = typeof error === "string" ? error : (error && error.message) || "";
   if (message === LATE_READ || message === LATE_ACTION) {
     if (action === Advisor.ACTION_BENCHMARK) {
-      return "Jarvis has not answered yet. The benchmark may still be running on the PC — " +
+      return "Atlas has not answered yet. The benchmark may still be running on the PC — " +
         "look again in a minute before measuring it twice.";
     }
     if (action === Advisor.ACTION_OPINION) {
-      return "Jarvis has not answered yet, so whether it read your note is not known. " +
+      return "Atlas has not answered yet, so whether it read your note is not known. " +
         "Try again in a moment.";
     }
-    return "Jarvis has not answered yet. Nothing has changed — try again in a moment.";
+    return "Atlas has not answered yet. Nothing has changed — try again in a moment.";
   }
   return Advisor.advisorFailureWords(error);
 }
@@ -2064,7 +2064,7 @@ async function sendOpinion() {
     advisor.revised = true;
     advisor.presetAsk = null;
     advisor.presetError = "";
-    announce("Jarvis revised its recommendation. Nothing has changed yet.");
+    announce("Atlas revised its recommendation. Nothing has changed yet.");
   }
   if (state.view === "faculties") renderModels();
 }
@@ -2466,7 +2466,7 @@ function advisorPanel() {
       el(
         "p",
         "banner models-offline",
-        `Jarvis isn't answering right now, so this is the last answer it gave: ${stored.why || "the read failed"}.`
+        `Atlas isn't answering right now, so this is the last answer it gave: ${stored.why || "the read failed"}.`
       )
     );
   }
@@ -2834,7 +2834,7 @@ function renderResources() {
     add("Loaded now", "Nothing is loaded into Jarvis right now.");
   }
   for (const line of plate.gpus) add("Card", line);
-  for (const line of plate.share) add("Jarvis's models", line);
+  for (const line of plate.share) add("Atlas's models", line);
   add("Jarvis itself", plate.jarvis);
   if (plate.readAt) add("Read at", `${plate.readAt} (this read)`);
   if (dl.childElementCount) dom.resources.append(dl);
@@ -2948,7 +2948,7 @@ function renderCompute() {
       }
     }
     for (const line of truth.gpus) add("Card", line);
-    for (const line of truth.share) add("Jarvis's models", line);
+    for (const line of truth.share) add("Atlas's models", line);
     add("Jarvis itself", truth.jarvis);
     add("Read at", truth.readAt ? `${truth.readAt} (this read)` : "");
   } else if (truth.available) {
@@ -3541,7 +3541,7 @@ function renderLearning() {
               render("memory");
             }
           }, { title: "Never offer this again. (The choice is saved in sleep_time.json "
-                     + "in Jarvis's config folder; deleting that file brings the offer back.)",
+                     + "in Atlas's config folder; deleting that file brings the offer back.)",
                live: true }),
         ],
       })
@@ -3630,7 +3630,7 @@ function renderLearning() {
         // `known_at` - which this screen would then have labelled "what
         // Jarvis believed on" the typed date. Refused instead.
         if (!out || typeof out.known_at !== "number") {
-          toast("Jarvis answered without using that date, so nothing is shown "
+          toast("Atlas answered without using that date, so nothing is shown "
             + "rather than today's facts under the wrong heading.", "bad");
           return;
         }
@@ -14433,7 +14433,7 @@ function renderWatchReport() {
   if (findings === null) {
     dom.watchSeen.disabled = true;
     return rows(dom.watchReport, [], null,
-      el("p", "empty failed", "Could not read what is new: your PC's Jarvis sent a " +
+      el("p", "empty failed", "Could not read what is new: your PC's Atlas sent a " +
         "list this window does not recognise."));
   }
 
@@ -14882,7 +14882,7 @@ function renderGraph() {
     return;
   }
   if (!view.available) {
-    graphEmptyWith("This PC's Jarvis cannot list the people and things in its memory yet. " +
+    graphEmptyWith("This PC's Atlas cannot list the people and things in its memory yet. " +
       "Run apply-patches.ps1 on the PC to update it.");
     return;
   }

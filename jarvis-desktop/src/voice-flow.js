@@ -299,13 +299,13 @@ export function describeMoment(on) {
  *  what turns it back on - the row above must never read "On" while this is
  *  true (the behaviour ANDs both halves). */
 export const MOMENT_OFF_ON_THE_PC =
-  "Off: a chat sentence turned the PC's own half of this off, so Jarvis stays " +
+  "Off: a chat sentence turned the PC's own half of this off, so Atlas stays " +
   "quiet. Say \"start saying one moment again\" in chat to turn it back on.";
 
 /** This window has it on, but the PC has not said whether its half is on - and
  *  the behaviour only plays it when BOTH are. Never drawn as "On". */
 export const MOMENT_NOT_CONFIRMED =
-  "Not playing for now: this window has it on, but Jarvis has not confirmed the " +
+  "Not playing for now: this window has it on, but Atlas has not confirmed the " +
   "PC's own half. This row updates itself when the PC answers.";
 
 /**

@@ -40,10 +40,10 @@ const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
 const $ = (id) => document.getElementById(id);
 
-const DETAIL = "Jarvis can write one locked backup file - your memory, chat history, " +
+const DETAIL = "Atlas can write one locked backup file - your memory, chat history, " +
   "settings and notes, encrypted - into a folder you pick. A NordLocker or similar " +
   "cloud-synced folder is fine for that file: that program uploads it, as it does anything " +
-  "else you put there, and the file itself stays locked either way. Jarvis keeps the " +
+  "else you put there, and the file itself stays locked either way. Atlas keeps the " +
   "newest 5 backups there and deletes older ones. A backup is made only when you press " +
   "Back up now, and each one is locked with its own recovery code, shown once. " +
   "The folder you pick here is also where the weekly personal-data snapshots go: those are " +
@@ -54,7 +54,7 @@ const DETAIL = "Jarvis can write one locked backup file - your memory, chat hist
  * where the rule is checked - this only decides how they are shown. */
 const REFUSED_TITLE = "That folder cannot be used for backups.";
 const ASKING_ABOUT_DRIVE = "Back up into this folder?";
-const LOST_CODE_WARN = "Write this down or save it somewhere safe now. Jarvis will not " +
+const LOST_CODE_WARN = "Write this down or save it somewhere safe now. Atlas will not " +
   "show it again, and cannot recover it. If it is lost, this backup can never be " +
   "opened again - there is no other way in.";
 /** Said next to every code (setup/recovery audit 2026-09-27): each backup is
@@ -133,7 +133,7 @@ function live() {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Could not ask Jarvis. Try again in a moment, or restart Jarvis Desktop.";
+    return "Could not ask Atlas. Try again in a moment, or restart Jarvis Desktop.";
   }
   return said;
 }
@@ -457,7 +457,7 @@ async function doRestore(name, code, out) {
   if (!window.confirm(
     "Restore Jarvis from this backup? This replaces your memory, chat history, settings " +
     "and notes with what was saved then. You will need to approve a card with Windows " +
-    "Hello. Jarvis backs up your current data first, so this can be undone.")) {
+    "Hello. Atlas backs up your current data first, so this can be undone.")) {
     return;
   }
   busy = true;
@@ -484,7 +484,7 @@ async function deleteOlder() {
     return;
   }
   busy = true;
-  say("Asking Jarvis to delete older backups…");
+  say("Asking Atlas to delete older backups…");
   paint();
   try {
     const out = await TAURI.core.invoke("delete_older_backups");

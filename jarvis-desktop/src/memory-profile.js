@@ -30,7 +30,7 @@ export const PROFILE_DETAIL =
 export const PIN_LABEL = "Pin";
 export const UNPIN_LABEL = "Unpin";
 export const PIN_TITLE =
-  "Always keep in mind: Jarvis reads this with every question, word for word.";
+  "Always keep in mind: Atlas reads this with every question, word for word.";
 export const UNPIN_TITLE =
   "Take this off \"Always keep in mind\". The fact itself stays.";
 

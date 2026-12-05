@@ -301,7 +301,7 @@ export const EARLIER_CHATS_TITLE = "Your kept chats, in History.";
 export function continuedTrimmed(n) {
   const count = Number.isInteger(n) && n > 0 ? n : 0;
   return `${count === 1 ? "1 older question was" : `${count} older questions were`} not loaded ` +
-    "- Jarvis reads back only the newest ones.";
+    "- Atlas reads back only the newest ones.";
 }
 /** "2 earlier questions were left out: ..." - a pair whose answer was not
  *  kept is not carried on, and now says so. */

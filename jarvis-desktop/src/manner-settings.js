@@ -417,8 +417,8 @@ async function changeDials(key, value) {
 
 async function changeSync(on) {
   const ok = await sendPersona({ voice_sync: on === true },
-                               on ? "Jarvis's voice will follow the personality." :
-                                    "Jarvis keeps its current voice.");
+                               on ? "Atlas's voice will follow the personality." :
+                                    "Atlas keeps its current voice.");
   if (!ok && mn.sync) mn.sync.checked = persona ? persona.voiceSync : false;
 }
 

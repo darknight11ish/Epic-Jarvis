@@ -36,7 +36,7 @@ export const FIND_LABEL = "Find a date in it";
 export const CHOOSE_LABEL = "Choose a picture…";
 export const OUTSIDE_NOTE =
   "Read from a picture on your PC, by plain code - not by the AI model. These words count " +
-  "as outside text: Jarvis never acts on them, and nothing is kept once you close this.";
+  "as outside text: Atlas never acts on them, and nothing is kept once you close this.";
 export const NOTHING_FOUND =
   "No date or time found in the picture. You can still type one in and add the reminder yourself.";
 export const NO_WORDS = "No words could be read in the picture.";
@@ -58,9 +58,9 @@ export const TIME_LABEL = "Time";
 export const WHAT_PLACEHOLDER = "What is it for?";
 export const CHOOSE_NOTE =
   "Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in " +
-  "it and suggests a reminder; nothing is set up until you tap Add. In the Jarvis bar, " +
+  "it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, " +
   "Alt+Shift+S then \"Find a date in it\" does the same for your screen.";
-export const NOT_A_PICTURE = "That is not a picture Jarvis can read. Choose a JPEG or PNG.";
+export const NOT_A_PICTURE = "That is not a picture Atlas can read. Choose a JPEG or PNG.";
 
 /** The capture's own limits (commands.rs MAX_CAPTURE_WIDTH, JPEG_QUALITY). */
 export const MAX_LONG_EDGE = 1920;

@@ -46,7 +46,7 @@ export const AUTO_DETAIL =
   "never from web pages, emails, documents or notes. You can forget any of them here.";
 export const SENSITIVE_LABEL = "Also remember sensitive topics automatically";
 export const SENSITIVE_DETAIL =
-  "Health, money, and private details about other people. When this is off, Jarvis " +
+  "Health, money, and private details about other people. When this is off, Atlas " +
   "asks you first. Passwords, PINs, account and ID numbers, birthdays, phone " +
   "numbers and email addresses always wait for your yes.";
 /** 2026-11-02, option C1 of the memory-card research: ONE named switch, off by
@@ -61,7 +61,7 @@ export const PARAPHRASE_DETAIL =
 export const REWORDED_MARK = "Jarvis's own words";
 export const REWORDED_TITLE =
   "Jarvis reworded this in its own words, and you turned on \"Save facts even when " +
-  "Jarvis had to reword them\". It may not say what you said - forget it if it does not.";
+  "Atlas had to reword them\". It may not say what you said - forget it if it does not.";
 export const LIST_TITLE = "Saved automatically";
 
 /** The approval-card actions each switch's ON raises (jarvis-framework.toml). */
@@ -85,7 +85,7 @@ export const SWITCHES = Object.freeze({
     waitingField: "autoWaiting",
     lastField: "autoLast",
     waiting: (where) => `Waiting for your approval to turn on learning automatically. Approve it ${where}.`,
-    on: "Jarvis now saves facts from your own words automatically. You can forget any of them here.",
+    on: "Atlas now saves facts from your own words automatically. You can forget any of them here.",
     off: "\"Learn automatically\" is off. Every fact waits for your yes.",
   },
   sensitive: {
@@ -98,7 +98,7 @@ export const SWITCHES = Object.freeze({
     lastField: "sensitiveLast",
     waiting: (where) =>
       `Waiting for your approval to remember sensitive topics automatically. Approve it ${where}.`,
-    on: "Jarvis now saves sensitive topics automatically too.",
+    on: "Atlas now saves sensitive topics automatically too.",
     off: "Sensitive topics wait for your yes again.",
   },
   paraphrase: {
@@ -110,7 +110,7 @@ export const SWITCHES = Object.freeze({
     waitingField: "paraphraseWaiting",
     lastField: "paraphraseLast",
     waiting: (where) =>
-      `Waiting for your approval to save facts in Jarvis's own words. Approve it ${where}.`,
+      `Waiting for your approval to save facts in Atlas's own words. Approve it ${where}.`,
     on: "Jarvis now saves a fact in its own words, marked \"Jarvis's own words\" here.",
     off: "A fact in Jarvis's own words waits for your yes again.",
   },
@@ -210,7 +210,7 @@ export function savedIds(data) {
 
 /** The small mark for a fact learned from something said aloud. */
 export const VOICE_MARK = "said aloud";
-export const VOICE_TITLE = "Learned from something you said aloud to Jarvis.";
+export const VOICE_TITLE = "Learned from something you said aloud to Atlas.";
 
 /** Where a fact was learned, in the row's words - History's device names
  *  (WORDING.md: PC, HUD, phone), as the phone says them. Unknown says

@@ -121,7 +121,7 @@ export const STANDBY_END_LABEL = "Wake at";
 export const STANDBY_ADD = "Set up";
 export const STANDBY_IS_SET =
   "Your standby schedule is in the list above. Pause skips it and Delete turns it off. " +
-  "Neither wakes Jarvis - choose Active for that.";
+  "Neither wakes Atlas - choose Active for that.";
 export const STANDBY_BAD_TIMES = "Write each time as HH:MM, like 01:00, and pick two different times.";
 export const STANDBY_DEFAULT_START = "01:00";
 export const STANDBY_DEFAULT_END = "07:00";
@@ -141,7 +141,7 @@ export const TELLME_HINT =
   "\"tell me when the price on https://example.com/kettle drops below 25\" or \"tell me when " +
   "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
   "asks once with an approval card; when it happens, Jarvis only tells you. If a watch stops " +
-  "working, Jarvis tells you once.";
+  "working, Atlas tells you once.";
 export const TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about happened.";
 /**
  * A "tell me when" that cannot look (2026-09-28): the PC says `"state":
@@ -150,7 +150,7 @@ export const TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about 
  * the job's `broken` sentence - or only these words while App lock or "Hide
  * memory lists and chat history" is on. Never rings. Both apps' words.
  */
-export const TELLME_BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look right now.";
+export const TELLME_BROKEN_LOCK_SCREEN = "Atlas: a \"tell me when\" cannot look right now.";
 
 /**
  * "Remind me next time I talk about ..." (backend jarvis_next_time.py,
@@ -164,7 +164,7 @@ export const TELLME_BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look
 export const NEXT_TIME_TITLE = "Reminder for next time";
 export const NEXT_TIME_HINT =
   "Say or type \"remind me next time I talk about the dentist to ask about the bill\". " +
-  "Jarvis brings it up in the chat when your own words mention it - at most 3 times, a day " +
+  "Atlas brings it up in the chat when your own words mention it - at most 3 times, a day " +
   "apart at least - and it is gone after 90 days. No card; Delete stops it.";
 /** The line naming the subject: `When you talk about "the dentist"`. */
 export function nextTimeAbout(about) {

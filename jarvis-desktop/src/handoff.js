@@ -27,8 +27,8 @@ export const WORDS = {
   here_button: "Solve it here",
   pc_button: "Solve it on the PC instead",
   detail: "A live picture of that one browser window on your PC, sent only to this phone and "
-    + "never saved. Your taps and typing go to that window only, and only while Jarvis is "
-    + "paused there. Jarvis never solves it for you.",
+    + "never saved. Your taps and typing go to that window only, and only while Atlas is "
+    + "paused there. Atlas never solves it for you.",
   may_refuse: "Some captchas refuse taps passed on from a phone this way. If it keeps saying "
     + "no, solve it on the PC instead.",
   then_resume: "When it is done, press Resume. Resume asks with a card, as always.",

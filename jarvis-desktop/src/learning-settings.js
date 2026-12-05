@@ -83,7 +83,7 @@ const WAITING_LINK =
   "so it waits for a live connection; turning it off works at once.";
 const MISSING = "Your PC's Jarvis does not have automatic learning yet.";
 const BACKGROUND_ON =
-  "On. Jarvis reads your conversations for facts, and \"Learn automatically\" " +
+  "On. Atlas reads your conversations for facts, and \"Learn automatically\" " +
   "(in the Brain) says whether it saves them without asking.";
 const BACKGROUND_OFF =
   "Off. Nothing new is proposed, though a message that starts \"Remember:\" " +
@@ -93,7 +93,7 @@ const SENSITIVE_ON =
   "without a card. Passwords, PINs, account and ID numbers, birthdays, phone " +
   "numbers and email addresses still wait for your yes.";
 const SENSITIVE_OFF =
-  "Off. Jarvis asks you first about health, money and private details about " +
+  "Off. Atlas asks you first about health, money and private details about " +
   "other people.";
 const SENSITIVE_NEEDS_BACKGROUND =
   "Background learning is off, so nothing is saved automatically. Turn " +

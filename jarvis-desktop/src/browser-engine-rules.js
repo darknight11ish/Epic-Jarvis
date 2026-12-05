@@ -48,7 +48,7 @@ export const BROWSER = Object.freeze({
   asking: "Asking...",
   turningOff: "Turning it off...",
   askedCard:
-    "A card is waiting for your yes in the Jarvis bar. The windowless browser stays off until you say yes.",
+    "A card is waiting for your yes in the Atlas bar. The windowless browser stays off until you say yes.",
   off: "The windowless browser is off. Jarvis uses the visible browser only.",
   modeSaved: "Saved.",
   // Said instead of "Saved." while a fresh read has not shown the new mode

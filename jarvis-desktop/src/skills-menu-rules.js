@@ -26,9 +26,9 @@ export const INERT_SENTENCE =
 
 /** The PC's answer when it has no skills module, or no drop-in folder. */
 export const MISSING =
-  "This PC's Jarvis cannot show the skills menu yet. On the PC, in the Jarvis folder, run " +
+  "This PC's Atlas cannot show the skills menu yet. On the PC, in the Jarvis folder, run " +
   "apply-patches.ps1 (and .\\scripts\\add-plugin.ps1 -Name skill-menu if the card still says " +
-  "so), then restart Jarvis.";
+  "so), then restart Atlas.";
 
 export const WAITING_LINK = "Waiting for the connection to your PC.";
 export const ASKING = "Asking your PC…";
@@ -55,7 +55,7 @@ export const CARD_ACTIONS = ["install", "enable", "edit", "creator_install"];
 
 /** The PC's answer when it has no Creator mode module yet. */
 export const CREATOR_MISSING =
-  "This PC's Jarvis cannot show Creator mode yet. On the PC, in the Jarvis folder, run " +
+  "This PC's Atlas cannot show Creator mode yet. On the PC, in the Jarvis folder, run " +
   "apply-patches.ps1, then restart Jarvis.";
 
 /** The sentence for `n` files in scripts/, or "" when there are none. */

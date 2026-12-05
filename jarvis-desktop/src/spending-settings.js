@@ -141,7 +141,7 @@ const STALE = "The connection to Jarvis is catching up, so nothing can be sent u
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Could not ask Jarvis. Try again in a moment, or restart Jarvis Desktop.";
+    return "Could not ask Atlas. Try again in a moment, or restart Jarvis Desktop.";
   }
   return said;
 }
@@ -252,7 +252,7 @@ function paint() {
   el.file.disabled = !canEdit;
   el.fileNote.hidden = !canEdit;
   el.fileNote.textContent =
-    "Used by \"" + BOX.suggest + "\": a bank file in a folder Jarvis may look in.";
+    "Used by \"" + BOX.suggest + "\": a bank file in a folder Atlas may look in.";
   paintPicker();
 
   el.catTitle.textContent = BOX.categories;
@@ -266,7 +266,7 @@ function paint() {
   paintCats(canEdit);
 
   el.suggestTitle.textContent = BOX.suggest;
-  el.suggestNote.textContent = "Jarvis's local model proposes a category for shop names no rule catches. Nothing is saved until you tap \"" + BOX.addRules + "\".";
+  el.suggestNote.textContent = "Atlas's local model proposes a category for shop names no rule catches. Nothing is saved until you tap \"" + BOX.addRules + "\".";
   el.suggest.textContent = BOX.suggest;
   el.suggest.disabled = busy || !canEdit || !cleanFile();
   paintSuggestions();

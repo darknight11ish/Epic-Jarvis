@@ -58,19 +58,19 @@ const $ = (id) => document.getElementById(id);
 /** The line when the PC says ON. Its state word comes from `on`, not from a
  *  backend sentence, so it cannot name a state the tick does not show. */
 export const ON_SAID =
-  "On. While this PC has no internet, Jarvis tries a saved password-protected " +
+  "On. While this PC has no internet, Atlas tries a saved password-protected " +
   "Wi-Fi network it already knows, every 2 hours.";
 
 /** The line when the PC says OFF. */
 export const OFF_SAID =
-  "Off. Jarvis will not touch this PC's Wi-Fi choice. Turning it back on " +
+  "Off. Atlas will not touch this PC's Wi-Fi choice. Turning it back on " +
   "restores the default you asked for.";
 
 /** The line while turning it ON waits for its ONE approval card. The tick is
  *  drawn UNCONFIRMED (a dash) beside it, so the old value is never painted as
  *  the current one. */
 export const WAITING =
-  "Waiting for your approval card in the Jarvis bar — the switch stays " +
+  "Waiting for your approval card in the Atlas bar — the switch stays " +
   "off until it is approved, and this row will update itself when you answer.";
 
 /** The page's own sentence for a PC answer it cannot read - never "off". */

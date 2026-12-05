@@ -235,7 +235,7 @@ export function sharedView(shared, now = Date.now()) {
       line: `Last used from another device${where} ${ago(seen, now)}. Pair that device first.`,
       retire: true,
       retireQuestion: "Retire the old shared key for other devices? The device" +
-        `${where} that used it ${ago(seen, now)} will stop reaching Jarvis until it is ` +
+        `${where} that used it ${ago(seen, now)} will stop reaching Atlas until it is ` +
         "paired with the QR code. This PC keeps working.",
       bringBack: false,
     };
@@ -255,7 +255,7 @@ export function sharedView(shared, now = Date.now()) {
 export function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Could not ask Jarvis. Try again in a moment, or restart Jarvis Desktop.";
+    return "Could not ask Atlas. Try again in a moment, or restart Jarvis Desktop.";
   }
   return said;
 }

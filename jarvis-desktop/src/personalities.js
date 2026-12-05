@@ -216,7 +216,7 @@ export const DIALS = Object.freeze({
     ]),
   }),
   address: Object.freeze({
-    label: "How Jarvis Addresses You",
+    label: "How Atlas Addresses You",
     choices: Object.freeze([
       Object.freeze({ id: "first_name", label: "First Name" }),
       Object.freeze({ id: "sir", label: "\u201cSir\u201d" }),
@@ -235,13 +235,13 @@ export const DIAL_KEYS = Object.freeze(["humor", "brevity", "formality", "addres
 export const LIMITS = Object.freeze({ name: 60, line: 240, custom: 24 });
 
 export const VOICE_SYNC_LABEL =
-  "Switch Jarvis's spoken voice to match the chosen personality";
+  "Switch Atlas's spoken voice to match the chosen personality";
 export const VOICE_SYNC_DETAIL =
   "When it is on, picking a personality also changes the voice you hear. Turn it off to keep your current voice.";
 
 export const TITLE = "Personality presets";
 export const DETAIL =
-  "Pick how Jarvis sounds and how it puts answers together. This changes wording and voice only - never what Jarvis does, asks or remembers.";
+  "Pick how Atlas sounds and how it puts answers together. This changes wording and voice only - never what Atlas does, asks or remembers.";
 export const HEAR_LABEL = "\u25b6 Hear Sample";
 export const HEAR_BUSY = "Playing the sample\u2026";
 /** Said on the page under the preset grid, so the button cannot mislead:
