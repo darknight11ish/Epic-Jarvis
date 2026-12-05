@@ -285,8 +285,25 @@ def t_the_gate_keeps_a_claim_when_a_card_was_really_raised():
     check("... and the turn's counter saw it", sink["dropped"] == 1, sink)
 
 
+def t_the_issue_proposal_wording_is_caught():
+    # 2026-12-04, live: no card existed for either sentence.
+    import jarvis_claims as C
+    said = ("I have proposed opening a new issue on `o/r` titled \"Zebra\". "
+            "Please approve the card to proceed.")
+    out, changed = C.replace_false_card_claim(said, 0, waiting=0)
+    check("both false sentences are replaced",
+          changed and out == C.CARD_CLAIM_REPLACEMENT, out)
+    check("a real card keeps the words",
+          C.replace_false_card_claim(said, 1)[1] is False)
+    for honest in ("Once you approve the card, I will open it.",
+                   "I have proposed a plan for the week.",
+                   "Shall I propose opening an issue?"):
+        check(f"{honest!r} is left alone", C.card_claim(honest) is False)
+
+
 if __name__ == "__main__":
-    for fn in (t_every_variant_is_replaced, t_the_honest_line_is_said_once,
+    for fn in (t_the_issue_proposal_wording_is_caught,
+               t_every_variant_is_replaced, t_the_honest_line_is_said_once,
                t_false_positives_are_untouched, t_the_count_guards_hold,
                t_the_old_footer_family_still_works,
                t_the_live_sentence_is_replaced_on_the_streamed_turn,

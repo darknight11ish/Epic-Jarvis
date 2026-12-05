@@ -1097,6 +1097,20 @@ _CARD_THIS_RAISES = re.compile(
     r"(?:approval|confirmation)\s+card\b[^.!?\n]{0,10}?\b(?:say\s+yes|approve|confirm)\b",
     re.I)
 
+#: "I have proposed opening a new issue ... Please approve the card to
+#: proceed." (the owner's field test, 2026-12-04: no card existed, and neither
+#: sentence matched anything above). The instruction must open the sentence and
+#: say what the yes is for, so "once you approve the card" is not caught.
+_CARD_APPROVE_TO = re.compile(
+    r"^\s*(?:please\s+)?(?:approve|accept|confirm)\s+(?:the|this|that|your)\s+"
+    r"(?:(?:approval|confirmation)\s+)?card\s+to\s+"
+    r"(?:proceed|continue|finish|complete)\b", re.I)
+#: The sentence before it: a "proposal" of something that changes GitHub.
+_CARD_PROPOSED_ACTION = re.compile(
+    r"\b(?:i|we)" + _CARD_AUX + r"\s+proposed\s+"
+    r"(?:opening|posting|creating|merging|closing|pushing|commenting|re-?running)\b",
+    re.I)
+
 #: Quoted text and code spans, blanked before the patterns are read: a reply
 #: that says `the owner's words were "raise a card"` (or prints a code block) is
 #: not the assistant claiming a card was raised. Only the straight and curly
@@ -1128,6 +1142,8 @@ def _sentence_claims_a_card(sentence: str) -> bool:
                 or _CARD_PASSIVE.search(sentence)
                 or _CARD_HUD.search(sentence)
                 or _CARD_THIS_RAISES.search(sentence)
+                or _CARD_APPROVE_TO.search(sentence)
+                or _CARD_PROPOSED_ACTION.search(sentence)
                 or _CARD_WAITING_FOR_YOU.search(sentence))
 
 
