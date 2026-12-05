@@ -22152,7 +22152,7 @@ def _run_update_start(desktop, *, fetch=None, tier_of=None, spawn=None) -> Resul
         f"installed or changed before you approve this card. If a newer release is "
         f"published before you approve, it installs that newest one instead. If the "
         f"backend folder cannot be found, nothing is changed and neither half runs. "
-        f"This card can only be approved on this PC.")
+        f"Approve it on this PC with Windows Hello, or on your phone with its fingerprint or PIN.")
     try:
         (spawn or _update_spawn)(lambda: _update_card_thread(detail, prompt))
     except Exception:

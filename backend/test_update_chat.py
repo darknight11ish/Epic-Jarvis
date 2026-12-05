@@ -343,7 +343,7 @@ def t_the_card_says_exactly_what_will_happen():
                    "then the app restarts",
                    "Pace: Balanced",
                    "Nothing is downloaded, installed or changed before you approve",
-                   "only be approved on this PC"):
+                   "or on your phone with its fingerprint or PIN"):
         check(f"the card's full words say {phrase!r}", phrase in prompt, prompt)
 
 

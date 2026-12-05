@@ -37,10 +37,10 @@ THE DIRECTION RULES - the whole safety core, and not negotiable
     ask more, like every "turn it off" switch in both apps. It also
     withdraws a waiting card that would loosen the same thing.
   * LOOSENING (remove a card, remove the second yes, remove Windows Hello)
-    raises ONE approval card, on the PC only, that needs Windows Hello to
-    approve. The request itself is refused from any other device, and the
-    backend refuses to approve it from any other device too
-    (jarvis_owner_check.PC_ONLY_ACTIONS holds this module's card action).
+    raises ONE approval card that needs Windows Hello on the PC, or a paired
+    phone's signed fingerprint. The request itself is refused from any other
+    device (jarvis_owner_check.PC_ONLY_ACTIONS holds this module's card
+    action, so approving it is always checked).
     The card's words say exactly what stops being asked and name the action
     in the owner's own words; nothing is written until a person approves.
   * NOTHING IN BULK. One action, one dimension, one call. A body naming two
@@ -66,17 +66,14 @@ the extra rules are applied:
 
   * `approval_needs(action)` (below) is read on every approval, from the same
     settings file the page reads.
-  * Windows Hello: an action with `windows_hello = true` is refused from any
-    other device and asks Windows Hello on the PC on EVERY yes, whether or not
-    the card is otherwise risky - exactly the shape PC_ONLY_ACTIONS already
-    has.
+  * Windows Hello: an action with `windows_hello = true` asks Windows Hello on
+    the PC, or a paired phone's signed fingerprint, on EVERY yes, whether or
+    not the card is otherwise risky - exactly the shape PC_ONLY_ACTIONS has.
   * Two confirmations: the first yes runs every check (including Windows
     Hello), and is then told to say yes once more; it approves NOTHING. The
     second yes runs the same checks again and only then is the approval
-    stamped, which is the only thing the gate believes. A card that needs two
-    yeses is approved on the PC only, said plainly: the phone's one-tap
-    approval cannot carry a second yes, so it is refused with the same
-    "answer it on the PC" words every PC-only card already gets.
+    stamped, which is the only thing the gate believes. From the phone
+    both yeses carry that phone's own signed approval (2026-12-05).
   * The counter lives in this process's memory, never on disk, and is dropped
     when Jarvis restarts: a restart makes the owner say yes twice again. That
     is the safe direction - more asking, never less.
@@ -449,7 +446,7 @@ def said_for(action: str) -> str:
     if needs["confirmations"] >= 2:
         bits.append("and takes two yeses")
     if needs["windows_hello"]:
-        bits.append("and needs Windows Hello on this PC")
+        bits.append("and needs Windows Hello on this PC or your phone's fingerprint")
     return "It " + " ".join(bits) + "."
 
 
@@ -462,7 +459,7 @@ def row_note(action: str) -> str:
     if needs["confirmations"] >= 2:
         bits.append("It asks you twice: approve it, then approve it again.")
     if needs["windows_hello"]:
-        bits.append("It also needs Windows Hello on this PC for every yes.")
+        bits.append("It also needs Windows Hello on this PC, or your phone's fingerprint, for every yes.")
     return " ".join(bits)
 
 
@@ -714,7 +711,7 @@ def _keeps(action: str, field: str) -> str:
     if field != CONFIRMATIONS and needs["confirmations"] >= 2:
         bits.append("It still takes two yeses.")
     if field != WINDOWS_HELLO and needs["windows_hello"]:
-        bits.append("It still needs Windows Hello on this PC.")
+        bits.append("It still needs Windows Hello on this PC, or your phone's fingerprint.")
     return " ".join(bits)
 
 
@@ -754,7 +751,7 @@ def loosen_card(action: str, field: str) -> str:
         "",
         keeps,
         "",
-        "Approving it needs Windows Hello on this PC. If you did not just do this, "
+        "Approving it needs Windows Hello on this PC, or your phone's fingerprint. If you did not just do this, "
         "say no.",
         "",
         "If you say no: nothing changes.",

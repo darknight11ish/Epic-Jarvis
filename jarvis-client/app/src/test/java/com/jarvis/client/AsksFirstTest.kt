@@ -109,8 +109,8 @@ class AsksFirstTest {
     @Test
     fun `a loosening card cannot be approved on the phone`() {
         val card = PendingItem(id = "r1", action = AsksFirst.LOOSEN_ACTION)
-        assertTrue(card.pcOnly)
-        assertFalse(PendingItem(id = "r2", action = "send_email").pcOnly)
+        assertTrue(card.alwaysChecked)
+        assertFalse(PendingItem(id = "r2", action = "send_email").alwaysChecked)
         assertTrue(AsksFirst.APPROVE_ON_PC.contains("Deny still works"))
     }
 

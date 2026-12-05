@@ -3,7 +3,7 @@
 The owner's feature list, as data: 184 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 9c6210724e41d17c1f5632dcddb0ff43b60be4afb53924dedee9fb90cf5510ab); the apps' Features pages read their own
+`features/features.json` (sha256 c31df8229e6a0bd2867de47fb3672ef926c9eab783c65e79852aae42927947b7); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "9c6210724e41d17c1f5632dcddb0ff43b60be4afb53924dedee9fb90cf5510ab"
+SOURCE_SHA256 = "c31df8229e6a0bd2867de47fb3672ef926c9eab783c65e79852aae42927947b7"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2042,7 +2042,7 @@ FEATURES = (
         "title": "Hand a captcha to your phone (\"Solve it here\")",
         "what": "When Jarvis is driving a browser and hits a captcha or a sign-in page, it stops there and your phone can show a live picture of that one window so you can solve it. Jarvis never solves a captcha.",
         "where": "The phone's alert, then \"Solve it here\". The settings are in Settings, When the phone does not answer and When a captcha stops Jarvis - in both apps.",
-        "asks": "Opening the hand-off asks nothing: your own taps and typing, on your own devices. \"Keep offering it\" for the full 15 minutes is one card on the PC with Windows Hello; \"Stop early\", the default, is instant. Leaving the stuck window exactly where it is (the default) is also instant; bringing it to the front is one card on the PC with Windows Hello.",
+        "asks": "Opening the hand-off asks nothing: your own taps and typing, on your own devices. \"Keep offering it\" for the full 15 minutes needs one card (Windows Hello on the PC, or your phone's fingerprint); \"Stop early\", the default, is instant. Leaving the stuck window exactly where it is (the default) is also instant; bringing it to the front needs one card the same way.",
         "limit": "The picture is never saved and goes only to your own phone over Tailscale or NordVPN Meshnet. Some captchas refuse taps passed on this way, so the window on the PC stays the fallback. With \"Stop early\" (about a minute) the PC says which window Jarvis is stuck on, and the window is left exactly where it is unless you choose \"Bring it to the front\".",
         "surface": "both",
         "covers": ["settings.handoff", "settings.handoff-front", "asks-first", "phone-approvals"],

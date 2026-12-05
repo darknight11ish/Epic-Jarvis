@@ -76,6 +76,7 @@ class ApproveAsksFingerprintTest {
         val item: PendingItem,
         val risky: Boolean,
         val small: Boolean,
+        val cardOnly: Boolean,
     )
 
     private fun items(): List<Case> = cases.map { case ->
@@ -84,6 +85,7 @@ class ApproveAsksFingerprintTest {
             item = decodePendingRows(listOf(case["row"]!!)).items.single(),
             risky = case["risky"]!!.jsonPrimitive.boolean,
             small = case["small"]!!.jsonPrimitive.boolean,
+            cardOnly = case["card_only"]!!.jsonPrimitive.boolean,
         )
     }
 
@@ -95,9 +97,10 @@ class ApproveAsksFingerprintTest {
         for (c in items()) {
             val words = SecurityRules.approveCheckWords(Security(), c.item)
             // Since the owner's request of 2026-11-01 the small read-only cards
-            // are approved by the card alone, so they are the ONE kind of risky
-            // card with no line - and every other risky card still has one.
-            if (c.risky && !c.small) {
+            // are approved by the card alone, and since 2026-12-05 so are the
+            // card-only ones. Every other risky card, and every always-checked
+            // one, still has a line.
+            if ((c.risky && !c.small && !c.cardOnly) || c.item.alwaysChecked) {
                 assertNotNull("${c.name} is a Windows Hello card on the PC, so its Approve " +
                     "must say a check is coming", words)
             } else {
@@ -159,19 +162,39 @@ class ApproveAsksFingerprintTest {
     @Test
     fun `no risky card is refused on the phone for being too risky to answer`() {
         // The other half of the ruling: these are cards the owner MAY answer
-        // here. Approve is drawn unless the card is one of the PC's own
-        // ceremonies (`item.pcOnly` - a decision about WHERE it can happen, not
-        // about how much checking) or a proposal that needs a named plan
-        // (`item.needsChoice`, which the PC's decide route cannot carry yet).
-        // Neither is the risk level refusing the phone.
+        // here. Approve is drawn unless the proposal needs a named plan, which
+        // the PC's decide route cannot carry yet.
         for (c in items()) {
             if (!c.risky) continue
-            assertTrue("${c.name} would not even draw an Approve button here", !c.item.pcOnly)
             assertTrue("${c.name} would not even draw an Approve button here", !c.item.needsChoice)
         }
     }
 
     // ------------------------------------------------- plain words ----
+
+    @Test
+    fun `an always-checked card asks and signs in every mode, risky or not`() {
+        val item = PendingItem(
+            id = "a",
+            action = "pair_device",
+            risk = Risk(reversible = "yes", reach = "local", classified = true),
+        )
+        for (mode in ApprovalCheck.values()) {
+            val s = Security(approvals = mode)
+            assertTrue(mode.name, SecurityRules.approvalNeedsCheck(s, item))
+            assertTrue(mode.name, SecurityRules.approveTakesSignedPath(s, item))
+        }
+        assertEquals(
+            SecurityRules.APPROVE_ASKS_SIGNED_OFF,
+            SecurityRules.approveCheckWords(Security(), item, SignedApproval.State.OFF),
+        )
+    }
+
+    @Test
+    fun `the first of two yeses is explained, not shown as approved`() {
+        val body = """{"ok":false,"owner_check":"second_confirmation","first_yes":true}"""
+        assertEquals(SignedApproval.FIRST_YES, SignedApproval.refusalWords(SignedApproval.refusalIn(body)))
+    }
 
     @Test
     fun `the line names the fingerprint, and says PIN only when the PIN is allowed`() {

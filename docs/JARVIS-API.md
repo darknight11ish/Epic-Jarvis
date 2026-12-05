@@ -10237,9 +10237,9 @@ turning Lockdown off is the same card, section 75). Its risk entry (`asks-first.
 undoable. **It is approved on the PC only, always with Windows Hello**:
 `jarvis_owner_check.PC_ONLY_ACTIONS` refuses its approval from any other
 device (403 `owner_check: "pc_only"`) and asks Windows Hello for it from the
-PC whether it is risky or not; no Windows Hello, no approval. The phone
-shows the card with Deny only and "Approve this one on the PC - it needs
-Windows Hello there. Deny still works here." A "no" proposes no standing
+PC whether it is risky or not; no Windows Hello, no approval. **Changed
+2026-12-05 (section 236):** a paired phone may now approve it with its own
+signed fingerprint or PIN. A "no" proposes no standing
 rule (`_NO_RULE_FROM_DENIAL`).
 
 **Why the card does not name the settings file (fixed 2026-10-10).** The card
@@ -20622,7 +20622,8 @@ What `jarvis_owner_check.approve_check` now requires, for a **risky** card
   (`cryptography` gone) - refused, never waved through.
 
 Unchanged: Deny; a card that is not risky; an approval from this PC (Windows
-Hello, no signature); a PC-only card from another device (`pc_only`). Failing
+Hello, no signature); a PC-only card from another device (`pc_only` - since
+2026-12-05 it needs a signature instead, section 236). Failing
 safe never locks out the PC itself: the shared key from this PC keeps working.
 
 ### 91.4 Said plainly
@@ -38775,7 +38776,8 @@ action being approved and applies it:
 - A card that needs two yeses is approved on the PC only, said plainly: the
   phone's one-tap approval (one fingerprint, one one-use signed challenge)
   cannot carry a second yes, so the phone is refused with the same "answer it
-  on the PC" words every PC-only card already gets.
+  on the PC" words every PC-only card already gets. **Changed 2026-12-05
+  (section 236):** both yeses may now come from the phone, each one signed.
 
 ### 193.4 What the owner sees and says
 
@@ -42842,3 +42844,31 @@ the 403 guard and require the checks naming them to fail.
 ### "Help with this" on a to-do item (2026-12-02)
 
 No HTTP route. The button puts `Help me with this to-do: ` plus the item's words (at most 300 characters; nothing for a hidden or empty row) into the chat box and sends nothing; the owner sends it like any message. Desktop: Tauri command `brain_help_with_todo` (Brain window, `brain-schedule` set) shows the chat window and emits `prefill-chat` to it. Phone: `Schedule.helpWords` on the Reminders screen sets the draft and opens Home. The two `helpWords` use the same words and the same cut.
+
+## 236. Fewer Windows Hello prompts, and the phone approves everything (2026-12-05)
+
+Two decisions by the owner. No route was added.
+
+**Card only, no Windows Hello and no fingerprint** (`approvals_mode` small, the
+default): `jarvis_owner_check.CARD_ONLY_ACTIONS` - reading a web page, sending a
+file to the paired phone, saving an email draft, filing emails, GitHub labels,
+closing or reopening an issue - and a home card marked `"everyday": true` in its
+detail (lights, plugs, fans only). The card itself is unchanged. A rushed or
+unclassified card still asks. A notification still cannot approve them.
+
+**The phone approves what used to be PC only.** For `PC_ONLY_ACTIONS`, and for an
+action the owner made stricter (Windows Hello or two yeses), `POST /api/approve`
+from another device now needs that device's own signed approval (section 91),
+whatever the card's risk and whatever the small-card setting says:
+
+| From another device | Answer |
+|---|---|
+| a device key with a good signature | approved |
+| a device key, no signature | `403 {"owner_check": "no_signature"}` |
+| no approval key, the shared key, or an unknown caller | `403 {"owner_check": "no_approval_key"}` |
+| first of two yeses | `202 {"ok": false, "owner_check": "second_confirmation", "first_yes": true}` |
+
+`pc_only` is no longer answered to an approval. Routes that were PC only to
+*ask* for something (restore a backup, turn GitHub mode on, loosen what asks
+first) are unchanged. A phone's first approval key still has to be approved on
+the PC, because it has no key to sign with yet.

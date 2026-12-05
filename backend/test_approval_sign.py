@@ -312,6 +312,29 @@ def t_only_a_device_key_can_ask():
                          tier_of=ASK, spawn=T.now_spawn, armed=ARMED)[0] == 403)
 
 
+def t_a_phone_fingerprint_approves_an_always_checked_card():
+    """The owner, 2026-12-05: the phone approves everything the PC can, its
+    fingerprint standing in for Windows Hello. Signed or nothing."""
+    dev, _t, priv = phone()
+    keep = OC.approvals_mode
+    try:
+        for mode in ("small", "risky"):
+            OC.approvals_mode = lambda m=mode: m
+            for action in sorted(OC.PC_ONLY_ACTIONS):
+                row = safe_row("p1")
+                row["action"] = action
+                res = approve(dev, row, None)
+                check(f"{mode}/{action}: unsigned from the phone is refused",
+                      why(res) == (403, "no_signature"), res)
+                c = challenge(dev, row)
+                sig = {"device": dev, "nonce": c["nonce"], "sig": sign(priv, row, c["nonce"])}
+                res = approve(dev, row, sig)
+                check(f"{mode}/{action}: the phone's signature approves it", res is None, res)
+                OC.take_stamp("p1", action)
+    finally:
+        OC.approvals_mode = keep
+
+
 def t_without_cryptography_it_says_so_and_fails_safe():
     dev, _t, priv = phone()
     keep = D._crypto
@@ -353,8 +376,13 @@ def t_the_card_is_pc_only_and_in_every_table():
     row = risky_row("k1", "register_approval_key")
     res = OC.approve_check({"id": "k1"}, peer=MESH, local=PC_MESH, own=[], pending=lambda: [row],
                            device="dabcdef01")
-    check("approved from another device: 403 pc_only, even with a device key",
-          why(res) == (403, "pc_only"), res)
+    check("from a device with no approval key: refused, so a first key cannot approve itself",
+          why(res) == (403, "no_approval_key"), res)
+    for who in ("shared", "pc", "", None):
+        res = OC.approve_check({"id": "k1"}, peer=MESH, local=PC_MESH, own=[],
+                               pending=lambda: [row], device=who)
+        check(f"an always-checked card from {who!r} is refused, never passed through",
+              why(res) == (403, "no_approval_key"), res)
     import jarvis_asks_first as AF
     import jarvis_card_words as CW
     check("card words title", CW.title_for("register_approval_key").startswith("Atlas wants to let a phone"))

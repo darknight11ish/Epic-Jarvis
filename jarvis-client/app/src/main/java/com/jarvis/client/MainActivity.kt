@@ -71,6 +71,7 @@ import com.jarvis.client.face.FaceQuality
 import com.jarvis.client.face.Faces
 import com.jarvis.client.net.ApiError
 import com.jarvis.client.net.ApiResult
+import com.jarvis.client.net.ApprovalRefusal
 import com.jarvis.client.net.AttachFile
 import com.jarvis.client.net.ChatPicture
 import com.jarvis.client.net.PhotoReminder
@@ -1946,7 +1947,7 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(nav.current, pending, security, link) {
             val riskyWaiting = nav.current == Screen.HOME && link == LinkState.CONNECTED &&
                 pending.any {
-                    !it.pcOnly && !it.needsChoice &&
+                    !it.alwaysChecked && !it.needsChoice &&
                         com.jarvis.client.data.SecurityRules.riskyByToday(it)
                 }
             signedApprovals =
@@ -5279,11 +5280,8 @@ class MainActivity : FragmentActivity() {
      * owner asked not to give for it ([SecurityRules.approveTakesSignedPath]),
      * and the PC's own rule exempts the same card from the signature.
      *
-     * The PLAIN branch's POST is awaited, because its answer is what the
-     * card needs; the SIGNED branch dispatches its POST on the runtime's own
-     * scope (a signature is made once and is already sent by the time it
-     * returns) and answers "sent" there. Nothing here approves anything by
-     * itself: the gates in [confirmed] and [signedApprove] come first, and a
+     * Both branches await their POST, because its answer is what the card
+     * needs. Nothing here approves anything by itself: the gates in [confirmed] and [signedApprove] come first, and a
      * decision is only ever sent after the owner's own answer.
      */
     private suspend fun approveItem(item: PendingItem, fromNotification: Boolean = false): Boolean {
@@ -5300,8 +5298,8 @@ class MainActivity : FragmentActivity() {
         // presses are unchanged.
         val requireCheck = fromNotification &&
             ApprovalNotificationPolicy.notificationApproveNeedsCheck(item, currentSecurity())
-        // pcOnly and needsChoice cards are refused in decide() with their own words.
-        val read = if (signed && !item.pcOnly && !item.needsChoice) JarvisRuntime.signedApprovalRead() else null
+        // needsChoice cards are refused in decide() with their own words.
+        val read = if (signed && !item.needsChoice) JarvisRuntime.signedApprovalRead() else null
         return when (val path = SignedApproval.pathFor(signed, read?.state)) {
             SignedApproval.Path.PLAIN -> {
                 if (confirmed(item, force = requireCheck)) {
@@ -5309,7 +5307,18 @@ class MainActivity : FragmentActivity() {
                     // PC did not take has to come back as "not sent" or the
                     // card keeps the `decided` flag the tap set - the same
                     // freeze the Deny path had (Android audit 2026-10-08).
-                    val sent = JarvisRuntime.decide(item, approve = true) is ApiResult.Ok
+                    var sent = JarvisRuntime.decide(item, approve = true) is ApiResult.Ok
+                    // The owner made this action stricter on the PC: it wants
+                    // the fingerprint signature, so ask for it and send again.
+                    if (!sent && ApprovalRefusal.takeSignatureWanted()) {
+                        val again = JarvisRuntime.signedApprovalRead()
+                        val next = SignedApproval.pathFor(true, again?.state)
+                        if (next == SignedApproval.Path.SIGNED) {
+                            sent = signedApprove(item, again?.device)
+                        } else {
+                            SignedApproval.noticeFor(next)?.let { JarvisRuntime.setNotice(it) }
+                        }
+                    }
                     if (sent && fromNotification) {
                         // The owner answered from the shade; take that
                         // notification away now rather than waiting for the
@@ -5386,12 +5395,13 @@ class MainActivity : FragmentActivity() {
             JarvisRuntime.setNotice(SignedApproval.SIGN_FAILED)
             return false
         }
-        JarvisRuntime.decideDetached(
+        // Awaited, like the plain way: a refusal, or the first of two yeses,
+        // has to leave the card able to be pressed again.
+        return JarvisRuntime.decide(
             item,
             approve = true,
             signature = SignedApproval.Signature(device, challenge.nonce, SignedApproval.b64url(der)),
-        )
-        return true
+        ) is ApiResult.Ok
     }
 
     /**

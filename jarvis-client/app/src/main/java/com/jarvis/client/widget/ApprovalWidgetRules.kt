@@ -29,11 +29,11 @@ package com.jarvis.client.widget
  * [buttons] draws a single app-opening action and **never a bare "Deny"**: a
  * button must not promise a refusal it will not perform.
  *
- * PC-only cards are deliberately NOT in that set on their own. The phone's
- * `JarvisRuntime.decide` gates only `approve && item.pcOnly`, and this
+ * Always-checked cards are deliberately NOT in that set on their own.
+ * `JarvisRuntime.decide` holds no check back from a denial, and this
  * project's own contract says the same thing ("Deny may be a notification
  * action. Approve may not" - `docs/ARCHITECTURE.md` §"The notification
- * contract"), so a PC-only card's deny really does go through from the phone.
+ * contract"), so such a card's deny really does go through from the phone.
  * Only the server's `deny_ok: false` moves Deny into the app.
  */
 object ApprovalWidgetRules {

@@ -217,13 +217,25 @@ object SignedApproval {
      */
     const val REFUSAL_PC_ONLY = "pc_only"
 
+    /**
+     * Not a refusal: the owner asked for two yeses on this action, and this was
+     * the first (the PC answers 202, `jarvis_owner_check.SECOND_YES`). The
+     * card stays waiting and nothing has run.
+     */
+    const val REFUSAL_SECOND_YES = "second_confirmation"
+
+    /** The PC's own words for it. */
+    const val FIRST_YES =
+        "That is your first yes. Approve the card once more to confirm - nothing has been approved yet."
+
     /** The refusal word in a 403's body, when it is one this feature explains. */
     fun refusalIn(bodyText: String?): String? {
         val obj = runCatching { JarvisJson.parseToJsonElement(bodyText.orEmpty()) as? JsonObject }.getOrNull()
         val word = (obj?.get("owner_check") as? JsonPrimitive)?.takeIf { it.isString }?.content
         return word?.takeIf {
             it == REFUSAL_PC_ONLY || it == REFUSAL_NO_APPROVAL_KEY ||
-                it == REFUSAL_NO_SIGNATURE || it == REFUSAL_BAD_SIGNATURE
+                it == REFUSAL_NO_SIGNATURE || it == REFUSAL_BAD_SIGNATURE ||
+                it == REFUSAL_SECOND_YES
         }
     }
 
@@ -233,6 +245,7 @@ object SignedApproval {
         REFUSAL_NO_APPROVAL_KEY -> OFFER_WORDS
         REFUSAL_NO_SIGNATURE -> NOT_ACCEPTED
         REFUSAL_BAD_SIGNATURE -> OFFER_BAD_WORDS
+        REFUSAL_SECOND_YES -> FIRST_YES
         else -> null
     }
 
@@ -382,13 +395,25 @@ object SignedApproval {
 object ApprovalRefusal {
     @Volatile private var word: String? = null
 
+    /**
+     * The PC wanted a signature this phone did not send: the owner made this
+     * action stricter on the PC, which the card does not say. The caller asks
+     * for the fingerprint and sends it again, signed.
+     */
+    @Volatile private var wantsSignature = false
+
     fun note(bodyText: String?) {
         word = SignedApproval.refusalIn(bodyText)
+        wantsSignature = word == SignedApproval.REFUSAL_NO_SIGNATURE
     }
 
     fun clear() {
         word = null
+        wantsSignature = false
     }
+
+    /** Whether the last refusal was for a missing signature, once. */
+    fun takeSignatureWanted(): Boolean = wantsSignature.also { wantsSignature = false }
 
     /** The word, once. */
     fun take(): String? = word.also { word = null }

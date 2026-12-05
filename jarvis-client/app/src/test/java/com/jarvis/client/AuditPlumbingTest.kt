@@ -89,20 +89,20 @@ class AuditPlumbingTest {
         )
         assertFalse(
             "the update card is approvable from the phone now, with its fingerprint",
-            PendingItem(id = "x", action = "desktop_update").pcOnly,
+            PendingItem(id = "x", action = "desktop_update").alwaysChecked,
         )
         assertTrue(AsksFirst.LOOSEN_ACTION in PcOnlyActions.ALL)
         for (action in PcOnlyActions.ALL) {
             assertTrue(
-                "$action can only be approved on the PC, but the card does not say so",
-                PendingItem(id = "x", action = action).pcOnly,
+                "$action is always checked, but the card does not say so",
+                PendingItem(id = "x", action = action).alwaysChecked,
             )
         }
         // The actions the owner deliberately allowed from the phone stay allowed.
         for (action in listOf("raise_api_limit", "send_email", "tidy_inbox", "model_switch")) {
             assertFalse(
-                "$action must stay approvable from the phone",
-                PendingItem(id = "x", action = action).pcOnly,
+                "$action is not on the always-checked list",
+                PendingItem(id = "x", action = action).alwaysChecked,
             )
         }
     }

@@ -118,9 +118,9 @@ object ApprovalNotificationPolicy {
         val described = CardDetail.readable(item.detail)
         // The only cards this surface may approve at all: the words fit, the
         // owner can see them, the card says what it would change, and neither
-        // "only the PC may approve this" nor "which plan did you mean" applies.
+        // "this one is always checked" nor "which plan did you mean" applies.
         val mayOfferApprove = !locked && !tooLong && described &&
-            !item.pcOnly && !item.needsChoice
+            !item.alwaysChecked && !item.needsChoice
         val direct = mayOfferApprove &&
             SecurityRules.isSmall(item) &&
             !SecurityRules.approvalNeedsCheck(security, item)
@@ -128,7 +128,7 @@ object ApprovalNotificationPolicy {
         // A redacted card gets Review, never Approve: the owner can still be
         // taken to the card, where the app lock and the card's own gate apply,
         // but nothing is approved from words the notification did not show.
-        val review = locked || tooLong || !described || item.pcOnly || item.needsChoice
+        val review = locked || tooLong || !described || item.alwaysChecked || item.needsChoice
 
         val offered = buildList {
             when {

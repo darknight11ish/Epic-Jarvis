@@ -57,7 +57,16 @@ class SmallApprovalContractTest {
         ((JarvisJson.parseToJsonElement(text) as JsonObject)["cases"] as JsonArray).map { it.jsonObject }
     }
 
-    private data class Case(val name: String, val item: PendingItem, val risky: Boolean, val small: Boolean)
+    private data class Case(
+        val name: String,
+        val item: PendingItem,
+        val risky: Boolean,
+        val small: Boolean,
+        val cardOnly: Boolean,
+    ) {
+        /** Approved by the card alone under the default. */
+        val cardAlone: Boolean get() = small || cardOnly
+    }
 
     private fun items(): List<Case> = cases.map { case ->
         Case(
@@ -65,6 +74,7 @@ class SmallApprovalContractTest {
             item = decodePendingRows(listOf(case["row"]!!)).items.single(),
             risky = case["risky"]!!.jsonPrimitive.boolean,
             small = case["small"]!!.jsonPrimitive.boolean,
+            cardOnly = case["card_only"]!!.jsonPrimitive.boolean,
         )
     }
 
@@ -73,6 +83,8 @@ class SmallApprovalContractTest {
         assertTrue(cases.size >= 10)
         for (c in items()) {
             assertEquals("${c.name}: isSmall disagrees with the PC", c.small, SecurityRules.isSmall(c.item))
+            assertEquals("${c.name}: isCardOnly disagrees with the PC",
+                c.cardOnly, SecurityRules.isCardOnly(c.item))
             // The risky half is unchanged by this feature, and still held here
             // so a row can never be made small by making it non-risky.
             assertEquals("${c.name}: riskyByToday disagrees with the PC", c.risky, SecurityRules.riskyByToday(c.item))
@@ -99,7 +111,7 @@ class SmallApprovalContractTest {
         val shopping = Security()
         for (c in items()) {
             assertEquals("${c.name} under the default",
-                c.risky && !c.small, SecurityRules.approvalNeedsCheck(shopping, c.item))
+                c.risky && !c.cardAlone, SecurityRules.approvalNeedsCheck(shopping, c.item))
         }
         // Choosing today's rule back puts the check on every risky card again,
         // the small ones included - the way back the owner asked for.
@@ -120,7 +132,7 @@ class SmallApprovalContractTest {
             }
             assertEquals(
                 "${c.name}: only a card that asks may take the signed path",
-                !c.small,
+                !c.cardAlone,
                 SecurityRules.approveTakesSignedPath(shopping, c.item),
             )
         }

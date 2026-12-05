@@ -2046,6 +2046,30 @@ def t_both_apps_say_the_same_thing():
               "already" not in s.lower() and "409" not in s)
 
 
+def t_the_card_only_list_of_2026_12_05():
+    risk = {"classified": True, "reach": "outbound", "reversible": "no"}
+    for action in sorted(OC.CARD_ONLY_ACTIONS):
+        row = {"action": action, "risk": risk}
+        check(f"{action}: card alone", OC.is_card_only(row) and OC.is_risky(row))
+        check(f"{action}: asks again when rushed",
+              not OC.is_card_only(dict(row, raised=True)))
+        check(f"{action}: asks when unclassified",
+              not OC.is_card_only(dict(row, risk=dict(risk, classified=False))))
+    home = {"action": "home_control", "risk": risk}
+    check("a light is the card alone",
+          OC.is_card_only(dict(home, detail='{"text": "x", "everyday": true}')))
+    for detail in ('{"text": "x"}', '{"everyday": "yes"}', "not json", None):
+        check(f"home card {detail!r} still asks",
+              not OC.is_card_only(dict(home, detail=detail)))
+    for action in ("send_email", "github_merge_pr", "control_browser", "unlock"):
+        check(f"{action} still asks", not OC.is_card_only({"action": action, "risk": risk}))
+    phones = (HERE.parent / "jarvis-client" / "app" / "src" / "main" / "java" / "com" /
+              "jarvis" / "client" / "data" / "Security.kt").read_text(encoding="utf-8")
+    block = phones.split("val CARD_ONLY_ACTIONS", 1)[1].split(")", 1)[0]
+    check("the phone has the same list",
+          set(re.findall(r'"(\w+)"', block)) == set(OC.CARD_ONLY_ACTIONS))
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):
