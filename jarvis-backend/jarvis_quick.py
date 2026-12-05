@@ -20030,6 +20030,14 @@ _REVIEW_PR = re.compile(
 _REVIEW_FOLDER = re.compile(
     r"\bin\s+(?:\\?[\"'])?([a-z]:[\\/][^\"'?*<>|]*?)(?:\\?[\"'])?\s*[.?!]?\s*$", re.I)
 
+# A pull request ON A NAMED REPOSITORY ("... pull request 1 on some-repo") is
+# not this PC's checkout. It used to be answered with the local folder's diff
+# (measured 2026-12-04), so it now falls through to the GitHub tools.
+_REVIEW_ELSEWHERE = re.compile(
+    r"\b(?:pull\s+request|pr)\s*#?\d{1,6}\s+(?:on|in|of|from)\s+(?:the\s+)?"
+    r"[\w.]+[-/][\w./-]+", re.I)
+_REVIEW_ANY_PR = re.compile(r"\b(?:pull\s+request|pr)\s*#?(\d{1,6})\b", re.I)
+
 
 def _review_gate_module():
     """`jarvis_review`, or None on a backend that predates it."""
@@ -20070,9 +20078,9 @@ def _review_args(s: str) -> dict:
     folder = _REVIEW_FOLDER.search(s or "")
     if folder:
         args["path"] = folder.group(1)
-    match = _REVIEW_PR.search(s or "")
+    match = _REVIEW_PR.search(s or "") or _REVIEW_ANY_PR.search(s or "")
     if match:
-        number = match.group(1) or match.group(2)
+        number = next((g for g in match.groups() if g), None)
         if number:
             args["pr"] = int(number)
     return args
@@ -20080,6 +20088,8 @@ def _review_args(s: str) -> dict:
 
 def _self_review(s: str) -> Optional[Intent]:
     """The two pre-push sentences, matched before the model can narrate them."""
+    if _REVIEW_ELSEWHERE.search(s or ""):
+        return None
     if _RECORD_CHECK_SENT.fullmatch(s):
         return Intent("record_check", dict(_review_args(s), short=True))
     if _REVIEW_SENT.fullmatch(s):

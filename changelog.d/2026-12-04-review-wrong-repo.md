@@ -1,0 +1,1 @@
+- **Asking to review a pull request on another repository no longer reviews your own folder instead** - Atlas now takes that to GitHub.

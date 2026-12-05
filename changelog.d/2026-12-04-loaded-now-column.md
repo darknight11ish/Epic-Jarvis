@@ -1,0 +1,1 @@
+- **The Brain screen's "Loaded now" column can be read again** - long labels no longer squeeze the values to one letter a line.
