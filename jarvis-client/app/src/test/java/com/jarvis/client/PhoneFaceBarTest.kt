@@ -68,7 +68,7 @@ class PhoneFaceBarTest {
         assertTrue("the box has no TalkBack name", typeBox.contains("contentDescription = FACE_TYPE_HINT"))
         assertTrue(
             "the TalkBack name changed",
-            home.contains("private const val FACE_TYPE_HINT = \"Type a message to Jarvis\""),
+            home.contains("private const val FACE_TYPE_HINT = \"Type a message to Atlas\""),
         )
         assertTrue(
             "the visible words and the spoken name became the same string",
