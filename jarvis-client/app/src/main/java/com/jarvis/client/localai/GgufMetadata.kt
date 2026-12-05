@@ -202,23 +202,23 @@ object GgufMetadata {
     const val NOT_A_FILE_WORDS =
         "There is no model file at that place on this phone."
     const val NOT_GGUF_WORDS =
-        "That file is not a .gguf model, so Jarvis cannot run it."
+        "That file is not a .gguf model, so Atlas cannot run it."
     const val OLD_VERSION_WORDS =
-        "That model file is an old GGUF version (v1). Jarvis can only read v2 and newer."
+        "That model file is an old GGUF version (v1). Atlas can only read v2 and newer."
     const val BAD_HEADER_WORDS =
         "That model file's header is damaged: it claims more entries than a real model has."
     const val TRUNCATED_WORDS =
         "That model file is cut short: its header says more than the file holds."
     const val TOO_LARGE_WORDS =
-        "That model file's header is bigger than the 64 MB Jarvis reads in one go, so it was not opened."
+        "That model file's header is bigger than the 64 MB Atlas reads in one go, so it was not opened."
     const val UNKNOWN_TYPE_WORDS =
-        "That model file uses a metadata value type Jarvis does not know."
+        "That model file uses a metadata value type Atlas does not know."
     const val BAD_STRING_WORDS =
         "That model file is damaged: one of its text values has an impossible length."
     const val NO_ARCHITECTURE_WORDS =
-        "That .gguf file does not say which model architecture it is, so Jarvis cannot run it."
+        "That .gguf file does not say which model architecture it is, so Atlas cannot run it."
     const val MISSING_FIELDS_WORDS =
-        "That .gguf file's header is missing the layer, embedding or head counts Jarvis needs."
+        "That .gguf file's header is missing the layer, embedding or head counts Atlas needs."
     const val UNREADABLE_WORDS =
         "That model file could not be read from this phone's storage."
 

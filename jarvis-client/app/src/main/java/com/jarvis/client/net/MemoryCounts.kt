@@ -77,7 +77,7 @@ object MemoryCounts {
      * 2026-09-24), so it is never mistaken for "Learn automatically".
      */
     fun learningLine(on: Boolean?): String = when (on) {
-        true -> "Background learning is on: Jarvis reads your conversations for facts. " +
+        true -> "Background learning is on: Atlas reads your conversations for facts. " +
             "\"Learn automatically\", below, says whether it saves them without asking."
         false -> "Background learning is off: nothing new is proposed. A message that starts " +
             "\"Remember:\" still makes a card. Turning it on asks you first, with an approval card."

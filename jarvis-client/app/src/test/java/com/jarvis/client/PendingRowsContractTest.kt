@@ -181,7 +181,7 @@ class PendingRowsContractTest {
             ),
             "notice" to JsonObject(
                 mapOf(
-                    "title" to JsonPrimitive("Jarvis wants to read pictures of your screen"),
+                    "title" to JsonPrimitive("Atlas wants to read pictures of your screen"),
                     "body" to JsonPrimitive("Slow, local, nothing saved."),
                     "summary" to JsonPrimitive("let it read pictures of your screen"),
                     "full" to JsonPrimitive("Slow, local, nothing saved."),
@@ -206,7 +206,7 @@ class PendingRowsContractTest {
         val item = got.items.single()
         assertEquals("", item.replacesKind)
         assertFalse(item.replaces)
-        assertEquals("Jarvis wants to read pictures of your screen", item.title)
+        assertEquals("Atlas wants to read pictures of your screen", item.title)
         assertTrue(item.summary.contains("read pictures of your screen"))
     }
 

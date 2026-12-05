@@ -51,7 +51,7 @@ internal fun FeatureDirectorySection() {
     Section("All features and abilities") {
         Plate {
             Text(
-                "Every feature Jarvis knows about, in the PC's own words. " +
+                "Every feature Atlas knows about, in the PC's own words. " +
                     "A switch is only shown where the PC really has one - the rest " +
                     "say what they are and where to find them.",
                 style = MaterialTheme.typography.bodySmall,

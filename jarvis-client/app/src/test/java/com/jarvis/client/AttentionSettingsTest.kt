@@ -166,8 +166,8 @@ class AttentionSettingsTest {
         // A lowering: written at once.
         val down = AttentionSettings.answer(AttentionSettings.classifyPost(200, obj(
             """{"ok":true,"changed":true,"loosening":false,"from":6,"to":2,
-                "said":"Jarvis may speak up to 2 times a day."}""")))
-        assertEquals("Jarvis may speak up to 2 times a day.", down.sentence)
+                "said":"Atlas may speak up to 2 times a day."}""")))
+        assertEquals("Atlas may speak up to 2 times a day.", down.sentence)
         assertTrue("the PC says it wrote it", down.changed)
 
         // The hour: never a card, and its own sentence.

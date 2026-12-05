@@ -121,7 +121,7 @@ object Jobs {
      * 404/503 on either write: this PC's backend predates the two routes. The
      * same shape as [Tasks.UPDATE], and the same remedy.
      */
-    const val UPDATE = "This PC's Jarvis does not have starting a background job yet. " +
+    const val UPDATE = "This PC's Atlas does not have starting a background job yet. " +
         "Update the backend by running apply-patches.ps1, then try again."
 
     /** The PC answered `ok: false` with no sentence of its own. Never left blank. */

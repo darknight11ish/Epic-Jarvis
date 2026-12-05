@@ -319,7 +319,7 @@ object MemoryCards {
     const val FEEDBACK_CORRECTION_ACCEPT = "Update the fact"
     const val FEEDBACK_CORRECTION_DISCARD = "Keep it as it is"
     const val RETIRE_EXPLAINER =
-        "Stopping it does not delete it. The fact stays in the history - Jarvis just stops using it."
+        "Stopping it does not delete it. The fact stays in the history - Atlas just stops using it."
     const val BOTH_ARE_TRUE = "Both are true"
     const val CORRECTION_EXPLAINER =
         "Keep swaps the old fact for this one. The old one stays in the history."

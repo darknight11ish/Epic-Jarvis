@@ -83,7 +83,7 @@ object Limits {
 
     const val TITLE = "Limits and how often Jarvis does things"
     const val DETAIL =
-        "How much Jarvis does at once, how long you can undo, and how long it waits before it " +
+        "How much Atlas does at once, how long you can undo, and how long it waits before it " +
             "reads something of yours. These are the PC's own settings, in the PC's own words."
     /**
      * Said ONCE, above the rows: the screen must not look as if every tap went

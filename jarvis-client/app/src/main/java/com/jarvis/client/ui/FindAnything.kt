@@ -201,7 +201,7 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
-            id = "place.live", title = "Jarvis Live",
+            id = "place.live", title = "Atlas Live",
             about = "Talk back and forth, with no \"Hey Atlas\" needed.",
             screen = Screen.LIVE, section = null, words = "", menu = false,
             kind = "screen",
@@ -220,7 +220,7 @@ object FindAnything {
         ),
         Row(
             id = "place.train-voice", title = "Train my voice",
-            about = "Read short sentences so Jarvis learns your voice.",
+            about = "Read short sentences so Atlas learns your voice.",
             screen = Screen.VOICE, section = null, words = "", menu = false,
             kind = "screen",
         ),

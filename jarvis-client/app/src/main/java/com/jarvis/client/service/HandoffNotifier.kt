@@ -54,8 +54,8 @@ object HandoffNotifier {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "A website needs you", NotificationManager.IMPORTANCE_HIGH)
                     .apply {
-                        description = "When a chatbot or support website Jarvis is using shows a captcha " +
-                            "or a sign-in page, and Jarvis waits for you."
+                        description = "When a chatbot or support website Atlas is using shows a captcha " +
+                            "or a sign-in page, and Atlas waits for you."
                         setShowBadge(true)
                     },
             )

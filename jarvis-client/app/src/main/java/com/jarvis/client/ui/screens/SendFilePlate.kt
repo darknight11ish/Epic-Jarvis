@@ -213,7 +213,7 @@ private fun SendFileBody(canAct: Boolean, privateHidden: Boolean, compact: Boole
 
     if (!compact) {
         Text(
-            "A file Jarvis sent from your PC, after you approved its own card. " +
+            "A file Atlas sent from your PC, after you approved its own card. " +
                 "View opens it here; Save to Downloads keeps a copy. A big file comes down " +
                 "in pieces, and the line under its row shows how far it has got.",
             style = MaterialTheme.typography.labelSmall,

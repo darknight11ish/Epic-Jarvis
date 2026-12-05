@@ -40,7 +40,7 @@ object PcHelp {
 
     /** The phone's own line before the first check. */
     const val INTRO = "Why is your PC slow, how full are its drives, what is using the " +
-        "graphics card, how hot it is, and when it last restarted. Jarvis only reads; it " +
+        "graphics card, how hot it is, and when it last restarted. Atlas only reads; it " +
         "changes nothing. You can also just ask Jarvis, like \"why is my PC slow?\"."
 
     data class Section(val id: String, val title: String, val words: String)

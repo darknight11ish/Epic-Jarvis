@@ -123,7 +123,7 @@ object Pictures {
      * what to do. Never a code, never a retry.
      */
     const val OLD_PC_WORDS =
-        "This PC's Jarvis is older than this phone and needs the newer Jarvis before the " +
+        "This PC's Atlas is older than this phone and needs the newer Atlas before the " +
             "phone can set the chat aside. Update Jarvis on the PC by running " +
             "apply-patches.ps1 there, then ask again."
 
@@ -147,7 +147,7 @@ object Pictures {
         "made_label" to "Made",
         "seed_label" to "Seed",
         "no_record" to "The note beside this picture is gone, so what made it is not known.",
-        "not_kept" to "A picture is never sent anywhere by Jarvis. Save to my phone copies it to your own phone.",
+        "not_kept" to "A picture is never sent anywhere by Atlas. Save to my phone copies it to your own phone.",
         "missing" to "Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.",
         "unreadable" to "Jarvis answered, but not in a way this app can read. Update the backend by running apply-patches.ps1.",
         "no_words" to "Say what the picture should show, and Jarvis will draw it.",

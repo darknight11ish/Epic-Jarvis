@@ -339,7 +339,7 @@ class AnimalFeedTest {
         assertTrue(AnimalNow.focusEndDue != 0L)
         val f = AnimalFeed()
         f.stepFrame(0.1f, FaceState.SPEAKING, 0f, null, now = 3 * s)
-        assertEquals("not while Jarvis is talking", CritterPose.NEVER, f.opts(0f, 0f, 0f).focusEnd)
+        assertEquals("not while Atlas is talking", CritterPose.NEVER, f.opts(0f, 0f, 0f).focusEnd)
         f.stepFrame(0.1f, FaceState.IDLE, 0f, null, now = 4 * s)
         f.stepWeights(0.5f)
         assertEquals(0.5f, f.opts(0f, 0f, 0f).focusEnd, 1e-4f)

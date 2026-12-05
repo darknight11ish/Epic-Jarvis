@@ -63,13 +63,13 @@ private val FAQS = listOf(
         "Do I need Tailscale for this to work?",
         "You need a private mesh network between only the devices you own, " +
             "never the open internet — Tailscale is one, and NordVPN's Meshnet " +
-            "is another, if you already have a NordVPN account. Jarvis's brain " +
+            "is another, if you already have a NordVPN account. Atlas's brain " +
             "runs on your desktop, and this phone only reaches it over that " +
             "mesh. When you pair, type the desktop's mesh name — Tailscale's " +
             "ends in .ts.net, Meshnet's ends in .nord — not its 100.x address, " +
             "a home-network address like 192.168.x.x, or a .local name. This " +
             "phone is only allowed to trust a small, named list of hosts, and " +
-            "a name is on that list where a raw address cannot be. Jarvis " +
+            "a name is on that list where a raw address cannot be. Atlas " +
             "on your PC only listens on the mesh anyway, even at home.",
     ),
     Faq(
@@ -105,15 +105,15 @@ private val FAQS = listOf(
             "to your desktop, which checks it is your voice before it writes " +
             "down a word. Two exceptions, both only while you are talking " +
             "with Jarvis: with \"Interrupt Jarvis while it talks\" on, about " +
-            "two seconds of anything said over Jarvis's answer go to your " +
+            "two seconds of anything said over Atlas's answer go to your " +
             "desktop, which only checks whether it was you (it never writes " +
-            "those down); and when Jarvis ends an answer with a question, " +
+            "those down); and when Atlas ends an answer with a question, " +
             "your reply goes without the phrase, checked the same way. It " +
             "stops when you stop it, restart the phone, or Android closes " +
-            "Jarvis, and it uses some battery while on.",
+            "Atlas, and it uses some battery while on.",
     ),
     Faq(
-        "How do I teach Jarvis my voice? Where is the talk button?",
+        "How do I teach Atlas my voice? Where is the talk button?",
         // This used to say "tap Train my voice on the Your voice card"
         // unconditionally, and on an unpaired phone that card shows the button
         // nowhere (MainActivity passes onTrainVoice only once paired, by
@@ -126,7 +126,7 @@ private val FAQS = listOf(
             "Once paired, open Platform checks and tap Train my voice on the " +
             "Your voice card. Read the twelve short " +
             "sentences, send them, then approve the card that " +
-            "appears on your desktop or here - Jarvis learns your voice only " +
+            "appears on your desktop or here - Atlas learns your voice only " +
             "when you approve it, and the recordings are deleted either way. " +
             "The talk button on Home appears once your voice is trained and " +
             "the desktop can turn speech into text; the same card says which " +
@@ -149,7 +149,7 @@ private val FAQS = listOf(
         // them), and "Affirm"/"Refuse" are the names of the components in
         // the code, not the words on the buttons (screens-11).
         "On purpose, the same as on the desktop: there is no approve-all " +
-            "anywhere in Jarvis. Each card waiting for you on Home is answered " +
+            "anywhere in Atlas. Each card waiting for you on Home is answered " +
             "on its own, by a swipe for the ones the desktop has already flagged " +
             "as safe to swipe, or by tapping Approve or Deny otherwise. " +
             "Nothing runs until you decide, one thing at a time.",
@@ -159,8 +159,8 @@ private val FAQS = listOf(
         // Kept in step with SecurityScreen.kt and data/Security.kt.
         "Out of the box, your fingerprint (or phone PIN) is asked for the risky " +
             "ones: actions that leave your PC, cannot be undone, were not " +
-            "labelled by Jarvis, or arrived flagged as rushed - apart from the " +
-            "small read-only cards, like asking Jarvis to search the web or read " +
+            "labelled by Atlas, or arrived flagged as rushed - apart from the " +
+            "small read-only cards, like asking Atlas to search the web or read " +
             "the news, which are approved by the card alone. A phone " +
             "is the device most likely to be picked up by someone who is not " +
             "you, so approving one of those checks that whoever is holding it " +
@@ -172,9 +172,9 @@ private val FAQS = listOf(
             "be the slow one.",
     ),
     Faq(
-        "Can I lock Jarvis itself, or hide what it remembers?",
+        "Can I lock Atlas itself, or hide what it remembers?",
         "Yes, in Platform checks, then Lock and fingerprint settings. Lock " +
-            "Jarvis makes opening the app need your fingerprint or phone PIN, " +
+            "Atlas makes opening the app need your fingerprint or phone PIN, " +
             "and you choose how long it can be out of sight before it asks " +
             "again. Hide memory lists and chat history keeps the Brain's memory lists, the wiki's " +
             "list of your notes, your chat history and deep questions, the words of your " +
@@ -196,19 +196,19 @@ private val FAQS = listOf(
             "keeping them, open the Brain, then Chat history. Turning keeping back " +
             "on asks you first, with an approval card; turning it off is " +
             "instant, and what is already kept stays until you delete it. " +
-            "Text you share into Jarvis from another app is sent, and kept, " +
-            "marked as shared, so Jarvis never mistakes it for your own words.",
+            "Text you share into Atlas from another app is sent, and kept, " +
+            "marked as shared, so Atlas never mistakes it for your own words.",
     ),
     Faq(
         "My phone has no screen lock. Does the fingerprint check still work?",
-        "No, because there is nothing for Jarvis to check against. So risky " +
+        "No, because there is nothing for Atlas to check against. So risky " +
             "approvals - anything that leaves your PC, cannot be undone, or " +
             "that outside text tried to rush - are refused until the phone " +
             "has a screen lock, with a message and a button that opens " +
             "Android's screen-lock settings (Security, Screen lock). Other " +
-            "approvals still work. If you turn any Jarvis lock on, approvals " +
+            "approvals still work. If you turn any Atlas lock on, approvals " +
             "that need the check are refused and the app lock and hidden " +
-            "lists stay shut too; Jarvis will not let you turn a lock on while " +
+            "lists stay shut too; Atlas will not let you turn a lock on while " +
             "the phone has no screen lock. The PC does the same without " +
             "Windows Hello.",
     ),
@@ -231,7 +231,7 @@ private val FAQS = listOf(
             "directly, and approving opens the app.",
     ),
     Faq(
-        "Does Jarvis's spoken voice ever get sent to a company like Google?",
+        "Does Atlas's spoken voice ever get sent to a company like Google?",
         "Not any more. An earlier version of this app could fall back to " +
             "whatever speech engine Android had installed if the desktop's " +
             "own voice reply failed to arrive — on most phones, that is a " +
@@ -248,14 +248,14 @@ private val FAQS = listOf(
             "NordVPN's Meshnet) may be off at one end. Wake the PC first, then " +
             "check the private network is running on both the phone and the PC. " +
             "\"Jarvis isn't running on your PC\" means the PC answered but nothing " +
-            "was listening for the phone: Jarvis is not started (on the PC, start " +
-            "it the way you set it up, or in Jarvis Desktop's Settings, More " +
+            "was listening for the phone: Atlas is not started (on the PC, start " +
+            "it the way you set it up, or in Atlas Desktop's Settings, More " +
             "options, Start), or it is running but listens on the PC only - " +
             "then fill in \"Let my phone reach this\" in the desktop app's Settings. " +
             "Open Platform checks from Home to see what this phone thinks is wrong.",
     ),
     Faq(
-        "Why does Jarvis want an exception from battery optimisation?",
+        "Why does Atlas want an exception from battery optimisation?",
         "So Android does not quietly close the connection to your desktop " +
             "while the app is in the background. Without it, the link this " +
             "app holds open can be killed within about a minute of you " +
@@ -289,7 +289,7 @@ private val FAQS = listOf(
             "an app your phone accepts as an update to this one, and that app " +
             "could read your pairing token. The key is kept as a hidden secret " +
             "in the project's GitHub settings, not in the code. So install " +
-            "Jarvis updates only from your own release page, never from a " +
+            "Atlas updates only from your own release page, never from a " +
             "file someone sends you.",
     ),
     Faq(

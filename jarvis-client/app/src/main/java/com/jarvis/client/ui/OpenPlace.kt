@@ -56,7 +56,7 @@ object OpenPlace {
 
     /** The one sentence for a place that exists only in the PC app. */
     const val ON_PC =
-        "That setting is only in Jarvis on your PC, not on this phone. Open Jarvis on your PC to change it."
+        "That setting is only in Atlas on your PC, not on this phone. Open Atlas on your PC to change it."
 
     /**
      * Every registry id with a place of its own on the phone, and the item
@@ -464,7 +464,7 @@ object OpenPlace {
      */
     private const val NOT_HERE_YET =
         "There is no %s screen in this app yet, so there is nothing to open. " +
-            "Jarvis on your PC keeps it until there is."
+            "Atlas on your PC keeps it until there is."
 
     /**
      * The MENU a place id names, from [MenuPlaces]' own tables - the ids

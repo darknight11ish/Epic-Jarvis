@@ -152,7 +152,7 @@ object AppControlExecutor {
         val service = JarvisAccessibilityService.instance()
         val wantText = want.trim().take(AppControl.WANT_MAX)
         if (wantText.isEmpty()) {
-            return Reply.Refused("Type what you want Jarvis to do on this screen first.")
+            return Reply.Refused("Type what you want Atlas to do on this screen first.")
         }
         // The phone's own checks, before anything is read or sent. As in
         // [start], ONE read answers both the app and "is there anything

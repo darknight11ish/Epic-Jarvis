@@ -50,8 +50,8 @@ class BackupTest {
     /** `GET /api/backup/status`, the shape `jarvis_backup.status_view` returns. */
     private val STATUS = """{"available": true, "folder": "Jarvis Backups", "keep": 5, "kept": 3,
         "last_backup_at": 1759999999.0, "last_backup_name": "jarvis-backup-20261010-030000.jbak",
-        "verify": {"ok": true, "why": "complete", "words": "Jarvis checked this file just now: it is a complete, well-formed backup, and nothing about it has changed since it was written.",
-        "proves_open": false, "limit": "Jarvis cannot prove from your phone that a backup OPENS - that needs the recovery code, and codes are only ever typed on your PC."},
+        "verify": {"ok": true, "why": "complete", "words": "Atlas checked this file just now: it is a complete, well-formed backup, and nothing about it has changed since it was written.",
+        "proves_open": false, "limit": "Atlas cannot prove from your phone that a backup OPENS - that needs the recovery code, and codes are only ever typed on your PC."},
         "last_attempt": {"ok": true, "at": 1759999999.0, "error": ""}, "prepared": null}"""
 
     /** The two keys a phone was sent before this feature. Still parses. */
@@ -131,7 +131,7 @@ class BackupTest {
     fun aBackupThatFailedIsSaidAndNeverDrawnAsASuccess() {
         val failed = Backup.parse(obj("""{"available":true,"folder":"Jarvis Backups","keep":5,
             "kept":0,"last_backup_at":null,"last_backup_name":null,
-            "verify":{"ok":false,"why":"empty","words":"There is no backup in the folder on your PC yet.","proves_open":false,"limit":"Jarvis cannot prove from your phone that a backup OPENS."},
+            "verify":{"ok":false,"why":"empty","words":"There is no backup in the folder on your PC yet.","proves_open":false,"limit":"Atlas cannot prove from your phone that a backup OPENS."},
             "last_attempt":{"ok":false,"at":1759999999.0,"error":"could not write the backup file (OSError)"}}"""))!!
         val why = failed.check!!
         val said = Backup.attemptLine(failed)!!

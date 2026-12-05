@@ -58,7 +58,7 @@ object CardSummary {
     /** One line per choice, on the PC's own terms. */
     val HELP = mapOf(
         START_SHORT to
-            "A card shows one line saying what Jarvis wants to do, and an \"Explain more\" button " +
+            "A card shows one line saying what Atlas wants to do, and an \"Explain more\" button " +
             "opens the whole card: exactly what changes, why it matters, and what happens if you " +
             "say no. Nothing is hidden from you - it is one tap away.",
         ALWAYS_FULL to

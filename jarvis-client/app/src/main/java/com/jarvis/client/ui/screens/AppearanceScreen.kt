@@ -414,7 +414,7 @@ fun AppearanceScreen(
                     SwitchRow(
                         title = "Follow the system",
                         detail = "Daylight when the phone is light, your dark theme when it is dark. " +
-                            "A switch is held until Jarvis is resting, never mid-approval.",
+                            "A switch is held until Atlas is resting, never mid-approval.",
                         checked = followSystem,
                         onChange = onFollowSystem,
                     )
@@ -466,7 +466,7 @@ fun AppearanceScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Setting(
                                 title = "Face size on Home",
-                                caption = "Full screen is for talking: just Jarvis and the " +
+                                caption = "Full screen is for talking: just Atlas and the " +
                                     "microphone. Hidden gives the chat the whole screen. The two " +
                                     "biggest sizes use more battery.",
                             ) {

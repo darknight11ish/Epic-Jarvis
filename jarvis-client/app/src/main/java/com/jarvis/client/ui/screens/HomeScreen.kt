@@ -234,12 +234,12 @@ private const val REPLY_KEY = "reply"
  * What TalkBack calls the full-screen face bar's typing box.
  *
  * It is NOT what the box shows. Since 2026-11-04 the box shows the owner's own
- * words while it is empty - "Ask Jarvis", `FaceBarPlan.ASK_WORDS` - and a
+ * words while it is empty - "Ask Atlas", `FaceBarPlan.ASK_WORDS` - and a
  * screen reader's name for a control is a separate thing from the placeholder
  * drawn in it. Keeping the two apart is deliberate: the placeholder is what
  * the owner reads, this is what the phone says out loud.
  */
-private const val FACE_TYPE_HINT = "Type a message to Jarvis"
+private const val FACE_TYPE_HINT = "Type a message to Atlas"
 
 /**
  * What TalkBack says about the answer box on the full-screen bar when the
@@ -3244,7 +3244,7 @@ private fun ModelDoorsRow(
                 .clip(LocalRadii.current.insetShape)
                 .pressable(onClick = actions.onOpenPresets)
                 // Read aloud as what it opens, not as an arrow.
-                .semantics { contentDescription = "Jarvis presets" }
+                .semantics { contentDescription = "Atlas presets" }
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
         // The model list, one tap from Home - the owner's ask of 2026-10-27. It
@@ -3952,7 +3952,7 @@ private fun QuickNoteSheet(actions: HomeActions) {
                 if (primer.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Or start a message to Jarvis with:",
+                        "Or start a message to Atlas with:",
                         style = MaterialTheme.typography.labelSmall,
                         color = chrome.textMid,
                     )
@@ -4884,7 +4884,7 @@ private fun MessageMenu(
                 }
             }
             Text(
-                "Hear this answer in Jarvis's voice. An answer that used extremely " +
+                "Hear this answer in Atlas's voice. An answer that used extremely " +
                     "sensitive facts, or that has to stay on your screen, is refused here " +
                     "and says why.",
                 style = MaterialTheme.typography.labelSmall,
@@ -5610,7 +5610,7 @@ private fun Composer(
         ) {
             if (text.isEmpty()) {
                 Text(
-                    "Ask Jarvis",
+                    "Ask Atlas",
                     style = MaterialTheme.typography.bodyLarge,
                     color = chrome.textLo,
                 )
@@ -5966,7 +5966,7 @@ private fun VoiceBar(
                     // blank emptyy text box to the right of the mic"), which
                     // since 2026-11-04 takes the whole of this cell: the weight
                     // gives it every dp the cell has left after Stop. The words
-                    // it shows while empty are the owner's own, "Ask Jarvis",
+                    // it shows while empty are the owner's own, "Ask Atlas",
                     // and they are drawn by the box itself.
                     FaceTypeBox(
                         text = text,
@@ -6011,7 +6011,7 @@ private fun VoiceBar(
 /**
  * The typing box on the full-screen face bar: the owner's ask of 2026-11-01
  * ("put a small blank emptyy text box to the right of the mic"), filled in on
- * 2026-11-04 with "the wording \"Ask Jarvis\" present", and given the whole
+ * 2026-11-04 with "the wording \"Ask Atlas\" present", and given the whole
  * right cell of the bar instead of a fixed width.
  *
  * WHAT IT SHOWS, AND WHEN. While it holds nothing and nobody is in it, the box

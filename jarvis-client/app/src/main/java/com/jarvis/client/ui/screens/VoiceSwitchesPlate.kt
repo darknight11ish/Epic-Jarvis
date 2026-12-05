@@ -182,7 +182,7 @@ internal fun WakeWordSwitchesCard(
             Gap(4)
             Text(
                 "Keeps the microphone open until you stop it, restart the phone, or " +
-                    "Android closes Jarvis. Off by default, and never turns itself on.",
+                    "Android closes Atlas. Off by default, and never turns itself on.",
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textMid,
             )
@@ -326,7 +326,7 @@ internal fun WakeWordSwitchesCard(
                         "\"${OrtWakeModels.WAKE_PHRASE}\" on an unlocked phone is still " +
                         "checked for now - a later PC update stops that."
                     false -> "Jarvis checks your voice every time you say " +
-                        "\"${OrtWakeModels.WAKE_PHRASE}\", and every time Jarvis Live starts, " +
+                        "\"${OrtWakeModels.WAKE_PHRASE}\", and every time Atlas Live starts, " +
                         "locked or not. Pressing the mic never checks."
                     null -> "Your PC has not answered yet, so this is not shown as off. " +
                         "The microphone buttons and Live work either way."

@@ -2040,7 +2040,7 @@ def t_both_apps_say_the_same_thing():
     # Kotlin writes a long sentence as pieces joined with +; read it whole.
     kt = re.sub(r'"\s*\+\s*\n\s*"', "", SECURITY_KT.read_text(encoding="utf-8"))
     check("the phone's says the same about its screen lock",
-          "so Jarvis cannot check it is you, and risky approvals are refused until it has one" in kt)
+          "so Atlas cannot check it is you, and risky approvals are refused until it has one" in kt)
     for s in (OC.NOT_SET_UP, OC.CANCELLED, OC.FAILED, OC.GONE, OC.QUEUE_UNREADABLE):
         check(f"no 'already' or '409' in {s[:40]!r}... (the desktop reads those as answered)",
               "already" not in s.lower() and "409" not in s)

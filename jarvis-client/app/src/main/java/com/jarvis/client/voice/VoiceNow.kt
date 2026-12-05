@@ -58,7 +58,7 @@ object VoiceNow {
             ?: choice
     }
 
-    const val PC_LINE = "Voice: Jarvis's own on your PC"
+    const val PC_LINE = "Voice: Atlas's own on your PC"
     const val PHONE_LINE =
         "Voice: this phone's own - your PC has no voice to speak with, so Live " +
             "speaks with the phone's, and changing it on your PC changes nothing here."

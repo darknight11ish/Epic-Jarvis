@@ -147,7 +147,7 @@ object ApprovalNotifier {
                     "POST_NOTIFICATIONS is not granted, so ${pending.size} approval(s) " +
                         "will not be announced. Nothing else looks broken - the service is " +
                         "still running - so this is the only sign. Grant notifications for " +
-                        "Jarvis in Android Settings, or open the Checks screen.",
+                        "Atlas in Android Settings, or open the Checks screen.",
                 )
             }
             return
@@ -256,7 +256,7 @@ object ApprovalNotifier {
                 // Named, never quoted. See the importance note below.
                 appendLine("Marked urgent by the message itself.")
             }
-        }.trim().ifEmpty { "Jarvis is waiting for a decision." }
+        }.trim().ifEmpty { "Atlas is waiting for a decision." }
         return item.title to body
     }
 

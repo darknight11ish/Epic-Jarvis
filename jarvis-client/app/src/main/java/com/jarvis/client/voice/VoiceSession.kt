@@ -1718,7 +1718,7 @@ class VoiceSession(
                         setNotice(
                             turn,
                             out.reason
-                                ?: "Jarvis has no voice on this desktop. The reply is on screen.",
+                                ?: "Atlas has no voice on this desktop. The reply is on screen.",
                         )
                         return
                     }

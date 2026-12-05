@@ -369,7 +369,7 @@ class DenyActionCallback : ActionCallback {
         // desktop; and when the item WAS found, `decideDetached` was refused
         // because the stream had not been started, with nothing said at all.
         if (!EventService.deny(context, id)) {
-            val message = "Could not start Jarvis to send the denial. Open the app to deny it."
+            val message = "Could not start Atlas to send the denial. Open the app to deny it."
             runCatching { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
         }
         // No updateAll() here: the widget redraws when JarvisRuntime's

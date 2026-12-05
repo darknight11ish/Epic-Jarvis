@@ -284,19 +284,19 @@ object AutoLearn {
         val base = when (switch) {
             Switch.WAITING -> return waitingLine(which) + " " + WITHDRAW_HINT
             Switch.UNKNOWN -> return when (which) {
-                Which.AUTO -> "Couldn't tell whether Jarvis learns automatically."
+                Which.AUTO -> "Couldn't tell whether Atlas learns automatically."
                 Which.SENSITIVE -> "Couldn't tell whether sensitive topics are remembered automatically."
-                Which.PARAPHRASE -> "Couldn't tell whether facts in Jarvis's own words are saved."
+                Which.PARAPHRASE -> "Couldn't tell whether facts in Atlas's own words are saved."
             }
             Switch.ON -> when (which) {
                 Which.AUTO -> "On. Facts from your own words are saved without asking, and listed " +
                     "under Saved automatically."
                 Which.SENSITIVE -> "On. Sensitive facts from your own words are saved without asking too."
-                Which.PARAPHRASE -> "On. A fact in Jarvis's own words is saved and marked " +
+                Which.PARAPHRASE -> "On. A fact in Atlas's own words is saved and marked " +
                     "\"Jarvis's own words\"."
             }
             Switch.OFF -> when (which) {
-                Which.AUTO -> "Off. Every fact Jarvis learns waits for your yes, as a card."
+                Which.AUTO -> "Off. Every fact Atlas learns waits for your yes, as a card."
                 Which.SENSITIVE -> "Off. Sensitive facts wait for your yes, as a card."
                 Which.PARAPHRASE -> "Off. A fact in Jarvis's own words waits for your yes, as a card."
             } + " Turning it on asks you first, with an approval card."
@@ -384,10 +384,10 @@ object AutoLearn {
         is DesktopWrite.Outcome.Refused -> "Not changed. ${outcome.why}"
         is DesktopWrite.Outcome.Done -> outcome.said?.let { DesktopWrite.asSentence(it) } ?: when (which) {
             Which.AUTO -> if (on) "Jarvis learns automatically." else
-                "Jarvis no longer learns automatically. New facts wait for your yes."
+                "Atlas no longer learns automatically. New facts wait for your yes."
             Which.SENSITIVE -> if (on) "Sensitive topics are remembered automatically." else
                 "Sensitive topics wait for your yes again."
-            Which.PARAPHRASE -> if (on) "Facts in Jarvis's own words are saved and marked." else
+            Which.PARAPHRASE -> if (on) "Facts in Atlas's own words are saved and marked." else
                 "A fact in Jarvis's own words waits for your yes again."
         }
     }
@@ -600,7 +600,7 @@ object AutoLearn {
         }
         ApiError.AlreadyHandled ->
             "Not forgotten. Your PC could not retire it - it may have been forgotten already."
-        ApiError.NotAvailable -> "Not forgotten. Jarvis's memory is not running on your PC right now."
+        ApiError.NotAvailable -> "Not forgotten. Atlas's memory is not running on your PC right now."
         else -> null
     }
 
@@ -664,7 +664,7 @@ object AutoLearn {
     /** The quiet line on Mind. Never the fact's text - only how many. Null for none. */
     fun rememberedLine(count: Int): String? = when {
         count <= 0 -> null
-        count == 1 -> "Jarvis remembered 1 thing"
+        count == 1 -> "Atlas remembered 1 thing"
         else -> "Jarvis remembered $count things"
     }
 }

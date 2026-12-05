@@ -76,7 +76,7 @@ fun CrashScreen(
         Spacer(Modifier.height(6.dp))
         Text(
             "This is the app telling you what happened instead of vanishing. " +
-                "Tap Copy and send it to whoever is fixing Jarvis.",
+                "Tap Copy and send it to whoever is fixing Atlas.",
             color = Color(0xFF8FA3B8),
             fontSize = 14.sp,
         )

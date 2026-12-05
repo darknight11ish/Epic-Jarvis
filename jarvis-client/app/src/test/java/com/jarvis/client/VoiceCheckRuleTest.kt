@@ -76,7 +76,7 @@ class VoiceCheckRuleTest {
                 VoiceCheckRule.checks(VoiceCheckRule.LIVE_START, locked, settingOn = false),
             )
             assertTrue(
-                "hi Jarvis with locked=$locked and the setting off must check",
+                "hi Atlas with locked=$locked and the setting off must check",
                 VoiceCheckRule.checks(VoiceCheckRule.WAKE_WORD, locked, settingOn = false),
             )
         }
@@ -221,7 +221,7 @@ class VoiceCheckRuleTest {
         )
         assertFalse(
             "LiveScreen re-tells the Voice card's wake-word cases",
-            drawn.contains("hi Jarvis"),
+            drawn.contains("hi Atlas"),
         )
         assertFalse(
             "LiveScreen re-tells the DEF-033 caveat, which belongs to the Voice card",

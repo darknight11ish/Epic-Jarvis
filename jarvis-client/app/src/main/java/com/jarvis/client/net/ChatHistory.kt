@@ -487,7 +487,7 @@ object ChatHistory {
     const val LAST_IN_HISTORY = " The chat before it is in History."
 
     /** Jarvis Live started here, and the chat Home was in was kept (phone worst-three #1). */
-    const val LIVE_STARTED_NOTE = "Jarvis Live started a new conversation. The one before it is in History."
+    const val LIVE_STARTED_NOTE = "Atlas Live started a new conversation. The one before it is in History."
 
     /** Jarvis Live ended: its session is its own chat in History. */
     const val LIVE_ENDED_NOTE = "Live ended. If chat history is on, this session is in History."

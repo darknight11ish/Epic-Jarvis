@@ -58,7 +58,7 @@ object MicBargeIn {
     const val TURN_ON = "Stop speaking when I press the mic"
 
     /** The button that turns it off - the words say what happens then. */
-    const val TURN_OFF = "Let Jarvis finish first"
+    const val TURN_OFF = "Let Atlas finish first"
 
     /**
      * The line under the switch, in its two states. ON describes exactly what
@@ -66,11 +66,11 @@ object MicBargeIn {
      * behaviour rather than a hope, because that is what the switch gives back.
      */
     fun describe(on: Boolean): String = if (on) {
-        "On: while Jarvis is speaking, pressing the microphone stops the reply at once and " +
+        "On: while Atlas is speaking, pressing the microphone stops the reply at once and " +
             "then listens for what you say next. The answer stays on your screen, and the part " +
             "you heard goes with your next question."
     } else {
-        "Off: while Jarvis is speaking, a press of the microphone does nothing until it has " +
+        "Off: while Atlas is speaking, a press of the microphone does nothing until it has " +
             "finished - nothing is recorded. Tap Stop, or wait, then talk."
     }
 

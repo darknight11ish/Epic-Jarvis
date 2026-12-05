@@ -75,10 +75,10 @@ class CardDetailTest {
      * to name the change (`jarvis_gate.notice_for`, `approval-notice.patch`).
      */
     private fun notice() = buildJsonObject {
-        put("title", "Jarvis wants to change one of its settings")
+        put("title", "Atlas wants to change one of its settings")
         put(
             "summary",
-            "Jarvis wants to change one of its settings.",
+            "Atlas wants to change one of its settings.",
         )
         put(
             "full",

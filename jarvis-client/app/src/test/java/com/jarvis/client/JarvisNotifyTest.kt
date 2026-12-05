@@ -69,7 +69,7 @@ class JarvisNotifyTest {
             "the helper does not open Android's per-app notification screen",
             helper.contains("Settings.ACTION_APP_NOTIFICATION_SETTINGS"),
         )
-        assertTrue("the screen is not aimed at Jarvis's own entry", helper.contains("Settings.EXTRA_APP_PACKAGE"))
+        assertTrue("the screen is not aimed at Atlas's own entry", helper.contains("Settings.EXTRA_APP_PACKAGE"))
         assertTrue(
             "the helper must fall back to Android's Settings rather than open nothing",
             helper.contains("Settings.ACTION_SETTINGS"),

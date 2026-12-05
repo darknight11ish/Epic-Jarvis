@@ -257,7 +257,7 @@ class SetupQuestionnaireTest {
                         put("from", "warm")
                         put("to", "plain")
                         put("effect", "instant")
-                        put("sentence", "How Jarvis talks: warm -> plain")
+                        put("sentence", "How Atlas talks: warm -> plain")
                     })
                     add(buildJsonObject {
                         put("setting", "email_read")

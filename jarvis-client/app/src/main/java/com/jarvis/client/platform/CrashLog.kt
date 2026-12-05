@@ -35,7 +35,7 @@ object CrashLog {
     private const val LAST_HANG = "last_hang_shown"
 
     /** The first line of a hang note - [MainActivity] titles the screen from it. */
-    const val HANG_PREFIX = "Jarvis was not responding (the phone froze) at "
+    const val HANG_PREFIX = "Atlas was not responding (the phone froze) at "
 
     /**
      * A HANG LEAVES NO EXCEPTION. The handler below never runs, so nothing is
@@ -67,7 +67,7 @@ object CrashLog {
                         appendLine("$HANG_PREFIX$when_")
                         appendLine("version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                         appendLine()
-                        append("The phone stopped answering while Jarvis was running, so Android ")
+                        append("The phone stopped answering while Atlas was running, so Android ")
                         append("closed it. This is the phone's own record of that, kept on the ")
                         append("phone. Nothing was sent anywhere.")
                     },
@@ -108,7 +108,7 @@ object CrashLog {
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
         val when_ = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
         val body = buildString {
-            appendLine("Jarvis client crashed at $when_")
+            appendLine("Atlas client crashed at $when_")
             // The one line this file existed to add and never had: which
             // build produced this. Without it, a trace pasted back has no
             // way to say whether it is still reproducible on what's
