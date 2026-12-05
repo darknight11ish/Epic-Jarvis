@@ -27906,8 +27906,9 @@ _NOTE_LIST_SHAPES = (
 #: notes about the boiler" is not claimed here, and "search my notes for milk"
 #: never was. A note TITLE is not read out of any of them; the scan reads the
 #: whole vault and asks which group to act on.
-_DUP_TAIL = (r"(?:\s+(?:in|inside|from)\s+(?:my|the)\s+(?:obsidian\s+)?"
-             r"(?:vault|notes?))?"
+_DUP_TAIL = (r"(?:\s+(?:in|inside|from)\s+(?:(?:my|the)\s+(?:obsidian\s+)?"
+             r"(?:vault|notes?)|obsidian))?"
+             r"(?:\s+again)?"
              r"(?:\s+(?:right\s+now|for\s+me|please))?")
 
 _DUPLICATES_ASKING = re.compile(
@@ -27969,10 +27970,26 @@ _DUPLICATES_SEARCH_SHAPE = re.compile(
     re.I)
 
 
+#: "Look at my notes for duplicates" (the owner's chat, 2026-12-03: it reached
+#: the model, which answered "I don't have a tool"). Looking AT, IN or THROUGH
+#: the notes for duplicates is the same scan. The sentence must end there, so
+#: "look at my notes for duplicate charges" stays a search.
+_DUPLICATES_LOOK_SHAPE = re.compile(
+    r"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"
+    r"(?:(?:look|go|read|check|scan)\s+(?:at|in|into|through|over)|review|scan)\s+"
+    r"(?:(?:my|the|our)\s+)?(?:obsidian\s+)?(?:notes?|vault)\s+"
+    r"(?:for|and\s+(?:find|look\s+for|show\s+me|list))\s+"
+    r"(?:any\s+|all\s+|the\s+)?"
+    r"(?:duplicates?|duplicate\s+notes?|duplicated\s+notes?|identical\s+notes?|copies)"
+    r"(?:\s+please)?\s*\??",
+    re.I)
+
+
 def _note_duplicates_asking(s: str) -> Optional[Intent]:
     """The duplicate-finding sentences, or None - answered by the scan, no model."""
     if not (_DUPLICATES_ASKING.fullmatch(s)
-            or _DUPLICATES_SEARCH_SHAPE.fullmatch(s)):
+            or _DUPLICATES_SEARCH_SHAPE.fullmatch(s)
+            or _DUPLICATES_LOOK_SHAPE.fullmatch(s)):
         return None
     return Intent("note_duplicates",
                   {"asked_delete": bool(_DUPLICATES_DELETE_SHAPE.match(s))})

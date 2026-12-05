@@ -1,0 +1,1 @@
+- **"Look at my notes for duplicates" now runs the duplicate check.** So do "look through...", "go through my notes and find duplicates" and similar, instead of Atlas saying it has no tool.
