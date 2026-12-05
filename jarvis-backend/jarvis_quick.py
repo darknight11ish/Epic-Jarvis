@@ -44249,7 +44249,8 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
         return None
     if _TOOLQ2_NOTES_ALOUD.fullmatch(text):
         return Intent("notes_read_aloud_help")
-    if _TOOLQ2_NOTES_UNDERSTAND.fullmatch(text):
+    if (_TOOLQ2_NOTES_UNDERSTAND.fullmatch(text)
+            and not _DUPLICATES_LOOK_SHAPE.fullmatch(text)):
         return Intent("notes_comprehension_help")
     if _TOOLQ2_WAITING.fullmatch(text):
         return Intent("tools_waiting_count")
