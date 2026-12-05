@@ -19682,6 +19682,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # The model writing this turn, for a tool that must know (send_email:
     # rule 1). The same dict object - `cur.update` below keeps it current.
     watch.lane = cur
+    # Speed record: was the model already in memory, before anything loads it?
+    try:
+        import jarvis_speed as _speed_mod
+        _speed_mod.note_loaded(cur["model"], cur["url"])
+    except Exception:                                      # noqa: BLE001
+        pass
     # Set below, once the keepalives are running (with_picture_text).
     picture_text = None
     # ... and the same for a file the owner attached (with_file_text, 2026-10-29).

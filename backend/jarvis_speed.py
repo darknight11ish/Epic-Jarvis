@@ -98,7 +98,9 @@ _NUMBER_FIELDS = {
     "old_tokens_per_s", "new_tokens_per_s", "old_first_word_ms",
     "new_first_word_ms", "change_percent",
 }
-_BOOL_FIELDS = {"tools", "streamed"}
+# model_was_loaded: was the model already in memory when this answer asked for
+# it? False means the wait included loading it. Absent means not known.
+_BOOL_FIELDS = {"tools", "streamed", "model_was_loaded"}
 _NAME_FIELDS = {"model", "old_model", "new_model"}
 #: Small closed vocabularies. A value outside its list is dropped.
 _ENUM_FIELDS = {
@@ -278,6 +280,7 @@ class Meter:
         self.cached_tokens = None   # `usage.prompt_tokens_details.cached_tokens`
         self.noted = None           # note_prompt()'s totals, for a tool-loop answer
         self.ollama = None          # Ollama's own final timings, if sent
+        self.was_loaded = None      # note_loaded()
         self._done = False
 
     # -- reading -----------------------------------------------------------
@@ -427,6 +430,7 @@ class Meter:
             "model": model if model is not None else self.model,
             "tools": self.tools if tools is None else bool(tools),
             "streamed": streamed,
+            "model_was_loaded": self.was_loaded,
             "first_word_ms": first_ms,
             "total_ms": total_ms,
             "words": self.words,
@@ -533,6 +537,23 @@ def note_prompt(*, prompt_tokens=None, cached_tokens=None,
         return True
     except Exception:
         return False
+
+
+def note_loaded(model: str, base: str,
+                get: Optional[Callable[[str], dict]] = None) -> Optional[bool]:
+    """For jarvis_agent, BEFORE its first request: is `model` already in memory
+    at `base`? One /api/ps read on this PC (loads nothing, half a second at
+    most), and only when an answer is being timed on this thread. It does not
+    see a reload Ollama makes because the context size changed. Never raises."""
+    try:
+        m = getattr(_current, "meter", None)
+        if m is None or m._done:
+            return None
+        m.was_loaded = is_loaded(model, base=base,
+                                 get=get or (lambda u: _get_json(u, timeout=0.5)))
+        return m.was_loaded
+    except Exception:
+        return None
 
 
 def _same_model(a: str, b: str) -> bool:
@@ -755,6 +776,14 @@ def summary(rows: list) -> dict:
             "answers": len(rs),
             "median_first_word_ms": _median(r.get("first_word_ms") for r in rs
                                             if not r.get("tools")),
+            # First-word time split by whether the model had to be loaded
+            # (answers with no tools only, like the figure above).
+            "median_first_word_ms_loaded": _median(
+                r.get("first_word_ms") for r in rs
+                if not r.get("tools") and r.get("model_was_loaded") is True),
+            "median_first_word_ms_not_loaded": _median(
+                r.get("first_word_ms") for r in rs
+                if not r.get("tools") and r.get("model_was_loaded") is False),
             "median_tokens_per_s": _median(r.get("tokens_per_s") for r in rs),
             "median_words_per_s": _median(r.get("words_per_s") for r in rs),
             "median_on_gpu_percent": _median(r.get("on_gpu_percent") for r in rs),

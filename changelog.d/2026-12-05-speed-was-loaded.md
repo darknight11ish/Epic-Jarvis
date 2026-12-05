@@ -1,0 +1,1 @@
+- **Atlas records whether the model had to load:** each answer's timing row now says if the model was already in memory, to help find why some answers are slow. No screen shows it yet.

@@ -172,6 +172,36 @@ def t_no_words_ever_reach_the_file():
               | set(S._ENUM_FIELDS) for r in log.tail()))
 
 
+def t_was_the_model_loaded():
+    log = tmplog()
+    base = "http://127.0.0.1:11434"
+    ps = lambda url: {"models": [{"name": "qwen3:8b"}]}
+    S._current.meter = None
+    asked = []
+    check("no answer being timed: nothing is asked",
+          S.note_loaded("qwen3:8b", base, get=lambda u: asked.append(u)) is None
+          and not asked)
+    for model, want in (("qwen3:8b", True), ("other:7b", False)):
+        m = S.start("qwen3:8b")
+        check(f"{model}: loaded is {want}", S.note_loaded(model, base, get=ps) is want)
+        m.feed(b'data: {"choices":[{"delta":{"content":"hi there"}}]}\n')
+        m.finish(log=log, gpu=lambda _: None, background=False)
+    def broken(url):
+        raise OSError("down")
+    m = S.start("qwen3:8b")
+    S.note_loaded("qwen3:8b", base, get=broken)
+    m.feed(b'data: {"choices":[{"delta":{"content":"hi there"}}]}\n')
+    m.finish(log=log, gpu=lambda _: None, background=False)
+    rows = log.tail()
+    check("the rows keep it, and unknown is left out",
+          [r.get("model_was_loaded") for r in rows] == [True, False, None]
+          and "model_was_loaded" not in rows[2], rows)
+    s = S.summary(rows)["qwen3:8b"]
+    check("the summary splits first-word time by it",
+          s["median_first_word_ms_loaded"] is not None
+          and s["median_first_word_ms_not_loaded"] is not None, s)
+
+
 def t_prompt_reuse_is_recorded():
     """I03 (feasibility audit step 0, 2026-09-26): how much of each prompt
     Ollama reused instead of reading again - numbers only."""
@@ -797,7 +827,7 @@ def t_the_real_file():
 
 if __name__ == "__main__":
     for fn in (t_timing_an_answer, t_no_words_ever_reach_the_file,
-               t_prompt_reuse_is_recorded, t_the_tool_loop_asks_for_and_hands_over_prompt_reuse,
+               t_was_the_model_loaded, t_prompt_reuse_is_recorded, t_the_tool_loop_asks_for_and_hands_over_prompt_reuse,
                t_reuse_share_on_the_screens,
                t_the_other_stream_shapes, t_tools_and_summaries,
                t_latency_statistics,
