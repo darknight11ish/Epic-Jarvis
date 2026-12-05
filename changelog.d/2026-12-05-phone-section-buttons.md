@@ -1,0 +1,1 @@
+- **Phone: a button beside a long heading is readable again.** "Refresh" under Settings, "AI model, limits and the rest" was squeezed into a thin column of letters.
