@@ -571,6 +571,17 @@ _CONDITIONAL_WORD = re.compile(
     r"\b(?:if|once|when|whenever|unless|until|in case|whether|after|before)\b", re.I)
 
 
+#: "I've proposed moving that reminder to 10:00 AM." (his PC, 0.2.640,
+#: 2026-12-05): nothing had changed and no card existed. A reminder, timer or
+#: to-do is changed with no card, so a "proposal" of a change to one is a
+#: claim that something is under way when nothing is.
+_PROPOSED_SCHEDULE = re.compile(
+    r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:just\s+)?proposed\s+"
+    r"(?:moving|rescheduling|changing|renaming|snoozing|pausing|resuming|"
+    r"cancell?ing|deleting)\s+(?:that|the|your|this|my)\s+"
+    r"(?:[\w'\u2019-]+\s+){0,4}?(?:reminder|timer|alarm|to-?do)s?\b", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -590,6 +601,7 @@ def sentence_claims_action(sentence: str) -> bool:
     delegated = CLAIMS_DELEGATED.search(sentence)
     if not (CLAIMS_DONE.search(sentence)
             or CLAIMS_SCHEDULE_DONE.search(sentence)
+            or _PROPOSED_SCHEDULE.search(sentence)
             or delegated
             or _passive_claim(sentence)):
         return False
