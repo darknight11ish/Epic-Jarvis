@@ -21889,6 +21889,12 @@ _OFF_TOOL_ASKS = (
                 r"(?:[^.!?\n]|\.(?=\S)){0,60}?\bto\s+(?:my|the)\s+phone\b", re.I),
      "send_file_to_phone",
      "Sending one file to your phone"),
+    # 2026-12-05, same pass: "send a text message to ..." got "I cannot send
+    # text messages" while the real reason was this switch.
+    (re.compile(r"\bsend\b(?:[^.!?\n]|\.(?=\S)){0,60}?\b(?:text\s+message|sms)\b"
+                r"|\bsend\s+(?:a\s+)?text\b(?!\s+(?:file|document|note))", re.I),
+     "send_text_message",
+     "Texting a contact"),
 )
 
 
@@ -21962,6 +21968,7 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             # audit - a draft-only request used to get the send-tool line).
             continue
         what = {"send_email": "email", "send_file_to_phone": "send-a-file-to-your-phone",
+                "send_text_message": "text-message",
                 PACK_INSTALL_TOOL: "skill pack"}[tool]
         out.append(OFF_TOOL_CORRECTION.format(
             what=what, label=_settings_tool_label(tool, label)))
