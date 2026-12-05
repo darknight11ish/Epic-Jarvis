@@ -109,7 +109,7 @@ def t_the_run_uses_the_real_suite_runner_with_consent():
     seen = {}
     state_file = _TMP / "bench-run.json"
 
-    def fake_start(body):
+    def fake_start(body, **kw):
         seen["body"] = dict(body or {})
         return 200, {"ok": True, "run_id": "suite-run-1"}
 
@@ -200,7 +200,7 @@ def t_a_refusal_is_relayed_in_its_own_words():
     old_start, old_model = B.start_suites, Q._model_record
     try:
         Q._model_record = lambda: "qwen3.5:9b"
-        B.start_suites = lambda body: (409, {"error": "an answer is streaming right now"})
+        B.start_suites = lambda body, **kw: (409, {"error": "an answer is streaming right now"})
         r = Q._run_bench_suites()
         check("a refusal is relayed, and nothing is claimed measured",
               r is not None and r.intent == "bench_suites"
@@ -211,6 +211,31 @@ def t_a_refusal_is_relayed_in_its_own_words():
               None if r is None else r.reply[:220])
     finally:
         B.start_suites, Q._model_record = old_start, old_model
+
+
+def t_the_asking_turn_does_not_refuse_itself():
+    import types
+    had = sys.modules.get("jarvis_power")
+    P = sys.modules["jarvis_power"] = types.ModuleType("jarvis_power")
+    asked = []
+    try:
+        P.in_flight = lambda **kw: asked.append(kw) or None
+        B.note_answer_start()
+        check("one turn (the one asking) is not a refusal", B.own_turn_hold() is None)
+        check("... and its own busy mark is ignored",
+              asked and asked[-1].get("include_activity") is False, asked)
+        B.note_answer_start()
+        check("a second turn still refuses", B.own_turn_hold() == B.ANSWER_STREAMING)
+        B.note_answer_end()
+        P.in_flight = lambda **kw: "a Live conversation is running"
+        check("a Live conversation still refuses",
+              "Live conversation" in str(B.own_turn_hold()))
+    finally:
+        B.note_answer_end()
+        if had is None:
+            sys.modules.pop("jarvis_power", None)
+        else:
+            sys.modules["jarvis_power"] = had
 
 
 def main() -> int:

@@ -43697,7 +43697,7 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
     body = {"model": model, "lane": lane,
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
     try:
-        code, out = B.start(body)
+        code, out = B.start(body, busy=B.own_turn_hold)
     except Exception as exc:                       # noqa: BLE001 - said plainly
         return Result(f"Nothing was measured: the benchmark runner could not start "
                       f"({type(exc).__name__}).", "bench_run")
@@ -43756,7 +43756,7 @@ def _run_bench_suites() -> Result:
     body = {"model": model, "lane": lane, "mode": "owner",
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
     try:
-        code, out = B.start_suites(body)
+        code, out = B.start_suites(body, busy=B.own_turn_hold)
     except Exception as exc:                       # noqa: BLE001 - said plainly
         return Result(f"Nothing was measured: the suite runner could not start "
                       f"({type(exc).__name__}).", "bench_suites")

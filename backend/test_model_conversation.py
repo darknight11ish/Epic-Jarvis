@@ -245,14 +245,18 @@ class BenchDouble:
         self.code, self.run_id, self.out = code, run_id, out or {}
         self.calls = []
 
-    def start(self, body):
+    @staticmethod
+    def own_turn_hold():
+        return None
+
+    def start(self, body, **_kw):
         self.calls.append(("start", dict(body or {})))
         out = dict(self.out)
         out.setdefault("ok", self.code == 200)
         out.setdefault("run_id", self.run_id)
         return self.code, out
 
-    def start_suites(self, body):
+    def start_suites(self, body, **_kw):
         self.calls.append(("start_suites", dict(body or {})))
         out = dict(self.out)
         out.setdefault("ok", self.code == 200)

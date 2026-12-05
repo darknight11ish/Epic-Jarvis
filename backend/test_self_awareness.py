@@ -327,7 +327,7 @@ def t_benchmarks_are_read_started_and_stopped():
         Q._model_record = lambda: "qwen3.5:9b"
         seen = {}
 
-        def fake_start(body):
+        def fake_start(body, **kw):
             seen["body"] = body
             return 200, {"ok": True, "run_id": "run-test1",
                          "message": "Measuring now."}
@@ -370,7 +370,7 @@ def t_benchmarks_are_read_started_and_stopped():
               and "Stopped" in stopped.reply,
               None if stopped is None else stopped.reply[:160])
         seen["refuse"] = True
-        B.start = lambda body: (409, {"error": "another benchmark run is already going"})
+        B.start = lambda body, **kw: (409, {"error": "another benchmark run is already going"})
         refused = _ran("run a benchmark", sched)
         check("a refused start says nothing was measured",
               refused is not None and "Nothing was measured" in refused.reply,
