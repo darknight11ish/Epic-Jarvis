@@ -208,7 +208,7 @@ class ApkUpdaterTest {
         // The manifest is fetched BEFORE the APK, so an unreadable manifest
         // never costs a download at all.
         val manifestFetch = checker.indexOf("fetchManifest()")
-        val apkFetch = checker.indexOf("fetchApk(context, url")
+        val apkFetch = checker.indexOf("fetchApk(context, apkUrl")
         assertTrue("the APK is fetched before its checksum is known", manifestFetch in 0 until apkFetch)
         // The broken download of the part file is still deleted on every path.
         assertTrue(checker.contains("part.delete()"))
