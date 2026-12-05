@@ -176,12 +176,25 @@ def t_an_off_only_match_loads_no_off_schema():
     check("... it names the switched-off tool the owner actually meant",
           "product_check" in got["off_matched"], repr(got["off_matched"]))
     check("... it sends only the minimal escape set",
-          got["tools"] == ["change_setting"], repr(got["tools"]))
+          set(got["tools"]) == {"change_setting", "memory_search"}, repr(got["tools"]))
     check("... no disabled tool's schema is sent",
           not [n for n in got["tools"] if n not in set(enabled)], repr(got["tools"]))
     check("... and it costs a fraction of the old full-list dump",
           (got["telemetry"]["tokens_shown"] or 0) < 1000,
           repr(got["telemetry"]["tokens_shown"]))
+
+
+def t_an_off_fallback_keeps_memory_search():
+    off = ["calendar_read"]
+    enabled = [n for n in A.TOOLS if n not in off]
+    got = R.select_tools_for_turn("when is my dentist appointment", enabled,
+                                  off_tools=off, limit=8,
+                                  escape_tools=["change_setting"])
+    check("a switched-off tool still falls back", got["fallback"] == "off",
+          repr(got["fallback"]))
+    check("... with the switch and memory search",
+          set(got["tools"]) == {"change_setting", "memory_search"},
+          repr(got["tools"]))
 
 
 def t_chitchat_gets_the_minimal_set():
@@ -640,7 +653,7 @@ def t_on_off_capability_turn_uses_the_escape_set():
     print(f"     on/off-capability wire: {wire} | fallback={record.get('fallback')} "
           f"tokens={record.get('tokens_shown')}")
     check("the wire carries only the escape set, never the offered list",
-          wire == ["change_setting"], repr(wire))
+          set(wire) == {"change_setting", "memory_search"}, repr(wire))
     check("... the record names the off-capability fallback",
           record.get("fallback") == "off", repr(record.get("fallback")))
     check("... and the disabled tool is never serialized",
@@ -719,6 +732,7 @@ def main():
                t_the_measured_misfires_do_not_load_the_other_service,
                t_no_full_list_fallback_anywhere,
                t_an_off_only_match_loads_no_off_schema,
+               t_an_off_fallback_keeps_memory_search,
                t_chitchat_gets_the_minimal_set,
                t_the_escape_set_is_the_switch_and_more_tools_only,
                t_the_legacy_full_list_dump_is_replaced,
