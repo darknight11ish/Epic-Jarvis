@@ -1,0 +1,1 @@
+- **2026-12-04 — "Undo that change":** change-shaped undo wording reaches the same undo as a bare "undo", with the same card for a note change.
