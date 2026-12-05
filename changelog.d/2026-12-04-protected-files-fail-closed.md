@@ -1,0 +1,1 @@
+- **Protected files are no longer copied or sent by mistake.** File Guardian now checks your "Protected from Jarvis" list before saving a copy or showing a difference, and sending a file is refused if that list cannot be checked.

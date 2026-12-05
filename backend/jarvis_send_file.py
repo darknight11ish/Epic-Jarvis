@@ -334,14 +334,19 @@ def _allowed(path, roots=None):
     return DOCS.allowed_path(str(path), list(roots) if roots is not None else None)
 
 
+#: Nothing is sent when the owner's protected list cannot be read (2026-12-04).
+PROTECTION_UNKNOWN = ("I could not check your \"Protected from Jarvis\" list, so no "
+                      "file is sent. Run Update everything on the PC.")
+
+
 def _protection_refusal(path) -> str:
     P = _protection()
     if P is None:
-        return ""
+        return PROTECTION_UNKNOWN
     try:
         return P.path_refusal(str(path))
     except Exception:                                       # noqa: BLE001
-        return ""
+        return PROTECTION_UNKNOWN
 
 
 def _surface_refusal(headers) -> str:
