@@ -1292,6 +1292,36 @@ def answered_card_line(steps) -> str:
     return ""
 
 
+#: Words that already tell the owner the refused thing did not happen.
+_SAYS_REFUSED = re.compile(
+    r"\b(?:you|it\s+was|that\s+was|the\s+card\s+was)\s+(?:denied|declined|refused|"
+    r"said\s+no|rejected)\b"
+    r"|\b(?:was|were|has)\s*(?:not|n't)(?:\s+been)?\s+(?:opened|done|sent|created|"
+    r"made|changed|deleted|saved|approved)\b", re.I)
+
+
+def denial_line_owed(text: str, steps, waiting=None) -> str:
+    """CARD_DENIED_LINE when the owner pressed Deny and the answer never says
+    so, or "" (his PC, 0.2.640, 2026-12-05: "I've proposed opening an issue").
+
+    Only when the newest answered card was the denied one and nothing is
+    waiting. Never raises.
+    """
+    try:
+        if waiting != 0 or isinstance(waiting, bool):
+            return ""
+        for step in reversed(list(steps or [])):
+            outcome = str((step or {}).get("outcome") or "")
+            if outcome in ("approved", "timed_out"):
+                return ""
+            if outcome == "denied":
+                said = _unquoted(str(text or "")).replace("\u2019", "'")
+                return "" if _SAYS_REFUSED.search(said) else CARD_DENIED_LINE
+        return ""
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
 def strip_answered_card_claim(text: str, steps, waiting=None) -> tuple:
     """(text without sentences saying an answered card still waits, how many).
 
