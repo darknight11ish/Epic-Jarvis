@@ -3336,6 +3336,30 @@ export function nudgeApprovalClock() {
   approvalClock.wake();
 }
 
+const READ_ONLY_CARDS = new Set([
+  "calendar_read",
+  "email_read",
+  "github_inspect",
+  "github_read",
+  "github_search_run",
+  "github_search_run_authenticated",
+  "home_read",
+  "news_read",
+  "notes_search",
+  "page_read",
+  "phone_notifications_read",
+  "read_calendar",
+  "read_files_readonly",
+  "read_joplin_note",
+  "read_logseq_page",
+  "read_web_page",
+  "read_web_pages",
+  "research_authenticated",
+  "search_the_web",
+  "web_research",
+  "youtube_captions_read",
+]);
+
 function desktopUndoNotice(approval) {
   if (!approval) return null;
   const risk = approval.risk || {};
@@ -3347,6 +3371,8 @@ function desktopUndoNotice(approval) {
   if (action === "model_switch" || action === "model_install") return "Model: roll back anytime in settings.";
   if (action === "setting_change" || action === "toggle_feature") return "Settings: turn back off anytime.";
   if (action === "write_note" || action === "smart_home_light") return null;
+  // A card that only reads has nothing to undo (2026-12-05).
+  if (READ_ONLY_CARDS.has(action)) return null;
   if (risk.reversible === "yes") return "Undo is available for this action.";
   return null;
 }
