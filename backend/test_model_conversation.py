@@ -459,14 +459,14 @@ def t_starting_uses_the_real_runner_with_consent():
             check("... with the named preset's own model",
                   sent.get("model") == coding.get("model"), sent)
             check("... on that preset's lane",
-                  sent.get("lane") == "coding", sent)
+                  sent.get("lane") == "pooled", sent)
             check("... with the explicit may_evict consent",
                   isinstance(sent.get("confirm"), dict)
                   and sent["confirm"].get("may_evict") is True
                   and sent["confirm"].get("model") == coding.get("model"), sent)
             check("... and the answer names the model, lane and result place",
                   res is not None and str(coding.get("model")) in res.reply
-                  and "coding lane" in res.reply.lower()
+                  and "pooled lane" in res.reply.lower()
                   and "Brain, Model, Models" in res.reply,
                   None if res is None else res.reply[:240])
             written = json.loads(state.read_text(encoding="utf-8"))
