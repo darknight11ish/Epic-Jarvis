@@ -186,7 +186,7 @@ class AttentionSettingsTest {
         // Zero is a real setting, not a missing one.
         val none = AttentionSettings.answer(AttentionSettings.classifyPost(200, obj(
             """{"ok":true,"changed":true,"from":3,"to":0,
-                "said":"Atlas will not speak up on its own today."}""")))
+                "said":"Jarvis will not speak up on its own today."}""")))
         assertEquals("Jarvis will not speak up on its own today.", none.sentence)
     }
 
@@ -212,7 +212,7 @@ class AttentionSettingsTest {
 
         // 503: the PC's Jarvis cannot ask about it at all.
         val cannot = AttentionSettings.answer(AttentionSettings.classifyPost(503, obj(
-            """{"ok":false,"error":"Your PC's Atlas cannot ask you about that yet, so nothing was changed."}""")))
+            """{"ok":false,"error":"Your PC's Jarvis cannot ask you about that yet, so nothing was changed."}""")))
         assertTrue(cannot.sentence.startsWith("Your PC's Jarvis cannot ask"))
         assertFalse(cannot.changed)
     }

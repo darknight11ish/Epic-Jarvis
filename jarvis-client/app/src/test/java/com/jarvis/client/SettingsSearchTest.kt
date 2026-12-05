@@ -244,7 +244,7 @@ class SettingsSearchTest {
         // Case and accents, the same folding the desktop does.
         assertTrue(SettingsSearch.matches("voice", "VOICE"))
         assertTrue(SettingsSearch.matches("menu-visibility", "menü"))
-        assertTrue(SettingsSearch.matches("voice", "jarvis's"))
+        assertTrue(SettingsSearch.matches("voice", "atlas's"))
         // Nothing typed is nothing matched - the screen shows everything then.
         assertFalse(SettingsSearch.matches("voice", "   "))
         assertEquals(emptyList<String>(), SettingsSearch.matching(""))

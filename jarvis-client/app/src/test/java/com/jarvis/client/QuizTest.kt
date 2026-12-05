@@ -350,7 +350,7 @@ class QuizTest {
     // ---- Spanish practice and Keep (docs/QUIZ-DECKS-DESIGN.md, contract C2-C3, C5) ----
 
     private val spanishJson = """{"ok":true,"quiz":{"id":"q-es1","title":"Plantas","grader_verified":false,
-        "mode":"spanish","level":"B1","key_source":"model","notice":"Atlas cannot recognise a crisis message written in Spanish.",
+        "mode":"spanish","level":"B1","key_source":"model","notice":"Jarvis cannot recognise a crisis message written in Spanish.",
         "questions":[
           {"n":1,"kind":"blank","prompt":"Ella _____ en casa.","mark":
             {"level":"partly","comment":"Close.","passage":"Ella está en casa.","marked_by":"code",
@@ -414,7 +414,7 @@ class QuizTest {
             obj("""{"quiz":{"id":"a1","questions":[{"n":1,"prompt":"p","mark":{"level":"got_it"}}]}}"""),
         )!!.questions[0].mark!!
         assertEquals("model", bare.markedBy)
-        assertEquals("Got it - Atlas's guess", Quiz.markLine(bare, verified = false))
+        assertEquals("Got it - Jarvis's guess", Quiz.markLine(bare, verified = false))
     }
 
     @Test

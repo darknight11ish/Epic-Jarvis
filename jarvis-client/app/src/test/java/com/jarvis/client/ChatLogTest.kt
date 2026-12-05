@@ -418,7 +418,7 @@ class ChatLogTest {
         )
         assertEquals(
             "Delete every conversation older than 1 year from your PC now, and from then on? " +
-                "This cannot be undone. Facts Atlas learned stay. Copies in older backups stay until they age out.",
+                "This cannot be undone. Facts Jarvis learned stay. Copies in older backups stay until they age out.",
             ChatLog.keepConfirm(365),
         )
     }

@@ -37,7 +37,7 @@ class NoticeRuleTest {
         val it = item(
             """
             {"id":"a","title":"row title","summary":"row prose",
-             "notice":{"title":"Atlas wants to send an email",
+             "notice":{"title":"Jarvis wants to send an email",
                        "body":"This leaves your machine. Nothing has happened yet.",
                        "weight":"heavy","deny_ok":true,"approve_ok":false}}
             """.trimIndent(),
