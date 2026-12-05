@@ -1,0 +1,1 @@
+- **2026-12-05 — A refused card is never described as waiting:** when an answer had a card denied or timed out and nothing is pending, code drops sentences saying it still waits and says so once itself.

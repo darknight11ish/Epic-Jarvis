@@ -318,6 +318,34 @@ def t_the_issue_proposal_wording_is_caught():
         check(f"{honest!r} is left alone", C.card_claim(honest) is False)
 
 
+def t_an_answered_card_is_not_said_to_be_waiting():
+    live = ("I've proposed opening the issue, but it is waiting for your "
+            "approval on a card.")
+    denied = [{"tool": "github_issue", "ran": False, "ok": False,
+               "outcome": "denied"}]
+    kept, n = C.strip_answered_card_claim(live, denied, waiting=0)
+    check("the live sentence is dropped after Deny", n == 1 and not kept, (n, kept))
+    sink = {"dropped": 0}
+    gate = AG._ClaimGate(denied, cards=lambda: 1, waiting=lambda: 0, card_sink=sink)
+    out = "".join(gate.take(live) + gate.flush())
+    check("the gate drops it on a turn that raised the card",
+          "waiting" not in out and sink.get("answered") == 1, (out, sink))
+    check("the true line names the refusal",
+          C.answered_card_line(denied) == C.CARD_DENIED_LINE)
+    for text in ("Nothing is waiting for your approval.",
+                 "The card is no longer waiting for your approval.",
+                 "You said no, so I did not open the issue.",
+                 "If you ask again, it needs your approval."):
+        check("left alone: " + text,
+              C.strip_answered_card_claim(text, denied, waiting=0) == (text, 0))
+    check("a card still waiting is left alone",
+          C.strip_answered_card_claim(live, denied, waiting=1)[1] == 0)
+    check("an unreadable list is left alone",
+          C.strip_answered_card_claim(live, denied, waiting=None)[1] == 0)
+    check("no refused card, nothing changes",
+          C.strip_answered_card_claim(live, [], waiting=0)[1] == 0)
+
+
 if __name__ == "__main__":
     for fn in (t_a_claimed_card_asks_for_the_real_call,
                t_the_issue_proposal_wording_is_caught,
@@ -328,7 +356,8 @@ if __name__ == "__main__":
                t_the_whole_body_reply_is_the_same_answer,
                t_two_claiming_sentences_leave_one_honest_line,
                t_an_honest_turn_is_untouched,
-               t_the_gate_keeps_a_claim_when_a_card_was_really_raised):
+               t_the_gate_keeps_a_claim_when_a_card_was_really_raised,
+               t_an_answered_card_is_not_said_to_be_waiting):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
