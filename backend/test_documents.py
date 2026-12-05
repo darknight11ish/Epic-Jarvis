@@ -183,6 +183,67 @@ def t_empty_by_default_and_damaged_means_none():
 
 # ============================================================ 2. adding and removing
 
+def _epub(path, pages, *, extra=(), spine=None):
+    items = "".join(f'<item id="p{i}" href="text/{i}.xhtml" media-type="application/xhtml+xml"/>'
+                    for i in range(len(pages)))
+    order = "".join(f'<itemref idref="p{i}"/>'
+                    for i in (spine if spine is not None else range(len(pages))))
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("mimetype", "application/epub+zip")
+        z.writestr("META-INF/container.xml",
+                   '<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:'
+                   'xmlns:container"><rootfiles><rootfile full-path="OEBPS/book.opf"/>'
+                   '</rootfiles></container>')
+        z.writestr("OEBPS/book.opf", '<?xml version="1.0" encoding="utf-8"?><package '
+                   f'xmlns="http://www.idpf.org/2007/opf"><manifest>{items}</manifest>'
+                   f'<spine>{order}</spine></package>')
+        for i, body in enumerate(pages):
+            z.writestr(f"OEBPS/text/{i}.xhtml",
+                       '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "x.dtd"><html><head>'
+                       f'<title>hidden title</title></head><body>{body}</body></html>')
+        for name, data in extra:
+            z.writestr(name, data)
+    return str(path)
+
+
+def t_epub_books():
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        pages = ["<h1>One</h1><p>The otter &amp; the owl.</p><script>bad()</script>",
+                 "<h2>Two</h2><p># not a heading</p>"]
+        got = D.epub_text(_epub(tmp / "a.epub", pages, spine=[1, 0]))
+        text = got.get("text", "")
+        check("an EPUB is read in its reading order, with headings",
+              got["ok"] and 0 <= text.find("## Two") < text.find("# One\n")
+              and "The otter & the owl." in text, got)
+        check("scripts and page titles are left out",
+              "bad()" not in text and "hidden title" not in text, text)
+        check("a book's own '#' line is not taken for a heading", "\\# not a heading" in text, text)
+        enc = ('<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" '
+               'xmlns:e="http://www.w3.org/2001/04/xmlenc#"><e:EncryptedData>'
+               '<e:EncryptionMethod Algorithm="{}"/></e:EncryptedData></encryption>')
+        fonts = D.epub_text(_epub(tmp / "f.epub", pages, extra=[(
+            "META-INF/encryption.xml", enc.format("http://www.idpf.org/2008/embedding"))]))
+        check("scrambled fonts alone do not count as copy protection", fonts["ok"], fonts)
+        for name, extra in (("k", ("META-INF/encryption.xml",
+                                   enc.format("http://www.w3.org/2001/04/xmlenc#aes128-cbc"))),
+                            ("r", ("META-INF/rights.xml", "<rights/>"))):
+            locked = D.epub_text(_epub(tmp / f"{name}.epub", pages, extra=[extra]))
+            check("a copy-protected book is refused in words",
+                  not locked["ok"] and "copy-protected" in locked["error"], locked)
+        bomb = _epub(tmp / "b.epub", pages, extra=[(
+            "META-INF/encryption.xml", '<!DOCTYPE x [<!ENTITY a "aaaa">]><x>&a;</x>')])
+        check("a list that defines its own words is refused", not D.epub_text(bomb)["ok"])
+        away = _epub(tmp / "z.epub", pages, extra=[("../out.txt", "x")])
+        check("a path pointing outside the book is refused", not D.epub_text(away)["ok"])
+        (tmp / "n.epub").write_bytes(b"not a zip")
+        check("a file that is no book at all is refused, not raised",
+              not D.epub_text(str(tmp / "n.epub"))["ok"])
+        real = D.read(str(tmp / "a.epub"), 1, roots=[str(tmp)])
+        check("my_files reads a book without the converter",
+              real.get("ok") and real.get("kind") == "EPUB book", real)
+
+
 def t_adding_is_this_pc_only_and_one_card():
     fresh()
     docs = folder("Documents")

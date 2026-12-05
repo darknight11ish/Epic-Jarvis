@@ -1,0 +1,1 @@
+- **Atlas can read EPUB e-books** from the folders you have listed, one part at a time, like a PDF. Copy-protected books are refused, and Atlas does not try to remove the protection.

@@ -7658,7 +7658,7 @@ TOOLS: dict = {
         "my_files",
         "Find and read the owner's own files, only in folders they listed. "
         "find: file names. search: words inside notes/text. "
-        "read: one part of one file (PDF, Word, Excel, PowerPoint, Markdown, text, CSV). "
+        "read: one part of one file (PDF, Word, Excel, PowerPoint, EPUB, Markdown, text, CSV). "
         "map: a folder's files and symbols, ranked for the question. "
         "read_media: one recording's words. search_media: stored spoken and "
         "on-screen recording words. convert: pictures to one PDF, or one "
