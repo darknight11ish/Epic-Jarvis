@@ -1,0 +1,1 @@
+- **"Start a benchmark" now measures a big model on all the cards it uses.** It was measuring the General model on one card, so it spilled and looked far slower than it is.

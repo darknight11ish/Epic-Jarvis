@@ -43689,6 +43689,19 @@ def _run_bench_history() -> Result:
                   'Model, Models.', "bench_history")
 
 
+def _bench_lane(preset_id) -> str:
+    """The benchmark lane a preset really runs on. "pooled" presets use every
+    card; measuring one on the one-card everyday lane makes it spill."""
+    try:
+        import jarvis_presets as P
+        for p in P.PRESETS:
+            if p.id == str(preset_id or ""):
+                return "pooled" if p.lane == "pooled" else "everyday"
+    except Exception:                       # noqa: BLE001 - older PC
+        pass
+    return "everyday"
+
+
 def _bench_target_row(words: str):
     """The preset row a named benchmark target means, or None (never a guess)."""
     words = " ".join(str(words or "").lower().split()).strip(" ?.!,")
@@ -43733,7 +43746,7 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
                           'the coding model" or "start a benchmark" for the current '
                           "model.", "bench_run")
         model = str(row.get("model") or "")
-        lane = "coding" if "coding" in str(row.get("id") or "").lower() else "everyday"
+        lane = _bench_lane(row.get("id"))
         if not model:
             return Result("Nothing was measured: the \"" + str(row.get("title") or target)
                           + "\" preset has no local model to benchmark.", "bench_run")
@@ -43753,8 +43766,8 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
         pid = str(P.choice() or "").lower()
     except Exception:
         pid = ""
-    if (not target or target == "current") and "coding" in pid:
-        lane = "coding"
+    if not target or target == "current":
+        lane = _bench_lane(pid)
     body = {"model": model, "lane": lane,
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
     try:
@@ -43812,8 +43825,7 @@ def _run_bench_suites() -> Result:
         pid = str(P.choice() or "").lower()
     except Exception:
         pid = ""
-    if "coding" in pid:
-        lane = "coding"
+    lane = _bench_lane(pid)
     body = {"model": model, "lane": lane, "mode": "owner",
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
     try:
