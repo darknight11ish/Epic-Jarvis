@@ -293,6 +293,11 @@ class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
         )
 
 
+#: A search reply is far smaller than this; anything bigger is not read into
+#: memory (2026-12-04).
+MAX_REPLY_BYTES = 8 * 1024 * 1024
+
+
 def _get(url: str, timeout: float = 20.0) -> dict:
     headers = {
         "Accept": "application/vnd.github+json",
@@ -304,7 +309,10 @@ def _get(url: str, timeout: float = 20.0) -> dict:
     req = urllib.request.Request(url, headers=headers)
     opener = urllib.request.build_opener(_RefuseRedirect)
     with opener.open(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+        data = r.read(MAX_REPLY_BYTES + 1)
+    if len(data) > MAX_REPLY_BYTES:
+        raise ValueError("the reply was too big to read")
+    return json.loads(data.decode("utf-8", "replace"))
 
 
 def run(p: Plan, *, fetch: Optional[Callable[[str], dict]] = None,

@@ -1,0 +1,1 @@
+- **Web research no longer reads an unlimited reply into memory.** A reply bigger than 8 MB is refused.

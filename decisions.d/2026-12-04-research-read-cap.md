@@ -1,0 +1,1 @@
+- **2026-12-04 — Research reply size:** the one GitHub fetch reads at most 8 MB, so a huge reply cannot fill memory.
