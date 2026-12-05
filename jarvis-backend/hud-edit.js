@@ -280,7 +280,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "memory-tab",
     label: "Memory",
-    about: "Everything Jarvis remembers, and where to forget it.",
+    about: "Everything Atlas remembers, and where to forget it.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "M",
@@ -324,7 +324,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "galaxy",
     label: "Galaxy",
-    about: "The names Jarvis holds and the links between them.",
+    about: "The names Atlas holds and the links between them.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "T",
@@ -336,7 +336,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "pictures",
     label: "Pictures",
-    about: "What Jarvis has seen on your screen, and the pictures it kept.",
+    about: "What Atlas has seen on your screen, and the pictures it kept.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "M",
@@ -487,7 +487,7 @@ export const HOME_CARDS = Object.freeze([
 const BY_KEY = new Map(HOME_CARDS.map((card) => [card.key, card]));
 
 /** What `about` says when a build is asked for a card it does not have. */
-const UNKNOWN_ABOUT = "This build of Jarvis does not have that card.";
+const UNKNOWN_ABOUT = "This build of Atlas does not have that card.";
 
 /** The catalogue entry for one key, or null. */
 export function homeCard(key) {
@@ -2308,7 +2308,7 @@ export function mountHudEditor(options = {}) {
     badgeEl.textContent = `Layout: ${name}`;
     // Layouts are chosen in Edit HUD (2026-11-30), so the badge says that.
     const where = shellPresent
-      ? "Change it in Edit HUD." : "Change it in the Jarvis desktop app.";
+      ? "Change it in Edit HUD." : "Change it in the Atlas desktop app.";
     badgeEl.title = `HUD layout: ${name}. ${where}`;
     badgeEl.setAttribute("aria-label", `HUD layout: ${name}. ${where}`);
   }
