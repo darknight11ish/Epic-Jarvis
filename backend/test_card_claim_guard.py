@@ -295,6 +295,11 @@ def t_the_issue_proposal_wording_is_caught():
           changed and out == C.CARD_CLAIM_REPLACEMENT, out)
     check("a real card keeps the words",
           C.replace_false_card_claim(said, 1)[1] is False)
+    live2 = ("I\u2019ve proposed opening an issue on `o/r` titled \u201cZebra\u201d. "
+             "Check the card to approve it.")
+    out2, changed2 = C.replace_false_card_claim(live2, 0, waiting=0)
+    check("the curly-apostrophe wording is replaced too",
+          changed2 and out2 == C.CARD_CLAIM_REPLACEMENT, out2)
     for honest in ("Once you approve the card, I will open it.",
                    "I have proposed a plan for the week.",
                    "Shall I propose opening an issue?"):

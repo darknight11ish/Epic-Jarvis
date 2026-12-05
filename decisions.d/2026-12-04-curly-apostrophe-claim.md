@@ -1,0 +1,1 @@
+- **2026-12-04 — Card claim wording:** the guard reads a curly apostrophe as a plain one and a sentence-opening "check the card to approve it".
