@@ -14069,7 +14069,14 @@ TOOL_HINTS = {
                          r"\bpush (?:it|that|the .{0,20}) back\b"),
     "edit_scheduled": (r"\breschedul", r"\bpause\b", r"\bresume\b",
                        r"\bpush (?:my|the|that) .{0,30}\bback\b",
-                       r"\bchange (?:the|my|its) time\b"),
+                       r"\bchange (?:the|my|its) time\b",
+                       # "move the test plant reminder to 10am" (his PC,
+                       # 2026-12-05) matched none of the above, so the model
+                       # was never handed this tool and said it had "proposed"
+                       # the move. A snooze of something not yet due is an
+                       # edit too.
+                       r"\b(?:move|change|push|shift|rename|edit|snooze|postpone|delay)\b"
+                       r"[^.!?\n]{0,40}?\b(?:timer|alarm|reminder|to-?do)s?\b"),
     # The goals tools (2026-11-02). "my goals" / "how am I doing on ..." /
     # "log 5 km" - the owner's own words, never a "what is a goal" question.
     "goals_list": (r"\bmy goals?\b", r"\bgoals?\b.*\bprogress\b", r"how am i doing"),
