@@ -1,0 +1,1 @@
+- **The tool-picking test measures fairly.** Each follow-up question is now asked straight after its own first question, and the test keeps the model at the size it is already loaded at instead of letting it reload.
