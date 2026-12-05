@@ -6060,6 +6060,28 @@ object JarvisRuntime {
             "model_switch", "model_install" -> "Model: roll back anytime in settings."
             "setting_change", "toggle_feature" -> "Settings: turn back off anytime."
             "write_note", "smart_home_light" -> null
+            // A card that only reads has nothing to undo (2026-12-05).
+            "calendar_read",
+            "email_read",
+            "github_inspect",
+            "github_read",
+            "github_search_run",
+            "github_search_run_authenticated",
+            "home_read",
+            "news_read",
+            "notes_search",
+            "page_read",
+            "phone_notifications_read",
+            "read_calendar",
+            "read_files_readonly",
+            "read_joplin_note",
+            "read_logseq_page",
+            "read_web_page",
+            "read_web_pages",
+            "research_authenticated",
+            "search_the_web",
+            "web_research",
+            "youtube_captions_read" -> null
             else -> if (item.risk.reversible == "yes") "Undo is available for this action." else null
         }
     }
