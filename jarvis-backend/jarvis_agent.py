@@ -21883,6 +21883,18 @@ _OFF_TOOL_ASKS = (
                 r"\b(?:plugin|plug-in|skill\s+pack|pack|skill)\b", re.I),
      PACK_INSTALL_TOOL,
      "Installing a skill pack from a folder or .zip"),
+    # 2026-12-05, found live: with this tool off, "send my ... note to my
+    # phone" was answered "I can't send notes to your phone", which is untrue.
+    (re.compile(r"\bsend\b[^.!?\n]{0,60}?\b(?:file|note|document|pdf|photo|picture)s?\b"
+                r"(?:[^.!?\n]|\.(?=\S)){0,60}?\bto\s+(?:my|the)\s+phone\b", re.I),
+     "send_file_to_phone",
+     "Sending one file to your phone"),
+    # 2026-12-05, same pass: "send a text message to ..." got "I cannot send
+    # text messages" while the real reason was this switch.
+    (re.compile(r"\bsend\b(?:[^.!?\n]|\.(?=\S)){0,60}?\b(?:text\s+message|sms)\b"
+                r"|\bsend\s+(?:a\s+)?text\b(?!\s+(?:file|document|note))", re.I),
+     "send_text_message",
+     "Texting a contact"),
 )
 
 
@@ -21955,7 +21967,9 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             # this line's "nothing ran" would be false (2026-11-07, #1209
             # audit - a draft-only request used to get the send-tool line).
             continue
-        what = ("email" if tool == "send_email" else "skill pack")
+        what = {"send_email": "email", "send_file_to_phone": "send-a-file-to-your-phone",
+                "send_text_message": "text-message",
+                PACK_INSTALL_TOOL: "skill pack"}[tool]
         out.append(OFF_TOOL_CORRECTION.format(
             what=what, label=_settings_tool_label(tool, label)))
         if tool == PACK_INSTALL_TOOL and _NO_URL_INSTALL.search(words):
