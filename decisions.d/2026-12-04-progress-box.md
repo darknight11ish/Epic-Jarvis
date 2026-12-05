@@ -1,0 +1,1 @@
+- **2026-12-04 — Floating progress box on the PC:** The owner chose the floating box, on by default. The switch is kept on that computer (Settings, Appearance). Turning it off by chat is not built: it needs a new server route.

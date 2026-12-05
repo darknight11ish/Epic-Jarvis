@@ -1191,6 +1191,9 @@ fn main() {
             // lock; stop and drop never held), and the Never look at list
             // (add at once, remove is ONE card). The Jarvis bar and the
             // Watch badge hold the first two; only Settings holds the list.
+            // The floating progress box's switch (progress_box.rs). Settings only.
+            "get_progress_box",
+            "set_progress_box",
             "screen_status",
             "screen_watch",
             "screen_never",
