@@ -318,6 +318,23 @@ def t_the_issue_proposal_wording_is_caught():
         check(f"{honest!r} is left alone", C.card_claim(honest) is False)
 
 
+def t_a_denial_is_said_even_when_nothing_was_dropped():
+    denied = [{"tool": "github_issue", "ran": False, "ok": False,
+               "outcome": "denied"}]
+    live = "I've proposed opening an issue titled \"card test\" on your repository."
+    check("denied: the live reply gets the true line",
+          C.denial_line_owed(live, denied, waiting=0) == C.CARD_DENIED_LINE)
+    for said in ("You denied it, so nothing happened.", "The issue was not opened.",
+                 "The issue wasn't created."):
+        check(f"denied: not said twice after {said!r}",
+              C.denial_line_owed(said, denied, waiting=0) == "")
+    check("denied: another card waiting adds nothing",
+          C.denial_line_owed(live, denied, waiting=1) == "")
+    check("denied: a later approved card adds nothing",
+          C.denial_line_owed(live, denied + [{"outcome": "approved"}], waiting=0) == "")
+    check("denied: no card, no line", C.denial_line_owed(live, [], waiting=0) == "")
+
+
 def t_an_answered_card_is_not_said_to_be_waiting():
     live = ("I've proposed opening the issue, but it is waiting for your "
             "approval on a card.")
@@ -357,7 +374,8 @@ if __name__ == "__main__":
                t_two_claiming_sentences_leave_one_honest_line,
                t_an_honest_turn_is_untouched,
                t_the_gate_keeps_a_claim_when_a_card_was_really_raised,
-               t_an_answered_card_is_not_said_to_be_waiting):
+               t_an_answered_card_is_not_said_to_be_waiting,
+               t_a_denial_is_said_even_when_nothing_was_dropped):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

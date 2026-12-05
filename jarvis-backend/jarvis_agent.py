@@ -20864,6 +20864,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 tell_owner(_JC_ans.answered_card_line(steps))
             except Exception:                              # noqa: BLE001
                 pass
+        else:
+            # He pressed Deny and no sentence was dropped: still say so.
+            try:
+                import jarvis_claims as _JC_no
+                _no = _JC_no.denial_line_owed("".join(model_words), steps,
+                                              waiting=_waiting_approvals_now())
+                if _no:
+                    tell_owner(_no)
+            except Exception:                              # noqa: BLE001
+                pass
         if card_claims.get("dropped"):
             try:
                 _cards_end = getattr(watch, "cards", None)
