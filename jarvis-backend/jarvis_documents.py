@@ -1987,19 +1987,25 @@ def _default_convert(path: str, ext: str, *, data: Optional[bytes] = None) -> di
     child is the same program, with the same scrubbed environment and the same
     clock - the design's "one converter, a new stdin mode", not a second one.
     """
+    tail = ["-c", _CHILD, path, ext]
+    us = _user_site()
+    if us:
+        tail.append(us)
+    return _run_child(tail, data if data is not None else b"")
+
+
+def _run_child(tail: list, data: bytes) -> dict:
+    """One reader program: no secrets, a clock, a cap on what comes back."""
     try:
         env = _child_env()
     except Exception:
         return {"ok": False, "error": "jarvis_child_env.py is missing from the backend folder, "
                                       "so no converter runs"}
-    args = [sys.executable, "-I", "-c", _CHILD, path, ext]
-    us = _user_site()
-    if us:
-        args.append(us)
+    args = [sys.executable, "-I"] + tail
     try:
         r = subprocess.run(args, env=env, capture_output=True, timeout=CONVERT_SECONDS,
                            cwd=os.path.dirname(sys.executable) or None,
-                           input=data if data is not None else b"",
+                           input=data,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": f"it took longer than {int(CONVERT_SECONDS)} seconds to "
@@ -2061,6 +2067,8 @@ _EPUB_FONT_ONLY = frozenset({"http://www.idpf.org/2008/embedding",
 _EPUB_LOCKED = ("it is copy-protected (DRM), so Jarvis cannot read it, and Jarvis does not "
                 "try to remove the protection")
 _EPUB_BROKEN = "it is not a readable EPUB book"
+#: Said in the text itself whenever the end of a file is left out.
+_GOES_ON = "(The file goes on beyond this; the rest is not read.)"
 
 
 class _EpubRefused(Exception):
@@ -2103,6 +2111,7 @@ class _EpubPage(HTMLParser):
     BLOCKS = frozenset({"p", "div", "br", "li", "tr", "blockquote", "section", "article",
                         "ul", "ol", "table", "pre", "hr", "figcaption", "dt", "dd"})
     SKIP = frozenset({"script", "style", "head"})
+    CELLS = frozenset({"td", "th"})
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -2118,6 +2127,8 @@ class _EpubPage(HTMLParser):
             self.out.append("\n\n" + "#" * int(tag[1]) + " ")
         elif tag in self.BLOCKS:
             self.out.append("\n")
+        elif tag in self.CELLS:
+            self.out.append("\t")          # a table's cells never run together
 
     def handle_startendtag(self, tag, attrs):
         if tag in self.BLOCKS:
@@ -2181,7 +2192,7 @@ def epub_text(path: str) -> dict:
                      if _local(el.tag) == "item"}
             order = [items.get(el.get("idref")) for el in opf.iter()
                      if _local(el.tag) == "itemref"]
-            pages, read_bytes, chars, seen = [], 0, 0, set()
+            pages, read_bytes, chars, seen, cut = [], 0, 0, set(), False
             for href in order:
                 if not href:
                     continue
@@ -2200,13 +2211,31 @@ def epub_text(path: str) -> dict:
                     pages.append(words)
                     chars += len(words)
                 if read_bytes > DOC_UNCOMPRESSED_MAX or chars > MAX_CONVERTED_CHARS:
-                    pages.append("(The book goes on beyond this; the rest is not read.)")
+                    cut = True
                     break
     except _EpubRefused as exc:
         return {"ok": False, "error": f"Jarvis will not open it: {exc}"}
     except Exception:                                       # noqa: BLE001 - a broken book
         return {"ok": False, "error": f"Jarvis will not open it: {_EPUB_BROKEN}"}
-    return {"ok": True, "text": "\n\n".join(pages)}
+    text = "\n\n".join(pages)
+    if cut or len(text) > MAX_CONVERTED_CHARS:
+        text = text[:MAX_CONVERTED_CHARS] + "\n\n" + _GOES_ON
+    return {"ok": True, "text": text}
+
+
+#: The book is read in a program of its own, under the converter's clock, so a
+#: book built to be slow cannot stall Atlas itself. It runs epub_text above.
+_EPUB_CHILD = """import json, sys
+out, sys.stdout = sys.stdout.buffer, sys.stderr
+sys.path.insert(0, sys.argv[1])
+import jarvis_documents
+out.write(json.dumps(jarvis_documents.epub_text(sys.argv[2])).encode("ascii"))
+"""
+
+
+def _default_epub(path: str) -> dict:
+    here = os.path.dirname(os.path.abspath(__file__))
+    return _run_child(["-c", _EPUB_CHILD, here, path], b"")
 
 
 #: The text of the last few files read, in memory only.
@@ -2298,7 +2327,7 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
                 why = "it is not a readable Word, Excel or PowerPoint file"
             if why:
                 return {"ok": False, "error": f"Jarvis will not open it: {why}"}
-        got = epub_text(real) if ext == ".epub" else convert(real, ext)
+        got = _default_epub(real) if ext == ".epub" else convert(real, ext)
         if not got.get("ok"):
             return {"ok": False, "error": str(got.get("error") or "it could not be turned into "
                                                                   "text")}
@@ -2308,7 +2337,10 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
             "no text was found in it. A scanned letter or bill is a picture of the page, "
             "with no text inside it for Jarvis to read." if ext == ".pdf" else
             "it has no text in it")}
-    parts = split_parts(text)[:MAX_PARTS]
+    parts = split_parts(text)
+    if len(parts) > MAX_PARTS:
+        parts = parts[:MAX_PARTS]
+        parts[-1] = (parts[-1][0], parts[-1][1] + "\n\n" + _GOES_ON)
     with _C_LOCK:
         _CACHE[key] = parts
         _CACHE.move_to_end(key)

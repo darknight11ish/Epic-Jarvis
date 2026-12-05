@@ -242,6 +242,29 @@ def t_epub_books():
         real = D.read(str(tmp / "a.epub"), 1, roots=[str(tmp)])
         check("my_files reads a book without the converter",
               real.get("ok") and real.get("kind") == "EPUB book", real)
+        table = ["<table><tr><th>one</th><td>two</td></tr></table>"]
+        got = D.epub_text(_epub(tmp / "t.epub", table))
+        check("a table's cells do not run together",
+              got["ok"] and "one\ttwo" in got["text"], got)
+        was = D.CONVERT_SECONDS
+        D.CONVERT_SECONDS = 0.001
+        try:
+            D._reset_for_tests()
+            slow = D.read(str(tmp / "a.epub"), 1, roots=[str(tmp)])
+        finally:
+            D.CONVERT_SECONDS = was
+            D._reset_for_tests()
+        check("a book is read under the same clock as the converter",
+              not slow.get("ok") and "longer than" in slow.get("error", ""), slow)
+        was = D.MAX_PARTS
+        D.MAX_PARTS = 1
+        try:
+            long = D.read(str(tmp / "a.epub"), 1, roots=[str(tmp)])
+        finally:
+            D.MAX_PARTS = was
+            D._reset_for_tests()
+        check("a file with parts left out says so",
+              long.get("parts") == 1 and "goes on beyond this" in long.get("text", ""), long)
 
 
 def t_adding_is_this_pc_only_and_one_card():
