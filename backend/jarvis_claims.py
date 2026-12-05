@@ -634,6 +634,31 @@ def unbacked_claim(text: str, steps) -> bool:
     return claims_done(text) and not action_succeeded(steps)
 
 
+#: "I will call a tool." - the model saying it will act in place of acting
+#: (the owner's chat of 2026-12-03, printed four times over). A whole
+#: sentence about "a tool" and nothing else.
+_TOOL_NARRATION = re.compile(
+    r"\W*(?:i\s*(?:'ll|\u2019ll|\s+will|\s+am\s+going\s+to)|let\s+me)\s+(?:now\s+)?"
+    r"(?:call|use|run|invoke)\s+(?:a|an|the)\s+(?:\w+\s+)?tool(?:\s+now)?\s*[.!:]*\s*", re.I)
+
+
+def strip_tool_narration(text: str) -> tuple:
+    """(text without the "I will call a tool." sentences, how many were)."""
+    parts = re.split(r"([^.!?\n]+[.!?:]*)", str(text or ""))
+    kept, dropped = [], 0
+    for i, part in enumerate(parts):
+        if i % 2 == 1 and _TOOL_NARRATION.fullmatch(part):
+            dropped += 1
+            continue
+        kept.append(part)
+    return ("".join(kept) if dropped else str(text or "")), dropped
+
+
+def tool_ran(steps) -> bool:
+    """True when any tool at all really ran in this answer."""
+    return any(isinstance(s, dict) and s.get("ran") for s in steps or ())
+
+
 def nothing_done_line(spoken: bool = False) -> str:
     return NOTHING_DONE_SPOKEN if spoken else NOTHING_DONE_LINE
 

@@ -20126,7 +20126,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             for _safe in claim_gate.flush():
                 model_words.append(_safe)
                 emit(_safe)
-            if claim_gate.dropped:
+            if claim_gate.dropped or claim_gate.narrated:
                 replaced_claims.append(claim_gate)
         if holding and not rnd.tool_calls():
             # The round that answers: the table and its checked sentence go out.
@@ -20722,6 +20722,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             try:
                 import jarvis_claims as _JC_end
                 _backed_now = _JC_end.action_succeeded(steps)
+                # Only "I will call a tool." was taken out: any tool that did
+                # run, a read included, means it was not an empty promise.
+                if not any(g.dropped for g in replaced_claims):
+                    _backed_now = _JC_end.tool_ran(steps)
             except Exception:
                 _backed_now = True       # unknown is never "nothing ran"
             if not _backed_now:
@@ -21101,6 +21105,7 @@ class _ClaimGate:
         self.card_sink = card_sink         # the turn's {"dropped": n} counter
         self.buf = ""
         self.dropped = 0
+        self.narrated = 0        # "I will call a tool." sentences taken out
         self.said_any = False
 
     def take(self, piece: str) -> list:
@@ -21141,6 +21146,12 @@ class _ClaimGate:
         except Exception:
             kept, dropped = chunk, 0
         self.dropped += dropped
+        try:
+            import jarvis_claims as _JC_say
+            kept, said = _JC_say.strip_tool_narration(kept)
+            self.narrated += said
+        except Exception:                                  # noqa: BLE001
+            pass
         # A CARD that was never raised may not be claimed or pointed at (the
         # owner's ruling Q3, 2026-11-28). `jarvis_claims` holds the words and
         # this half supplies the turn's own card count, exactly as

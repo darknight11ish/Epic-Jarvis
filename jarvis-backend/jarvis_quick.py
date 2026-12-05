@@ -28654,6 +28654,24 @@ _K_PRESET_SWITCH = re.compile(
     r"|use\s+(?:the\s+)?(.+?)\s+preset\s*\??$"
     r"|apply\s+(?:the\s+)?preset\s+(.+?)\s*\??$")
 
+#: "load the General preset" (2026-12-04, the owner's own words, which reached
+#: the model and got three different made-up answers). Taken ONLY when the name
+#: is a real preset, so "load my layout preset" keeps whatever path it had. The
+#: start-up shapes are tried first, so "... when you start" is never this.
+_K_PRESET_LOAD = re.compile(
+    r"load\s+(?:up\s+)?(?:the\s+)?(.+?)(?:\s+local)?(?:\s+ai)?(?:\s+model)?"
+    r"(?:\s+focus)?\s+preset\s*\??$"
+    r"|load\s+(?:the\s+)?preset\s+(.+?)\s*\??$")
+
+
+def _is_a_preset(name: str) -> bool:
+    try:
+        import jarvis_model_knowledge as K
+        return bool(K.preset_by_name(name))
+    except Exception:                       # noqa: BLE001 - older PC
+        return False
+
+
 #: THE PRESET THAT LOADS WHEN ATLAS ITSELF STARTS (2026-11-22).
 #:
 #: THE OWNER'S OWN WORDS: *"load the general local ai model preset ... have that
@@ -29106,6 +29124,9 @@ def _model_chat(s: str) -> Optional[Intent]:
             return Intent("preset_detail", {"name": name})
     m = _K_PRESET_SWITCH.fullmatch(s)
     if m:
+        return Intent("preset_switch", {"name": m.group(1) or m.group(2) or ""})
+    m = _K_PRESET_LOAD.fullmatch(s)
+    if m and _is_a_preset(m.group(1) or m.group(2) or ""):
         return Intent("preset_switch", {"name": m.group(1) or m.group(2) or ""})
     m = _K_MODEL_SWITCH.fullmatch(s)
     if m:
