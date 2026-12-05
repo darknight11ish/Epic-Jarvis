@@ -49,9 +49,9 @@ object AppControl {
     /** The owner's own words are the planning request: 1..200 characters. */
     const val WANT_MAX = 200
     const val ASK_PLACEHOLDER = "What should Jarvis do in this app?"
-    const val ASK_LABEL = "Ask Jarvis"
+    const val ASK_LABEL = "Ask Atlas"
     /** After one step has run, the next step needs a fresh tap and a fresh card. */
-    const val ASK_AGAIN_LABEL = "Ask Jarvis for the next step"
+    const val ASK_AGAIN_LABEL = "Ask Atlas for the next step"
     const val ASK_OLDER_PC =
         "Your PC's Jarvis is older than this screen, so it cannot plan a step yet. " +
             "Update Jarvis on the PC, then come back."

@@ -219,7 +219,7 @@ private fun AppControlAskRow(stale: Boolean, refresh: Int) {
     val allowedNow = AppControl.canAsk(capability, optionOn, ask.busy) && !stale
 
     Gap(12)
-    Text("Ask Jarvis to act", style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
+    Text("Ask Atlas to act", style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
     Gap(4)
     when (capability) {
         AppControl.PlanCapability.OLDER -> {

@@ -28,7 +28,7 @@ object ScreenPlateText {
     const val WAITING_LINK = "Waiting for the connection to your PC."
 
     /** Under "Watch this phone with me" when Jarvis is not the phone's assistant app. */
-    const val ASSISTANT_HINT = "To ask about the screen, set Jarvis as your phone's assistant " +
+    const val ASSISTANT_HINT = "To ask about the screen, set Atlas as your phone's assistant " +
         "app: Android Settings, Default apps, Digital assistant app."
 
     /** Pointers between the two places the screen settings live. */

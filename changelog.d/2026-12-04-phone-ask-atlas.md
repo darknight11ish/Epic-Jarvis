@@ -1,0 +1,1 @@
+- **The phone's ask box says "Ask Atlas".** The chat box, the "Ask Atlas to act" screen and the screen-assistant hint no longer say Jarvis. Many other places on the phone still do.
