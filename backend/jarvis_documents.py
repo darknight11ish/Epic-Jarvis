@@ -38,7 +38,8 @@ WHAT THE MODEL MAY DO - the `my_files` tool, reads only
   read    ONE part of ONE file: its text, split at its headings into parts of
           at most PART_TOKENS, with the list of parts. PDF, Word (.docx),
           Excel (.xlsx) and PowerPoint (.pptx) are turned into text by
-          MarkItDown; .md, .txt and .csv are read as they are.
+          MarkItDown; EPUB books are read by this module itself (below,
+          "EPUB books"), and a copy-protected one is refused; .md, .txt and .csv are read as they are.
 Every path it touches must, after links are followed, be inside a listed
 folder and not in a protected place. It never writes, moves or deletes
 anything, never opens a web address, and runs no program but the converter.
@@ -150,6 +151,7 @@ import errno
 import json
 import ntpath
 import os
+import posixpath
 import re
 import shutil
 import sqlite3
@@ -162,11 +164,13 @@ import uuid
 import zipfile
 from array import array
 from collections import OrderedDict
+from html.parser import HTMLParser
 from math import sqrt
 from operator import mul
 from pathlib import Path
 from typing import Callable, Optional
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
+from xml.etree import ElementTree
 
 try:
     import jarvis_framework as fw
@@ -269,7 +273,8 @@ CONVERT_SECONDS = 120.0
 CACHE_FILES = 4
 
 TEXT_KINDS = {".md": "note", ".markdown": "note", ".txt": "text", ".csv": "table"}
-DOC_KINDS = {".pdf": "PDF", ".docx": "Word", ".xlsx": "Excel", ".pptx": "PowerPoint"}
+DOC_KINDS = {".pdf": "PDF", ".docx": "Word", ".xlsx": "Excel", ".pptx": "PowerPoint",
+             ".epub": "EPUB book"}
 #: What a Notion import writes; everything else in the zip is skipped.
 IMPORT_KINDS = frozenset(set(TEXT_KINDS) | set(DOC_KINDS) | {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".heic"})
@@ -1982,19 +1987,25 @@ def _default_convert(path: str, ext: str, *, data: Optional[bytes] = None) -> di
     child is the same program, with the same scrubbed environment and the same
     clock - the design's "one converter, a new stdin mode", not a second one.
     """
+    tail = ["-c", _CHILD, path, ext]
+    us = _user_site()
+    if us:
+        tail.append(us)
+    return _run_child(tail, data if data is not None else b"")
+
+
+def _run_child(tail: list, data: bytes) -> dict:
+    """One reader program: no secrets, a clock, a cap on what comes back."""
     try:
         env = _child_env()
     except Exception:
         return {"ok": False, "error": "jarvis_child_env.py is missing from the backend folder, "
                                       "so no converter runs"}
-    args = [sys.executable, "-I", "-c", _CHILD, path, ext]
-    us = _user_site()
-    if us:
-        args.append(us)
+    args = [sys.executable, "-I"] + tail
     try:
         r = subprocess.run(args, env=env, capture_output=True, timeout=CONVERT_SECONDS,
                            cwd=os.path.dirname(sys.executable) or None,
-                           input=data if data is not None else b"",
+                           input=data,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": f"it took longer than {int(CONVERT_SECONDS)} seconds to "
@@ -2041,6 +2052,182 @@ def converter_ready() -> bool:
         except Exception:
             _READY["ready"] = False
     return bool(_READY["ready"])
+
+
+# --------------------------------------------------------------------------
+#   EPUB books - read here, with the standard library (no converter)
+# --------------------------------------------------------------------------
+
+#: One page of a book, and the book's own lists, read at most this much.
+EPUB_MEMBER_MAX = 8 * 1024 * 1024
+#: Font scrambling, which many unlocked books use. Anything else in
+#: META-INF/encryption.xml means the words themselves are locked.
+_EPUB_FONT_ONLY = frozenset({"http://www.idpf.org/2008/embedding",
+                             "http://ns.adobe.com/pdf/enc#RC"})
+_EPUB_LOCKED = ("it is copy-protected (DRM), so Jarvis cannot read it, and Jarvis does not "
+                "try to remove the protection")
+_EPUB_BROKEN = "it is not a readable EPUB book"
+#: Said in the text itself whenever the end of a file is left out.
+_GOES_ON = "(The file goes on beyond this; the rest is not read.)"
+
+
+class _EpubRefused(Exception):
+    pass
+
+
+def _epub_member(zf: zipfile.ZipFile, name: str) -> bytes:
+    """One member, counted as it is read: a size a zip declares can be false."""
+    with zf.open(name) as f:
+        raw = f.read(EPUB_MEMBER_MAX + 1)
+    if len(raw) > EPUB_MEMBER_MAX:
+        raise _EpubRefused("one of its pages is far larger than a book's page should be")
+    return raw
+
+
+def _epub_decode(raw: bytes) -> str:
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16", "replace")
+    return raw.decode("utf-8-sig", "replace")
+
+
+def _epub_xml(zf: zipfile.ZipFile, name: str):
+    """One of the book's XML lists. A DOCTYPE that defines its own words
+    (an entity, or an inline subset) is refused before the parser sees it;
+    the plain DOCTYPE older books carry is fine."""
+    text = _epub_decode(_epub_member(zf, name))
+    if "<!ENTITY" in text or re.search(r"<!DOCTYPE[^>\[]*\[", text):
+        raise _EpubRefused(_EPUB_BROKEN)
+    text = re.sub(r"^\s*<\?xml[^>]*\?>", "", text)
+    return ElementTree.fromstring(text)
+
+
+def _local(tag) -> str:
+    return str(tag).rsplit("}", 1)[-1]
+
+
+class _EpubPage(HTMLParser):
+    """A page's words, with headings kept as Markdown ones for split_parts."""
+
+    BLOCKS = frozenset({"p", "div", "br", "li", "tr", "blockquote", "section", "article",
+                        "ul", "ol", "table", "pre", "hr", "figcaption", "dt", "dd"})
+    SKIP = frozenset({"script", "style", "head"})
+    CELLS = frozenset({"td", "th"})
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out: list = []
+        self.skip = 0
+        self.heading = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.skip += 1
+        elif re.fullmatch(r"h[1-6]", tag):
+            self.heading = True
+            self.out.append("\n\n" + "#" * int(tag[1]) + " ")
+        elif tag in self.BLOCKS:
+            self.out.append("\n")
+        elif tag in self.CELLS:
+            self.out.append("\t")          # a table's cells never run together
+
+    def handle_startendtag(self, tag, attrs):
+        if tag in self.BLOCKS:
+            self.out.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP:
+            self.skip = max(0, self.skip - 1)
+        elif re.fullmatch(r"h[1-6]", tag):
+            self.heading = False
+            self.out.append("\n\n")
+        elif tag in self.BLOCKS:
+            self.out.append("\n")
+
+    def handle_data(self, data):
+        if self.skip:
+            return
+        words = re.sub(r"\s+", " ", data)
+        # A "#" at the start of a book's own line is not a heading of ours.
+        if not self.heading and words.lstrip().startswith("#"):
+            words = "\\" + words.lstrip()
+        self.out.append(words)
+
+    def text(self) -> str:
+        lines = [ln.strip() for ln in "".join(self.out).split("\n")]
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def _epub_check_lock(zf: zipfile.ZipFile, names: set) -> None:
+    if "META-INF/rights.xml" in names:
+        raise _EpubRefused(_EPUB_LOCKED)
+    if "META-INF/encryption.xml" not in names:
+        return
+    for el in _epub_xml(zf, "META-INF/encryption.xml").iter():
+        if _local(el.tag) != "EncryptedData":
+            continue
+        how = [c.get("Algorithm", "") for c in el.iter() if _local(c.tag) == "EncryptionMethod"]
+        if not how or any(a not in _EPUB_FONT_ONLY for a in how):
+            raise _EpubRefused(_EPUB_LOCKED)
+
+
+def epub_text(path: str) -> dict:
+    """{"ok", "text"} of an EPUB book in its reading order, or {"ok": False,
+    "error"}. Nothing is unpacked to disk, no link is followed and nothing in
+    the book is run. Only what is really read is counted against the caps."""
+    try:
+        with zipfile.ZipFile(path) as zf:
+            why = zip_path_problem(zf)
+            if why:
+                return {"ok": False, "error": f"Jarvis will not open it: {why}"}
+            names = set(zf.namelist())
+            _epub_check_lock(zf, names)
+            roots = [el.get("full-path", "") for el in
+                     _epub_xml(zf, "META-INF/container.xml").iter()
+                     if _local(el.tag) == "rootfile"]
+            if not roots or roots[0] not in names:
+                raise _EpubRefused(_EPUB_BROKEN)
+            opf = _epub_xml(zf, roots[0])
+            base = posixpath.dirname(roots[0])
+            items = {el.get("id"): el.get("href", "") for el in opf.iter()
+                     if _local(el.tag) == "item"}
+            order = [items.get(el.get("idref")) for el in opf.iter()
+                     if _local(el.tag) == "itemref"]
+            pages, read_bytes, chars, seen, cut = [], 0, 0, set(), False
+            for href in order:
+                if not href:
+                    continue
+                name = posixpath.normpath(
+                    posixpath.join(base, unquote(href.split("#", 1)[0])))
+                if name not in names or name in seen:
+                    continue
+                seen.add(name)
+                raw = _epub_member(zf, name)
+                read_bytes += len(raw)
+                page = _EpubPage()
+                page.feed(_epub_decode(raw))
+                page.close()
+                words = page.text()
+                if words:
+                    pages.append(words)
+                    chars += len(words)
+                if read_bytes > DOC_UNCOMPRESSED_MAX or chars > MAX_CONVERTED_CHARS:
+                    cut = True
+                    break
+    except _EpubRefused as exc:
+        return {"ok": False, "error": f"Jarvis will not open it: {exc}"}
+    except Exception:                                       # noqa: BLE001 - a broken book
+        return {"ok": False, "error": f"Jarvis will not open it: {_EPUB_BROKEN}"}
+    text = "\n\n".join(pages)
+    if cut or len(text) > MAX_CONVERTED_CHARS:
+        text = text[:MAX_CONVERTED_CHARS] + "\n\n" + _GOES_ON
+    return {"ok": True, "text": text}
+
+
+def _default_epub(path: str) -> dict:
+    """The book is read in a program of its own, under the converter's clock,
+    so a book built to be slow cannot stall Atlas itself. That program is this
+    file run with --epub (the bottom of the file), which calls epub_text."""
+    return _run_child([os.path.abspath(__file__), "--epub", path], b"")
 
 
 #: The text of the last few files read, in memory only.
@@ -2124,7 +2311,7 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
         # A .docx/.xlsx/.pptx is a ZIP: check its members BEFORE the converter
         # (and its parser) sees it. A 50 MB file can otherwise declare an
         # enormous unpacked size - the zip-bomb half of the 2026-10-20 audit.
-        if ext != ".pdf" and zipfile.is_zipfile(real):
+        if ext not in (".pdf", ".epub") and zipfile.is_zipfile(real):
             try:
                 with zipfile.ZipFile(real) as zf:
                     why = zip_problem(zf, DOC_UNCOMPRESSED_MAX)
@@ -2132,7 +2319,7 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
                 why = "it is not a readable Word, Excel or PowerPoint file"
             if why:
                 return {"ok": False, "error": f"Jarvis will not open it: {why}"}
-        got = convert(real, ext)
+        got = _default_epub(real) if ext == ".epub" else convert(real, ext)
         if not got.get("ok"):
             return {"ok": False, "error": str(got.get("error") or "it could not be turned into "
                                                                   "text")}
@@ -2142,7 +2329,10 @@ def _text_of(real: str, ext: str, convert: Callable[[str, str], dict]) -> dict:
             "no text was found in it. A scanned letter or bill is a picture of the page, "
             "with no text inside it for Jarvis to read." if ext == ".pdf" else
             "it has no text in it")}
-    parts = split_parts(text)[:MAX_PARTS]
+    parts = split_parts(text)
+    if len(parts) > MAX_PARTS:
+        parts = parts[:MAX_PARTS]
+        parts[-1] = (parts[-1][0], parts[-1][1] + "\n\n" + _GOES_ON)
     with _C_LOCK:
         _CACHE[key] = parts
         _CACHE.move_to_end(key)
@@ -2170,7 +2360,7 @@ def read(path: str, part=None, words: str = "", *, roots: Optional[list] = None,
     ext = os.path.splitext(real)[1].lower()
     if ext not in TEXT_KINDS and ext not in DOC_KINDS:
         return {"ok": False, "error": "Jarvis reads PDF, Word (.docx), Excel (.xlsx), PowerPoint "
-                                      "(.pptx), Markdown, text and CSV files only."}
+                                      "(.pptx), EPUB books, Markdown, text and CSV files only."}
     try:
         t = _text_of(real, ext, convert or _default_convert)
     except OSError as exc:
@@ -2713,6 +2903,9 @@ def _reset_for_tests() -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--epub"]:
+        sys.stdout.write(json.dumps(epub_text(sys.argv[2])))   # ASCII JSON
+        sys.exit(0)
     st = load()
     print(f"  {TITLE}: {len(st['folders'])} listed" + (f" ({st['why']})" if st["why"] else ""))
     for f in st["folders"]:

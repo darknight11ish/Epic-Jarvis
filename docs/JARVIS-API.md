@@ -10619,7 +10619,7 @@ about 240 tokens a turn by `jarvis_agent.estimate_tokens` (about 3% of the
 |---|---|---|
 | `find` | file NAMES with every word, in the listed folders | 20 names; a walk of at most 100,000 entries and 4 seconds, said when it stops early |
 | `search` | words inside `.md`, `.txt` and `.csv` files | 8 results, 240-character snippets, 5,000 files, 256 KB of each |
-| `read` | ONE part of ONE file: PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Markdown, text or CSV, with its list of parts | a part is at most 1,200 tokens, split at headings (never cut short: the rest is further parts); at most 2 parts per answer (`FILES_PARTS_PER_TURN`); 50 MB per document |
+| `read` | ONE part of ONE file: PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), EPUB (`.epub`, added 2026-12-05: read by the module's own reader, not the converter, in a separate program under the converter's 120-second limit; a copy-protected book is refused), Markdown, text or CSV, with its list of parts | a part is at most 1,200 tokens, split at headings (never cut short: the rest is further parts, up to 400 parts a file; past that the last part says the rest is not read); at most 2 parts per answer (`FILES_PARTS_PER_TURN`); 50 MB per document |
 
 Every path is checked after links are followed: inside a listed folder,
 never in a hidden folder, never a protected place. It never writes, moves or
