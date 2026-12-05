@@ -2179,9 +2179,23 @@ def main(argv: Optional[list] = None) -> int:
                     help="write the repairs (without it this is a check)")
     ap.add_argument("--only", default="", choices=["", *REPAIRS.keys()],
                     help="repair only this one")
+    ap.add_argument("--each", action="store_true",
+                    help="do every repair by itself: one that refuses is "
+                         "reported and the rest still run (the update uses this)")
     ns = ap.parse_args(argv)
     live = Path(ns.backend_path).expanduser()
     chosen = [REPAIRS[ns.only]] if ns.only else list(REPAIRS.values())
+    if ns.each:
+        failed = 0
+        for repair in chosen:
+            one = ["--backend-path", ns.backend_path, "--only", repair.name]
+            try:
+                if main(one + (["--apply"] if ns.apply else [])) == 2:
+                    failed += 1
+            except Exception as exc:               # noqa: BLE001
+                print(f"REFUSED: {repair.name}: {type(exc).__name__}: {exc}")
+                failed += 1
+        return 2 if failed else 0
     stamp = time.strftime("%Y%m%d-%H%M%S")
     outcomes = []
     try:

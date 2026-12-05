@@ -1104,7 +1104,10 @@ _CARD_THIS_RAISES = re.compile(
 _CARD_APPROVE_TO = re.compile(
     r"^\s*(?:please\s+)?(?:approve|accept|confirm)\s+(?:the|this|that|your)\s+"
     r"(?:(?:approval|confirmation)\s+)?card\s+to\s+"
-    r"(?:proceed|continue|finish|complete)\b", re.I)
+    r"(?:proceed|continue|finish|complete)\b"
+    # "Check the card to approve it." (the owner's PC, 0.2.619, 2026-12-04)
+    r"|^\s*(?:please\s+)?check\s+the\s+(?:approval\s+)?card\s+to\s+approve\s+"
+    r"(?:it|this|that)\b", re.I)
 #: The sentence before it: a "proposal" of something that changes GitHub.
 _CARD_PROPOSED_ACTION = re.compile(
     r"\b(?:i|we)" + _CARD_AUX + r"\s+proposed\s+"
@@ -1132,6 +1135,8 @@ def _sentence_claims_a_card(sentence: str) -> bool:
     earlier, or that is a question/condition/offer, is never a claim.
     """
     sentence = str(sentence or "").strip()
+    # A model writes "I\u2019ve" as often as "I've" (measured 2026-12-04).
+    sentence = sentence.replace("\u2019", "'")
     if not sentence:
         return False
     if _EARLIER.search(sentence) or _NOT_A_CLAIM.search(sentence):

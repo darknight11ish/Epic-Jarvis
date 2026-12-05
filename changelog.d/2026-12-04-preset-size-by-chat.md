@@ -1,0 +1,1 @@
+- **Pick a preset's context size by chat.** Say "load the General preset at 64K", or ask "what context sizes does the General preset have" for the sizes and their measured speeds. A load that takes a while now says it is still going (ask "is the preset loaded") instead of "Could not reach Atlas".

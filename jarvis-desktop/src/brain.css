@@ -837,6 +837,12 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* A long label ("Loaded on the Coding preset's lane...") took the whole row
+   and left the value one letter wide (seen on the owner's PC, 2026-12-04). */
+#resources .kv {
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+}
+
 /* Facts behind this dot (galaxy-panel.js): plain rows, existing tokens. */
 .galaxy-facts-list {
   list-style: none;

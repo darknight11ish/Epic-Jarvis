@@ -1,0 +1,1 @@
+- **2026-12-04 — Context size by chat, and an honest slow load:** The owner asked to choose the context size when loading a preset by chat and to hear the sizes with their speeds. Chat uses the same measured sizes and the same approval card as the slider; a load that is refused keeps the old size.
