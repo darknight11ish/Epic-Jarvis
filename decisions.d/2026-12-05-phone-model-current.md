@@ -1,0 +1,1 @@
+- **2026-12-05 — The phone marks the chosen model "Current":** the label no longer suggests the model is loaded.
