@@ -713,7 +713,8 @@ def t_the_real_file():
 
 
 if __name__ == "__main__":
-    for fn in (t_content_type_matches_the_body, t_stream_false_is_one_json_body,
+    for fn in (t_no_outcome_for_a_card_the_app_was_never_told_about,
+               t_content_type_matches_the_body, t_stream_false_is_one_json_body,
                t_stream_false_keepalives_are_blank_lines_json_still_parses,
                t_a_plain_turn_is_one_streamed_request, t_a_tool_round_never_reaches_the_app,
                t_words_before_a_tool_call_are_kept_and_the_answer_follows_on,

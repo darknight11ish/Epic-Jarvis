@@ -1248,7 +1248,8 @@ def t_a_clear_evicts_the_loaded_verifier_cache():
 
 
 if __name__ == "__main__":
-    for fn in (t_staging_never_enrols, t_approve_enrols_and_drops_the_clips,
+    for fn in (t_a_waiting_cards_time_left_ignores_a_clock_change,
+               t_staging_never_enrols, t_approve_enrols_and_drops_the_clips,
                t_every_other_answer_drops_the_clips, t_the_tier_must_be_ask, t_the_limits,
                t_one_at_a_time, t_nothing_logs_audio_or_tokens, t_the_real_enrolment_path,
                t_with_the_better_model, t_the_patch, t_one_print_per_microphone,

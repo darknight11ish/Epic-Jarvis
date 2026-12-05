@@ -959,7 +959,11 @@ def gpu_words(r: Readers) -> tuple:
         if any_wddm_amount and not no_amounts:
             bits.append("The amounts Windows reports are each program's total across all "
                         "the cards, not its share of one card.")
-        if no_amounts:
+        if no_amounts and any_wddm_amount:
+            bits.append("There is no memory amount for some of these programs. The amounts "
+                        "shown are each program's total across all the cards, not its share "
+                        "of one card.")
+        elif no_amounts:
             bits.append("This PC's driver does not report how much graphics memory each "
                         "program uses, so Jarvis can only list the programs holding a card.")
         loaded = [m for m in (models or []) if m.get("name")]

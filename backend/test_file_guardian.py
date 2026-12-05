@@ -1601,7 +1601,7 @@ def t_a_client_lock_flag_can_only_add_withholding():
           diff_still)
 
 
-def t_an_older_backend_says_update_in_the_same_shape():
+def t_an_older_backend_says_update_for_the_list_and_diff():
     fresh()
     path = write("note.txt", b"one\n")
     snapshot(path)

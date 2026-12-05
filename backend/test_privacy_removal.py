@@ -601,7 +601,7 @@ def t_an_approved_card_writes_the_mode():
               and "approved the card" in str(last.get("said", "")), str(last))
 
 
-def t_a_loosened_tier_is_refused_before_any_card():
+def t_a_loosened_tier_is_refused_for_the_optery_mode():
     clean()
     asked = []
     code, body = PR.set_mode("optery_api",
@@ -2015,7 +2015,8 @@ def t_the_module_is_stdlib_only_and_every_network_seam_is_injectable():
 
 
 def main():
-    for fn in (t_the_default_mode_is_local,
+    for fn in (t_a_loosened_tier_is_refused_for_the_optery_mode,
+               t_the_default_mode_is_local,
                t_an_unknown_mode_is_refused,
                t_local_is_instant_and_cardless,
                t_jarvis_config_dir_is_read_first,

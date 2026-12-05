@@ -496,10 +496,11 @@ def t_gpu_words_use_windows_counter_when_the_driver_gives_no_amount():
           and "in total across the cards" not in no_rows[0], no_rows[0])
 
     mixed = PCH.gpu_words(fake(programs=PROGRAMS, cards=[WORKING], apps=[
-        dict(apps[0], used_mib=None), apps[1]]))
-    check("a driver amount beside a missing one: nothing is invented, the fallback wins",
-          "does not report how much graphics memory each program uses" in mixed[0]
-          and "in total across the cards" not in mixed[0], mixed[0])
+        dict(apps[0], used_mib=None, uuid=U_2080S), apps[1]]))
+    check("one amount beside a missing one: both facts are said, neither contradicting",
+          "no memory amount for some of these programs" in mixed[0]
+          and "total across all the cards" in mixed[0]
+          and "does not report how much graphics memory" not in mixed[0], mixed[0])
 
 
 def t_the_default_apps_reader_fills_a_missing_amount_and_marks_it():
@@ -875,7 +876,9 @@ def t_same_labels_both_apps():
 
 
 if __name__ == "__main__":
-    for fn in (t_reading_powershell, t_programs_merged, t_reading_compute_apps,
+    for fn in (t_the_default_apps_reader_fills_a_missing_amount_and_marks_it,
+               t_gpu_words_use_windows_counter_when_the_driver_gives_no_amount,
+               t_reading_powershell, t_programs_merged, t_reading_compute_apps,
                t_reading_the_cards_however_many, t_the_words,
                t_doctor_cards_every_card_in_plain_words, t_doctor_twin_names_say_which_card,
                t_doctor_heat_says_resting_or_hot, t_doctor_slow_quiet_names_a_full_or_hot_card,
