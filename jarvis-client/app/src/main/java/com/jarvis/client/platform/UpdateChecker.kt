@@ -256,8 +256,14 @@ class UpdateChecker(private val settings: ClientSettings) {
                 _download.value = UpdateCheck.Download.Refused(ApkUpdater.NOT_NEWER)
                 return
             }
-            // 2. The APK itself.
-            val saved = withContext(Dispatchers.IO) { fetchApk(context, url, p.downloadBytes) }
+            // 2. The APK itself, from the address in the manifest just read.
+            // Each build REPLACES the release's file under a new name, so the
+            // address remembered from the last check answers HTTP 404 once a
+            // newer build is published (the owner's phone, 2026-12-04).
+            // `ApkUpdater.read` already holds it to this repository's own
+            // release, and the checksum and signing gates below are unchanged.
+            val apkUrl = manifest.apkUrl
+            val saved = withContext(Dispatchers.IO) { fetchApk(context, apkUrl, manifest.sizeBytes) }
             when (saved) {
                 is Saved.No -> _download.value = UpdateCheck.Download.Refused(saved.why)
                 is Saved.Yes -> {
@@ -266,7 +272,7 @@ class UpdateChecker(private val settings: ClientSettings) {
                     // verifier cannot read at all (a vanished file, an I/O
                     // fault) is also a refusal, never a stuck download.
                     val verdict = withContext(Dispatchers.IO) {
-                        runCatching { ApkUpdater.verify(saved.file, manifest, url) }
+                        runCatching { ApkUpdater.verify(saved.file, manifest, apkUrl) }
                             .getOrElse { ApkUpdater.Verdict.Refused(ApkUpdater.UNREADABLE) }
                     }
                     when (verdict) {
