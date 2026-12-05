@@ -42,7 +42,9 @@ check("a load with no size is as before", got and got.f == {"name": "general"}, 
 got = intent("load my layout preset at 5000")
 check("a name that is no preset is left alone",
       got is None or got.name != "preset_switch", got)
-for text in ("what context sizes does the general preset have",
+for text in ("what context sizes can i load the general preset at?",
+             "which sizes can i use for the coding preset",
+             "what context sizes does the general preset have",
              "what sizes does the coding preset have and how fast is each",
              "what context sizes are available"):
     got = intent(text)
