@@ -26550,6 +26550,11 @@ def _run_note_delete(f: dict) -> Result:
             if path is None and bad == "not_found" and said:
                 asked = f"{said.group(2)}/{said.group(1)}"
                 path, bad, _title = _find_note(asked)
+                # "my X note in the Y folder": "note" is not part of the title.
+                bare = re.sub(r"\s+note$", "", said.group(1), flags=re.I)
+                if path is None and bad == "not_found" and bare != said.group(1):
+                    asked = f"{said.group(2)}/{bare}"
+                    path, bad, _title = _find_note(asked)
             if path is not None and not _folder_as_said(asked, path):
                 path, bad = None, "not_found"
             if path is None:

@@ -686,6 +686,13 @@ def t_a_folder_said_in_words_is_a_folder():
     check("the right folder said in words deletes it", not here("Home/Trip.md"))
 
 
+def t_the_word_note_is_not_part_of_the_title():
+    reset_all()
+    put("Home/Trip.md")
+    ask("delete my Trip note in the Home folder")
+    check("'my X note in the Y folder' finds X", not here("Home/Trip.md"))
+
+
 def t_the_lane_caps_a_batch_at_the_module_limit():
     reset_all()
     names = [f"N{i:02d}" for i in range(1, E.MAX_DELETE + 2)]
