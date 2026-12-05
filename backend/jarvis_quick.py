@@ -20025,6 +20025,12 @@ _REVIEW_PR = re.compile(
     r"|review\s+(?:the\s+)?branch\s+(?:for\s+)?(?:pull\s+request|pr)\s*#?(\d{1,6})\b")
 
 
+#: "... in C:\Code\my-project": the folder said with the question (2026-12-04;
+#: the reply asked for exactly this and then did not read it).
+_REVIEW_FOLDER = re.compile(
+    r"\bin\s+(?:\\?[\"'])?([a-z]:[\\/][^\"'?*<>|]*?)(?:\\?[\"'])?\s*[.?!]?\s*$", re.I)
+
+
 def _review_gate_module():
     """`jarvis_review`, or None on a backend that predates it."""
     try:
@@ -20046,7 +20052,8 @@ def _review_tool_on(tool: str) -> bool:
 def _review_off_words(tool: str) -> str:
     """The one sentence a switched-off gate gets - and it names the switch."""
     return (f"The {('review packet' if tool == 'review_changes' else 'record check')} "
-            f"is switched off, so nothing was looked at. Turn on {tool} in Settings, "
+            f"is switched off, so nothing was looked at. Turn on "
+            f"\"{_tool_label(tool)}\" in Settings, "
             f"What asks first, under \"Let the AI use this\" (group \"Jarvis's own "
             f"tools\"), then ask again. It raises no card - it only reads a folder "
             f"on this PC and writes nothing.")
@@ -20060,6 +20067,9 @@ def _review_args(s: str) -> dict:
     the sentence is passed through so `review pr 1222` finds the local branch.
     """
     args: dict = {}
+    folder = _REVIEW_FOLDER.search(s or "")
+    if folder:
+        args["path"] = folder.group(1)
     match = _REVIEW_PR.search(s or "")
     if match:
         number = match.group(1) or match.group(2)

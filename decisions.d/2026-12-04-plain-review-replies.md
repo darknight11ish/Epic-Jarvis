@@ -1,0 +1,1 @@
+- **2026-12-04 — No code names in review replies:** The owner asked to fix the false and confusing reports found in the field tests. Review replies use the on-screen setting names and read the folder the reply asks for.
