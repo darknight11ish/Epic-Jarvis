@@ -76,6 +76,7 @@ class ApproveAsksFingerprintTest {
         val item: PendingItem,
         val risky: Boolean,
         val small: Boolean,
+        val cardOnly: Boolean,
     )
 
     private fun items(): List<Case> = cases.map { case ->
@@ -84,6 +85,7 @@ class ApproveAsksFingerprintTest {
             item = decodePendingRows(listOf(case["row"]!!)).items.single(),
             risky = case["risky"]!!.jsonPrimitive.boolean,
             small = case["small"]!!.jsonPrimitive.boolean,
+            cardOnly = case["card_only"]!!.jsonPrimitive.boolean,
         )
     }
 
@@ -95,9 +97,10 @@ class ApproveAsksFingerprintTest {
         for (c in items()) {
             val words = SecurityRules.approveCheckWords(Security(), c.item)
             // Since the owner's request of 2026-11-01 the small read-only cards
-            // are approved by the card alone, so they are the ONE kind of risky
-            // card with no line - and every other risky card still has one.
-            if (c.risky && !c.small) {
+            // are approved by the card alone, and since 2026-12-05 so are the
+            // card-only ones. Every other risky card, and every always-checked
+            // one, still has a line.
+            if ((c.risky && !c.small && !c.cardOnly) || c.item.alwaysChecked) {
                 assertNotNull("${c.name} is a Windows Hello card on the PC, so its Approve " +
                     "must say a check is coming", words)
             } else {
