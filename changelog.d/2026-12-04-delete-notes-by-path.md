@@ -1,0 +1,1 @@
+- **Deleting or merging several notes by folder and name now includes all of them** - "delete notes Work/Alpha and Home/Trip" used to put only the last note on the card. A folder that does not match is now refused instead of picking a same-named note elsewhere.
