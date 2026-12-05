@@ -1034,5 +1034,26 @@ def t_the_upload_card_rows_repair_a_live_gate_without_them():
     check("... with exactly one backup for the one write",
           len(list(live.glob("jarvis_gate.py.before-repair-*"))) == 1)
 
+def t_each_carries_on_past_a_refusal():
+    """The update runs --each: one refusing repair must not stop the others."""
+    import contextlib
+    import io
+    mod = load_tool()
+    live = a_live_folder()
+    (live / "jarvis_hud.py").unlink(missing_ok=True)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = mod.main(["--backend-path", str(live), "--apply", "--each"])
+    said = out.getvalue()
+    lines = [x for x in said.splitlines()
+             if x.startswith(("REFUSED", "applied", "ok "))]
+    check("--each reports every repair, not only up to the first refusal",
+          len(lines) >= len(mod.REPAIRS), said[:900])
+    check("... and its exit code says whether any refused",
+          code == (2 if "REFUSED" in said else 0), (code, said[:300]))
+    check("... and a repair that could be made was made",
+          mod.check_one(live, mod.REPAIRS["undo-risk"]) == "already", said[:900])
+
+
 if __name__ == "__main__":
     sys.exit(main())
