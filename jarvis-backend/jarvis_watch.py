@@ -201,6 +201,25 @@ def _token() -> str:
     return ""
 
 
+class _SameHostOnly(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only while it stays on the same https host.
+
+    urllib hands every header, the GitHub token included, to wherever it is
+    redirected. GitHub redirects a renamed repository within api.github.com,
+    which is fine; anywhere else is refused."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old, new = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if new.scheme != "https" or new.netloc.lower() != old.netloc.lower():
+            raise urllib.error.HTTPError(req.full_url, code,
+                                         "refused to follow a redirect to another site",
+                                         headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_SameHostOnly())
+
+
 def _get(url: str, timeout: float = 12.0, headers: Optional[dict] = None) -> Optional[str]:
     h = {"User-Agent": UA, "Accept": "application/vnd.github+json",
          "X-GitHub-Api-Version": "2022-11-28"}
@@ -210,7 +229,7 @@ def _get(url: str, timeout: float = 12.0, headers: Optional[dict] = None) -> Opt
     h.update(headers or {})
     try:
         req = urllib.request.Request(url, headers=h)
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _OPENER.open(req, timeout=timeout) as r:
             return r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         if e.code in (403, 429):
@@ -1069,7 +1088,7 @@ def _default_gh(url: str, headers: dict) -> tuple:
     GitHub sent no body and charged no rate-limit point."""
     try:
         req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=12.0) as r:
+        with _OPENER.open(req, timeout=12.0) as r:
             raw = r.read().decode("utf-8", "replace")
             etag = str(r.headers.get("ETag") or "")
             try:
