@@ -26065,6 +26065,8 @@ def _run_note_merge(f: dict) -> Result:
         paths, why = [], ""
         for name in names:
             path, bad, _title = _find_note(str(name or ""))
+            if path is not None and not _folder_as_said(str(name or ""), path):
+                path, bad = None, "not_found"
             if path is None:
                 if bad == "not_found":
                     why = NOTE_NOT_FOUND_SAID.format(name=name).replace(
@@ -26481,6 +26483,21 @@ def _notes_delete_max() -> int:
         return 20
 
 
+def _folder_as_said(name: str, path: str) -> bool:
+    """False when a said FOLDER is not where the found note really lives.
+
+    The resolver falls back to the file name alone, so "Work/Alpha and
+    Home/Trip" found Home/Trip.md: one card, one note, the other dropped.
+    A delete only accepts a name with a folder when that folder matches.
+    """
+    def key(text: str) -> str:
+        text = str(text or "").replace("\\", "/").strip().strip("/").casefold()
+        return text[:-3] if text.endswith(".md") else (
+            text[:-4] if text.endswith(".txt") else text)
+    said, found = key(name), key(path)
+    return "/" not in said or found == said or found.endswith("/" + said)
+
+
 def _run_note_delete(f: dict) -> Result:
     """Delete one note, or several, from the owner's own words (2026-11-23).
 
@@ -26502,6 +26519,8 @@ def _run_note_delete(f: dict) -> Result:
         paths, why = [], ""
         for name in names:
             path, bad, _title = _find_note(str(name or ""))
+            if path is not None and not _folder_as_said(str(name or ""), path):
+                path, bad = None, "not_found"
             if path is None:
                 if bad == "not_found":
                     why = NOTE_DELETE_NO_NOTE.format(name=name)

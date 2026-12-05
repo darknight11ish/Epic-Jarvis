@@ -657,6 +657,23 @@ def t_a_count_or_a_list_without_the_word_note_still_deletes():
               GATE["calls"] == [], GATE["calls"])
 
 
+def t_a_wrong_folder_never_drops_or_swaps_a_note():
+    # 2026-12-04: "delete notes Work/Alpha and Home/Trip" put only Home/Trip on
+    # the card, because the whole phrase matched by its last file name.
+    reset_all()
+    put("Work/Alpha.md")
+    put("Home/Trip.md")
+    ask("delete notes Work/Alpha and Home/Trip")
+    check("both notes named with folders are deleted",
+          not here("Work/Alpha.md") and not here("Home/Trip.md"))
+    reset_all()
+    put("Home/Trip.md")
+    GATE["calls"].clear()
+    ask("delete notes Work/Trip")
+    check("a wrong folder deletes nothing", here("Home/Trip.md"))
+    check("... and raises no card", GATE["calls"] == [], GATE["calls"])
+
+
 def t_the_lane_caps_a_batch_at_the_module_limit():
     reset_all()
     names = [f"N{i:02d}" for i in range(1, E.MAX_DELETE + 2)]
