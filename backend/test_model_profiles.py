@@ -5,7 +5,7 @@
 WHY THIS EXISTS. `tools/model_tryout/Modelfile.jarvis-qwen35-9b` is a profile
 to build and try (Upgrade 3C). Its whole value is that it is Jarvis's own
 wrapper with ONE model name changed - and the part that must never drift is the
-SYSTEM block: 5,431 characters of invariants (5,402 until the 2026-12-02 call-the-tool rule; 5,403 until the 2026-12-02 rename to Atlas; 5,357 until 2026-11-25, when the
+SYSTEM block: 5,554 characters of invariants (5,431 until the 2026-12-05 tool-call and ask-which rules; 5,402 until the 2026-12-02 call-the-tool rule; 5,403 until the 2026-12-02 rename to Atlas; 5,357 until 2026-11-25, when the
 Skills line stopped claiming that turning a skill OFF needs a card; 4,891 until
 2026-11-09, when the Skills capability line joined it; 4,523 until 2026-11-02,
 when the web-search approval-honesty line joined it; 1,610 until 2026-11-01,
@@ -123,8 +123,8 @@ def t_the_system_block_is_jarvis_bes_own_word_for_word():
     check("both files have a SYSTEM block", a is not None and b is not None)
     check("the profile's SYSTEM block is BYTE-IDENTICAL to jarvis-primary's",
           a == b, f"primary {len(a or '')} chars, profile {len(b or '')} chars")
-    check("...and it is the 5,431-character invariants block, not a stub",
-          len(b or "") == 5431, f"{len(b or '')} chars")
+    check("...and it is the 5,554-character invariants block, not a stub",
+          len(b or "") == 5554, f"{len(b or '')} chars")
     # The lines a paraphrase would quietly drop.
     for phrase in ("Never claim an action was taken that was not.",
                    "Anything recalled about the owner is private and stays on this machine.",

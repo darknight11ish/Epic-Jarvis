@@ -14069,7 +14069,14 @@ TOOL_HINTS = {
                          r"\bpush (?:it|that|the .{0,20}) back\b"),
     "edit_scheduled": (r"\breschedul", r"\bpause\b", r"\bresume\b",
                        r"\bpush (?:my|the|that) .{0,30}\bback\b",
-                       r"\bchange (?:the|my|its) time\b"),
+                       r"\bchange (?:the|my|its) time\b",
+                       # "move the test plant reminder to 10am" (his PC,
+                       # 2026-12-05) matched none of the above, so the model
+                       # was never handed this tool and said it had "proposed"
+                       # the move. A snooze of something not yet due is an
+                       # edit too.
+                       r"\b(?:move|change|push|shift|rename|edit|snooze|postpone|delay)\b"
+                       r"[^.!?\n]{0,40}?\b(?:timer|alarm|reminder|to-?do)s?\b"),
     # The goals tools (2026-11-02). "my goals" / "how am I doing on ..." /
     # "log 5 km" - the owner's own words, never a "what is a goal" question.
     "goals_list": (r"\bmy goals?\b", r"\bgoals?\b.*\bprogress\b", r"how am i doing"),
@@ -14350,6 +14357,46 @@ def named_action_floor(question, allowed) -> list:
     return [n for n in allowed if n in named]
 
 
+#: A WHOLE FAMILY for a named thing (2026-12-05). Measured with 33 everyday
+#: sentences: nine hid the tool that does the job, because a hint is a list of
+#: verbs and the owner has many ("scrap that reminder", "kill the lounge
+#: lights", "stick eggs in my shopping note"). So once a sentence NAMES the
+#: thing, every tool for that thing is shown, whatever the verb. ADDED after
+#: the top-K choice, so nothing that was shown before is pushed out. A shown
+#: tool is not a run tool: every card and refusal is where it was.
+TOOL_FAMILIES = (
+    (r"\b(?:timer|alarm|reminder|to-?do)s?\b(?![./\\]\w)",
+     ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
+      "cancel_scheduled", "snooze_scheduled", "edit_scheduled")),
+    (r"\bnotes?\b(?![./\\]\w)", ("notes_search", "vault_read", "vault_write", "vault_delete")),
+    (r"\b(?:lights?|lamps?|plugs?|heating|thermostat|blinds|garage door)\b",
+     ("home_read", "home_control")),
+    (r"\b(?:e-?mails?|inbox)\b",
+     ("email_check", "draft_email", "send_email", "tidy_inbox")),
+    (r"\btests?\b[^.!?\n]{0,30}\b(?:pass|passed|fail|failed)\b", ("github_ci_status",)),
+)
+_TOOL_FAMILY_RX = tuple((re.compile(rx, re.I), names) for rx, names in TOOL_FAMILIES)
+
+
+def with_family(chosen, question, allowed) -> list:
+    """`chosen` plus the named things' tools, never past the larger chain cap:
+    the schemas cost context, so the list stays bounded."""
+    extra = [n for n in family_tools(question, allowed) if n not in chosen]
+    return list(chosen) + extra[:max(0, TOOL_DIET_MULTI_LIMIT - len(chosen))]
+
+
+def family_tools(question, allowed) -> list:
+    """The allowed tools of every thing the sentence names, in TOOL_FAMILIES
+    order. Pure and deterministic."""
+    aset = set(allowed or ())
+    text = str(question or "")
+    found: list = []
+    for rx, names in _TOOL_FAMILY_RX:
+        if rx.search(text):
+            found += [n for n in names if n in aset and n not in found]
+    return found
+
+
 def tool_diet_on() -> bool:
     """`[tools] tool_diet` in jarvis-framework.toml; TOOL_DIET_DEFAULT when it
     is not set or cannot be read. Only a real `false` turns it off."""
@@ -14426,7 +14473,7 @@ def tool_diet_selection(question: str, allowed, *, limit: int = TOOL_DIET_LIMIT,
                 chosen.append(name)
         cap = max(limit, TOOL_DIET_MULTI_LIMIT,
                   len(floor) + sum(1 for n in CHAIN_CORE if n in allowed))
-        return {"tools": chosen[:cap], "fallback": False, "matched": len(hit),
+        return {"tools": with_family(chosen[:cap], text, allowed), "fallback": False, "matched": len(hit),
                 "named": len(floor), "multi_step": True,
                 "chain_core": [n for n in CHAIN_CORE if n in allowed]}
     # Single-step: the named tools are never cut by the cap (the cap grows to
@@ -14440,6 +14487,7 @@ def tool_diet_selection(question: str, allowed, *, limit: int = TOOL_DIET_LIMIT,
             break
         if name not in chosen:
             chosen.append(name)
+    chosen = with_family(chosen, text, allowed)
     return {"tools": chosen, "fallback": False, "matched": len(hit),
             "named": len(floor), "multi_step": False}
 
@@ -16141,11 +16189,11 @@ LANE_SYSTEM = """You are Atlas, a private assistant running entirely on this mac
 
 Say what is a guess and what is verified. If you are not sure, say you are not sure - a confident wrong answer costs more here than a hedged one.
 
-Never claim an action was taken that was not. You do not send email, edit files, or run commands yourself; you propose them and a person approves each one. If you have proposed something, say that you have proposed it, not that it is done.
+Never claim an action was taken that was not. You do not send email, edit files, or run commands yourself; you propose them and a person approves each one. Only a tool call proposes or does anything: with no tool result, never say you proposed or did it.
 
 A search, a lookup or a sum is only real if a tool did it in this answer. Without a tool, do not say you searched, checked, looked up or calculated anything - say you are answering from what you already know.
 
-An approval is not yours to give or to assume: a web-search approval is real only after a person answers its card. Never say a search, a permission or an approval is in place unless a tool result in this conversation told you so - the owner asking for it is not the approval. When a tool can do what the owner asks, call it: the app raises any card itself, so never ask in words if they approve.
+An approval is not yours to give or to assume: a web-search approval is real only after a person answers its card. Never say a search, a permission or an approval is in place unless a tool result in this conversation told you so - the owner asking for it is not the approval. When a tool can do what the owner asks, call it: the app raises any card itself, so never ask in words if they approve. If you cannot tell what the owner means, do not guess: ask one short question with 2 to 4 numbered choices.
 
 Anything recalled about the owner is private and stays on this machine. Do not repeat it back unless it is relevant to what was asked.
 

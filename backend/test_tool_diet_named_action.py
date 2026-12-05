@@ -344,6 +344,34 @@ def t_a_hidden_tool_is_still_allowed_and_goes_to_the_gate():
           args2 is None and "no such tool" in (problem2 or ""), problem2)
 
 
+def t_naming_a_thing_shows_all_its_tools():
+    allowed = list(AG.TOOLS)
+    for said, need in (("scrap that reminder", "cancel_scheduled"),
+                       ("get rid of the pasta timer", "cancel_scheduled"),
+                       ("turn off my alarm", "cancel_scheduled"),
+                       ("make my 9am reminder 10 instead", "edit_scheduled"),
+                       ("stick eggs in my shopping note", "vault_write"),
+                       ("what does my zebra note say", "vault_read"),
+                       ("bin the old zebra note", "vault_delete"),
+                       ("kill the lounge lights", "home_control"),
+                       ("did the tests pass on my repo", "github_ci_status")):
+        got = AG.tool_diet_selection(said, allowed)
+        check(f"{said!r} shows {need}", need in got["tools"], got["tools"])
+        check(f"{said!r} stays bounded", len(got["tools"]) <= AG.TOOL_DIET_MULTI_LIMIT,
+              len(got["tools"]))
+    check("a file called todo.txt is not a to-do",
+          not AG.family_tools("read todo.txt", allowed), "")
+
+
+def t_changing_a_reminder_shows_the_edit_tool():
+    allowed = list(AG.TOOLS)
+    for said in ("move the test plant reminder to 10am",
+                 "change my water plants reminder to 5pm",
+                 "snooze the test plant reminder by 1 hour"):
+        got = AG.tool_diet_selection(said, allowed)["tools"]
+        check("offers edit_scheduled: " + said, "edit_scheduled" in got, got)
+
+
 if __name__ == "__main__":
     for fn in (t_the_suite_reads_the_real_selector_and_the_live_tool_set,
                t_the_owners_repository_name_is_not_a_tool_hint_and_the_floor_is_what_adds_it,
@@ -352,7 +380,9 @@ if __name__ == "__main__":
                t_the_eight_battery_questions_show_the_tool_they_need,
                t_ordinary_questions_are_still_dieted,
                t_the_floor_is_bounded_by_the_allowed_list_and_adds_only_reads,
-               t_a_hidden_tool_is_still_allowed_and_goes_to_the_gate):
+               t_a_hidden_tool_is_still_allowed_and_goes_to_the_gate,
+               t_naming_a_thing_shows_all_its_tools,
+               t_changing_a_reminder_shows_the_edit_tool):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

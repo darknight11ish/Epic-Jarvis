@@ -1,0 +1,1 @@
+- **Atlas asks which one you mean, and finds the right tool more often:** naming a reminder, note, light or email now shows the AI model every tool for it, unclear requests get a short numbered question, and "I've proposed cancelling that reminder" with nothing done is no longer said.

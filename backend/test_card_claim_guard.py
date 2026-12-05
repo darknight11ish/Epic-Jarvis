@@ -318,6 +318,24 @@ def t_the_issue_proposal_wording_is_caught():
         check(f"{honest!r} is left alone", C.card_claim(honest) is False)
 
 
+def t_a_proposed_reminder_change_with_nothing_done():
+    import jarvis_claims as c
+    live = "I've proposed moving that reminder to 10:00 AM."
+    out, replaced = c.replace_false_completion(live, [])
+    check("the live reminder sentence is replaced",
+          replaced and out == c.NOTHING_DONE_LINE, repr(out))
+    for said in ('I\'ve proposed cancelling the "water the test plant" reminder.',
+                 "I have proposed rescheduling your water the test plant reminder.",
+                 "I\u2019ve proposed pausing the timer."):
+        check("also caught: " + said, c.unbacked_claim(said, []), said)
+    done = [{"tool": "edit_scheduled", "ran": True, "ok": True}]
+    check("a change that really ran is left alone", not c.unbacked_claim(live, done))
+    for said in ("I've proposed a plan for the week.",
+                 "I proposed moving the meeting.",
+                 "Should I move that reminder?"):
+        check("not a claim: " + said, not c.unbacked_claim(said, []), said)
+
+
 def t_a_denial_is_said_even_when_nothing_was_dropped():
     denied = [{"tool": "github_issue", "ran": False, "ok": False,
                "outcome": "denied"}]
@@ -375,7 +393,8 @@ if __name__ == "__main__":
                t_an_honest_turn_is_untouched,
                t_the_gate_keeps_a_claim_when_a_card_was_really_raised,
                t_an_answered_card_is_not_said_to_be_waiting,
-               t_a_denial_is_said_even_when_nothing_was_dropped):
+               t_a_denial_is_said_even_when_nothing_was_dropped,
+               t_a_proposed_reminder_change_with_nothing_done):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
