@@ -20858,6 +20858,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # The condition is the ruling's own: the turn really ended with no card
         # raised. A card raised in any round means the claim may have been true,
         # so nothing is said over it.
+        if card_claims.get("answered"):
+            try:
+                import jarvis_claims as _JC_ans
+                tell_owner(_JC_ans.answered_card_line(steps))
+            except Exception:                              # noqa: BLE001
+                pass
         if card_claims.get("dropped"):
             try:
                 _cards_end = getattr(watch, "cards", None)
@@ -21290,6 +21296,18 @@ class _ClaimGate:
                 if isinstance(self.card_sink, dict):
                     self.card_sink["dropped"] = (
                         int(self.card_sink.get("dropped") or 0) + cards_dropped)
+        # A CARD ALREADY ANSWERED is not waiting (2026-12-05). The true line is
+        # said once at the end of the turn, like the replacement above.
+        if kept and kept.strip():
+            try:
+                import jarvis_claims as _JC_done
+                kept, stale = _JC_done.strip_answered_card_claim(
+                    kept, self.steps, waiting=self._waiting_now())
+            except Exception:                              # noqa: BLE001
+                stale = 0
+            if stale and isinstance(self.card_sink, dict):
+                self.card_sink["answered"] = (
+                    int(self.card_sink.get("answered") or 0) + stale)
         if not kept or not kept.strip():
             return []
         if not self.said_any:

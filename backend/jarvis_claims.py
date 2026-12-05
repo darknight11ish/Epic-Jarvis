@@ -1262,6 +1262,65 @@ def replace_false_card_claim(text: str, cards, waiting=None) -> tuple:
     return ((body + "\n\n" + CARD_CLAIM_REPLACEMENT) if body else CARD_CLAIM_REPLACEMENT), True
 
 
+#: A CARD THAT WAS ALREADY ANSWERED (the owner's PC, 0.2.635, 2026-12-05): the
+#: card was raised, he pressed Deny, and the reply said "I've proposed opening
+#: the issue, but it is waiting for your approval on a card." A card WAS raised,
+#: so the guard above leaves it alone; what is false is "still waiting".
+_STILL_WAITING = re.compile(
+    r"\b(?:waiting|awaiting|pending)\s+(?:(?:for|on)\s+)?your\s+"
+    r"(?:approval|yes|confirmation|answer)\b"
+    r"|\b(?:is|are|'s|remains|still)\s+(?:now\s+|still\s+)?waiting\s+"
+    r"(?:on|for)\s+(?:you|a\s+card|the\s+card)\b"
+    r"|\bneeds?\s+your\s+(?:approval|confirmation|yes)\b"
+    r"|^\s*(?:please\s+)?(?:approve|accept|confirm)\s+(?:the|this|that)\s+"
+    r"(?:(?:approval|confirmation)\s+)?card\b", re.I)
+_NOT_WAITING = re.compile(
+    r"\b(?:nothing|no\s+longer|not|never)\b|n't\b|\b(?:was|were)\s+waiting\b", re.I)
+
+CARD_DENIED_LINE = "You said no on the card, so that was not done."
+CARD_TIMED_OUT_LINE = "Nobody answered the card in time, so that was not done."
+
+
+def answered_card_line(steps) -> str:
+    """The true sentence for the last card this answer had refused, or ""."""
+    for step in reversed(list(steps or [])):
+        outcome = str((step or {}).get("outcome") or "")
+        if outcome == "denied":
+            return CARD_DENIED_LINE
+        if outcome == "timed_out":
+            return CARD_TIMED_OUT_LINE
+    return ""
+
+
+def strip_answered_card_claim(text: str, steps, waiting=None) -> tuple:
+    """(text without sentences saying an answered card still waits, how many).
+
+    Only when this answer had a card refused or timed out AND the live list
+    says nothing is waiting (`waiting == 0`); an unreadable list changes
+    nothing. Never raises.
+    """
+    original = str(text or "")
+    try:
+        if waiting != 0 or isinstance(waiting, bool) or not answered_card_line(steps):
+            return original, 0
+        parts = re.split(r"([^.!?\n]+[.!?]*)", original)
+        kept, dropped = [], 0
+        for i, part in enumerate(parts):
+            if i % 2 == 1 and part.strip():
+                said = _unquoted(part).strip().replace("\u2019", "'")
+                if (_STILL_WAITING.search(said) and not _NOT_WAITING.search(said)
+                        and not _NOT_A_CLAIM.search(said)):
+                    dropped += 1
+                    continue
+            kept.append(part)
+        if not dropped:
+            return original, 0
+        out = re.sub(r"[ \t]+\n", "\n", "".join(kept))
+        return re.sub(r"\n{3,}", "\n\n", out).strip(), dropped
+    except Exception:                                        # noqa: BLE001
+        return original, 0
+
+
 def card_correction(text: str, cards, waiting=None) -> str:
     """The correction line for an answer that claims an approval card was
     raised when THIS answer raised none, or "".
