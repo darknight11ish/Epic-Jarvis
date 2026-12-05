@@ -167,6 +167,10 @@ GATE = "check_egress"
 #: fixtures and its transport is replaced; a production sender the audit found
 #: is listed only with the honest reason that it is not wired yet.
 ALLOWED = {
+    # A SUITE (2026-12-05): its addresses are strings handed to the redirect
+    # rule to accept or refuse; no request is ever opened.
+    "backend/test_watch_redirect.py":
+        "a suite; its URLs are inputs to the redirect rule and nothing is opened",
     # A SUITE, not a sender (2026-11-17). test_speed_record.py builds a fake
     # usage record in order to price one answer: the host and url are fixture
     # STRINGS that are never opened, and the request itself is stubbed. #1337

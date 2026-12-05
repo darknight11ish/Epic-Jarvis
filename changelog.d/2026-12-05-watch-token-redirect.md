@@ -1,0 +1,1 @@
+- **Your GitHub key stays with GitHub:** the project watch no longer follows a redirect to any other website.
