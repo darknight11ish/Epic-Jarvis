@@ -97,8 +97,8 @@ await check("approvals: two choices here, and the small cards the backend leaves
   assert.match(s.approvalsNote, /notification can deny but never approve/);
   // The owner's request of 2026-11-01, which is the backend's default: a small
   // read-only card is approved by the card alone, and the way back is said.
-  assert.match(s.approvalsNote, /A small read-only card - a web search, a page, the news/);
-  assert.match(s.approvalsNote, /approved by the card alone/);
+  assert.match(s.approvalsNote, /Some cards are approved by the card alone: looking things up/);
+  assert.match(s.approvalsNote, /sending a file to your phone/);
   assert.match(s.approvalsNote, /check the small approvals too/);
 });
 
