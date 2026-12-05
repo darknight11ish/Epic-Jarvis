@@ -1,0 +1,1 @@
+- **2026-12-04 — False card wording:** the guard also reads a sentence-opening "approve the card to proceed" and a first-person "proposed opening/posting/merging"; why the model skipped the tool call is still open.
