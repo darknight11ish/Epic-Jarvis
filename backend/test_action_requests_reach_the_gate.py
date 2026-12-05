@@ -568,6 +568,18 @@ def t_6_a_plugin_or_pack_install_is_off_by_default_and_a_url_is_never_fetched():
 # --------------------------------------------------------------------------
 #   THE TWO #1209 EDGES ON THE CLOUD DOOR
 # --------------------------------------------------------------------------
+def t_6b_a_file_for_the_phone_with_the_tool_off_names_the_switch():
+    words = "send my Atlas Practice Zebra note to my phone"
+    off = AG._off_tool_lines(words, [], enabled={"calculator"})
+    check("send file OFF: one line, naming the switch",
+          len(off) == 1 and "send-a-file-to-your-phone tool is switched off" in off[0]
+          and "Settings, Tools" in off[0], off)
+    check("send file ON: nothing added",
+          AG._off_tool_lines(words, [], enabled={"send_file_to_phone"}) == [])
+    check("an ordinary sentence about the phone adds nothing",
+          AG._off_tool_lines("what is on my phone", [], enabled={"calculator"}) == [])
+
+
 def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
     """The two edges the audit found in `_cloud_call` (2026-11-07).
 
@@ -807,6 +819,7 @@ if __name__ == "__main__":
                t_4_the_phone_switch_is_answered_in_words_and_raises_nothing,
                t_5_cloud_escalation_reaches_its_card_and_only_a_yes_turns_it_on,
                t_6_a_plugin_or_pack_install_is_off_by_default_and_a_url_is_never_fetched,
+               t_6b_a_file_for_the_phone_with_the_tool_off_names_the_switch,
                t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie,
                t_the_measured_false_sentences_are_corrected,
                t_the_rules_tell_the_model_to_call_the_tool):

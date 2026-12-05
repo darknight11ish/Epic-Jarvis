@@ -1,0 +1,1 @@
+- **2026-12-05 — A switched-off send-to-phone tool is named:** Found in live testing: with the tool off, Atlas said it could not send notes to a phone. The same switch line email and skill packs already get is now added for it.

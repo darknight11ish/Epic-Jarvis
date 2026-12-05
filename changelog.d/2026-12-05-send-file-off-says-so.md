@@ -1,0 +1,1 @@
+- **Asking to send a file to your phone while that is switched off now says so.** Atlas used to answer that it could not send notes to your phone; it now names the switch in Settings.
