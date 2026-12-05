@@ -20361,10 +20361,10 @@ def _safety_intent(s: str) -> Optional[Intent]:
 # bare version question so "what version is the phone app" cannot land on it.
 
 _M_PHONE_VERSION = re.compile(
-    r"(?:what|which)\s+(?:phone|android|mobile)\s+(?:app\s+|jarvis\s+)?version\s+"
+    r"(?:what|which)\s+(?:phone|android|mobile)\s+(?:app\s+|(?:jarvis|atlas)\s+)?version\s+"
     r"(?:is\s+)?(?:installed|do\s+i\s+have|is\s+it|am\s+i\s+running)\b.*"
     r"|(?:what|which)\s+version\s+(?:is\s+)?(?:the\s+|my\s+)?(?:phone|android)\s+"
-    r"(?:app|jarvis|client)(?:\s+app)?\b.*"
+    r"(?:app|jarvis|atlas|client)(?:\s+app)?\b.*"
     r"|what\s+version\s+(?:is\s+)?(?:on\s+)?(?:my\s+)?phone\b.*")
 _M_DESKTOP_VERSION = re.compile(
     r"(?:what|which)\s+(?:desktop|pc|windows)\s+(?:app\s+)?version\s+"
@@ -20374,10 +20374,12 @@ _M_DESKTOP_VERSION = re.compile(
     r"(?:\s+installed)?\b.*"
     r"|what\s+desktop\s+version\b.*")
 _M_VERSION = re.compile(
-    r"(?:what|which)\s+version\s+(?:are\s+you|is\s+jarvis|are\s+you\s+on|"
+    r"(?:what|which)\s+version\s+(?:are\s+you|is\s+(?:jarvis|atlas)|are\s+you\s+on|"
     r"do\s+you\s+have|are\s+you\s+running|am\s+i\s+running)\b.*"
-    r"|what(?:'s|\s+is)\s+(?:your|jarvis'?s?)\s+version\b.*"
-    r"|what\s+version\s+(?:of|is)\s+(?:jarvis|this)\b.*")
+    r"|what(?:'s|\s+is)\s+(?:your|(?:jarvis|atlas)'?s?)\s+version\b.*"
+    r"|what\s+version\s+(?:of|is)\s+(?:jarvis|atlas|this)\b.*"
+    # "what version is atlas": the trailing name is stripped as an address.
+    r"|what\s+version\s+is")
 _M_GPU = re.compile(
     r"(?:what|which)\s+(?:graphics\s+|video\s+)?(?:cards?|gpus?)\s+(?:are\s+)?"
     r"(?:installed|do\s+(?:you|i)\s+have|have\s+you\s+got|does\s+this\s+pc\s+have|"

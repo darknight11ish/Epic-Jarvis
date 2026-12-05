@@ -1,0 +1,1 @@
+- **2026-12-05 — Version questions accept the name Atlas:** the instant version answer matches "Atlas" as well as the old name.
