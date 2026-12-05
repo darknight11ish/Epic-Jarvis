@@ -318,6 +318,17 @@ def t_the_issue_proposal_wording_is_caught():
         check(f"{honest!r} is left alone", C.card_claim(honest) is False)
 
 
+def t_a_proposed_scan_is_a_card_claim():
+    # 2026-12-05, live: nothing was waiting and no scan had run.
+    live = "I've proposed a scan of `o/r`."
+    out, changed = C.replace_false_card_claim(live, 0, waiting=0)
+    check("the live scan sentence is replaced",
+          changed and out == C.CARD_CLAIM_REPLACEMENT, out)
+    check("a real card keeps it", C.replace_false_card_claim(live, 1)[1] is False)
+    check("a proposed fix in words is left alone",
+          C.card_claim("I have proposed a fix above.") is False)
+
+
 def t_a_proposed_reminder_change_with_nothing_done():
     import jarvis_claims as c
     live = "I've proposed moving that reminder to 10:00 AM."
@@ -394,7 +405,8 @@ if __name__ == "__main__":
                t_the_gate_keeps_a_claim_when_a_card_was_really_raised,
                t_an_answered_card_is_not_said_to_be_waiting,
                t_a_denial_is_said_even_when_nothing_was_dropped,
-               t_a_proposed_reminder_change_with_nothing_done):
+               t_a_proposed_reminder_change_with_nothing_done,
+               t_a_proposed_scan_is_a_card_claim):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
