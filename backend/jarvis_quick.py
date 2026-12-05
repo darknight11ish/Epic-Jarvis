@@ -3819,6 +3819,12 @@ def _undo(s: str) -> Optional[Intent]:
         return Intent("undo", {"noun": None, "soft": True})
     if re.fullmatch(r"undo(?:\s+that)?", t):
         return Intent("undo", {"noun": None, "soft": False})
+    # "undo that change", "revert the last change" (the owner's chat,
+    # 2026-12-03: it reached the model instead of the undo).
+    if re.fullmatch(r"(?:(?:can|could|will|would)\s+you\s+(?:please\s+)?)?"
+                    r"(?:undo|revert|reverse)\s+(?:(?:that|the|my|this)\s+)?(?:last\s+)?"
+                    r"change(?:\s+please)?\??", t):
+        return Intent("undo", {"noun": None, "soft": False})
     m = re.fullmatch(r"(?:cancel|undo|scratch|delete|remove|take\s+back)\s+(?:that|it|the\s+last\s+one|"
                      r"what\s+you\s+just\s+(?:set|added|did))(?:\s+(timer|alarm|reminder|briefing|"
                      r"snooze|item|card|one|todo(?:\s+item)?))?", t)
