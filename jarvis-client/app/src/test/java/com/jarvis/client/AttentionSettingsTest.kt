@@ -180,7 +180,7 @@ class AttentionSettingsTest {
         // app adds nothing and never says "a card is waiting" itself.
         val raise = AttentionSettings.answer(AttentionSettings.classifyPost(200, obj(
             """{"ok":true,"loosening":true,"approved":true,"from":2,"to":6,
-                "said":"Atlas may now speak up to 6 times a day."}""")))
+                "said":"Jarvis may now speak up to 6 times a day."}""")))
         assertEquals("Jarvis may now speak up to 6 times a day.", raise.sentence)
 
         // Zero is a real setting, not a missing one.
@@ -194,7 +194,7 @@ class AttentionSettingsTest {
     fun `a refusal is the PC's own words, and nothing is pretended to have changed`() {
         // 409: the raise's card was denied on the PC. The PC's own sentence.
         val denied = AttentionSettings.answer(AttentionSettings.classifyPost(409, obj(
-            """{"ok":false,"error":"You said no, so Atlas still speaks up to 2 times a day."}""")))
+            """{"ok":false,"error":"You said no, so Jarvis still speaks up to 2 times a day."}""")))
         assertEquals("You said no, so Jarvis still speaks up to 2 times a day.", denied.sentence)
         assertFalse("nothing was written", denied.changed)
 

@@ -241,7 +241,7 @@ object SettingsSearch {
                 "setup questionnaire; first-time setup; how Atlas behaves; " +
                 "starting out; recommended setup; what would change",
             quotes = listOf(
-                "Questions about how you want Atlas to behave, in short sections.",
+                "Questions about how you want Jarvis to behave, in short sections.",
                 "This screen only shows what your answers would change.",
             ),
             source = JUMP + listOf("net/SetupQuestionnaire.kt"),
@@ -644,7 +644,7 @@ object SettingsSearch {
             // Settings row for a plate that has none. "what is on my day" says
             // the same thing to a reader and collides with nothing.
             key = "calendar", title = Calendar.TITLE,
-            label = "Atlas Calendar; the calendar; my calendar; events; appointments; " +
+            label = "Jarvis Calendar; the calendar; my calendar; events; appointments; " +
                 "month view; the month grid; what is on my day; turn the calendar off; " +
                 "turn the calendar on; calendar widget; home-screen calendar",
             quotes = listOf(

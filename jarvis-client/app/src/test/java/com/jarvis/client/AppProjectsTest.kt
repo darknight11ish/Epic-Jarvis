@@ -34,7 +34,7 @@ class AppProjectsTest {
     private val fullApp = """
         {"name": "notes", "type": "web", "title": "Notes app",
          "git_ok": true, "said": "",
-         "main": {"head": "a1b2c3d", "subject": "Atlas: Add a dark mode", "at": 1759000000.0, "versions": 7},
+         "main": {"head": "a1b2c3d", "subject": "Jarvis: Add a dark mode", "at": 1759000000.0, "versions": 7},
          "tasks": [
            {"task": "a1b2c3d4e5f6", "title": "Add a dark mode", "started": 1759000000.0,
             "source": "jarvis", "files": 3, "added": 41, "removed": 2, "older_main": false, "waiting": false},
@@ -373,7 +373,7 @@ class AppProjectsTest {
              "summary": "Add the change shown on the card to your app's files.",
              "tier": "ask", "action": "app_merge_change", "detail": "Changes 3 files (+41 -2) ...",
              "risk": {"reversible": "no", "reach": "local", "swipe_ok": false, "classified": true},
-             "notice": {"title": "Atlas wants to change one of your apps", "body": "Nothing has happened yet.",
+             "notice": {"title": "Jarvis wants to change one of your apps", "body": "Nothing has happened yet.",
                         "weight": "heavy", "deny_ok": true, "approve_ok": false}}""",
     )
 

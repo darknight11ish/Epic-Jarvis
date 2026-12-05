@@ -216,7 +216,7 @@ class ModelLaneTest {
 
         val down = decode(
             """{"ok":true,"lane":"everyday","port":11436,"state":"down","can_start":true,""" +
-                """"task":"Atlas Ollama - Everyday model (RTX 2060)","why":"Nothing is answering on port 11436."}"""
+                """"task":"Jarvis Ollama - Everyday model (RTX 2060)","why":"Nothing is answering on port 11436."}"""
         )
         assertTrue(ModelLane.offers(down))
         assertEquals(11436, down.port)

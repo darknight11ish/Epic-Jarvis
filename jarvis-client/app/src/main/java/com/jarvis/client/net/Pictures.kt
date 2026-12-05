@@ -124,7 +124,7 @@ object Pictures {
      */
     const val OLD_PC_WORDS =
         "This PC's Atlas is older than this phone and needs the newer Atlas before the " +
-            "phone can set the chat aside. Update Atlas on the PC by running " +
+            "phone can set the chat aside. Update Jarvis on the PC by running " +
             "apply-patches.ps1 there, then ask again."
 
     /**

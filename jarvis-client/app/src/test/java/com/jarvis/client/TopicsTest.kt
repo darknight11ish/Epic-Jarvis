@@ -360,7 +360,7 @@ class TopicsTest {
         assertTrue("no tags or notes while hidden", Topics.rowNotes(health, true).isEmpty())
         // The PC's preview sentence names the topic: the name is swapped out.
         assertEquals(
-            "12 things Atlas knows about Topic 1 will be left out of answers.",
+            "12 things Jarvis knows about Topic 1 will be left out of answers.",
             Topics.maskName("12 things Jarvis knows about Work will be left out of answers.", "Work", "Topic 1"),
         )
     }

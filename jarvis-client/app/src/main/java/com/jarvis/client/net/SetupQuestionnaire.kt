@@ -55,7 +55,7 @@ object SetupQuestionnaire {
     const val HEADING = "Personalize Jarvis"
     const val TITLE = "Personalize Jarvis"
     const val KICKER =
-        "Questions about how you want Atlas to behave, in short sections. Every answer " +
+        "Questions about how you want Jarvis to behave, in short sections. Every answer " +
             "changes settings that already exist; nothing here is a new kind of rule."
     const val HELP =
         "Pick the answers that sound like you, then read what would change. " +

@@ -278,7 +278,7 @@ class QuizTest {
     @Test
     fun theGuessLabelStaysUntilTheGraderIsVerified() {
         val m = Quiz.Mark("partly", "c", "p")
-        assertEquals("Partly - Atlas's guess", Quiz.markLine(m, verified = false))
+        assertEquals("Partly - Jarvis's guess", Quiz.markLine(m, verified = false))
         assertEquals("Partly", Quiz.markLine(m, verified = true))
     }
 
@@ -406,7 +406,7 @@ class QuizTest {
     fun theGuessLabelShowsOnlyForAModelMarkOnAnUnverifiedGrader() {
         val model = Quiz.Mark("partly", "c", "p", markedBy = "model")
         val code = Quiz.Mark("partly", "c", "p", markedBy = "code")
-        assertEquals("Partly - Atlas's guess", Quiz.markLine(model, verified = false))
+        assertEquals("Partly - Jarvis's guess", Quiz.markLine(model, verified = false))
         assertEquals("Partly", Quiz.markLine(model, verified = true))
         assertEquals("Partly", Quiz.markLine(code, verified = false))
         // A missing marked_by fails toward showing the label.
