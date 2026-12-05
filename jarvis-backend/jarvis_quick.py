@@ -28706,6 +28706,41 @@ _K_PRESET_LOAD = re.compile(
     r"|load\s+(?:the\s+)?preset\s+(.+?)\s*\??$")
 
 
+#: "what are you doing right now", "how far along are you" (2026-12-04). Only
+#: the shapes that ask about THIS moment: a bare "what are you doing" stays the
+#: model's.
+_K_NOW = re.compile(
+    r"what\s+are\s+you\s+(?:doing|working\s+on)\s+right\s+now\s*\??$"
+    r"|how\s+far\s+(?:along|through)\s+are\s+you\s*\??$"
+    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$")
+
+
+def _run_working_now() -> Result:
+    try:
+        import jarvis_task_control as TC
+        # The message asking is itself being answered; it is not news.
+        items = [i for i in TC.now_items() if i.get("kind") != "answer"]
+    except Exception:
+        return Result("I cannot read what is running on this PC.", "working_now")
+    if not items:
+        return Result("Nothing is running in the background right now.",
+                      "working_now")
+    lines = []
+    for i in items:
+        said = i["title"]
+        if i.get("step") is not None:
+            said += f", step {i['step']} of {i['of']}"
+        if i.get("percent") is not None:
+            said += (f", about {i['percent']}% (estimated from last time)"
+                     if i.get("estimated") else f", {i['percent']}% done")
+        if i.get("seconds_left"):
+            said += f", about {i['seconds_left']} s left"
+        elif i.get("seconds") is not None:
+            said += f", {i['seconds']} s so far"
+        lines.append("- " + said)
+    return Result("Right now:\n" + "\n".join(lines), "working_now")
+
+
 def _is_a_preset(name: str) -> bool:
     try:
         import jarvis_model_knowledge as K
@@ -29153,6 +29188,8 @@ def _model_chat(s: str) -> Optional[Intent]:
     m = _K_MODEL_RECOMMEND.fullmatch(s)
     if m:
         return Intent("model_recommend", {"task": m.group(1) or m.group(2) or ""})
+    if _K_NOW.fullmatch(s):
+        return Intent("working_now")
     if _K_PRESETS_LIST.fullmatch(s):
         return Intent("presets_list")
     if _K_MODELS_LIST.fullmatch(s):
@@ -40338,6 +40375,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "is ollama running?" (the same audit): whether the lane's server
         # answers its own /api/tags - the probe both apps' lane warning makes.
         return _run_ollama_running()
+    if n == "working_now":
+        return _run_working_now()
     if n == "presets_list":
         return _run_presets_list()
     if n == "focus_presets":

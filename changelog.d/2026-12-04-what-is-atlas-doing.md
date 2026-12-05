@@ -1,0 +1,1 @@
+- **Ask what Atlas is doing.** Say "what are you doing right now" or "how far along are you" to hear what is running: a task, a benchmark (with its steps) or a preset loading (with an estimate from last time). This is the first part of the progress display; the bar, the floating box and the phone notification are not built yet.

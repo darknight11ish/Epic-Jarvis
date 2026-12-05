@@ -3708,6 +3708,70 @@ def _default_adopt(ref: str):
             "reason": f"the pooled three-card lane now answers as {ref}"}
 
 
+# ---- a preset being loaded right now (2026-12-04) ---------------------------
+# For the progress display. The usual time is the last time THIS preset took
+# from an app click (no approval card in it, so no waiting on the owner is
+# counted); with none on record there is no percent and no time left.
+
+_LOADING: dict = {}
+
+
+def loading() -> Optional[dict]:
+    """{"title", "started", "usual_seconds"} while a preset is applying."""
+    return dict(_LOADING) or None
+
+
+def _times_path():
+    return _config_dir() / "preset-load-times.json"
+
+
+def _load_times() -> dict:
+    import json
+    try:
+        got = json.loads(_times_path().read_text(encoding="utf-8"))
+        return got if isinstance(got, dict) else {}
+    except Exception:
+        return {}
+
+
+class _Loading:
+    def __init__(self, preset_id, *, timed: bool):
+        self.pid, self.timed, self.ok = str(preset_id or ""), timed, False
+
+    def __enter__(self):
+        import time
+        p = by_id(self.pid)
+        if p is not None:
+            usual = _load_times().get(self.pid)
+            _LOADING.update({"title": p.view().get("title") or self.pid,
+                             "started": time.time(),
+                             "carded": not self.timed,
+                             "usual_seconds": usual if isinstance(usual, (int, float))
+                             and usual > 0 else None})
+        return self
+
+    def result(self, got) -> None:
+        code, body = got
+        self.ok = code == 200 and bool((body or {}).get("changed"))
+
+    def __exit__(self, *exc):
+        import json
+        import time
+        started = _LOADING.get("started")
+        _LOADING.clear()
+        if self.ok and self.timed and started:
+            took = round(time.time() - started)
+            if took >= 5:       # re-picking what is already loaded is not a load
+                try:
+                    times = _load_times()
+                    times[self.pid] = took
+                    _config_dir().mkdir(parents=True, exist_ok=True)
+                    _times_path().write_text(json.dumps(times) + "\n", encoding="utf-8")
+                except Exception:
+                    pass
+        return False
+
+
 def apply_from_body(body) -> tuple:
     """`POST /api/work/apply {"preset": "<id>", "provider": "<service>"}`.
 
@@ -3750,11 +3814,16 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
         saved_code, saved = set_window(body.get("preset"), body.get("context"))
         if saved_code != 200:
             return saved_code, saved
-    if keep_alive is None:
-        return apply_preset(body.get("preset"), provider=provider,
-                            owner_ui=owner_ui)
-    return apply_preset(body.get("preset"), provider=provider,
+    with _Loading(body.get("preset"), timed=owner_ui) as mark:
+        if keep_alive is None:
+            got = apply_preset(body.get("preset"), provider=provider,
+                               owner_ui=owner_ui)
+            mark.result(got)
+            return got
+        got = apply_preset(body.get("preset"), provider=provider,
                         owner_ui=owner_ui, keep_alive=keep_alive)
+        mark.result(got)
+        return got
 
 
 def install(Handler, *, origin_ok, token_ok, read_body):
