@@ -285,6 +285,18 @@ def t_the_gate_keeps_a_claim_when_a_card_was_really_raised():
     check("... and the turn's counter saw it", sink["dropped"] == 1, sink)
 
 
+def t_a_claimed_card_asks_for_the_real_call():
+    said = ("I've proposed opening an issue on `o/r` titled \"Zebra\". "
+            "Please approve the card to proceed.")
+    got = AG.card_claim_nudge(said, ["github_open_pr", "github_open_issue"])
+    check("the shown tool the reply is about is named",
+          "github_open_issue" in got, got)
+    check("a tool that was not offered is never named",
+          AG.card_claim_nudge(said, ["calculator"]) == "")
+    check("an honest answer gets no nudge",
+          AG.card_claim_nudge("You have two open issues.", ["github_open_issue"]) == "")
+
+
 def t_the_issue_proposal_wording_is_caught():
     # 2026-12-04, live: no card existed for either sentence.
     import jarvis_claims as C
@@ -307,7 +319,8 @@ def t_the_issue_proposal_wording_is_caught():
 
 
 if __name__ == "__main__":
-    for fn in (t_the_issue_proposal_wording_is_caught,
+    for fn in (t_a_claimed_card_asks_for_the_real_call,
+               t_the_issue_proposal_wording_is_caught,
                t_every_variant_is_replaced, t_the_honest_line_is_said_once,
                t_false_positives_are_untouched, t_the_count_guards_hold,
                t_the_old_footer_family_still_works,
