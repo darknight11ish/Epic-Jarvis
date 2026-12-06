@@ -1,0 +1,1 @@
+- **Atlas brings back your last preset after a restart.** Before, a restart could drop it and answers came from the default model, which was slower to start. A start-up preset you set in Settings still wins; the Cloud row is never switched on this way.

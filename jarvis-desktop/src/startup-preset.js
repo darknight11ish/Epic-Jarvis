@@ -22,7 +22,7 @@
 
 /** This card's own words. Every preset's name comes from the PC. */
 export const NO_PRESET = "No preset";
-export const NOW_NONE = `Now: ${NO_PRESET} - Atlas starts with nothing loaded.`;
+export const NOW_NONE = `Now: ${NO_PRESET} - Atlas brings back the preset you used last.`;
 export const NOW_UNKNOWN =
   "Now: no preset is loaded, because this PC has no preset with the saved name.";
 export const MISSING =
