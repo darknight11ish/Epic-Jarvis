@@ -799,6 +799,28 @@ def _sherpa_tts_paths():
     }
 
 
+#: What the built voice engine was asked to run on, and why not the graphics
+#: card when it was asked for it. Empty note: nothing to say.
+_TTS_DEVICE = {"asked": "cpu", "note": ""}
+
+TTS_NO_GPU_LIBRARY = ("the graphics card was asked for the voice, but the speech library "
+                      "installed here cannot use one, so the voice is made on the processor")
+TTS_GPU_FAILED = ("the voice could not be started on the graphics card, so it is made on the "
+                  "processor")
+
+
+def _tts_provider() -> tuple:
+    """("cpu" or "cuda", note). `[voice] tts_provider`, "cpu" unless it really
+    says "cuda" (2026-12-05, OFF until timed). A speech library built without
+    graphics card support would quietly use the processor, so that is checked
+    here and said. Which card it uses is the library's own choice (its first)."""
+    if str(_cfg("tts_provider", "cpu") or "cpu").strip().lower() != "cuda":
+        return "cpu", ""
+    if "+cuda" not in str(getattr(sherpa_onnx, "__version__", "")):
+        return "cpu", TTS_NO_GPU_LIBRARY
+    return "cuda", ""
+
+
 def _build_tts_engine():
     if sherpa_onnx is None or str(_cfg("tts_engine", "sherpa-onnx")) != "sherpa-onnx":
         return None
@@ -813,10 +835,24 @@ def _build_tts_engine():
             dict_dir=paths["dict_dir"],
             lang=str(_cfg("tts_lang", "en-us") or "en-us"),
         )
-        model_cfg = sherpa_onnx.OfflineTtsModelConfig(
-            kokoro=kokoro, num_threads=_threads("tts_threads"))
-        config = sherpa_onnx.OfflineTtsConfig(model=model_cfg)
-        engine = sherpa_onnx.OfflineTts(config)
+        provider, note = _tts_provider()
+        asked = "cuda" if provider == "cuda" or note else "cpu"
+
+        def make(**extra):
+            model_cfg = sherpa_onnx.OfflineTtsModelConfig(
+                kokoro=kokoro, num_threads=_threads("tts_threads"), **extra)
+            made = sherpa_onnx.OfflineTtsConfig(model=model_cfg)
+            return made, sherpa_onnx.OfflineTts(made)
+
+        if provider == "cuda":
+            try:
+                config, engine = make(provider="cuda")
+            except Exception:
+                config, engine = make()
+                note = TTS_GPU_FAILED
+        else:
+            config, engine = make()
+        _TTS_DEVICE.update(asked=asked, note=note)
     except Exception:
         return None
     # Which voices file this engine was built with: jarvis_voices reads it, so
@@ -1789,6 +1825,8 @@ def status() -> dict:
             # the whole picture.
             "voice": _custom_voice_brief(),
             "timings": say_timings()[-5:],
+            # Only when `tts_provider = "cuda"` asked for the graphics card.
+            **({"device": dict(_TTS_DEVICE)} if _TTS_DEVICE["asked"] == "cuda" else {}),
             # The animals' mouths timed by Kokoro itself (jarvis_mouth.py):
             # ready, or why not in plain words (a one-time step to run).
             "mouth": _mouth_status(),

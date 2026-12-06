@@ -1,0 +1,1 @@
+- **2026-12-05 — Faster speaking, prepared but off:** to get Atlas Live closer to Gemini Live the owner chose "Faster speaking" first. The graphics card setting is off until its own timing on his PC; installing the card build of the speech library waits for his yes.
