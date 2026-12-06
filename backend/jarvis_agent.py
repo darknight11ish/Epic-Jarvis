@@ -10716,6 +10716,39 @@ def card_claim_nudge(answer_text: str, shown) -> str:
     return ""
 
 
+#: The owner's own plain request for a card-raising GitHub write (2026-12-05,
+#: found live: "create a private github repo ..." raised no card, and "merge
+#: pull request 1 ..." got "I'll scan the pull requests..." and nothing). Read
+#: from the owner's words, so the model's wording cannot dodge it.
+_ASK_START = r"^\s*(?:please\s+|can you\s+|could you\s+)?"
+_OWNER_WRITE_ASKS = (
+    ("github_create_repo", re.compile(
+        _ASK_START + r"(?:create|make)\s+(?:me\s+)?(?:a\s+|an\s+)?(?:new\s+)?"
+        r"(?:(?:private|public)\s+)?(?:github\s+repo(?:sitory)?\b|"
+        r"repo(?:sitory)?\s+on\s+github\b)", re.I)),
+    ("github_merge_pr", re.compile(
+        _ASK_START + r"merge\s+(?:pull request|pr)\s*#?\d+\b", re.I)),
+)
+OWNER_ASK_NUDGE = (
+    "The owner asked you to do this and no tool has done it. Call {tool} now - "
+    "it does nothing until they approve its card. If a detail it needs is "
+    "missing, ask them for it instead.")
+
+
+def owner_ask_nudge(owner_words: str, answer_text: str, shown) -> str:
+    """The one system line when the owner plainly asked for one of the writes
+    above and the first reply called nothing, or "". Never past a refusal or a
+    question back to the owner, and only for a tool shown this turn."""
+    said = str(answer_text or "").strip()
+    if said.endswith("?") or _REFUSAL_GUARD.search(said):
+        return ""
+    offered = set(shown or ())
+    for name, rx in _OWNER_WRITE_ASKS:
+        if name in offered and rx.search(str(owner_words or "")):
+            return OWNER_ASK_NUDGE.format(tool=name)
+    return ""
+
+
 def _tokens_for_turn(messages, base: int) -> int:
     """The answer budget for a turn that did not ask for one: `base`, moved by
     how hard the newest owner message looks (2026-10-06; the idea is
@@ -20781,6 +20814,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                                first_reply=first_reply)
                     if not nudge and first_reply:
                         nudge = card_claim_nudge("".join(last.text), offer["shown"])
+                    if not nudge and first_reply:
+                        nudge = owner_ask_nudge(_newest_user_text(messages),
+                                                "".join(last.text), offer["shown"])
                     if nudge:
                         continuation_used = True
                         convo.append({"role": "assistant", "content": "".join(last.text)})
