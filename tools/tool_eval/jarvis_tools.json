@@ -2811,13 +2811,25 @@
   "type": "function",
   "function": {
    "name": "conversation_find",
-   "description": "Find the owner's own kept conversations on this PC by words they were about, or list the newest ones when no words are given. Returns each chat's ID, title and date - never its message text. Use when: the owner asks which old chat was about something, or wants to open one by name. Do NOT use it for their notes, files or the public web. Read-only: no card, nothing changed.",
+   "description": "Find the owner's own kept conversations on this PC by words they were about or by day, or list the newest when neither is given. Returns each chat's ID, title and date - never its message text. Use when: the owner asks which old chat was about something or happened on a day. Do NOT use it for their notes, files or the web. Read-only: no card.",
    "parameters": {
     "type": "object",
     "properties": {
      "query": {
       "type": "string",
       "description": "words the chat was about; leave out to list the newest chats"
+     },
+     "day": {
+      "type": "string",
+      "description": "one day: today, yesterday or YYYY-MM-DD"
+     },
+     "since": {
+      "type": "string",
+      "description": "from this day on (YYYY-MM-DD)"
+     },
+     "until": {
+      "type": "string",
+      "description": "up to this day (YYYY-MM-DD)"
      },
      "limit": {
       "type": "integer",

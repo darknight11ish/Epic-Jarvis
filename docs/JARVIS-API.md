@@ -36564,7 +36564,10 @@ other tool, and §184.10 says what the shipped list names on this tree.
 ### 184.10 What is not built, and what is not proved
 
 - **The conversation tools: `conversation_find` and `conversation_open` ARE
-  built** (read-only, under the gate's own `skill_list`, no card).
+  built** (read-only, under the gate's own `skill_list`, no card). Since 2026-12-06 `conversation_find` also takes `day`
+  (`today`, `yesterday`, `YYYY-MM-DD`), `since` and `until`, and every row carries a
+  readable local `when` beside the raw `updated`; a dated look reads the newest 100
+  chats and cuts them to the window.
   `conversation_clear` is DELIBERATELY NOT a model tool (Gemini ruling 1,
   2026-11-03): an LLM must never have an autonomous tool to wipe the
   transcript, because an injected or hallucinated "clear that up for me" would
