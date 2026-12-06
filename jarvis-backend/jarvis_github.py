@@ -2113,7 +2113,9 @@ def _check_repo(repo: str, *, read: bool = False) -> str:
             '- a guessed name could post to, or act on, somebody else\'s '
             'repository. Say the repository as owner/name, exactly as GitHub '
             'shows it, like "darknight11ish/Epic-Jarvis". Nothing was sent and '
-            'nobody was asked.')
+            'nobody was asked. Once the owner has confirmed the name, call THIS '
+            'SAME tool again with repo set to owner/name; do not list or search '
+            'repositories first - that only adds a card and loses the request.')
     owner, _, name = repo.partition("/")
     if not _REPO.match(repo) or name in (".", "..") or owner in (".", ".."):
         # A `.` or `..` "name" passes the character class but is a path step in
