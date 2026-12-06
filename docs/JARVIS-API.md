@@ -42524,6 +42524,19 @@ A question that merely mentions bullet points ("how do I use bullet points in Gi
 
 ### 233.4 The desktop control
 
+**Simple words (2026-12-05).** The same file and route also carry a second switch,
+`words`: `normal` (default, adds nothing) or `simple`. `GET` adds `words`,
+`words_title`, `words_detail` and `words_choices` (`[{id, label, why}]`).
+`POST {"words": "simple"|"normal"}` changes it, cardless, and a made-up value is
+a 400 `bad_value` with the PC's sentence; `{"style"}` and `{"words"}` can be sent
+together, and changing one never resets the other. The note asks the model for
+everyday words, the answer first and each technical term explained where it is
+used. It goes on every TYPED turn, including a conversation's first question
+(the layout note still waits for the first follow-up), never a spoken one.
+Chat: "use simple words", "explain things simply", "keep it simple", "talk to me
+like a beginner" (and "use your normal words" to switch off); "give me shorter
+answers" and "answer more briefly" reach the length dial.
+
 Settings -> How Jarvis talks -> **Long answers** (`src-tauri/src/answer_style.rs` `get_answer_style`/`set_answer_style`, drawn by `src/answer-style-settings.js`) is a three-choice radio group whose labels and reasons are the PC's own. The phone has no picker in this slice; it changes the same PC-wide value through the chat sentences above, and `docs/ARCHITECTURE.md` section 8 records that as one-sided on purpose. `tools/check_parity.py` classifies the route `deliberate`.
 
 **Not done in this slice:** no model was asked to write a bulleted answer, so the note's effect on real output is unmeasured until the owner sees it on his PC.

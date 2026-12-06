@@ -17514,6 +17514,15 @@ def answer_style_message() -> Optional[dict]:
         return None
 
 
+def _simple_words_message() -> Optional[dict]:
+    """The simple-words note alone, or None (switch off, no module, any error)."""
+    try:
+        import jarvis_answer_style
+        return jarvis_answer_style.words_message()
+    except Exception:
+        return None
+
+
 def capability_card_message(enabled_tools=None) -> Optional[dict]:
     """The Live Capability Truth Card as a POST-RULES data system message.
 
@@ -17591,7 +17600,13 @@ def with_style_note(msgs: list) -> list:
         return list(msgs)
     at = users[-1]
     if not _has_earlier_exchange(msgs, at):
-        return list(msgs)
+        # A first question keeps its pinned request - except that someone who
+        # switched "simple words" on expects it at once (2026-12-05), so that
+        # one note, and only that note, goes on a first question.
+        first = _simple_words_message()
+        if first is None:
+            return list(msgs)
+        return list(msgs[:at]) + [first] + list(msgs[at:])
     return list(msgs[:at]) + [note] + list(msgs[at:])
 
 

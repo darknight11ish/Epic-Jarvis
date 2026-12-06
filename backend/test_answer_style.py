@@ -362,6 +362,87 @@ def t_the_settings_row_and_the_desktop_control():
 
 
 
+def t_simple_words():
+    """The simple-words switch (2026-12-05): independent of the layout, off to
+    start, on a first question too, and never reset by changing the layout."""
+    import jarvis_agent as AG
+    import jarvis_quick as Q
+    _with_temp_config()
+    check("simple words are off to start", AS.current_words() == "normal")
+    check("a normal setting adds no words note",
+          AS.words_message() is None and AS.WORDS_NOTE not in str(AS.note_message()))
+    AS.set_words("simple")
+    AS.set_style("bullets")
+    check("changing the layout does not reset the words switch",
+          AS.current_words() == "simple" and AS.current() == "bullets")
+    AS.set_style("prose")
+    check("prose + simple still sends the words note",
+          AS.note_message() == {"role": "system", "content": AS.WORDS_NOTE})
+    AS.set_style("auto")
+    check("layout and words notes are one message",
+          AS.WORDS_NOTE in AS.note_message()["content"]
+          and AS.NOTE["auto"] in AS.note_message()["content"])
+    for bad in ("loud", "", None, "maybe"):
+        try:
+            AS.set_words(bad)
+            ok = False
+        except ValueError:
+            ok = True
+        if not ok:
+            break
+    check("a made-up value is refused, never defaulted", ok)
+    first = [{"role": "user", "content": "hello"}]
+    got = AG.with_style_note(first)
+    check("simple words also reach a conversation's FIRST question",
+          len(got) == 2 and got[0]["content"] == AS.WORDS_NOTE and got[1] == first[0],
+          [str(m.get("content"))[:30] for m in got])
+    AS.set_words("normal")
+    check("... and with the switch off a first question is untouched",
+          AG.with_style_note(first) == first)
+    code, out = AS.handle_post(AS.STATE_PATH, {"words": "simple"})
+    check("the route sets and reports the words switch",
+          code == 200 and out["words"] == "simple" and out["style"] == "auto"
+          and [c["id"] for c in out["words_choices"]] == ["normal", "simple"]
+          and out["said"], out)
+    code, out = AS.handle_post(AS.STATE_PATH, {"words": "loud"})
+    check("the route refuses a made-up words value in words",
+          code == 400 and out["error"] == "bad_value" and out["message"], out)
+    wrong = {}
+    for phrase, want in {"use simple words": "simple",
+                         "explain things simply": "simple",
+                         "keep it simple": "simple",
+                         "please keep your answers simple": "simple",
+                         "talk to me like a beginner": "simple",
+                         "from now on, explain things simply": "simple",
+                         "use your normal words": "normal",
+                         "stop using simple words": "normal"}.items():
+        intent = Q.match(phrase)
+        if intent is None or intent.name != "answer_style_set":
+            wrong[phrase] = None if intent is None else intent.name
+            continue
+        ran = Q.run(intent, None, 0.0)
+        if AS.current_words() != want or not ran.reply:
+            wrong[phrase] = (AS.current_words(), ran.reply[:50])
+    check("each way of asking sets the words switch and says so", not wrong, repr(wrong))
+    others = ["how do I explain things simply to a child?",
+              "what are simple words for happy",
+              "is it simple to install Docker",
+              "explain photosynthesis simply"]
+    swallowed = {p: Q.match(p).name for p in others
+                 if Q.match(p) is not None and Q.match(p).name == "answer_style_set"}
+    check("a question that only mentions simplicity is not swallowed",
+          not swallowed, repr(swallowed))
+    shorter = {}
+    for phrase in ("give me shorter answers", "answer more briefly",
+                   "please give me short answers"):
+        intent = Q.match(phrase)
+        if intent is None or intent.name != "personality_dial":
+            shorter[phrase] = None if intent is None else intent.name
+    check("more ways to ask for shorter answers reach the brevity dial",
+          not shorter, repr(shorter))
+    AS.set_words("normal")
+
+
 def main():
     for fn in (t_the_three_styles_and_the_default,
                t_a_missing_or_damaged_file_is_the_default,
@@ -373,6 +454,7 @@ def main():
                t_the_route_both_apps_read,
                t_the_note_reaches_a_typed_turn,
                t_chat_sentences_set_the_style,
+               t_simple_words,
                t_the_settings_row_and_the_desktop_control,
                ):
         fn()

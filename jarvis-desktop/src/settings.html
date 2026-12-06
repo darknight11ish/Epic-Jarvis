@@ -1222,6 +1222,16 @@
             <legend class="label">Answer layout</legend>
             <div id="as-choices"></div>
           </fieldset>
+          <!-- Simple words (2026-12-05): the same PC setting file and route
+               (answer-style.json, GET/POST /api/answer-style {"words": ...}).
+               Everyday wording with each technical term explained where it is
+               used; wording only, never what Jarvis does, asks or remembers;
+               off to start; typed answers only. The two labels and reasons are
+               the PC's own (jarvis_answer_style.WORDS_LABEL / WORDS_WHY). -->
+          <fieldset class="theme-list" id="as-words-list">
+            <legend class="label">Wording</legend>
+            <div id="as-words"></div>
+          </fieldset>
           <p class="status" id="as-status" role="status"></p>
           <p class="note" id="mn-spoken"></p>
           <!-- Humour (the owner's decision, 2026-09-27): a second, independent
