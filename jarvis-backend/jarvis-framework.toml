@@ -2498,12 +2498,17 @@ quiet_start = "22:00"
 quiet_end = "07:00"
 
 [live]
-# Live speed slice (2026-10-18): the spoken lane only. Typed chat is untouched.
-# The model and the context window stay Live-only. tool_limit is a FLOOR, not
+# The spoken settings. Typed chat is untouched.
+# own_model (2026-12-05) is OFF: Live uses the same model as typed chat - the
+# loaded preset's - so no second model is loaded. Set it to true to go back to
+# the old setup, where Live uses `model` below, on its own server, with
+# `context_tokens` of memory. tool_limit is a FLOOR, not
 # a cut (2026-11-01): a spoken turn is never shown fewer tools than a typed
 # one, so the value can only raise the diet size above typed chat's own 8. A
 # spoken request must be able to reach every tool a typed one can reach
 # (docs/LIVE-DESIGN.md 4.1).
+own_model = false
+# Used only while own_model is true:
 model = "qwen3:8b"
 fallback_model = "qwen3.5:9b"
 context_tokens = 16384
