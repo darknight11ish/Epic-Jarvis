@@ -290,6 +290,10 @@ def parse(text: str) -> Optional[dict]:
             out["region"] = region
         elif verb == "size":
             how = m.group("how")
+            if how == "shorter" and cid == "approvals":
+                # "make the approval cards shorter" is the card-brevity setting
+                # (shorter WORDS on a card), not a request to shrink the panel.
+                return None
             out["size"] = _SIZE_WORDS.get(how, how)
         elif verb == "hide" and cid in PROTECTED:
             out["problem"] = (f"I can't hide {CARDS[cid][0]} - it is one of the four cards that "

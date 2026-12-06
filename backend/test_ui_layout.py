@@ -102,6 +102,9 @@ check("undo and redo name the LAYOUT, so 'cancel that' stays with reminders",
 check("'show the calendar' is a calendar question, not ours",
       P("show the calendar") is None and P("hide the calendar") is None
       and P("what's on my calendar") is None and P("show me my reminders") is None)
+check("'make the approval cards shorter' is the card-brevity setting, not ours",
+      P("make the approval cards shorter") is None
+      and P("make the approvals taller")["verb"] == "size")
 check("a thing that is not a card is not ours",
       P("hide the sandwich card") is None and P("move my meeting to the left") is None)
 check("a protected card is refused a hide, in words, and may still move",
