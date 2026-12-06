@@ -221,7 +221,7 @@
             "very_strict": false
           }
         ],
-        "print": "desktop",
+        "print": "general",
         "strong_model": true,
         "suggested_thresholds": {
           "ok": false,
@@ -614,6 +614,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -627,16 +637,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -1039,6 +1039,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -1052,16 +1062,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -2264,6 +2264,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -2277,16 +2287,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -2711,6 +2711,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -2724,16 +2734,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -3117,6 +3117,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -3130,16 +3140,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -3536,6 +3536,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -3549,16 +3559,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -5596,16 +5596,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -5619,6 +5609,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -6029,16 +6029,6 @@
           "trained": false
         },
         "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
-        },
-        "phone": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -6052,6 +6042,16 @@
           ],
           "threshold": 0.35,
           "trained": true
+        },
+        "phone": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
         }
       },
       "privacy": "private_on_screen",
@@ -6425,6 +6425,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -6438,16 +6448,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -6851,6 +6851,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -6864,16 +6874,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -7267,16 +7267,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -7290,6 +7280,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -7686,16 +7686,6 @@
           "trained": false
         },
         "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
-        },
-        "phone": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -7709,6 +7699,16 @@
           ],
           "threshold": 0.35,
           "trained": true
+        },
+        "phone": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
         }
       },
       "privacy": "private_on_screen",
@@ -8082,6 +8082,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 4,
@@ -8096,7 +8106,7 @@
             "threshold": 0.35,
             "trained": true
           },
-          "general": {
+          "phone": {
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -8105,21 +8115,6 @@
             "subprints": [],
             "threshold": 0.0,
             "trained": false
-          },
-          "phone": {
-            "created": 1790000000.0,
-            "needs_retraining": false,
-            "samples": 3,
-            "strong_threshold": 0.0,
-            "strong_trained": true,
-            "subprints": [
-              {
-                "condition": "general",
-                "samples": 3
-              }
-            ],
-            "threshold": 0.35,
-            "trained": true
           }
         },
         "privacy": "private_on_screen",
@@ -8141,7 +8136,7 @@
           },
           "window_seconds": 10.0
         },
-        "samples": 3,
+        "samples": 4,
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
@@ -8506,6 +8501,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 4,
@@ -8520,7 +8525,7 @@
           "threshold": 0.35,
           "trained": true
         },
-        "general": {
+        "phone": {
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -8529,21 +8534,6 @@
           "subprints": [],
           "threshold": 0.0,
           "trained": false
-        },
-        "phone": {
-          "created": 1790000000.0,
-          "needs_retraining": false,
-          "samples": 3,
-          "strong_threshold": 0.0,
-          "strong_trained": true,
-          "subprints": [
-            {
-              "condition": "general",
-              "samples": 3
-            }
-          ],
-          "threshold": 0.35,
-          "trained": true
         }
       },
       "privacy": "private_on_screen",
@@ -8566,7 +8556,7 @@
         },
         "window_seconds": 10.0
       },
-      "samples": 3,
+      "samples": 4,
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
@@ -8917,6 +8907,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -8930,16 +8930,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -9342,6 +9332,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -9355,16 +9355,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -9748,6 +9738,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 7,
@@ -9765,16 +9765,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -10183,6 +10173,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 7,
@@ -10200,16 +10200,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -10593,6 +10583,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 16,
@@ -10610,16 +10610,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -11037,6 +11027,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 16,
@@ -11054,16 +11054,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -13122,16 +13112,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -13145,6 +13125,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -13544,16 +13534,6 @@
           "trained": false
         },
         "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
-        },
-        "phone": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -13567,6 +13547,16 @@
           ],
           "threshold": 0.35,
           "trained": true
+        },
+        "phone": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
         }
       },
       "privacy": "private_on_screen",
@@ -13940,6 +13930,16 @@
         "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -13953,16 +13953,6 @@
             ],
             "threshold": 0.35,
             "trained": true
-          },
-          "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
           },
           "phone": {
             "created": 0.0,
@@ -14365,6 +14355,16 @@
       "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -14378,16 +14378,6 @@
           ],
           "threshold": 0.35,
           "trained": true
-        },
-        "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
         },
         "phone": {
           "created": 0.0,
@@ -15007,7 +14997,7 @@
     },
     "create_owner_voice": {
       "body": {
-        "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your phone voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
+        "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
         "ok": false,
         "refused": "owner_voice"
       },

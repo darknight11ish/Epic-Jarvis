@@ -449,26 +449,26 @@ def describe(count: int, seconds: float, mic: str = "", rounds: int = 1,
              add: bool = False) -> str:
     """The card's text. Every word from here - no audio, no transcript, no
     name. What refusing costs is on it, as docs/ARCHITECTURE.md §3 asks."""
-    words = _MIC_WORDS.get(mic, _MIC_WORDS[""])
     where = _MIC_WHERE.get(mic, _MIC_WHERE[""])
     parts = f"{count} clips in {rounds} rounds" if rounds > 1 else f"{count} clips"
     if add:
         return (
-            f"Add the recordings just made {where} to the voice Jarvis listens for on "
-            f"{words}? {parts}, {seconds:.0f} seconds in all.\n\n"
-            f"If you say yes: Jarvis learns more about how you sound on {words}, from "
-            f"these recordings as well as the ones it already had. Nothing it had is "
-            f"deleted. A voice that matches these clips can talk to Jarvis.\n\n"
+            f"Add the recordings just made {where} to the voice Jarvis listens for? "
+            f"{parts}, {seconds:.0f} seconds in all.\n\n"
+            f"If you say yes: Jarvis learns more about how you sound, from these "
+            f"recordings as well as the ones it already had. There is one voice training, "
+            f"used by your phone and this PC. Nothing it had is deleted. A voice that "
+            f"matches these clips can talk to Jarvis.\n\n"
             f"If you did not just do this {where}, say no - someone else may be "
             f"trying to make Jarvis obey their voice.\n\n"
             f"If you say no: nothing changes, and the recordings are deleted."
         )
     return (
-        f"Replace the voice Jarvis listens for on {words} with the one just "
-        f"recorded {where}? {parts}, {seconds:.0f} seconds in all.\n\n"
-        f"If you say yes: from now on only a voice that matches these clips "
-        f"can talk to Jarvis through {words}. Any voice trained before for it "
-        f"is replaced. The sentences that start with \"{wake_phrase_words()}\" also "
+        f"Replace the voice Jarvis listens for with the one just recorded {where}? "
+        f"{parts}, {seconds:.0f} seconds in all.\n\n"
+        f"If you say yes: from now on only a voice that matches these clips can talk "
+        f"to Jarvis, on your phone and on this PC. Any voice trained before is "
+        f"replaced. The sentences that start with \"{wake_phrase_words()}\" also "
         f"teach it how you say that.\n\n"
         f"If you did not just do this {where}, say no - someone else may be "
         f"trying to make Jarvis obey their voice.\n\n"

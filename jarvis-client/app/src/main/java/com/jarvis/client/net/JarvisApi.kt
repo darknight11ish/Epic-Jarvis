@@ -4763,7 +4763,7 @@ class JarvisApi(
         /** Interrupting by talking: "should Jarvis stop?", never transcribed (section 17). */
         const val SOURCE_BARGE_IN = "barge_in"
 
-        /** Which microphone this app's clips come from - the PC keeps a voice print per microphone. */
+        /** Which microphone this app's clips come from - there is one voice training for all of them. */
         const val MIC_PHONE = "phone"
 
         const val TOKEN_HEADER = "X-Jarvis-Token"

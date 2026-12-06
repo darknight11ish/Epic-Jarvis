@@ -239,7 +239,7 @@ export const CLEAR_LABEL = "Clear previous voice training";
  * summary beside the button, and it names only what the card names.
  */
 const CLEAR_WHAT_IT_DOES_TEMPLATE =
-  "Deletes every saved voice print on your PC (one per microphone you trained), " +
+  "Deletes your saved voice training on your PC (used by your phone and this PC), " +
   "the \"{p}\" check built from those recordings, and the small notes it " +
   "kept from learning your voice in Live. It does not delete your custom " +
   "speaking voices, your chat history or your phone pairing. ONE card approves " +
@@ -655,7 +655,7 @@ export function introLines(plan, status) {
   if (p.again) {
     lines.push("Record again the recordings your PC left out, so it knows your voice in those conditions too. They are added to what it already knows; nothing it had is deleted.");
   } else if (p.add) {
-    lines.push("Train more: these recordings are added to what Jarvis already knows about your voice on this PC. Nothing it had is deleted.");
+    lines.push("Train more: these recordings are added to what Jarvis already knows about your voice. Nothing it had is deleted.");
   } else {
     lines.push(`Jarvis only listens to your voice. This training records ${p.readCount} short phrases - chosen to cover the vowels, the hard consonant clusters, and short, medium and long sentences - and ${p.freeCount} prompts in your own words, across ${p.total} listening conditions.`);
     if (readPer) {

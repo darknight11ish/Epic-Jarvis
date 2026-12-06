@@ -492,8 +492,8 @@ def t_the_prompt_names_never_reach_the_voice_profile():
         with patched:
             code, out = E.stage(raw, gate=gate, tier_of=ask, spawn=run_sync,
                                 wake_check=lambda c, m: "skipped in this test")
-        prof = V.profile_path("phone")
-        check("approved: the REAL enrolment wrote the phone's voice profile",
+        prof = V.PROFILE_PATH
+        check("approved: the REAL enrolment wrote the voice profile",
               code == 202 and prof.is_file(), (code, prof))
         raw = prof.read_bytes()
         check("the profile holds no prompt name and no free_speech field - it is "

@@ -94,7 +94,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -136,7 +136,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -178,7 +178,7 @@
           "text": "What do you remember about my sister?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -220,7 +220,7 @@
           "text": "What do you remember about my sister?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -262,7 +262,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -304,7 +304,7 @@
           "text": "What is on my calendar today?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -388,7 +388,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -430,7 +430,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -472,7 +472,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -556,7 +556,7 @@
           "text": "What is on my calendar today?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         }
@@ -785,7 +785,7 @@
               "very_strict": false
             }
           ],
-          "print": "phone",
+          "print": "general",
           "strong_model": true,
           "suggested_thresholds": {
             "ok": false,
@@ -1437,16 +1437,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -1464,6 +1454,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -1866,16 +1866,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -1893,6 +1883,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -4423,16 +4423,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -4446,6 +4436,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -4848,16 +4848,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -4871,6 +4861,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -5475,16 +5475,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -5498,6 +5488,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -5900,16 +5900,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -5923,6 +5913,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -6507,16 +6507,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -6530,6 +6520,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -6932,16 +6932,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -6955,6 +6945,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -7559,16 +7559,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -7582,6 +7572,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -7984,16 +7984,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -8007,6 +7997,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -8611,16 +8611,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -8634,6 +8624,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -9036,16 +9036,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -9059,6 +9049,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -9663,16 +9663,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -9686,6 +9676,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -10088,16 +10088,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -10111,6 +10101,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -10715,16 +10715,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -10738,6 +10728,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -11140,16 +11140,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -11163,6 +11153,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -11767,16 +11767,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -11790,6 +11780,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -12192,16 +12192,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -12215,6 +12205,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -12618,16 +12618,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -12645,6 +12635,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -13047,16 +13047,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -13074,6 +13064,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -13477,16 +13477,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -13504,6 +13494,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -13940,16 +13940,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -13967,6 +13957,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -16235,16 +16235,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -16258,6 +16248,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -16660,16 +16660,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -16683,6 +16673,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -17287,16 +17287,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -17310,6 +17300,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -17712,16 +17712,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -17735,6 +17725,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -18339,16 +18339,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -18362,6 +18352,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -18764,16 +18764,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -18787,6 +18777,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -19331,16 +19331,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -19354,6 +19344,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -19756,16 +19756,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -19779,6 +19769,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -20182,16 +20182,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -20209,6 +20199,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -20652,16 +20652,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -20679,6 +20669,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -21072,16 +21072,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -21095,6 +21085,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -21502,16 +21502,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -21525,6 +21515,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -22763,16 +22763,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -22790,6 +22780,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -23198,16 +23198,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -23225,6 +23215,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -23628,16 +23628,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 35,
@@ -23655,6 +23645,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -24068,16 +24068,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 35,
@@ -24095,6 +24085,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -25557,16 +25557,6 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -25584,6 +25574,16 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -25986,16 +25986,6 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -26013,6 +26003,16 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -26648,7 +26648,7 @@
       },
       "create_owner_voice": {
         "body": {
-          "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your phone voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
+          "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
           "ok": false,
           "refused": "owner_voice"
         },

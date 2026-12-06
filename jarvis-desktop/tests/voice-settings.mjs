@@ -108,19 +108,20 @@ await check("not trained: every print says so, and the talk button's reason is t
     "Using the basic voice check, which cannot reliably tell two people apart. Install the better one on your PC for more reliable results.");
 });
 
-await check("trained on the phone: the PC's microphone uses the phone's print until it is trained", async () => {
+await check("one voice training: a print recorded on the phone is the one line there is", async () => {
   const st = C.phone_trained;
-  assert.equal(W.summaryLine(st, WHERE), "Trained on your phone, from 3 samples.");
-  const [phone, pc] = W.printLines(st);
-  assert.equal(phone.text, "trained, from 3 samples.");
-  assert.equal(phone.tone, "ok");
-  assert.equal(pc.text, "not trained on its own. It uses your phone's voice print until it is.");
+  assert.equal(W.summaryLine(st, WHERE), "Trained, from 3 samples.");
+  const lines = W.printLines(st);
+  assert.deepEqual(lines.map((l) => l.id), ["general"]);
+  assert.equal(lines[0].name, "Your voice (used by your phone and this PC)");
+  assert.equal(lines[0].text, "trained, from 3 samples.");
+  assert.equal(lines[0].tone, "ok");
 });
 
 await check("both microphones trained, everything installed, wake word on", async () => {
   const st = C.ready_wake_on;
-  const [, pc] = W.printLines(st);
-  assert.equal(pc.text, "trained, from 4 samples.");
+  const [voice] = W.printLines(st);
+  assert.equal(voice.text, "trained, from 4 samples.");
   assert.equal(W.talkLine(st).text, "Talk button (hold to talk): ready.");
   assert.equal(W.wakeInfo(st, WHERE).state, "on");
   assert.match(W.wakeInfo(st, WHERE).text, /^On\. Your PC takes "Hey Atlas"\./);
@@ -130,12 +131,12 @@ await check("both microphones trained, everything installed, wake word on", asyn
   assert.match(W.turnLine(st).text, /: on\./);
 });
 
-await check("the older single print is shown, and said to be replaced by the next training", async () => {
-  const lines = W.printLines(C.older_single_print);
-  assert.deepEqual(lines.map((l) => l.id), ["phone", "desktop", "general"]);
-  assert.match(lines[2].text, /^trained, from 4 samples\. It is used for any microphone without its own/);
-  assert.equal(lines[1].text, "not trained on its own. It uses your phone's voice print until it is.");
-  assert.equal(W.summaryLine(C.older_single_print, WHERE), "Trained, from 4 samples.");
+await check("a PC trained per microphone before: still shown one line each", async () => {
+  const old = (phone, desktop) => ({ gate: { prints: { phone, desktop, general: { trained: false } } } });
+  const [, pc] = W.printLines(old({ trained: true, samples: 3 }, { trained: false }));
+  assert.equal(pc.text, "not trained on its own. It uses your phone's voice print until it is.");
+  const [, own] = W.printLines(old({ trained: true, samples: 3 }, { trained: true, samples: 4 }));
+  assert.equal(own.text, "trained, from 4 samples.");
 });
 
 await check("a print made with another voice check: train again, here or on the phone", async () => {

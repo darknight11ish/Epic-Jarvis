@@ -1562,9 +1562,15 @@ otherwise). The status's `wake` block adds
 (the same numbers, `assets/wakeword/stop_head.bin`) and sends nothing for it.
 
 **Since 2026-09-24 `/api/voice/enroll` also takes** a `mic` ("phone" or
-"desktop": which microphone's voice print this trains - one print per
-microphone, the old single `owner.json` read as the fallback), up to 12
-clips (80 s in all), and two more modes on the same route:
+"desktop": which microphone recorded the clips; since 2026-12-05 there is
+ONE voice print, `owner.json`, used by every microphone - see below), up to 12
+clips (80 s in all), and two more modes on the same route.
+
+**Since 2026-12-05 there is one voice training.** A training from either
+device writes `owner.json` and then removes the older `owner-phone.json` and
+`owner-desktop.json`. "Train more" adds to it, building on an older
+per-microphone print when there is no `owner.json` yet. A per-microphone
+print left from before is still read until the next training.
 
 - `{"mode": "calibrate", "mic": "phone", "clips": [...]}` (1-5 clips of
   SOMEONE ELSE): 200 `{"ok": true, "scores": [0.21, ...], "threshold": 0.35,
@@ -1693,7 +1699,8 @@ were really removed - it is never reported as cleared.
 never typed into this route:
 - `jarvis_voice.lookup_order("")` - the per-microphone prints,
   `voice/owner.json`, `voice/owner-phone.json`, `voice/owner-desktop.json`
-  (the first is the old single print);
+  (the first is the one print; the other two are left from before
+  2026-12-05);
 - `jarvis_wakeword.verifier_path("<mic>")` for each microphone -
   `voice/wake-verifier.json`, `voice/wake-verifier-phone.json`,
   `voice/wake-verifier-desktop.json` (the "hey Jarvis" check built from the
