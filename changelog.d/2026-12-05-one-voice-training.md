@@ -1,0 +1,1 @@
+- **One voice training for the phone and the PC.** Training on either device now makes the one voice print both use, and "Train more" on the other adds to it. Older per-device training keeps working until you next train.

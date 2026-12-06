@@ -68,11 +68,9 @@ export function summaryLine(status, approveWhere) {
 }
 
 /**
- * One line per microphone's voice print (`gate.prints`, since 2026-09-24):
- * the phone's, this PC's, and the older single one when it is still there.
- * A clip is checked against its own microphone's print first, then the
- * others - so an untrained PC microphone is not "not working", it uses the
- * phone's.
+ * The voice training (`gate.prints`). One print is used by every microphone;
+ * a PC trained before 2026-12-05 may still hold one per microphone, shown one
+ * line each until the next training replaces them.
  */
 export function printLines(status) {
   const prints = obj(obj(status.gate).prints);
@@ -87,6 +85,16 @@ export function printLines(status) {
       : `trained, ${from}.`;
   };
   const lines = [];
+  // ONE VOICE TRAINING (2026-12-05): the single print is used by every
+  // microphone, so it is the only line there is to show.
+  if (yes(general.trained)) {
+    return [{
+      id: "general",
+      name: "Your voice (used by your phone and this PC)",
+      text: state(general),
+      tone: yes(general.needs_retraining) ? "warn" : "ok",
+    }];
+  }
   lines.push({
     id: "phone",
     name: "Your phone's microphone",
@@ -95,7 +103,7 @@ export function printLines(status) {
   });
   let pc = state(desktop);
   if (!pc) {
-    pc = yes(phone.trained) || yes(general.trained)
+    pc = yes(phone.trained)
       ? "not trained on its own. It uses your phone's voice print until it is."
       : "not trained yet.";
   }
@@ -105,14 +113,6 @@ export function printLines(status) {
     text: pc,
     tone: yes(desktop.trained) && !yes(desktop.needs_retraining) ? "ok" : "",
   });
-  if (yes(general.trained)) {
-    lines.push({
-      id: "general",
-      name: "Your older voice print (from before each microphone had its own)",
-      text: `${state(general)} It is used for any microphone without its own, and is replaced the next time you train on your phone.`,
-      tone: yes(general.needs_retraining) ? "warn" : "",
-    });
-  }
   return lines;
 }
 

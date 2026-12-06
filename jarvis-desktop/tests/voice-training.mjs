@@ -340,7 +340,7 @@ await check("a PC without the new plan is not offered training, and says exactly
   assert.equal(settingsHidden, true, "an older PC has no strictness settings to show");
 });
 
-await check("\"Train more\" adds, and is offered only once this PC's microphone is trained", async () => {
+await check("\"Train more\" adds, and is offered only once a voice is trained", async () => {
   const page = await open(S.strong_ready, { vt: { sends: [A("round_held"), A("round_2_held"), A("add_finish")] } });
   await click(page, "vt-train", "Train more");
   assert.match(await text(page, "vt-train"), /Nothing it had is deleted\./);
@@ -350,13 +350,12 @@ await check("\"Train more\" adds, and is offered only once this PC's microphone 
   const sends = await calls(page, "send_voice_training");
   await page.close();
   assert.equal(sends[0].add, true);
-  const phoneOnly = await open(S.small_only);
-  const buttons = await phoneOnly.evaluate(() => [...document.querySelectorAll("#vt-train button")].map((b) => b.innerText));
-  await phoneOnly.close();
-  // The clear is offered here TOO: it is deliberately global, and this PC has
-  // a saved print on the PHONE, so "Clear previous voice training" can remove
-  // it from Settings on the PC as well as the phone.
-  assert.deepEqual(buttons, ["Train my voice", VT.CLEAR_LABEL]);
+  const bare = JSON.parse(JSON.stringify(S.strong_ready));
+  for (const print of Object.values(bare.gate.prints)) print.trained = false;
+  const untrained = await open(bare);
+  const buttons = await untrained.evaluate(() => [...document.querySelectorAll("#vt-train button")].map((b) => b.innerText));
+  await untrained.close();
+  assert.deepEqual(buttons, ["Train my voice"]);
 });
 
 await check("a silent or short recording must be made again before going on", async () => {

@@ -1008,7 +1008,7 @@ def t_the_stronger_model_decides():
               and "instead of the stronger one" in st["note"], (st["models"], st["note"]))
 
         only_small = V.enroll(["e1", "e2", "e3"], embedder=small,
-                              path=V.PROFILE_PATH.with_name("owner-desktop.json"), mic="desktop")
+                              path=V.PROFILE_PATH, mic="desktop")
         v = V.verify("ok", small, strong=strong, mic="desktop")
         check("a print made before the strong model was installed: refused, 'train again'",
               not only_small.subprints(strong.name) and not v.is_owner
@@ -1016,7 +1016,7 @@ def t_the_stronger_model_decides():
         with mock.patch.object(V, "EcapaEmbedder", lambda: small), \
                 mock.patch.object(V, "strong_embedder", lambda *a: strong), \
                 mock.patch.object(V, "lookup_order",
-                                  lambda mic="": [("desktop", V.profile_path("desktop"))]):
+                                  lambda mic="": [("desktop", V.PROFILE_PATH)]):
             st = V.status()
         check("...and status says train again (the talk button then hides)",
               st["needs_retraining"] and "stronger" in st["note"], st["note"])
@@ -1281,7 +1281,7 @@ def t_rounds_make_subprints_and_add_adds():
               close["samples"] == 6 and len(again.subprints(small.name)) == 3, close["samples"])
         with mock.patch.object(V, "EcapaEmbedder", lambda: small), \
                 mock.patch.object(V, "strong_embedder", lambda *a: None):
-            ph = S.status()["gate"]["prints"]["phone"]
+            ph = S.status()["gate"]["prints"]["general"]
         check("the status shows each print's sub-prints to the apps",
               [x["condition"] for x in ph["subprints"]] == ["close", "far", "room"]
               and ph["strong_trained"] is False, ph)
@@ -1706,7 +1706,7 @@ def t_no_audio_is_written():
         blobs = b"".join(p.read_bytes() for p in written)
         needles = [c[2000:2064] for c in pcm] + [b64([c])[0][2000:2064].encode() for c in pcm]
         check("a whole training, a check, a test and a setting wrote files",
-              any(p.name == "owner-phone.json" for p in written), [p.name for p in written])
+              any(p.name == "owner.json" for p in written), [p.name for p in written])
         check("...and none of them holds any of the recordings, raw or as base64",
               not any(n in blobs for n in needles))
         check("...and they are small (numbers, not sound)",

@@ -302,10 +302,9 @@ data class VoiceGate(
     val note: String = "",
     val training: VoiceTrainingState = VoiceTrainingState(),
     /**
-     * One voice print per microphone (since 2026-09-24): the phone's, the
-     * PC's, and "general" - the single print every training before then
-     * made. A clip is checked against its own microphone's print first.
-     * All untrained on a PC that does not send this.
+     * "general" is the one voice training (since 2026-12-05), used by every
+     * microphone. "phone" and "desktop" are only left from trainings before
+     * that. All untrained on a PC that does not send this.
      */
     val prints: VoicePrints = VoicePrints(),
 )
