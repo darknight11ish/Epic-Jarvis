@@ -169,7 +169,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Talk and voice</span>
             <a href="#voice">Voice</a>
-            <a href="#manner">How Atlas talks</a>
+            <a href="#manner">How Jarvis talks</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
           </div>
@@ -216,7 +216,7 @@
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">The tools Atlas uses</span>
-            <a href="#folders">Folders Atlas may look in</a>
+            <a href="#folders">Folders Jarvis may look in</a>
             <a href="#protection">Protected from Atlas</a>
             <a href="#spending">Spending</a>
             <a href="#screen-look">Look at this and Watch with me</a>
@@ -371,7 +371,7 @@
            src-tauri/src/setup_questionnaire.rs, setup-questionnaire.js). It is
            written by hand rather than generated: it is not a toggle row.
         -->
-      <!-- ── "Personalize Atlas" (Wave B, 2026-11-03) ────────────────────────
+      <!-- ── "Personalize Jarvis" (Wave B, 2026-11-03) ────────────────────────
            The setup questionnaire, now a 25-question quiz in seven sections
            (Gemini's ruling Q1: sections + a one-at-a-time stepper INSIDE this
            card, not a second window; Q3: a "show only new / unanswered" filter
@@ -746,7 +746,7 @@
             Match Windows light or dark mode
             <span class="toggle-detail" id="follow-system-detail">
               Daylight when Windows is light, your dark theme when it is dark.
-              A switch waits until Atlas is idle, never mid-approval.
+              A switch waits until Jarvis is idle, never mid-approval.
             </span>
           </span>
         </label>
@@ -784,9 +784,9 @@
           <span>
             Floating face
             <span class="toggle-detail" id="floating-detail">
-              A small window, always on top, that shows only Atlas's face -
+              A small window, always on top, that shows only Jarvis's face -
               no text box. Drag it anywhere. Say "open a chat", or press
-              Alt+Space, to bring up the real Atlas bar. Alt+Shift+F shows
+              Alt+Space, to bring up the real Jarvis bar. Alt+Shift+F shows
               or hides this face (see Shortcuts below to change either key).
             </span>
           </span>
@@ -1196,8 +1196,8 @@
            stale link like every change sent to the PC. The phone's Settings has
            the same, in the same words. -->
       <section class="card" id="manner">
-        <h2>How Atlas talks</h2>
-        <p class="note" id="mn-detail">Changes only how Atlas words its answers. It never changes what Atlas does, what it asks you, or what it remembers.</p>
+        <h2>How Jarvis talks</h2>
+        <p class="note" id="mn-detail">Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks you, or what it remembers.</p>
         <p class="state" id="mn-state" role="status">Asking Atlas…</p>
         <div id="mn-body" hidden>
           <fieldset class="theme-list" id="mn-list">
@@ -1261,7 +1261,7 @@
             <div id="mn-dials"></div>
             <label class="mn-sync-row">
               <input type="checkbox" id="mn-sync" data-live="true" />
-              <span>Switch Atlas's spoken voice to match the chosen personality
+              <span>Switch Jarvis's spoken voice to match the chosen personality
                 <span class="toggle-detail" id="mn-sync-detail"></span></span>
             </label>
           </div>
@@ -1304,7 +1304,7 @@
                Notice explains that thinking spends conversation room. -->
           <div id="thinking">
             <h3 class="subhead" id="th-title">Thinking levels</h3>
-            <p class="note" id="th-detail">Lets Atlas think through complex questions before answering. Thinking spends some of your conversation room.</p>
+            <p class="note" id="th-detail">Lets Jarvis think through complex questions before answering. Thinking spends some of your conversation room.</p>
             <p class="note warning" id="th-notice"></p>
             <p class="state" id="th-state" role="status">Asking Atlas…</p>
             <div id="th-body" hidden>
@@ -1508,7 +1508,7 @@
            on through ONE approval card on the PC, held on a stale link. -->
       <section class="card" id="briefing-settings">
         <h2>Morning briefing</h2>
-        <p class="note">Choose when your briefing arrives. It repeats, so Atlas asks you once with an approval card that lists the next three times; nothing is set up until you approve the card. Stopping it is immediate. You can also say "brief me every weekday at 7", or "brief me now" at any time.</p>
+        <p class="note">Choose when your briefing arrives. It repeats, so Jarvis asks you once with an approval card that lists the next three times; nothing is set up until you approve the card. Stopping it is immediate. You can also say "brief me every weekday at 7", or "brief me now" at any time.</p>
 
         <p class="state" id="br-state" role="status">Checking your briefing…</p>
 
@@ -1542,7 +1542,7 @@
           <div class="sc-lines" id="br-senders-lines"></div>
           <span class="status" id="br-senders-status" role="status"></span>
           <p class="note" id="br-spoken"></p>
-          <p class="note">The notification says only "Atlas: your morning briefing is ready." The briefing itself is in the Brain, on the Work tab.</p>
+          <p class="note">The notification says only "Jarvis: your morning briefing is ready." The briefing itself is in the Brain, on the Work tab.</p>
         </div>
       </section>
 
@@ -1635,7 +1635,7 @@
           </span>
         </label>
 
-        <!-- Wave B (2026-11-03): "Personalize Atlas" has its own switch -
+        <!-- Wave B (2026-11-03): "Personalize Jarvis" has its own switch -
              `notif_setup` -> `setup`, Ruling Q4's "give it a switch in
              Notification Preferences". The row below is GENERATED from
              `backend/jarvis_settings_registry.py` by `tools/gen_settings_cases.py`
@@ -1768,9 +1768,9 @@
             Show the "Open the Atlas bar" button
             <span class="toggle-detail" id="hud-open-bar-detail">
               On: the button sits beside the big window's own chat box, and
-              opens the Atlas bar ready to type. Off: the button is not drawn
+              opens the Jarvis bar ready to type. Off: the button is not drawn
               there. The chat box, its Send and the microphone button are
-              unchanged, and Alt+Space still opens the Atlas bar.
+              unchanged, and Alt+Space still opens the Jarvis bar.
             </span>
           </span>
         </label>
@@ -2331,7 +2331,7 @@
            key box at all. -->
       <section class="card" id="web-search">
         <h2>Web search</h2>
-        <p class="note">Choose where Atlas searches the web. Only the search words are sent, to the search you choose, and never quietly to another one: if it is not working, Atlas says so and offers to switch.</p>
+        <p class="note">Choose where Jarvis searches the web. Only the search words are sent, to the search you choose, and never quietly to another one: if it is not working, Jarvis says so and offers to switch.</p>
 
         <p class="state" id="ws-state" role="status">Checking web search…</p>
 
@@ -2943,7 +2943,7 @@
            route uses. Nothing is fetchable before that yes, and the phone
            finds it under "File from your PC". -->
       <section class="card" id="folders">
-        <h2>Folders Atlas may look in</h2>
+        <h2>Folders Jarvis may look in</h2>
         <p class="note" id="fo-detail"></p>
         <p class="state" id="fo-state" role="status">Asking Atlas…</p>
         <div id="fo-body" hidden>
@@ -3824,7 +3824,7 @@
            Mind shows the same page, with stricter switches only. -->
       <section class="card" id="asks-first">
         <h2>What asks first</h2>
-        <p class="note">Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
+        <p class="note">Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
         <p class="note" id="af-search-words">On this page: lights without asking, the tiered "Let the AI use this" tool switches, and the short lists above.</p>
         <p class="state" id="af-state" role="status">Asking Atlas…</p>
         <div id="af-body" hidden>

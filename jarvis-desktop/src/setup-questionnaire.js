@@ -66,7 +66,7 @@
  */
 
 /** This page's own words. Every question, option and sentence is the PC's. */
-export const TITLE = "Personalize Jarvis";
+export const TITLE = "Personalize Atlas";
 export const KICKER =
   "\"Set up Jarvis\" above is the five choices that matter on day one; this " +
   "is the longer pass through settings that already exist, in short sections. " +
