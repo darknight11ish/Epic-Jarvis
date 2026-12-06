@@ -1855,6 +1855,7 @@ if __name__ == "__main__":
                t_a_second_card_turn_carries_the_jarvis_system_block,
                t_the_rules_stay_first_after_trimming_and_for_an_app_s_own_note,
                t_a_model_that_cannot_use_tools_is_offered_none_and_told_plainly,
+               t_by_default_a_live_turn_uses_typed_chats_model_and_server,
                t_a_live_turn_uses_the_live_model_lane_and_short_tool_list,
                t_a_claimed_memory_search_that_never_ran_is_corrected,
                t_a_claimed_notes_search_names_notes_not_memory,
