@@ -183,6 +183,8 @@ object VoiceTraining {
     fun desktopLine(status: VoiceStatus, answered: Boolean): String? {
         val p = status.gate.prints
         if (!answered || !status.available || !(p.phone.trained || p.general.trained)) return null
+        // One voice training (2026-12-05): "general" is used everywhere.
+        if (p.general.trained) return "Your PC's microphone uses this same training."
         return if (p.desktop.trained) {
             "The PC's microphone has its own voice print too."
         } else {
