@@ -1415,6 +1415,12 @@ here does **not** set it - it is recorded on the turn (`outside_flags` in
 built-in voice is used instead of the chosen one, or `""`) and `timings` (the
 last five rows of section 15's `timings`).
 
+**Since 2026-12-05 the same block may carry `device`**, only when
+`[voice] tts_provider = "cuda"` asked for the built-in voice to be made on a
+graphics card: `{"asked": "cuda", "note"}` - `note` is `""` when it was built
+that way, else the sentence saying why it is on the processor instead. No app
+shows it yet; it is there to be read while timing.
+
 **Since 2026-09-24 `/api/voice/status` also carries `flow`** (section 17):
 interrupting Jarvis by talking (`source=barge_in`), the "One moment." clip
 (`GET /api/voice/moment`), the engines kept warm, and each spoken turn's

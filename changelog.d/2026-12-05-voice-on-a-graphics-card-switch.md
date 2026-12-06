@@ -1,0 +1,1 @@
+- **A switch to make Atlas's voice on a graphics card, off for now (2026-12-05).** `[voice] tts_provider = "cuda"` in the settings file, with a timing tool (`tools/measure_tts_gpu.py`). It needs a different build of the speech library and NVIDIA's files; without them the voice stays on the processor and says so. Nothing is timed on a graphics card yet.
