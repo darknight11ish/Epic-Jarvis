@@ -1857,24 +1857,34 @@ export const NO_PRESET_CHOSEN = "No preset chosen yet \u2014 the PC routes on it
  */
 export function currentModelsWords(reads) {
   return {
-    answering: answeringWords(reads && reads.models, reads && reads.status),
+    answering: answeringWords(reads && reads.models, reads && reads.status, reads && reads.presets),
     loaded: loadedWords(reads && reads.models),
     focus: focusWords(reads && reads.presets),
   };
 }
 
-function answeringWords(models, status) {
+function answeringWords(models, status, presets) {
   const lines = [];
   if (!models || !models.ok) {
     lines.push({ text: "The PC did not answer when asked which model is answering.", dim: true });
     return lines;
   }
   const body = objectOf(models.value);
-  const current = stringOf(body.current);
+  const recorded = stringOf(body.current);
   const previous = stringOf(body.previous);
+  // The model the chosen focus preset runs is what answers (the top chip says
+  // the same). The models route only keeps the LAST model SWITCH it was told
+  // about, which a preset apply or a restart can leave behind (the owner's
+  // field report, 2026-12-05: this panel said gemma4 while another model was
+  // answering). So the preset's model wins when there is one.
+  const pbody = presets && presets.ok ? objectOf(presets.value) : {};
+  const fromPreset = stringOf(pbody.chosen_preset) ? stringOf(pbody.chosen_model) : "";
+  const current = fromPreset || recorded;
   if (current) lines.push({ text: current, dim: false });
   else lines.push({ text: "The PC did not name a model it is answering with.", dim: true });
-  if (previous && previous !== current) {
+  if (fromPreset && recorded && recorded !== fromPreset) {
+    lines.push({ text: `The last model switch recorded was ${recorded}.`, dim: true });
+  } else if (previous && previous !== current) {
     lines.push({ text: `Before that: ${previous}`, dim: true });
   }
   const fallback = status && status.ok ? stringOf(objectOf(status.value).default_model) : "";

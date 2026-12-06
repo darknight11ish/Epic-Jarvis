@@ -277,11 +277,23 @@ await check("answering now: current, previous as before-that, and the default on
 await check("answering now: a body with no current model is said, never filled in", () => {
   const words = P.currentModelsWords({
     models: { ok: true, value: { installed: ["qwen3.5:9b"] } },
-    status: { ok: true, value: STATUS }, presets: { ok: true, value: PRESETS },
+    status: { ok: true, value: STATUS },
+    presets: { ok: true, value: { available: true, chosen_preset: "", presets: [] } },
   });
   assert.deepEqual(words.answering.map((l) => l.text),
     ["The PC did not name a model it is answering with."]);
   assert.equal(words.answering[0].dim, true);
+});
+
+await check("answering now: the chosen preset's model wins over a stale switch record (2026-12-05 field report)", () => {
+  const words = P.currentModelsWords({
+    models: { ok: true, value: { ...MODELS, current: "gemma4", previous: "qwen3.5:9b" } },
+    status: { ok: true, value: STATUS }, presets: { ok: true, value: PRESETS },
+  });
+  assert.equal(words.answering[0].text, "qwen3.5:9b");
+  assert.equal(words.answering[0].dim, false);
+  assert.ok(words.answering.some((l) => l.text === "The last model switch recorded was gemma4."),
+    words.answering.map((l) => l.text));
 });
 
 await check("loaded right now: each model with its own size, graphics-card share and GPU percent", () => {
