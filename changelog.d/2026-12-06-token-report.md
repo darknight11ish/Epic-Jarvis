@@ -1,0 +1,1 @@
+- **Ask Atlas how many tokens you have used** - "how many tokens did this chat use?", "today", "this week" or "show my token usage" now gets a count worked out by code (read, written, by model, and which tools used the most), with the cloud month shown separately. A chat's count starts from answers made after this update.
