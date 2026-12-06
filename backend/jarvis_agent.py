@@ -11231,7 +11231,8 @@ def dropped_prompt_note(sent_tokens: Optional[int],
 
 
 def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
-                     completion_tokens: Optional[int], rounds: int) -> None:
+                     completion_tokens: Optional[int], rounds: int,
+                     conversation=None, tools_used=None) -> None:
     """Hand one turn's prompt and answer totals to the speed record. Never
     raises: it is bookkeeping and must never cost an answer.
 
@@ -11243,7 +11244,8 @@ def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
     try:
         import jarvis_speed
         jarvis_speed.note_prompt(prompt_tokens=prompt_tokens, cached_tokens=cached_tokens,
-                                 completion_tokens=completion_tokens, rounds=rounds)
+                                 completion_tokens=completion_tokens, rounds=rounds,
+                                 conversation=conversation, tools_used=tools_used)
     except Exception:
         pass
 
@@ -21167,7 +21169,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # jarvis_hud's own speed.finish(), which writes the row.
         if not private:
             _note_prompt_use(prompt_use["prompt"], prompt_use["cached"],
-                             prompt_use["completion"], rounds)
+                             prompt_use["completion"], rounds,
+                             conversation=conv_id if isinstance(conv_id, str) else None,
+                             tools_used=[str(st.get("tool")) for st in steps
+                                         if isinstance(st, dict) and st.get("ran")])
         # Struggle signal (a) continued: every broken tool call this turn
         # (check_call, counted in watch.bad by _one_call's `watch.broken`) -
         # "the model's own output came out malformed". Then, whatever this

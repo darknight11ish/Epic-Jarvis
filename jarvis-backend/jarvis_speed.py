@@ -63,6 +63,7 @@ import ipaddress
 import json
 import math
 import os
+import re
 import statistics
 import threading
 import time
@@ -109,6 +110,13 @@ _ENUM_FIELDS = {
     "old_source": {"measured", "stored", "answers"},
 }
 _MAX_NAME = 120
+#: A conversation id and the NAMES of the tools an answer ran (2026-12-06, the
+#: token report): an id is a random handle and a tool name is a code word, so
+#: neither can hold a word from a conversation. Anything that does not look
+#: like one is dropped.
+_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_TOOL_RE = re.compile(r"[a-z0-9_]{1,48}")
+_MAX_TOOLS = 8
 
 
 def _config_dir() -> Path:
@@ -150,6 +158,17 @@ def _clean(row: dict) -> dict:
         elif k in _ENUM_FIELDS:
             if isinstance(v, str) and v in _ENUM_FIELDS[k]:
                 out[k] = v
+        elif k == "conversation":
+            if isinstance(v, str) and _ID_RE.fullmatch(v):
+                out[k] = v
+        elif k == "tools_used":
+            if isinstance(v, (list, tuple)):
+                names = []
+                for t in v:
+                    if isinstance(t, str) and _TOOL_RE.fullmatch(t) and t not in names:
+                        names.append(t)
+                if names:
+                    out[k] = names[:_MAX_TOOLS]
     return out
 
 
@@ -361,7 +380,8 @@ class Meter:
                 self.ollama = t
 
     def note_prompt(self, *, prompt_tokens=None, cached_tokens=None,
-                    completion_tokens=None, rounds=None) -> None:
+                    completion_tokens=None, rounds=None, conversation=None,
+                    tools_used=None) -> None:
         """The chat tool loop's own count (jarvis_agent.PROMPT_USAGE): the
         prompt tokens of every request this answer made to the model, how many
         of them Ollama reused instead of reading again, and how many tokens the
@@ -372,7 +392,8 @@ class Meter:
             return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
         self.noted = {"prompt_tokens": num(prompt_tokens), "cached_tokens": num(cached_tokens),
                       "completion_tokens": num(completion_tokens),
-                      "prompt_rounds": num(rounds)}
+                      "prompt_rounds": num(rounds),
+                      "conversation": conversation, "tools_used": tools_used}
 
     # -- the row -------------------------------------------------------------
 
@@ -444,6 +465,8 @@ class Meter:
             "cached_tokens": (self.cached_tokens if self.cached_tokens is not None
                               else (self.noted or {}).get("cached_tokens")),
             "prompt_rounds": (self.noted or {}).get("prompt_rounds"),
+            "conversation": (self.noted or {}).get("conversation"),
+            "tools_used": (self.noted or {}).get("tools_used"),
             # The model's own count of what it read back, under its own name -
             # the same figure `tokens` carries when the model reported one, and
             # None when it reported none. Never 0 as a stand-in for "unknown":
@@ -524,7 +547,8 @@ def start(model: str = "", *, tools: bool = False) -> Optional[Meter]:
 
 
 def note_prompt(*, prompt_tokens=None, cached_tokens=None,
-                completion_tokens=None, rounds=None) -> bool:
+                completion_tokens=None, rounds=None, conversation=None,
+                tools_used=None) -> bool:
     """jarvis_agent's prompt and answer counts for the answer being timed on
     this thread (Meter.note_prompt). False, and nothing kept, when no answer is
     being timed here. Never raises."""
@@ -533,7 +557,8 @@ def note_prompt(*, prompt_tokens=None, cached_tokens=None,
         if m is None or m._done:
             return False
         m.note_prompt(prompt_tokens=prompt_tokens, cached_tokens=cached_tokens,
-                      completion_tokens=completion_tokens, rounds=rounds)
+                      completion_tokens=completion_tokens, rounds=rounds,
+                      conversation=conversation, tools_used=tools_used)
         return True
     except Exception:
         return False
@@ -757,6 +782,50 @@ def compare_latency(before: Iterable, after: Iterable) -> str:
 # ==========================================================================
 #   What the screens read
 # ==========================================================================
+
+def usage_report(rows: list, *, conversation=None, since=None, until=None) -> dict:
+    """Token totals from the answer rows, for "how many tokens did this chat use".
+
+    `conversation` keeps one chat; `since`/`until` are epoch seconds (`until`
+    exclusive). Only rows that carry a token count are added, and the rows that
+    do not are counted as `uncounted`, so a total is never quietly low. Numbers
+    only, taken from the rows - nothing is estimated here.
+    """
+    answers = prompt = completion = uncounted = 0
+    by_model: dict = {}
+    by_tool: dict = {}
+    first = last = None
+    for r in rows or ():
+        if r.get("kind") != "answer":
+            continue
+        at = r.get("at")
+        if conversation is not None and r.get("conversation") != conversation:
+            continue
+        if since is not None and not (isinstance(at, (int, float)) and at >= since):
+            continue
+        if until is not None and not (isinstance(at, (int, float)) and at < until):
+            continue
+        p, c = r.get("prompt_tokens"), r.get("completion_tokens")
+        if c is None and r.get("token_source") in ("ollama", "usage"):
+            c = r.get("tokens")
+        answers += 1
+        if p is None and c is None:
+            uncounted += 1
+            continue
+        prompt += int(p or 0)
+        completion += int(c or 0)
+        m = by_model.setdefault(r.get("model") or "unknown", {"answers": 0, "tokens": 0})
+        m["answers"] += 1
+        m["tokens"] += int(p or 0) + int(c or 0)
+        for t in r.get("tools_used") or ():
+            by_tool[t] = by_tool.get(t, 0) + int(p or 0) + int(c or 0)
+        if isinstance(at, (int, float)):
+            first = at if first is None else min(first, at)
+            last = at if last is None else max(last, at)
+    return {"answers": answers, "uncounted": uncounted, "prompt_tokens": prompt,
+            "completion_tokens": completion, "total_tokens": prompt + completion,
+            "by_model": by_model, "by_tool": by_tool, "first_at": first, "last_at": last}
+
 
 def summary(rows: list) -> dict:
     """Per model: how many answers, and the middle value of each speed.
