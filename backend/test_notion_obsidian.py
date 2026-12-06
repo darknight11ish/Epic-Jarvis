@@ -1649,9 +1649,9 @@ def t_take_notions_version_saves_the_old_text_and_undo_restores_it():
     plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
     item = [i for i in plan.items if i.status == "differs"][0]
     out = N.run_sync(plan, {item.key: "notion"}, approved=True, record=False)
-    text = note.read_text(encoding="utf-8")
+    lines = note.read_text(encoding="utf-8").splitlines()
     check("the note now holds Notion's text", out.get("replaced") == 1
-          and "A rewritten idea." in text and "My own line." not in text, out)
+          and "A rewritten idea." in lines and "My own line." not in lines, out)
     saved = list(VAULT.glob(".atlas-sync-backup/*/" + first + "/Ideas.md"))
     check("your old text was saved first", len(saved) == 1
           and "My own line." in saved[0].read_text(encoding="utf-8"), saved)
