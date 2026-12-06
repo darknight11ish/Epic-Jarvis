@@ -596,6 +596,24 @@ def t_6c_a_text_with_the_tool_off_names_the_switch():
                              enabled={"calculator"}) == [])
 
 
+def t_6d_four_more_asks_with_the_tool_off_name_the_switch():
+    for words, tool, what in (
+            ("tidy my inbox", "tidy_inbox", "tidy-your-inbox"),
+            ("draft an email to Sam saying hi", "draft_email", "email-draft"),
+            ("click the start button", "control_computer", "computer-control"),
+            ("run whoami", "shell_exec", "run-a-command")):
+        off = AG._off_tool_lines(words, [], enabled={"calculator"})
+        check(f"{words!r} OFF: one line, naming the switch",
+              len(off) == 1 and f"{what} tool is switched off" in off[0]
+              and "Settings, Tools" in off[0], off)
+        check(f"{words!r} ON: nothing added",
+              AG._off_tool_lines(words, [], enabled={tool}) == [])
+    for words in ("how do I tidy my inbox?", "what is a draft email",
+                  "click the button on my phone", "I went for a run today"):
+        check(f"{words!r} adds nothing",
+              AG._off_tool_lines(words, [], enabled={"calculator"}) == [])
+
+
 def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
     """The two edges the audit found in `_cloud_call` (2026-11-07).
 
@@ -837,6 +855,7 @@ if __name__ == "__main__":
                t_6_a_plugin_or_pack_install_is_off_by_default_and_a_url_is_never_fetched,
                t_6b_a_file_for_the_phone_with_the_tool_off_names_the_switch,
                t_6c_a_text_with_the_tool_off_names_the_switch,
+               t_6d_four_more_asks_with_the_tool_off_name_the_switch,
                t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie,
                t_the_measured_false_sentences_are_corrected,
                t_the_rules_tell_the_model_to_call_the_tool):

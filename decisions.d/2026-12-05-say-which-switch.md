@@ -1,0 +1,1 @@
+- **2026-12-05 — Four more switched-off requests name their switch:** found live, these asks were answered without saying the tool was off. They join the same fixed table as sending email, files and texts: plain request patterns only, nothing added for "how do I" questions or when the tool is on. A request worded some other way is still missed. Not re-tested on the real model.

@@ -1,0 +1,1 @@
+- **Atlas now says when a tool is switched off for four more requests.** Asking it to tidy your inbox, draft an email, click something on the computer or run a command now names the switch in Settings, Tools.
