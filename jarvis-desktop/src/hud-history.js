@@ -621,6 +621,20 @@ import {
     return palette[i < 0 ? 0 : i];
   }
 
+  /* The Brain leaves the ids of chats it deleted here (chat-history.js,
+   * CHAT_GONE_KEY). The Jarvis bar already listened; this window did not, so a
+   * deleted chat's words stayed on screen (found live, 2026-12-05). The bar
+   * removes the key after reading it, so read the event's own value. */
+  function chatWasDeleted(key, value, current) {
+    if (key !== "jarvis.chat.gone" || !value || !current) return false;
+    try {
+      var ids = JSON.parse(value).ids;
+      return Array.isArray(ids) && ids.indexOf(current) !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
   /**
    * Draw the panel, and wire it. `host` is the page's own three functions
    * (see the top of this file); without one, Open and New chat explain
@@ -1609,6 +1623,17 @@ import {
     backdrop.addEventListener("click", function () {
       setOpen(false);
     });
+    if (root.addEventListener) {
+      root.addEventListener("storage", function (event) {
+        var page = root.hudHistoryHost || null;
+        var current = typeof talk.current === "function" ? talk.current()
+          : page && typeof page.current === "function" ? page.current() : "";
+        if (!chatWasDeleted(event.key, event.newValue, current)) return;
+        newChat();
+        announce("That chat was deleted, so this is a new one.");
+        refresh();
+      });
+    }
     newBtn.addEventListener("click", newChat);
     newRow.addEventListener("click", newChat);
     sortBtn.addEventListener("click", function () {
@@ -1719,6 +1744,7 @@ import {
     exportFileName: exportFileName,
     glyphPath: glyphPath,
     tagDots: tagDots,
+    chatWasDeleted: chatWasDeleted,
     mount: mount,
     /** Open the ONE panel through the ONE open routine - what the main strip's
      *  always-visible [History] door calls, and what a test can call instead of
