@@ -1568,6 +1568,190 @@ def t_the_unpacked_ceiling_is_4gb_and_the_room_is_checked():
     fresh()
 
 
+# ── 9. sync a later export into a vault that already has an earlier one ─────
+
+def _first_import(src, when="2026-01-01"):
+    """Import the export once, as the owner did the first time."""
+    plan = N.plan_import(str(src), str(VAULT), today=when)
+    out = N.run_import(plan, approved=True, record=False)
+    assert out.get("ok"), out
+    return plan.name
+
+
+def _md_count() -> int:
+    return len([p for p in VAULT.rglob("*.md") if ".atlas-sync-backup" not in p.parts])
+
+
+def _two_page_export(src, *, changed=False, extra=False):
+    write(src, f"Plan {A32}.md", "# Plan\n\nStep one.\n")
+    write(src, f"Ideas {B32}.md",
+          "# Ideas\n\n" + ("A rewritten idea.\n" if changed else "An idea.\n"))
+    if extra:
+        write(src, f"Fresh {C32}.md", "# Fresh\n\nBrand new.\n")
+
+
+def t_a_later_export_adds_only_what_is_missing_and_never_duplicates():
+    src = fresh()
+    _two_page_export(src)
+    first = _first_import(src)
+    before = _md_count()
+    shutil.rmtree(src)
+    src.mkdir()
+    _two_page_export(src, changed=True, extra=True)
+    plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
+    c = plan.counts()
+    check("the plan finds the unchanged note, the changed one and the new one",
+          c["same"] == 1 and c["differs"] == 1 and c["new"] == 1, (c, plan.said))
+    check("it matched by the Notion id the first import wrote",
+          {i.matched_by for i in plan.items if i.status != "new"} == {"notion_id"},
+          [(i.title, i.matched_by) for i in plan.items])
+    check("new notes land beside the earlier export, not in a second dated folder",
+          plan.landing == first, (plan.landing, first))
+    check("a plan writes nothing into the vault", _md_count() == before)
+    differs = [i for i in plan.items if i.status == "differs"][0]
+    out = N.run_sync(plan, {differs.key: "vault"}, approved=True, record=False)
+    check("with 'keep mine' only the new note is added", out.get("ok") is True
+          and out["added"] == 1 and out["kept"] == 1 and _md_count() == before + 1, out)
+    check("the changed note is untouched",
+          "An idea." in (VAULT / first / "Ideas.md").read_text(encoding="utf-8"))
+    again = N.plan_sync(str(src), str(VAULT), today="2026-03-01")
+    check("syncing the same export again finds nothing new",
+          again.counts()["new"] == 0, again.counts())
+
+
+def t_a_changed_note_waits_until_the_person_chooses():
+    src = fresh()
+    _two_page_export(src)
+    first = _first_import(src)
+    shutil.rmtree(src)
+    src.mkdir()
+    _two_page_export(src, changed=True)
+    plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
+    out = N.run_sync(plan, {}, approved=True, record=False)
+    check("with no choice a changed note is left alone and reported as waiting",
+          out.get("ok") is True and out["waiting"] == 1 and out["replaced"] == 0, out)
+    check("the vault note is byte for byte what it was",
+          "An idea." in (VAULT / first / "Ideas.md").read_text(encoding="utf-8"))
+    refused = N.run_sync(plan, {}, approved=False)
+    check("and nothing runs without a person's yes", refused.get("ok") is False, refused)
+
+
+def t_take_notions_version_saves_the_old_text_and_undo_restores_it():
+    src = fresh()
+    _two_page_export(src)
+    first = _first_import(src)
+    note = VAULT / first / "Ideas.md"
+    note.write_text(note.read_text(encoding="utf-8") + "\nMy own line.\n", encoding="utf-8")
+    mine = note.read_text(encoding="utf-8")
+    shutil.rmtree(src)
+    src.mkdir()
+    _two_page_export(src, changed=True)
+    plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
+    item = [i for i in plan.items if i.status == "differs"][0]
+    out = N.run_sync(plan, {item.key: "notion"}, approved=True, record=False)
+    text = note.read_text(encoding="utf-8")
+    check("the note now holds Notion's text", out.get("replaced") == 1
+          and "A rewritten idea." in text and "My own line." not in text, out)
+    saved = list(VAULT.glob(".atlas-sync-backup/*/" + first + "/Ideas.md"))
+    check("your old text was saved first", len(saved) == 1
+          and "My own line." in saved[0].read_text(encoding="utf-8"), saved)
+    N._undo_sync({"created": [], "replaced": [{"path": str(note),
+                                               "backup": str(saved[0])}]})
+    check("Undo puts your text back exactly", note.read_text(encoding="utf-8") == mine)
+
+
+def t_keep_both_adds_notions_version_beside_yours():
+    src = fresh()
+    _two_page_export(src)
+    first = _first_import(src)
+    shutil.rmtree(src)
+    src.mkdir()
+    _two_page_export(src, changed=True)
+    plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
+    item = [i for i in plan.items if i.status == "differs"][0]
+    out = N.run_sync(plan, {item.key: "both"}, approved=True, record=False)
+    check("keep both reports one pair", out.get("both") == 1, out)
+    check("yours is unchanged and Notion's sits beside it",
+          "An idea." in (VAULT / first / "Ideas.md").read_text(encoding="utf-8")
+          and "A rewritten idea." in
+          (VAULT / first / "Ideas (Notion).md").read_text(encoding="utf-8"))
+
+
+def t_a_note_edited_since_the_preview_is_left_alone():
+    src = fresh()
+    _two_page_export(src)
+    first = _first_import(src)
+    shutil.rmtree(src)
+    src.mkdir()
+    _two_page_export(src, changed=True)
+    plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
+    item = [i for i in plan.items if i.status == "differs"][0]
+    note = VAULT / first / "Ideas.md"
+    note.write_text("# Ideas\n\nEdited after the preview.\n", encoding="utf-8")
+    out = N.run_sync(plan, {item.key: "notion"}, approved=True, record=False)
+    check("it skips the note and says so", out.get("skipped") == 1
+          and out.get("replaced") == 0, out)
+    check("the later edit survives",
+          "Edited after the preview." in note.read_text(encoding="utf-8"))
+
+
+def t_a_note_with_no_id_is_matched_by_title_and_two_matches_are_never_touched():
+    src = fresh()
+    write(src, f"Plan {A32}.md", "# Plan\n\nFrom Notion.\n")
+    write(src, f"Lonely {B32}.md", "# Lonely\n\nFrom Notion.\n")
+    write(VAULT, "Plan.md", "# Plan\n\nWritten in Obsidian.\n")
+    write(VAULT, "a/Lonely.md", "# Lonely\n\nOne.\n")
+    write(VAULT, "b/Lonely.md", "# Lonely\n\nTwo.\n")
+    plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
+    by = {i.title: i for i in plan.items}
+    check("a vault note with no id matches by title and is marked as such",
+          by["Plan"].matched_by in ("title", "path") and by["Plan"].status == "differs",
+          [(i.title, i.status, i.matched_by) for i in plan.items])
+    check("two vault notes with one title make an unclear match, never a write",
+          by["Lonely"].status == "ambiguous", by["Lonely"])
+    out = N.run_sync(plan, {by["Lonely"].key: "notion", by["Plan"].key: "vault"},
+                     approved=True, record=False)
+    check("an unclear note is not written even when asked", out.get("replaced") == 0
+          and "Two." in (VAULT / "b" / "Lonely.md").read_text(encoding="utf-8"), out)
+
+
+def t_the_sync_route_asks_one_card_and_is_pc_only():
+    src = fresh()
+    _two_page_export(src)
+    first = _first_import(src)
+    shutil.rmtree(src)
+    src.mkdir()
+    _two_page_export(src, changed=True, extra=True)
+    body = {"source": str(src), "vault": str(VAULT)}
+    pc = _route_stand()
+    code, prev = pc.post(N.SYNC_PATHS[0], body)
+    check("the preview route answers and raises no card",
+          code == 200 and prev.get("ok") is True and
+          prev["plan"]["counts"]["new"] == 1, (code, prev))
+    asked = []
+    real_gate = N._gate
+    N._gate = _record_yes(asked)
+    try:
+        code, out = pc.post(N.SYNC_PATHS[1], body)
+    finally:
+        N._gate = real_gate
+    check("the sync route asks the gate exactly once, as the import does",
+          len(asked) == 1 and asked[0][0] == N.GATE_ACTION, asked)
+    check("and with the yes it added the new note", out.get("ok") is True
+          and (VAULT / first / "Fresh.md").is_file(), out)
+    phone = RouteStand(peer="100.64.0.9", local="100.64.0.1")
+    N.install(phone.Handler, origin_ok=phone.origin_ok, token_ok=phone.token_ok,
+              read_body=phone.read_body)
+    asked2 = []
+    N._gate = _record_yes(asked2)
+    try:
+        pcode, pout = phone.post(N.SYNC_PATHS[1], body)
+    finally:
+        N._gate = real_gate
+    check("a phone is refused with 403 and no card", pcode == 403 and asked2 == [],
+          (pcode, pout))
+
+
 def main():
     tests = (t_notions_ids_come_off_names,
              t_what_windows_and_obsidian_forbid_is_replaced,
@@ -1615,7 +1799,14 @@ def main():
              t_ambiguous_values_are_quoted_and_safe,
              t_plain_values_are_unchanged_byte_for_byte,
              t_a_full_export_with_a_multiline_cell_imports_cleanly,
-             t_the_unpacked_ceiling_is_4gb_and_the_room_is_checked)
+             t_the_unpacked_ceiling_is_4gb_and_the_room_is_checked,
+             t_a_later_export_adds_only_what_is_missing_and_never_duplicates,
+             t_a_changed_note_waits_until_the_person_chooses,
+             t_take_notions_version_saves_the_old_text_and_undo_restores_it,
+             t_keep_both_adds_notions_version_beside_yours,
+             t_a_note_edited_since_the_preview_is_left_alone,
+             t_a_note_with_no_id_is_matched_by_title_and_two_matches_are_never_touched,
+             t_the_sync_route_asks_one_card_and_is_pc_only)
     for fn in tests:
         print(f"\n--- {fn.__name__} ---")
         try:

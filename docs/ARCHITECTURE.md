@@ -3015,6 +3015,13 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
+  `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
+  like the import they sit beside: the export and the vault are folders on this PC.
+  The Settings screen that shows each changed note with its keep-mine / take-Notion's /
+  keep-both buttons is the next pull request; the phone gets no screen because it has
+  no path to give (the phone's own import takes an upload id and a vault id).
+
 - **Several tools on with one card is the desktop's** (2026-12-01, the
   owner: "one windows hello can activate as many as I want"). Settings, What
   asks first, draws an "Include in the one card" tick box on every OFF tool row

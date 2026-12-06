@@ -705,8 +705,9 @@ def property_list(value: str) -> list:
 def frontmatter_of(title: str, notion_id: str, props: dict) -> dict:
     """The frontmatter block a Notion page becomes.
 
-    Dates are ISO, `tags` is a list, and `notion_id` is what makes a SECOND
-    import of the same export land on the same note instead of a copy of it.
+    Dates are ISO, `tags` is a list, and `notion_id` is what a LATER sync matches
+    on (`plan_sync`, 2026-12-06). `run_import` itself never looks at it: before
+    the sync existed a second import on another day made a second full copy.
     """
     front: dict = {}
     if notion_id:
@@ -1814,6 +1815,558 @@ _P_LOCK = threading.Lock()
 _P_STATE: dict = {"pending": {}, "latest": {}}
 
 
+# --------------------------------------------------------------------------
+#   Sync a LATER export into a vault that already has an earlier one (2026-12-06)
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S ASK. "My Notion notes have diverged from the notes in my Obsidian
+# vault. If I export my notes from Notion, can Atlas add the notes it doesn't
+# have and update the ones that changed, without importing tons of duplicates?"
+# The owner's rule for a note that differs in both places (clicked, 2026-12-06):
+# ASK EVERY TIME. Nothing is overwritten on a guess.
+#
+# WHY THIS IS NOT `run_import`. `run_import` lands every export in a NEW dated
+# folder and never looks at what the vault already holds, so a second export
+# (on another day) is a second full copy. The comment on `frontmatter_of` says
+# `notion_id` makes a second import land on the same note; nothing matched it
+# until this section. Measured 2026-12-06: `plan_import` on an export already
+# imported refuses only because the folder NAME (which carries the date) is
+# taken - the same export on the next day plans a complete copy.
+#
+# HOW A NOTE IS MATCHED, strongest first, and the plan says which one was used:
+#   1. `notion_id` in the vault note's frontmatter (the importer writes it).
+#   2. the same path under the landing folder, when the vault note has no id
+#      (a note a person made or moved by hand).
+#   3. the same title, when exactly ONE vault note without an id has it.
+# A note matched by more than one vault note is `ambiguous` and is NEVER
+# written. Matching by title is weaker, so the plan says "by title".
+#
+# THE CHOICE FOR A CHANGED NOTE, per note, from the person:
+#   "vault"  - keep yours, change nothing (the default for a note with no answer)
+#   "notion" - replace the vault note with Notion's; the old text is first
+#              copied to `.atlas-sync-backup/` in the vault (Obsidian skips
+#              dot-folders), and Undo puts it back
+#   "both"   - keep yours and add Notion's beside it as `<name> (Notion).md`
+# A note with NO answer is left alone and reported as waiting. The vault note
+# is checked against the hash the plan saw; if it was edited since, it is left
+# alone and said so. New notes and attachments are only ever ADDED; a file that
+# is already there is never overwritten.
+
+SYNC_PATHS = ("/api/notion/sync-preview", "/api/notion/sync")
+SYNC_CHOICES = ("vault", "notion", "both")
+SYNC_BACKUP_DIR = ".atlas-sync-backup"
+SYNC_RECEIPT_TOOL = "sync_notion_export"
+SYNC_MAX_NOTES = 20000
+SYNC_MAX_TEXT = 4 * 1024 * 1024
+SYNC_SHOWN = 200                              # differing notes the plan lists
+
+
+@dataclass
+class SyncItem:
+    key: str                  # what the person's choice is keyed by
+    title: str
+    status: str               # new | same | differs | ambiguous
+    rel: str                  # the note's path in the tidied export
+    vault_rel: str = ""       # the vault note it matched ("" for a new note)
+    matched_by: str = ""      # notion_id | path | title | ""
+    vault_sha: str = ""
+    notion_sha: str = ""
+    said: str = ""            # one plain sentence about the difference
+
+
+@dataclass
+class SyncPlan:
+    source: str
+    vault: str
+    landing: str = ""         # folder (inside the vault) new notes go into
+    items: list = field(default_factory=list)
+    new_files: int = 0        # attachments and other non-note files to add
+    kept_files: int = 0       # ones that were already there
+    refused: str = ""
+    digest: str = ""
+    said: str = ""
+    created: list = field(default_factory=list)
+
+    def counts(self) -> dict:
+        out = {"new": 0, "same": 0, "differs": 0, "ambiguous": 0}
+        for it in self.items:
+            out[it.status] = out.get(it.status, 0) + 1
+        return out
+
+    def as_dict(self) -> dict:
+        c = self.counts()
+        differing = [asdict(i) for i in self.items if i.status in ("differs", "ambiguous")]
+        return {"source": self.source, "vault": self.vault, "landing": self.landing,
+                "counts": c, "new_files": self.new_files, "kept_files": self.kept_files,
+                "refused": self.refused, "digest": self.digest, "said": self.said,
+                "differing": differing[:SYNC_SHOWN],
+                "differing_total": len(differing)}
+
+
+def _sha_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _sha_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _front_split(text: str) -> tuple:
+    """`(frontmatter lines, body)`; no frontmatter gives `([], text)`."""
+    text = (text or "").replace("\r\n", "\n").replace("\r", "\n")
+    if not text.startswith("---\n"):
+        return [], text
+    end = text.find("\n---", 4)
+    if end < 0:
+        return [], text
+    after = text[end + 4:]
+    if after and not after.startswith("\n"):
+        return [], text
+    return text[4:end].split("\n"), after.lstrip("\n")
+
+
+def _front_value(lines: list, key: str) -> str:
+    want = key + ":"
+    for line in lines:
+        if line.startswith(want):
+            value = line[len(want):].strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            return value
+    return ""
+
+
+def _front_props(lines: list) -> dict:
+    """Top-level `key: value` lines, each with its continuation lines, by key."""
+    out: dict = {}
+    key = ""
+    for line in lines:
+        m = re.match(r"^([A-Za-z0-9_]+):(.*)$", line)
+        if m:
+            key = m.group(1)
+            out[key] = [line.rstrip()]
+        elif key and line.strip():
+            out[key].append(line.rstrip())
+    return {k: "\n".join(v) for k, v in out.items()}
+
+
+def _body_norm(body: str) -> str:
+    lines = [ln.rstrip() for ln in (body or "").split("\n")]
+    return "\n".join(lines).strip("\n")
+
+
+def _title_of(text: str, stem: str) -> str:
+    lines, _body = _front_split(text)
+    return (_front_value(lines, "title") or stem).strip()
+
+
+def _note_differs(vault_text: str, notion_text: str) -> tuple:
+    """`(differs, one plain sentence)`. A property only the vault has is fine."""
+    vl, vb = _front_split(vault_text)
+    nl, nb = _front_split(notion_text)
+    vp, np_ = _front_props(vl), _front_props(nl)
+    changed = sorted(k for k, v in np_.items()
+                     if k != "notion_id" and vp.get(k) != v)
+    body_same = _body_norm(vb) == _body_norm(nb)
+    if body_same and not changed:
+        return False, ""
+    parts = []
+    if not body_same:
+        import difflib
+        a, b = _body_norm(vb).split("\n"), _body_norm(nb).split("\n")
+        add = rem = 0
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(
+                None, a, b, autojunk=False).get_opcodes():
+            if tag in ("replace", "delete"):
+                rem += i2 - i1
+            if tag in ("replace", "insert"):
+                add += j2 - j1
+        parts.append(f"the text differs ({add} line(s) only in Notion, "
+                     f"{rem} only in your vault)")
+    if changed:
+        parts.append("properties differ: " + ", ".join(changed[:6]))
+    return True, "; ".join(parts)
+
+
+def _scan_vault(vault: Path) -> tuple:
+    """Every note in the vault: `{rel: (text, sha)}`, skipping dot-folders and
+    links. Refuses a vault too big to read in full rather than guessing."""
+    notes: dict = {}
+    files: set = set()
+    root = str(vault)
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames
+                             if not d.startswith(".") and not _is_link(os.path.join(dirpath, d)))
+        rel_dir = os.path.relpath(dirpath, root)
+        rel_dir = "" if rel_dir == "." else rel_dir.replace(os.sep, "/")
+        for fname in sorted(filenames):
+            full = os.path.join(dirpath, fname)
+            if _is_link(full):
+                continue
+            rel = f"{rel_dir}/{fname}" if rel_dir else fname
+            files.add(rel.casefold())
+            if fname.lower().endswith(".md"):
+                if len(notes) >= SYNC_MAX_NOTES:
+                    raise _refused("that vault has too many notes to compare in one "
+                                   "go - sync into a smaller vault or a sub-folder")
+                try:
+                    if os.path.getsize(full) > SYNC_MAX_TEXT:
+                        continue
+                    text = _read_text(full)
+                except OSError:
+                    continue
+                if text is not None:
+                    notes[rel] = (text, _sha_text(text))
+    return notes, files
+
+
+def _built_tree(source: str, dest: str, name: str) -> dict:
+    """Extract and tidy the export into `dest` (outside the vault); `{rel: path}`."""
+    staging = os.path.join(dest, "x")
+    built = os.path.join(dest, "b")
+    os.makedirs(staging)
+    os.makedirs(built)
+    extract(source, staging)
+    mapping, _stats = _survey(staging)
+    _build(staging, built, mapping, name)
+    out: dict = {}
+    for dirpath, dirnames, filenames in os.walk(built):
+        dirnames.sort()
+        for fname in sorted(filenames):
+            full = os.path.join(dirpath, fname)
+            out[os.path.relpath(full, built).replace(os.sep, "/")] = full
+    return out
+
+
+def _landing_for(pairs: list, default: str) -> str:
+    """The folder new notes go into: where the notes already matched live.
+
+    A vault note at `Notion 2026-11-01/Projects/Plan.md` that matched the export's
+    `Projects/Plan.md` says the earlier export sits under `Notion 2026-11-01`.
+    The most common such prefix wins; with no evidence, a new dated folder.
+    """
+    votes: dict = {}
+    for built_rel, vault_rel in pairs:
+        if vault_rel.endswith(built_rel):
+            prefix = vault_rel[: len(vault_rel) - len(built_rel)].rstrip("/")
+            votes[prefix] = votes.get(prefix, 0) + 1
+    if not votes:
+        return default
+    return sorted(votes.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+
+
+def plan_sync(source: str, vault=None, *, today: Optional[str] = None) -> SyncPlan:
+    """Compare a Notion export with the vault, WITHOUT writing anything into it."""
+    src = os.path.realpath(os.path.expanduser(str(source or "").strip()))
+    if not str(source or "").strip() or not os.path.exists(src):
+        raise _refused("there is nothing at that path to sync")
+    if _protected(src):
+        raise _refused("Jarvis does not open files in that place")
+    target = _vault_or_refuse(vault)
+    name = _name_for_export(src, today)
+    plan = SyncPlan(source=src, vault=str(target))
+    tmp = tempfile.mkdtemp(prefix="jarvis-notion-sync-")
+    try:
+        built = _built_tree(src, tmp, name)
+        vnotes, vfiles = _scan_vault(target)
+        by_id: dict = {}
+        by_title: dict = {}
+        for rel, (text, _sha) in vnotes.items():
+            lines, _b = _front_split(text)
+            nid = _front_value(lines, "notion_id")
+            if nid:
+                by_id.setdefault(nid, []).append(rel)
+            else:
+                stem = os.path.splitext(os.path.basename(rel))[0]
+                by_title.setdefault(_title_of(text, stem).casefold(), []).append(rel)
+        vault_folded = {r.casefold(): r for r in vnotes}
+        pairs: list = []
+        pending: list = []
+        for rel in sorted(built):
+            if not rel.lower().endswith(".md"):
+                continue
+            text = _read_text(built[rel]) or ""
+            lines, _b = _front_split(text)
+            nid = _front_value(lines, "notion_id")
+            stem = os.path.splitext(os.path.basename(rel))[0]
+            title = _title_of(text, stem)
+            item = SyncItem(key=nid or rel, title=title, status="new", rel=rel,
+                            notion_sha=_sha_text(text))
+            hits: list = []
+            if nid and by_id.get(nid):
+                hits, item.matched_by = by_id[nid], "notion_id"
+            if not hits:
+                for folded, real in vault_folded.items():
+                    if folded == rel.casefold() or folded.endswith("/" + rel.casefold()):
+                        vtext = vnotes[real][0]
+                        vlines, _vb = _front_split(vtext)
+                        if not _front_value(vlines, "notion_id"):
+                            hits.append(real)
+                if hits:
+                    item.matched_by = "path"
+            if not hits and by_title.get(title.casefold()):
+                hits, item.matched_by = by_title[title.casefold()], "title"
+            if len(hits) > 1:
+                item.status = "ambiguous"
+                item.said = (f"{len(hits)} notes in your vault match this one, so Atlas "
+                             f"will not touch it")
+            elif hits:
+                item.vault_rel = hits[0]
+                item.vault_sha = vnotes[hits[0]][1]
+                pairs.append((rel, hits[0]))
+                differs, why = _note_differs(vnotes[hits[0]][0], text)
+                item.status = "differs" if differs else "same"
+                item.said = why
+            else:
+                item.matched_by = ""
+            pending.append(item)
+        default = name
+        plan.landing = _landing_for(pairs, default)
+        plan.items = pending
+        for rel in sorted(built):
+            if rel.lower().endswith(".md"):
+                continue
+            where = (plan.landing + "/" + rel) if plan.landing else rel
+            if where.casefold() in vfiles:
+                plan.kept_files += 1
+            else:
+                plan.new_files += 1
+        c = plan.counts()
+        plan.said = (f"{c['new']:,} new note(s), {c['differs']:,} changed, "
+                     f"{c['same']:,} already the same"
+                     + (f", {c['ambiguous']:,} unclear" if c["ambiguous"] else "")
+                     + f"; {plan.new_files:,} new file(s) to add.")
+        h = hashlib.sha256()
+        h.update(f"{plan.landing}|{plan.new_files}".encode("utf-8"))
+        for it in plan.items:
+            h.update(f"{it.key}|{it.status}|{it.vault_rel}|{it.vault_sha}|"
+                     f"{it.notion_sha}\n".encode("utf-8"))
+        plan.digest = h.hexdigest()[:16]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return plan
+
+
+def describe_sync(p: SyncPlan, choices: Optional[dict] = None) -> str:
+    """What the card says, in plain words."""
+    if p.refused:
+        return f"Atlas cannot sync this Notion export: {p.refused}"
+    choices = choices or {}
+    c = p.counts()
+    take = sum(1 for i in p.items if i.status == "differs" and choices.get(i.key) == "notion")
+    both = sum(1 for i in p.items if i.status == "differs" and choices.get(i.key) == "both")
+    asked = sum(1 for i in p.items if i.status == "differs"
+                and choices.get(i.key) not in SYNC_CHOICES)
+    lines = [f"Atlas would like to sync your Notion export into the vault "
+             f"\"{Path(p.vault).name}\":",
+             f"  add {c['new']:,} new note(s) and {p.new_files:,} new file(s) "
+             f"under \"{p.landing}\";"]
+    if take:
+        lines.append(f"  replace {take:,} note(s) with Notion's version (your old text "
+                     f"is saved first, and Undo puts it back);")
+    if both:
+        lines.append(f"  keep both versions of {both:,} note(s) (Notion's is added "
+                     f"beside yours);")
+    if asked:
+        lines.append(f"  leave {asked:,} changed note(s) alone until you choose.")
+    lines.append("Nothing is deleted, and nothing is sent anywhere.")
+    return "\n".join(lines)
+
+
+def _unique_file(path: str) -> str:
+    if not os.path.exists(path):
+        return path
+    base, ext = os.path.splitext(path)
+    n = 2
+    while os.path.exists(f"{base} {n}{ext}"):
+        n += 1
+    return f"{base} {n}{ext}"
+
+
+def _atomic_copy(src: str, dest: str) -> None:
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    tmp = dest + f".jarvis-tmp-{uuid.uuid4().hex[:8]}"
+    shutil.copyfile(src, tmp)
+    os.replace(tmp, dest)
+
+
+def run_sync(p: SyncPlan, choices: Optional[dict] = None, *, approved: bool = False,
+             record: bool = True) -> dict:
+    """Do it. `approved` is a person's yes and has no default of True."""
+    if p.refused:
+        return {"ok": False, "reason": p.refused}
+    if not approved:
+        return {"ok": False, "reason": "not approved; nothing was changed",
+                "plan": p.as_dict()}
+    choices = {str(k): str(v) for k, v in (choices or {}).items()
+               if str(v) in SYNC_CHOICES}
+    vault = _vault_or_refuse(p.vault)
+    tmp = tempfile.mkdtemp(prefix="jarvis-notion-sync-")
+    created: list = []
+    replaced: list = []
+    out = {"added": 0, "replaced": 0, "both": 0, "kept": 0, "waiting": 0, "skipped": 0,
+           "files": 0}
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    receipt_id = ""
+    try:
+        built = _built_tree(p.source, tmp, p.landing or "Notion")
+        # The export must still be the one that was planned.
+        for it in p.items:
+            if it.rel not in built:
+                return {"ok": False, "reason": "the export changed since the preview, "
+                                               "so nothing was changed - look at it again"}
+            text = _read_text(built[it.rel]) or ""
+            if _sha_text(text) != it.notion_sha:
+                return {"ok": False, "reason": "the export changed since the preview, "
+                                               "so nothing was changed - look at it again"}
+        landing = p.landing
+        for it in p.items:
+            src = built[it.rel]
+            if it.status == "new":
+                dest = _unique_file(str(vault / (landing + "/" + it.rel if landing else it.rel)))
+                _atomic_copy(src, dest)
+                created.append(dest)
+                out["added"] += 1
+                continue
+            if it.status != "differs":
+                continue
+            how = choices.get(it.key, "")
+            if not how:
+                out["waiting"] += 1
+                continue
+            if how == "vault":
+                out["kept"] += 1
+                continue
+            vpath = vault / it.vault_rel
+            try:
+                now_sha = _sha_text(_read_text(str(vpath)) or "")
+            except OSError:
+                now_sha = ""
+            if now_sha != it.vault_sha:
+                out["skipped"] += 1          # edited since the preview
+                continue
+            if how == "notion":
+                backup = vault / SYNC_BACKUP_DIR / stamp / it.vault_rel
+                _atomic_copy(str(vpath), str(backup))
+                _atomic_copy(src, str(vpath))
+                replaced.append({"path": str(vpath), "backup": str(backup)})
+                out["replaced"] += 1
+            else:
+                stem, ext = os.path.splitext(it.vault_rel)
+                dest = _unique_file(str(vault / f"{stem} (Notion){ext}"))
+                _atomic_copy(src, dest)
+                created.append(dest)
+                out["both"] += 1
+        for rel in sorted(built):
+            if rel.lower().endswith(".md"):
+                continue
+            dest = vault / (landing + "/" + rel if landing else rel)
+            if dest.exists():
+                continue
+            _atomic_copy(built[rel], str(dest))
+            created.append(str(dest))
+            out["files"] += 1
+        if record and receipts is not None:
+            # Recorded AFTER the work, so the entry names exactly what changed.
+            try:
+                receipt_id = receipts.record(
+                    SYNC_RECEIPT_TOOL, "synced a Notion export into the vault",
+                    before={"vault": str(vault), "created": list(created),
+                            "replaced": list(replaced)},
+                    after={"vault": str(vault)}, undo=_undo_sync)
+            except Exception:
+                receipt_id = ""
+    except BaseException as exc:
+        _undo_sync({"created": created, "replaced": replaced})
+        if isinstance(exc, _REFUSALS):
+            return {"ok": False, "reason": str(exc)}
+        return {"ok": False, "reason": f"the sync stopped and put everything back: "
+                                       f"{type(exc).__name__}"}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    p.created = created
+    _audit("notion.sync", {k: v for k, v in out.items()})
+    said = (f"Added {out['added']:,} new note(s)"
+            + (f", replaced {out['replaced']:,}" if out["replaced"] else "")
+            + (f", kept both versions of {out['both']:,}" if out["both"] else "")
+            + (f"; {out['waiting']:,} changed note(s) wait for your choice"
+               if out["waiting"] else "")
+            + (f"; {out['skipped']:,} were edited since the preview and were left alone"
+               if out["skipped"] else "") + ".")
+    return {"ok": True, "receipt_id": receipt_id, "said": said, **out}
+
+
+def _undo_sync(before) -> None:
+    """Take back what a sync did: restore replaced notes, remove added files."""
+    if not isinstance(before, dict):
+        return
+    for item in before.get("replaced") or []:
+        try:
+            if os.path.isfile(item["backup"]):
+                shutil.copyfile(item["backup"], item["path"])
+        except Exception:
+            pass
+    for path in before.get("created") or []:
+        try:
+            if os.path.isfile(path):
+                os.remove(path)
+        except Exception:
+            pass
+
+
+if receipts is not None:                      # pragma: no cover - import-time hook
+    try:
+        receipts.register_restorer(SYNC_RECEIPT_TOOL, _undo_sync)
+    except Exception:
+        pass
+
+
+def sync_preview(body, *, here: Optional[bool] = None) -> tuple:
+    """POST /api/notion/sync-preview: the comparison, written nowhere."""
+    try:
+        p = plan_sync(str((body or {}).get("source") or ""), (body or {}).get("vault"))
+    except Exception as exc:
+        return 200, {"ok": False, "reason": str(exc) or type(exc).__name__}
+    return 200, {"ok": True, "plan": p.as_dict(), "said": describe_sync(p)}
+
+
+def request_sync(body, *, gate=None) -> tuple:
+    """POST /api/notion/sync: ONE approval card, then the sync.
+
+    `choices` is `{note key: "vault" | "notion" | "both"}`. A changed note with no
+    choice is left alone. The card is the SAME action the import asks under
+    (`import_notion_export`): it is the same kind of act - notes from a Notion
+    export written into the vault - so no new gate row is added.
+    """
+    body = body or {}
+    try:
+        p = plan_sync(str(body.get("source") or ""), body.get("vault"))
+    except Exception as exc:
+        return 200, {"ok": False, "reason": str(exc) or type(exc).__name__}
+    if p.refused:
+        return 200, {"ok": False, "reason": p.refused}
+    if str(body.get("digest") or "") not in ("", p.digest):
+        return 200, {"ok": False,
+                     "reason": "the export or the vault changed since the preview, so "
+                               "nothing was changed - look at it again"}
+    raw = body.get("choices")
+    choices = raw if isinstance(raw, dict) else {}
+    check = gate or _gate
+    try:
+        verdict = check(GATE_ACTION, {"folder": p.landing, "sync": True},
+                        describe_sync(p, choices))
+    except Exception as exc:
+        return 200, {"ok": False, "reason": f"the approval could not be asked for: "
+                                            f"{type(exc).__name__}"}
+    if not _person_said_yes(verdict):
+        return 200, {"ok": False, "reason": "not approved; nothing was changed"}
+    return 200, run_sync(p, choices, approved=True)
+
+
 def armed() -> bool:
     return _ARMED
 
@@ -2128,7 +2681,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             except Exception as exc:
                 code, out = 503, {"ok": False, "reason": type(exc).__name__}
             return _send(self, code, out)
-        if route not in PATHS:
+        if route not in PATHS and route not in SYNC_PATHS:
             return post0(self)
         if not _allowed(self):
             return _send(self, 403, {"ok": False, "reason": "not allowed"})
@@ -2136,6 +2689,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             return _send(self, 403, {"ok": False, "pc_only": True,
                                      "reason": PC_ONLY_REASON})
         body = _body(self)
+        if route in SYNC_PATHS:
+            code, out = (sync_preview(body) if route == SYNC_PATHS[0]
+                         else request_sync(body))
+            return _send(self, code, out)
         # ONE ROUTE, ONE ACTION (2026-10-20, field test). This line used to be
         #     code, out = request_import(body if route == PATHS[1] else body)
         # - a conditional whose two branches are the same expression, so the

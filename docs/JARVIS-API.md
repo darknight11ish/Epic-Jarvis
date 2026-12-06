@@ -42916,3 +42916,22 @@ chat's count starts with answers made after this change. Cloud tokens are only k
 month and per service (`jarvis_chatbot_api` months), and the answer says so. An answer that
 gave no count is counted as `uncounted`, so a total is never quietly low. Both apps reach it
 through `/api/chat`; there is no new route.
+
+### Sync a later Notion export (2026-12-06)
+
+`POST /api/notion/sync-preview` and `POST /api/notion/sync`, PC only like the import
+(a phone gets 403 and no card). Body: `{"source": "<export path>", "vault": "<vault path>"}`
+and, for `sync`, `"digest"` (from the preview) and `"choices": {"<note key>": "vault" | "notion" | "both"}`.
+
+The preview writes nothing and raises no card. It matches each note of the export with a vault
+note by `notion_id`, then by path (a vault note with no id), then by title (exactly one id-less
+vault note). `plan.counts` is `{new, same, differs, ambiguous}`, `plan.landing` is the folder new
+notes go into (beside the earlier export), and `plan.differing` lists each changed or unclear note
+(`key`, `title`, `status`, `matched_by`, `vault_rel`, `said`), capped at 200 with `differing_total`.
+`sync` asks the gate once under the SAME action as the import (`import_notion_export`, no new row)
+and then adds new notes and files and applies each answer: `vault` keeps the note, `notion` saves
+the old text under `.atlas-sync-backup/` and replaces it, `both` adds `<name> (Notion).md`. A changed
+note with no answer is left alone and counted as `waiting`; one edited since the preview is
+`skipped`; an `ambiguous` note is never written. Nothing is deleted. One receipt makes Undo restore
+the replaced notes and remove what was added.
+
