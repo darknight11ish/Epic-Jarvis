@@ -1234,6 +1234,10 @@ def t_install_runs_the_restart_check_once_on_a_real_hud_start():
         do_POST = lambda self: None
 
     calls = []
+    # No preset applied yet: since 2026-12-05 a remembered preset whose pooled
+    # lane is gone is loaded again on a background thread instead, so this
+    # test (about the synchronous reconcile) starts from a PC with none.
+    _lane_state(None, None)
     try:
         P._warm_on_startup = lambda: True
         P._refresh_detect_cache_async = lambda: None

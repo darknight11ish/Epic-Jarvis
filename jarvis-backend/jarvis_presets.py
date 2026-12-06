@@ -2306,9 +2306,10 @@ def set_startup_preset(*, preset, gate_check=None) -> tuple:
                          "startup_preset": startup_view()}
         return 200, {"ok": True, "changed": had, "card": False,
                      "startup_preset": startup_view(),
-                     "message": ("No preset will be loaded when Atlas starts."
-                                 if had else
-                                 "No preset was set to load when Atlas starts.")}
+                     "message": (("No fixed start-up preset now. " if had else
+                                  "No fixed start-up preset was set. ")
+                                 + "After a restart Atlas brings back the one "
+                                   "you used last.")}
     if pid == CLOUD_PRESET_ID:
         return 400, {"ok": False, "changed": False, "card": False,
                      "error": ("the Cloud row is not a local preset, so there is no "
@@ -2337,8 +2338,7 @@ def set_startup_preset(*, preset, gate_check=None) -> tuple:
     if not getattr(verdict, "allowed", False):
         return 200, {"ok": False, "changed": False, "card": True,
                      "outcome": str(getattr(verdict, "outcome", "refused")),
-                     "message": ("Not changed - Atlas still starts with no preset "
-                                 "loading."),
+                     "message": "Not changed - your start-up preset is as it was.",
                      "startup_preset": startup_view()}
     if not _write_startup_preset(pid):
         return 503, {"ok": False, "changed": False, "card": True,
@@ -2420,7 +2420,35 @@ def _startup_keep_alive() -> tuple:
     return STARTUP_KEEP_ALIVE, ""
 
 
-def apply_startup_preset(*, apply=None, reconcile=None) -> dict:
+def _lost_lane_preset(probe=None) -> str:
+    """The last-used preset a restart took away, to be loaded again, or "".
+
+    THE OWNER'S RULING (2026-12-05): after a restart Atlas reuses the preset he
+    last picked. The one case where that was lost is the on-demand pooled lane,
+    which does not survive a restart, so the reconcile forgot the preset and
+    chat fell back to the default model. This names that preset only when: the
+    remembered lane is the pooled one, nothing answers there, and the preset is
+    a local one this PC has a model for. Reads and one probe; writes nothing.
+    """
+    import os as _os
+    if _os.environ.get("JARVIS_SUITE_RUNNING") and not _os.environ.get(
+            "OPENJARVIS_CONFIG_DIR"):
+        return ""
+    lane = _persisted_lane_url()
+    port = _pooled_port()
+    if not lane or (f"127.0.0.1:{port}" not in lane
+                    and f"localhost:{port}" not in lane):
+        return ""
+    last = choice() or ""
+    row = by_id(last) if last else None
+    if row is None or row.pending or row.id == CLOUD_PRESET_ID:
+        return ""
+    if (probe or _lane_answers)(lane):
+        return ""
+    return row.id
+
+
+def apply_startup_preset(*, apply=None, reconcile=None, probe=None) -> dict:
     """The ONE start-up step: load the marked preset, or repair what it left.
 
     Called by `install()` in the real HUD process. Returns the dict that becomes
@@ -2430,9 +2458,11 @@ def apply_startup_preset(*, apply=None, reconcile=None) -> dict:
 
     THREE OUTCOMES, and none is silent:
 
-      * NO start-up preset: today's behaviour, byte for byte - the restart
-        reconcile runs and its own dict is returned untouched, so every existing
-        sentence and every existing test is unchanged;
+      * NO start-up preset, and the restart took the last-used preset's lane
+        away (`_lost_lane_preset`): that preset is loaded again, the same road
+        as below (`reused_last: True`);
+      * NO start-up preset and nothing was lost: the restart reconcile runs and
+        its own dict is returned untouched;
       * the preset LOADS: the apply is the route's own road
         (`_apply_body(..., owner_ui=True)`), which starts the lane, switches the
         model, points chat at the lane and saves the chosen preset. No reconcile
@@ -2456,6 +2486,10 @@ def apply_startup_preset(*, apply=None, reconcile=None) -> dict:
                 "why": ("refused: a suite run must point OPENJARVIS_CONFIG_DIR at "
                         "its own temp folder; nothing was touched")}
     pid = startup_preset()
+    reused = False
+    if not pid:
+        pid = _lost_lane_preset(probe)
+        reused = bool(pid)
     if not pid:
         got = (reconcile or reconcile_after_restart)()
         return got if isinstance(got, dict) else {
@@ -2478,13 +2512,16 @@ def apply_startup_preset(*, apply=None, reconcile=None) -> dict:
         title = p.title if p is not None else pid
         lane = str(body.get("base_url") or "")
         return {"changed": True,
-                "why": (f"loaded the {title} preset at start, as you set it"
+                "why": ((f"loaded the {title} preset again, the one you used "
+                         f"last" if reused else
+                         f"loaded the {title} preset at start, as you set it")
                         + (f" on {lane}" if lane else "")
                         + ("; it stays resident until another preset or your "
                            "rest hours replace it" if keep_alive is not None
                            else "; " + hold_why)
                         + "; it is the preset chat uses now"),
-                "lane": lane, "preset": pid, "startup_preset": pid,
+                "lane": lane, "preset": pid,
+                "startup_preset": "" if reused else pid, "reused_last": reused,
                 "startup_applied": True, "keep_alive": keep_alive,
                 "held_resident": keep_alive is not None,
                 "model": str(body.get("model") or "")}
@@ -2501,7 +2538,8 @@ def apply_startup_preset(*, apply=None, reconcile=None) -> dict:
     tail = str(got.get("why") or "")
     merged = dict(got)
     merged.update({
-        "startup_preset": pid, "startup_applied": False,
+        "startup_preset": "" if reused else pid, "reused_last": reused,
+        "startup_applied": False,
         "keep_alive": keep_alive,
         # `preset` is the preset THIS feature was asked to load; the reconcile's
         # own answer about the remembered choice keeps its own key, so a reader
@@ -2509,7 +2547,8 @@ def apply_startup_preset(*, apply=None, reconcile=None) -> dict:
         "preset": pid,
         "remembered_preset": str(got.get("preset") or ""),
         "startup_error": why,
-        "why": (f"the start-up preset ({pid}) could not be loaded: {why}."
+        "why": ((f"the preset you used last ({pid})" if reused else
+                 f"the start-up preset ({pid})") + f" could not be loaded: {why}."
                 + (f" {tail}" if tail else
                    " Nothing else on this PC was changed by it.")),
     })
@@ -3935,7 +3974,7 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     # reconcile runs here, synchronously, exactly as it always has.
     global _LAST_RECONCILE
     if _warm_on_startup():
-        if startup_preset():
+        if startup_preset() or _lost_lane_preset():
             if not _start_startup_check():
                 _LAST_RECONCILE = {
                     "changed": False, "lane": "", "preset": startup_preset(),

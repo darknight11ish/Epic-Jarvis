@@ -42418,7 +42418,12 @@ neither: the block is `{"changed", "why", "lane", "preset", "startup_preset",
 when the load asked to stay, `null` when it did not (rest hours, or unreadable
 rest hours), and `held_resident` is the same fact as a boolean. On a successful
 start the same block says the preset loaded, names the lane and says it stays
-resident. A PC with no start-up preset gets today's reconcile dict, unchanged.
+resident. A PC with no start-up preset reuses the last one used (the owner's ruling,
+2026-12-05): when the restart took the pooled lane away and the remembered
+preset is a local one with a model here, it is applied again by the same road,
+in the same thread, with `reused_last: true` and `startup_preset: ""`. If that
+fails, the reconcile runs as before. Otherwise the reconcile dict is returned
+unchanged.
 
 **It never blocks the first request.** A 26B cold load measured about 50 s on
 this PC, so the start-up apply runs in **ONE daemon thread**
