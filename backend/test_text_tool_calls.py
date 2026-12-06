@@ -20,12 +20,12 @@ from _where import require_shipped  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
 
 FAILS = []
+PASSED = []
 
 
 def check(label, ok):
-    print(("PASS  " if ok else "FAIL  ") + label)
-    if not ok:
-        FAILS.append(label)
+    print(("ok    " if ok else "      FAIL ") + label)
+    (PASSED if ok else FAILS).append(label)
 
 
 OFFERED = ["github_list", "github_pr_detail"]
@@ -53,5 +53,5 @@ src = Path(AG.__file__).read_text(encoding="utf-8")
 check("the agent loop uses it only when no real call came back",
       "if not calls and not final and offer[\"schemas\"]:" in src and "text_tool_calls(" in src)
 
-print("\nFAILED: " + ", ".join(FAILS) if FAILS else "\nall passed")
+print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
