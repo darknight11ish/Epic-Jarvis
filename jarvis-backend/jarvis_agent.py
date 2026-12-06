@@ -17304,6 +17304,13 @@ def warm_everyday(ollama_url: Optional[str] = None, model: Optional[str] = None)
         _active = _P._persisted_lane_url()
         if (_active and _P._port_of_url(_active) == _P._pooled_port()
                 and _P._lane_listening(_active)):
+            # Asking the pooled server itself (Live on the preset's model,
+            # 2026-12-05): nothing is loaded, but the start of a turn can
+            # still be read ahead - warm_prefix never loads a model.
+            if url == _active.rstrip("/"):
+                return warm_prefix(name, ollama_url=url,
+                                   enabled_tools=enabled_tools_for_turn(),
+                                   why="live").get("state") == "warmed"
             return False
         if _P.is_pooled_model(name):
             return False
