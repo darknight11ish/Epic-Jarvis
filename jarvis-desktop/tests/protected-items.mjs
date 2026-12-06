@@ -87,9 +87,9 @@ await check("the two modes are the owner's words, and an unknown mode shows as i
   assert.equal(modeWords("blocked"), "Blocked — no access");
   assert.equal(modeWords("readonly"), "Read-only");
   assert.equal(modeWords("weird"), "weird");
-  assert.equal(modeHint("blocked", "folder"), "Jarvis cannot read, write, search or open it at all.");
+  assert.equal(modeHint("blocked", "folder"), "Atlas cannot read, write, search or open it at all.");
   assert.equal(modeHint("readonly", "program"),
-    "See it, never act: Jarvis may read its window, but clicking, typing, opening or closing it is refused.");
+    "See it, never act: Atlas may read its window, but clicking, typing, opening or closing it is refused.");
 });
 
 await check("the running programs are names only, lower-cased, unique and sorted", async () => {
@@ -136,14 +136,14 @@ await check("adding is offered even on a stale link; removing is not (rule 4)", 
 await check("Settings has the card, the three pickers, the two modes and the status", async () => {
   const html = read("src/settings.html");
   assert.match(html, /<section class="card" id="protection">/);
-  assert.match(html, /<h2>Protected from Jarvis<\/h2>/);
+  assert.match(html, /<h2>Protected from Atlas<\/h2>/);
   for (const id of ["pr-list", "pr-state", "pr-body", "pr-empty", "pr-add-folder",
                     "pr-add-file", "pr-add-program", "pr-choice", "pr-mode-blocked",
                     "pr-mode-readonly", "pr-add-confirm", "pr-choice-cancel", "pr-status"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
   assert.match(html, /src="protected-settings\.js"/);
-  assert.match(html, /<a href="#protection">Protected from Jarvis<\/a>/);
+  assert.match(html, /<a href="#protection">Protected from Atlas<\/a>/);
   // Blocked is the recommended, pre-checked mode.
   assert.match(html, /id="pr-mode-blocked"[^>]*checked/);
 });
@@ -183,7 +183,7 @@ await check("CONTROL: the five commands sit with the Settings window only", asyn
 });
 
 await check("the missed-sentence and waiting words are one place", async () => {
-  assert.equal(TITLE, "Protected from Jarvis");
+  assert.equal(TITLE, "Protected from Atlas");
   assert.match(WAITING_REMOVE, /approval card/);
   assert.match(MISSING, /apply-patches/);
 });
@@ -396,5 +396,5 @@ if (K) {
 }
 
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`
-  : "\nProtected from Jarvis: the PC's list and words, one explicit mode, Remove asks for a card");
+  : "\nProtected from Atlas: the PC's list and words, one explicit mode, Remove asks for a card");
 process.exit(fails.length ? 1 : 0);

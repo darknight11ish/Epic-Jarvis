@@ -121,7 +121,7 @@ function paint() {
 async function load() {
   if (!el.section) return;
   if (!IS_TAURI) {
-    el.state.textContent = "Open this in Jarvis Desktop to change the list.";
+    el.state.textContent = "Open this in Atlas Desktop to change the list.";
     return;
   }
   let status = null;

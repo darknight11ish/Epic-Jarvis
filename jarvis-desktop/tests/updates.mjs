@@ -948,7 +948,7 @@ await check("the Updates card says the three states plainly - equal, behind, fin
   //    named, and the one press that finishes it is named.
   const behind = await read({ update: checkedNoNewer, versionSync: behindSync });
   assert.match(behind.state,
-    /Jarvis Desktop 0\.2\.492 is installed; the backend is 0\.2\.491/,
+    /Atlas Desktop 0\.2\.492 is installed; the backend is 0\.2\.491/,
     `said "${behind.state}"`);
   assert.match(behind.state, /Update everything to finish the backend half/,
     `the one press is not named: "${behind.state}"`);
@@ -991,7 +991,7 @@ await check("a check that finds no newer release never hides a backend half behi
   const status = await page.locator("#update-status").innerText();
   await page.close();
   assert.match(status, /Nothing newer/i, `the press did not answer: "${status}"`);
-  assert.match(state, /Jarvis Desktop 0\.2\.492 is installed; the backend is 0\.2\.491/,
+  assert.match(state, /Atlas Desktop 0\.2\.492 is installed; the backend is 0\.2\.491/,
     `the no-newer answer hid the backend half: "${state}"`);
   assert.match(state, /Update everything to finish the backend half/,
     `the card stopped offering the one press: "${state}"`);
@@ -1131,7 +1131,7 @@ await check("a run that has written the file half does not claim 'Up to date.'",
     `the card claimed "Up to date." while the run's checks were unfinished: "${seen.card}"`);
   assert.match(seen.card, /not claimed to match yet/,
     `the card and the banner must agree the halves are not claimed in step: "${seen.card}"`);
-  assert.match(seen.card, /Restart Jarvis and it will read IN SYNC/,
+  assert.match(seen.card, /Restart Atlas and it will read IN SYNC/,
     `the card has no restart hint for a check that cannot finish: "${seen.card}"`);
   assert.equal(seen.bannerHidden, false, "no banner while a backend half was mid-update");
   assert.match(seen.banner, /Updating now/, `the banner said "${seen.banner}"`);

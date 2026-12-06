@@ -557,7 +557,7 @@ await check("every switch really calls its own card's command, and nothing else"
     // always said so. What it must NOT do is promise the phone can reach this
     // PC while the switch it depends on is ON with no program set - the hole
     // this read closed (`paintSupervise` says the same two rows up).
-    assert.match(phone._status.textContent, /only while .*start and stop Jarvis.* is on/i,
+    assert.match(phone._status.textContent, /only while .*start and stop Atlas.* is on/i,
       "with supervision off, the phone row stopped saying the address depends on it");
     supervisor = { supervise: true, configured: false, owned: false, backend: { program: "", args: [] } };
     const phoneAgain = stub.els.get("fr-rows").querySelector("#fr-phone");
@@ -645,7 +645,7 @@ await check("a held change says why, and the switch goes back", async () => {
           return { gate: { settings: { memory: "memory_on_screen" }, training: {} } };
         }
         if (command === "set_voice_setting") {
-          throw new Error("Held - the link to Jarvis is stale, so nothing that loosens a setting can change until it reconnects.");
+          throw new Error("Held - the link to Atlas is stale, so nothing that loosens a setting can change until it reconnects.");
         }
         if (command === "get_second_card") return { chat_card: { cards: [], chosen: "", where: { words: "" } } };
         if (command === "supervisor_status") return { supervise: false, backend: {} };

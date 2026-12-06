@@ -41,7 +41,7 @@ assert.equal(def.alarms, true, "alarms on by default");
 assert.equal(def.reminders, true, "reminders on by default");
 assert.equal(def.briefing, true, "briefing on by default");
 assert.equal(def.handoff, true, "handoff on by default");
-assert.equal(def.setup, true, "the Personalize Jarvis reminder on by default");
+assert.equal(def.setup, true, "the Personalize Atlas reminder on by default");
 assert.equal(def.quietEnabled, false, "quiet hours off by default");
 assert.equal(def.quietStart, DEFAULT_QUIET_START, "default quiet start 22:00");
 assert.equal(def.quietEnd, DEFAULT_QUIET_END, "default quiet end 07:00");
@@ -82,7 +82,7 @@ assert.ok(html.includes('id="notif-alarms"'), "alarms checkbox present");
 assert.ok(html.includes('id="notif-reminders"'), "reminders checkbox present");
 assert.ok(html.includes('id="notif-briefing"'), "briefing checkbox present");
 assert.ok(html.includes('id="notif-handoff"'), "handoff checkbox present");
-assert.ok(html.includes('id="notif-setup"'), "Personalize Jarvis checkbox present");
+assert.ok(html.includes('id="notif-setup"'), "Personalize Atlas checkbox present");
 assert.ok(html.includes('id="notif-quiet-enabled"'), "quiet enabled checkbox present");
 assert.ok(html.includes('id="notif-quiet-times"'), "quiet times container present");
 assert.ok(html.includes('id="notif-quiet-start"'), "quiet start input present");
@@ -107,8 +107,8 @@ assert.ok(
   "quiet hours note present"
 );
 assert.ok(
-  norm.includes("Reminds you, once at launch, that the Personalize Jarvis quiz is still unfinished."),
-  "the Personalize Jarvis row's detail is present"
+  norm.includes("Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished."),
+  "the Personalize Atlas row's detail is present"
 );
 
 console.log("ok    settings.html markup and notes verified");

@@ -77,7 +77,7 @@ await check("no answer: a sentence, not a code", async () => {
   const s = await look(page);
   await page.close();
   assert.equal(s.bodyHidden, true);
-  assert.equal(s.state, "Jarvis could not be asked what it supports. Jarvis is not answering at http://127.0.0.1:4719. Is it running?");
+  assert.equal(s.state, "Atlas could not be asked what it supports. Jarvis is not answering at http://127.0.0.1:4719. Is it running?");
 });
 
 const fnBody = (src, sig) => {

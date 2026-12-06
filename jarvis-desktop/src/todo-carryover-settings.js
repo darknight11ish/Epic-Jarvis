@@ -99,7 +99,7 @@ export function paint() {
 
 async function read() {
   if (!IS_TAURI) {
-    say("This page needs the Jarvis app to reach your PC.");
+    say("This page needs the Atlas app to reach your PC.");
     paint();
     return;
   }

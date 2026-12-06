@@ -282,7 +282,7 @@ await check("an older backend, or no answer, is a sentence and nothing else", as
   const d = await section(down);
   await down.close();
   assert.equal(d.bodyHidden, true);
-  assert.match(d.state, /^Jarvis could not be asked about voice\. Jarvis is not answering at/);
+  assert.match(d.state, /^Atlas could not be asked about voice\. Jarvis is not answering at/);
   noRaw(s.state);
 });
 

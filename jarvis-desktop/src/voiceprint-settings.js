@@ -26,7 +26,7 @@
 
 export const TITLE = "Write like me";
 export const DETAIL =
-  "Teach Jarvis how you write - sentence length, contractions, words you never use, " +
+  "Teach Atlas how you write - sentence length, contractions, words you never use, " +
   "and examples of your own messages - so drafts sound like you, not a chatbot.";
 export const SAMPLE_HINT =
   "Paste a message or email you wrote. Names, dates, amounts, links and numbers are " +
@@ -38,7 +38,7 @@ export const SWITCH_DETAIL =
 export const FORGET_LABEL = "Forget this sample";
 export const EMPTY = "No samples yet. Paste one above to begin.";
 export const BLOCKED =
-  "Jarvis Desktop could not reach the PC's style engine. Nothing was changed.";
+  "Atlas Desktop could not reach the PC's style engine. Nothing was changed.";
 /** The same words the rest of this card uses while the link catches up
  *  (manner-settings.js / thinking-settings.js). A READ is never held; every
  *  write here is (CLAUDE.md rule 4), in this file and in voiceprint.rs. */

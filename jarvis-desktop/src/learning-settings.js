@@ -81,9 +81,9 @@ const WAITING_CARD =
 const WAITING_LINK =
   "The connection is catching up. Turning learning on asks for your approval, " +
   "so it waits for a live connection; turning it off works at once.";
-const MISSING = "Your PC's Jarvis does not have automatic learning yet.";
+const MISSING = "Your PC's Atlas does not have automatic learning yet.";
 const BACKGROUND_ON =
-  "On. Jarvis reads your conversations for facts, and \"Learn automatically\" " +
+  "On. Atlas reads your conversations for facts, and \"Learn automatically\" " +
   "(in the Brain) says whether it saves them without asking.";
 const BACKGROUND_OFF =
   "Off. Nothing new is proposed, though a message that starts \"Remember:\" " +
@@ -93,7 +93,7 @@ const SENSITIVE_ON =
   "without a card. Passwords, PINs, account and ID numbers, birthdays, phone " +
   "numbers and email addresses still wait for your yes.";
 const SENSITIVE_OFF =
-  "Off. Jarvis asks you first about health, money and private details about " +
+  "Off. Atlas asks you first about health, money and private details about " +
   "other people.";
 const SENSITIVE_NEEDS_BACKGROUND =
   "Background learning is off, so nothing is saved automatically. Turn " +
@@ -102,11 +102,11 @@ const SENSITIVE_NEEDS_BACKGROUND =
 // Brain uses (auto-learn.js PARAPHRASE_DETAIL/REWORDED_MARK), so the two
 // surfaces cannot say different things about one switch.
 const PARAPHRASE_ON =
-  "On. A fact whose words are Jarvis's own is saved and marked \"Jarvis's own " +
+  "On. A fact whose words are Atlas's own is saved and marked \"Atlas's own " +
   "words\" in the Brain. Nothing else is relaxed: sensitive topics, passwords, " +
   "pasted text, a tool's reading and corrections all still wait.";
 const PARAPHRASE_OFF =
-  "Off. A fact in Jarvis's own words waits for your yes.";
+  "Off. A fact in Atlas's own words waits for your yes.";
 
 /** The card the background switch's ON raises (jarvis_learning_switch.py). */
 const BACKGROUND_ACTION = "learning_enable";

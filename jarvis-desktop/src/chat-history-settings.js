@@ -54,7 +54,7 @@ const ASKING = "Asking the PC…";
 const ON_BUTTON = "Turn chat history on";
 const OFF_BUTTON = "Turn chat history off";
 const WAITING_CARD =
-  "Waiting for your approval card in the Jarvis bar. The switch stays off " +
+  "Waiting for your approval card in the Atlas bar. The switch stays off " +
   "until it is approved.";
 const WAITING_LINK =
   "The connection is catching up. Turning chat history on, and changing how long it is " +

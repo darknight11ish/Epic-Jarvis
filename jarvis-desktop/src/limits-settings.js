@@ -153,7 +153,7 @@ let loading = false;
 async function load(opts) {
   if (!el.section || loading) return;
   if (!IS_TAURI) {
-    el.state.textContent = "Open this in Jarvis Desktop to change these.";
+    el.state.textContent = "Open this in Atlas Desktop to change these.";
     return;
   }
   loading = true;

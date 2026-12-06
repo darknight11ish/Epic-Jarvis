@@ -242,7 +242,7 @@ async function openEditor() {
   const tauri = globalThis.__TAURI__;
   const invoke = tauri && tauri.core && tauri.core.invoke;
   if (typeof invoke !== "function") {
-    if (line) line.textContent = "Open the Jarvis desktop app to edit the HUD.";
+    if (line) line.textContent = "Open the Atlas desktop app to edit the HUD.";
     return;
   }
   try {
