@@ -42952,6 +42952,15 @@ answers `POST /api/ui/commands/result` once. The desktop shell allows exactly th
 read and one answer command (`hud_ui_command_answer`, id `uc-` and digits, device fixed
 to `desktop`). Card size is chat-only: `wider`/`narrower` move a card a quarter of the
 12 columns (never under 3), `taller`/`shorter` one row (1 to 4), `full` and `half` set 12
-and 6 columns. Today only the desktop has an applier; a request for the phone alone is
-answered in chat with "the phone screen comes in a later update" and nothing is queued.
+and 6 columns. **The phone applies commands in its OWN words:**
+`GET /api/ui/commands?device=phone` returns the same keys, but `card` is one of
+`HudLayout.kt`'s card ids (`brain.work.today`, `approvals`, `live`, ...) and `region` is
+one of the phone's four groups (`hero` = the top, `body` = the middle, `composer` = the
+bottom, `top_strip` = the More menu). A phone command's `verb` is `move` (to the END of
+that group), `hide`, `show`, `undo` or `redo`; the phone has no card sizes, so a `size`
+request is answered in chat and never reaches it, and the three safety cards (`approvals`,
+`live`, `emergency_stop`) are never hidden. The phone answers once through
+`POST /api/ui/commands/result` with `"device": "phone"`, applies nothing while its
+event link is stale, and keeps chat's own short undo history in memory. A device with no
+applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.

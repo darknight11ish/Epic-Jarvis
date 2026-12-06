@@ -3024,9 +3024,17 @@ backend routes, in both directions; the rest are listed here only.
   but never hidden, and a fixed part of the HUD keeps its place and size), and answers
   once in plain words through `hud_ui_command_answer` (the device is fixed to desktop in
   Rust). Chat's own Undo/Redo keep a short history of chat's changes and refuse when the
-  layout changed another way since. The phone's applier (`HudLayout.kt`) is the next
-  pull request; until it lands `APPLIERS["phone"]` is false: chat says so and queues
-  nothing for it, so nothing is promised that no screen will do. Card SIZE is chat-only
+  layout changed another way since. **The phone applies commands too, in its OWN words**
+  (the owner's choice, 2026-12-06): its Home has four groups of cards and no sides or
+  sizes, so chat speaks the phone's own card titles and groups to it ("move Today to
+  the bottom", "hide Coming up", the groups being the top, the middle, the bottom and
+  the More menu) and `net/ChatLayout.kt` applies each through `HudLayout`'s own reducer
+  - the three safety cards move but are never hidden. A sentence both screens know is
+  read by each ("the top" is the desktop's top bar and the phone's top group); a word
+  only one screen has leaves the other alone and chat says so. A card SIZE is the
+  desktop's alone (the phone has no sizes, and chat says so rather than guess).
+  `APPLIERS` is true for both; a screen with no applier is told in chat and queued
+  nothing, so nothing is promised that no screen will do. Card SIZE is chat-only
   on purpose: the owner's 2026-11-30 choice removed the editor's size buttons for
   simplicity, and this session's choice added resizing back by chat alone, so the editor
   still has no size control. The sentences that change a layout are matched whole and
