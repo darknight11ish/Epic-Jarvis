@@ -93,6 +93,27 @@ DIGEST_TOKENS = 700
 RECALL_TOKENS = 400
 RECALL_TURNS = 2
 
+#: When the question points back at the conversation ("what did we say
+#: earlier about ...", "why did we choose ..."), more of the folded turns are
+#: quoted, and more of each (2026-12-05, the owner's choice: Atlas looks back
+#: at the exact earlier words when it needs them; nothing is rewritten).
+LOOKBACK_TOKENS = 1500
+LOOKBACK_TURNS = 5
+LOOKBACK_LINE = 600
+RECALL_LINE = 200
+_LOOKBACK_RX = re.compile(
+    r"\b(?:earlier|previously|before that|at the (?:start|beginning)|go back to)\b"
+    r"|\b(?:you|we|i)\s+(?:said|decided|agreed|discussed|talked|chose|picked|mentioned|"
+    r"settled|suggested|told)\b"
+    r"|\bdid\s+(?:you|we|i)\s+(?:say|decide|agree|discuss|talk|choose|pick|mention|"
+    r"settle|suggest|tell)\b"
+    r"|\bwhy\s+did\s+we\b|\bremind me (?:what|why|how|which)\b", re.I)
+
+
+def looks_back(question: str) -> bool:
+    """Does the question point back at something said in this conversation?"""
+    return bool(_LOOKBACK_RX.search(question or ""))
+
 #: Up to this many anchors in a stub, and this many in one digest.
 STUB_ANCHORS = 3
 DIGEST_ANCHORS = 24
@@ -558,7 +579,8 @@ def _score(question: str, message: dict) -> int:
 
 
 def recall_text(question: str, evicted: Sequence[dict], *,
-                turns: int = RECALL_TURNS, max_tokens: int = RECALL_TOKENS) -> Optional[str]:
+                turns: int = RECALL_TURNS, max_tokens: int = RECALL_TOKENS,
+                line: int = RECALL_LINE) -> Optional[str]:
     """The most relevant EVICTED turns, bounded, or None.
 
     Whole turns are chosen (a question with its answer and its tool results),
@@ -607,7 +629,7 @@ def recall_text(question: str, evicted: Sequence[dict], *,
             role = message.get("role")
             if role == "tool":
                 continue                            # the digest already carries its anchors
-            said = _one_line(_content(message), 200)
+            said = _one_line(_content(message), line)
             if not said:
                 continue
             lines.append(f"- {role}: {said}")
@@ -623,8 +645,15 @@ def recall_text(question: str, evicted: Sequence[dict], *,
 def recall_message(question: str, evicted: Sequence[dict], *,
                    turns: int = RECALL_TURNS,
                    max_tokens: int = RECALL_TOKENS) -> Optional[dict]:
-    """The recall as the system message it is sent as, or None."""
-    body = recall_text(question, evicted, turns=turns, max_tokens=max_tokens)
+    """The recall as the system message it is sent as, or None. A question
+    that looks back gets the bigger limits."""
+    line = RECALL_LINE
+    if looks_back(question):
+        turns = max(turns, LOOKBACK_TURNS)
+        max_tokens = max(max_tokens, LOOKBACK_TOKENS)
+        line = LOOKBACK_LINE
+    body = recall_text(question, evicted, turns=turns, max_tokens=max_tokens,
+                       line=line)
     if not body:
         return None
     return {"role": "system", "content": body}

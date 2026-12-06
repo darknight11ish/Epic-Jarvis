@@ -1,0 +1,1 @@
+- **Atlas looks back further when you ask about something said earlier.** In a long chat, a question like "why did we decide that?" now quotes more of the older exchanges word for word.
