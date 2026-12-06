@@ -2226,6 +2226,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "move the calendar card to the left", "undo that layout change" ------
+    # (2026-12-06, screens by chat). BEFORE `_undo`, so the layout's own undo
+    # sentence is never read as "cancel that" for a reminder.
+    got = _ui_layout(s)
+    if got is not None:
+        return got
+
     # --- "what did I miss?", snooze and "cancel that" (2026-09-25) -------------
     got = _missed(s) or _snooze(s) or _undo(s)
     if got is not None:
@@ -11414,6 +11421,7 @@ PLUGIN_CATALOGUE = (
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
     ('tutorials', "Tutorials and the FAQ, for both apps, with the owner's progress."),
+    ('ui-layout', 'rearrange the screens by chat: "move the calendar card to the left", "hide the Systems card", "undo that layout change". Each screen applies it through its own rules and says what it did.'),
     ('update', "ask Jarvis to update itself from the phone: the same desktop_update card the chat raises, approved with the phone's own fingerprint."),
     ('upload', 'a document from your phone: one file into a folder Jarvis already looks in, after one approval card per file.'),
     ('vault-organizer', 'plan a tidy-up of an Obsidian vault without changing anything: tags merged, Map-of-Content hubs, a Vault Home - a read-only plan, OFF until the own...'),
@@ -18862,6 +18870,32 @@ def _run_how_live_settings(intent: Intent) -> Result:
 
 SELF_TOOLS_MISSING = ("Your PC's Jarvis cannot list its tools yet - run apply-patches.ps1 "
                       "on the PC.")
+
+
+def _ui_layout(s: str) -> Optional[Intent]:
+    """A sentence that rearranges the owner's own screens (jarvis_ui_layout.py).
+    Whole sentences only, and only about cards the layout really has; anything
+    else returns None and carries on. A module that is not beside this one
+    simply never matches."""
+    try:
+        import jarvis_ui_layout as UI
+        if UI.parse(s) is not None:
+            return Intent("ui_layout", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_ui_layout(intent: Intent) -> Result:
+    """Queue the command, wait a few seconds for the app, and say what the app
+    reported - never what was asked."""
+    try:
+        import jarvis_ui_layout as UI
+        said = UI.handle(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change the screen just now. Nothing was changed.",
+                  intent.name)
 
 
 def _self_answers(s: str) -> Optional[Intent]:
@@ -40702,6 +40736,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_how_fast(intent)
     if n == "token_report":
         return _run_token_report(intent, conversation, now)
+    if n == "ui_layout":
+        return _run_ui_layout(intent)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":

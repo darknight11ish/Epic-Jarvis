@@ -3015,6 +3015,18 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Rearranging the screens by chat starts on the desktop** (2026-12-06, the owner:
+  "reorganize the UI on the desktop and Android app actively"). The queue and the chat
+  words are built (`jarvis_ui_layout.py`, `GET /api/ui/commands`,
+  `POST /api/ui/commands/result`); the desktop applying a command is the next pull
+  request, and the phone's applier (`HudLayout.kt`) is the one after. Until the phone
+  applies commands, `APPLIERS["phone"]` is false: chat says so and queues nothing for
+  it, so nothing is promised that no screen will do. The sentences that change a
+  layout are matched whole and only for cards the layout really has ("show the
+  calendar" alone is still a calendar question), and the layout's own undo sentence
+  names the layout ("undo that layout change") so it never takes the place of "cancel
+  that" for a reminder.
+
 - **Several tools on with one card is the desktop's** (2026-12-01, the
   owner: "one windows hello can activate as many as I want"). Settings, What
   asks first, draws an "Include in the one card" tick box on every OFF tool row
