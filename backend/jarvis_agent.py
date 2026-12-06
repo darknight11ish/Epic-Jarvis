@@ -5259,14 +5259,11 @@ def _self_portrait_tool_text() -> str:
 
 def _conversation_find_tool_text() -> str:
     return ("Find the owner's own kept conversations on this PC by words they "
-            "were about, or list the newest ones when no words are given. Returns "
-            "each chat's ID, title and date - never its message text. It can also "
-            "keep only the chats from one day (day: today, yesterday or YYYY-MM-DD) "
-            "or between two dates (since, until). Use when: "
-            "the owner asks which old chat was about something, which chats they "
-            "had on a day, or wants to open "
-            "one by name. Do NOT use it for their notes, files or the public web. "
-            "Read-only: no card, nothing changed.")
+            "were about or by day, or list the newest when neither is given. "
+            "Returns each chat's ID, title and date - never its message text. "
+            "Use when: the owner asks which old chat was about something or "
+            "happened on a day. Do NOT use it for their notes, files or the "
+            "web. Read-only: no card.")
 
 
 def _conversation_open_tool_text() -> str:
@@ -8486,13 +8483,11 @@ TOOLS: dict = {
                       "description": "words the chat was about; leave out to list "
                                      "the newest chats"},
             "day": {"type": "string",
-                    "description": "only chats from one day: today, yesterday "
-                                   "or YYYY-MM-DD"},
+                    "description": "one day: today, yesterday or YYYY-MM-DD"},
             "since": {"type": "string",
-                      "description": "only chats from this day on (YYYY-MM-DD)"},
+                      "description": "from this day on (YYYY-MM-DD)"},
             "until": {"type": "string",
-                      "description": "only chats up to and including this day "
-                                     "(YYYY-MM-DD)"},
+                      "description": "up to this day (YYYY-MM-DD)"},
             "limit": {"type": "integer",
                       "description": f"how many chats, at most "
                                      f"{CONVERSATION_FIND_MAX}"}}},
