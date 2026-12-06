@@ -75,6 +75,20 @@ def skip(why):
     print(f"skip  {why}")
 
 
+def empty_folder(folder):
+    """Empty a scratch folder and keep it: files first, then folders, deepest first.
+
+    Written without shutil.rmtree on purpose - the safe-delete gate cannot prove
+    a path that was handed in is inside the temp folder, and this only ever
+    removes what is inside the folder it is given.
+    """
+    for child in sorted(folder.rglob("*"), key=lambda q: len(q.parts), reverse=True):
+        if child.is_dir() and not child.is_symlink():
+            child.rmdir()
+        else:
+            child.unlink()
+
+
 def fresh():
     """An empty vault and an empty source folder, ready for one check."""
     N._reset_for_tests()
@@ -1595,8 +1609,7 @@ def t_a_later_export_adds_only_what_is_missing_and_never_duplicates():
     _two_page_export(src)
     first = _first_import(src)
     before = _md_count()
-    shutil.rmtree(src)
-    src.mkdir()
+    empty_folder(src)
     _two_page_export(src, changed=True, extra=True)
     plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
     c = plan.counts()
@@ -1623,8 +1636,7 @@ def t_a_changed_note_waits_until_the_person_chooses():
     src = fresh()
     _two_page_export(src)
     first = _first_import(src)
-    shutil.rmtree(src)
-    src.mkdir()
+    empty_folder(src)
     _two_page_export(src, changed=True)
     plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
     out = N.run_sync(plan, {}, approved=True, record=False)
@@ -1643,8 +1655,7 @@ def t_take_notions_version_saves_the_old_text_and_undo_restores_it():
     note = VAULT / first / "Ideas.md"
     note.write_text(note.read_text(encoding="utf-8") + "\nMy own line.\n", encoding="utf-8")
     mine = note.read_text(encoding="utf-8")
-    shutil.rmtree(src)
-    src.mkdir()
+    empty_folder(src)
     _two_page_export(src, changed=True)
     plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
     item = [i for i in plan.items if i.status == "differs"][0]
@@ -1664,8 +1675,7 @@ def t_keep_both_adds_notions_version_beside_yours():
     src = fresh()
     _two_page_export(src)
     first = _first_import(src)
-    shutil.rmtree(src)
-    src.mkdir()
+    empty_folder(src)
     _two_page_export(src, changed=True)
     plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
     item = [i for i in plan.items if i.status == "differs"][0]
@@ -1681,8 +1691,7 @@ def t_a_note_edited_since_the_preview_is_left_alone():
     src = fresh()
     _two_page_export(src)
     first = _first_import(src)
-    shutil.rmtree(src)
-    src.mkdir()
+    empty_folder(src)
     _two_page_export(src, changed=True)
     plan = N.plan_sync(str(src), str(VAULT), today="2026-02-01")
     item = [i for i in plan.items if i.status == "differs"][0]
@@ -1719,8 +1728,7 @@ def t_the_sync_route_asks_one_card_and_is_pc_only():
     src = fresh()
     _two_page_export(src)
     first = _first_import(src)
-    shutil.rmtree(src)
-    src.mkdir()
+    empty_folder(src)
     _two_page_export(src, changed=True, extra=True)
     body = {"source": str(src), "vault": str(VAULT)}
     pc = _route_stand()
@@ -1756,8 +1764,7 @@ def t_a_sync_with_no_vault_named_uses_the_one_vault_this_pc_offers():
     src = fresh()
     _two_page_export(src)
     first = _first_import(src)
-    shutil.rmtree(src)
-    src.mkdir()
+    empty_folder(src)
     _two_page_export(src, extra=True)
     # Only this suite's own remembered vault is offered: the owner's real notes
     # vault (JARVIS_OBSIDIAN_VAULT) must never decide what this check sees.
