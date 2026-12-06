@@ -21886,7 +21886,7 @@ def _phone_only_switch_line(owner_words: str) -> str:
     return PHONE_SWITCH_CORRECTION
 
 
-#: A request that names one of the two doors that ship switched off, with the
+#: A request that names one of the doors that ship switched off, with the
 #: switch's own name in Settings -> Tools. `enabled_tools_for_turn` is what
 #: decides whether it is off - never a guess about the answer.
 _OFF_TOOL_ASKS = (
@@ -21917,7 +21917,28 @@ _OFF_TOOL_ASKS = (
                 r"|\bsend\s+(?:a\s+)?text\b(?!\s+(?:file|document|note))", re.I),
      "send_text_message",
      "Texting a contact"),
+    # 2026-12-05, found live: these four asks were answered with nothing about
+    # the switch. Each pattern is a plain request, not a "how do I" question.
+    (re.compile(r"\b(?:tidy|clean\s+up|clear\s+out|declutter|sort\s+out)\b"
+                r"[^.!?\n]{0,30}?\binbox\b", re.I),
+     "tidy_inbox",
+     "Tidy your inbox (one card lists every email)"),
+    (re.compile(r"\b(?:draft|write|compose)\b[^.!?\n]{0,30}?\be-?mail\b", re.I),
+     "draft_email",
+     "Save an email draft (one card each)"),
+    (re.compile(r"\bclick\b[^.!?\n]{0,40}?\b(?:button|icon|menu|link|tab)\b"
+                r"(?![^.!?\n]*\bphone\b)", re.I),
+     "control_computer",
+     "Computer control"),
+    (re.compile(r"^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:run|execute)\s+"
+                r"(?:the\s+command\b|a\s+command\b|whoami\b|ipconfig\b|"
+                r"hostname\b|systeminfo\b|tasklist\b)", re.I),
+     "shell_exec",
+     "Running commands on this PC"),
 )
+
+#: A question about how to do it is not a request to do it.
+_HOW_TO_ASK = re.compile(r"^\s*(?:how\b|what\b|why\b|where\b|when\b)", re.I)
 
 
 def _settings_tool_label(tool: str, fallback: str) -> str:
@@ -21982,7 +22003,7 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             continue                 # its card is the answer; the model calls it
         if _ran_any(steps, (tool,)):
             continue
-        if not rx.search(words):
+        if not rx.search(words) or _HOW_TO_ASK.search(words):
             continue
         if tool == "send_email" and _ran_any(steps, ("draft_email",)):
             # A draft really ran this turn: the request was to WRITE one and
@@ -21991,6 +22012,10 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             continue
         what = {"send_email": "email", "send_file_to_phone": "send-a-file-to-your-phone",
                 "send_text_message": "text-message",
+                "tidy_inbox": "tidy-your-inbox",
+                "draft_email": "email-draft",
+                "control_computer": "computer-control",
+                "shell_exec": "run-a-command",
                 PACK_INSTALL_TOOL: "skill pack"}[tool]
         out.append(OFF_TOOL_CORRECTION.format(
             what=what, label=_settings_tool_label(tool, label)))
