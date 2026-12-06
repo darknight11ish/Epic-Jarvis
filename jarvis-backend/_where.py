@@ -483,6 +483,13 @@ SHIPPED = (
     # the ready plug-in plugins/ready/answer-style - no patch of its own, the
     # same shape the read-aloud switch took. A cardless preference either way.
     "jarvis_answer_style.py",
+    # The "About you" card and the style card (2026-12-06, design: the project
+    # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
+    # from facts the owner approved, kept in about-card.json, off until the
+    # owner turns it on, each draft waiting for their yes. Not yet read by
+    # the chat (that is the next pull request), so nothing the model sees
+    # changes. No patch, no card of its own, no model call.
+    "jarvis_about_card.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"
