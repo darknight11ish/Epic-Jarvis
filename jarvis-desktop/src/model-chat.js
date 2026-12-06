@@ -32,3 +32,13 @@ export function canChat(m, ref) {
   if (/bert/i.test(String(m.family || ""))) return false;
   return !/embed|minilm|(^|[^a-z])bge/i.test(ref);
 }
+
+/** The PC adds "needs about X MB and the configured budget is Y MB" to a spill
+ *  warning even when X fits inside Y, which reads as a contradiction (found
+ *  live, 2026-12-05). The sentence stays only when the model is over budget.
+ *  The phone does the same (ApiModels.kt offloadNote). */
+export function offloadNote(note) {
+  return String(note || "").replace(
+    / The model needs about (\d+) MB and the configured budget is (\d+) MB\./,
+    (all, need, budget) => (Number(need) <= Number(budget) ? "" : all));
+}

@@ -76,7 +76,7 @@ import { stepText } from "./step-words.js";
 import { validToFromText } from "./valid-to.js";
 // Whether a model can chat, and the words when it cannot (shared with the
 // phone through tests/fixtures/model-chat-cases.json).
-import { CANNOT_CHAT, canChat } from "./model-chat.js";
+import { CANNOT_CHAT, canChat, offloadNote } from "./model-chat.js";
 // The Brain Skills card's honest count line and empty state (Wave-9,
 // 2026-11-07): pure words, so the misleading "or the scanner quarantined
 // them all" sentence can never come back and every count is measured.
@@ -1732,7 +1732,7 @@ function renderModels() {
     const off = body.offload || {};
     if (off.status === "cpu" || off.status === "partial") {
       dom.models.prepend(
-        el("p", "banner", String(off.note || "The model is not on the graphics card."))
+        el("p", "banner", offloadNote(off.note || "The model is not on the graphics card."))
       );
     }
 

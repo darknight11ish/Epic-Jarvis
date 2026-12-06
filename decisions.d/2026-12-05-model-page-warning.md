@@ -1,0 +1,1 @@
+- **2026-12-05 — Drop the self-contradicting budget sentence on screen:** the PC's note comes from a file patched onto his install, so both apps trim it when the model fits the budget; it still shows when over. The note's other words are unchanged.
