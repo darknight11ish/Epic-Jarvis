@@ -192,7 +192,7 @@ data class ModelsInfo(
             // shows one row rather than an empty section.
             val entries = listed.ifEmpty { listOfNotNull(current?.let { ModelEntry(it) }) }
             val offload = (json["offload"] as? JsonObject)?.let {
-                ModelOffload(status = it.str("status"), note = it.str("note"))
+                ModelOffload(status = it.str("status"), note = it.str("note")?.let(::offloadNote))
             }
             val speed = ModelSpeed.from(json["speed"] as? JsonObject, current)
             return ModelsInfo(
@@ -221,6 +221,19 @@ data class ModelEntry(
 }
 
 /** Whether the model is on the GPU. `status` is `gpu` | `partial` | `cpu` | `unknown`. */
+private val BUDGET_SENTENCE =
+    Regex(""" The model needs about (\d+) MB and the configured budget is (\d+) MB\.""")
+
+/** The PC adds "needs about X MB and the configured budget is Y MB" to a spill
+ *  warning even when X fits inside Y, which reads as a contradiction (found
+ *  live, 2026-12-05). The sentence stays only when the model is over budget. */
+fun offloadNote(note: String): String =
+    BUDGET_SENTENCE.replace(note) { m ->
+        val need = m.groupValues[1].toLongOrNull()
+        val budget = m.groupValues[2].toLongOrNull()
+        if (need != null && budget != null && need <= budget) "" else m.value
+    }
+
 data class ModelOffload(
     val status: String? = null,
     val note: String? = null,
