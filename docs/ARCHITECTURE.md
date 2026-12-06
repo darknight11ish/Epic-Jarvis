@@ -3018,9 +3018,13 @@ backend routes, in both directions; the rest are listed here only.
 - **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
   `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
   like the import they sit beside: the export and the vault are folders on this PC.
-  The Settings screen that shows each changed note with its keep-mine / take-Notion's /
-  keep-both buttons is the next pull request; the phone gets no screen because it has
-  no path to give (the phone's own import takes an upload id and a vault id).
+  The desktop's Settings screen (Folders Jarvis may look in -> "Update your vault from a
+  later Notion export") shows each changed note with its own answer - keep mine, take
+  Notion's (a backup is kept) or keep both - and nothing is chosen for the owner. The
+  picker and the zip's path stay in Rust (`notion_sync_check`, `notion_sync_apply`), and
+  only the digest and the three allowed words go back. The phone gets no screen yet
+  because it has no path to give (the phone's own import takes an upload id and a vault
+  id); a phone screen through that no-path door is the named follow-up.
 
 - **Several tools on with one card is the desktop's** (2026-12-01, the
   owner: "one windows hello can activate as many as I want"). Settings, What
