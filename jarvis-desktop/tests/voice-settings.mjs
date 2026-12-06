@@ -114,14 +114,16 @@ await check("one voice training: a print recorded on the phone is the one line t
   const lines = W.printLines(st);
   assert.deepEqual(lines.map((l) => l.id), ["general"]);
   assert.equal(lines[0].name, "Your voice (used by your phone and this PC)");
-  assert.equal(lines[0].text, "trained, from 3 samples.");
+  // The coverage sentence is the PC's own words after the count (feat voice
+  // situations), so the line starts with the count and then says what is thin.
+  assert.match(lines[0].text, /^trained, from 3 samples\. Still thin \(about 8 recordings of each helps\): /);
   assert.equal(lines[0].tone, "ok");
 });
 
 await check("both microphones trained, everything installed, wake word on", async () => {
   const st = C.ready_wake_on;
   const [voice] = W.printLines(st);
-  assert.equal(voice.text, "trained, from 4 samples.");
+  assert.match(voice.text, /^trained, from 4 samples\.( Still thin .*)?$/);
   assert.equal(W.talkLine(st).text, "Talk button (hold to talk): ready.");
   assert.equal(W.wakeInfo(st, WHERE).state, "on");
   assert.match(W.wakeInfo(st, WHERE).text, /^On\. Your PC takes "Hey Atlas"\./);
