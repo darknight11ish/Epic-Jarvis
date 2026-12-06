@@ -767,7 +767,12 @@ await check("the top-right model name IS the door, and it opens the PC's own mod
   assert.deepEqual(panel.heads,
     ["Answering now", "Loaded right now", "Chosen focus preset", "Route the next message"],
     `the panel's sections are not the owner's four: ${JSON.stringify(panel.heads)}`);
-  assert.deepEqual(panel.answering, ["qwen3.5:9b", "Before that: qwen2.5:14b"],
+  // The chosen preset's model leads (2026-12-05 field report: the menu used to
+  // name the last recorded switch, which can be stale); the old record is a
+  // grey aside and the PC's default is still named as the default.
+  assert.deepEqual(panel.answering,
+    ["gemma4:26b-a4b-it-qat", "The last model switch recorded was qwen3.5:9b.",
+      "The PC's default model is qwen3.5:9b."],
     `the answering section is not the PC's own: ${JSON.stringify(panel.answering)}`);
   assert.deepEqual(panel.loaded,
     ["qwen3.5:9b \u2014 6100 MB in memory, 5900 MB of that on the graphics card, 97% on the GPU"],
