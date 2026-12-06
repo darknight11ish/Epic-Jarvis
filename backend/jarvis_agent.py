@@ -10740,7 +10740,10 @@ def owner_ask_nudge(owner_words: str, answer_text: str, shown) -> str:
     above and the first reply called nothing, or "". Never past a refusal or a
     question back to the owner, and only for a tool shown this turn."""
     said = str(answer_text or "").strip()
-    if said.endswith("?") or _REFUSAL_GUARD.search(said):
+    # Wider than _REFUSAL_GUARD on purpose: that list has no "merge", and any
+    # "I can't" here is the model being honest.
+    if said.endswith("?") or re.search(r"\b(?:can[\u2019']?t|cannot|unable|not able)\b",
+                                       said, re.I):
         return ""
     offered = set(shown or ())
     for name, rx in _OWNER_WRITE_ASKS:
