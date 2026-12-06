@@ -396,7 +396,8 @@ SECTIONS: tuple = (
     Section("updates", ("updates", "app updates"), app="both"),
     Section("tool-updates", ("tool updates", "check for tool updates"), app="desktop"),
     Section("more-options", ("more options", "startup and logs"), app="desktop"),
-    Section("start-jarvis", ("starting jarvis for you", "start jarvis automatically"),
+    Section("start-jarvis", ("starting jarvis for you", "start jarvis automatically",
+                              "starting atlas for you", "start atlas automatically"),
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
@@ -545,6 +546,7 @@ SECTIONS: tuple = (
     # and its own Settings row on the phone - the switch, which browser Jarvis
     # uses, and the install line.
     Section("browser-engine", ("headless browser settings", "which browser jarvis uses",
+                               "which browser atlas uses",
                                "browser settings", "the browser settings")),
     # "Pictures" (the owner's decision of 2026-09-27; pictures.patch,
     # JARVIS-API section 129): "Making pictures", which program on this PC draws
