@@ -1,0 +1,1 @@
+- **2026-12-05 — Show which voice situations are missing:** the owner's choice after limited research (variety matters more than count; about 8 recordings each). One line from the PC, shown in both apps. Found while building: the table and noise rounds were stored under one unnamed condition; fixed. It cannot say which device a recording came from.

@@ -203,7 +203,7 @@ class VoiceTrainingTest {
                 "prints": {"general": {"trained": true, "samples": 12}}}}""",
         )
         assertEquals(
-            "Your PC's microphone uses this same training.",
+            "Your phone and your PC use the same voice training.",
             VoiceTraining.desktopLine(shared, true),
         )
         // Not answering is not the same as "not trained".

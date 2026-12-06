@@ -1261,6 +1261,18 @@ def t_rounds_make_subprints_and_add_adds():
                         conditions=["close"] * 3 + ["far"] * 3, mic="phone")
         conds = [sp["condition"] for sp in prof.subprints(small.name)]
         check("one sub-print per condition", conds == ["close", "far"], conds)
+        check("the rounds' own names are kept, not filed as 'general'",
+              [V.clean_condition(c) for c in ("table", "noise")] == ["table", "noise"])
+        said = V.coverage_line([{"condition": "close", "samples": 9},
+                                {"condition": "far", "samples": 8},
+                                {"condition": "noise", "samples": 3}])
+        check("the thin situations are named with their counts",
+              "with background noise (3)" in said and "another time (0)" in said
+              and "close" not in said and "table" not in said, said)
+        check("nothing thin, or nothing known: no line",
+              V.coverage_line([{"condition": c, "samples": 8}
+                               for c in ("close", "table", "noise", "room")]) == ""
+              and V.coverage_line([]) == "")
         whole = V.cosine(small.table["far_clip"], prof.centroid)
         v = V.verify("far_clip", small, strong=False, mic="phone")
         check("the nearest sub-print decides: a far clip passes on the far one",
