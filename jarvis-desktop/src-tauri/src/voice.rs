@@ -1549,8 +1549,9 @@ static WAKE_WAS_ON: AtomicBool = AtomicBool::new(false);
 /// so a microphone closed for a pause and opened again asks the same.
 static LIVE_USE_TURN: AtomicBool = AtomicBool::new(false);
 
-/// In Live, a sentence Smart Turn calls unfinished may pause this long (the
-/// voice play test, 2026-09-28: 2 s cut people off mid-thought).
+/// In Live, a sentence Smart Turn calls unfinished may pause this long - the
+/// same limit as the phone's (`LiveRules.TURN_MAX_PAUSE_MS`). Shorter than
+/// [`TURN_MAX_PAUSE`], for speed (the owner's "make Live faster").
 pub(crate) const LIVE_TURN_MAX_PAUSE: Duration = Duration::from_millis(1500);
 
 /// Whether a Live sentence must be dropped instead of sent: the PC paused
@@ -1571,7 +1572,7 @@ pub(crate) fn live_over_answer_sent(live: bool, began_over_answer: bool, owner: 
 }
 
 /// [`pause_step`] in Live: the same rule, but a pause inside a sentence
-/// Smart Turn called unfinished may last [`LIVE_TURN_MAX_PAUSE`].
+/// Smart Turn called unfinished ends it at [`LIVE_TURN_MAX_PAUSE`].
 pub(crate) fn live_pause_step(
     silence: Duration,
     voiced: Duration,
@@ -1579,16 +1580,10 @@ pub(crate) fn live_pause_step(
     asked: bool,
     use_model: bool,
 ) -> PauseStep {
-    let step = pause_step(silence, voiced, elapsed, asked, use_model);
-    if step == PauseStep::Cut
-        && use_model
-        && voiced >= VAD_MIN_SPEECH
-        && elapsed < VAD_MAX_UTTERANCE
-        && silence < LIVE_TURN_MAX_PAUSE
-    {
-        return PauseStep::Listen;
+    if use_model && voiced >= VAD_MIN_SPEECH && silence >= LIVE_TURN_MAX_PAUSE {
+        return PauseStep::Cut;
     }
-    step
+    pause_step(silence, voiced, elapsed, asked, use_model)
 }
 
 /// Why Live's audio may NOT go to `base` - the same rule as "hey Atlas":
@@ -3186,6 +3181,26 @@ mod wake_tests {
         assert_eq!(
             pause_step(ms(900), ms(249), ms(1149), false, false),
             PauseStep::Discard
+        );
+    }
+
+    #[test]
+    fn live_ends_an_unfinished_sentence_at_the_phones_limit() {
+        let ms = Duration::from_millis;
+        let voiced = ms(1500);
+        let short = LIVE_TURN_MAX_PAUSE - ms(10);
+        assert_eq!(
+            live_pause_step(short, voiced, ms(4000), true, true),
+            PauseStep::Listen
+        );
+        assert_eq!(
+            live_pause_step(LIVE_TURN_MAX_PAUSE, voiced, ms(4000), true, true),
+            PauseStep::Cut
+        );
+        // Without Smart Turn the ordinary pause still ends it.
+        assert_eq!(
+            live_pause_step(VAD_SILENCE_HANGOVER, voiced, ms(4000), false, false),
+            PauseStep::Cut
         );
     }
 
