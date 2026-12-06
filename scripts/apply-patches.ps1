@@ -3409,6 +3409,7 @@ $SHIPPED = @(
     # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29;
     # three composites per the owner's ruling of 2026-11-29 21:45).
     'jarvis_vault_tools.py'
+    'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_bench.py'
 )

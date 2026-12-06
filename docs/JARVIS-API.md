@@ -42916,3 +42916,32 @@ chat's count starts with answers made after this change. Cloud tokens are only k
 month and per service (`jarvis_chatbot_api` months), and the answer says so. An answer that
 gave no count is counted as `uncounted`, so a total is never quietly low. Both apps reach it
 through `/api/chat`; there is no new route.
+### Rearranging the screens by chat (2026-12-06)
+
+Chat can move, resize, hide and show cards ("move the calendar card to the left
+side", "hide the Systems card", "make the conversation wider") and take the last
+layout change back ("undo that layout change"). **The backend never writes a
+layout.** It checks the card against the catalogue, writes ONE pending command
+for the screens that can apply it, rings the `ui` doorbell on the event stream
+(`{"changed": true}` and nothing else) and says in chat what the screens
+reported. Each app applies the command through its OWN `normalizeLayout`, so the
+four protected cards (approvals, the emergency stop, the voice controls and the
+Atlas bar launcher) can be moved or resized but are never hidden, whatever the
+backend sent.
+
+- `GET /api/ui/commands?device=desktop|phone` - what that device has not answered
+  yet and that has not expired (a command lives 15 minutes):
+  `{"ok": true, "device": "desktop", "commands": [{"id": "uc-3", "verb": "move",
+  "card": "calendar", "region": "left_rail", "size": "", "created": ..., "expires": ...}]}`.
+  `verb` is `move`, `size`, `hide`, `show`, `undo` or `redo`; `card` is a catalogue
+  id; `region` is `header`, `left_rail`, `stage_top`, `stage_main` or `right_rail`;
+  `size` is `wider`, `narrower`, `taller`, `shorter`, `bigger`, `smaller`, `full` or
+  `half`. A command carries names only, never free text.
+- `POST /api/ui/commands/result {"id", "device", "ok", "said"}` - the screen's answer:
+  `ok: true` when it applied the command, `ok: false` with a short reason (at most
+  200 characters) when it refused. A screen answers each command once.
+
+Both routes need the same origin and token pair as every app route and are open to
+a paired phone as well as the desktop. Today only the desktop has an applier; a
+request for the phone alone is answered in chat with "the phone screen comes in a
+later update" and nothing is queued. See ARCHITECTURE.md section 8.

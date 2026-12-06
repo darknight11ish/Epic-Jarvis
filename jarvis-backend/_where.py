@@ -2028,6 +2028,17 @@ SHIPPED = (
     # PR-N1 of the 17:25 audit plan, three composites per the
     # owner's ruling of 2026-11-29 21:45).
     "jarvis_vault_tools.py",
+    # Screens by chat (2026-12-06): "move the calendar card to the left", "hide
+    # the Systems card", "make the conversation wider", "undo that layout
+    # change". A small QUEUE of layout commands, never a layout: each app
+    # fetches what waits for it, applies it through its OWN normalizeLayout
+    # (the four protected cards can never be hidden there) and reports applied
+    # or refused, and chat says what the apps reported. No card (the owner's
+    # choice: live with one-tap Undo), no model, no new gate row, standard
+    # library only, and no patch: plugins/ready/ui-layout calls its install()
+    # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
+    # which stays LAST.
+    "jarvis_ui_layout.py",
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 
