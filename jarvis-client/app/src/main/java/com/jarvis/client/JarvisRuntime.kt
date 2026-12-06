@@ -11431,6 +11431,34 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * "Use memory only when it helps" (the owner's choice, 2026-12-06): ONE
+     * tap on ONE fact under an answer - [com.jarvis.client.net.MemoryFeedback]
+     * `WRONG`, `NOT_RELEVANT` or `QUIET`. No approval card (each only makes
+     * Atlas say less); held on a stale link like Forget. The question a "not
+     * relevant" tap sends is the last one asked in this chat. @return whether
+     * it went through, and the sentence to show.
+     */
+    suspend fun memoryFeedback(id: Long, kind: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val question = if (kind == com.jarvis.client.net.MemoryFeedback.NOT_RELEVANT) {
+            chat.thread.value.lastOrNull()?.question
+        } else {
+            null
+        }
+        val json = com.jarvis.client.net.MemoryFeedback.body(id, kind, question)
+            ?: return false to com.jarvis.client.net.MemoryFeedback.NO_QUESTION
+        return when (val r = api.memoryFeedback(json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.MemoryFeedback.said(r.value, kind).also { (done, _) ->
+                // A fact marked wrong leaves "Always keep in mind" too.
+                if (done && kind == com.jarvis.client.net.MemoryFeedback.WRONG) {
+                    _profileTick.update { it + 1 }
+                }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
     // -------------------------------------------------------- projects ----
     // docs/JARVIS-API.md section 88 (the owner's decision of 2026-09-28) -
     // see [com.jarvis.client.net.Projects] and ui/screens/ProjectsPlate.kt.

@@ -1757,6 +1757,21 @@ words), and a Plain-manner turn's recall drops a shared fact before the
 model ever sees it (`without_shared_in_plain`) - Warm may use it. Never set
 by auto-learning or the model; docs/JARVIS-API.md §48 has the rest.
 
+**"Use memory only when it helps" - three taps on a fact (the owner's choice,
+2026-12-06).** Under an answer, each remembered fact in use has **Wrong** (the
+PC retires it, history kept), **Not relevant here** (it is not offered again to
+a question that shares at least half its word stems with this one; only stems,
+at most 8 per fact, are kept - never the question) and **Don't bring this up**
+(offered only when a question shares a word with it). One route,
+`POST /api/memory/feedback`; no card, because each only makes Atlas say less;
+held on a stale link; a pinned fact is never affected (pinning is the stronger,
+separate choice). Both apps have it on the list under an answer - the desktop
+quickbar's "Used in this answer" and the phone Home's "Used N memories". The
+Mind / Brain copies of that list keep Forget (and Erase on the desktop) only,
+and **switching Don't bring this up back off** is the About-you screen's job
+(next pull request); until then the backend takes `{"kind": "quiet", "on":
+false}` but no screen sends it. The existing relevance floors are unchanged.
+
 **Three tables are welded to one local rowid.** `facts` is
 `id INTEGER PRIMARY KEY`, `facts_fts` uses `content_rowid='id'`, and
 `facts_vec` is `vec0(fact_id INTEGER PRIMARY KEY)`. Any proposal needing
