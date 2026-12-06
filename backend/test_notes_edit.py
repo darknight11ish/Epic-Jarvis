@@ -260,8 +260,10 @@ def t_the_module_is_shipped_twinned_and_catalogued():
     # every new drop-in makes here. Measured from plugins/registry.json, and
     # tools/gen_plugin_catalogue.py --check reports it up to date (60 drop-in
     # folders: 29 with a patch + 31 without).
+    # 2026-12-06: ui-layout is the 61st ready folder and the 32nd no-patch
+    # drop-in (29 with a patch + 32 without).
     check("the registry is not stale (the folder count rose, and more ready modules)",
-          registry.get("folder_count") == 31 and registry.get("ready_count") == 60,
+          registry.get("folder_count") == 32 and registry.get("ready_count") == 61,
           {registry.get("folder_count"), registry.get("ready_count")})
     docs = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("the docs have the section", "## 170. The Obsidian notes editor" in docs)
