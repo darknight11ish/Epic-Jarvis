@@ -12350,6 +12350,49 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
                 *PROJECT_TOOLS}
 
 
+#: Qwen3-Coder (the Coding preset) writes a tool call as XML text,
+#: `<function=name><parameter=key>value</parameter></function>`. Ollama reads
+#: that into a real tool call only when the model also writes the opening
+#: `<tool_call>` tag, which it sometimes skips (measured 2026-12-06: Atlas
+#: printed the call as its answer and nothing ran).
+_XML_CALL = re.compile(r"<function=([A-Za-z0-9_.:-]{1,64})>(.*?)</function>", re.S)
+_XML_PARAM = re.compile(r"<parameter=([A-Za-z0-9_.-]{1,64})>\s*(.*?)\s*</parameter>", re.S)
+_XML_CALLS_MAX = 4
+
+
+def text_tool_calls(text: str, allowed) -> list:
+    """Real tool calls read out of XML text the model wrote as its answer.
+
+    Only a tool in `allowed` (the names offered to the model this round) is
+    accepted, at most four calls, and a call with a broken parameter list is
+    skipped. Returns [] for anything else, so an ordinary answer is never
+    touched. The calls then go through the same gate and approval cards as a
+    call Ollama had read itself - this only fixes the READING.
+    """
+    if not isinstance(text, str) or "<function=" not in text:
+        return []
+    names = set(allowed or ())
+    out = []
+    for m in _XML_CALL.finditer(text):
+        name = m.group(1)
+        if name not in names:
+            continue
+        args = {}
+        for pm in _XML_PARAM.finditer(m.group(2)):
+            raw = pm.group(2)
+            try:
+                val = json.loads(raw) if re.fullmatch(
+                    r"-?\d+(?:\.\d+)?|true|false|null|\[.*\]|\{.*\}", raw, re.S) else raw
+            except ValueError:
+                val = raw
+            args[pm.group(1)] = val
+        out.append({"id": "", "type": "function",
+                    "function": {"name": name, "arguments": args}})
+        if len(out) >= _XML_CALLS_MAX:
+            break
+    return out
+
+
 def strip_chat_markers(text: str) -> str:
     """`text` with every chat-control marker and Unicode tag character
     removed - repeatedly, so a marker hidden inside another
@@ -20817,6 +20860,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 out.set_status("thinking")
                 last = one_round(offer_tools=True)
             calls = last.tool_calls()
+            if not calls and not final and offer["schemas"]:
+                # The model wrote its call as XML text (see text_tool_calls).
+                calls = text_tool_calls("".join(last.text), [
+                    str(((sc or {}).get("function") or {}).get("name") or "")
+                    for sc in offer["schemas"]])
             if final or not calls:
                 first_reply = not steps
                 if (not final and not calls and not continuation_used
