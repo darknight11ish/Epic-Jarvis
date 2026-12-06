@@ -1752,6 +1752,33 @@ def t_the_sync_route_asks_one_card_and_is_pc_only():
           (pcode, pout))
 
 
+def t_a_sync_with_no_vault_named_uses_the_one_vault_this_pc_offers():
+    src = fresh()
+    _two_page_export(src)
+    first = _first_import(src)
+    shutil.rmtree(src)
+    src.mkdir()
+    _two_page_export(src, extra=True)
+    # Only this suite's own remembered vault is offered: the owner's real notes
+    # vault (JARVIS_OBSIDIAN_VAULT) must never decide what this check sees.
+    real_candidates = N._vault_candidates
+    N._vault_candidates = lambda: [N._remembered_vault()] if N._remembered_vault() else []
+    N._remember_vault(str(VAULT))
+    plan = N.plan_sync(str(src), None, today="2026-02-01")
+    check("with one offered vault the sync needs no vault in the request",
+          plan.vault == str(VAULT.resolve()) and plan.counts()["new"] == 1,
+          (plan.vault, plan.counts()))
+    N._remember_vault("")
+    try:
+        N.plan_sync(str(src), None, today="2026-02-01")
+        refused = ""
+    except Exception as exc:
+        refused = str(exc)
+    N._vault_candidates = real_candidates
+    check("with none offered it says to choose one, in words",
+          "vault" in refused.lower(), refused)
+
+
 def main():
     tests = (t_notions_ids_come_off_names,
              t_what_windows_and_obsidian_forbid_is_replaced,
@@ -1806,7 +1833,8 @@ def main():
              t_keep_both_adds_notions_version_beside_yours,
              t_a_note_edited_since_the_preview_is_left_alone,
              t_a_note_with_no_id_is_matched_by_title_and_two_matches_are_never_touched,
-             t_the_sync_route_asks_one_card_and_is_pc_only)
+             t_the_sync_route_asks_one_card_and_is_pc_only,
+             t_a_sync_with_no_vault_named_uses_the_one_vault_this_pc_offers)
     for fn in tests:
         print(f"\n--- {fn.__name__} ---")
         try:

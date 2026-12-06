@@ -2059,6 +2059,21 @@ def _landing_for(pairs: list, default: str) -> str:
     return sorted(votes.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
 
 
+def _sync_vault(vault):
+    """The vault a sync goes into: the one named, else the one this PC already
+    offers (the notes vault the owner configured, or the one the last Notion
+    import used). With none, or with a choice Atlas cannot make for the owner,
+    the plain refusal comes from `_vault_or_refuse`."""
+    if str(vault or "").strip():
+        return vault
+    offered = vault_list().get("vaults") or []
+    if len(offered) == 1:
+        return offered[0]["path"]
+    if offered:
+        raise _refused("this PC knows more than one vault - say which one to sync into")
+    return vault
+
+
 def plan_sync(source: str, vault=None, *, today: Optional[str] = None) -> SyncPlan:
     """Compare a Notion export with the vault, WITHOUT writing anything into it."""
     src = os.path.realpath(os.path.expanduser(str(source or "").strip()))
@@ -2066,7 +2081,7 @@ def plan_sync(source: str, vault=None, *, today: Optional[str] = None) -> SyncPl
         raise _refused("there is nothing at that path to sync")
     if _protected(src):
         raise _refused("Jarvis does not open files in that place")
-    target = _vault_or_refuse(vault)
+    target = _vault_or_refuse(_sync_vault(vault))
     name = _name_for_export(src, today)
     plan = SyncPlan(source=src, vault=str(target))
     tmp = tempfile.mkdtemp(prefix="jarvis-notion-sync-")
