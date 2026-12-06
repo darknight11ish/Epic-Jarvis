@@ -2621,6 +2621,7 @@ $SHIPPED = @(
     'static/hud-actions.js'
     'static/hud-safety.js'
     'static/hud-edit.js'
+    'static/hud-chat-layout.js'
     'static/hud-presets.js'
     # The History sidebar (2026-10-27): the page loads it with a plain
     # `<script src="hud-history.js" defer>`, so it has to sit beside the
