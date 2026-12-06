@@ -701,7 +701,7 @@ await check("how a card ended comes from the backend's `last`: denied, expired, 
   assert.match(await endedWith({ outcome: "expired" }), /ran out of time before anyone answered it/);
   assert.match(await endedWith({ outcome: "timed_out" }), /ran out of time before anyone answered it/);
   const refused = await endedWith({ outcome: "refused", why: "the second card is not capable" });
-  assert.match(refused, /Jarvis refused it\. The second card is not capable\./);
+  assert.match(refused, /Atlas refused it\. The second card is not capable\./);
   const failed = await endedWith({ outcome: "failed", why: "ollama did not start on the second card" });
   assert.match(failed, /was approved, but turning it on failed\. Ollama did not start on the second card\./);
   assert.match(await endedWith({ outcome: "withdrawn" }), /the card was withdrawn before it was answered/);
@@ -818,7 +818,7 @@ await check("turning a suggestion signal off sends one request, no card, and sta
   assert.deepEqual(s.changes, [{ signal: "struggle", enabled: false }]);
   assert.equal(suggestRow(s, "struggle").checked, false);
   assert.equal(suggestRow(s, "correction").checked, true, "the other signal was touched");
-  assert.match(said, /Jarvis will not offer this on its own\./);
+  assert.match(said, /Atlas will not offer this on its own\./);
 });
 
 await check("pressing Space on a suggestion switch keeps keyboard focus in place (bug audit 2026-09-27 #5)", async () => {
@@ -901,7 +901,7 @@ await check("Jarvis not answering: a sentence, never an error dump", async () =>
   const s = await section(page);
   await page.close();
   assert.equal(s.bodyHidden, true);
-  assert.match(s.state, /Jarvis could not be asked about your graphics cards\. Jarvis is not answering at http:\/\/127\.0\.0\.1:4719\. Is it running\?/);
+  assert.match(s.state, /Atlas could not be asked about your graphics cards\. Jarvis is not answering at http:\/\/127\.0\.0\.1:4719\. Is it running\?/);
 });
 
 await check("an error that is not a sentence is not shown as is", async () => {
