@@ -42906,3 +42906,16 @@ whatever the card's risk and whatever the small-card setting says:
 *ask* for something (restore a backup, turn GitHub mode on, loosen what asks
 first) are unchanged. A phone's first approval key still has to be approved on
 the PC, because it has no key to sign with yet.
+
+
+### Token report (2026-12-06)
+
+"How many tokens did this chat use?", "how many tokens have I used today / yesterday /
+this week / this month" and "show my token usage" are answered on the quick path
+(`token_report`, read-only, no card, no model) from `speed.jsonl`. Each answer row now
+also carries `conversation` (the chat id) and `tools_used` (tool names only; a handle and
+code words, never conversation text), which is what makes a per-chat total possible. A
+chat's count starts with answers made after this change. Cloud tokens are only known per
+month and per service (`jarvis_chatbot_api` months), and the answer says so. An answer that
+gave no count is counted as `uncounted`, so a total is never quietly low. Both apps reach it
+through `/api/chat`; there is no new route.

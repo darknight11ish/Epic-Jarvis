@@ -18757,6 +18757,17 @@ _SELF_SPEED = re.compile(
     r"|what(?:'s|\s+is)\s+your\s+(?:tokens?\s+(?:per|a)\s+second|speed|tok/s)\b.*"
     r"|how\s+fast\s+(?:is\s+)?(?:the|your)\s+model\b.*")
 
+#: "how many tokens did this chat use", "how many tokens have I used today",
+#: "show my token usage" (2026-12-06). NOT "how many tokens per second", which
+#: is `_SELF_SPEED` and is checked first.
+_SELF_TOKENS = re.compile(
+    r"how\s+many\s+tokens?\s+(?:did|have|has|do|does|are|is|was|were)\s+"
+    r"(?:this\s+(?:chat|conversation)|we|i|you|jarvis|atlas|that|the\s+last)\b.*"
+    r"|(?:show|give|tell)\s+(?:me\s+)?(?:my\s+|the\s+|our\s+)?token\s+"
+    r"(?:usage|use|count|report|totals?)\b.*"
+    r"|(?:what(?:'s|\s+is)\s+)?(?:my|the|our)\s+token\s+(?:usage|use|count|report)\b.*"
+    r"|token\s+(?:usage|use|count|report)\b.*")
+
 #: "how much memory do you have", "how many things do you remember". The
 #: member forms say "you"/"jarvis" so "how much memory do I have" keeps the
 #: PC-facts RAM answer it has always had.
@@ -18893,6 +18904,8 @@ def _self_answers(s: str) -> Optional[Intent]:
         return Intent("how_context")
     if _SELF_SPEED.fullmatch(s):
         return Intent("how_fast")
+    if _SELF_TOKENS.fullmatch(s):
+        return Intent("token_report", {"words": s})
     if _SELF_MEMORY.fullmatch(s):
         return Intent("how_memory")
     if _SELF_STORAGE.fullmatch(s):
@@ -35248,6 +35261,96 @@ def _run_how_fast(intent: Intent) -> Result:
     return Result(_how_fast_words(), intent.name)
 
 
+def _token_scope(words: str, conversation) -> str:
+    """"chat", "today", "yesterday", "week" or "month" from the sentence. With
+    nothing said, this chat when there is one, else today."""
+    w = " ".join(str(words or "").lower().split())
+    for key, scope in (("yesterday", "yesterday"), ("today", "today"),
+                       ("this week", "week"), ("past week", "week"),
+                       ("last week", "week"), ("this month", "month"),
+                       ("last month", "month")):
+        if key in w:
+            return scope
+    if re.search(r"\b(?:this|that|the\s+last)\s+(?:chat|conversation)\b|\bthis\s+one\b", w):
+        return "chat"
+    return "chat" if conversation else "today"
+
+
+def _midnight(now: float, days_back: int = 0) -> float:
+    lt = time.localtime(now - days_back * 86400)
+    return time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+
+
+def _token_report_words(words: str, conversation, now: float, rows=None,
+                        cloud=None) -> str:
+    """How many tokens, counted by this code from the speed record (numbers
+    only). `rows` and `cloud` are the tests' seams."""
+    import jarvis_speed as SPD
+    scope = _token_scope(words, conversation)
+    if rows is None:
+        try:
+            rows = SPD.SpeedLog().tail(100000, kind="answer", max_bytes=8 * 1024 * 1024)
+        except Exception:                   # noqa: BLE001 - said as unknown
+            rows = []
+    if scope == "chat" and not conversation:
+        return ("I can only count one chat from inside that chat. Ask \"how many "
+                "tokens did I use today\" for a day instead.")
+    kw, label = {}, ""
+    if scope == "chat":
+        kw, label = {"conversation": conversation}, "This chat"
+    elif scope == "today":
+        kw, label = {"since": _midnight(now)}, "Today"
+    elif scope == "yesterday":
+        kw, label = {"since": _midnight(now, 1), "until": _midnight(now)}, "Yesterday"
+    elif scope == "week":
+        kw, label = {"since": _midnight(now, 6)}, "The last 7 days"
+    else:
+        kw, label = {"since": _midnight(now, 29)}, "The last 30 days"
+    r = SPD.usage_report(rows, **kw)
+    if not r["answers"]:
+        said = label + " has no counted answers yet"
+        if scope == "chat":
+            said += (" - the count starts with answers made after this update, so an "
+                     "older chat shows nothing")
+        return said + "."
+    said = (f"{label}: {r['total_tokens']:,} tokens over {r['answers']} answer"
+            f"{'s' if r['answers'] != 1 else ''} ({r['prompt_tokens']:,} read, "
+            f"{r['completion_tokens']:,} written).")
+    models = sorted(r["by_model"].items(), key=lambda kv: -kv[1]["tokens"])[:3]
+    if models:
+        said += " By model: " + ", ".join(f"{m} {v['tokens']:,}" for m, v in models) + "."
+    tools = sorted(r["by_tool"].items(), key=lambda kv: -kv[1])[:3]
+    if tools:
+        said += (" Most of it went on answers that used: "
+                 + ", ".join(f"{t} ({n:,})" for t, n in tools) + ".")
+    if r["uncounted"]:
+        said += (f" {r['uncounted']} answer{'s' if r['uncounted'] != 1 else ''} gave no "
+                 "count, so the total is at least this much.")
+    if cloud is None:
+        try:
+            import jarvis_chatbot_api as CB
+            data = CB._load()
+            cloud = (data.get("months") or {}).get(CB.month_key(now)) or {}
+        except Exception:                   # noqa: BLE001 - said as unknown
+            cloud = {}
+    bits = []
+    for pid, row in sorted((cloud or {}).items()):
+        if not isinstance(row, dict):
+            continue
+        tok = int(row.get("prompt_tokens") or 0) + int(row.get("completion_tokens") or 0)
+        if tok:
+            bits.append(f"{pid} {tok:,} tokens")
+    if bits:
+        said += (" Cloud this month, counted by service and not by chat: "
+                 + ", ".join(bits) + ".")
+    return said
+
+
+def _run_token_report(intent: Intent, conversation, now: float) -> Result:
+    return Result(_token_report_words(intent.f.get("words", ""), conversation, now),
+                  intent.name)
+
+
 def _run_how_memory(intent: Intent) -> Result:
     # `_stores_rows()` is the same portrait read this answer always made; the
     # seam exists so the pass-2 ground truth can be injected as a fixture
@@ -40597,6 +40700,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_how_context(intent)
     if n == "how_fast":
         return _run_how_fast(intent)
+    if n == "token_report":
+        return _run_token_report(intent, conversation, now)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -41712,6 +41817,9 @@ READ_ONLY_INTENTS = frozenset({
     # two-setting warning are read-only for the same reason: the warning CHANGES
     # NOTHING, it only says the interaction and asks for one setting at a time.
     "how_running", "how_context", "how_fast", "how_memory", "how_jobs",
+    # "how many tokens did this chat use" (2026-12-06): counted from the speed
+    # record's numbers, changes nothing.
+    "token_report",
     # "Can you change your own settings by voice through Jarvis Live?"
     # (2026-11-07, LP-3): a fixed sentence about the code's own route. It reads
     # nothing and writes nothing, so it must not take away a "cancel that".
