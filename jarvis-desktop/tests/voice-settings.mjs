@@ -219,10 +219,11 @@ await check("the section shows the real status, and offers training on this PC",
   await page.close();
   assert.equal(s.stateHidden, true);
   assert.equal(s.bodyHidden, false);
-  assert.equal(s.summary, "Trained on your phone, from 3 samples.");
+  assert.equal(s.summary, "Trained, from 3 samples.");
   assert.equal(s.summaryTone, "ok");
-  assert.match(print(s, "phone").text, /Your phone's microphone\s+Trained, from 3 samples\./);
-  assert.match(print(s, "desktop").text, /This PC's microphone\s+Not trained on its own\. It uses your phone's voice print until it is\./);
+  assert.match(print(s, "general").text, /Your voice \(used by your phone and this PC\)\s+Trained, from 3 samples\./);
+  assert.equal(print(s, "phone"), undefined);
+  assert.equal(print(s, "desktop"), undefined);
   assert.match(s.check, /basic voice check/);
   // With only the basic voice check, the stricter check (2026-09-24) refuses
   // every voice, and that is the first reason the PC gives.
@@ -241,12 +242,12 @@ await check("the section shows the real status, and offers training on this PC",
   noRaw(s.all);
 });
 
-await check("everything ready: the PC's own print, the \"hey Atlas\" check, stop and Smart Turn", async () => {
+await check("everything ready: the one voice training, the \"hey Atlas\" check, stop and Smart Turn", async () => {
   const page = await open({ status: C.ready_wake_on });
   const s = await section(page);
   await page.close();
-  assert.match(print(s, "desktop").text, /Trained, from 4 samples\./);
-  assert.equal(print(s, "desktop").tone, "ok");
+  assert.match(print(s, "general").text, /Trained, from 4 samples\./);
+  assert.equal(print(s, "general").tone, "ok");
   assert.equal(s.wakeState, "on");
   assert.match(s.talk, /ready\.$/);
   assert.match(s.verifier, /built from your training/);
