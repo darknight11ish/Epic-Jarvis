@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 31,
-  "ready_count": 60,
+  "folder_count": 32,
+  "ready_count": 61,
   "folders": [
     {
       "name": "skill-hub",
@@ -256,6 +256,14 @@
       "install": "handler",
       "stack_order": 189,
       "summary": "how a TYPED answer is laid out: GET/POST /api/answer-style, so the Settings picker and chat read and change the one value - bullet points when an answer has several parts, always bullets, or plain paragraphs. Never a spoken answer, and no card either way.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "ui-layout",
+      "module": "jarvis_ui_layout",
+      "install": "handler",
+      "stack_order": 190,
+      "summary": "rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

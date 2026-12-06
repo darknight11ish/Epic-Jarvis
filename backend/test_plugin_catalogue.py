@@ -86,6 +86,7 @@ NO_PATCH = {
     "auto-router",
     "media-index",
     "notion-obsidian",
+    "ui-layout",
     # The product check WIRED (jarvis_product_check.py, 2026-11-04; the owner's
     # choice "wire the existing product check"): its ONE route comes from its
     # own install(), called by the drop-in loader, so the folder is the whole
