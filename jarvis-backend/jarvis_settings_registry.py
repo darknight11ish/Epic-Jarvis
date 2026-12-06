@@ -226,7 +226,7 @@ SECTIONS: tuple = (
     # settings could strand the owner.
     Section("phone-backup", ("phone settings backup", "back up my phone settings",
                              "restore my phone settings"), app="phone"),
-    # "Personalize Jarvis" (Wave B, 2026-11-03): the setup questionnaire, now 25
+    # "Personalize Atlas" (Wave B, 2026-11-03): the setup questionnaire, now 25
     # questions in seven sections in the SAME card. BOTH apps - the desktop card
     # is settings.html's id="setup-questionnaire", and the phone has its own
     # READ-ONLY row with the same item key (SettingsScreen.kt). Opening it is
@@ -954,7 +954,7 @@ def set_learn_sensitive(on: bool, *, peer=None, local=None) -> Outcome:
 
 
 def set_learn_paraphrase(on: bool, *, peer=None, local=None) -> Outcome:
-    """Save facts even when Jarvis had to reword them (2026-11-02)."""
+    """Save facts even when Atlas had to reword them (2026-11-02)."""
     try:
         import jarvis_auto_learn as AL
     except Exception:
@@ -1222,7 +1222,7 @@ _NOTIFY_LIMIT = {
     "pc_reminder_sounds": "notif_reminders",
     "pc_briefing_notification": "notif_briefing",
     "pc_handoff_notification": "notif_handoff",
-    # Wave B, "Personalize Jarvis" (2026-11-03): the reminder that the quiz is
+    # Wave B, "Personalize Atlas" (2026-11-03): the reminder that the quiz is
     # still unfinished. Same shape as the other five - cardless both ways.
     "pc_setup_notification": "notif_setup",
     "pc_quiet_hours": "notif_quiet_enabled",
@@ -1235,7 +1235,7 @@ _NOTIFY_PLAIN = {
     "pc_reminder_sounds": "reminder sounds on your PC",
     "pc_briefing_notification": "the briefing notification on your PC",
     "pc_handoff_notification": "the \"a website needs you\" notification",
-    "pc_setup_notification": "the \"Personalize Jarvis\" reminder",
+    "pc_setup_notification": "the \"Personalize Atlas\" reminder",
     "pc_quiet_hours": "quiet hours on your PC",
 }
 
@@ -1271,7 +1271,7 @@ def set_pc_handoff_notification(on: bool, *, peer=None, local=None) -> Outcome:
 
 
 def set_pc_setup_notification(on: bool, *, peer=None, local=None) -> Outcome:
-    """The "Personalize Jarvis" reminder switch (Wave B, 2026-11-03).
+    """The "Personalize Atlas" reminder switch (Wave B, 2026-11-03).
 
     The same route as the other five: `_set_notify` -> `jarvis_limits.change`,
     `loosening="none"`, so OFF takes effect at once and no card stands between
@@ -2257,8 +2257,8 @@ SETTINGS_ROWS: tuple = (
         "notif-setup-row",
         "",
         "",
-        'Personalize Jarvis',
-        'Reminds you, once at launch, that the Personalize Jarvis quiz is still unfinished.',
+        'Personalize Atlas',
+        'Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.',
         16,
         "notifications",
         "desktop",
@@ -2383,7 +2383,7 @@ SETTINGS_ROWS: tuple = (
         "",
         "learning-paraphrase-label",
         "",
-        'Save facts even when Jarvis had to reword them',
+        'Save facts even when Atlas had to reword them',
         "",
         24,
         "learning",
@@ -2481,7 +2481,7 @@ SETTINGS_ROWS: tuple = (
         "",
         "be-switch-label",
         "",
-        'Let Jarvis use the windowless browser (Obscura)',
+        'Let Atlas use the windowless browser (Obscura)',
         "",
         31,
         "browser-engine",
@@ -2523,7 +2523,7 @@ SETTINGS_ROWS: tuple = (
         "",
         "",
         "",
-        'Let Jarvis Desktop start and stop Jarvis',
+        'Let Atlas Desktop start and stop Atlas',
         "",
         33,
         "start-jarvis",
@@ -2535,7 +2535,7 @@ SETTINGS_ROWS: tuple = (
         "",
         "",
         "",
-        'Start Jarvis Desktop when Windows starts',
+        'Start Atlas Desktop when Windows starts',
         "",
         34,
         "more-options",
@@ -2551,7 +2551,7 @@ SETTINGS_ROWS: tuple = (
         "",
         "sbx-switch-label",
         "",
-        'Let Jarvis run small Python scripts for sums and averages',
+        'Let Atlas run small Python scripts for sums and averages',
         "",
         35,
         "sandbox",
@@ -2605,7 +2605,7 @@ SETTINGS_ROWS: tuple = (
         label_span_id="",
         detail_span_id="",
         label='Let your phone read notifications',
-        detail='Off by default. Jarvis never sees a phone notification unless you turn this on AND add at least one app below.',
+        detail='Off by default. Atlas never sees a phone notification unless you turn this on AND add at least one app below.',
         order=2,
         indent=8,
         section="phone-notify",
@@ -2733,7 +2733,7 @@ BOOL_SETTINGS: tuple = (
                 "also remember sensitive topics automatically",
                 "sensitive topics automatically", "auto-remembering sensitive topics"),
                "learning", set_learn_sensitive),
-    # 2026-11-02, "Save facts even when Jarvis had to reword them" (off by
+    # 2026-11-02, "Save facts even when Atlas had to reword them" (off by
     # default). A spoken name like the other two, so "turn on saving facts in
     # Jarvis's own words" reaches the same route the Brain's switch and the
     # phone post to. Its section is "learning": it is one of the learning
@@ -2899,7 +2899,7 @@ BOOL_SETTINGS: tuple = (
                 "notifications when a website needs me",
                 "the solve it here notification"),
                "notifications", set_pc_handoff_notification),
-    # Wave B, "Personalize Jarvis" (2026-11-03): the reminder that the setup
+    # Wave B, "Personalize Atlas" (2026-11-03): the reminder that the setup
     # quiz is still unfinished. One row beside the other five PC-notification
     # switches, and cardless either way like them (`loosening="none"`).
     BoolSetting("pc_setup_notification",

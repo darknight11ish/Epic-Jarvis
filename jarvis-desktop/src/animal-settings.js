@@ -36,7 +36,7 @@ const $ = (id) => document.getElementById(id);
 
 const STALE = "Waiting for the link to catch up. Nothing can be turned on until it does.";
 /** The line under the one switch an older PC leaves (this computer only). */
-export const LOCAL_ONLY = "Kept on this computer only until your PC's Jarvis is updated.";
+export const LOCAL_ONLY = "Kept on this computer only until your PC's Atlas is updated.";
 
 const el = {
   box: $("animal-options"),
@@ -61,7 +61,7 @@ function say(target, text, tone) {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 600) {
-    return "Try again in a moment, or restart Jarvis Desktop.";
+    return "Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }

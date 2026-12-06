@@ -32,7 +32,7 @@ async function invoke(command, args = {}) {
 }
 
 /** What an older PC is told. The same words as sky.rs SKY_MISSING. */
-export const MISSING = "Your PC's Jarvis cannot show the sun, moon or weather yet - run "
+export const MISSING = "Your PC's Atlas cannot show the sun, moon or weather yet - run "
   + "apply-patches.ps1 on the PC.";
 const STALE = "Waiting for the link to catch up. Nothing can be sent until it does.";
 
@@ -79,7 +79,7 @@ function say(target, text, tone) {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 600) {
-    return "Try again in a moment, or restart Jarvis Desktop.";
+    return "Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }

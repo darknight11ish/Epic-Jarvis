@@ -372,7 +372,7 @@ def t_jump_list_matches_the_page():
     headings = [(m.start(), m.group(1)) for m in
                 re.finditer(r'<h2 class="settings-group-heading">([^<]+)</h2>', settings_html)]
     check("the page has one group heading, the read-only one",
-          [h for _, h in headings] == ["What Jarvis does"],
+          [h for _, h in headings] == ["What Atlas does"],
           [h for _, h in headings])
 
     # Every card the page has, in page order, split by the heading it sits
@@ -409,15 +409,15 @@ def t_jump_list_matches_the_page():
             "links": re.findall(r'<a href="#([\w-]+)">', block),
         })
     check("the jump list has two groups: the settings, then the read-only group",
-          [g["label"] for g in groups] == [None, "What Jarvis does"],
+          [g["label"] for g in groups] == [None, "What Atlas does"],
           [g["label"] for g in groups])
 
     editable = [cid for cid in card_ids
                 if cid not in band_of and cid not in ("start-jarvis", "crash-notes")]
-    read_only = [cid for cid in card_ids if band_of.get(cid) == "What Jarvis does"]
+    read_only = [cid for cid in card_ids if band_of.get(cid) == "What Atlas does"]
     for want, got, label in ((editable, groups[0]["links"] if groups else [], "settings"),
                              (read_only, groups[1]["links"] if len(groups) > 1 else [],
-                              "What Jarvis does")):
+                              "What Atlas does")):
         check(f"the {label} group lists every card that belongs to it, "
               f"in the page's own order",
               got == want,

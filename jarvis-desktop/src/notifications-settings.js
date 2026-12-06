@@ -125,7 +125,7 @@ export function initNotificationsSettings() {
     if (reached) say("");
     else {
       say("These switches did not reach the PC, so the notifications still "
-        + "follow what it has. Try again, or restart Jarvis Desktop.", "bad");
+        + "follow what it has. Try again, or restart Atlas Desktop.", "bad");
     }
   }
 
@@ -217,8 +217,8 @@ export function initNotificationsSettings() {
       say("Sending…");
       try {
         await invoke("notify_user", {
-          title: "Jarvis",
-          body: "This is a test notification from Jarvis.",
+          title: "Atlas",
+          body: "This is a test notification from Atlas.",
         });
         say("Sent test notification.");
         setTimeout(() => say(""), 4000);

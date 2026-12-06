@@ -88,7 +88,7 @@ function live() {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Could not ask Jarvis. Try again in a moment, or restart Jarvis Desktop.";
+    return "Could not ask Atlas. Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }
@@ -114,7 +114,7 @@ function paintChoice() {
   if (programs) {
     el.choiceTitle.textContent = ADD_PROGRAM;
     el.choiceTarget.textContent =
-      "Programs running on this PC right now. Pick the one Jarvis must leave alone.";
+      "Programs running on this PC right now. Pick the one Atlas must leave alone.";
     el.programs.hidden = false;
     el.programs.replaceChildren(...programs.map((name) => {
       const b = node("button", "btn small pr-program", name);
@@ -142,7 +142,7 @@ function paintChoice() {
 function paint() {
   if (!el.section) return;
   if (!IS_TAURI) {
-    el.state.textContent = "Open this in Jarvis Desktop to change what is protected.";
+    el.state.textContent = "Open this in Atlas Desktop to change what is protected.";
     el.state.hidden = false;
     el.body.hidden = true;
     return;
@@ -176,7 +176,7 @@ function paint() {
     return li;
   }));
   el.empty.hidden = view.items.length > 0;
-  el.empty.textContent = "Nothing is protected yet. Everything is available to Jarvis.";
+  el.empty.textContent = "Nothing is protected yet. Everything is available to Atlas.";
   for (const b of [el.addFolder, el.addFile, el.addProgram]) {
     if (b) b.disabled = busy || !can.add;
   }
@@ -237,7 +237,7 @@ async function loadPrograms() {
     choice = null;
     if (!programs.length) {
       programs = null;
-      say("No programs are running that Jarvis can name. Open one, then try again.", "bad");
+      say("No programs are running that Atlas can name. Open one, then try again.", "bad");
     } else {
       say("");
     }

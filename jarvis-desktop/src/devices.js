@@ -242,7 +242,7 @@ function freshRow(d) {
 function paint() {
   if (!el.section) return;
   if (!view || view.available === false) {
-    say(el.state, (view && view.why) || "Asking Jarvis…");
+    say(el.state, (view && view.why) || "Asking Atlas…");
     el.state.hidden = false;
     el.body.hidden = true;
     placeOldKey("home");
@@ -719,7 +719,7 @@ function closePanel() {
 
 if (el.section) {
   if (!IS_TAURI) {
-    say(el.state, "Open this in Jarvis Desktop to pair a phone.");
+    say(el.state, "Open this in Atlas Desktop to pair a phone.");
   } else {
     el.pair.addEventListener("click", pairPhone);
     el.cancel.addEventListener("click", cancelPairing);

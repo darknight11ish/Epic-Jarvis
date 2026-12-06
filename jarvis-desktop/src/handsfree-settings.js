@@ -46,7 +46,7 @@ export const DETAIL =
   "deny, cancel, stop, don't - answers THAT one card, within a minute of " +
   "hearing it. It also answers the cards that would otherwise wait for Windows " +
   "Hello or your phone's fingerprint; that is the part to understand before " +
-  "turning it on. The words are made on your PC, never by the phone; Jarvis " +
+  "turning it on. The words are made on your PC, never by the phone; Atlas " +
   "checks the voice is yours BEFORE it turns the clip into words; with no " +
   "voice trained it will not take a spoken yes at all; and one card gets one " +
   "decision - an unclear answer is asked once more and then treated as a no. " +
@@ -58,7 +58,7 @@ export const HEADING = "Hands-free mode";
 /** This app's own line for a PC whose Jarvis has no such route yet - byte for
  *  byte Rust's `handsfree::HANDSFREE_MISSING`. */
 export const MISSING =
-  "Your PC's Jarvis does not have hands-free mode yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have hands-free mode yet - run apply-patches.ps1 on the PC.";
 
 export const ON_SAID = "Hands-free mode is on. Say one word from the list when a card is read out.";
 export const OFF_SAID = "Hands-free mode is off. Cards need a tap again.";
@@ -109,7 +109,7 @@ function say(target, line, tone) {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Try again in a moment, or restart Jarvis Desktop.";
+    return "Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }

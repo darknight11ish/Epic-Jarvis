@@ -224,7 +224,7 @@ check("the Update press runs BOTH halves, and installs nothing when it cannot", 
   assert.match(handler, /where\.blocked/, "Install does not check whether the backend half can run");
   // The blocked arm installs NOTHING and says what is missing - it never runs
   // the desktop-only command and never claims an update.
-  assert.match(handler, /Jarvis Desktop was NOT installed/,
+  assert.match(handler, /Atlas Desktop was NOT installed/,
     "the blocked arm does not say the desktop was NOT installed");
   assert.doesNotMatch(handler, /invoke\("install_update"\)/,
     "the blocked arm still installs the desktop on its own");
@@ -265,7 +265,7 @@ check("the card's clean step line is carried from the runner, over the guards", 
   // NOT claimed in sync until the read-back with nothing running says so.
   assert.match(SETTINGS_JS, /not claimed to match yet/,
     "the card can claim IN SYNC while a run's checks are unfinished");
-  assert.match(SETTINGS_JS, /Restart[\s\S]{0,48}?Jarvis and it will read IN SYNC/,
+  assert.match(SETTINGS_JS, /Restart[\s\S]{0,48}?Atlas and it will read IN SYNC/,
     "the card has no read-back hint for a check the bound may end");
   // The page draws the newest step as the card's clean line, and it reads the
   // one field the Rust reader sets - no invented event shape.

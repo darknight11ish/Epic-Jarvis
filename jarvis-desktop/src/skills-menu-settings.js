@@ -122,7 +122,7 @@ function say(text, tone) {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Could not ask Jarvis. Try again in a moment, or restart Jarvis Desktop.";
+    return "Could not ask Atlas. Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }
@@ -399,7 +399,7 @@ function showPick(scanned, source) {
 async function load() {
   if (!el.section) return;
   if (!IS_TAURI) {
-    el.state.textContent = "Open this in Jarvis Desktop to see your skills.";
+    el.state.textContent = "Open this in Atlas Desktop to see your skills.";
     el.state.hidden = false;
     return;
   }

@@ -170,7 +170,7 @@ check("the Settings page really carries the card, the choices, the jump link and
   const html = read("src/settings.html");
   assert.match(html, /<section class="card" id="handoff-front">/);
   assert.match(html, /id="hf-choices" role="radiogroup"/);
-  assert.match(html, /<a href="#handoff-front">When a captcha stops Jarvis<\/a>/);
+  assert.match(html, /<a href="#handoff-front">When a captcha stops Atlas<\/a>/);
   assert.match(html, /<script type="module" src="handoff-front.js"><\/script>/);
   const js = read("src/handoff-front.js");
   assert.match(js, /TAURI\.core\.invoke\("handoff_front", \{ action: "read" \}\)/);

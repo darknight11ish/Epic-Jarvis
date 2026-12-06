@@ -42,7 +42,7 @@ const el = {
 
 const ASKING = "Asking the PC…";
 const WAITING_CARD =
-  "Waiting for your approval card in the Jarvis bar — the switch stays off " +
+  "Waiting for your approval card in the Atlas bar — the switch stays off " +
   "until it is approved.";
 const OFF_ON = "Turn the big coding model on";
 const OFF_OFF = "Turn the big coding model off";
@@ -71,14 +71,14 @@ function lineWords(v) {
   if (v.on !== true) {
     return "Off unless you turn it on here. It is never started on its own.";
   }
-  return "On. It starts only when you ask Jarvis for a code job.";
+  return "On. It starts only when you ask Atlas for a code job.";
 }
 
 /** What the PC says it is doing right now; never guessed from `on`. */
 function runningWords(v) {
   if (!v || typeof v !== "object") return "";
   if (v.running === true) {
-    return "Running right now. Jarvis's other models are paused while it works.";
+    return "Running right now. Atlas's other models are paused while it works.";
   }
   if (v.on === true) return "Loaded as a choice. Nothing is running yet.";
   return "";

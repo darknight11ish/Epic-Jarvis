@@ -35,7 +35,7 @@ const es = {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Try again in a moment, or restart Jarvis Desktop.";
+    return "Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }
@@ -53,7 +53,7 @@ async function load() {
     es.said.hidden = true;
     es.state.hidden = false;
     es.state.dataset.tone = "bad";
-    es.state.textContent = `Jarvis could not be asked whether it can send email. ${problemWords(error)}`;
+    es.state.textContent = `Atlas could not be asked whether it can send email. ${problemWords(error)}`;
     return;
   }
   if (mine !== seq) return;

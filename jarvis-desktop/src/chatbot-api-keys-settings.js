@@ -89,7 +89,7 @@ function say(text, tone) {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Try again in a moment, or restart Jarvis Desktop.";
+    return "Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }
@@ -168,7 +168,7 @@ function moneyRow(entry, m) {
       const typed = input.value;
       hint.textContent = limitActionFor(m.limit, typed) === "raise_limit"
         ? (m.limit === null
-            ? "Setting a limit lets Jarvis use this service at all. Nothing is used without one."
+            ? "Setting a limit lets Atlas use this service at all. Nothing is used without one."
             : "This raises the limit, so it asks you on an approval card first, and Windows "
               + "Hello on this PC confirms it is you.")
         : limitActionFor(m.limit, typed) === "lower_limit"
