@@ -1465,7 +1465,10 @@ def as_norm(score: float, clip: list, owner: list, bank: list, k: int = COHORT_K
 
 #: The recording conditions a sub-print can be for. "general" is a print
 #: made before sub-prints existed, or with no condition named.
-CONDITIONS = ("close", "far", "room", "general")
+#: "table" and "noise" are the training rounds' own names (jarvis_voice_
+#: training.CONDITIONS); without them here both were filed as "general".
+#: "far" is what an older print calls "table".
+CONDITIONS = ("close", "far", "table", "noise", "room", "general")
 
 
 def clean_condition(c) -> str:
@@ -2612,11 +2615,40 @@ def may_speak(private: bool, origin: str = "voice") -> dict:
 #   status()
 # --------------------------------------------------------------------------
 
+#: About how many recordings of one situation are enough (research,
+#: 2026-12-05: gains level off after about 5-10).
+ENOUGH_PER_CONDITION = 8
+_COVERAGE = (("close to the microphone", ("close",)),
+             ("on a table 2-3 m away", ("table", "far")),
+             ("with background noise", ("noise",)),
+             ("in another room or at another time", ("room",)))
+
+
+def coverage_line(subprints) -> str:
+    """Which recording situations are still thin, in words, or ""."""
+    have = {}
+    for sp in subprints or []:
+        have[sp.get("condition")] = have.get(sp.get("condition"), 0) + int(sp.get("samples") or 0)
+    if not have:
+        return ""
+    thin = []
+    for words, names in _COVERAGE:
+        n = sum(have.get(c, 0) for c in names)
+        if n < ENOUGH_PER_CONDITION:
+            thin.append(f"{words} ({n})")
+    if not thin:
+        return ""
+    return (f"Still thin (about {ENOUGH_PER_CONDITION} recordings of each helps): "
+            + ", ".join(thin) + ".")
+
+
 def _prints_status(model: str, strong_name: str) -> dict:
     prints = {}
     for label, p in lookup_order(""):
         pr = load_profile(p)
+        subs = pr.subprints(pr.embedder or model) if pr else []
         prints[label] = {
+            "coverage": coverage_line(subs),
             "trained": pr is not None,
             "samples": pr.samples if pr else 0,
             "threshold": pr.threshold if pr else 0.0,

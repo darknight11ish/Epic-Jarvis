@@ -91,7 +91,7 @@ export function printLines(status) {
     return [{
       id: "general",
       name: "Your voice (used by your phone and this PC)",
-      text: state(general),
+      text: general.coverage ? `${state(general)} ${general.coverage}` : state(general),
       tone: yes(general.needs_retraining) ? "warn" : "ok",
     }];
   }

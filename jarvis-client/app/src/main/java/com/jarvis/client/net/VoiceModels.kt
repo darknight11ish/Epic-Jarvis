@@ -326,6 +326,8 @@ data class VoicePrint(
     val threshold: Double = 0.0,
     val created: Double = 0.0,
     @SerialName("needs_retraining") val needsRetraining: Boolean = false,
+    /** Which recording situations are still thin, in the PC's words, or "". */
+    val coverage: String = "",
 )
 
 /** "Train my voice" on the desktop side: whether a card is waiting, and how the last one ended. */
