@@ -3015,6 +3015,13 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
+  `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
+  like the import they sit beside: the export and the vault are folders on this PC.
+  The Settings screen that shows each changed note with its keep-mine / take-Notion's /
+  keep-both buttons is the next pull request; the phone gets no screen because it has
+  no path to give (the phone's own import takes an upload id and a vault id).
+
 - **Rearranging the screens by chat starts on the desktop** (2026-12-06, the owner:
   "reorganize the UI on the desktop and Android app actively"). The queue and the chat
   words are built (`jarvis_ui_layout.py`, `GET /api/ui/commands`,
