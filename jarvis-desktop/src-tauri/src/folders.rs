@@ -689,8 +689,7 @@ mod tests {
     use super::{
         cancelled_answer, change_answer, folders_answer, held_on_stale, prepare_body,
         send_file_answer, sync_body, sync_page_view, ADD_PATH, FOLDERS_MISSING, IMPORT_PATH,
-        PREPARE_PATH, REMOVE_PATH, SEND_FILE_MISSING, SYNC_PATH, SYNC_PREVIEW_PATH,
-        UNREADABLE,
+        PREPARE_PATH, REMOVE_PATH, SEND_FILE_MISSING, SYNC_PATH, SYNC_PREVIEW_PATH, UNREADABLE,
     };
 
     /// The real answers, made by `tools/gen_folders_cases.py`.
