@@ -1,0 +1,1 @@
+- **Atlas can answer in simple words.** Say "use simple words", "explain things simply" or "keep it simple" in chat, or pick it in Settings under Long answers. Technical terms get a few words of explanation, and it applies from the first question. "Give me shorter answers" and "answer more briefly" now set answer length too.

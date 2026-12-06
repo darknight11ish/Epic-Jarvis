@@ -6648,11 +6648,35 @@ _AS_AUTO = re.compile(
     r"|(?:please\s+)?bullets?(?:\s+points?)?\s+when\s+needed")
 
 
+# "use simple words" / "explain things simply" / "keep it simple" / "talk to me
+# like a beginner": the simple-words switch (2026-12-05, the owner's ask about
+# how search results are presented). Whole sentences only, like the layout
+# phrases above, so "how do I explain things simply to a child?" is a question
+# for the model, not a command. The first group is the ask, the second turns it
+# back off.
+_AW_SIMPLE = re.compile(
+    r"(?:please\s+)?(?:(?:use|speak\s+in|write\s+in|answer\s+in|give\s+me\s+answers?\s+in)\s+"
+    r"(?:simple|plain|everyday|easy)\s+(?:words|language|english|terms)"
+    r"|(?:explain|answer|say|put)\s+(?:things|it|everything|answers?)\s+(?:simply|in\s+simple\s+(?:words|terms))"
+    r"|(?:keep|make)\s+(?:it|things|answers?|your\s+answers?)\s+simple"
+    r"|(?:talk|speak|explain)\s+to\s+me\s+(?:like|as\s+if)\s+(?:i(?:'m|\s+am)\s+)?a\s+beginner"
+    r"|(?:talk|speak)\s+(?:to\s+me\s+)?simply)"
+    r"(?:\s+(?:from\s+now\s+on|please|for\s+(?:me|answers?)))?")
+_AW_NORMAL = re.compile(
+    r"(?:please\s+)?(?:(?:stop|quit)\s+(?:using\s+simple\s+words|simplifying|explaining\s+(?:things\s+)?so\s+simply)"
+    r"|(?:use|go\s+back\s+to)\s+(?:your\s+)?(?:normal|usual|regular)\s+(?:words|wording|language)"
+    r"|no\s+more\s+simple\s+words)")
+
+
 def _answer_style_cmd(s: str) -> Optional[Intent]:
     """"use bullet points" / "always use bullet points" / "no bullet points" /
     "plain paragraphs" / "bullet points when it helps" - the typed answer's
     layout, changed at once, no card either way."""
     text = s.strip().rstrip(".!?")
+    if _AW_SIMPLE.fullmatch(text):
+        return Intent("answer_style_set", {"words": "simple"})
+    if _AW_NORMAL.fullmatch(text):
+        return Intent("answer_style_set", {"words": "normal"})
     if _AS_AUTO.fullmatch(text):
         return Intent("answer_style_set", {"style": "auto"})
     if _AS_BULLETS.fullmatch(text):
@@ -6691,9 +6715,13 @@ _P_HUMOR_SET = re.compile(r"(?:please\s+)?set\s+(?:the\s+)?(?:humou?r|wit|wittin
 _P_BREVITY_SET = re.compile(
     r"(?:please\s+)?set\s+(?:the\s+)?(?:brevity|answer\s+length|length\s+of\s+answers?)\s+to\s+(.+)")
 _P_SHORT = re.compile(
-    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:short(?:er)?|brief(?:er)?|concise)")
+    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:short(?:er)?|brief(?:er)?|concise)"
+    r"|(?:please\s+)?(?:give|send)\s+me\s+(?:short(?:er)?|brief(?:er)?)\s+answers?"
+    r"|(?:please\s+)?answer\s+(?:more\s+)?(?:briefly|shortly|concisely)")
 _P_LONG = re.compile(
-    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:long(?:er)?|thorough|detailed)")
+    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:long(?:er)?|thorough|detailed)"
+    r"|(?:please\s+)?(?:give|send)\s+me\s+(?:long(?:er)?|more\s+detailed|detailed)\s+answers?"
+    r"|(?:please\s+)?answer\s+(?:in\s+more\s+detail|more\s+thoroughly)")
 _P_FORMALITY = re.compile(r"(?:please\s+)?set\s+(?:the\s+)?formality\s+to\s+(.+)")
 _P_ADDRESS = re.compile(r"(?:please\s+)?(?:call\s+me|address\s+me\s+as|refer\s+to\s+me\s+as)\s+(.+)")
 _P_QUERY = re.compile(
@@ -36858,6 +36886,9 @@ def _run_answer_style_set(f: dict) -> Result:
         import jarvis_answer_style as AS
     except Exception:
         return Result(ANSWER_STYLE_MISSING, n)
+    if f.get("words"):
+        _ok, _words, said = AS.handle_set_words(f.get("words"))
+        return Result(said, n)
     _ok, _style, said = AS.handle_set({"style": f.get("style")})
     return Result(said, n)
 
