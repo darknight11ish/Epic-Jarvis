@@ -3015,6 +3015,8 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The contacts backup is the phone's alone** (2026-12-06; `PickContactActivity.kt`, `data/PendingText.kt`, `net/SmsDispatch.kt`). Voice texting is a phone feature, so there is no desktop half. When the phone may not read contacts, a voice text waits in memory only for two minutes, the PC is told plainly that nothing was sent, and the owner picks the person with Android's own picker and taps Send on a confirm. This changes the old "nothing is kept" line for exactly that case; the words are never written to disk or sent to the PC, and with the permission granted nothing is held. No route, no card. NOT MEASURED on a phone: the screens and the picker are proved by unit and source-pin tests and CI's compile only.
+
 - **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
   `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
   like the import they sit beside: the export and the vault are folders on this PC.

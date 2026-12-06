@@ -68,6 +68,10 @@
     <string name="handsfree_running">Waiting for a card to read out.</string>
     <string name="handsfree_card_waiting">An approval card is waiting.</string>
     <string name="handsfree_sms_title">Text message</string>
+    <string name="pick_contact_confirm_title">Send this text to %1$s?</string>
+    <string name="pick_contact_send">Send</string>
+    <string name="pick_contact_cancel">Cancel</string>
+    <string name="pick_contact_sent">Sent to %1$s.</string>
     <string name="approval_locked">A decision is waiting. Unlock to see it.</string>
     <string name="approvals_waiting">%1$d approvals waiting</string>
     <string name="approval_deny_action">Deny</string>
