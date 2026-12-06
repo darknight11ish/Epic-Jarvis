@@ -176,7 +176,7 @@ These are the shortest steps to a first chat. Each one has a full section in [do
    [Environment]::SetEnvironmentVariable('OLLAMA_KV_CACHE_TYPE','q8_0','User'); [Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE','-1','User'); [Environment]::SetEnvironmentVariable('OLLAMA_CONTEXT_LENGTH','16384','User'); ollama pull qwen3.5:9b
    ```
 
-   Fast uses the smaller `qwen3.5:4b` (`ollama pull qwen3.5:4b`). Typed chat still names the older **legacy** `jarvis-primary` copy (built from `qwen3:8b`) by default and Live names plain `qwen3:8b`, and `scripts\setup-jarvis.ps1` waits for `jarvis-primary` before starting Atlas, so a fresh install needs that about-5-GB line too:
+   Fast uses the smaller `qwen3.5:4b` (`ollama pull qwen3.5:4b`). Typed chat still names the older **legacy** `jarvis-primary` copy (built from `qwen3:8b`) by default (Live uses the same model as typed chat), and `scripts\setup-jarvis.ps1` waits for `jarvis-primary` before starting Atlas, so a fresh install needs that about-5-GB line too:
 
    ```powershell
    ollama pull qwen3:8b; ollama create jarvis-primary -f backend\jarvis-primary.Modelfile

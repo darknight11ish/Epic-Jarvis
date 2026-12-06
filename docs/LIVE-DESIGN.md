@@ -735,8 +735,9 @@ the owner's PC** (`backend/README.md:7583-7596`).
 | Phone only: fetching the sound | 0.1-0.2 s | estimate |
 | **Total, voice only** | **PC about 2-3.5 s; phone about 2.3-4 s** | agrees with the 2.5-4 s already written in `JARVIS-API.md:2755` |
 
-**One card vs two, voice only:** not the same as typed chat, deliberately.
-Live's turns are answered on the `[live]` lane at its `[live] context_tokens`
+**One card vs two, voice only:** since 2026-12-05, the same as typed chat
+(section 4.1). With `[live] own_model = true` it is not, deliberately:
+Live's turns are then answered on the `[live]` lane at its `[live] context_tokens`
 window (16K), on whichever card that lane runs - today the everyday Ollama at
 `:11434`. Typed chat's
 "Longer conversations" move to the second card does **not** apply to a Live
@@ -822,6 +823,15 @@ spoken turn is now shown exactly the tools a typed turn is shown (§3.8).
 `[live] tool_limit` is a FLOOR at typed chat's own diet size (8), so the value
 can raise the number of tools Live shows and can never lower it. What the
 speed slice still saves on a turn is the model and the context window.
+
+**Since 2026-12-05 Live uses the chat's own model.** `[live] own_model` is
+OFF by default (and when the key is missing): a Live turn keeps typed chat's
+model, server and memory size, which is the loaded preset's, so no second model
+is loaded (the one-preset-one-model rule of 2026-11-18). Start Live warms that
+model through `warm_everyday`; for a preset on the three-card server it was
+already loaded by applying the preset, and nothing more is done. **Not timed
+yet, before or after.** The two paragraphs that follow describe the setup with
+`own_model = true`.
 
 **The Live model setting.** `[live] model` defaults to `qwen3:8b` and
 `fallback_model` to `qwen3.5:9b`. If Ollama positively reports the primary

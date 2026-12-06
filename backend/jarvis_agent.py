@@ -19693,21 +19693,22 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                 + list(messages))
         except Exception:
             pass
-    # Jarvis Live's own speed slice (2026-10-18): the Live-only model from
-    # `[live]`, the one injected lane URL (the preset-lane patch supplies
-    # :11435 later - jarvis_model_lanes.py is not edited here) and a 16K
-    # context. Its tool list is no longer shorter (2026-11-01: the Live limit is
-    # a floor, typed chat is the baseline), so typed chat is untouched.
+    # Jarvis Live uses typed chat's own model, server and memory size
+    # (2026-12-05): turn_overrides answers None, so nothing second is loaded.
+    # Only with `[live] own_model = true` does it answer the 2026-10-18 set
+    # (`[live] model`, its own server, a 16K context). The tool list is never
+    # shorter than typed chat's (2026-11-01), and typed chat is untouched.
     live_turn = bool(getattr(watch, "live", False))
     if live_turn:
         try:
             import jarvis_live
             _ov = jarvis_live.turn_overrides(model, ollama_url, context_length)
-            model, ollama_url = _ov["model"], _ov["ollama_url"]
-            context_length = _ov["context_length"]
-            # Live's lane is the one injected value; do not let the typed
-            # chat's second-card choice move this turn to another lane.
-            lane_choice = None
+            if _ov:
+                model, ollama_url = _ov["model"], _ov["ollama_url"]
+                context_length = _ov["context_length"]
+                # Live's own lane is the one injected value; do not let the
+                # typed chat's second-card choice move this turn elsewhere.
+                lane_choice = None
         except Exception:
             pass
     # The owner's manner (jarvis_manner.py): "auto" reads the setting, or a
