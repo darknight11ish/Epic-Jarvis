@@ -48,6 +48,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.ModelRequest
 import com.jarvis.client.SectionRead
+import com.jarvis.client.net.AboutCard
 import com.jarvis.client.net.Attention
 import com.jarvis.client.net.AttentionSettings
 import com.jarvis.client.net.CachedModels
@@ -781,6 +782,19 @@ fun BrainScreen(
                             showPrivateBusy = showPrivateBusy,
                             onShowPrivate = onShowPrivate,
                         )
+                    }
+                }
+                // "About you" (the owner's choice, 2026-12-06; AboutYouPlate.kt): the
+                // short card Atlas reads before every chat, with a weekly "still
+                // right?" check. Right after "Between us". No menu id (the notes
+                // plate's reason: nothing on the PC hides it), so a pair for the
+                // hidden lists like the notes: while they are hidden the owner sees
+                // the hidden line, never the card's words.
+                plate(if (plateDrawn("about-you")) "about-you" else "about-you-hidden") {
+                    if (privateHidden) {
+                        HiddenSection(AboutCard.TITLE, busy = showPrivateBusy, onShow = onShowPrivate)
+                    } else {
+                        AboutYouSection(canAct = canAct)
                     }
                 }
                 // Topics (the owner's request of 2026-09-30; TopicsPlate.kt, docs/

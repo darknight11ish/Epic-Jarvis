@@ -11431,6 +11431,60 @@ object JarvisRuntime {
         }
     }
 
+    // ---------------------------------------------------------- "About you" ----
+    // The owner's choice of 2026-12-06 - see [com.jarvis.client.net.AboutCard]
+    // and ui/screens/AboutYouPlate.kt.
+
+    private val _aboutTick = MutableStateFlow(0)
+
+    /**
+     * Goes up by one whenever the card may have changed from this phone, so
+     * Brain's "About you" reads itself again. There is no event for it: a
+     * change made on the desktop shows on the next read, Refresh.
+     */
+    val aboutTick: StateFlow<Int> = _aboutTick.asStateFlow()
+
+    /** `GET /api/about`. A read: never held. */
+    suspend fun aboutCard(): ApiResult<JsonObject> = api.aboutCard()
+
+    /**
+     * ONE action on the card ([com.jarvis.client.net.AboutCard] `SWITCH`,
+     * `PROPOSE`, `APPROVE`, ...). No approval card - the owner's own tap on a
+     * card they can see; nothing on this route sends anything off the PC -
+     * but held on a stale link (rule 4), like [setShared]. @return whether it
+     * went through, and the sentence to show.
+     */
+    suspend fun aboutAct(
+        action: String,
+        enabled: Boolean? = null,
+        text: String? = null,
+        section: String? = null,
+        stillRight: Boolean? = null,
+    ): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val json = com.jarvis.client.net.AboutCard.body(action, enabled, text, section, stillRight)
+            ?: return false to "Not changed. That needs more than it was given."
+        return when (val r = api.aboutAct(json)) {
+            is ApiResult.Ok -> {
+                val done = com.jarvis.client.net.AboutCard.doneLine(
+                    action,
+                    madeDraft = com.jarvis.client.net.AboutCard.madeDraft(r.value),
+                    enabled = enabled == true,
+                    right = stillRight != false,
+                )
+                com.jarvis.client.net.AboutCard.said(r.value, done).also { (changed, _) ->
+                    if (changed) _aboutTick.update { n -> n + 1 }
+                    // "Not any more" retires the fact too, so it leaves
+                    // "Always keep in mind" with it.
+                    if (changed && action == com.jarvis.client.net.AboutCard.CHECK_ANSWER && stillRight == false) {
+                        _profileTick.update { n -> n + 1 }
+                    }
+                }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
     /**
      * "Use memory only when it helps" (the owner's choice, 2026-12-06): ONE
      * tap on ONE fact under an answer - [com.jarvis.client.net.MemoryFeedback]

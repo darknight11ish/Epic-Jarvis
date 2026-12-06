@@ -3439,6 +3439,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500, {"error": type(exc).__name__})
             return self._send(code, out)
 
+        if path == "/api/about":
+            # about-you-card (2026-12-06): the card Atlas keeps about the owner,
+            # as the apps show it - each line with its section, where it came
+            # from and when it was last confirmed, a waiting draft, the style
+            # card, the switch and the weekly "still right?" check. Read-only,
+            # behind the token like every memory route. The work is in
+            # jarvis_about_card.handle_get.
+            if not _origin_ok(self):
+                return self._send(403, {"error": "cross-origin request refused"})
+            if not _token_ok(self):
+                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
+            try:
+                import jarvis_about_card
+            except Exception:
+                return self._send(501, _NO_ABOUT_CARD)
+            try:
+                code, out = jarvis_about_card.handle_get(
+                    jarvis_memory.store() if MEMORY else None)
+            except Exception as exc:
+                return self._send(500, {"error": type(exc).__name__})
+            return self._send(code, out)
+
         if path == "/api/memory/shared":
             # memory-shared.patch - "Between us" (the owner's decision,
             # 2026-09-27): the facts the owner tagged as a shared joke or
@@ -4641,6 +4663,48 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500, {"error": type(exc).__name__})
             return self._send(code, out)
 
+        if route == "/api/about":
+            # about-you-card (2026-12-06): ONE action on the card per request
+            # (jarvis_about_card.handle_post lists them): the switch, make a
+            # draft, approve or reject it, add or remove a line, answer one
+            # line of the weekly check, set the style card. It is the owner's
+            # own tap in an app and no model tool reaches it, so there is no
+            # approval card (the same standing as /api/memory/profile): the
+            # switch only decides whether a few approved lines go to the LOCAL
+            # model, and nothing on this route sends anything anywhere.
+            if not _origin_ok(self):
+                return self._send(403, {"error": "cross-origin request refused"})
+            if not _token_ok(self):
+                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
+            try:
+                raw = _read_body(self)
+            except Exception as exc:
+                return self._send(400, {"error": "could not read the request "
+                                                 f"({type(exc).__name__})"})
+            try:
+                body = json.loads(raw or b"{}")
+            except ValueError:
+                return self._send(400, {"error": "the request is not JSON"})
+            try:
+                import jarvis_about_card
+            except Exception:
+                return self._send(501, _NO_ABOUT_CARD)
+
+            def _retire(fid):
+                # "Not any more" on a line built from a fact: the fact is
+                # retired too (history kept), or the next draft would put the
+                # line straight back. A PC without the feedback taps only
+                # drops the line.
+                fb = getattr(jarvis_memory, "handle_feedback", None)
+                if MEMORY and fb is not None:
+                    fb({"id": fid, "kind": "wrong"})
+            try:
+                code, out = jarvis_about_card.handle_post(
+                    body, jarvis_memory.store() if MEMORY else None, _retire)
+            except Exception as exc:
+                return self._send(500, {"error": type(exc).__name__})
+            return self._send(code, out)
+
         if route == "/api/memory/feedback":
             # "Use memory only when it helps" (the owner's choice,
             # 2026-12-06): the owner's own tap on ONE fact shown under an
@@ -5396,6 +5460,33 @@ class Handler(BaseHTTPRequestHandler):
                     _project_context_added = True
             route_header["project_context"] = ("added" if _project_context_added
                                                else "none")
+        # about-you-card (the owner's choice, 2026-12-06): the short card the
+        # owner approved - a few plain lines about them - as ONE more `system`
+        # message just before the newest question, on a LOCAL turn only (the
+        # same rule the project block above keeps: `inject_memory` is False
+        # for a cloud lane, so no cloud turn ever builds it, and a cloud cut
+        # strips a system message anyway). Off by default: while the owner's
+        # switch is off `message()` is None and the request is byte for byte
+        # what it was. A temporary or private chat and MEMORY_K=0 get none.
+        # Built AFTER `payload`, for the same reason as the project block: the
+        # card is Jarvis's own turn, not text the app sent. A line whose fact
+        # was forgotten or marked wrong is dropped first (reconcile_store).
+        _about_added = False
+        if decision.inject_memory and MEMORY and MEMORY_K > 0 \
+                and not _temporary_chat(body):
+            try:
+                import jarvis_about_card as _about
+                if _about.enabled():
+                    _about.reconcile_store(jarvis_memory.store())
+                    _about_msg = _about.message()
+                    if _about_msg:
+                        messages = (messages[:-1] + [_about_msg, messages[-1]]
+                                    if messages else [_about_msg])
+                        _about_added = True
+            except Exception:                       # noqa: BLE001 - no card, no crash
+                _about_added = False
+        if _about_added:
+            route_header["about_card"] = "added"
 
         def _completions_url(lane: str) -> str:
             # The local lane talks to Ollama directly, which has spoken this
@@ -6408,6 +6499,12 @@ _NO_CHAT_LOG = {
     "error": "chat history is not installed on this PC, so no chats are kept",
     "reason": "copy backend\\jarvis_chat_log.py into the backend folder "
               "(apply-patches.ps1 does this)"}
+
+# about-you-card: what /api/about answers when jarvis_about_card.py is not
+# installed - no card, and a chat is exactly what it was.
+_NO_ABOUT_CARD = {
+    "error": "this PC has no About-you card yet - copy backend\\jarvis_about_card.py "
+             "into the backend folder (Update everything does it)"}
 
 # auto-learn.patch: what the automatic-learning routes answer when
 # jarvis_auto_learn.py is not installed. Then nothing is ever saved without

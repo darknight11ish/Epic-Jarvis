@@ -3030,6 +3030,15 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
+  `style` action (a few short lines about how Atlas should write, no facts) has a
+  field on the desktop's Brain, Memory tab and none on the phone, like the notes'
+  bulk edits: long lines are easier to write with a keyboard, and the phone still
+  shows every other part of the card (lines by section, "Why?", Remove, the draft,
+  the weekly "still right?" check). Everything else on the card is in both apps.
+  Also not built yet, in either app: editing the card by chat or voice, linking
+  lines between sections, and Atlas proposing new sections.
+
 - **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
   `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
   like the import they sit beside: the export and the vault are folders on this PC.

@@ -18,10 +18,15 @@ TWO CARDS, ONE FILE
                  into it. This is the card a cloud or coding lane may be shown
                  after the owner's yes on its approval card.
 
-WHAT THIS MODULE DOES NOT DO (and the next pull request does)
-    It is not yet read by `jarvis_agent`. Until `message()` is placed in a
-    chat's request the card changes nothing the model sees, and the switch is
-    OFF. Nothing here calls a model, the network or another module that does.
+HOW IT IS USED (since the "Finish the About-you card" work, 2026-12-06)
+    The served HUD (`jarvis_hud.py`) puts `message()` in a LOCAL, non-temporary
+    chat as one system message just before the newest question - only while
+    the owner's switch is on - and serves the card to both apps through
+    `handle_get` / `handle_post` (GET and POST /api/about). Lines sit under
+    sections ("Health" is local-only by rule), each carries the date the owner
+    last confirmed it, and a weekly "still right?" check asks about at most
+    five lines, one tap each. Nothing here calls a model, the network or
+    another module that does.
 
 THE RULES IT KEEPS
     * Off by default. `set_enabled` is the owner's switch; a card never reaches
@@ -71,6 +76,20 @@ ABOUT_HEADER = ("What you know about the owner, in their own words. Use it "
                 "date, so the owner's newest message wins:")
 STYLE_HEADER = "How the owner likes answers written:"
 
+#: Sections are open-ended names the owner (or a draft) puts a line under.
+#: Facts the app drafts all go under the first one; the owner's own lines can
+#: name any section. "Health" is special BY RULE, not by a setting: it is
+#: local-only (see `is_local_only`), and the only text a cloud lane may ever
+#: be offered is the style card, which holds no line of the About card.
+SECTION_DEFAULT = "Everyday"
+SECTION_HEALTH = "Health"
+MAX_SECTION_CHARS = 40
+MAX_SECTIONS = 12
+
+#: The weekly "still right?" check: at most this many lines, one tap each.
+CHECK_EVERY_DAYS = 7
+CHECK_MAX_LINES = 5
+
 #: Words that make a fact a plan or a maybe, not a fact. Checked on the
 #: whole line, case-insensitive. A false hit only leaves a line out of a
 #: draft (the owner can still add it by hand); a miss would put a guess in.
@@ -101,12 +120,23 @@ def path() -> Path:
 
 def _empty() -> dict:
     return {"enabled": False, "about": [], "draft": None, "style": [],
-            "approved": 0.0}
+            "approved": 0.0, "last_check": 0.0}
 
 
 def _clean_line(text) -> str:
     one = " ".join(str(text or "").split())
     return one[:MAX_LINE_CHARS].strip()
+
+
+def clean_section(name) -> str:
+    """A section name as one short plain line; anything empty is the default."""
+    one = " ".join(str(name or "").split())[:MAX_SECTION_CHARS].strip()
+    return one or SECTION_DEFAULT
+
+
+def is_local_only(section) -> bool:
+    """A section that never leaves this PC. Health is local-only by rule."""
+    return clean_section(section).lower() == SECTION_HEALTH.lower()
 
 
 def load() -> dict:
@@ -121,6 +151,9 @@ def load() -> dict:
     out["enabled"] = raw.get("enabled") is True
     out["approved"] = float(raw.get("approved") or 0.0) \
         if isinstance(raw.get("approved"), (int, float)) else 0.0
+    out["last_check"] = float(raw.get("last_check") or 0.0) \
+        if isinstance(raw.get("last_check"), (int, float)) \
+        and not isinstance(raw.get("last_check"), bool) else 0.0
     for key in ("about", "style"):
         lines = raw.get(key)
         if isinstance(lines, list):
@@ -145,7 +178,11 @@ def _norm_line(x) -> dict | None:
     fid = int(fid) if isinstance(fid, int) and not isinstance(fid, bool) else None
     if by == BY_FACT and fid is None:
         return None            # a fact line with no fact to trace is refused
-    return {"text": text, "by": by, "fact_id": fid}
+    conf = x.get("confirmed")
+    conf = float(conf) if isinstance(conf, (int, float)) \
+        and not isinstance(conf, bool) else 0.0
+    return {"text": text, "by": by, "fact_id": fid,
+            "section": clean_section(x.get("section")), "confirmed": conf}
 
 
 def _save(state: dict) -> bool:
@@ -227,7 +264,8 @@ def build_draft(facts, pinned_ids=(), cap: int = ABOUT_CHAR_CAP) -> list:
         text = _clean_line(fact["text"])
         if used + len(text) + 3 > cap:
             break
-        lines.append({"text": text, "by": BY_FACT, "fact_id": fact["id"]})
+        lines.append({"text": text, "by": BY_FACT, "fact_id": fact["id"],
+                      "section": SECTION_DEFAULT, "confirmed": 0.0})
         used += len(text) + 3
     return lines
 
@@ -277,9 +315,22 @@ def approve() -> bool:
         draft = state["draft"]
         if not draft:
             return False
-        state["about"] = draft["lines"]
+        now = time.time()
+        had = {(x["by"], x["fact_id"], x["text"]): x for x in state["about"]}
+        kept = []
+        for ln in draft["lines"]:
+            old = had.get((ln["by"], ln["fact_id"], ln["text"]))
+            # A line that was already on the card keeps its section and its
+            # "last confirmed" date; a new one was just said yes to.
+            kept.append(dict(ln, section=old["section"], confirmed=old["confirmed"])
+                        if old else dict(ln, confirmed=now))
+        state["about"] = kept
         state["draft"] = None
-        state["approved"] = time.time()
+        state["approved"] = now
+        if not state["last_check"]:
+            # A card made just now is not asked "still right?" a second
+            # later: the first check is a week after the first yes.
+            state["last_check"] = now
         return _save(state)
 
 
@@ -293,18 +344,24 @@ def reject() -> bool:
         return _save(state)
 
 
-def add_own_line(text) -> bool:
-    """A line the owner wrote or edited. Highest trust; never overwritten."""
+def add_own_line(text, section=None) -> bool:
+    """A line the owner wrote or edited. Highest trust; never overwritten.
+    `section` is where it sits (any short name; Health stays on this PC)."""
     line = _clean_line(text)
     if not line:
         return False
+    name = clean_section(section)
     with _LOCK:
         state = load()
         if any(x["text"] == line for x in state["about"]):
             return True
         if sum(len(x["text"]) + 3 for x in state["about"]) + len(line) > ABOUT_CHAR_CAP:
             return False
-        state["about"].append({"text": line, "by": BY_YOU, "fact_id": None})
+        names = {x["section"] for x in state["about"]}
+        if name not in names and len(names) >= MAX_SECTIONS:
+            return False
+        state["about"].append({"text": line, "by": BY_YOU, "fact_id": None,
+                               "section": name, "confirmed": time.time()})
         return _save(state)
 
 
@@ -354,10 +411,95 @@ def message() -> dict | None:
         state = load()
         if not state["enabled"] or not state["about"]:
             return None
-        body = "\n".join("- " + x["text"] for x in state["about"])
+        body = "\n".join(
+            "- " + (x["text"] if x["section"] == SECTION_DEFAULT
+                    else "(" + x["section"] + ") " + x["text"])
+            for x in state["about"])
         return {"role": "system", "content": ABOUT_HEADER + "\n" + body}
     except Exception:  # noqa: BLE001
         return None
+
+
+# --------------------------------------------------------------------------
+#   Keeping the card true: Forget, and the weekly "still right?" check
+# --------------------------------------------------------------------------
+
+def _fact_is_live(row) -> bool:
+    """A stored fact row that is current now, with its words still there."""
+    if not isinstance(row, dict) or not _clean_line(row.get("text")):
+        return False
+    if row.get("retired_at") or row.get("erased_at"):
+        return False
+    valid_to = row.get("valid_to")
+    return not (isinstance(valid_to, (int, float)) and valid_to <= time.time())
+
+
+def reconcile_store(store) -> int:
+    """`reconcile`, asking the memory store which facts are still current -
+    so Forget, Erase and "wrong" take their card line with them. Never
+    raises (a chat turn must not fail over the card); 0 when it cannot ask."""
+    try:
+        state = load()
+        ids = {x["fact_id"] for x in state["about"] if x["by"] == BY_FACT}
+        if state["draft"]:
+            ids |= {x["fact_id"] for x in state["draft"]["lines"]
+                    if x["by"] == BY_FACT}
+        live = [i for i in ids if _fact_is_live(store.get(i))]
+        return reconcile(live)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def check_due(now=None) -> bool:
+    """Is it time for the weekly "still right?" check? Only with the card on,
+    with something on it, and a week after the last one."""
+    state = load()
+    when = time.time() if now is None else now
+    return (state["enabled"] and bool(state["about"])
+            and when - state["last_check"] >= CHECK_EVERY_DAYS * 86400)
+
+
+def check_items() -> list:
+    """The lines to ask about: the ones confirmed longest ago, at most
+    CHECK_MAX_LINES. Each is one tap - "Yes" or "Not any more"."""
+    rows = sorted(load()["about"], key=lambda x: x["confirmed"])
+    return [{"text": x["text"], "by": x["by"], "section": x["section"],
+             "fact_id": x["fact_id"]} for x in rows[:CHECK_MAX_LINES]]
+
+
+def check_answer(text, still_right) -> dict:
+    """One answer. Right: the line's "last confirmed" date moves to now. Not
+    any more: the line comes off the card, and the answer says which fact it
+    was built from, so the caller can retire that fact too (otherwise the next
+    draft would put it straight back). {"ok": bool, "fact_id": int | None}."""
+    line = _clean_line(text)
+    with _LOCK:
+        state = load()
+        hit = next((x for x in state["about"] if x["text"] == line), None)
+        if hit is None:
+            return {"ok": False, "fact_id": None}
+        if still_right:
+            hit["confirmed"] = time.time()
+        else:
+            state["about"] = [x for x in state["about"] if x is not hit]
+        ok = _save(state)
+        return {"ok": ok, "fact_id": hit["fact_id"] if not still_right else None}
+
+
+def check_done() -> bool:
+    """The check is finished: the next one is a week away."""
+    with _LOCK:
+        state = load()
+        state["last_check"] = time.time()
+        return _save(state)
+
+
+def check_later() -> bool:
+    """Not now: ask again tomorrow."""
+    with _LOCK:
+        state = load()
+        state["last_check"] = time.time() - (CHECK_EVERY_DAYS - 1) * 86400
+        return _save(state)
 
 
 # --------------------------------------------------------------------------
@@ -396,16 +538,136 @@ def style_message() -> dict | None:
             "content": STYLE_HEADER + "\n" + "\n".join("- " + x for x in lines)}
 
 
-def view() -> dict:
-    """What an app shows: the card, a waiting draft with its change, the
-    style card, the switch."""
+def _why(line: dict, lookup) -> str:
+    """One plain sentence on where a line came from."""
+    if line["by"] == BY_YOU:
+        return "You wrote this."
+    when = ""
+    try:
+        row = lookup(line["fact_id"]) if lookup else None
+        created = row.get("created") if isinstance(row, dict) else None
+        if isinstance(created, (int, float)) and created > 0:
+            when = " on " + time.strftime("%d %b %Y", time.localtime(created))
+    except Exception:  # noqa: BLE001
+        when = ""
+    return "Built from something you told Atlas" + when + "."
+
+
+def view(lookup=None) -> dict:
+    """What an app shows: the card (flat `about`, and `lines` with each line's
+    section, source and last-confirmed date), a waiting draft with its change,
+    the style card, the switch, and the weekly check. `lookup(fact_id)` may
+    return the stored fact so a line can say where it came from."""
     state = load()
     change = (diff(state["about"], state["draft"]["lines"])
               if state["draft"] else None)
+    sections = []
+    for x in state["about"]:
+        if x["section"] not in sections:
+            sections.append(x["section"])
     return {"enabled": state["enabled"],
             "about": [x["text"] for x in state["about"]],
+            "lines": [{"text": x["text"], "by": x["by"], "section": x["section"],
+                       "why": _why(x, lookup), "confirmed": x["confirmed"],
+                       "local_only": is_local_only(x["section"])}
+                      for x in state["about"]],
+            "sections": sections,
             "draft": ([x["text"] for x in state["draft"]["lines"]]
                       if state["draft"] else None),
             "change": change,
             "style": [x["text"] for x in state["style"]],
-            "approved": state["approved"]}
+            "approved": state["approved"],
+            "check": {"due": check_due(),
+                      "last": state["last_check"],
+                      "items": check_items() if check_due() else []}}
+
+
+# --------------------------------------------------------------------------
+#   The routes' work (jarvis_hud.py stays thin, like jarvis_memory.handle_*)
+# --------------------------------------------------------------------------
+
+_ACTIONS = {"switch", "propose", "approve", "reject", "add", "remove",
+            "check_answer", "check_later", "check_done", "style"}
+
+
+def handle_get(store=None) -> tuple:
+    """GET /api/about -> (200, view). Drops a line whose fact is gone first."""
+    if store is not None:
+        reconcile_store(store)
+    lookup = (lambda fid: store.get(fid)) if store is not None else None
+    return 200, view(lookup)
+
+
+def handle_post(body, store=None, retire=None) -> tuple:
+    """POST /api/about -> (status, reply). ONE action per request:
+
+      {"action": "switch", "enabled": true|false}
+      {"action": "propose"}                       draft a card from facts
+      {"action": "approve"} / {"action": "reject"}
+      {"action": "add", "text": "...", "section": "Career"}
+      {"action": "remove", "text": "..."}
+      {"action": "check_answer", "text": "...", "still_right": true|false}
+      {"action": "check_later"} / {"action": "check_done"}
+      {"action": "style", "lines": ["..."]}
+
+    `store` is the memory store (facts, pins); `retire(fact_id)` retires a
+    fact the owner says is not true any more. Nothing here calls a model."""
+    if not isinstance(body, dict) or body.get("action") not in _ACTIONS:
+        return 400, {"ok": False, "error": "need an action: "
+                     + ", ".join(sorted(_ACTIONS))}
+    action = body["action"]
+    ok = False
+    extra = {}
+    if action == "switch":
+        if not isinstance(body.get("enabled"), bool):
+            return 400, {"ok": False, "error": 'need "enabled": true or false'}
+        ok = set_enabled(body["enabled"])
+    elif action == "propose":
+        if store is None:
+            return 503, {"ok": False, "error": "memory is not available"}
+        try:
+            facts = store.current_facts(limit=400, topics="use")
+            pins = [p["id"] for p in store.profile(topics="use")]
+        except Exception:  # noqa: BLE001
+            return 500, {"ok": False, "error": "could not read the facts"}
+        extra = propose(facts, pins)
+        ok = True
+    elif action == "approve":
+        ok = approve()
+    elif action == "reject":
+        ok = reject()
+    elif action in ("add", "remove", "check_answer"):
+        text = body.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return 400, {"ok": False, "error": 'need "text"'}
+        if action == "add":
+            sec = body.get("section")
+            if sec is not None and not isinstance(sec, str):
+                return 400, {"ok": False, "error": '"section" must be words'}
+            ok = add_own_line(text, sec)
+        elif action == "remove":
+            ok = remove_line(text)
+        else:
+            right = body.get("still_right")
+            if not isinstance(right, bool):
+                return 400, {"ok": False, "error": 'need "still_right": true or false'}
+            out = check_answer(text, right)
+            ok = out["ok"]
+            fid = out["fact_id"]
+            if ok and fid is not None and retire is not None:
+                try:
+                    retire(fid)
+                except Exception:  # noqa: BLE001 - the line is already off
+                    extra = {"retired": False}
+    elif action == "check_later":
+        ok = check_later()
+    elif action == "check_done":
+        ok = check_done()
+    else:  # style
+        lines = body.get("lines")
+        if not isinstance(lines, list) or not all(isinstance(x, str) for x in lines):
+            return 400, {"ok": False, "error": 'need "lines": a list of words'}
+        ok = set_style_lines(lines)
+    lookup = (lambda fid: store.get(fid)) if store is not None else None
+    return (200 if ok else 409), {"ok": bool(ok), "action": action, **extra,
+                                  "view": view(lookup)}

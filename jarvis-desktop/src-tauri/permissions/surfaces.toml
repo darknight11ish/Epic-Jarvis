@@ -1231,6 +1231,12 @@ permissions = [
   # "Windows Hello for memory lists and chat history" hides them - and tag
   # or untag ONE fact per call. No approval card (the owner's own tap, like
   # Pin), held while the event stream is stale.
+  # The "About you" card (brain/about.rs; the owner's choice, 2026-12-06): a
+  # read, and ONE action per call. No approval card (the owner's own tap);
+  # held while the event stream is stale, and while the private lists are
+  # hidden everything but the switch and "reject" is refused in Rust.
+  "allow-brain-about",
+  "allow-brain-about-act",
   "allow-brain-memory-shared",
   "allow-brain-memory-share",
   # "History of this fact" (brain/fact_history.rs; the owner's choice,
