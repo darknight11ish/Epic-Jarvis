@@ -5260,8 +5260,11 @@ def _self_portrait_tool_text() -> str:
 def _conversation_find_tool_text() -> str:
     return ("Find the owner's own kept conversations on this PC by words they "
             "were about, or list the newest ones when no words are given. Returns "
-            "each chat's ID, title and date - never its message text. Use when: "
-            "the owner asks which old chat was about something, or wants to open "
+            "each chat's ID, title and date - never its message text. It can also "
+            "keep only the chats from one day (day: today, yesterday or YYYY-MM-DD) "
+            "or between two dates (since, until). Use when: "
+            "the owner asks which old chat was about something, which chats they "
+            "had on a day, or wants to open "
             "one by name. Do NOT use it for their notes, files or the public web. "
             "Read-only: no card, nothing changed.")
 
@@ -5343,12 +5346,55 @@ def _run_self_portrait(args: dict) -> dict:
                      "owner says so in words.")}
 
 
+def _chat_day_start(text, now: float, *, end_of_day: bool = False):
+    """Local midnight (or the next midnight) for "today", "yesterday" or
+    YYYY-MM-DD; None when it is not a day."""
+    t = str(text or "").strip().lower()
+    if not t:
+        return None
+    lt = time.localtime(now)
+    base = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+    if t == "today":
+        day = base
+    elif t == "yesterday":
+        day = base - 86400
+    else:
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", t)
+        if not m:
+            return None
+        try:
+            day = time.mktime((int(m.group(1)), int(m.group(2)), int(m.group(3)),
+                               0, 0, 0, 0, 0, -1))
+        except (ValueError, OverflowError):
+            return None
+    if end_of_day:
+        lt2 = time.localtime(day + 36 * 3600)
+        day = time.mktime((lt2.tm_year, lt2.tm_mon, lt2.tm_mday, 0, 0, 0, 0, 0, -1))
+    return day
+
+
+def _chat_when(epoch) -> str:
+    """"Sun 6 Dec 2026, 9:46 AM" in this PC's time, so the model never has to
+    read seconds-since-1970."""
+    try:
+        lt = time.localtime(float(epoch))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
+    hour = lt.tm_hour % 12 or 12
+    return (time.strftime("%a ", lt) + str(lt.tm_mday) + time.strftime(" %b %Y, ", lt)
+            + f"{hour}:{lt.tm_min:02d} " + ("AM" if lt.tm_hour < 12 else "PM"))
+
+
 def _run_conversation_find(args: dict) -> dict:
     """Search the kept chats, or list the newest - METADATA ONLY.
 
     Titles and dates only, never message text: the History search was decided on
     2026-09-28 as "shown on screen only; nothing handed to the AI", and this
     tool must not widen that. The id is what conversation_open takes.
+
+    2026-12-06: each row also carries `when` (a readable local date - the
+    model used to get only `updated`, seconds since 1970), and `day`, `since`
+    and `until` keep only chats last touched in that window.
     """
     args = args or {}
     try:
@@ -5357,6 +5403,28 @@ def _run_conversation_find(args: dict) -> dict:
         limit = CONVERSATION_FIND_MAX
     limit = max(1, min(CONVERSATION_FIND_MAX, limit))
     query = str(args.get("query") or "").strip()
+    now = time.time()
+    lo = hi = None
+    day = str(args.get("day") or "").strip()
+    since = str(args.get("since") or "").strip()
+    until = str(args.get("until") or "").strip()
+    if day:
+        lo, hi = _chat_day_start(day, now), _chat_day_start(day, now, end_of_day=True)
+        if lo is None:
+            return {"ok": False, "error": "day must be today, yesterday or YYYY-MM-DD."}
+    else:
+        if since:
+            lo = _chat_day_start(since, now)
+            if lo is None:
+                return {"ok": False, "error": "since must be today, yesterday or YYYY-MM-DD."}
+        if until:
+            hi = _chat_day_start(until, now, end_of_day=True)
+            if hi is None:
+                return {"ok": False, "error": "until must be today, yesterday or YYYY-MM-DD."}
+    dated = lo is not None or hi is not None
+    # A date window needs a wider look than the ten rows the model is shown:
+    # the newest page is read, then cut to the window.
+    fetch = 100 if dated else limit
     try:
         import jarvis_self_portrait as SP
     except Exception as exc:                # noqa: BLE001 - an older PC
@@ -5366,9 +5434,9 @@ def _run_conversation_find(args: dict) -> dict:
     try:
         if query:
             import jarvis_chat_log as CL
-            found = CL.search(query, limit=limit)
+            found = CL.search(query, limit=min(50, fetch))
         else:
-            code, found = SP.conversation_list(f"limit={limit}")
+            code, found = SP.conversation_list(f"limit={fetch}")
             if code != 200:
                 found = {}
     except Exception as exc:                # noqa: BLE001 - said, never raised
@@ -5379,13 +5447,26 @@ def _run_conversation_find(args: dict) -> dict:
         return {"ok": False,
                 "error": str(found.get("why") or
                              "those search words are too short or too long.")}
+    if dated:
+        def _in_window(r):
+            try:
+                u = float(r.get("updated"))
+            except (TypeError, ValueError):
+                return False
+            return (lo is None or u >= lo) and (hi is None or u < hi)
+        rows = [r for r in rows if _in_window(r)]
     out = [{"id": r.get("id"), "title": r.get("title"),
-            "updated": r.get("updated"), "turns": r.get("turns")}
+            "updated": r.get("updated"), "when": _chat_when(r.get("updated")),
+            "turns": r.get("turns")}
            for r in rows[:limit]]
+    note = ("Titles and dates only, never the chat's words. To read one, "
+            "call conversation_open with its id.")
+    if dated:
+        note += (" Only the newest " + str(fetch) + " chats were checked against "
+                 "the dates, so an older day may need a topic word too.")
     return {"ok": True, "query": query, "conversations": out, "count": len(out),
-            "more": bool(found.get("more")),
-            "note": ("Titles and dates only, never the chat's words. To read one, "
-                     "call conversation_open with its id.")}
+            "more": bool(found.get("more")) or len(rows) > limit,
+            "note": note}
 
 
 def _run_conversation_open(args: dict) -> dict:
@@ -8404,6 +8485,14 @@ TOOLS: dict = {
             "query": {"type": "string",
                       "description": "words the chat was about; leave out to list "
                                      "the newest chats"},
+            "day": {"type": "string",
+                    "description": "only chats from one day: today, yesterday "
+                                   "or YYYY-MM-DD"},
+            "since": {"type": "string",
+                      "description": "only chats from this day on (YYYY-MM-DD)"},
+            "until": {"type": "string",
+                      "description": "only chats up to and including this day "
+                                     "(YYYY-MM-DD)"},
             "limit": {"type": "integer",
                       "description": f"how many chats, at most "
                                      f"{CONVERSATION_FIND_MAX}"}}},

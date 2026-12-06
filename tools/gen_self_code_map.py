@@ -537,7 +537,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_self_portrait", "jarvis_self_code",
                         "jarvis_identity", "jarvis_self_improve",
                         "jarvis_recent_changes"),
-        "tests": ("backend/test_self_portrait.py", "backend/test_self_facts.py",
+        "tests": ("backend/test_self_portrait.py", "backend/test_chat_find_by_day.py", "backend/test_self_facts.py",
                   "backend/test_self_knowledge.py", "backend/test_identity.py",
                   "backend/test_self_knowledge_honesty.py",
                   "backend/test_creator_mode.py",
