@@ -151,7 +151,8 @@ object VoiceTraining {
                 "Your PC's voice check changed since you trained it. Train your voice again."
             gate.prints.phone.trained ->
                 "Trained on this phone, from ${plural(gate.prints.phone.samples, "sample")}."
-            gate.enrolled -> "Trained, from ${plural(gate.samples, "sample")}."
+            gate.enrolled -> "Trained, from ${plural(gate.samples, "sample")}." +
+                gate.prints.general.coverage.let { if (it.isBlank()) "" else " $it" }
             gate.mode.trim().lowercase(Locale.ROOT) == "broad" ->
                 "Not trained. Jarvis is set to listen to anyone, so this is optional."
             else -> "Not trained yet. Until it is, Jarvis will not act on anyone's voice."
@@ -183,7 +184,9 @@ object VoiceTraining {
     fun desktopLine(status: VoiceStatus, answered: Boolean): String? {
         val p = status.gate.prints
         if (!answered || !status.available || !(p.phone.trained || p.general.trained)) return null
-        return if (p.desktop.trained) {
+        return if (p.general.trained) {
+            "Your phone and your PC use the same voice training."
+        } else if (p.desktop.trained) {
             "The PC's microphone has its own voice print too."
         } else {
             "Your PC's own microphone uses this one until it is trained separately."

@@ -1461,7 +1461,9 @@ def _prints(voice: dict) -> dict:
              # Since 2026-09-24 (the stricter check): the recording
              # conditions in the print, whether the stronger model has a
              # print of its own in it, and the owner's own bar for it.
-             "subprints": [], "strong_trained": False, "strong_threshold": 0.0}
+             "subprints": [], "strong_trained": False, "strong_threshold": 0.0,
+             # 2026-12-05: which recording situations are still thin.
+             "coverage": ""}
     got = voice.get("prints") if isinstance(voice.get("prints"), dict) else {}
     out = {}
     for k in ("phone", "desktop", "general"):
