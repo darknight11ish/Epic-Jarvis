@@ -12,7 +12,6 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
@@ -22,16 +21,19 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.MainActivity
+import com.jarvis.client.PickContactActivity
 import com.jarvis.client.R
 import com.jarvis.client.audio.Speaker
 import com.jarvis.client.audio.Wav
 import com.jarvis.client.data.ContactsLookup
+import com.jarvis.client.data.PendingText
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.handsfree.HandsfreeClip
 import com.jarvis.client.handsfree.HandsfreeFlow
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.Handsfree
+import com.jarvis.client.net.SmsDispatch
 import com.jarvis.client.net.SmsSend
 import com.jarvis.client.net.SaidAloud
 import com.jarvis.client.platform.DeviceSecure
@@ -47,9 +49,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 
 /**
  * Hands-free mode while the phone is not being held: the card is read out, the
@@ -447,6 +446,20 @@ class HandsfreeService : Service() {
         val connected = JarvisRuntime.link.value == com.jarvis.client.LinkState.CONNECTED &&
             !JarvisRuntime.stale.value
         val wantsContacts = SmsSend.needsContacts(command.contact)
+        // The contacts backup (2026-12-06): no permission to read contacts, but
+        // everything else is in order - so the words wait IN MEMORY for two
+        // minutes while the owner picks the person on the phone. The PC is told
+        // plainly that nothing has been sent; the send itself happens only on
+        // the owner's tap in PickContactActivity.
+        if (wantsContacts && !granted(Manifest.permission.READ_CONTACTS) &&
+            granted(Manifest.permission.SEND_SMS) && connected &&
+            command.kind == Handsfree.KIND_SEND_SMS && command.text.isNotBlank()
+        ) {
+            PendingText.hold(command.text, SystemClock.elapsedRealtime())
+            report(command, ok = false, receipt = SmsSend.RECEIPT_REFUSED, why = SmsSend.PICK_WAITING)
+            notifyPick()
+            return
+        }
         val gate = SmsSend.gate(
             hasSmsPermission = granted(Manifest.permission.SEND_SMS),
             hasContactsPermission = granted(Manifest.permission.READ_CONTACTS) || !wantsContacts,
@@ -470,7 +483,7 @@ class HandsfreeService : Service() {
         val known = if (wantsContacts) ContactsLookup.phones(this, command.contact) else emptyList()
         when (val resolved = SmsSend.resolve(command.contact, known)) {
             is SmsSend.Resolved.One -> {
-                val sent = send(resolved.number, command.text)
+                val sent = SmsDispatch.send(this, resolved.number, command.text)
                 val name = resolved.name.ifBlank { resolved.number }
                 if (sent.ok) {
                     report(command, ok = true, receipt = SmsSend.RECEIPT_SENT, why = "")
@@ -489,71 +502,6 @@ class HandsfreeService : Service() {
         }
         lastCommand = null
     }
-
-    /** One send, and the platform's own answer - never an assumption. */
-    private suspend fun send(number: String, text: String): Sent {
-        val manager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            getSystemService(android.telephony.SmsManager::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            android.telephony.SmsManager.getDefault()
-        } ?: return Sent(false, RESULT_UNKNOWN)
-
-        val seq = startSeq
-        startSeq += 1
-        val action = "$SMS_SENT.$seq"
-        return withTimeoutOrNull(SMS_RESULT_TIMEOUT_MS) {
-            suspendCancellableCoroutine { cont ->
-                // A dynamically registered receiver: this app exports no SMS
-                // receiver in its manifest, so nothing outside this app can
-                // answer for it. `resultCode` is the SMS service's own verdict.
-                val receiver = object : android.content.BroadcastReceiver() {
-                    override fun onReceive(context: Context?, intent: Intent?) {
-                        val code = resultCode
-                        runCatching { this@HandsfreeService.unregisterReceiver(this) }
-                        if (cont.isActive) cont.resume(Sent(code == android.app.Activity.RESULT_OK, code))
-                    }
-                }
-                val registered = runCatching {
-                    ContextCompat.registerReceiver(
-                        this@HandsfreeService,
-                        receiver,
-                        android.content.IntentFilter(action),
-                        ContextCompat.RECEIVER_NOT_EXPORTED,
-                    )
-                }.isSuccess
-                if (!registered) {
-                    if (cont.isActive) cont.resume(Sent(false, RESULT_UNKNOWN))
-                    return@suspendCancellableCoroutine
-                }
-                val pi = PendingIntent.getBroadcast(
-                    this@HandsfreeService,
-                    seq,
-                    Intent(action).setPackage(packageName),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                )
-                val queued = runCatching {
-                    if (text.length > SMS_ONE_PART) {
-                        manager.sendMultipartTextMessage(
-                            number, null, manager.divideMessage(text), arrayListOf(pi), null,
-                        )
-                    } else {
-                        manager.sendTextMessage(number, null, text, pi, null)
-                    }
-                }
-                if (queued.isFailure) {
-                    Log.w(TAG, "the SMS service refused the send", queued.exceptionOrNull())
-                    runCatching { this@HandsfreeService.unregisterReceiver(receiver) }
-                    if (cont.isActive) cont.resume(Sent(false, RESULT_UNKNOWN))
-                }
-                cont.invokeOnCancellation {
-                    runCatching { this@HandsfreeService.unregisterReceiver(receiver) }
-                }
-            }
-        } ?: Sent(false, RESULT_TIMEOUT)
-    }
-
-    private data class Sent(val ok: Boolean, val code: Int)
 
     private suspend fun report(
         command: Handsfree.Command,
@@ -623,6 +571,22 @@ class HandsfreeService : Service() {
         post(NotificationIds.HANDSFREE_SMS, words, ongoing = false, onlyAlertOnce = quiet)
     }
 
+    /** "A text is ready - tap to choose who it goes to." Names nobody and quotes nothing. */
+    private fun notifyPick() {
+        val words = HandsfreeNotice.sms(
+            locked = lockedWords(),
+            title = getString(R.string.handsfree_sms_title),
+            line = SmsSend.PICK_READY,
+        )
+        val open = PendingIntent.getActivity(
+            this,
+            NotificationIds.HANDSFREE_SMS,
+            Intent(this, PickContactActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        post(NotificationIds.HANDSFREE_SMS, words, ongoing = false, contentIntent = open)
+    }
+
     /**
      * The app's ONE rule for whether notification content may be drawn, read
      * exactly as `ApprovalNotifier` reads it: App lock, private lists, or a
@@ -642,6 +606,7 @@ class HandsfreeService : Service() {
         words: HandsfreeNotice.Words,
         ongoing: Boolean,
         onlyAlertOnce: Boolean = false,
+        contentIntent: PendingIntent? = null,
     ) {
         val n = NotificationCompat.Builder(this, CHANNEL_ID)
             // Never bridged to a watch unless the owner asked for that
@@ -655,7 +620,7 @@ class HandsfreeService : Service() {
             .setOnlyAlertOnce(onlyAlertOnce)
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(cardIntent(id))
+            .setContentIntent(contentIntent ?: cardIntent(id))
             // The lock screen never gets the words themselves. `PRIVATE` keeps
             // the real notification off it and [publicVersion] is the only
             // thing Android may draw there - the same pair every approval
@@ -742,22 +707,6 @@ class HandsfreeService : Service() {
 
         /** The channel every notification here uses (created in [com.jarvis.client.JarvisApp]). */
         const val CHANNEL_ID = "jarvis_handsfree"
-
-        private const val SMS_SENT = "com.jarvis.client.SMS_SENT"
-
-        /** One SMS part is 160 GSM characters; anything longer is divided. */
-        private const val SMS_ONE_PART = 160
-
-        /** How long to wait for the SMS service's own verdict before saying so. */
-        private const val SMS_RESULT_TIMEOUT_MS = 20_000L
-
-        /** No verdict came back at all: never read as "sent". */
-        private const val RESULT_TIMEOUT = -2
-
-        /** The send could not even be attempted. */
-        private const val RESULT_UNKNOWN = -1
-
-        private var startSeq = 1000
 
         /** The capture rates this phone is asked for, 16 kHz first. */
         private val RATES = intArrayOf(16_000, 48_000, 44_100, 32_000, 22_050).toList()

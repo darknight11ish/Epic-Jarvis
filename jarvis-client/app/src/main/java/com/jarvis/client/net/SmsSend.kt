@@ -71,6 +71,16 @@ object SmsSend {
     const val NO_PERMISSION = "Atlas may not send text messages on this phone yet."
     const val NO_CONTACTS_PERMISSION =
         "Atlas may not read your contacts on this phone, so it could not look that name up."
+    /**
+     * Said to the PC when Atlas may not read contacts: the text is waiting for
+     * the owner to pick a person on the phone. Nothing has been sent.
+     */
+    const val PICK_WAITING =
+        "Atlas may not read your contacts, so it is waiting for you to pick who this text goes to on your phone. Nothing has been sent yet."
+
+    /** The phone's own notification line while a text waits for a person to be picked. */
+    const val PICK_READY = "A text is ready. Tap to choose who it goes to."
+    const val PICK_EXPIRED = "That text is no longer waiting, so nothing was sent."
     const val NO_LINK = "Your PC could not be reached, so nothing was sent."
     const val EMPTY_TEXT = "That message had no words in it, so nothing was sent."
     const val NO_NUMBER = "That contact has no phone number saved, so nothing was sent."
@@ -190,7 +200,7 @@ object SmsSend {
         s.trim().lowercase().replace(Regex("\\s+"), " ")
 
     /** The digits of a number, with a leading + when it was written one. */
-    private fun dialable(number: String): String {
+    fun dialable(number: String): String {
         val t = number.trim()
         val international = t.startsWith("+") || t.startsWith("00")
         val digits = t.filter { it.isDigit() }
