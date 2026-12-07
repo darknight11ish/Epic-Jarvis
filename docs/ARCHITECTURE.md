@@ -3015,6 +3015,19 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The learn-you self-check runs from a command on the PC, with no route and no
+  screen in either app** (2026-12-06). `tools/self_check.py` (over
+  `jarvis_self_check.py`) makes up to 40 questions from the owner's own facts,
+  asks the MEMORY what it would hand the model for each, and saves a line of
+  numbers (never words) so a run before a change can be set beside a run after.
+  There is no `/api/` route on purpose: the questions contain the owner's own
+  facts, and a phone or a web page has no reason to read them. It does not ask
+  the chat, because that would save the questions into chat history and could
+  learn what they state about the owner. So it measures what Atlas gives the
+  model, not what the model then says; the "stands by a true fact when you doubt
+  it" questions need answers and are judged only from `--answers`, by a rough
+  word check. Not yet run on the owner's PC.
+
 - **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
   `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
   like the import they sit beside: the export and the vault are folders on this PC.

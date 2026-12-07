@@ -490,6 +490,12 @@ SHIPPED = (
     # the chat (that is the next pull request), so nothing the model sees
     # changes. No patch, no card of its own, no model call.
     "jarvis_about_card.py",
+    # The learn-you self-check (2026-12-06, "Measure it on you first"): up to 40
+    # questions made from the owner's own facts, the memory asked what it would
+    # hand the model for each, a numbers-only score file. Run from
+    # tools/self_check.py; no route, no screen, no model call, writes nothing
+    # to memory or chat history.
+    "jarvis_self_check.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"
