@@ -147,6 +147,22 @@ const MEMORY_PENDING_RETIRE_QUERY: &str = "retire_cards=1";
 /// though the note had been written.
 const NOTE_CAPTURE_PATH: &str = "/api/notes/capture";
 
+/// The desktop's own waiting screen command (2026-12-06, "rearrange the
+/// screens by chat"): `GET /api/ui/commands?device=desktop`, and that ONE query
+/// only. It is the list of layout words Atlas understood in chat and has not
+/// had an answer for yet - card ids, one of five regions, one of eight size
+/// words, never free text. A read of the owner's own request; it changes
+/// nothing and raises no card. The phone's list (`device=phone`) is not this
+/// window's to read.
+const UI_COMMANDS_PATH: &str = "/api/ui/commands";
+const UI_COMMANDS_QUERY: &str = "device=desktop";
+/// Where the page's answer goes: `POST /api/ui/commands/result`.
+const UI_COMMAND_RESULT_PATH: &str = "/api/ui/commands/result";
+/// The longest reason the page may send back, in characters (the backend
+/// cuts at the same number).
+const UI_SAID_MAX: usize = 200;
+const UI_POST_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// A question longer than this is not one the page sends (it sends the
 /// user's own message, which the chat box keeps short).
 const MAX_QUERY_BYTES: usize = 16 * 1024;
@@ -221,6 +237,12 @@ pub fn allowed_get(path: &str) -> Option<String> {
             };
         }
         return query.is_none().then(|| route.to_string());
+    }
+    if route == UI_COMMANDS_PATH {
+        // Exactly the desktop's own list: one query, one value. Anything else
+        // (the phone's list, a second parameter, the bare path) is refused here.
+        return (query == Some(UI_COMMANDS_QUERY))
+            .then(|| format!("{UI_COMMANDS_PATH}?{UI_COMMANDS_QUERY}"));
     }
     if route == NOTE_CAPTURE_PATH {
         // One parameter, `id=note_` plus 8 to 64 lowercase hex digits - the
@@ -369,6 +391,56 @@ pub async fn hud_get(app: AppHandle, path: String) -> Result<HudReply, String> {
         route,
         body,
     })
+}
+
+/// The body the page may send back for one screen command: its id (`uc-` and
+/// digits), whether the screen did it, and a short plain-words reason. The
+/// device is added HERE, so a page cannot answer for the phone.
+pub fn ui_answer_body(id: &str, ok: bool, said: &str) -> Result<serde_json::Value, String> {
+    let digits = id.strip_prefix("uc-").unwrap_or("");
+    if digits.is_empty() || digits.len() > 18 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err("that is not a screen command this window can answer".to_string());
+    }
+    let said: String = said.chars().take(UI_SAID_MAX).collect();
+    Ok(serde_json::json!({
+        "id": id,
+        "device": "desktop",
+        "ok": ok,
+        "said": said,
+    }))
+}
+
+/// The desktop's answer to one screen command: "I did it" or "I did not, and
+/// here is why". It changes no setting and raises no card: the layout itself
+/// was already applied (or refused) by the page's own editor rules, and this
+/// only lets Atlas say so in chat. Not held on a stale link on purpose - the
+/// answer is a report, not a decision, and a stale stream must not leave Atlas
+/// telling the owner the screen did not answer when it did.
+#[tauri::command]
+pub async fn hud_ui_command_answer(
+    app: AppHandle,
+    id: String,
+    ok: bool,
+    said: String,
+) -> Result<serde_json::Value, String> {
+    let body = ui_answer_body(&id, ok, &said)?;
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(UI_POST_TIMEOUT))?
+        .post(format!("{base}{UI_COMMAND_RESULT_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| reach_error(&base, &e))?;
+    let status = response.status().as_u16();
+    let text = response.text().await.unwrap_or_default();
+    if !(200..300).contains(&status) {
+        return Err(crate::commands::backend_refusal(status, &text));
+    }
+    serde_json::from_str::<serde_json::Value>(&text)
+        .ok()
+        .filter(|value| value.is_object())
+        .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string())
 }
 
 /// The HUD's chat stream in flight: its own slot, so the HUD and the Jarvis
@@ -632,6 +704,53 @@ mod tests {
         ] {
             assert_eq!(allowed_get(bad), None, "{bad:?} was allowed");
         }
+    }
+
+    #[test]
+    fn the_desktop_may_read_only_its_own_waiting_screen_commands() {
+        let good = "/api/ui/commands?device=desktop";
+        assert_eq!(allowed_get(good).as_deref(), Some(good));
+        for bad in [
+            "/api/ui/commands",
+            "/api/ui/commands?device=phone",
+            "/api/ui/commands?device=desktop&x=1",
+            "/api/ui/commands?x=1&device=desktop",
+            "/api/ui/commands/",
+            "/api/ui/commands/result",
+            "/api/ui/commands?device=desktop#x",
+        ] {
+            assert_eq!(allowed_get(bad), None, "{bad:?} was allowed");
+        }
+    }
+
+    #[test]
+    fn the_answer_body_names_the_desktop_and_nothing_a_page_can_reshape() {
+        let body = ui_answer_body("uc-12", true, "Moved it.").unwrap();
+        assert_eq!(body["device"], "desktop");
+        assert_eq!(body["id"], "uc-12");
+        assert_eq!(body["ok"], true);
+        assert_eq!(body["said"], "Moved it.");
+        // The page cannot answer for the phone: there is no device argument.
+        assert_eq!(body.as_object().unwrap().len(), 4);
+        // An id that is not `uc-` and digits is refused before anything is sent.
+        for bad in [
+            "",
+            "uc-",
+            "uc-x",
+            "12",
+            "uc-12 ",
+            "uc-1234567890123456789",
+            "../x",
+        ] {
+            assert!(
+                ui_answer_body(bad, true, "x").is_err(),
+                "{bad:?} was accepted"
+            );
+        }
+        // The reason is cut at the number the backend cuts at.
+        let long = "a".repeat(500);
+        let cut = ui_answer_body("uc-1", false, &long).unwrap();
+        assert_eq!(cut["said"].as_str().unwrap().chars().count(), UI_SAID_MAX);
     }
 
     #[test]

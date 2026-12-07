@@ -1734,6 +1734,30 @@ out, is deleted from chat history too (docs/JARVIS-API.md §6, §18.1) -
 never the earlier wordings `erase()` cascades to alongside it, which may
 have been said in a different chat.
 
+**"Your words" beside a learned fact** (the memory review of 2026-12-06, fix
+3). A fact saved automatically from a conversation keeps `meta.said`: the ONE
+sentence of the owner's own attributed turns that shares the most words with
+the fact, word for word, at most 240 characters (`jarvis_auto_learn.said_quote`,
+fixed rules, no model). The reason is LAPSE (2026): learners that reword
+"I'm working at X for now" into "works at X" lose that it may be temporary,
+in every model and memory system it tested, and keeping the person's own
+wording is its fix. `said` is not in `ERASE_KEEPS_META`, so "Erase the words"
+wipes it with the rest. A card accepted by hand has none (its proposal
+carries no source sentence), and no app shows it yet; it is evidence for the
+owner and for the overnight tidy, never something the model is told to obey.
+
+**Memory cards nobody answers for 30 days leave the queue** (the memory
+review of 2026-12-06, fix 1: 55 waiting cards made learning look stalled).
+At the start of every learning pass, `jarvis_auto_learn.expire_old_cards()`
+sets the learner's own conversation cards older than `CARD_EXPIRE_DAYS` (30)
+to state `expired` - never the cards that pass is deciding, and never the
+overnight tidy's "stop using this fact?" cards. **Expired is not rejected:**
+nothing is saved and nothing is forgotten, and because the "don't learn
+again" lists read only `pending` and `rejected`, saying the same thing again
+brings a card back. Nothing is approved in bulk (the standing rule): this
+only removes cards. The learning counters (`expired`, `last_expired_at`) and
+their plain sentence say how many; the audit log gets the count only.
+
 **"Forget a time frame" forgets; it never erases** (the owner's decision
 of 2026-09-28; `jarvis_forget_range.py`, docs/JARVIS-API.md §64). Each fact
 on its ONE approved card is `retire()`d exactly as Forget retires it -
@@ -3057,14 +3081,29 @@ backend routes, in both directions; the rest are listed here only.
 - **Rearranging the screens by chat starts on the desktop** (2026-12-06, the owner:
   "reorganize the UI on the desktop and Android app actively"). The queue and the chat
   words are built (`jarvis_ui_layout.py`, `GET /api/ui/commands`,
-  `POST /api/ui/commands/result`); the desktop applying a command is the next pull
-  request, and the phone's applier (`HudLayout.kt`) is the one after. Until the phone
-  applies commands, `APPLIERS["phone"]` is false: chat says so and queues nothing for
-  it, so nothing is promised that no screen will do. The sentences that change a
-  layout are matched whole and only for cards the layout really has ("show the
-  calendar" alone is still a calendar question), and the layout's own undo sentence
-  names the layout ("undo that layout change") so it never takes the place of "cancel
-  that" for a reminder.
+  `POST /api/ui/commands/result`) and **the desktop now applies a command**:
+  `hud-chat-layout.js` reads the desktop's own list, applies each command through the Edit
+  HUD's own reducer (`applyAction`, so the four protected cards can be moved or resized
+  but never hidden, and a fixed part of the HUD keeps its place and size), and answers
+  once in plain words through `hud_ui_command_answer` (the device is fixed to desktop in
+  Rust). Chat's own Undo/Redo keep a short history of chat's changes and refuse when the
+  layout changed another way since. **The phone applies commands too, in its OWN words**
+  (the owner's choice, 2026-12-06): its Home has four groups of cards and no sides or
+  sizes, so chat speaks the phone's own card titles and groups to it ("move Today to
+  the bottom", "hide Coming up", the groups being the top, the middle, the bottom and
+  the More menu) and `net/ChatLayout.kt` applies each through `HudLayout`'s own reducer
+  - the three safety cards move but are never hidden. A sentence both screens know is
+  read by each ("the top" is the desktop's top bar and the phone's top group); a word
+  only one screen has leaves the other alone and chat says so. A card SIZE is the
+  desktop's alone (the phone has no sizes, and chat says so rather than guess).
+  `APPLIERS` is true for both; a screen with no applier is told in chat and queued
+  nothing, so nothing is promised that no screen will do. Card SIZE is chat-only
+  on purpose: the owner's 2026-11-30 choice removed the editor's size buttons for
+  simplicity, and this session's choice added resizing back by chat alone, so the editor
+  still has no size control. The sentences that change a layout are matched whole and
+  only for cards the layout really has ("show the calendar" alone is still a calendar
+  question), and the layout's own undo sentence names the layout ("undo that layout
+  change") so it never takes the place of "cancel that" for a reminder.
 
 - **Several tools on with one card is the desktop's** (2026-12-01, the
   owner: "one windows hello can activate as many as I want"). Settings, What
