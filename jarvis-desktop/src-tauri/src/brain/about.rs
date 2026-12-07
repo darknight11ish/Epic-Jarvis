@@ -128,7 +128,11 @@ pub(crate) fn about_body(
     if !ACTIONS.contains(&action) {
         return None;
     }
-    let words = |t: Option<&str>| t.map(str::trim).filter(|t| !t.is_empty());
+    // A plain fn, not a closure: a closure cannot say that the text it
+    // returns borrows from its argument, so the compiler refused it.
+    fn words(t: Option<&str>) -> Option<&str> {
+        t.map(str::trim).filter(|t| !t.is_empty())
+    }
     match action {
         "switch" => Some(serde_json::json!({ "action": action, "enabled": enabled? })),
         "propose" | "approve" | "reject" | "check_later" | "check_done" => {
