@@ -1992,6 +1992,19 @@ fact_repeats  fact_id, said_at, how ("typed" | "voice")   "said again" - NO WORD
   if one question takes longer than 1.5 s, recall is exactly what it was
   (said once, in the audit log and `status()["reranker"]`). Its gain is
   measured only on the PC: the model cannot download in the container.
+- **The "stay quiet" gate** (the memory review of 2026-12-06, fix 2). The
+  one place recall may DROP a fact on purpose: with the re-ranker on and
+  `JARVIS_MEMORY_QUIET_GATE=1`, chat recall keeps only facts the re-ranker
+  scored at or above `JARVIS_MEMORY_RERANK_MIN`, and a question where none
+  pass gets no recalled facts at all. Pinned facts (added after search by
+  `with_profile()`), `find_one()`, the owner's lists and every writer are
+  untouched, and a missing, failing or slow re-ranker leaves the list exactly
+  as it was. **Off by default** for the same reason as the re-ranker;
+  `eval_memory.py` sweeps the threshold, picks it on the tune half by the
+  floors' rule (not one right fact fewer) and reports it on the test half.
+  `status()["reranker"]["quiet_gate"]` counts what it held back - numbers
+  only. Neither app shows that count yet (the memory counts list both apps
+  share was left as it is; a row is a follow-up).
 - **"Said again"** (idea 3). When the owner says a fact Jarvis already
   keeps, the learner's proposal is still dropped, and one row is kept: the
   fact's id, when the PC saw the turn arrive, typed or voice. Only from the
@@ -3053,6 +3066,15 @@ The two apps are meant to do the same things. These are the exceptions, each
 with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
+
+- **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
+  `style` action (a few short lines about how Atlas should write, no facts) has a
+  field on the desktop's Brain, Memory tab and none on the phone, like the notes'
+  bulk edits: long lines are easier to write with a keyboard, and the phone still
+  shows every other part of the card (lines by section, "Why?", Remove, the draft,
+  the weekly "still right?" check). Everything else on the card is in both apps.
+  Also not built yet, in either app: editing the card by chat or voice, linking
+  lines between sections, and Atlas proposing new sections.
 
 - **The learn-you self-check runs from a command on the PC, with no route and no
   screen in either app** (2026-12-06). `tools/self_check.py` (over

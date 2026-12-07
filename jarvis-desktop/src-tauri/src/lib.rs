@@ -1276,6 +1276,8 @@ pub fn run() {
             brain::profile::brain_memory_profile,
             brain::profile::brain_memory_pin,
             brain::feedback::brain_memory_feedback,
+            brain::about::brain_about,
+            brain::about::brain_about_act,
             brain::shared::brain_memory_shared,
             brain::shared::brain_memory_share,
             brain::schedule::brain_schedule,

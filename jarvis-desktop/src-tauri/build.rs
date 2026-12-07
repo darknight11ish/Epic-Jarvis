@@ -318,6 +318,10 @@ fn main() {
             // "Between us" (JARVIS-API.md section 44, the owner's decision,
             // 2026-09-27): the shared-joke facts, and tag or untag ONE fact.
             // Brain only.
+            // The "About you" card (the owner's choice, 2026-12-06): read the
+            // card, and ONE action on it per call. Brain only.
+            "brain_about",
+            "brain_about_act",
             "brain_memory_shared",
             "brain_memory_share",
             // "Use memory only when it helps" (the owner's choice,

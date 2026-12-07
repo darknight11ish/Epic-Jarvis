@@ -182,6 +182,7 @@ speed-record.patch	speed-record/0d1c469.patch	0d1c469e95d24e06fdf6221a06bc032bc0
 spending.patch	spending/86a889d.patch	86a889dfe8a64d2e796e0d53058dc4cfcd8aff2a	2026-09-30T06:07:36+00:00	Chat tags: audit fixes (focus, error sentences, names, counts, docs) and tagging while history is off
 support-chat.patch	support-chat/d85b573.patch	d85b573f18b1bf34b3b4d966e8e9f8d9dd02db60	2026-09-28T17:46:12+00:00	Customer-support chats, backend: the details card, the support last check, offers, the window
 tag-suggest.patch	tag-suggest/041fe41.patch	041fe41726dd559e344c8c03efaea431a992374b	2026-09-30T09:10:52+00:00	WIP: Money-Off, sayable topics, model_free; overnight tags backend in progress
+tasks.patch	tasks/8537abe.patch	8537abeb79897d6c6e5ffc24e407f5b500c5b632	2026-12-07T11:13:54-08:00	Chat rearranges the phone's Home, in the phone's own words (#1785)
 tasks.patch	tasks/509fee8.patch	509fee8911688293281cc379a20e3f07afeb7cab	2026-12-02T01:01:21+00:00	feat(desktop): the main screen formats finished answers (#1648)
 tasks.patch	tasks/7221eb0.patch	7221eb0e935fcf605dd462d862584959f92dfdd7	2026-11-20T17:01:39-08:00	fix(patches): regenerate tasks.patch after the base HUD grows (2026-11-20)
 tasks.patch	tasks/b932501.patch	b9325012e05670495f55f394f45664f39fc91e33	2026-11-17T14:16:06-08:00	fix(ollama): OLLAMA_URL must be this PC, and a cloud lane cannot borrow Jarvis's token (#1330)

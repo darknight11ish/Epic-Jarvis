@@ -618,7 +618,7 @@ export const UPDATE_BOTH = {
   },
 };
 
-export function bridge({ link, pending, attention, digest, telemetry, prefs, answer, brain, theme, hotkeys, refuse, update, found, installFails, restartFails, appearance, noRoute, decideFails, amendFails, appearanceFails, memoryRefuses, eraseNotClean, learningFloor, learningWaits, apiSettings, browserQr, tokenSaveRefuses, bindAddressRefuses, bindAddressRefusalMessage, baseRefusals, chatReplies, heard, captureFails, speakFails, autoListenFails, speakDelayMs, taskActionFails, taskNoteFails, vision, noteJobs, noteTargets, secondCard, bigModel, deep, voice, caps, security, vt, history, auto, profile, shared, appLock, hardware, schedule, briefing, emailSending, focus, goals, quiz, progress, decks, topics,
+export function bridge({ link, pending, attention, digest, telemetry, prefs, answer, brain, theme, hotkeys, refuse, update, found, installFails, restartFails, appearance, noRoute, decideFails, amendFails, appearanceFails, memoryRefuses, eraseNotClean, learningFloor, learningWaits, apiSettings, browserQr, tokenSaveRefuses, bindAddressRefuses, bindAddressRefusalMessage, baseRefusals, chatReplies, heard, captureFails, speakFails, autoListenFails, speakDelayMs, taskActionFails, taskNoteFails, vision, noteJobs, noteTargets, secondCard, bigModel, deep, voice, caps, security, vt, history, auto, profile, shared, about, appLock, hardware, schedule, briefing, emailSending, focus, goals, quiz, progress, decks, topics,
   folders, animal, chatbot, support, historyImport, widgets, devices, screen, spending, retirement, youtube, invokeFails, updateBoth,
   // 2026-11-09: the one learning-fault banner's "Retry now". `answers` are
   // the PC's own replies in order (the last one repeats); `calls` records
@@ -1984,6 +1984,55 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               out.facts = [];
             }
             return out;
+          }
+          case "brain_about": {
+            const a = window.__about;
+            if (!a) return { available: false, why: "Your PC's Atlas does not have the About-you card yet - " +
+              "use Settings, Updates, Install/Update everything on the PC." };
+            a.reads += 1;
+            const lines = a.lines.map((l) => ({ by: "fact", section: "Everyday", why: "Built from something you told Atlas.",
+              confirmed: 0, local_only: String(l.section || "").toLowerCase() === "health", ...l }));
+            const sections = [];
+            for (const l of lines) if (!sections.includes(l.section)) sections.push(l.section);
+            const out = { enabled: a.enabled, about: lines.map((l) => l.text), lines, sections,
+              draft: a.draftAdded.length ? a.draftAdded.slice() : null,
+              change: a.draftAdded.length ? { added: a.draftAdded.slice(), removed: [] } : null,
+              style: [], approved: 0,
+              check: { due: a.enabled && a.checkDue, last: 0,
+                items: a.enabled && a.checkDue
+                  ? lines.slice(0, 5).map((l) => ({ text: l.text, by: l.by, section: l.section, fact_id: null })) : [] } };
+            const sec = window.__security;
+            if (sec.hidden && !sec.revealed) {
+              out.hidden = true;
+              out.hidden_count = out.about.length;
+              out.about = []; out.lines = []; out.sections = []; out.draft = null; out.change = null;
+              out.check.items = [];
+            }
+            return out;
+          }
+          case "brain_about_act": {
+            window.__memoryWrites.push({ cmd, ...args });
+            const a = window.__about;
+            if (!a) throw new Error("Your PC's Atlas does not have the About-you card yet.");
+            if (state.stale) throw new Error("the event stream is stale");
+            let changed = true;
+            switch (args.action) {
+              case "switch": a.enabled = Boolean(args.enabled); break;
+              case "propose": a.draftAdded = a.enabled ? a.propose.slice() : []; changed = a.draftAdded.length > 0; break;
+              case "approve":
+                for (const t of a.draftAdded) a.lines.push({ text: t, by: "fact", section: "Everyday" });
+                a.draftAdded = []; break;
+              case "reject": a.draftAdded = []; break;
+              case "add": a.lines.push({ text: args.text, by: "you", section: args.section || "Everyday",
+                why: "You wrote this." }); break;
+              case "remove": a.lines = a.lines.filter((l) => l.text !== args.text); break;
+              case "check_answer":
+                if (!args.stillRight) a.lines = a.lines.filter((l) => l.text !== args.text);
+                break;
+              case "check_done": case "check_later": a.checkDue = false; break;
+              default: throw new Error("unknown action");
+            }
+            return { ok: true, action: args.action, changed };
           }
           case "brain_memory_shared": {
             const s = window.__shared;
@@ -3953,6 +4002,14 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   // PC's sentence for a refused tag (Rust hands it on as the error).
   window.__shared = shared ? JSON.parse(JSON.stringify({
     facts: [], refuse: null, reads: 0, ...shared })) : null;
+  // The "About you" card (brain/about.rs). Unset, the command answers the PC's
+  // "no card yet" (`available: false`). `lines` is [{text, by, section, why,
+  // confirmed}]; `propose` is the lines a "Draft it" makes waiting; `checkDue`
+  // makes the weekly check show. The mock does what the backend does for each
+  // action and records every write in window.__memoryWrites.
+  window.__about = about ? JSON.parse(JSON.stringify({
+    enabled: false, lines: [], propose: [], draftAdded: [], checkDue: false,
+    reads: 0, ...about })) : null;
   window.__schedule = schedule ? JSON.parse(JSON.stringify({
     jobs: [], todo: [], reads: 0, fails: null, ...schedule })) : null;
   window.__scheduleCalls = [];

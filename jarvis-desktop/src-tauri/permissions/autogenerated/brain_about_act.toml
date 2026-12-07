@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-about-act"
+description = "Enables the brain_about_act command without any pre-configured scope."
+commands.allow = ["brain_about_act"]
+
+[[permission]]
+identifier = "deny-brain-about-act"
+description = "Denies the brain_about_act command without any pre-configured scope."
+commands.deny = ["brain_about_act"]

@@ -169,7 +169,14 @@
           "state": "not started",
           "model": null,
           "why": "",
-          "used": 0
+          "used": 0,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          }
         },
         "said_again": 3
       },
@@ -213,7 +220,14 @@
           "state": "loading",
           "model": null,
           "why": "",
-          "used": 0
+          "used": 0,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          }
         },
         "said_again": 3
       },
@@ -257,7 +271,14 @@
           "state": "on",
           "model": "stand-in",
           "why": "",
-          "used": 0
+          "used": 0,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          }
         },
         "said_again": 3
       },
@@ -302,6 +323,13 @@
           "model": "stand-in",
           "why": "",
           "used": 12,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          },
           "slow": 1
         },
         "said_again": 3
@@ -347,6 +375,13 @@
           "model": "stand-in",
           "why": "",
           "used": 1,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          },
           "slow": 4
         },
         "said_again": 3
@@ -391,7 +426,14 @@
           "state": "off",
           "model": null,
           "why": "ImportError: the memory search packages are not installed",
-          "used": 0
+          "used": 0,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          }
         },
         "said_again": 3
       },
@@ -435,7 +477,14 @@
           "state": "off",
           "model": null,
           "why": "RuntimeError: the re-ranking model could not be loaded",
-          "used": 0
+          "used": 0,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          }
         },
         "said_again": 3
       },
@@ -479,7 +528,14 @@
           "state": "off",
           "model": null,
           "why": "not switched on until the memory self-test on this PC shows it helps",
-          "used": 0
+          "used": 0,
+          "quiet_gate": {
+            "on": false,
+            "min": 0.0,
+            "dropped": 0,
+            "silenced": 0,
+            "why": "not switched on until the memory self-test on this PC shows it helps"
+          }
         },
         "said_again": 3
       },

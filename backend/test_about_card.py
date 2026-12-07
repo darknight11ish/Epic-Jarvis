@@ -65,7 +65,7 @@ def t_off_by_default():
     _fresh()
     check("off by default", AC.enabled() is False)
     check("no message while off", AC.message() is None)
-    r = AC.propose(_facts())
+    r = AC.make_draft(_facts())
     check("no draft while off", r["changed"] is False and r.get("why") == "off", repr(r))
     check("no file written while off", not AC.path().exists())
 
@@ -90,7 +90,7 @@ def t_draft_rules():
 def t_nothing_without_a_yes():
     _fresh()
     AC.set_enabled(True)
-    r = AC.propose(_facts(), pinned_ids=[2])
+    r = AC.make_draft(_facts(), pinned_ids=[2])
     check("a draft is made", r["changed"] and r["added"], repr(r))
     check("card still empty before approval", AC.message() is None)
     check("view shows the waiting draft", AC.view()["draft"] is not None)
@@ -98,7 +98,7 @@ def t_nothing_without_a_yes():
     msg = AC.message()
     check("message exists after approval", bool(msg) and msg["role"] == "system")
     check("message holds the lines", "Prefers plain words" in msg["content"])
-    r2 = AC.propose(_facts(), pinned_ids=[2])
+    r2 = AC.make_draft(_facts(), pinned_ids=[2])
     check("same facts, no new draft", r2["changed"] is False, repr(r2))
     check("approve with nothing waiting is False", AC.approve() is False)
 
@@ -106,10 +106,10 @@ def t_nothing_without_a_yes():
 def t_reject_keeps_the_card():
     _fresh()
     AC.set_enabled(True)
-    AC.propose(_facts())
+    AC.make_draft(_facts())
     AC.approve()
     before = AC.view()["about"]
-    AC.propose(_facts() + [{"id": 9, "text": "Owns a bike", "meta": "{}"}])
+    AC.make_draft(_facts() + [{"id": 9, "text": "Owns a bike", "meta": "{}"}])
     check("a change waits as a draft", AC.view()["draft"] is not None)
     check("reject returns True", AC.reject() is True)
     check("card unchanged after reject", AC.view()["about"] == before)
@@ -119,7 +119,7 @@ def t_reject_keeps_the_card():
 def t_forget_takes_the_line():
     _fresh()
     AC.set_enabled(True)
-    AC.propose(_facts())
+    AC.make_draft(_facts())
     AC.approve()
     AC.add_own_line("Hates jargon")
     gone = AC.reconcile([2, 7])           # facts 1 was forgotten
@@ -127,7 +127,7 @@ def t_forget_takes_the_line():
     texts = AC.view()["about"]
     check("forgotten line is gone", "Lives in York" not in texts, repr(texts))
     check("the owner's own line stays", "Hates jargon" in texts)
-    AC.propose(_facts())
+    AC.make_draft(_facts())
     AC.reconcile([7])
     d = AC.view()["draft"] or []
     check("a waiting draft is cleaned too", "Prefers plain words" not in d, repr(d))
@@ -137,11 +137,11 @@ def t_owner_lines_win():
     _fresh()
     AC.set_enabled(True)
     AC.add_own_line("Likes multiple choice")
-    AC.propose(_facts())
+    AC.make_draft(_facts())
     AC.approve()
     texts = AC.view()["about"]
     check("owner line kept beside the facts", "Likes multiple choice" in texts, repr(texts))
-    AC.propose([])
+    AC.make_draft([])
     AC.approve()
     check("owner line survives an empty draft",
           "Likes multiple choice" in AC.view()["about"])
@@ -152,7 +152,7 @@ def t_owner_lines_win():
 def t_style_card_holds_no_facts():
     _fresh()
     AC.set_enabled(True)
-    AC.propose(_facts())
+    AC.make_draft(_facts())
     AC.approve()
     check("style card empty by default", AC.style_message() is None)
     check("style lines set", AC.set_style_lines(["Use plain words", "Offer multiple choice"]))
@@ -179,7 +179,7 @@ def t_damaged_file_is_no_card():
 def t_turning_off_keeps_the_card():
     _fresh()
     AC.set_enabled(True)
-    AC.propose(_facts())
+    AC.make_draft(_facts())
     AC.approve()
     AC.set_enabled(False)
     check("off: no message", AC.message() is None)
