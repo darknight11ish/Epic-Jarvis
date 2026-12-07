@@ -204,8 +204,8 @@ def t_pinned_fact_survives_a_silenced_search():
     _reset(on=True, floor=0.0)
     st, ids = store("Owner is vegetarian", *FACTS)
     pin = getattr(M, "with_profile", None)
+    check("this memory has pins and with_profile()", pin is not None and hasattr(st, "pin"))
     if pin is None or not hasattr(st, "pin"):
-        check("with_profile/pin present (skipped: this memory has no pins)", True)
         return
     try:
         st.pin(ids[0])
