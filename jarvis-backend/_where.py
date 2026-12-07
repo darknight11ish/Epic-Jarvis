@@ -490,6 +490,7 @@ SHIPPED = (
     # the chat (that is the next pull request), so nothing the model sees
     # changes. No patch, no card of its own, no model call.
     "jarvis_about_card.py",
+    "jarvis_job_check.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"

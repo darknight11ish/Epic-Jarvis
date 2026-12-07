@@ -830,6 +830,8 @@ permissions = [
   "allow-add-folder",
   "allow-remove-folder",
   "allow-import-notion",
+  "allow-notion-sync-check",
+  "allow-notion-sync-apply",
   "allow-prepare-file-for-phone",
   # "Protected from Jarvis" (the owner's request of 2026-10-31; contract
   # `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`): the list (a read);

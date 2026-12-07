@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notion-sync-check"
+description = "Enables the notion_sync_check command without any pre-configured scope."
+commands.allow = ["notion_sync_check"]
+
+[[permission]]
+identifier = "deny-notion-sync-check"
+description = "Denies the notion_sync_check command without any pre-configured scope."
+commands.deny = ["notion_sync_check"]
