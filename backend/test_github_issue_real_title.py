@@ -109,10 +109,14 @@ def t_no_token_no_read():
 
 
 def t_the_agent_uses_the_live_planner():
-    src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    body = src.split("def _prepare_github_issue_state(", 1)[1].split("\ndef ", 1)[0]
-    check("the agent calls live_issue_state_plan", "GH.live_issue_state_plan" in body)
-    check("and no longer the model-title planner", "GH.plan_issue_state," not in body)
+    import ast
+    tree = ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+    funcs = [n for n in ast.walk(tree)
+             if isinstance(n, ast.FunctionDef) and n.name == "_prepare_github_issue_state"]
+    used = {n.attr for f in funcs for n in ast.walk(f) if isinstance(n, ast.Attribute)}
+    check("the agent has the issue-state prepare function", len(funcs) == 1, len(funcs))
+    check("the agent calls live_issue_state_plan", "live_issue_state_plan" in used, used)
+    check("and no longer the model-title planner", "plan_issue_state" not in used, used)
 
 
 def main():
