@@ -650,7 +650,7 @@ def handle_post(body, store=None, retire=None) -> tuple:
         else:
             right = body.get("still_right")
             if not isinstance(right, bool):
-                return 400, {"ok": False, "error": 'need "still_right": true or false'}
+                return 400, {"ok": False, "error": 'say whether the line is still right: true or false'}
             out = check_answer(text, right)
             ok = out["ok"]
             fid = out["fact_id"]
