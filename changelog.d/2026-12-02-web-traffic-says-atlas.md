@@ -1,1 +1,0 @@
-- **Atlas now names itself "Atlas" to the websites and search services it contacts** - searches say `atlas-search` and the page reader says "Atlas (read this page out loud)" instead of the old Jarvis names. It still says openly that it is an automated tool; nothing about what it sends or where changed.

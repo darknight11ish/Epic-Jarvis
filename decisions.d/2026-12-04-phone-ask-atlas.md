@@ -1,1 +1,0 @@
-- **2026-12-04 — "Ask Atlas" on the phone:** The owner chose to change phone wording that still said Jarvis. The most visible places changed first, following the 2026-11-18 name ruling; the many remaining mentions need a separate sweep with the PC's matching text.

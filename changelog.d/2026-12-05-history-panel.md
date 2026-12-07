@@ -1,1 +1,0 @@
-- **Deleting a chat in the Brain now clears it from the main window too, and the oversized plus on History's "New chat" is a normal icon again.**

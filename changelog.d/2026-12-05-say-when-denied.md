@@ -1,1 +1,0 @@
-- **Atlas says so when you press Deny:** if the reply does not already say it, one line now tells you that you said no and it was not done.

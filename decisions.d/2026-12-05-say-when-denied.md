@@ -1,1 +1,0 @@
-- **2026-12-05 — A denied card is always said:** found live on 0.2.640, where the reply after Deny only said "I've proposed"; code now adds the denied line itself when the model's words do not.

@@ -1,1 +1,0 @@
-- **2026-12-05 — The PC's Live pause matches the phone's 1.5 s:** the Live limit had been lowered to 1.5 s for speed, but the PC's rule could only lengthen the ordinary 2 s limit, never shorten it, so the PC still waited 2 s. Part of the owner's "make Live faster". Not timed on the owner's PC; if it cuts him off mid-thought, this is the number to raise.

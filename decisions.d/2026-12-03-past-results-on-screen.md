@@ -1,1 +1,0 @@
-- **2026-12-03 — Past search results are shown on the PC screen only:** they travel on the Coming up list the apps read, never to the model or the chat, as plain text (no clickable web links), and are removed while private lists are hidden. The phone does not show them yet; that is the next step.

@@ -1,1 +1,0 @@
-- **A log line when "Pair a phone" is pressed** - Atlas now writes "the page asked to start pairing" the moment the button's command reaches the program, so a freeze can be placed before or after that point. No behaviour change.

@@ -1,1 +1,0 @@
-- **2026-12-04 — Review target:** a sentence naming another repository is not answered from this PC's checkout.

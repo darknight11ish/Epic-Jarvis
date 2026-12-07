@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'Pictures & Screens and General Uncensored get window sliders too',
-    'Coding gets a window slider too',
-    'Atlas can now read how your Obsidian notes link together (behind the scenes, not visible yet)',
-    'Atlas can say how two of its tools differ, and answers "explain" and "describe" questions about a tool',
-    'To-do items now show their due day and priority in both apps',
+    'Memory stays quiet when it does not help',
+    'Memory keeps your own sentence beside each fact it learns',
+    'Memory cards you never answer leave the queue after 30 days',
+    'Ask Atlas how many tokens you have used',
+    'Atlas now says so when it promised something and did nothing',
 )
 
 

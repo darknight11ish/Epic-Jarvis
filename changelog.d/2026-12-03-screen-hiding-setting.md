@@ -1,1 +1,0 @@
-- **New switch: Hide Atlas from screen capture, off by default.** Atlas no longer goes black on a remote screen. Turn it on in the PC's Settings, Security, or say "hide Atlas from screen capture"; turning it off again asks Windows Hello. While it is off, anything that can see your screen can see a pairing code, a recovery code and the lists your lock settings cover. PC only.

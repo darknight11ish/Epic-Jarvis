@@ -1,1 +1,0 @@
-- **"Turn on the quiz tool" now works in chat** - it used to go to the AI model, which guessed at where the switch lives (and named a page that no longer exists). It now raises the same one approval card as the other tool switches. The setup quiz keeps its own switch.

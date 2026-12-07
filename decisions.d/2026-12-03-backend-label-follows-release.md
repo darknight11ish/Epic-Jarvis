@@ -1,1 +1,0 @@
-- **2026-12-03 — The backend's version label follows the release it deploys:** it used to be the installed desktop app's version, which during one "Update everything" press is still the old one. The owner hit the mismatch repeatedly and asked for it to be fixed. If the desktop install then fails, the backend reads as newer, which is true and is the safe direction.

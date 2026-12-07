@@ -1,1 +1,0 @@
-- **"Delete my X note in the Y folder" now finds the note.** The word "note" was being read as part of the title.

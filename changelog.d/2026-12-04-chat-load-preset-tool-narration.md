@@ -1,1 +1,0 @@
-- **Chat: "load the General preset" works, and "I will call a tool." is no longer given as an answer.** Loading by chat still asks with an approval card. If Atlas only says it will use a tool and uses none, those lines are removed and it says nothing was done.

@@ -1,1 +1,0 @@
-- **The Model page's orange warning no longer quotes a memory budget the model is already inside, on the phone and the PC.**

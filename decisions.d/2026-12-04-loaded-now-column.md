@@ -1,1 +1,0 @@
-- **2026-12-04 — Loaded now layout:** the label column takes at most 40% of that card.

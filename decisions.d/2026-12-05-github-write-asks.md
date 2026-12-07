@@ -1,1 +1,0 @@
-- **2026-12-05 — A plain ask to create a repo or merge a PR nudges the tool call:** found live, the model had the tool and did not call it. One extra system line per turn, chosen from the owner's own words, never past a question or a refusal, and only for a tool already shown. The model can still ignore it. Not re-tested on the real model.

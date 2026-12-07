@@ -1,1 +1,0 @@
-- **Asking Atlas to create a GitHub repository or merge a pull request gets a second push to actually do it** when its first reply only talks. Nothing happens without your approval card.

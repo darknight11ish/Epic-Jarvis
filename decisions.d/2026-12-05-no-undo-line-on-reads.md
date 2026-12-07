@@ -1,1 +1,0 @@
-- **2026-12-05 — Read-only cards get no undo notice:** Seen live after a GitHub read. Both apps share the same list of read actions.

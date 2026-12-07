@@ -1,1 +1,0 @@
-- **2026-12-03 — Questions with choices: tap or type, five minutes:** the owner chose that a question Atlas asks can be answered by tapping a button or by typing or saying it ("the first one"), and that it expires after five minutes. Notes first. A pick only chooses what runs; every change still raises its own card.

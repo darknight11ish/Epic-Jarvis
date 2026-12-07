@@ -1,1 +1,0 @@
-- **2026-12-05 — A benchmark uses the preset's own lane:** The chat command took the lane from the preset's name; it now reads it from the preset table. Naming a preset whose lane is not running is refused and says so.

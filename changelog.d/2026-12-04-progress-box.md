@@ -1,1 +1,0 @@
-- **A floating progress box on the PC.** A small box in the bottom right corner while Atlas is working. On to start; switch it off in Settings.

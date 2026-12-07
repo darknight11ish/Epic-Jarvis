@@ -1,1 +1,0 @@
-- **Atlas no longer tells you to approve a card that does not exist, for GitHub-style "I have proposed opening..." wording** - when no card was raised, those sentences are now replaced with a plain "I couldn't raise an approval card".

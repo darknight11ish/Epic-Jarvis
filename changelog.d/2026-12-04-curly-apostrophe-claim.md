@@ -1,1 +1,0 @@
-- **Atlas no longer gets away with "Check the card to approve it" when there is no card** - the curly apostrophe in "I’ve proposed" is now read too.

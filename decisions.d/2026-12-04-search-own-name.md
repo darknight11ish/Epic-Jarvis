@@ -1,1 +1,0 @@
-- **2026-12-04 — Searching about Atlas itself:** one sentence in the web search tool's description; not yet measured on the real model.

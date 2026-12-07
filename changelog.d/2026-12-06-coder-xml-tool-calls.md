@@ -1,1 +1,0 @@
-- **The Coding preset can now use tools** - the coder model sometimes wrote its tool call as plain text (`<function=github_list>...`), so Atlas showed the text and nothing ran. Atlas now reads that text as a real call (only for tools it was offered), and the usual approval cards still apply.

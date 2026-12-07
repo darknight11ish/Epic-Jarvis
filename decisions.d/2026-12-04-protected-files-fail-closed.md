@@ -1,1 +1,0 @@
-- **2026-12-04 — Protected files, copies and sends:** only a restore asked the protected list before; saving a copy and showing a difference ask it too, and send-file refuses when the check is missing or broken instead of allowing.

@@ -1,1 +1,0 @@
-- **Asking in chat for a benchmark works** - the message asking no longer counts as "Atlas is answering", which refused every chat request.

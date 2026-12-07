@@ -1,1 +1,0 @@
-- **2026-12-04 — Benchmark asked from chat:** the asking turn is not a reason to refuse; another turn, a Live conversation or a waiting card still are.

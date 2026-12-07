@@ -1,1 +1,0 @@
-- **GitHub changes now tell Atlas what to do after you confirm the owner** - when you say "open an issue on jarvis-coding-field-test", Atlas asks who owns it; the refusal now says to call the same tool again with owner/name instead of looking up your repos first (the live test of 2026-12-06 wandered into a repo list and never raised the issue card).
