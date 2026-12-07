@@ -1,1 +1,0 @@
-- **You can ask Atlas to quiz you, in chat or in Atlas Live** - "quiz me on my notes about memory", on a YouTube link, or on words you paste. It asks one question at a time and marks each answer against its own passage, then sums up what to look at again. It has its own switch under Tools, off until you turn it on, and a YouTube link still asks for your tap first.

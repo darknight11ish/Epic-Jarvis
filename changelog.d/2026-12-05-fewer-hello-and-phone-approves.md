@@ -1,1 +1,0 @@
-- **Fewer Windows Hello prompts, and your phone can approve everything.** Switching lights, plugs and fans, sending a file to your phone, reading a web page, saving an email draft, filing emails, GitHub labels and closing or reopening an issue now need only the card. Cards that could only be approved on the PC can now be approved on a paired phone with its fingerprint or PIN.

@@ -1,1 +1,0 @@
-- **You can turn the product check on by asking** - say "turn on the product check" and ONE approval card (on either app) switches it on; "turn off the product check" is instant and asks nothing. It used to be off with no way to turn it on except hand-editing the settings file. Reading a product page still asks again, on the PC, every time.

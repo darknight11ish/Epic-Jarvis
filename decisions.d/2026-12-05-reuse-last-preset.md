@@ -1,1 +1,0 @@
-- **2026-12-05 — Reuse the last preset after a restart:** The owner chose (over being asked at each start, or leaving it) that Atlas reloads the preset he used last when a restart took it away. Local presets only, no card, rest hours still respected, a fixed start-up preset still wins.

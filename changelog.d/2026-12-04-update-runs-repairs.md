@@ -1,1 +1,0 @@
-- **"Update everything" now also puts in the small safety pieces it used to skip** - for example the undo card no longer says a change is permanent. One that cannot be added is reported and the update carries on.

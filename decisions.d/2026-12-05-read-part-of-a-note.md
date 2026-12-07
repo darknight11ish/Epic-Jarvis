@@ -1,1 +1,0 @@
-- **2026-12-05 — Read part of a note:** a paragraph, line or section of a named note is read by plain code in chat, with the same hidden-lists and outside-text rules as reading a whole note; the section ends at the next heading of the same or higher level. Both apps get it through chat, so there is no new screen.

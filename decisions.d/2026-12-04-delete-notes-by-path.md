@@ -1,1 +1,0 @@
-- **2026-12-04 — A said folder must match for delete and merge:** the name resolver falls back to the file name alone, which is not safe for removing notes; the check is in these two lanes only.

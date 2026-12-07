@@ -1,1 +1,0 @@
-- **Atlas can find your old chats by day** - asking "which chats did I have yesterday?" or "since Tuesday" now works: the chat finder takes a day or a date range, and shows each chat's date in words instead of a raw number.

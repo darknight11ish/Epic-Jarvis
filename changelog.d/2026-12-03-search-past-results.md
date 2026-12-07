@@ -1,1 +1,0 @@
-- **Past results for scheduled searches (PC).** In Brain, under Coming up, a scheduled search now has a "Past results" fold-out with the date, title and address of what it found. Not on the phone yet.

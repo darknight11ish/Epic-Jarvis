@@ -1,1 +1,0 @@
-- **No more "Undo is available" after approving something that only reads.** On the PC and the phone, a read of your GitHub, notes, mail or the web no longer claims it can be undone.

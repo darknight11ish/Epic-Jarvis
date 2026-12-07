@@ -1,1 +1,0 @@
-- **2026-12-05 — Every written test must run:** an audit found seven test functions left off their suite's run list and two silently replaced by a namesake; they are switched on (two had outdated expectations and one found the graphics-memory wording), and `backend/test_every_test_runs.py` now fails if it happens again.

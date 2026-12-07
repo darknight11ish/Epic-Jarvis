@@ -1,1 +1,0 @@
-- **Phone model list says "Current", not "Active":** the chosen model was marked "Active" even when it was not loaded yet.

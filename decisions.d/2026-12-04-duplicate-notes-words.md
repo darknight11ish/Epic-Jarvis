@@ -1,1 +1,0 @@
-- **2026-12-04 — Asking for duplicates in everyday words:** look/go through/review phrasings reach the read-only scan; a sentence that goes on past "duplicates" stays a search.

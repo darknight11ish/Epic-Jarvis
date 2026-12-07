@@ -1,1 +1,0 @@
-- **2026-12-05 — The main window follows a deleted chat:** it listens for the same note the Jarvis bar already gets, and starts a new chat only when the deleted one is on screen. Not seen in a real window; browser tests run in CI.

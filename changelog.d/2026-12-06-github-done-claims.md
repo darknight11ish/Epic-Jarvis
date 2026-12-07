@@ -1,1 +1,0 @@
-- **Atlas can no longer say it merged, closed, opened or pushed something on GitHub when nothing ran.** Sentences like "I merged the PR" or "I opened a pull request" are now caught by the same check that already catches "Done, I closed issue #5", and replaced with the one honest line.

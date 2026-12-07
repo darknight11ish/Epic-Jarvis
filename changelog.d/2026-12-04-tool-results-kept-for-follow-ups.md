@@ -1,1 +1,0 @@
-- **Follow-up questions can see what the tools found.** "Delete the second one" now reaches the local model with the earlier results. The PC keeps the last two tool-using turns of a chat in memory for up to 8 hours, never on disk and never for a cloud model; private and temporary chats keep nothing.

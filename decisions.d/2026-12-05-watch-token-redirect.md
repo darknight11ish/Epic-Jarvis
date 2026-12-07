@@ -1,1 +1,0 @@
-- **2026-12-05 — The project watch follows same-host redirects only:** an audit found the two GitHub watch requests used urllib's default, which forwards the token to wherever it is redirected; they now follow https redirects on the same host only, as the other GitHub code already refuses to leak.

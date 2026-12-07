@@ -1,1 +1,0 @@
-- **Atlas no longer says a card is waiting after you answered it:** if you press Deny (or the card times out) and the reply still says it is waiting for your approval, that sentence is removed and the reply says what really happened.

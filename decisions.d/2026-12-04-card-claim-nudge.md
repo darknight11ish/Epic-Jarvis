@@ -1,1 +1,0 @@
-- **2026-12-04 — Claimed card with no call:** one nudge per turn for four GitHub writes; the tool only raises its usual card.

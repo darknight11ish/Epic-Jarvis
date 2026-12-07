@@ -1,1 +1,0 @@
-- **2026-12-05 — Generated phone files are not hand-edited:** The Live row of the phone's feature list had been renamed by hand, which left main's audit red; it is regenerated, and "Atlas Live" moves to the shared rename stage.

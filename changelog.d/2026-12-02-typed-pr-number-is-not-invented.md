@@ -1,1 +1,0 @@
-- **Atlas no longer says "that PR number was not real" when you typed the number yourself** - if you wrote "pull request 1677" without the # sign, the correction line treated Atlas's "#1677" as made up. A number you typed now counts as yours; a different number Atlas makes up is still caught.

@@ -1,1 +1,0 @@
-- **2026-12-04 — Updates run the repair tool:** the owner chose it; apply-patches.ps1 runs every repair separately (--each) before the record is written, and a refusal is a note, never a failed update.

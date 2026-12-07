@@ -1,1 +1,0 @@
-- **Voice settings now say which recording situations are still thin**, and "on a table" and "background noise" recordings are no longer filed together. Recordings you made earlier for those two stay lumped together until you record them again.

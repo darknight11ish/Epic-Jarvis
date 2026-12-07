@@ -1,1 +1,0 @@
-- **Jarvis Live on the PC answers half a second sooner after an unfinished-sounding sentence.** The PC was waiting 2 seconds of silence; it now waits 1.5, the same as the phone.

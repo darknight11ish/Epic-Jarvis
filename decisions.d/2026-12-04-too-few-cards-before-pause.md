@@ -1,1 +1,0 @@
-- **2026-12-04 — Too few cards is refused before the pause:** the three-card preset now counts the cards before its approval card or any unload, because on a PC showing 1 of 3 cards the everyday model was unloaded and did not come back cleanly; an unreadable card count is still let through.

@@ -1,1 +1,0 @@
-- **PC help no longer contradicts itself about graphics memory:** when only some programs have a memory amount, it now says some are missing instead of saying the driver reports none.

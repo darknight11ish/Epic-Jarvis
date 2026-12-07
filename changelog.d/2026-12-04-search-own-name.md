@@ -1,1 +1,0 @@
-- **Searching for "competitors to Atlas" should now look for AI assistants.** The search tool now tells the AI model that Atlas is its own name (before, it found the Volkswagen car).
