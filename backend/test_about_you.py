@@ -237,37 +237,124 @@ def t_routes_work_is_strict():
     check("GET answers the view", code == 200 and out["enabled"] is True)
 
 
-HUD = (REPO / "jarvis-backend" / "jarvis_hud.py").read_text(encoding="utf-8")
+import ast as _ast
+
+# The served HUD is read as a SYNTAX TREE, never as text: every check below asks
+# "does the code do X", which a comment, a docstring or a reformat cannot fake
+# (tools/check_no_source_pins.py says why).
+HUD_TREE = _ast.parse((REPO / "jarvis-backend" / "jarvis_hud.py").read_text(encoding="utf-8"))
+
+
+def _line(node):
+    return getattr(node, "lineno", 0)
+
+
+def _assigns(tree, target_text, value_text=None):
+    """Assign nodes whose single target unparses to target_text (and, if given,
+    whose value unparses to value_text)."""
+    out = []
+    for n in _ast.walk(tree):
+        if isinstance(n, _ast.Assign) and len(n.targets) == 1 \
+                and _ast.unparse(n.targets[0]) == target_text \
+                and (value_text is None or _ast.unparse(n.value) == value_text):
+            out.append(n)
+    return out
+
+
+def _exprs(nodes):
+    """Every sub-expression, unparsed, found under these nodes (a set, so a
+    check asks membership of a whole expression, not of a spelling)."""
+    seen = set()
+    for top in nodes:
+        for n in _ast.walk(top):
+            if isinstance(n, _ast.expr):
+                seen.add(_ast.unparse(n))
+    return seen
+
+
+def _calls_to(nodes, dotted):
+    return [n for top in nodes for n in _ast.walk(top)
+            if isinstance(n, _ast.Call) and _ast.unparse(n.func) == dotted]
+
+
+def _stmts_between(first, last):
+    """The statements of the function that holds `first`, from its line to
+    `last`'s line (exclusive)."""
+    for fn in _ast.walk(HUD_TREE):
+        if isinstance(fn, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+            inside = {id(n) for n in _ast.walk(fn)}
+            if id(first) in inside and id(last) in inside:
+                return [n for n in _ast.walk(fn)
+                        if isinstance(n, _ast.stmt) and _line(first) <= _line(n) < _line(last)]
+    return []
 
 
 def t_the_hook_is_where_it_should_be():
-    built = HUD.index("payload = _build_payload(decision.lane)")
-    hook = HUD.index("_about_added = False")
+    built = _assigns(HUD_TREE, "payload", "_build_payload(decision.lane)")
+    # `_about_added = False` is written twice (the start, and the failure
+    # path); the hook begins at the first.
+    hook = sorted(_assigns(HUD_TREE, "_about_added", "False"), key=_line)[:1]
+    named = [n for n in _assigns(HUD_TREE, "route_header['about_card']", "'added'")]
+    check("the hook, its build and its header line are each found once",
+          len(built) == 1 and len(hook) == 1 and len(named) == 1,
+          (len(built), len(hook), len(named)))
+    if not (built and hook and named):
+        return
     check("the card is added AFTER the request the app asked for is built",
-          hook > built)
-    block = HUD[hook:HUD.index('route_header["about_card"] = "added"')]
+          _line(hook[0]) > _line(built[0]))
+    block = _stmts_between(hook[0], named[0])
+    seen = _exprs(block)
     check("only on a local turn, with memory on, outside a temporary chat",
-          "decision.inject_memory" in block and "MEMORY_K > 0" in block
-          and "not _temporary_chat(body)" in block, block[:300])
+          "decision.inject_memory" in seen and "MEMORY_K > 0" in seen
+          and "not _temporary_chat(body)" in seen, sorted(seen)[:12])
+    forget = _calls_to(block, "_about.reconcile_store")
+    msg = _calls_to(block, "_about.message")
     check("only through the owner's switch, and Forget is applied first",
-          "_about.enabled()" in block and block.index("reconcile_store")
-          < block.index("_about.message()"))
+          "_about.enabled()" in seen and forget and msg
+          and min(_line(c) for c in forget) < min(_line(c) for c in msg))
     check("it is a system message just before the newest question",
-          "messages[:-1] + [_about_msg, messages[-1]]" in block)
-    check("a failure leaves no card and no crash",
-          "except Exception" in block and "_about_added = False" in block.split("except Exception")[1])
+          "messages[:-1] + [_about_msg, messages[-1]]" in seen)
+    handlers = [n for top in block for n in _ast.walk(top)
+                if isinstance(n, _ast.ExceptHandler) and n.type is not None
+                and _ast.unparse(n.type) == "Exception"]
+    reset = [h for h in handlers
+             if _assigns(_ast.Module(body=h.body, type_ignores=[]), "_about_added", "False")]
+    check("a failure leaves no card and no crash", bool(handlers) and bool(reset))
     check("the route header names the card only when it was added",
-          HUD.count('route_header["about_card"]') == 1)
+          sum(1 for n in _ast.walk(HUD_TREE)
+              if isinstance(n, _ast.Subscript)
+              and _ast.unparse(n) == "route_header['about_card']") == 1)
+
+
+def _route_if(route_name, compared):
+    """The `if <compared> == "<route>":` node, found by structure."""
+    found = []
+    for n in _ast.walk(HUD_TREE):
+        if isinstance(n, _ast.If) and isinstance(n.test, _ast.Compare) \
+                and _ast.unparse(n.test) == f"{compared} == '{route_name}'":
+            found.append(n)
+    return found
 
 
 def t_the_routes_are_in_the_served_hud():
-    check("GET /api/about is behind origin and token",
-          bool(re.search(r'if path == "/api/about":.{0,1200}_origin_ok.{0,200}_token_ok', HUD, re.S)))
-    check("POST /api/about is behind origin and token, and calls only the card's own work",
-          bool(re.search(r'if route == "/api/about":.{0,1500}_origin_ok.{0,200}_token_ok.{0,2200}'
-                         r'jarvis_about_card\.handle_post', HUD, re.S)))
+    gets = _route_if("/api/about", "path")
+    posts = _route_if("/api/about", "route")
+    check("each route is handled once", len(gets) == 1 and len(posts) == 1, (len(gets), len(posts)))
+    for label, nodes in (("GET", gets), ("POST", posts)):
+        if not nodes:
+            continue
+        o = _calls_to(nodes, "_origin_ok")
+        t = _calls_to(nodes, "_token_ok")
+        check(f"{label} /api/about is behind origin and token, in that order",
+              bool(o) and bool(t) and _line(o[0]) < _line(t[0]))
+    if posts:
+        h = _calls_to(posts, "jarvis_about_card.handle_post")
+        t = _calls_to(posts, "_token_ok")
+        check("POST /api/about calls only the card's own work, after the token check",
+              bool(h) and bool(t) and _line(t[0]) < _line(h[0]))
     check("a PC without the module answers 501 and chats stay as they were",
-          HUD.count("_NO_ABOUT_CARD") >= 3)
+          sum(1 for n in _ast.walk(HUD_TREE)
+              if isinstance(n, _ast.Name) and n.id == "_NO_ABOUT_CARD") >= 3)
     twin = (REPO / "backend" / "jarvis_about_card.py").read_bytes()
     check("the two copies of the module are byte for byte the same",
           twin == (REPO / "jarvis-backend" / "jarvis_about_card.py").read_bytes())
