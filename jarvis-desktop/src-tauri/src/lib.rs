@@ -1274,6 +1274,7 @@ pub fn run() {
             brain::auto_learn::brain_memory_saved_unseen,
             brain::profile::brain_memory_profile,
             brain::profile::brain_memory_pin,
+            brain::feedback::brain_memory_feedback,
             brain::shared::brain_memory_shared,
             brain::shared::brain_memory_share,
             brain::schedule::brain_schedule,

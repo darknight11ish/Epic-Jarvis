@@ -3074,6 +3074,19 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             return { ok: true, id: args.id, pinned: args.pinned, changed: true };
           }
+          case "brain_memory_feedback": {
+            // Use memory only when it helps (2026-12-06): recorded, one fact
+            // per call. "wrong" retires it, as the PC does.
+            window.__memoryWrites.push({ cmd, ...args });
+            if (window.__memoryRefuses) {
+              return { ok: false, error: String(window.__memoryRefuses) };
+            }
+            if (args.kind === "wrong" && window.__usedFacts && window.__usedFacts[args.id]) {
+              window.__usedFacts[args.id] = { ...window.__usedFacts[args.id], current: false,
+                                              valid_to: Date.now() / 1000 };
+            }
+            return { ok: true, id: args.id, kind: args.kind, changed: true };
+          }
           case "brain_memory_share": {
             window.__memoryWrites.push({ cmd, ...args });
             const s = window.__shared;

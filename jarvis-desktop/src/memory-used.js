@@ -198,8 +198,39 @@ export function rowActions(f) {
   return {
     forget: Boolean(f && f.current && !f.erasedAt),
     erase: Boolean(f && !f.erasedAt),
+    // "Use memory only when it helps" (2026-12-06): the three small taps on a
+    // fact that is in use (backend/rebuilt/jarvis_memory.py handle_feedback).
+    feedback: Boolean(f && f.current && !f.erasedAt && !f.leftOut),
   };
 }
+
+/* ==========================================================================
+ * "Use memory only when it helps" (the owner's choice, 2026-12-06;
+ * JARVIS-API.md `/api/memory/feedback`). Three small taps on a fact under an
+ * answer. The phone says the same words (MemoryFeedback.kt).
+ * ========================================================================== */
+
+export const FEEDBACK_WRONG_LABEL = "Wrong";
+export const FEEDBACK_WRONG_TITLE =
+  "This is not true. Atlas stops using it (the history is kept).";
+export const FEEDBACK_WRONG_QUESTION = (f) =>
+  `Mark this as wrong?\n\n"${f && f.text ? f.text : "this fact"}"\n\nAtlas will stop using it. `
+  + "The history is kept, so you can still see it was there.";
+export const FEEDBACK_WRONG_DONE = "Marked as wrong. Atlas will not use it.";
+
+export const FEEDBACK_NOT_RELEVANT_LABEL = "Not relevant here";
+export const FEEDBACK_NOT_RELEVANT_TITLE =
+  "True, but not for a question like this one. Atlas stops offering it for questions like it.";
+export const FEEDBACK_NOT_RELEVANT_DONE =
+  "Got it. Atlas will not use this for questions like that one.";
+export const FEEDBACK_NO_QUESTION =
+  "Not changed: Atlas does not have the question this answer was for.";
+
+export const FEEDBACK_QUIET_LABEL = "Don't bring this up";
+export const FEEDBACK_QUIET_TITLE =
+  "Atlas will use this only when your question mentions it. You can switch it back in About you.";
+export const FEEDBACK_QUIET_DONE =
+  "Got it. Atlas will use this only when you ask about it.";
 
 /* ==========================================================================
  * "Where this came from", and the quote check (feasibility I42/I132,
