@@ -582,6 +582,26 @@ _PROPOSED_SCHEDULE = re.compile(
     r"(?:[\w'\u2019\"\u201c\u201d-]+\s+){0,6}?(?:reminder|timer|alarm|to-?do)s?\b", re.I)
 
 
+#: "I merged the PR." with nothing merged (probe of 2026-12-06: the patterns
+#: above caught "Done - I closed issue #5" and "I've created the issue" but NOT
+#: these GitHub wordings). FIRST PERSON ONLY, on purpose: "Issue #5 is closed"
+#: can be a true read of a GitHub page, so it is not a claim, and "opened" or
+#: "pushed" must name what was created, because "I opened the issue and it
+#: says..." is a read. "I raised a card" is NOT here: the card-claim guard
+#: (2026-11-28 ruling, test_card_claim_guard.py) owns that, with its own count
+#: of cards the turn raised.
+_I_DID = r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:just\s+|now\s+|successfully\s+)?"
+CLAIMS_GITHUB_DONE = re.compile(
+    _I_DID + r"(?:merged|closed|reopened|re-?opened|labell?ed|renamed|filed|submitted|"
+    r"re-?ran|rerun|commented\s+on)\s+(?:(?:an?|the|that|this|your|new|draft|open|pending)\s+)*"
+    r"(?:[\w#'\u2019-]+\s+){0,3}?(?:pull\s+request|pr|issue|branch|comment|label|workflow|"
+    r"review|repo(?:sitory)?)\b"
+    r"|" + _I_DID + r"(?:opened|created|started)\s+(?:an?|a\s+new|new)\s+(?:draft\s+)?"
+    r"(?:pull\s+request|pr|issue|branch)\b"
+    r"|" + _I_DID + r"pushed\s+(?:(?:the|a|your|that)\s+)?(?:[\w-]+\s+){0,2}?"
+    r"(?:fix|commit|commits|changes|branch)\b", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -602,6 +622,7 @@ def sentence_claims_action(sentence: str) -> bool:
     if not (CLAIMS_DONE.search(sentence)
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
+            or CLAIMS_GITHUB_DONE.search(sentence)
             or delegated
             or _passive_claim(sentence)):
         return False
