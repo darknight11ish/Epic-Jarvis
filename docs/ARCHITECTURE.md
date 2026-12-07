@@ -1734,6 +1734,18 @@ out, is deleted from chat history too (docs/JARVIS-API.md §6, §18.1) -
 never the earlier wordings `erase()` cascades to alongside it, which may
 have been said in a different chat.
 
+**"Your words" beside a learned fact** (the memory review of 2026-12-06, fix
+3). A fact saved automatically from a conversation keeps `meta.said`: the ONE
+sentence of the owner's own attributed turns that shares the most words with
+the fact, word for word, at most 240 characters (`jarvis_auto_learn.said_quote`,
+fixed rules, no model). The reason is LAPSE (2026): learners that reword
+"I'm working at X for now" into "works at X" lose that it may be temporary,
+in every model and memory system it tested, and keeping the person's own
+wording is its fix. `said` is not in `ERASE_KEEPS_META`, so "Erase the words"
+wipes it with the rest. A card accepted by hand has none (its proposal
+carries no source sentence), and no app shows it yet; it is evidence for the
+owner and for the overnight tidy, never something the model is told to obey.
+
 **"Forget a time frame" forgets; it never erases** (the owner's decision
 of 2026-09-28; `jarvis_forget_range.py`, docs/JARVIS-API.md §64). Each fact
 on its ONE approved card is `retire()`d exactly as Forget retires it -

@@ -2335,6 +2335,41 @@ def check_meaning(fact: str, turns: list) -> str:
     return ""
 
 
+#: The longest "your words" quote kept beside a learned fact.
+SAID_MAX_CHARS = 240
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def said_quote(fact: str, turns: list) -> str:
+    """The owner's own sentence a fact was learned from, word for word - the
+    one sentence of `turns` that shares the most content words with `fact`,
+    on one line, at most SAID_MAX_CHARS. "" when no sentence shares a word.
+
+    Why (the memory review of 2026-12-06, fix 3): a learner that rewrites
+    "I'm working at X for now" as "works at X" loses the hint that it may
+    be temporary - LAPSE (2026) measured that in all 11 models and in mem0,
+    Graphiti and Letta, and advises keeping the user's own wording with its
+    date. The quote is evidence for the owner and for any later check, never
+    an instruction; "Erase the words" wipes it with the rest of the fact's
+    words (meta keeps only ERASE_KEEPS_META). Fixed rules, no model."""
+    try:
+        want = {_stem(w) for w in _fact_words(fact)}
+        best, best_n = "", 0
+        for t in turns or []:
+            for sent in _SENTENCE_END.split(str(t or "")):
+                one = " ".join(sent.split())
+                if not one:
+                    continue
+                n = len(want & {_stem(w) for w in _words(one)})
+                if n > best_n:
+                    best, best_n = one, n
+        if len(best) > SAID_MAX_CHARS:
+            best = best[:SAID_MAX_CHARS - 3].rstrip() + "..."
+        return best
+    except Exception:  # noqa: BLE001 - no quote, never a failed save
+        return ""
+
+
 def source_turns(fact: str, turns: list) -> list:
     """The owner turns a fact shares a content word with."""
     want = {_stem(w) for w in _fact_words(fact)
@@ -3023,6 +3058,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
             moves = {}
             rewords = {}
             src_entries = {}
+            said = {}
             for pid in pids:
                 row = rows.get(pid)
                 if row is None or row.get("state") != "pending":
@@ -3070,6 +3106,12 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                         fact_texts, fact_entries = got
                         src = source_turns(fact, fact_texts)
                 src_entries[pid] = fact_entries
+                if src:
+                    # The owner's own sentence, kept beside the fact (fix 3
+                    # of the memory review): only from turns this pass
+                    # already attributed to the owner (`src` is empty when
+                    # the pass has a reason not to learn).
+                    said[pid] = said_quote(fact, src)
                 # Forgotten stays forgotten, layer 1 - whatever else the
                 # checks say, and also while automatic learning is off, so a
                 # just-forgotten fact is not back as a card a minute later.
@@ -3188,6 +3230,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                 result["cards"][pid] = why
                 continue
             meta = _meta("conversation", src_entries.get(pid) or entries, conversation_id)
+            if said.get(pid):
+                meta["said"] = said[pid]
             if topics.get(pid):
                 meta["sensitive"] = topics[pid]
             if rewords.get(pid):

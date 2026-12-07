@@ -469,6 +469,10 @@ def t_the_owners_own_words_are_saved_without_a_card():
               and meta["provenance"] == "typed" and meta["device"] == "desktop"
               and meta["conversation_id"] == CID and len(meta["message_hash"]) == 64
               and meta["tainted"] is False and meta["saved_at"] > 0, meta)
+        check("the owner's own sentence is kept beside the fact, word for word "
+              "(the memory review's fix 3)",
+              meta.get("said") == "I'm working on project Falcon, a Rust CLI for my backups",
+              meta.get("said"))
         check("the proposal is no longer waiting", w.card(res.get("saved") and 1) is None)
         check("one memory_saved event, ids only (L10)",
               w.events == [("memory_saved", {"ids": [fid]})], w.events)
@@ -2394,6 +2398,35 @@ def t_the_hush_goes_when_the_chat_is_deleted():
         with closing(w.log._connect()) as c:
             n = c.execute("SELECT COUNT(*) FROM meta WHERE k=?", ("hush:" + CID,)).fetchone()[0]
         check("deleting the chat deletes its hush row", n == 0)
+    finally:
+        w.done()
+
+
+# ======================================================== "your words" beside a fact
+
+def t_said_quote_picks_the_owners_sentence():
+    q = A.said_quote("The owner works at Acme for now",
+                     ["Hi there. I'm working at Acme for now, until the summer! Thanks."])
+    check("the one sentence that shares the fact's words, whole and on one line",
+          q == "I'm working at Acme for now, until the summer!", q)
+    check("no shared word: no quote", A.said_quote("Owner likes tea", ["Hello there."]) == "")
+    long = A.said_quote("Owner likes tea", ["I like tea " + "very " * 200 + "much."])
+    check("a long sentence is cut to SAID_MAX_CHARS",
+          len(long) == A.SAID_MAX_CHARS and long.endswith("..."), len(long))
+    check("bad input: no quote, never an error", A.said_quote(None, None) == "")
+
+
+def t_erasing_the_words_wipes_the_quote_too():
+    w = World()
+    try:
+        w.say("I'm working on project Falcon, a Rust CLI for my backups")
+        res = w.learn(["The owner is working on project Falcon, a Rust CLI"])
+        fid = res["saved"][0]
+        check("the quote is there before", "Falcon" in json.loads(w.fact(fid)["meta"]).get("said", ""))
+        w.store.erase(fid)
+        meta = json.loads(w.fact(fid)["meta"] or "{}")
+        check("\"Erase the words\" leaves no quote behind", "said" not in meta
+              and "Falcon" not in json.dumps(meta), meta)
     finally:
         w.done()
 
