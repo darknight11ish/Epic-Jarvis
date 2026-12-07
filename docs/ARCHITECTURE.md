@@ -1757,6 +1757,21 @@ words), and a Plain-manner turn's recall drops a shared fact before the
 model ever sees it (`without_shared_in_plain`) - Warm may use it. Never set
 by auto-learning or the model; docs/JARVIS-API.md §48 has the rest.
 
+**"Use memory only when it helps" - three taps on a fact (the owner's choice,
+2026-12-06).** Under an answer, each remembered fact in use has **Wrong** (the
+PC retires it, history kept), **Not relevant here** (it is not offered again to
+a question that shares at least half its word stems with this one; only stems,
+at most 8 per fact, are kept - never the question) and **Don't bring this up**
+(offered only when a question shares a word with it). One route,
+`POST /api/memory/feedback`; no card, because each only makes Atlas say less;
+held on a stale link; a pinned fact is never affected (pinning is the stronger,
+separate choice). Both apps have it on the list under an answer - the desktop
+quickbar's "Used in this answer" and the phone Home's "Used N memories". The
+Mind / Brain copies of that list keep Forget (and Erase on the desktop) only,
+and **switching Don't bring this up back off** is the About-you screen's job
+(next pull request); until then the backend takes `{"kind": "quiet", "on":
+false}` but no screen sends it. The existing relevance floors are unchanged.
+
 **Three tables are welded to one local rowid.** `facts` is
 `id INTEGER PRIMARY KEY`, `facts_fts` uses `content_rowid='id'`, and
 `facts_vec` is `vec0(fact_id INTEGER PRIMARY KEY)`. Any proposal needing
@@ -3033,9 +3048,13 @@ backend routes, in both directions; the rest are listed here only.
 - **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
   `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
   like the import they sit beside: the export and the vault are folders on this PC.
-  The Settings screen that shows each changed note with its keep-mine / take-Notion's /
-  keep-both buttons is the next pull request; the phone gets no screen because it has
-  no path to give (the phone's own import takes an upload id and a vault id).
+  The desktop's Settings screen (Folders Jarvis may look in -> "Update your vault from a
+  later Notion export") shows each changed note with its own answer - keep mine, take
+  Notion's (a backup is kept) or keep both - and nothing is chosen for the owner. The
+  picker and the zip's path stay in Rust (`notion_sync_check`, `notion_sync_apply`), and
+  only the digest and the three allowed words go back. The phone gets no screen yet
+  because it has no path to give (the phone's own import takes an upload id and a vault
+  id); a phone screen through that no-path door is the named follow-up.
 
 - **Rearranging the screens by chat starts on the desktop** (2026-12-06, the owner:
   "reorganize the UI on the desktop and Android app actively"). The queue and the chat

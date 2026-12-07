@@ -496,6 +496,7 @@ SHIPPED = (
     # tools/self_check.py; no route, no screen, no model call, writes nothing
     # to memory or chat history.
     "jarvis_self_check.py",
+    "jarvis_job_check.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"

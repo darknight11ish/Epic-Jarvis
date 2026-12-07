@@ -4641,6 +4641,42 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500, {"error": type(exc).__name__})
             return self._send(code, out)
 
+        if route == "/api/memory/feedback":
+            # "Use memory only when it helps" (the owner's choice,
+            # 2026-12-06): the owner's own tap on ONE fact shown under an
+            # answer - "wrong" (retire it), "not_relevant" (not for a
+            # question like that one) or "quiet" (only when the question
+            # shares a word with it). {"id": <fact id>, "kind": ...} plus
+            # "question" or "on" for the last two, and nothing else. These
+            # only make Jarvis say LESS, so no approval card; the same
+            # origin and token checks as /api/memory/shared above. The reply
+            # never has the words (jarvis_memory.handle_feedback).
+            if not _origin_ok(self):
+                return self._send(403, {"error": "cross-origin request refused"})
+            if not _token_ok(self):
+                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
+            if not MEMORY:
+                return self._send(503, {"error": "memory layer not importable"})
+            try:
+                raw = _read_body(self)
+            except Exception as exc:
+                return self._send(400, {"error": "could not read the request "
+                                                 f"({type(exc).__name__})"})
+            try:
+                body = json.loads(raw or b"{}")
+            except ValueError:
+                return self._send(400, {"error": "the request is not JSON"})
+            feedback = getattr(jarvis_memory, "handle_feedback", None)
+            if feedback is None:
+                return self._send(501, {
+                    "error": "this PC's jarvis_memory.py cannot take these taps "
+                             "yet - Update everything copies in the one that can"})
+            try:
+                code, out = feedback(body)
+            except Exception as exc:
+                return self._send(500, {"error": type(exc).__name__})
+            return self._send(code, out)
+
         if route == "/api/memory/erase":
             # memory-erase.patch - "Erase the words" (the owner's decision,
             # 2026-09-24). ONE fact's words wiped for good - its text, its
