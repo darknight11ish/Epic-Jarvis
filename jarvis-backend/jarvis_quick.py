@@ -40410,6 +40410,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_companion_askbar_info()
     if n == "companion_settings_show":
         return _run_companion_settings_show()
+    if n == "card_wait":
+        return _run_card_wait()
     if n == "companion_toggle":
         return _run_companion_toggle(intent.f)
     if n == "companion_set_style":
@@ -41417,6 +41419,9 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # (review finding C1, 2026-11-13).
     "companion_overview", "companion_avatar_info", "companion_guidance_info",
     "companion_askbar_info", "companion_settings_show",
+    # "What happens if I miss a card?" (2026-12-06): reads the real wait from
+    # the limits row; no card, no write, no model.
+    "card_wait",
     # The code-protection tool check and its honest "this build cannot run it"
     # answer (2026-11-12): fixed local words, no plan, no card and no file
     # touched. A private chat gets the same honest answer instead of a model
@@ -41818,6 +41823,7 @@ READ_ONLY_INTENTS = frozenset({
     "preset_models", "preset_best", "preset_best_all", "model_before",
     "bench_how", "companion_overview", "companion_avatar_info",
     "companion_guidance_info", "companion_askbar_info", "companion_settings_show",
+    "card_wait",
     # The code-protection tool check and its honest "this build cannot run it"
     # answer (2026-11-12): fixed local words, no plan, no card and no file
     # touched, so neither may clear what "cancel that" would take back.
@@ -43550,6 +43556,23 @@ _AW_VOICESTUDIO_SET = re.compile(
 #: an action was taken, for a thing that does not exist. The phone ships an
 #: honest plate and a design document and NO model runtime, so the answer is
 #: fixed words that say exactly that.
+# "What happens if I miss a card?" / "do approval cards expire?" (2026-12-06).
+# The model used to answer these from nothing and said cards never expire, which
+# is false: a card waits `approval_timeout_seconds` and is then refused. So the
+# answer is fixed words over the real setting.
+_AW_CARD_WAIT = re.compile(
+    r"(?:what\s+(?:happens|will\s+happen|if)\s+(?:if\s+|when\s+)?(?:i|you)\s+"
+    r"(?:miss|ignore|skip|never\s+answer|forget\s+(?:about|to\s+answer)|"
+    r"don'?t\s+(?:answer|respond\s+to|see|get\s+to))\s+"
+    r"(?:a|an|the|that|this|my)\s+(?:approval\s+)?(?:card|approval|request)s?"
+    r"(?:\s+(?:in\s+time|for\s+(?:a\s+while|too\s+long)))?"
+    r"|(?:do|does|will|can)\s+(?:the\s+|an?\s+|my\s+)?(?:approval\s+)?(?:cards?|approvals?)\s+"
+    r"(?:ever\s+)?(?:expire|time\s*out|go\s+away|disappear|run\s+out|lapse)"
+    r"|how\s+long\s+(?:do|does|will|can)\s+(?:the\s+|an?\s+|my\s+)?(?:approval\s+)?(?:cards?|approvals?)\s+"
+    r"(?:wait|last|stay(?:\s+open)?|remain)"
+    r"|(?:do|does)\s+(?:the\s+|an?\s+)?(?:approval\s+)?cards?\s+have\s+(?:a\s+)?"
+    r"(?:time\s*limit|deadline|timer|expiry|countdown))\s*\??")
+
 _AW_ONDEVICE_MODEL = re.compile(
     # The lead is OPTIONAL because `normalize_spoken_command` drops "can you"
     # before this lane sees the sentence ("run a model on my phone").
@@ -45244,6 +45267,36 @@ ONDEVICE_MODEL_ANSWER = (
     "uses the model on this PC, which is the one that knows your things.")
 
 
+def _run_card_wait() -> Result:
+    """How long an approval card waits and what a miss costs, from the real setting.
+
+    The wait is read from the limits row the owner changes in Settings
+    (`approval_wait`); a value that cannot be read says the shipped default.
+    Reads only: no card, no write, no model.
+    """
+    seconds = 900
+    try:
+        import jarvis_limits
+        row = jarvis_limits.find("approval_wait")
+        if row is not None:
+            got = int(jarvis_limits.value_of(row))
+            if 60 <= got <= 86400:
+                seconds = got
+    except Exception:                                        # noqa: BLE001
+        pass
+    mins = seconds // 60
+    wait = {30: "half an hour", 60: "an hour"}.get(mins, f"{mins} minutes")
+    return Result(
+        f"Most approval cards wait about {wait}. If you do not answer by then, the card "
+        "times out and is refused by itself. Nothing is ever approved by waiting, so a "
+        "miss only costs you the chance to say yes: ask me again and I will raise a "
+        "fresh card. Four one-off setup cards are the exception and stay until you "
+        "answer them: pairing a device, unretiring a shared key, registering a "
+        "phone's approval key, and restoring a backup. You can change the wait in "
+        "Settings, from 5 minutes to an hour.",
+        "card_wait")
+
+
 def _run_ondevice_model() -> Result:
     """Say plainly what the phone's engine is: separate, off, and unlinked."""
     return Result(ONDEVICE_MODEL_ANSWER, "ondevice_model")
@@ -45379,6 +45432,8 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("companion_askbar_info")
     if _AW_COMPANION_SETTINGS.fullmatch(low):
         return Intent("companion_settings_show")
+    if _AW_CARD_WAIT.fullmatch(low):
+        return Intent("card_wait")
     m = _AW_COMPANION_TOGGLE.fullmatch(low)
     if m:
         d = m.groupdict()
