@@ -931,6 +931,7 @@ SHIPPED = (
     "static/hud-actions.js",
     "static/hud-safety.js",
     "static/hud-edit.js",
+    "static/hud-chat-layout.js",
     "static/hud-presets.js",
     # The History sidebar (2026-10-27): the page loads it with a plain
     # `<script src="hud-history.js" defer>`, so a browser HUD needs it beside
@@ -2174,6 +2175,9 @@ BESIDE_SHIPPED = (
      BESIDE_ROUTE_SHIPPED),
     ("hud-edit.js", "{repo}/backend/static/hud-edit.js",
      "a module the page imports; served at /hud-edit.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-chat-layout.js", "{repo}/backend/static/hud-chat-layout.js",
+     "a module the page imports; served at /hud-chat-layout.js",
      BESIDE_ROUTE_SHIPPED),
     ("hud-presets.js", "{repo}/backend/static/hud-presets.js",
      "a module the page imports; served at /hud-presets.js",
