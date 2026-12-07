@@ -687,6 +687,8 @@ fn main() {
             "add_folder",
             "remove_folder",
             "import_notion",
+            "notion_sync_check",
+            "notion_sync_apply",
             "prepare_file_for_phone",
             // Settings' "Protected from Jarvis" (protected.rs; the owner's
             // request of 2026-10-31, contract
