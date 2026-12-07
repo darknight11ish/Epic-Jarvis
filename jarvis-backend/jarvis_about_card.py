@@ -285,7 +285,7 @@ def diff(current: list, draft: list) -> dict:
                         and cur[k]["by"] != BY_YOU]}
 
 
-def propose(facts, pinned_ids=()) -> dict:
+def make_draft(facts, pinned_ids=()) -> dict:
     """Make a draft from `facts` and keep it for the owner's yes, when it
     differs from the card in force. The owner's own lines are carried over
     first and never dropped. Returns {"changed": bool, "added": [...],
@@ -630,7 +630,7 @@ def handle_post(body, store=None, retire=None) -> tuple:
             pins = [p["id"] for p in store.profile(topics="use")]
         except Exception:  # noqa: BLE001
             return 500, {"ok": False, "error": "could not read the facts"}
-        extra = propose(facts, pins)
+        extra = make_draft(facts, pins)
         ok = True
     elif action == "approve":
         ok = approve()

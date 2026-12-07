@@ -73,7 +73,7 @@ def card_with(st, *texts):
     """A switched-on card holding one line per new fact."""
     AC.set_enabled(True)
     fids = [st.add(t) for t in texts]
-    AC.propose(st.current_facts(limit=50, topics="use"))
+    AC.make_draft(st.current_facts(limit=50, topics="use"))
     AC.approve()
     return fids
 
@@ -122,7 +122,7 @@ def t_confirmed_dates_survive_a_new_draft():
     state["about"][0]["section"] = "Home"
     AC._save(state)
     st.add("Works on Atlas")
-    AC.propose(st.current_facts(limit=50, topics="use"))
+    AC.make_draft(st.current_facts(limit=50, topics="use"))
     AC.approve()
     by = {x["text"]: x for x in AC.load()["about"]}
     check("an old line keeps its date and its section",
@@ -189,7 +189,7 @@ def t_weekly_check():
     row = st.get(nxt["fact_id"])
     check("the fact it was built from is retired too (history kept)",
           row is not None and row["valid_to"] is not None and row["text"] == nxt["text"], row)
-    AC.propose(st.current_facts(limit=50, topics="use"))
+    AC.make_draft(st.current_facts(limit=50, topics="use"))
     check("a new draft does not bring it back",
           nxt["text"] not in (AC.view()["change"] or {"added": []})["added"])
     check("an unknown line is refused with 409 and changes nothing",
