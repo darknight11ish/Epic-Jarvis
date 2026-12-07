@@ -3015,6 +3015,8 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The live chip is the phone's alone** (2026-12-06; `service/LiveChip.kt`). Android 16's Live Updates are a phone system feature: the link notification can show as a status-bar chip, lock-screen card and always-on card while a card waits for your yes or Atlas is thinking or working. The desktop has no such system surface to ask for, and its HUD already keeps the approvals card and the emergency stop always visible (they are two of the four protected cards). No backend route, field or permission is added, so `tools/check_parity.py` has nothing to classify. It has no Atlas switch on purpose: Android's own per-app Live Updates toggle decides, the same split as every other notification (2026-10-09). **NOT MEASURED:** the tests prove when it is asked for (never on a redacted phone, never on a phone older than API 36, never while offline or idle) and that its words are a closed set; no Android 16+ phone or emulator has shown it yet.
+
 - **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
   `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
   like the import they sit beside: the export and the vault are folders on this PC.
