@@ -6776,6 +6776,16 @@ object JarvisRuntime {
     fun watchNotificationsAllowed(): Boolean =
         if (::settings.isInitialized) settings.watchNotifications.value else false
 
+    /**
+     * Is this phone's notification text redacted right now - App lock, "Hide
+     * memory lists and chat history", or no secure lock screen? One answer for
+     * a notifier that is not built from [JarvisRuntime]'s own paths (the link
+     * service's live chip). Redacts - true - until [settings] has been set up,
+     * the safe direction, as [notificationsLocked] does with no context.
+     */
+    fun notificationsLockedNow(): Boolean =
+        if (::settings.isInitialized) notificationsLocked(settings.security.value) else true
+
     // -------------------------------------------- smartwatch notifications ----
     // docs/JARVIS-API.md; see [com.jarvis.client.net.WatchNotify] and
     // ui/screens/WatchNotifyPlate.kt. OFF by default, ON is one approval
