@@ -1396,8 +1396,12 @@ def _prepare_github_pr_review(args: dict):
 
 
 def _prepare_github_issue_state(args: dict):
+    """Plan ONE close/reopen. The card's title is read from GitHub, not taken
+    from the model (2026-12-06): `live_issue_state_plan` reads the issue once,
+    refuses a pull request or an issue already in that state, and only then
+    plans the card."""
     import jarvis_github as GH
-    return _github_plan(GH.plan_issue_state, args)
+    return _github_plan(GH.live_issue_state_plan, args)
 
 
 def _run_github(args: dict, plan_obj, **_) -> dict:

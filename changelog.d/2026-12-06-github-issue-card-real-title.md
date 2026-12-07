@@ -1,0 +1,1 @@
+- **The GitHub close/reopen issue card now shows the issue's real title.** Atlas reads the issue from GitHub before it shows the card, so the title is GitHub's and never words the model made up. It also says no (and shows no card) when the number is really a pull request, or when the issue is already in the state you asked for.
