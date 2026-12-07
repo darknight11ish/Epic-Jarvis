@@ -483,10 +483,27 @@ class _Token:
     def __enter__(self):
         self._was = GH._token
         GH._token = lambda: self.value
+        # 2026-12-06: the close/reopen issue card now READS the issue before it
+        # is shown (so its title is GitHub's, not the model's). A card built
+        # through the agent here has no fetch seam, so the planning read is
+        # answered by a stand-in for this one address: an open issue #1116 with
+        # the title ARGS uses. Every other address still reaches the real
+        # `_default_fetch`, which no test is allowed to call.
+        self._was_fetch = GH._default_fetch
+        real = self._was_fetch
+
+        def planning_read(method, url, *, headers=None, body=None, timeout=None):
+            if method == "GET" and url.endswith("/repos/darknight11ish/Epic-Jarvis/issues/1116"):
+                return 200, json.dumps({"number": 1116, "state": "open",
+                                        "title": "The tray icon stays"})
+            return real(method, url, headers=headers, body=body, timeout=timeout)
+
+        GH._default_fetch = planning_read
         return self
 
     def __exit__(self, *_exc):
         GH._token = self._was
+        GH._default_fetch = self._was_fetch
         return False
 
 
