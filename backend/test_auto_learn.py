@@ -2431,6 +2431,47 @@ def t_erasing_the_words_wipes_the_quote_too():
         w.done()
 
 
+# ======================================================== old unanswered cards expire
+
+def t_a_card_nobody_answered_for_a_month_leaves_the_queue():
+    w = World()
+    try:
+        old = w.queue("The owner said something a while ago", source="conversation")
+        new = w.queue("The owner said something today", source="conversation")
+        tidy = w.queue("Stop using this?", source="feedback_retire")
+        now = time.time()
+        with closing(w.store._connect()) as c:
+            c.execute("UPDATE proposals SET created=? WHERE id IN (?, ?)",
+                      (now - 31 * 86400, old["id"], tidy["id"]))
+            c.execute("UPDATE proposals SET created=? WHERE id=?", (now - 2 * 86400, new["id"]))
+            c.commit()
+        n = A.expire_old_cards(w.store, now=now)
+        with closing(w.store._connect()) as c:
+            st = {r[0]: r[1] for r in c.execute("SELECT id, state FROM proposals")}
+        check("a conversation card older than 30 days expires (1)", n == 1, n)
+        check("... marked expired, not rejected, so it is not on the don't-learn list",
+              st[old["id"]] == "expired", st)
+        check("a newer card stays waiting", st[new["id"]] == "pending", st)
+        check("an overnight-tidy card keeps its own rules", st[tidy["id"]] == "pending", st)
+        check("nothing was saved from it", w.store.current_facts() == [],
+              w.store.current_facts())
+        s2 = A.stats()
+        check("the counter and the plain sentence say so, numbers only",
+              s2["expired"] >= 1 and "30 days" in s2.get("note", "")
+              and "a while ago" not in json.dumps(s2), s2)
+        check("running it again changes nothing", A.expire_old_cards(w.store, now=now) == 0)
+        older = w.queue("A card this pass is deciding", source="conversation")
+        with closing(w.store._connect()) as c:
+            c.execute("UPDATE proposals SET created=? WHERE id=?", (now - 40 * 86400, older["id"]))
+            c.commit()
+        check("a card the current pass is deciding never expires under it",
+              A.expire_old_cards(w.store, now=now, keep=[older["id"]]) == 0)
+        check("a store with no proposals table: 0, never an error",
+              A.expire_old_cards(object(), now=now) == 0)
+    finally:
+        w.done()
+
+
 # ======================================================== a card accepted by hand keeps its chat
 
 def t_a_card_accepted_by_hand_keeps_the_link_to_its_chat():

@@ -1746,6 +1746,18 @@ wipes it with the rest. A card accepted by hand has none (its proposal
 carries no source sentence), and no app shows it yet; it is evidence for the
 owner and for the overnight tidy, never something the model is told to obey.
 
+**Memory cards nobody answers for 30 days leave the queue** (the memory
+review of 2026-12-06, fix 1: 55 waiting cards made learning look stalled).
+At the start of every learning pass, `jarvis_auto_learn.expire_old_cards()`
+sets the learner's own conversation cards older than `CARD_EXPIRE_DAYS` (30)
+to state `expired` - never the cards that pass is deciding, and never the
+overnight tidy's "stop using this fact?" cards. **Expired is not rejected:**
+nothing is saved and nothing is forgotten, and because the "don't learn
+again" lists read only `pending` and `rejected`, saying the same thing again
+brings a card back. Nothing is approved in bulk (the standing rule): this
+only removes cards. The learning counters (`expired`, `last_expired_at`) and
+their plain sentence say how many; the audit log gets the count only.
+
 **"Forget a time frame" forgets; it never erases** (the owner's decision
 of 2026-09-28; `jarvis_forget_range.py`, docs/JARVIS-API.md §64). Each fact
 on its ONE approved card is `retire()`d exactly as Forget retires it -
