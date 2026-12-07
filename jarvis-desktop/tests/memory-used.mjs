@@ -95,9 +95,9 @@ await check("the route and the PC's answer are read, and nothing else counts", a
   assert.deepEqual(v.facts.map((f) => f.id), [3, 4, 5]);
   assert.equal(v.facts[2].text, "", "an erased fact's marker was kept");
   assert.deepEqual(v.missing, [9]);
-  assert.deepEqual(rowActions(v.facts[0]), { forget: true, erase: true });
-  assert.deepEqual(rowActions(v.facts[1]), { forget: false, erase: true });
-  assert.deepEqual(rowActions(v.facts[2]), { forget: false, erase: false });
+  assert.deepEqual(rowActions(v.facts[0]), { forget: true, erase: true, feedback: true });
+  assert.deepEqual(rowActions(v.facts[1]), { forget: false, erase: true, feedback: false });
+  assert.deepEqual(rowActions(v.facts[2]), { forget: false, erase: false, feedback: false });
   const old = readUsed({ available: false, why: "older" });
   assert.equal(old.available, false);
   assert.equal(readUsed(null).why, USED_MISSING);
@@ -222,6 +222,51 @@ await check("Forget and Erase: asked first, ONE fact per call, and the list says
   assert.doesNotMatch(afterErase, /vegetarian|Erase the words/);
 });
 
+await check("Wrong / Not relevant here / Don't bring this up: one fact per call, the question rides along", async () => {
+  const page = await quickbar({ chatReplies: [[route({ ...LOCAL, injected_facts: 1,
+    memory_ids: [12] }), "Lentils."]] }, { __usedFacts: JSON.parse(JSON.stringify(USED)) });
+  const asked = [];
+  page.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
+  await submit(page, "what should I cook tonight?");
+  await page.locator("#answer-used-line").click();
+  await page.waitForTimeout(200);
+  const labels = await page.locator(".answer-used-item button").allInnerTexts();
+  await page.locator(".answer-used-item button", { hasText: "Not relevant here" }).click();
+  await page.waitForTimeout(300);
+  const doneNotRelevant = await page.locator(".answer-used-done").innerText();
+  await page.locator(".answer-used-item button", { hasText: "Don't bring this up" }).click();
+  await page.waitForTimeout(300);
+  const doneQuiet = await page.locator(".answer-used-done").innerText();
+  await page.locator(".answer-used-item button", { hasText: "Wrong" }).click();
+  await page.waitForTimeout(300);
+  const afterWrong = await page.locator(".answer-used-item").innerText();
+  const writes = await page.evaluate(() => window.__memoryWrites);
+  await page.close();
+  assert.deepEqual(labels.slice(0, 3), ["Wrong", "Not relevant here", "Don't bring this up"]);
+  assert.equal(asked.length, 1, "only Wrong asks first");
+  assert.match(asked[0], /^Mark this as wrong\?/);
+  assert.deepEqual(writes, [
+    { cmd: "brain_memory_feedback", id: 12, kind: "not_relevant",
+      question: "what should I cook tonight?" },
+    { cmd: "brain_memory_feedback", id: 12, kind: "quiet", on: true },
+    { cmd: "brain_memory_feedback", id: 12, kind: "wrong" }]);
+  assert.match(doneNotRelevant, /not use this for questions like that one/);
+  assert.match(doneQuiet, /only when you ask about it/);
+  assert.match(afterWrong, /no longer in use/);
+  assert.doesNotMatch(afterWrong, /Don't bring this up/, "taps offered on a fact no longer in use");
+});
+
+await check("the feedback taps are not offered on a fact no longer in use, and are greyed when stale", async () => {
+  const page = await quickbar({ chatReplies: [[route({ ...LOCAL, memory_ids: [7] }), "x"]] },
+    { __usedFacts: USED });
+  await submit(page, "q");
+  await page.locator("#answer-used-line").click();
+  await page.waitForTimeout(200);
+  const rows = await page.locator(".answer-used-item").allInnerTexts();
+  await page.close();
+  assert.doesNotMatch(rows[0], /Wrong|Not relevant here|Don't bring this up/);
+});
+
 await check("declining the question sends nothing", async () => {
   const page = await quickbar({ chatReplies: [[route({ ...LOCAL, memory_ids: [12] }), "x"]] },
     { __usedFacts: USED });
@@ -245,7 +290,8 @@ await check("on a stale link Forget and Erase are greyed", async () => {
   const disabled = await page.locator(".answer-used-item button").evaluateAll(
     (bs) => bs.map((b) => b.disabled));
   await page.close();
-  assert.deepEqual(disabled, [true, true]);
+  // Wrong, Not relevant here, Don't bring this up, Forget, Erase the words.
+  assert.deepEqual(disabled, [true, true, true, true, true]);
 });
 
 await check("hidden under Windows Hello: how many, never the words", async () => {
@@ -367,7 +413,7 @@ await check("CONTROL: stream_chat sends temporary only to a PC that has it; memo
   // the two calls it is part of; still no bulk form, and still one fact per tap.
   const perms = set.slice(set.indexOf("permissions = ["), set.indexOf("]") + 1).match(/allow-[a-z-]+/g);
   assert.deepEqual(perms, ["allow-memory-used", "allow-brain-memory-forget", "allow-brain-memory-erase",
-    "allow-brain-fact-chat", "allow-brain-conversation-facts"]);
+    "allow-brain-memory-feedback", "allow-brain-fact-chat", "allow-brain-conversation-facts"]);
 });
 
 if (fails.length) {

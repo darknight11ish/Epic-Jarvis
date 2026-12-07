@@ -22429,6 +22429,22 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
         line = ""
     if line:
         kinds.append(("schedule", line))
+    # 2026-12-06, the owner's live field test: "I'll add it to the project." and
+    # then nothing - no tool, no card, no word that nothing happened. Said once,
+    # after the answer, and only when this turn did nothing at all; a claim that
+    # was already replaced above has said so, so this stays quiet then.
+    if not kinds:
+        try:
+            promise_cards = cards
+            if promise_cards is None and watch is not None:
+                promise_cards = getattr(watch, "cards", None)
+            import jarvis_claims as _claims_promise
+            line = _claims_promise.stalled_promise_line(
+                text, list(steps or ()), spoken, promise_cards)
+        except Exception:                                    # noqa: BLE001
+            line = ""
+        if line:
+            kinds.append(("claim", line))
     # 2026-11-18, the phone report: "It's on your screen." with nothing put
     # there. The same shape as the two lines above - a claim the turn's own
     # steps cannot back gets one plain correction at the end of the answer.

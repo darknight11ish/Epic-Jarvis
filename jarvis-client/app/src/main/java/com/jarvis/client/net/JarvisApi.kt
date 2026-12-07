@@ -2097,6 +2097,33 @@ class JarvisApi(
         }
 
     /**
+     * `POST /api/memory/feedback`: ONE tap on ONE fact - Wrong, Not relevant
+     * here or Don't bring this up (the owner's choice, 2026-12-06). The body
+     * is built by [MemoryFeedback.body]; null (a kind or question that is
+     * not allowed) sends nothing.
+     */
+    suspend fun memoryFeedback(json: String): ApiResult<MemoryShared.Reply> =
+        withContext(Dispatchers.IO) {
+            val target = url(MemoryFeedback.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    if (resp.code == 401 || resp.code == 403) {
+                        ApiResult.Failed(ApiError.BadToken)
+                    } else {
+                        ApiResult.Ok(MemoryShared.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
      * A POST whose answer's shape is not written down - read by
      * [DesktopWrite.classify], which uses no field it has not seen the
      * server's other routes use.

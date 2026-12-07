@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-memory-feedback"
+description = "Enables the brain_memory_feedback command without any pre-configured scope."
+commands.allow = ["brain_memory_feedback"]
+
+[[permission]]
+identifier = "deny-brain-memory-feedback"
+description = "Denies the brain_memory_feedback command without any pre-configured scope."
+commands.deny = ["brain_memory_feedback"]

@@ -4596,7 +4596,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   }
   // What this answer used, and what the PC said about a temporary one,
   // start from nothing (answer-memory.js).
-  answerMemory.begin(temporaryChat.on, privateChat.on);
+  answerMemory.begin(temporaryChat.on, privateChat.on, state.turnQuestion);
   temporaryChat.paint(false);
   privateChat.paint(false);
 

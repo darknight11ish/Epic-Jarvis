@@ -44,6 +44,7 @@ pub mod chatbot;
 pub mod conversation_facts;
 pub mod decks;
 pub mod fact_history;
+pub mod feedback;
 pub mod focus;
 pub mod forget_range;
 pub mod form_review;

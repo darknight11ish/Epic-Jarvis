@@ -560,7 +560,7 @@ class EventService : Service() {
             else -> "Connected"
         }
 
-        val notification: Notification =
+        val plain: Notification =
             NotificationCompat.Builder(this, CHANNEL_ID)
                 // Stays on this phone unless the owner turned on "Show
                 // notifications on a compatible watch" (Brain, off by default) -
@@ -576,6 +576,16 @@ class EventService : Service() {
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(contentIntent())
                 .build()
+
+        // The live chip (2026-12-06): Android 16+ may show this same ongoing
+        // notification as a status-bar chip while a card waits for the owner's
+        // yes or Atlas is thinking or working. Null - so the plain line,
+        // unchanged - on an older phone, a redacted phone, or when idle. See
+        // [LiveChip]. It adds no notification and no id.
+        val notification: Notification =
+            LiveChip.plan(link, activity, pending, JarvisRuntime.notificationsLockedNow())
+                ?.let { LiveChip.apply(this, plain, it) }
+                ?: plain
 
         try {
             ServiceCompat.startForeground(
