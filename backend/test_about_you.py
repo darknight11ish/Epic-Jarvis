@@ -96,6 +96,19 @@ def t_sections():
     body = AC.message()["content"]
     check("a section other than Everyday is named in the text the model reads",
           "(Career) Runs the lab on Tuesdays" in body and "- Likes plain words" in body, body)
+    # Decision 1 "B" (the memory review, 2026-12-06): the core every time,
+    # other sections only when the question is about them.
+    cook = AC.message("what should I cook tonight?")["content"]
+    check("a cooking question: the core (Everyday) is there, Career and Health are not",
+          "Likes plain words" in cook and "lab" not in cook and "knee" not in cook, cook)
+    stairs = AC.message("my knee hurts on the stairs again")["content"]
+    check("a question about the knee brings the Health line in",
+          "(Health) Left knee clicks on stairs" in stairs and "lab" not in stairs, stairs)
+    career = AC.message("how should I plan my career this year?")["content"]
+    check("naming a section brings that section's lines in",
+          "(Career) Runs the lab on Tuesdays" in career, career)
+    check("no question: the whole card, as the apps preview it",
+          "knee" in AC.message()["content"] and "lab" in AC.message()["content"])
     AC.set_style_lines(["Plain words, define terms"])
     style = AC.style_message()["content"]
     check("the style card (the only thing a cloud lane may be offered) holds no line "
@@ -251,7 +264,9 @@ def t_the_hook_is_where_it_should_be():
           and "not _temporary_chat(body)" in block, block[:300])
     check("only through the owner's switch, and Forget is applied first",
           "_about.enabled()" in block and block.index("reconcile_store")
-          < block.index("_about.message()"))
+          < block.index("_about.message(query)"))
+    check("the chat hook passes the question, so only the core and the lines "
+          "that fit it are sent (Decision 1 B)", "_about.message(query)" in block)
     check("it is a system message just before the newest question",
           "messages[:-1] + [_about_msg, messages[-1]]" in block)
     check("a failure leaves no card and no crash",

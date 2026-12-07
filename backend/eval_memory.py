@@ -640,7 +640,7 @@ def run(sizes: list, words_only: bool, scratch: Path, *, learner_model=None,
     has_tiebreak = hasattr(M, "_SAID_AGAIN_TIEBREAK")
     tiebreak_configured = bool(getattr(M, "_SAID_AGAIN_TIEBREAK", False))
     M._SAID_AGAIN_TIEBREAK = False
-    out = {"levels": [], "floor_sweep": [], "distance_sweep": []}
+    out = {"levels": [], "floor_sweep": [], "distance_sweep": [], "gate_sweep": []}
     for kind in ("neutral", "same_topic"):
         d = scratch / kind
         d.mkdir(parents=True, exist_ok=True)
@@ -715,6 +715,14 @@ def run(sizes: list, words_only: bool, scratch: Path, *, learner_model=None,
                             level["misses_reranked"] = sorted(
                                 r["id"] for r in rows.values()
                                 if r["answerable"] and not r["hit5"])
+                            # The "stay quiet" gate (the memory review of
+                            # 2026-12-06, fix 2): the same run, with facts
+                            # the re-ranker scored below each threshold
+                            # dropped. Chosen on the tune half, reported on
+                            # the test half (choose_gate), like the floors.
+                            if hasattr(M, "_QUIET_GATE"):
+                                out["gate_sweep"] += _gate_sweep(
+                                    M, P, st, qs, gid, now, rows, kind, size)
                         finally:
                             M.set_reranker(None)
                 finally:
@@ -779,6 +787,8 @@ def run(sizes: list, words_only: bool, scratch: Path, *, learner_model=None,
     out["sweeps_with_entities"] = has_entities
     if out["distance_sweep"]:
         out["distance_choice"] = choose_distance(out["distance_sweep"])
+    if out["gate_sweep"]:
+        out["gate_choice"] = choose_gate(out["gate_sweep"])
     # The learner (memory idea 2): its own scratch store, in the same
     # temporary folder. eval_learner.py says what it checks.
     try:
@@ -830,6 +840,73 @@ def choose_floor(sweep: list) -> dict:
              "dont_know_none_after": r["test"]["dont_know_none_pct"]}
             for r in by.get(best, [])]
     return {"chosen": best, "allowed": sorted(f for _, f in allowed), "test_half": test}
+
+
+#: The thresholds the "stay quiet" gate is tried at. Both scales at once: an
+#: MS MARCO cross-encoder's raw scores run from about -11 to +11 with 0 as
+#: its "relevant" point, and the stand-in's word-overlap scores are 0 or more.
+GATE_SWEEP = (-6.0, -4.0, -2.0, -1.0, 0.0, 0.05, 0.25, 0.5, 1.0, 2.0, 4.0)
+
+
+def _gate_sweep(M, P, st, qs: list, gid: dict, now: float, ungated: dict,
+                kind: str, size: int) -> list:
+    """The "stay quiet" gate at every GATE_SWEEP threshold, with the
+    re-ranker the caller loaded. `ungated` is the re-ranker's own run - the
+    baseline every threshold is compared with. Leaves the gate as it was."""
+    rows_out = [{"filler": kind, "filler_facts": size, "min": None,
+                 "tune": {"hits": _hits_total(ungated, "tune"), **_summary(ungated, "tune")},
+                 "test": {"hits": _hits_total(ungated, "test"), **_summary(ungated, "test")}}]
+    was_on, was_min = M._QUIET_GATE, M.RERANK_MIN
+    try:
+        M._QUIET_GATE = True
+        for t in GATE_SWEEP:
+            M.RERANK_MIN = t
+            rows = _score(M, P, st, qs, gid, now, rerank=True)
+            rows_out.append({
+                "filler": kind, "filler_facts": size, "min": t,
+                "tune": {"hits": _hits_total(rows, "tune"), **_summary(rows, "tune")},
+                "test": {"hits": _hits_total(rows, "test"), **_summary(rows, "test")}})
+    finally:
+        M._QUIET_GATE, M.RERANK_MIN = was_on, was_min
+    return rows_out
+
+
+def choose_gate(sweep: list) -> dict:
+    """The "stay quiet" threshold the golden set supports, chosen on the TUNE
+    half only - the same rule as choose_floor.
+
+    Allowed: a threshold that finds every right fact the re-ranker alone
+    finds, at every size and with both fillers - not one fewer. Chosen: of
+    those, the one with the fewest "don't know" facts; the LOWER threshold
+    (the one that drops less) on a tie. None allowed, or none better than no
+    gate, is `chosen: None` - leave the gate off. Reported on the TEST half."""
+    by = {}
+    for r in sweep:
+        by.setdefault(r["min"], []).append(r)
+    base_rows = by.pop(None, [])
+    base = {(r["filler"], r["filler_facts"]): r for r in base_rows}
+    if not base:
+        return {"chosen": None, "allowed": [], "test_half": []}
+    base_dk = sum(r["tune"]["dont_know_facts_total"] for r in base_rows)
+    allowed = []
+    for t, rs in sorted(by.items()):
+        if all(r["tune"]["hits"] >= base[(r["filler"], r["filler_facts"])]["tune"]["hits"]
+               for r in rs):
+            allowed.append((sum(r["tune"]["dont_know_facts_total"] for r in rs), t))
+    best = min(allowed)[1] if allowed else None
+    if best is not None and min(allowed)[0] >= base_dk:
+        best = None                       # no fewer "don't know" facts: no gain
+    test = [{"filler": r["filler"], "filler_facts": r["filler_facts"],
+             "hits_before": base[(r["filler"], r["filler_facts"])]["test"]["hits"],
+             "hits_after": r["test"]["hits"],
+             "dont_know_facts_before": base[(r["filler"], r["filler_facts"])]["test"][
+                 "dont_know_facts_total"],
+             "dont_know_facts_after": r["test"]["dont_know_facts_total"],
+             "dont_know_none_before": base[(r["filler"], r["filler_facts"])]["test"][
+                 "dont_know_none_pct"],
+             "dont_know_none_after": r["test"]["dont_know_none_pct"]}
+            for r in by.get(best, [])]
+    return {"chosen": best, "allowed": sorted(t for _, t in allowed), "test_half": test}
 
 
 def choose_distance(sweep: list) -> dict:
@@ -1002,6 +1079,34 @@ def markdown(res: dict) -> str:
                       "gains. Run the self-test on the PC with the real model to measure that."]
     elif "reranker" in res:
         lines += ["", f"The re-ranker (memory idea 1): not measured - {res['reranker']}."]
+    gc = res.get("gate_choice")
+    if gc:
+        if gc["chosen"] is None:
+            lines += ["", "**The \"stay quiet\" gate** (the memory review of 2026-12-06): "
+                      "no threshold dropped unrelated facts without losing a right one on "
+                      "the tune half - keep it off (JARVIS_MEMORY_QUIET_GATE unset)."]
+        else:
+            lines += [
+                "",
+                f"**The \"stay quiet\" gate** (the memory review of 2026-12-06): chosen "
+                f"threshold {gc['chosen']} on the tune half (allowed: "
+                f"{', '.join(str(t) for t in gc['allowed'])}). To use it: set "
+                f"JARVIS_MEMORY_RERANK=1, JARVIS_MEMORY_QUIET_GATE=1 and "
+                f"JARVIS_MEMORY_RERANK_MIN={gc['chosen']}. On the TEST half, which played "
+                "no part in choosing it:",
+                "",
+                "| Filler | Facts | Right facts found | Don't know: facts | Don't know: none |",
+                "|---|---|---|---|---|",
+            ]
+            for t in gc["test_half"]:
+                lines.append(
+                    f"| {t['filler'].replace('_', '-')} | {t['filler_facts']:,} "
+                    f"| {t['hits_before']} -> {t['hits_after']} "
+                    f"| {t['dont_know_facts_before']} -> {t['dont_know_facts_after']} "
+                    f"| {t['dont_know_none_before']}% -> {t['dont_know_none_after']}% |")
+            if "stand-in" in str(res.get("reranker")):
+                lines += ["", "Measured with the STAND-IN re-ranker: it shows the gate "
+                          "works, not the threshold to use. Run it on the PC."]
     sa_rows = [lv for lv in res["levels"] if lv.get("said_again") and lv.get("entities")]
     if sa_rows:
         lines += [

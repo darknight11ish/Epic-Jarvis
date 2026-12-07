@@ -1247,6 +1247,36 @@ _RERANK_ON = os.environ.get("JARVIS_MEMORY_RERANK", "0").strip().lower() in (
 #: line that turns it on).
 RERANK_OFF_WHY = "not switched on until the memory self-test on this PC shows it helps"
 
+# The "stay quiet" gate (the memory review of 2026-12-06, fix 2). The
+# re-ranker above only RE-ORDERS: on a question memory cannot answer, the
+# five best of a bad lot still go to the model - the self-test measured about
+# 1.5 unrelated facts per "don't know" question, and nearly always a wrong one
+# at 10,000 facts. Research (OP-Bench, 2026; "the hidden costs of
+# personalization", 2026) names exactly that - personal facts dragged into an
+# answer that did not need them - as the main way memory makes answers worse.
+#
+# With the gate on, a fact the re-ranker scored below RERANK_MIN is DROPPED
+# from chat recall, and when none pass, the chat gets no recalled facts at
+# all. It only ever removes: it never adds a fact, never touches a pinned
+# ("Always keep in mind") fact - with_profile() adds those after search - and
+# never touches find_one(), the owner's lists, corrections or anything that
+# writes. It acts only when the re-ranker really scored this question: no
+# re-ranker loaded, a slow or busy one, or a failure is the old list, exactly
+# (fail soft, like the re-ranker itself).
+#
+# OFF BY DEFAULT, like the re-ranker and for the same reason: the threshold
+# must be chosen on this PC's own self-test (eval_memory.py sweeps it, picks
+# it on half the questions and reports it on the other half). It needs the
+# re-ranker on too. JARVIS_MEMORY_QUIET_GATE=1 turns it on, and
+# JARVIS_MEMORY_RERANK_MIN sets the threshold the self-test chose. 0.0 is the
+# usual "relevant / not relevant" point of an MS MARCO cross-encoder's raw
+# score, and only a starting guess.
+RERANK_MIN = _env_float("JARVIS_MEMORY_RERANK_MIN", 0.0, -50.0, 50.0)
+_QUIET_GATE = os.environ.get("JARVIS_MEMORY_QUIET_GATE", "0").strip().lower() in (
+    "1", "on", "true", "yes")
+QUIET_GATE_OFF_WHY = ("not switched on until the memory self-test on this PC "
+                      "shows it helps")
+
 # "Said again" as a tie-breaker (milestone 12, docs/AUDIT-2026-09-28-REPO-REFS.md
 # section 6). When chat recall's merged ranking (RRF) gives two or more of the
 # facts it chose EXACTLY the same score - and the re-ranker, if it ran, the
@@ -1376,17 +1406,48 @@ def set_reranker(model) -> None:
 
 def reranker_status() -> dict:
     """{"state": "on" | "loading" | "off" | "not started", "model", "why",
-    "used", "slow"} - for status(). Never the words of anything."""
+    "used", "slow", "quiet_gate"} - for status(). Never the words of
+    anything. `quiet_gate` is the "stay quiet" gate: {"on", "min",
+    "dropped", "silenced"} - how many facts it held back, and on how many
+    questions it held back every one."""
     with _rr_lock:
+        gate = {"on": bool(_QUIET_GATE), "min": RERANK_MIN,
+                "dropped": _rr.get("gate_dropped", 0),
+                "silenced": _rr.get("gate_silenced", 0)}
+        if not _QUIET_GATE:
+            gate["why"] = QUIET_GATE_OFF_WHY
         st = _rr["state"]
         if not _RERANK_ON and st != "ready":
-            return {"state": "off", "model": None, "why": RERANK_OFF_WHY, "used": _rr["used"]}
+            return {"state": "off", "model": None, "why": RERANK_OFF_WHY,
+                    "used": _rr["used"], "quiet_gate": gate}
         out = {"state": "on" if st == "ready" else st,
                "model": getattr(_rr["model"], "name", None), "why": _rr["why"],
-               "used": _rr["used"]}
+               "used": _rr["used"], "quiet_gate": gate}
         if _rr["slow"]:
             out["slow"] = _rr["slow"]
         return out
+
+
+def quiet_gate(facts: list, scores: dict, floor: Optional[float] = None) -> list:
+    """The facts whose re-ranker score is at or above `floor` (RERANK_MIN
+    when not given), in their order. A fact with no score - which only
+    happens if the caller passes a fact the re-ranker never saw - is KEPT:
+    the gate drops only what it measured as unrelated. Counts what it held
+    back for reranker_status(). Never raises; on anything wrong the list as
+    it was."""
+    try:
+        lim = RERANK_MIN if floor is None else float(floor)
+        kept = [f for f in facts
+                if f.get("id") not in scores or scores[f["id"]] >= lim]
+        dropped = len(facts) - len(kept)
+        if dropped:
+            with _rr_lock:
+                _rr["gate_dropped"] = _rr.get("gate_dropped", 0) + dropped
+                if not kept:
+                    _rr["gate_silenced"] = _rr.get("gate_silenced", 0) + 1
+        return kept
+    except Exception:  # noqa: BLE001 - fail soft: the list as it was
+        return facts
 
 
 def _rerank(query: str, facts: list, scores_out: Optional[dict] = None) -> Optional[list]:
@@ -3301,6 +3362,11 @@ class MemoryStore:
             ranked = _rerank(query, out, rr_scores)
             if ranked is not None:
                 out = ranked
+                if _QUIET_GATE:
+                    # The "stay quiet" gate: only facts the re-ranker scored
+                    # at or above RERANK_MIN go on. None passing is no
+                    # recalled facts at all - the point of the gate.
+                    out = quiet_gate(out, rr_scores)
         out = out[:k]
         if said_again and _SAID_AGAIN_TIEBREAK and len(out) > 1:
             try:

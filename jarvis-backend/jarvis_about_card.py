@@ -404,17 +404,83 @@ def reconcile(live_fact_ids) -> int:
 #   What a chat is given
 # --------------------------------------------------------------------------
 
-def message() -> dict | None:
+# A small core every time, the rest only when it fits (the owner's choice
+# from the memory review, 2026-12-06, Decision 1 "B"). Research in 2026 ("the
+# hidden costs of personalization", 13 models) found the PROFILE is the main
+# reason memory makes answers drag in personal details and agree too much. So
+# a chat turn with a question gets:
+#   * the core: Everyday lines, the owner's own lines first, up to
+#     CORE_CHAR_CAP characters (about 200 tokens) - so "what should I cook?"
+#     still has "vegetarian";
+#   * any other line (an Everyday line past the cap, or a line in Career,
+#     Health or any other section) ONLY when the question shares a word with
+#     that line or names its section.
+# message() with no question is the whole card, as before (the apps' preview).
+CORE_CHAR_CAP = 800
+_WORD = re.compile(r"[a-z0-9]+")
+_STOP = frozenset((
+    "about", "after", "again", "also", "been", "being", "could", "does", "doing",
+    "from", "have", "having", "into", "just", "like", "likes", "make", "more",
+    "most", "much", "only", "other", "over", "should", "some", "than", "that",
+    "their", "them", "then", "there", "these", "they", "this", "very", "want",
+    "what", "when", "where", "which", "while", "with", "would", "your", "owner",
+    "owners", "help", "tell", "know", "need", "thing", "things", "good"))
+
+
+def _stems(text) -> set:
+    """Plain word stems of `text`: lower case, four letters or more, common
+    words left out, a trailing s/es/ing/ed cut. Fixed rules, no model."""
+    out = set()
+    for w in _WORD.findall(str(text or "").lower()):
+        if len(w) < 4 or w in _STOP:
+            continue
+        for suf in ("ing", "ed", "es", "s"):
+            if len(w) - len(suf) >= 4 and w.endswith(suf):
+                w = w[:-len(suf)]
+                break
+        out.add(w)
+    return out
+
+
+def _fits(line: dict, q: set) -> bool:
+    return bool(q) and bool((_stems(line["text"]) | _stems(line["section"])) & q)
+
+
+def chosen_lines(lines: list, question) -> list:
+    """Which card lines a chat turn about `question` gets, in card order:
+    the core (Everyday, the owner's own lines first, within CORE_CHAR_CAP),
+    plus every other line that shares a word with the question."""
+    q = _stems(question)
+    core_ids, used = set(), 0
+    everyday = [i for i, x in enumerate(lines) if x["section"] == SECTION_DEFAULT]
+    everyday.sort(key=lambda i: (lines[i]["by"] != BY_YOU, i))
+    for i in everyday:
+        n = len(lines[i]["text"]) + 3
+        if used + n > CORE_CHAR_CAP:
+            continue
+        core_ids.add(i)
+        used += n
+    return [x for i, x in enumerate(lines) if i in core_ids or _fits(x, q)]
+
+
+def message(question=None) -> dict | None:
     """The system message a LOCAL chat turn gets, or None (switch off, empty
-    card, or anything wrong). Never raises."""
+    card, nothing that fits, or anything wrong). With `question`, the core
+    plus the lines that fit it (chosen_lines); without, the whole card.
+    Never raises."""
     try:
         state = load()
         if not state["enabled"] or not state["about"]:
             return None
+        lines = state["about"]
+        if question is not None:
+            lines = chosen_lines(lines, question)
+            if not lines:
+                return None
         body = "\n".join(
             "- " + (x["text"] if x["section"] == SECTION_DEFAULT
                     else "(" + x["section"] + ") " + x["text"])
-            for x in state["about"])
+            for x in lines)
         return {"role": "system", "content": ABOUT_HEADER + "\n" + body}
     except Exception:  # noqa: BLE001
         return None
