@@ -1174,6 +1174,16 @@ class JarvisApi(
     suspend fun briefing(): ApiResult<JsonObject> = probe(Briefing.PATH)
 
     /**
+     * `GET /api/ui/commands?device=phone`: the screen-layout commands chat has
+     * left for THIS phone ([ChatLayout.parseCommands]). A read; a PC without
+     * the route answers a failure, which the caller ignores.
+     */
+    suspend fun uiCommands(): ApiResult<JsonObject> = probe(ChatLayout.COMMANDS_PATH)
+
+    /** `POST /api/ui/commands/result`: the phone's one answer to a command. */
+    suspend fun uiCommandAnswer(json: String): ApiResult<Unit> = postJson(ChatLayout.RESULT_PATH, json)
+
+    /**
      * `GET /api/today/cockpit` - the Today board (GTD-2, 2026-10-18; the one
      * real phone gap the 2026-10-31 parity audit named, ported that day;
      * docs/JARVIS-API.md section 82.7, shapes in [Today]). A READ, so never

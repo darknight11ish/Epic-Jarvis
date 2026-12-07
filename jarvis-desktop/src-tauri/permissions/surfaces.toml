@@ -282,6 +282,11 @@ permissions = [
   "allow-hud-get",
   "allow-hud-chat",
   "allow-hud-chat-cancel",
+  # One more report, no change: `POST /api/ui/commands/result` tells Atlas
+  # whether this screen did a layout request chat took ("move the calendar
+  # card left"). The device is fixed to desktop in Rust, the id must be
+  # `uc-` and digits, and it sets nothing and raises no card.
+  "allow-hud-ui-command-answer",
   "allow-mark-answer",
   # Wave 10 (Q2 section 1.5): the saved reason and correction on one answer,
   # read back so the answer menu can re-show them. Read-only; the mark itself

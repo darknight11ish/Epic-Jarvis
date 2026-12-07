@@ -2047,6 +2047,8 @@ object JarvisRuntime {
         _link.value = LinkState.CONNECTED
         linkDownSince = 0L
         _linkDetail.value = null
+        // A command may have been left while the phone was away.
+        scope.launch { applyUiCommands() }
 
         if (hello?.stale == true) {
             // We fell off the back of the 512-event ring buffer. Not caught up:
@@ -2270,6 +2272,11 @@ object JarvisRuntime {
             // - a doorbell, never a title). The calendar screen, the Brain row
             // and the home-screen widget read themselves again.
             com.jarvis.client.net.Calendar.EVENT -> _calendarTick.update { it + 1 }
+            // Chat asked for a screen to be rearranged (`{"changed": true}` and
+            // nothing else - a doorbell). The phone reads what is waiting for
+            // IT and applies it through its own layout rules, never while the
+            // link is stale (rule 4).
+            com.jarvis.client.net.ChatLayout.EVENT -> scope.launch { applyUiCommands() }
             // "Ring my phone" (2026-09-28): `{"id", "state", "at", "until",
             // "seconds"}` and no words. Rings on the alarm channel, never for
             // a stale or replayed event (net/FindPhone.kt).
@@ -5888,6 +5895,46 @@ object JarvisRuntime {
      * too ([com.jarvis.client.voice.WakeRules.requestBlocker]). Turning it
      * OFF still always goes: it only closes a microphone.
      */
+    private val layoutHistory = com.jarvis.client.net.ChatLayout.History()
+    private val layoutCommandLock = kotlinx.coroutines.sync.Mutex()
+    private val layoutCommandsSeen = LinkedHashSet<String>()
+
+    /**
+     * Applies the screen-layout commands chat left for this phone, one answer
+     * each. Held on a stale link ([actionBlocker]) - the command simply waits
+     * and expires on the PC - and a command id is applied once even if its
+     * answer could not be delivered, because "undo" twice would undo twice.
+     */
+    private suspend fun applyUiCommands() {
+        layoutCommandLock.lock()
+        try {
+            if (actionBlocker() != null) return
+            val chat = com.jarvis.client.net.ChatLayout
+            val waiting = when (val r = api.uiCommands()) {
+                is ApiResult.Ok -> chat.parseCommands(r.value)
+                is ApiResult.Failed -> return
+            }
+            for (cmd in waiting) {
+                if (!layoutCommandsSeen.add(cmd.id)) continue
+                while (layoutCommandsSeen.size > 200) {
+                    layoutCommandsSeen.remove(layoutCommandsSeen.first())
+                }
+                val before = menus.layout
+                val out = when (cmd.verb) {
+                    "undo" -> layoutHistory.undo(before)
+                    "redo" -> layoutHistory.redo(before)
+                    else -> chat.apply(before, cmd).also {
+                        if (it.ok && it.layout != before) layoutHistory.record(before, it.layout)
+                    }
+                }
+                if (out.ok && out.layout != before) menus.saveLayout(out.layout)
+                api.uiCommandAnswer(chat.answerBody(cmd.id, out.ok, out.said))
+            }
+        } finally {
+            layoutCommandLock.unlock()
+        }
+    }
+
     fun actionBlocker(): String? =
         if (_stale.value || _link.value != LinkState.CONNECTED) {
             // The plain words both apps use for a link that is catching up

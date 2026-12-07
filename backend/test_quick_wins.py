@@ -1469,6 +1469,35 @@ def t_pairing_answers_cover_more_than_a_phone():
           "Pair a phone" in greply and "jarvis_devices.py --add-device" in greply,
           greply)
 
+    # 2026-12-06 field test: "where do I turn on signed approvals for my phone?"
+    # was answered by the model with "I'm not sure there is such a setting" -
+    # but the setting exists, on the PHONE. Words only: no key is registered, no
+    # card is raised, and the one card that registers a key stays PC-only.
+    for said in ("Where do I turn on signed approvals for my phone?",
+                 "how do I enable signed approvals", "where is signed approvals",
+                 "where is the signed approvals setting", "what are signed approvals",
+                 "how do I set up signed approvals on my phone"):
+        got = Q.match(said)
+        check(f"{said!r} is the signed approvals how-to",
+              got is not None and got.name == "pair_phone"
+              and (got.f or {}).get("thing") == "signed_approvals", got)
+    r = Q.answer("Where do I turn on signed approvals for my phone?",
+                 sched=S.get(), now=time.time())
+    sreply = r.reply if r is not None else ""
+    for want in ("on the phone, not on this PC", "Security, devices and backups",
+                 "Turn on signed approvals", "Windows Hello", "fingerprint or PIN",
+                 "Devices card"):
+        check(f"... the signed approvals answer says {want!r}", want in sreply, sreply)
+    check("... it says Atlas, never Jarvis, where a person reads it",
+          "Jarvis" not in sreply, sreply)
+    check("... it jumps to the Devices card and changes nothing",
+          r is not None and r.open_settings == "devices" and not r.made, r)
+    for said in ("turn on signed approvals", "turn off signed approvals",
+                 "signed approvals", "where do I turn on the signed approvals report"):
+        got = Q.match(said)
+        check(f"{said!r} is NOT the signed approvals how-to (an action or another thing)",
+              got is None or (got.f or {}).get("thing") != "signed_approvals", got)
+
 
 def t_the_device_list_is_read_only_and_real():
     """2026-11-14: "what devices are connected?" is answered from the paired

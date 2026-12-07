@@ -42965,6 +42965,22 @@ backend sent.
   200 characters) when it refused. A screen answers each command once.
 
 Both routes need the same origin and token pair as every app route and are open to
-a paired phone as well as the desktop. Today only the desktop has an applier; a
-request for the phone alone is answered in chat with "the phone screen comes in a
-later update" and nothing is queued. See ARCHITECTURE.md section 8.
+a paired phone as well as the desktop. **The desktop applies commands since the same
+day:** its HUD page reads `GET /api/ui/commands?device=desktop` when it starts and each
+time the `ui` doorbell rings, applies each command through the Edit HUD's own rules and
+answers `POST /api/ui/commands/result` once. The desktop shell allows exactly that one
+read and one answer command (`hud_ui_command_answer`, id `uc-` and digits, device fixed
+to `desktop`). Card size is chat-only: `wider`/`narrower` move a card a quarter of the
+12 columns (never under 3), `taller`/`shorter` one row (1 to 4), `full` and `half` set 12
+and 6 columns. **The phone applies commands in its OWN words:**
+`GET /api/ui/commands?device=phone` returns the same keys, but `card` is one of
+`HudLayout.kt`'s card ids (`brain.work.today`, `approvals`, `live`, ...) and `region` is
+one of the phone's four groups (`hero` = the top, `body` = the middle, `composer` = the
+bottom, `top_strip` = the More menu). A phone command's `verb` is `move` (to the END of
+that group), `hide`, `show`, `undo` or `redo`; the phone has no card sizes, so a `size`
+request is answered in chat and never reaches it, and the three safety cards (`approvals`,
+`live`, `emergency_stop`) are never hidden. The phone answers once through
+`POST /api/ui/commands/result` with `"device": "phone"`, applies nothing while its
+event link is stale, and keeps chat's own short undo history in memory. A device with no
+applier is told so in chat with nothing queued for it.
+See ARCHITECTURE.md section 8.

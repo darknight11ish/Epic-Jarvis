@@ -1,0 +1,1 @@
+- **Memory keeps your own sentence beside each fact it learns** - from the memory review of 2026-12-06. When Atlas saves a fact from a chat by itself, it now also keeps the exact sentence you said it in (at most 240 characters), so "I'm working at X for now" is not lost when the fact is shortened to "works at X". "Erase the words" wipes it too. Neither app shows it yet.

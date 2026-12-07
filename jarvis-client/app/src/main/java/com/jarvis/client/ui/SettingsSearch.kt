@@ -399,7 +399,14 @@ object SettingsSearch {
         ),
         Row(
             key = "devices", title = "Devices",
-            label = "Paired devices; each device's own key; pair a phone; remove a device",
+            // "Signed approvals" (the owner could not find it by search on
+            // 2026-12-06: "signed" matched nothing and "approvals" matched three
+            // other sections). It is the Devices card's own heading, so the words
+            // for it and for its one button live here, with the plain names a
+            // person would type for it ("approval key").
+            label = "Paired devices; each device's own key; pair a phone; remove a device; " +
+                "signed approvals; approval key; turn on signed approvals; " +
+                "approve risky cards from this phone",
             // The two buttons the card really draws (DevicesPlate.kt, whose
             // words are net/Devices.kt's own constants - the row names that
             // file for the same reason `browser-engine` names
@@ -411,7 +418,7 @@ object SettingsSearch {
             // section matched "pair" only through the synonyms above, the same
             // weakest tier as the passing mentions in Voice and Appearance -
             // Gemini's F4.
-            titles = listOf("Pair with your PC", "Unpair & clear the token"),
+            titles = listOf("Pair with your PC", "Unpair & clear the token", "Signed approvals"),
             quotes = listOf("Devices"),
             source = JUMP + listOf(PLATES + "DevicesPlate.kt", "net/Devices.kt"),
         ),

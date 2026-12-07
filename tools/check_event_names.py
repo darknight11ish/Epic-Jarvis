@@ -104,6 +104,7 @@ SENT_BY_THE_BACKEND = {
     "job": "published when a job changes; brain.js's own `refreshes` table re-reads the job list on it.",
     "wellbeing": "one boolean, `{\"serious\": bool}` - a crisis turn started or ended (jarvis-link.js `noteWellbeing`, and the HUD's own listener).",
     "sky": "the sun, moon and weather document changed (sky-feed.js and sky-settings.js read it).",
+    "ui": "a screen-layout command is waiting for an app - produced by backend/jarvis_ui_layout.py (`publish(\"ui\", {\"changed\": True})`, JARVIS-API screens by chat); hud-chat-layout.js re-reads `GET /api/ui/commands?device=desktop` on it.",
     "devices": "a device was paired or removed (devices.js re-reads the list on it).",
     "step": "one chat turn's own progress line, fanned out on this same bus (main.js `toolWatch`).",
     "live": "Jarvis Live started or ended on the phone (main.js takes the phone's session from it).",

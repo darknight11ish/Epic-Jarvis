@@ -110,7 +110,7 @@ def t_the_rule_is_the_readme_s_rule():
                      # <script src>, with the row-action table it shares with the
                      # Brain's History tab - and, from 2026-10-28, the shared
                      # invoke budget that hud-presets.js imports
-                     "hud-edit.js", "hud-presets.js", "hud-history.js",
+                     "hud-edit.js", "hud-chat-layout.js", "hud-presets.js", "hud-history.js",
                      "history-actions.js", "invoke-budget.js", "galaxy-presets.js",
                      "galaxy-cosmos.js",
                      "private-speech.js",

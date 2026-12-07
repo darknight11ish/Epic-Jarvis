@@ -110,12 +110,69 @@ REGION_WORDS = {
     "right_rail": "the right side",
 }
 
+#: THE PHONE'S OWN CARDS (the owner's choice, 2026-12-06: "use the phone's own
+#: groups"). The phone's Home has no left or right and no sizes: it has four
+#: groups of cards (`HudLayout.kt`: top strip, hero, body, composer), so chat
+#: speaks THOSE words for it. id -> (title, other ways to say it); the ids and
+#: titles are kept equal to `HudLayout.CARDS` by `test_ui_layout.py`.
+PHONE_CARDS = {
+    "approvals": ("Waiting for your yes", ("approvals", "approval cards", "waiting for you")),
+    "live": ("Live and Stop", ("live", "stop button")),
+    "emergency_stop": ("Emergency stop", ("stop everything", "emergency stop button")),
+    "entry.voice-check": ("Voice check", ()),
+    "brain.now.right-now": ("Right now", ()),
+    "brain.now.budget": ("Attention budget", ("budget",)),
+    "brain.now.trace": ("What Jarvis is doing", ("what atlas is doing",)),
+    "brain.work.today": ("Today", ()),
+    "brain.work.coming-up": ("Coming up", ()),
+    "brain.work.jobs": ("Background jobs", ("jobs",)),
+    "brain.work.undo": ("Undo shelf", ("undo",)),
+    "brain.work.focus": ("Focus session", ()),
+    "brain.work.quiz": ("Quiz me on a text", ("quiz",)),
+    "brain.work.decks": ("My study decks", ("study decks", "decks")),
+    "brain.work.briefing": ("Morning briefing", ("briefing",)),
+    "brain.work.retirement": ("Retirement what-if", ("retirement",)),
+    "brain.memory.learning": ("Learning", ()),
+    "brain.memory.topics": ("Topics", ()),
+    "brain.memory.profile": ("Always keep in mind", ()),
+    "brain.memory.wiki": ("Wiki", ()),
+    "brain.model.models": ("Models", ()),
+    "brain.model.compute": ("Compute", ()),
+    "brain.model.skills": ("Skills", ()),
+    "brain.trust.ledger": ("Audit chain", ()),
+    "brain.watch.watchlist": ("GitHub watchlist", ("watchlist",)),
+    "brain.projects.progress": ("Progress", ()),
+    "settings.spending": ("Spending", ()),
+    "settings.hardware": ("Hardware and models", ("hardware",)),
+    "settings.voice": ("Voice", ("voice settings",)),
+    "settings.security": ("Security", ()),
+}
+
+#: The phone's three safety cards (`safety = true` in `HudLayout.CARDS`): moved
+#: freely, never hidden, and the phone puts a missing one back itself.
+PHONE_PROTECTED = ("approvals", "live", "emergency_stop")
+
+#: group id -> the owner's words for it. Matched whole, like `REGIONS`.
+PHONE_REGIONS = {
+    "hero": ("top", "top of the screen", "the top group", "hero", "first"),
+    "body": ("middle", "middle of the screen", "body", "main part"),
+    "composer": ("bottom", "bottom of the screen", "next to the chat box", "composer"),
+    "top_strip": ("more menu", "the more menu", "more", "top strip"),
+}
+
+PHONE_REGION_WORDS = {
+    "hero": "the top",
+    "body": "the middle",
+    "composer": "the bottom",
+    "top_strip": "the More menu",
+}
+
 DEVICES = ("desktop", "phone")
 
-#: Which devices have an applier TODAY. The phone's flips on when its half
-#: lands (screens-by-chat step B); until then chat says so rather than queue a
-#: command no one will read.
-APPLIERS = {"desktop": True, "phone": False}
+#: Which devices have an applier TODAY. Both do since the phone's half landed
+#: (screens-by-chat step 3); a device with no applier is told so in chat rather
+#: than given a command no one will read.
+APPLIERS = {"desktop": True, "phone": True}
 
 #: A pending command is dropped after this long, so a PC that was closed for a
 #: day does not rearrange itself when it wakes.
@@ -175,28 +232,52 @@ def _norm(text: str) -> str:
     return t.strip(" .!?")
 
 
-def _alias_table() -> list:
+def _alias_table(cards=None) -> list:
     """`(alias, card id)`, longest alias first, so "second brain" never loses to
     "brain" and "voice controls" never loses to "voice"."""
     rows = []
-    for cid, (label, aliases) in CARDS.items():
+    for cid, (label, aliases) in (CARDS if cards is None else cards).items():
         for a in {label.lower(), *aliases}:
             rows.append((a, cid))
     rows.sort(key=lambda r: -len(r[0]))
     return rows
 
 
-def find_card(phrase: str) -> tuple:
-    """`(card id, "")`, `(None, "ambiguous")` for a bare "voice", or `(None, "")`."""
+def _clean_phrase(phrase: str) -> str:
     p = _norm(phrase)
     p = re.sub(r"^(?:the|my|your)\s+", "", p)
-    p = re.sub(r"\s+(?:card|panel|box|section|widget)$", "", p)
+    return re.sub(r"\s+(?:card|panel|box|section|widget)$", "", p)
+
+
+def find_card(phrase: str) -> tuple:
+    """`(card id, "")`, `(None, "ambiguous")` for a bare "voice", or `(None, "")`."""
+    p = _clean_phrase(phrase)
     if p == "voice":
         return None, "ambiguous"
     for alias, cid in _alias_table():
         if p == alias or p == re.sub(r"^the\s+", "", alias):
             return cid, ""
     return None, ""
+
+
+def find_phone_card(phrase: str) -> Optional[str]:
+    """The phone's card id for the owner's words, or None. A bare "voice" is
+    left to `find_card`'s question; it never picks a phone card by itself."""
+    p = _clean_phrase(phrase)
+    if p == "voice":
+        return None
+    for alias, cid in _alias_table(PHONE_CARDS):
+        if p == alias or p == re.sub(r"^the\s+", "", alias):
+            return cid
+    return None
+
+
+def find_phone_region(phrase: str) -> Optional[str]:
+    p = re.sub(r"^(?:the|my)\s+", "", _norm(phrase))
+    for rid, names in PHONE_REGIONS.items():
+        if p in names:
+            return rid
+    return None
 
 
 def find_region(phrase: str) -> Optional[str]:
@@ -244,10 +325,14 @@ _SIZE_WORDS = {"full width": "full", "full size": "full", "half width": "half",
 def parse(text: str) -> Optional[dict]:
     """The sentence as a command, or None when it is not a layout request.
 
-    Returns `{"verb", "card", "region", "size", "devices", "problem"}`. A request
-    it understood but cannot do carries `problem` in plain words instead of
-    being dropped, so chat answers it rather than handing it to a model that
-    might say it did it.
+    Returns `{"verb", "card", "phone_card", "region", "phone_region", "size",
+    "devices", "notes", "problem"}`. The desktop and the phone have different
+    cards and different places, so each device gets its OWN words
+    (`card`/`region` for the desktop, `phone_card`/`phone_region` for the
+    phone), and `devices` lists only those that understood the sentence;
+    `notes` says in plain words what the others could not do. A request it
+    understood but cannot do carries `problem` instead of being dropped, so
+    chat answers it rather than handing it to a model that might say it did it.
     """
     t = _norm(text)
     if not t:
@@ -255,12 +340,13 @@ def parse(text: str) -> Optional[dict]:
     t = re.sub(r"^(?:please|atlas|hey atlas|can you|could you|will you|i want you to|i'd like you to)\s+",
                "", t)
     t = re.sub(r"\s+please$", "", t)
-    devices = list(DEVICES)
+    wanted = list(DEVICES)
     m = _DEVICE_TAIL.search(t)
     if m:
-        devices = ["phone"] if m.group("phone") else ["desktop"]
+        wanted = ["phone"] if m.group("phone") else ["desktop"]
         t = t[:m.start()]
-    out = {"verb": "", "card": "", "region": "", "size": "", "devices": devices, "problem": ""}
+    out = {"verb": "", "card": "", "phone_card": "", "region": "", "phone_region": "",
+           "size": "", "devices": list(wanted), "notes": [], "problem": ""}
     if _UNDO.match(t):
         out["verb"] = "undo"
         return out
@@ -274,32 +360,72 @@ def parse(text: str) -> Optional[dict]:
         if verb in ("hide", "show") and not _LAYOUT_CUE.search(t):
             return None
         phrase = _SCREEN_TAIL.sub("", m.group("card"))
-        cid, why = find_card(phrase)
-        if cid is None:
+        cid, why = find_card(phrase) if "desktop" in wanted else (None, "")
+        pid = find_phone_card(phrase) if "phone" in wanted else None
+        if cid is None and pid is None:
             if why == "ambiguous":
                 out.update(verb=verb, problem="Which one - the Voice controls or the Voice numbers?")
                 return out
             return None                     # not one of our cards: not ours to answer
-        out.update(verb=verb, card=cid)
+        out["verb"] = verb
+        devices = [d for d, ok in (("desktop", cid is not None), ("phone", pid is not None)) if ok]
+        out["card"], out["phone_card"] = cid or "", pid or ""
+        label = (CARDS[cid][0] if cid else PHONE_CARDS[pid][0])
+        for d, found in (("desktop", cid), ("phone", pid)):
+            if d in wanted and found is None:
+                out["notes"].append(f"Your {d} has no card called {label}, so I left it alone.")
         if verb == "move":
-            region = find_region(m.group("where"))
-            if region is None:
-                out["problem"] = ("I can move it to the top bar, the left side, the middle or "
-                                  "the right side. Which one?")
-                return out
-            out["region"] = region
+            where = m.group("where")
+            rd, rp = find_region(where), find_phone_region(where)
+            if "desktop" in devices and rd is None:
+                devices.remove("desktop")
+                out["notes"].append("The desktop has no place called that, so I left it alone.")
+            if "phone" in devices and rp is None:
+                devices.remove("phone")
+                out["notes"].append("The phone has no place called that, so I left it alone.")
+            out["region"], out["phone_region"] = rd or "", rp or ""
+            if not devices:
+                out["notes"] = []
+                out["problem"] = (
+                    "On the phone I can move it to the top, the middle, the bottom or the "
+                    "More menu. Which one?" if wanted == ["phone"] else
+                    "I can move it to the top bar, the left side, the middle or the right "
+                    "side. Which one?")
         elif verb == "size":
-            how = m.group("how")
-            if how == "shorter" and cid == "approvals":
+            if (cid or "") == "approvals" and how_is_shorter(m.group("how")):
                 # "make the approval cards shorter" is the card-brevity setting
                 # (shorter WORDS on a card), not a request to shrink the panel.
                 return None
-            out["size"] = _SIZE_WORDS.get(how, how)
-        elif verb == "hide" and cid in PROTECTED:
-            out["problem"] = (f"I can't hide {CARDS[cid][0]} - it is one of the four cards that "
-                              "always stay on screen. I can move it or make it bigger or smaller.")
+            if "phone" in devices:
+                devices.remove("phone")
+                out["notes"].append("The phone has no card sizes, only four groups of cards, "
+                                    "so I only changed the desktop.")
+            out["size"] = _SIZE_WORDS.get(m.group("how"), m.group("how"))
+            if not devices:
+                out["notes"] = []
+                out["problem"] = ("The phone has no card sizes - its Home has four groups of cards. "
+                                  "I can move a card to the top, the middle, the bottom or the "
+                                  "More menu instead.")
+        elif verb == "hide":
+            if "desktop" in devices and cid in PROTECTED:
+                devices.remove("desktop")
+                out["notes"].append(f"{CARDS[cid][0]} always stays on the desktop screen, so I "
+                                    "only hid it where I can.")
+            if "phone" in devices and pid in PHONE_PROTECTED:
+                devices.remove("phone")
+                out["notes"].append(f"{PHONE_CARDS[pid][0]} always stays on the phone, so I "
+                                    "only hid it where I can.")
+            if not devices:
+                out["notes"] = []
+                out["problem"] = (f"I can't hide {label} - it is one of the cards that always "
+                                  "stay on screen. I can move it instead.")
+        out["devices"] = devices
         return out
     return None
+
+
+def how_is_shorter(how: str) -> bool:
+    return how == "shorter"
 
 
 # --------------------------------------------------------------------------
@@ -335,24 +461,38 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
     verb = str(cmd.get("verb") or "")
     if verb not in VERBS:
         raise ValueError("unknown layout command")
-    card = str(cmd.get("card") or "")
-    if verb in ("move", "size", "hide", "show"):
-        if card not in CARDS:
-            raise ValueError("unknown card")
-        if verb == "hide" and card in PROTECTED:
-            raise ValueError("a protected card is never hidden by chat")
-    region = str(cmd.get("region") or "")
-    if verb == "move" and region not in REGIONS:
-        raise ValueError("unknown region")
-    size = str(cmd.get("size") or "")
-    if verb == "size" and size not in SIZES:
-        raise ValueError("unknown size")
     devices = _live_devices(cmd.get("devices") or DEVICES)
     if not devices:
         raise ValueError("no screen can apply this yet")
+    card = str(cmd.get("card") or "")
+    pcard = str(cmd.get("phone_card") or "")
+    region = str(cmd.get("region") or "")
+    pregion = str(cmd.get("phone_region") or "")
+    size = str(cmd.get("size") or "")
+    if verb in ("move", "size", "hide", "show"):
+        if "desktop" in devices:
+            if card not in CARDS:
+                raise ValueError("unknown card")
+            if verb == "hide" and card in PROTECTED:
+                raise ValueError("a protected card is never hidden by chat")
+        if "phone" in devices:
+            if pcard not in PHONE_CARDS:
+                raise ValueError("unknown card")
+            if verb == "hide" and pcard in PHONE_PROTECTED:
+                raise ValueError("a protected card is never hidden by chat")
+            if verb == "size":
+                raise ValueError("the phone has no card sizes")
+    if verb == "move":
+        if "desktop" in devices and region not in REGIONS:
+            raise ValueError("unknown region")
+        if "phone" in devices and pregion not in PHONE_REGIONS:
+            raise ValueError("unknown region")
+    if verb == "size" and size not in SIZES:
+        raise ValueError("unknown size")
     with _LOCK:
         data = _load()
-        row = {"id": f"uc-{data['next']}", "verb": verb, "card": card, "region": region,
+        row = {"id": f"uc-{data['next']}", "verb": verb, "card": card, "phone_card": pcard,
+               "region": region, "phone_region": pregion,
                "size": size, "devices": devices, "created": now, "expires": now + LIFETIME_S,
                "results": {}}
         data["next"] += 1
@@ -377,8 +517,13 @@ def pending_for(device: str, *, now: Optional[float] = None) -> list:
             if (isinstance(c, dict) and device in (c.get("devices") or [])
                     and device not in (c.get("results") or {})
                     and float(c.get("expires") or 0) > now):
-                out.append({k: c.get(k) for k in
-                            ("id", "verb", "card", "region", "size", "created", "expires")})
+                row = {k: c.get(k) for k in
+                       ("id", "verb", "card", "region", "size", "created", "expires")}
+                if device == "phone":
+                    # The phone reads the same keys; they hold ITS words.
+                    row["card"] = c.get("phone_card") or ""
+                    row["region"] = c.get("phone_region") or ""
+                out.append(row)
     return out
 
 
@@ -414,11 +559,15 @@ def get(command_id: str) -> Optional[dict]:
 #   The words
 # --------------------------------------------------------------------------
 
-def _what(cmd: dict) -> str:
-    label = CARDS.get(cmd.get("card"), ("", ()))[0]
+def _what(cmd: dict, device: str = "desktop") -> str:
+    phone = device == "phone"
+    table = PHONE_CARDS if phone else CARDS
+    label = table.get(cmd.get("phone_card" if phone else "card"), ("", ()))[0]
     verb = cmd.get("verb")
     if verb == "move":
-        return f"moved {label} to {REGION_WORDS.get(cmd.get('region'), 'that place')}"
+        words = PHONE_REGION_WORDS if phone else REGION_WORDS
+        place = words.get(cmd.get("phone_region" if phone else "region"), "that place")
+        return f"moved {label} to {place}"
     if verb == "hide":
         return f"hidden {label}"
     if verb == "show":
@@ -437,14 +586,18 @@ def _what(cmd: dict) -> str:
 def words_for(cmd: dict, *, waited: bool = True) -> str:
     """What chat says, from the devices' own answers - never from the request."""
     results = cmd.get("results") or {}
-    done = [d for d, r in results.items() if r.get("ok")]
+    done = sorted(d for d, r in results.items() if r.get("ok"))
     refused = [(d, r.get("said") or "it said no") for d, r in results.items() if not r.get("ok")]
     waiting = [d for d in cmd.get("devices") or [] if d not in results]
     parts = []
     if done:
-        where = " and ".join(sorted(done))
-        parts.append(f"Done - I've {_what(cmd)} on your {where}. Say \"undo that layout change\" "
-                     "to put it back.")
+        said = {_what(cmd, d) for d in done}
+        if len(said) == 1:
+            parts.append(f"Done - I've {said.pop()} on your {' and '.join(done)}.")
+        else:
+            parts.append("Done - " + "; ".join(f"I've {_what(cmd, d)} on your {d}" for d in done)
+                         + ".")
+        parts.append("Say \"undo that layout change\" to put it back.")
     for d, why in refused:
         parts.append(f"Your {d} said no: {why}")
     if waiting:
@@ -482,6 +635,7 @@ def handle(text: str, *, wait: float = WAIT_S) -> Optional[str]:
     if not live:
         return ("I can rearrange the desktop screen now; the phone screen comes in a later "
                 "update. Say it again without \"on my phone\" to change the desktop.")
+    notes.extend(cmd.get("notes") or [])
     if len(live) < len(asked):
         notes.append("The phone screen can't be changed by chat yet, so I only did the desktop.")
     try:

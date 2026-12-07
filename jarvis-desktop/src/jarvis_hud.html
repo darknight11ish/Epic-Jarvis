@@ -15684,10 +15684,36 @@ import { choosePreset } from "./hud-layout-store.js";
  * __TAURI__ is present, so the desktop path is unchanged. */
 const hudShellStore = Boolean(window.__TAURI__ && window.__TAURI__.core)
   || Boolean(window.__JARVIS_WEB_MODE);
+/* Rearranging the screens by chat (2026-12-06, step 2). Imported on its own
+ * line so the pins on the lines above stay true. */
+import { mountChatLayout } from "./hud-chat-layout.js";
 mountHudEditor({
   shellPresent: hudShellStore,
 }).then((editor) => {
   window.__jarvisHudEdit = editor;
+  /* "Move the calendar card to the left" said in chat: the PC queues ONE
+   * command for this window, this applies it through the editor's own rules
+   * and reports back. Only in the desktop app (the answer goes through a Rust
+   * command), and it can never break the page. */
+  const shell = window.__TAURI__ && window.__TAURI__.core;
+  if (shell && typeof window.jfetch === "function") {
+    import("./jarvis-link.js").then((link) => {
+      const chatLayout = mountChatLayout({
+        getEditor: () => window.__jarvisHudEdit || null,
+        readCommands: async () => {
+          const r = await window.jfetch("/api/ui/commands?device=desktop",
+            { headers: { "X-Jarvis-Client": "hud" } });
+          if (!r.ok) return [];
+          const j = await r.json();
+          return j && Array.isArray(j.commands) ? j.commands : [];
+        },
+        answer: (id, ok, said) => shell.invoke("hud_ui_command_answer", { id, ok, said }),
+        onEvent: link.onEvent,
+      });
+      window.__jarvisChatLayout = chatLayout;
+      return chatLayout.check();
+    }).catch(() => { /* no link module: the layout still works by hand */ });
+  }
 }).catch(() => {
   /* An older shell/page pairing: the HUD keeps working without the editor. */
 });

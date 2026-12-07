@@ -76,11 +76,67 @@ region_js = re.search(r"export const REGIONS = Object\.freeze\(\[(.*?)\]\)", js,
 check("the regions are the desktop's",
       set(U.REGIONS) == set(re.findall(r'"([a-z_]+)"', region_js)))
 
+# --- 1b. the phone's own catalogue ------------------------------------------
+kt = (Path(__file__).resolve().parent.parent / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis" / "client"
+      / "net" / "HudLayout.kt").read_text(encoding="utf-8")
+CONSTS = {"APPROVALS": "approvals", "LIVE": "live", "EMERGENCY_STOP": "emergency_stop"}
+phone_cards, phone_safety = {}, set()
+for line in kt.splitlines():
+    m = re.match(r'\s*Card\((APPROVALS|LIVE|EMERGENCY_STOP|"([^"]+)"), "([^"]+)"', line)
+    if not m or (m.group(2) or "").startswith("indicator."):
+        continue
+    cid = CONSTS.get(m.group(1)) or m.group(2)
+    phone_cards[cid] = m.group(3)
+    if "safety = true" in line:
+        phone_safety.add(cid)
+check("the phone catalogue names exactly HudLayout.kt's cards",
+      set(U.PHONE_CARDS) == set(phone_cards) and len(phone_cards) >= 30)
+check("every phone label is HudLayout.kt's own title",
+      all(U.PHONE_CARDS[i][0] == phone_cards[i] for i in U.PHONE_CARDS))
+check("the phone's protected cards are HudLayout.kt's safety cards",
+      set(U.PHONE_PROTECTED) == phone_safety)
+check("the phone's groups are HudLayout.kt's sections",
+      set(U.PHONE_REGIONS) == {"hero", "body", "composer", "top_strip"}
+      and all('const val %s = "%s"' % (n.upper(), n) in kt for n in U.PHONE_REGIONS))
+words = [a for _, (l, al) in U.PHONE_CARDS.items() for a in (l.lower(), *al)]
+check("no two phone cards share a name", len(words) == len(set(words)))
+
 # --- 2. the sentences -------------------------------------------------------
 P = U.parse
 c = P("hide the calendar card")
-check("hide the calendar card -> hide calendar on both screens",
-      c and c["verb"] == "hide" and c["card"] == "calendar" and c["devices"] == ["desktop", "phone"])
+check("hide the calendar card -> hide calendar on the desktop, and say the phone has none",
+      c and c["verb"] == "hide" and c["card"] == "calendar" and c["devices"] == ["desktop"]
+      and any("Your phone has no card called Calendar" in n for n in c["notes"]))
+c = P("hide the approvals card")
+check("a card both screens have is asked of both (approvals can never hide)",
+      c["problem"] and c["devices"] == [])
+c = P("hide the today card")
+check("a phone-only card goes to the phone alone",
+      c["devices"] == ["phone"] and c["phone_card"] == "brain.work.today" and c["card"] == ""
+      and not c["problem"])
+c = P("move today to the bottom")
+check("the phone's own groups: top, middle, bottom, More menu",
+      c["phone_region"] == "composer"
+      and P("put the wiki in the middle on my phone")["phone_region"] == "body"
+      and P("move coming up to the top on my phone")["phone_region"] == "hero"
+      and P("move jobs to the more menu")["phone_region"] == "top_strip")
+c = P("move the approvals card to the top")
+check("a word both screens know is read by each (top bar / top group)",
+      c["devices"] == ["desktop", "phone"] and c["region"] == "header"
+      and c["phone_region"] == "hero")
+c = P("move the approvals card to the left side")
+check("a place only one screen has leaves the other alone, in words",
+      c["devices"] == ["desktop"] and any("phone has no place" in n for n in c["notes"]))
+check("the phone has no sizes: said plainly, nothing queued",
+      "no card sizes" in P("make today wider")["problem"]
+      and "no card sizes" in P("make the jobs card bigger on my phone")["problem"])
+c = P("make the approvals card bigger")
+check("a size on a card both have is the desktop's, the phone says it has none",
+      c["devices"] == ["desktop"] and any("no card sizes" in n for n in c["notes"]))
+check("phone cards by their other names",
+      P("hide the study decks card")["phone_card"] == "brain.work.decks"
+      and P("hide the watchlist card")["phone_card"] == "brain.watch.watchlist"
+      and P("hide the voice settings card")["phone_card"] == "settings.voice")
 c = P("Please move the calendar to the left side")
 check("move X to the left side -> left_rail",
       c and c["verb"] == "move" and c["region"] == "left_rail")
@@ -94,8 +150,9 @@ check("sizes", P("make the conversation wider")["size"] == "wider"
       and P("make the calendar card bigger")["size"] == "bigger"
       and P("make the calendar half width")["size"] == "half")
 check("the device the owner names wins",
-      P("make the calendar card bigger on my phone")["devices"] == ["phone"]
-      and P("hide the budget card on the desktop")["devices"] == ["desktop"])
+      P("hide the today card on my phone")["devices"] == ["phone"]
+      and P("hide the budget card on the desktop")["devices"] == ["desktop"]
+      and P("hide the calendar card on my phone") is None)
 check("undo and redo name the LAYOUT, so 'cancel that' stays with reminders",
       P("undo that layout change")["verb"] == "undo" and P("redo that layout change")["verb"] == "redo"
       and P("undo that") is None and P("cancel that") is None and P("undo") is None)
@@ -109,6 +166,7 @@ check("a thing that is not a card is not ours",
       P("hide the sandwich card") is None and P("move my meeting to the left") is None)
 check("a protected card is refused a hide, in words, and may still move",
       "always stay on screen" in P("hide the voice controls card")["problem"]
+      and "always stay on screen" in P("hide the emergency stop card on my phone")["problem"]
       and P("hide the approvals card")["problem"] and not P("move the approvals card to the left")["problem"])
 check("a bare 'voice' asks which one", "Which one" in P("hide the voice card")["problem"])
 check("a place that is not a region asks again",
@@ -117,20 +175,26 @@ check("a place that is not a region asks again",
 # --- 3. the queue -----------------------------------------------------------
 fresh()
 row = U.submit({"verb": "move", "card": "calendar", "region": "left_rail",
+                "phone_card": "brain.work.today", "phone_region": "composer",
                 "devices": ["desktop", "phone"]})
 check("a command is stored for the devices that can apply it today",
-      row["devices"] == ["desktop"] and row["id"] == "uc-1")
+      row["devices"] == ["desktop", "phone"] and row["id"] == "uc-1")
 check("the doorbell rang once, carrying nothing", RINGS == [("ui", {"changed": True})])
-check("the desktop sees it, the phone does not",
-      [c["id"] for c in U.pending_for("desktop")] == ["uc-1"] and U.pending_for("phone") == [])
+check("each device sees it in ITS OWN words",
+      [c["id"] for c in U.pending_for("desktop")] == ["uc-1"]
+      and U.pending_for("desktop")[0]["card"] == "calendar"
+      and U.pending_for("desktop")[0]["region"] == "left_rail"
+      and U.pending_for("phone")[0]["card"] == "brain.work.today"
+      and U.pending_for("phone")[0]["region"] == "composer")
 check("what a device fetches is only names, never free text",
       set(U.pending_for("desktop")[0]) == {"id", "verb", "card", "region", "size", "created", "expires"})
 check("an unknown device gets nothing", U.pending_for("tv") == [])
-check("answering removes it from that device's list",
-      U.answer("uc-1", "desktop", True, "ok") and U.pending_for("desktop") == [])
+check("answering removes it from that device's list only",
+      U.answer("uc-1", "desktop", True, "ok") and U.pending_for("desktop") == []
+      and [c["id"] for c in U.pending_for("phone")] == ["uc-1"])
 check("a second answer, or a wrong device, is refused",
-      not U.answer("uc-1", "desktop", True) and not U.answer("uc-1", "phone", True)
-      and not U.answer("uc-9", "desktop", True))
+      not U.answer("uc-1", "desktop", True) and U.answer("uc-1", "phone", True)
+      and not U.answer("uc-1", "tv", True) and not U.answer("uc-9", "desktop", True))
 fresh()
 U.submit({"verb": "hide", "card": "calendar", "devices": ["desktop"]})
 CLOCK["now"] += U.LIFETIME_S + 1
@@ -138,7 +202,13 @@ check("an old command is not handed out", U.pending_for("desktop") == [])
 for bad in ({"verb": "hide", "card": "approvals"}, {"verb": "move", "card": "nope", "region": "left_rail"},
             {"verb": "move", "card": "calendar", "region": "moon"},
             {"verb": "size", "card": "calendar", "size": "huge"}, {"verb": "explode"},
-            {"verb": "hide", "card": "calendar", "devices": ["phone"]}):
+            {"verb": "hide", "card": "calendar", "devices": ["phone"]},
+            {"verb": "hide", "phone_card": "approvals", "devices": ["phone"]},
+            {"verb": "hide", "phone_card": "nope", "devices": ["phone"]},
+            {"verb": "move", "phone_card": "brain.work.today", "phone_region": "left_rail",
+             "devices": ["phone"]},
+            {"verb": "size", "phone_card": "brain.work.today", "size": "wider",
+             "devices": ["phone"]}):
     try:
         U.submit(bad)
         refused = False
@@ -174,12 +244,23 @@ check("a sentence that is not about the layout is left alone", U.handle("what's 
 check("a protected hide is answered without queuing anything",
       "always stay on screen" in U.handle("hide the approvals card")
       and not U.state_path().exists())
-out = U.handle("hide the calendar card on my phone")
-check("a phone-only request says the phone comes later and queues nothing",
+U.APPLIERS["phone"] = False
+out = U.handle("hide the today card on my phone")
+U.APPLIERS["phone"] = True
+check("a screen with no applier is told so, and nothing is queued",
       "phone screen comes in a later update" in out and not U.state_path().exists())
 out = U.handle("move the calendar card to the left side", wait=2)
 check("no app answered: chat says so and does not claim it moved",
-      "did not answer yet" in out and "Done" not in out and "phone screen can't be changed" in out)
+      "did not answer yet" in out and "Done" not in out
+      and "Your phone has no card called Calendar" in out)
+fresh()
+out = U.handle("move today to the bottom on my phone", wait=1)
+check("a phone request is queued for the phone alone, in its words",
+      "did not answer yet" in out and [c["card"] for c in U.pending_for("phone")]
+      == ["brain.work.today"] and U.pending_for("desktop") == [])
+out = U.handle("make today wider")
+check("a size on the phone is answered, not queued",
+      "no card sizes" in out and "uc-" not in out)
 fresh()
 real_sleep = U._sleep
 

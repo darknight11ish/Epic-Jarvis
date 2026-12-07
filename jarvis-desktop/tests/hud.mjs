@@ -2713,7 +2713,7 @@ await check("the HUD page holds no token, and every request it makes goes throug
   // Every read is one hud_proxy.rs allows (HUD_GET_PATHS and /api/retrieve).
   const rust = readFileSync(join(HERE, "..", "src-tauri", "src", "hud_proxy.rs"), "utf8");
   const list = /HUD_GET_PATHS: \[&str; \d+\] = \[([\s\S]*?)\];/.exec(rust)[1];
-  const allowed = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]).concat(["/api/retrieve"]);
+  const allowed = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]).concat(["/api/retrieve", "/api/ui/commands"]); // the screens-by-chat read has its own constant (UI_COMMANDS_PATH)
   for (const path of held.reads) assert.ok(allowed.includes(path), `the page reads ${path}, which Rust refuses`);
   assert.ok(held.reads.includes("/api/status"), `no status read through the shell: ${held.reads}`);
   assert.deepEqual(problems, []);
@@ -3522,7 +3522,10 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
   const link = surfaces.slice(surfaces.indexOf('identifier = "hud-link"'));
   const linkPerms = link.slice(link.indexOf("permissions = ["), link.indexOf("]") + 1);
   assert.deepEqual(linkPerms.match(/allow-[a-z-]+/g),
-    ["allow-hud-get", "allow-hud-chat", "allow-hud-chat-cancel", "allow-mark-answer",
+    ["allow-hud-get", "allow-hud-chat", "allow-hud-chat-cancel",
+      // Screens by chat (2026-12-06): the page answers ONE waiting layout
+      // command (card ids and region words only, no free text).
+      "allow-hud-ui-command-answer", "allow-mark-answer",
       // Wave 10 (Q2 section 1.5): the saved reason and correction on one
       // answer, so the re-opened menu shows them. Read-only, beside the mark
       // it belongs to.

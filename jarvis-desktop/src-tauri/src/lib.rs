@@ -1156,6 +1156,7 @@ pub fn run() {
             hud_proxy::hud_get,
             hud_proxy::hud_chat,
             hud_proxy::hud_chat_cancel,
+            hud_proxy::hud_ui_command_answer,
             // Taking the owner where Jarvis said it would (2026-11-03). The
             // route-field path and a `ui.navigate` event both land in
             // `hud_nav::dispatch`, so the areas the app can honestly open are

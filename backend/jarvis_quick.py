@@ -11173,6 +11173,10 @@ def _reminders_question(raw) -> Optional[Intent]:
     # set a reminder.
     if _PAIR_PHONE.fullmatch(text):
         return None
+    # "how do I set up signed approvals" carries "set up" too (2026-12-06): the
+    # signed approvals how-to is the pairing lane's, not a reminder question.
+    if _SIGNED_APPROVALS_HOW.fullmatch(text):
+        return None
     # A question about a NAMED feature is the feature guide's, not this
     # family's: "tell me about Ring my phone" carries "ring", and "how do I set
     # Galaxy up" carries "set", but both are feature questions (2026-11-01).
@@ -23225,11 +23229,29 @@ PAIR_DEVICE_WORDS = (
 )
 
 #: The answer each matched thing gets. Keys are `_pair_thing_kind`'s words.
+#: "Where do I turn on signed approvals?" (2026-12-06 field test): the phone's
+#: Settings search could not find the row and the model said it was not sure the
+#: setting exists. It does, on the PHONE (Settings, "Security, devices and
+#: backups", the Devices list, then "Signed approvals"); the PC only shows each
+#: phone's state on its Devices card. Words only - nothing is turned on, no key
+#: is registered and no card is raised by saying this; the one card that
+#: registers a key stays PC-only with Windows Hello.
+SIGNED_APPROVALS_WORDS = (
+    "Signed approvals is a setting on the phone, not on this PC. On the phone: "
+    "open Atlas, Settings, \"Security, devices and backups\", then scroll down "
+    "past the list of devices to \"Signed approvals\" and press \"Turn on signed "
+    "approvals\". A card then appears on this PC, and only you can approve it "
+    "here, with Windows Hello. After that, that phone approves risky cards with "
+    "its own fingerprint or PIN. This PC's Settings, Devices card shows each "
+    "phone's state: on, waiting for your yes, or off."
+)
+
 PAIR_WORDS_BY_THING = {
     "phone": PAIR_PHONE_WORDS,
     "browser": PAIR_BROWSER_WORDS,
     "second_pc": PAIR_SECOND_PC_WORDS,
     "device": PAIR_DEVICE_WORDS,
+    "signed_approvals": SIGNED_APPROVALS_WORDS,
 }
 
 #: What the owner calls the thing being paired, in one place for every shape.
@@ -23265,6 +23287,24 @@ _PAIR_PHONE = re.compile(
     r"(?P<thing3>" + _PAIR_THING + r")\s+(?:set\s+up|connected|paired|working)")
 
 
+#: "where do I turn on signed approvals", "how do I enable the approval key for
+#: my phone", "where is signed approvals", "what are signed approvals". Whole
+#: sentences only, so "turn on signed approvals" (an action) and a sentence
+#: that merely contains the words keep the paths they had.
+_SIGNED_APPROVALS_NAME = r"(?:signed\s+approvals?|approval\s+keys?)"
+_SIGNED_APPROVALS_TAIL = (
+    r"(?:\s+(?:for|on|in|with|to)\s+(?:my\s+|the\s+|this\s+)?"
+    r"(?:phone|android|mobile|pc|atlas|jarvis|app))?")
+_SIGNED_APPROVALS_HOW = re.compile(
+    r"(?:(?:where|how)\s+(?:do|can|could|should)\s+(?:i|you)\s+(?:please\s+)?"
+    r"(?:turn\s+on|switch\s+on|enable|set\s*up|setup|find|get|use|add)\s+"
+    r"(?:the\s+|my\s+|a\s+)?" + _SIGNED_APPROVALS_NAME + r"|"
+    r"where\s+(?:is|are)\s+(?:the\s+|my\s+)?" + _SIGNED_APPROVALS_NAME +
+    r"(?:\s+(?:setting|settings|switch|option))?|"
+    r"what\s+(?:is|are)\s+(?:the\s+)?" + _SIGNED_APPROVALS_NAME + r")"
+    + _SIGNED_APPROVALS_TAIL)
+
+
 def _pair_thing_kind(thing: str) -> str:
     """Which answer the thing the owner named gets (2026-11-14).
 
@@ -23287,6 +23327,8 @@ def _pair_thing_kind(thing: str) -> str:
 def _pair_phone(s: str) -> Optional[Intent]:
     """"how do I pair my phone", "how do I add my laptop" (2026-10-29,
     2026-11-14)."""
+    if _SIGNED_APPROVALS_HOW.fullmatch(s):
+        return Intent("pair_phone", {"thing": "signed_approvals"})
     m = _PAIR_PHONE.fullmatch(s)
     if not m:
         return None

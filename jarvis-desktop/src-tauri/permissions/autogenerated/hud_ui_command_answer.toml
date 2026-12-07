@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-hud-ui-command-answer"
+description = "Enables the hud_ui_command_answer command without any pre-configured scope."
+commands.allow = ["hud_ui_command_answer"]
+
+[[permission]]
+identifier = "deny-hud-ui-command-answer"
+description = "Denies the hud_ui_command_answer command without any pre-configured scope."
+commands.deny = ["hud_ui_command_answer"]
