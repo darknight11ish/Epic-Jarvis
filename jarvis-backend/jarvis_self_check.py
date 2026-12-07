@@ -324,7 +324,13 @@ def recall_like_chat(store, question: str, k: int = DEFAULT_K, *, past=None, wit
             import jarvis_past as past  # type: ignore
         except Exception:               # noqa: BLE001 - an older PC
             past = None
-    hits = past.recall(store, question, k=k) if past is not None else store.search(question, k=k)
+    if past is not None:
+        hits = past.recall(store, question, k=k)
+    else:
+        try:
+            hits = store.search(question, k=k, topics="use")
+        except TypeError:               # a store from before topics existed
+            hits = store.search(question, k=k)
     if with_profile is None:
         import jarvis_memory  # type: ignore
         with_profile = getattr(jarvis_memory, "with_profile", None)
@@ -338,6 +344,10 @@ def changed_pairs(store) -> list:
     the store, the new one current, neither erased."""
     try:
         from contextlib import closing
+        try:
+            blocked = set(store.topic_blocked("use"))   # topics the owner keeps out of answers
+        except Exception:               # noqa: BLE001 - an older store blocks nothing
+            blocked = set()
         with closing(store._connect()) as c:  # noqa: SLF001 - the store's own reader
             rows = [dict(r) for r in c.execute(
                 "SELECT * FROM facts WHERE retired_at IS NOT NULL AND retired_by IS NOT NULL"
@@ -345,6 +355,8 @@ def changed_pairs(store) -> list:
             out = []
             now = time.time()
             for old in rows:
+                if old["id"] in blocked or old["retired_by"] in blocked:
+                    continue            # a kept-out topic never becomes a question
                 row = c.execute("SELECT * FROM facts WHERE id = ?", (old["retired_by"],)).fetchone()
                 if row is None:
                     continue

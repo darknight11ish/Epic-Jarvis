@@ -184,6 +184,27 @@ def t_a_real_run_can_pass_and_can_fail():
           any("cello" in h["text"] for h in hits), [h["text"] for h in hits])
 
 
+def t_a_kept_out_topic_never_becomes_a_changed_fact_question():
+    st, ids = fresh("blockedpair")
+    check("before: the replaced fact is a pair", len(SC.changed_pairs(st)) == 1)
+
+    class Blocked:                    # the same store, with the old fact's topic kept out of answers
+        def __init__(self, inner, blocked):
+            self._inner, self._blocked = inner, blocked
+
+        def _connect(self):
+            return self._inner._connect()
+
+        def topic_blocked(self, kind="use"):
+            return frozenset(self._blocked)
+
+    old_id = SC.changed_pairs(st)[0]["old"]["id"]
+    check("old fact kept out: no pair", SC.changed_pairs(Blocked(st, {old_id})) == [])
+    new_id = SC.changed_pairs(st)[0]["new"]["id"]
+    check("new fact kept out: no pair", SC.changed_pairs(Blocked(st, {new_id})) == [])
+    check("nothing kept out: the pair stays", len(SC.changed_pairs(Blocked(st, set()))) == 1)
+
+
 def t_the_answer_check():
     facts = {1: {"text": "I live in Denver near the old railway station"},
              2: {"text": "I live in Boston near the harbour"},
