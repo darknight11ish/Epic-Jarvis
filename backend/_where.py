@@ -490,6 +490,7 @@ SHIPPED = (
     # the chat (that is the next pull request), so nothing the model sees
     # changes. No patch, no card of its own, no model call.
     "jarvis_about_card.py",
+    "jarvis_job_check.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"
@@ -930,6 +931,7 @@ SHIPPED = (
     "static/hud-actions.js",
     "static/hud-safety.js",
     "static/hud-edit.js",
+    "static/hud-chat-layout.js",
     "static/hud-presets.js",
     # The History sidebar (2026-10-27): the page loads it with a plain
     # `<script src="hud-history.js" defer>`, so a browser HUD needs it beside
@@ -2173,6 +2175,9 @@ BESIDE_SHIPPED = (
      BESIDE_ROUTE_SHIPPED),
     ("hud-edit.js", "{repo}/backend/static/hud-edit.js",
      "a module the page imports; served at /hud-edit.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-chat-layout.js", "{repo}/backend/static/hud-chat-layout.js",
+     "a module the page imports; served at /hud-chat-layout.js",
      BESIDE_ROUTE_SHIPPED),
     ("hud-presets.js", "{repo}/backend/static/hud-presets.js",
      "a module the page imports; served at /hud-presets.js",

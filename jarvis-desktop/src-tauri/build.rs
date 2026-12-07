@@ -114,6 +114,10 @@ fn main() {
             "hud_get",
             "hud_chat",
             "hud_chat_cancel",
+            // The desktop's answer to a screen command Atlas took from chat
+            // ("move the calendar card left"): a report of what the page did,
+            // no setting and no card (hud_proxy.rs).
+            "hud_ui_command_answer",
             // The HUD's "Not now" on the "Personalize Jarvis" banner (Wave B,
             // 2026-11-03): the page holds no token and its own POSTs stay
             // refused, so this command is the ONE way it records a dismissal -
@@ -695,6 +699,8 @@ fn main() {
             "add_folder",
             "remove_folder",
             "import_notion",
+            "notion_sync_check",
+            "notion_sync_apply",
             "prepare_file_for_phone",
             // Settings' "Protected from Jarvis" (protected.rs; the owner's
             // request of 2026-10-31, contract

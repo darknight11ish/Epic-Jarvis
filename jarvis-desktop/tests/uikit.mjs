@@ -3672,6 +3672,17 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               if (window.__folders.view) delete window.__folders.view.importing;
             }
             return window.__folders && window.__folders.importAnswer || { cancelled: true };
+          case "notion_sync_check":
+            // "Update your vault from a later Notion export" (folders.rs,
+            // 2026-12-06). The real command opens the Windows picker and
+            // answers with the comparison, the zip's path already taken off.
+            // The recorded call carries no argument: the page names no path.
+            return window.__folders && window.__folders.syncCheckAnswer || { cancelled: true };
+          case "notion_sync_apply":
+            if (window.__folders && window.__folders.syncApplyDelayMs) {
+              await new Promise((r) => setTimeout(r, window.__folders.syncApplyDelayMs));
+            }
+            return window.__folders && window.__folders.syncApplyAnswer || { ok: true, said: "Done." };
           case "prepare_file_for_phone":
             // "Send a file to your phone…" (folders.rs, 2026-11-14). The
             // command takes NO argument - the page cannot name a path - so the

@@ -1851,6 +1851,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _not_built_question(s, text)
     if got is not None:
         return got
+    # "Is this job real?" with a link or the post's words pasted in (2026-12-06):
+    # a fixed local check, so a private chat gets the same honest answer.
+    got = _job_check_question(text)
+    if got is not None:
+        return got
 
     # The capability questions (2026-10-31, the pass-9 field test) are read
     # BEFORE the tidied sentence, because "can you add something to my
@@ -11167,6 +11172,10 @@ def _reminders_question(raw) -> Optional[Intent]:
     # shapes, so without this the new device shapes were answered with how to
     # set a reminder.
     if _PAIR_PHONE.fullmatch(text):
+        return None
+    # "how do I set up signed approvals" carries "set up" too (2026-12-06): the
+    # signed approvals how-to is the pairing lane's, not a reminder question.
+    if _SIGNED_APPROVALS_HOW.fullmatch(text):
         return None
     # A question about a NAMED feature is the feature guide's, not this
     # family's: "tell me about Ring my phone" carries "ring", and "how do I set
@@ -23220,11 +23229,29 @@ PAIR_DEVICE_WORDS = (
 )
 
 #: The answer each matched thing gets. Keys are `_pair_thing_kind`'s words.
+#: "Where do I turn on signed approvals?" (2026-12-06 field test): the phone's
+#: Settings search could not find the row and the model said it was not sure the
+#: setting exists. It does, on the PHONE (Settings, "Security, devices and
+#: backups", the Devices list, then "Signed approvals"); the PC only shows each
+#: phone's state on its Devices card. Words only - nothing is turned on, no key
+#: is registered and no card is raised by saying this; the one card that
+#: registers a key stays PC-only with Windows Hello.
+SIGNED_APPROVALS_WORDS = (
+    "Signed approvals is a setting on the phone, not on this PC. On the phone: "
+    "open Atlas, Settings, \"Security, devices and backups\", then scroll down "
+    "past the list of devices to \"Signed approvals\" and press \"Turn on signed "
+    "approvals\". A card then appears on this PC, and only you can approve it "
+    "here, with Windows Hello. After that, that phone approves risky cards with "
+    "its own fingerprint or PIN. This PC's Settings, Devices card shows each "
+    "phone's state: on, waiting for your yes, or off."
+)
+
 PAIR_WORDS_BY_THING = {
     "phone": PAIR_PHONE_WORDS,
     "browser": PAIR_BROWSER_WORDS,
     "second_pc": PAIR_SECOND_PC_WORDS,
     "device": PAIR_DEVICE_WORDS,
+    "signed_approvals": SIGNED_APPROVALS_WORDS,
 }
 
 #: What the owner calls the thing being paired, in one place for every shape.
@@ -23260,6 +23287,24 @@ _PAIR_PHONE = re.compile(
     r"(?P<thing3>" + _PAIR_THING + r")\s+(?:set\s+up|connected|paired|working)")
 
 
+#: "where do I turn on signed approvals", "how do I enable the approval key for
+#: my phone", "where is signed approvals", "what are signed approvals". Whole
+#: sentences only, so "turn on signed approvals" (an action) and a sentence
+#: that merely contains the words keep the paths they had.
+_SIGNED_APPROVALS_NAME = r"(?:signed\s+approvals?|approval\s+keys?)"
+_SIGNED_APPROVALS_TAIL = (
+    r"(?:\s+(?:for|on|in|with|to)\s+(?:my\s+|the\s+|this\s+)?"
+    r"(?:phone|android|mobile|pc|atlas|jarvis|app))?")
+_SIGNED_APPROVALS_HOW = re.compile(
+    r"(?:(?:where|how)\s+(?:do|can|could|should)\s+(?:i|you)\s+(?:please\s+)?"
+    r"(?:turn\s+on|switch\s+on|enable|set\s*up|setup|find|get|use|add)\s+"
+    r"(?:the\s+|my\s+|a\s+)?" + _SIGNED_APPROVALS_NAME + r"|"
+    r"where\s+(?:is|are)\s+(?:the\s+|my\s+)?" + _SIGNED_APPROVALS_NAME +
+    r"(?:\s+(?:setting|settings|switch|option))?|"
+    r"what\s+(?:is|are)\s+(?:the\s+)?" + _SIGNED_APPROVALS_NAME + r")"
+    + _SIGNED_APPROVALS_TAIL)
+
+
 def _pair_thing_kind(thing: str) -> str:
     """Which answer the thing the owner named gets (2026-11-14).
 
@@ -23282,6 +23327,8 @@ def _pair_thing_kind(thing: str) -> str:
 def _pair_phone(s: str) -> Optional[Intent]:
     """"how do I pair my phone", "how do I add my laptop" (2026-10-29,
     2026-11-14)."""
+    if _SIGNED_APPROVALS_HOW.fullmatch(s):
+        return Intent("pair_phone", {"thing": "signed_approvals"})
     m = _PAIR_PHONE.fullmatch(s)
     if not m:
         return None
@@ -40410,6 +40457,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_companion_askbar_info()
     if n == "companion_settings_show":
         return _run_companion_settings_show()
+    if n == "card_wait":
+        return _run_card_wait()
     if n == "companion_toggle":
         return _run_companion_toggle(intent.f)
     if n == "companion_set_style":
@@ -40420,6 +40469,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_obfuscate_unavailable()
     if n == "ondevice_model":
         return _run_ondevice_model()
+    if n == "job_check":
+        return _run_job_check(intent.f)
     if n == "voicestudio_state":
         return _run_voicestudio_state()
     if n == "voicestudio_set":
@@ -41417,11 +41468,17 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # (review finding C1, 2026-11-13).
     "companion_overview", "companion_avatar_info", "companion_guidance_info",
     "companion_askbar_info", "companion_settings_show",
+    # "What happens if I miss a card?" (2026-12-06): reads the real wait from
+    # the limits row; no card, no write, no model.
+    "card_wait",
     # The code-protection tool check and its honest "this build cannot run it"
     # answer (2026-11-12): fixed local words, no plan, no card and no file
     # touched. A private chat gets the same honest answer instead of a model
     # that would invent a card or a run.
     "obfuscate_tools_info", "project_obfuscate_unavailable", "ondevice_model",
+    # "Is this job real?" (2026-12-06): reads ONLY the words pasted into the
+    # message, opens nothing, stores nothing, raises no card.
+    "job_check",
     # The VoiceStudio STATE answer (2026-11-13): it reads the switch and writes
     # nothing, so a private chat gets the real state instead of a model's guess.
     # The CHANGE (`voicestudio_set`) is deliberately NOT here: turning it on
@@ -41818,10 +41875,14 @@ READ_ONLY_INTENTS = frozenset({
     "preset_models", "preset_best", "preset_best_all", "model_before",
     "bench_how", "companion_overview", "companion_avatar_info",
     "companion_guidance_info", "companion_askbar_info", "companion_settings_show",
+    "card_wait",
     # The code-protection tool check and its honest "this build cannot run it"
     # answer (2026-11-12): fixed local words, no plan, no card and no file
     # touched, so neither may clear what "cancel that" would take back.
     "obfuscate_tools_info", "project_obfuscate_unavailable", "ondevice_model",
+    # "Is this job real?" (2026-12-06): reads ONLY the words pasted into the
+    # message, opens nothing, stores nothing, raises no card.
+    "job_check",
     "voicestudio_state",
     # GitHub's own makeup and the accounts list (2026-11-07): each only reads a
     # module that owns the fact (jarvis_github, jarvis_accounts, the asks-first
@@ -43550,6 +43611,23 @@ _AW_VOICESTUDIO_SET = re.compile(
 #: an action was taken, for a thing that does not exist. The phone ships an
 #: honest plate and a design document and NO model runtime, so the answer is
 #: fixed words that say exactly that.
+# "What happens if I miss a card?" / "do approval cards expire?" (2026-12-06).
+# The model used to answer these from nothing and said cards never expire, which
+# is false: a card waits `approval_timeout_seconds` and is then refused. So the
+# answer is fixed words over the real setting.
+_AW_CARD_WAIT = re.compile(
+    r"(?:what\s+(?:happens|will\s+happen|if)\s+(?:if\s+|when\s+)?(?:i|you)\s+"
+    r"(?:miss|ignore|skip|never\s+answer|forget\s+(?:about|to\s+answer)|"
+    r"don'?t\s+(?:answer|respond\s+to|see|get\s+to))\s+"
+    r"(?:a|an|the|that|this|my)\s+(?:approval\s+)?(?:card|approval|request)s?"
+    r"(?:\s+(?:in\s+time|for\s+(?:a\s+while|too\s+long)))?"
+    r"|(?:do|does|will|can)\s+(?:the\s+|an?\s+|my\s+)?(?:approval\s+)?(?:cards?|approvals?)\s+"
+    r"(?:ever\s+)?(?:expire|time\s*out|go\s+away|disappear|run\s+out|lapse)"
+    r"|how\s+long\s+(?:do|does|will|can)\s+(?:the\s+|an?\s+|my\s+)?(?:approval\s+)?(?:cards?|approvals?)\s+"
+    r"(?:wait|last|stay(?:\s+open)?|remain)"
+    r"|(?:do|does)\s+(?:the\s+|an?\s+)?(?:approval\s+)?cards?\s+have\s+(?:a\s+)?"
+    r"(?:time\s*limit|deadline|timer|expiry|countdown))\s*\??")
+
 _AW_ONDEVICE_MODEL = re.compile(
     # The lead is OPTIONAL because `normalize_spoken_command` drops "can you"
     # before this lane sees the sentence ("run a model on my phone").
@@ -45244,9 +45322,82 @@ ONDEVICE_MODEL_ANSWER = (
     "uses the model on this PC, which is the one that knows your things.")
 
 
+def _run_card_wait() -> Result:
+    """How long an approval card waits and what a miss costs, from the real setting.
+
+    The wait is read from the limits row the owner changes in Settings
+    (`approval_wait`); a value that cannot be read says the shipped default.
+    Reads only: no card, no write, no model.
+    """
+    seconds = 900
+    try:
+        import jarvis_limits
+        row = jarvis_limits.find("approval_wait")
+        if row is not None:
+            got = int(jarvis_limits.value_of(row))
+            if 60 <= got <= 86400:
+                seconds = got
+    except Exception:                                        # noqa: BLE001
+        pass
+    mins = seconds // 60
+    wait = {30: "half an hour", 60: "an hour"}.get(mins, f"{mins} minutes")
+    return Result(
+        f"Most approval cards wait about {wait}. If you do not answer by then, the card "
+        "times out and is refused by itself. Nothing is ever approved by waiting, so a "
+        "miss only costs you the chance to say yes: ask me again and I will raise a "
+        "fresh card. Four one-off setup cards are the exception and stay until you "
+        "answer them: pairing a device, unretiring a shared key, registering a "
+        "phone's approval key, and restoring a backup. You can change the wait in "
+        "Settings, from 5 minutes to an hour.",
+        "card_wait")
+
+
 def _run_ondevice_model() -> Result:
     """Say plainly what the phone's engine is: separate, off, and unlinked."""
     return Result(ONDEVICE_MODEL_ANSWER, "ondevice_model")
+
+
+# "Is this job real?" (2026-12-06, the owner's job-research ask). The check itself
+# is jarvis_job_check: pure, no network, no model. This lane only decides WHEN a
+# message is that question, so it is strict: a job word and a verdict word close
+# together, or "check/verify this job", and never a request to WRITE a posting.
+_JOB_NOUN = re.compile(r"\b(?:jobs?|recruiters?|hiring|vacanc(?:y|ies)|employers?)\b", re.I)
+_JOB_VERDICT = re.compile(
+    r"\b(?:real|legit|legitimate|fake|scam|scammy|genuine|safe|trustworthy|suspicious|phishing)\b", re.I)
+_JOB_CHECK_VERB = re.compile(
+    r"\b(?:check|verify|vet|scan|screen)\b[^.\n]{0,30}\b(?:jobs?|recruiters?|vacanc(?:y|ies))\b", re.I)
+_JOB_WRITING = re.compile(
+    r"^\W*(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:write|draft|create|generate|compose|make|build)\b", re.I)
+
+
+def _job_check_question(text) -> Optional[Intent]:
+    """The message is asking whether a job post, offer or recruiter is real."""
+    try:
+        raw = str(text or "")
+        if not raw.strip() or len(raw) > 30000 or _JOB_WRITING.search(raw[:80]):
+            return None
+        near = False
+        for noun in _JOB_NOUN.finditer(raw[:3000]):
+            lo, hi = max(0, noun.start() - 80), noun.end() + 80
+            if _JOB_VERDICT.search(raw[lo:hi]):
+                near = True
+                break
+        if near or _JOB_CHECK_VERB.search(raw[:3000]):
+            return Intent("job_check", {"text": raw})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_job_check(f: dict) -> Result:
+    """Answer from jarvis_job_check. Nothing is opened, stored or sent."""
+    try:
+        import jarvis_job_check as JC
+        return Result(JC.answer((f or {}).get("text") or ""), "job_check")
+    except Exception as exc:                                 # noqa: BLE001 - said, never swallowed
+        return Result("I could not run the job check ("
+                      f"{type(exc).__name__}), so I have not checked it. Nothing was opened or sent.",
+                      "job_check")
 
 
 def _voicestudio_module():
@@ -45379,6 +45530,8 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("companion_askbar_info")
     if _AW_COMPANION_SETTINGS.fullmatch(low):
         return Intent("companion_settings_show")
+    if _AW_CARD_WAIT.fullmatch(low):
+        return Intent("card_wait")
     m = _AW_COMPANION_TOGGLE.fullmatch(low)
     if m:
         d = m.groupdict()

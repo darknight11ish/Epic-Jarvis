@@ -1001,6 +1001,36 @@ export function applyAction(layout, action, { pendingCount = 0 } = {}) {
       card.visible = want;
       return say(true, `${CARD_BY_ID.get(card.id).label} is ${want ? "shown" : "hidden"}.`);
     }
+    // Chat-made sizes (2026-12-06, "make the conversation wider"): one word
+    // from CHAT_SIZE_WORDS changes the card's own columns and rows inside the
+    // limits the layout document already enforces. Fixed parts of the HUD keep
+    // their size, exactly as they keep their place.
+    case "setSize": {
+      const card = find(act.id);
+      if (!card) return refuse("That card is not in this layout.");
+      if (!MOVABLE_SET.has(card.id)) return refuse(FIXED_REASON);
+      const word = String(act.change || "");
+      if (!CHAT_SIZE_WORDS.includes(word)) return refuse("That is not a size this HUD knows.");
+      const label = CARD_BY_ID.get(card.id).label;
+      let cols = card.col_span;
+      let rows = card.row_span;
+      if (word === "wider" || word === "bigger") cols += CHAT_COL_STEP;
+      if (word === "narrower" || word === "smaller") cols -= CHAT_COL_STEP;
+      if (word === "taller" || word === "bigger") rows += 1;
+      if (word === "shorter" || word === "smaller") rows -= 1;
+      if (word === "full") cols = 12;
+      if (word === "half") cols = 6;
+      cols = clampInt(cols, CHAT_MIN_COLS, 12, card.col_span);
+      rows = clampInt(rows, 1, 4, card.row_span);
+      if (cols === card.col_span && rows === card.row_span) {
+        const edge = word === "wider" || word === "taller" || word === "bigger" || word === "full"
+          ? "as big as it goes" : "as small as it goes";
+        return { layout: base, changed: false, refused: false, note: `${label} is already ${edge}.` };
+      }
+      card.col_span = cols;
+      card.row_span = rows;
+      return say(true, `${label} is now ${cols} of 12 columns wide and ${rows} high.`);
+    }
     case "resetToPreset": {
       const preset = PRESETS.find((entry) => entry.id === act.id);
       if (!preset) return refuse("That preset does not exist.");
@@ -1045,6 +1075,14 @@ export function applyAction(layout, action, { pendingCount = 0 } = {}) {
       return refuse("That is not an edit this HUD knows.");
   }
 }
+
+/** The size words chat may use, the step a "wider" or "narrower" takes (a
+ *  quarter of the 12 columns), and the narrowest a card may be made. */
+export const CHAT_SIZE_WORDS = Object.freeze([
+  "wider", "narrower", "taller", "shorter", "bigger", "smaller", "full", "half",
+]);
+const CHAT_COL_STEP = 3;
+const CHAT_MIN_COLS = 3;
 
 /** Rebuild a document from an edited card list (keeps every other field). */
 function baseDocument(source, cards) {

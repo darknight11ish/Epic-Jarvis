@@ -828,11 +828,15 @@ fun ApprovalCard(
         if (why == null && heavy && !heavyGateOk) {
             Spacer(Modifier.height(6.dp))
             Text(
-                if (!heavyTextSeen) "This cannot be undone, leaves this PC, or was pushed up " +
-                    "by outside text - show the detail above before approving."
+                // 2026-12-06 field test: the owner met a GREY Approve and could not
+                // tell why - this line was there, but small, grey and easy to read as
+                // a footnote. It now says what is switched off and what to press.
+                if (!heavyTextSeen) "Approve is switched off until you open \"Explain more\" " +
+                    "and read the details. This card cannot be undone, leaves this PC, " +
+                    "or was pushed up by outside text."
                 else "Approve unlocks in a moment.",
                 style = MaterialTheme.typography.labelMedium,
-                color = chrome.textMid,
+                color = chrome.textHi,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }

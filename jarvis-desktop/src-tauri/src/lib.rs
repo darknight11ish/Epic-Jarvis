@@ -1156,6 +1156,7 @@ pub fn run() {
             hud_proxy::hud_get,
             hud_proxy::hud_chat,
             hud_proxy::hud_chat_cancel,
+            hud_proxy::hud_ui_command_answer,
             // Taking the owner where Jarvis said it would (2026-11-03). The
             // route-field path and a `ui.navigate` event both land in
             // `hud_nav::dispatch`, so the areas the app can honestly open are
@@ -1582,6 +1583,8 @@ pub fn run() {
             folders::add_folder,
             folders::remove_folder,
             folders::import_notion,
+            folders::notion_sync_check,
+            folders::notion_sync_apply,
             // "Send a file to your phone…" (2026-11-14, the design's sections
             // 6 and 8; SEND-TO-PHONE-2GB-DESIGN-2026-11-14.md): the Windows
             // OPEN-FILE dialog, then POST /api/files/prepare - the one route
