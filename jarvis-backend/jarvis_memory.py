@@ -5157,7 +5157,7 @@ def handle_feedback(body) -> tuple:
     if not isinstance(fid, int) or isinstance(fid, bool):
         return 400, {"ok": False, "error": "need an integer id"}
     if kind not in FEEDBACK_KINDS:
-        return 400, {"ok": False, "error": 'kind must be "wrong", "not_relevant" or "quiet"'}
+        return 400, {"ok": False, "error": 'say what is wrong: the fact is wrong, not useful here, or should stay quiet'}
     allowed = {"id", "kind"} | ({"question"} if kind == "not_relevant" else
                                 {"on"} if kind == "quiet" else set())
     if set(body) - allowed:
