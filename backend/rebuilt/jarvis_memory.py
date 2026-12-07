@@ -3265,6 +3265,10 @@ class MemoryStore:
             f = rows.get(fid)
             if f is None or fid in blocked:
                 continue
+            # The owner's "not relevant here" / "don't bring it up" taps: only
+            # for a reader that shows the words to a model (topics == "use").
+            if topics == "use" and _asked_quiet(f.get("meta"), query, f.get("text") or ""):
+                continue
             score = ranks[fid]
             if known_at is not None:
                 # What this machine believed at known_at: the exact condition
@@ -3864,6 +3868,68 @@ class MemoryStore:
                 raise
         if out["changed"]:
             _audit("memory.shared" if want else "memory.unshared", {"id": fid})
+        return out
+
+    def feedback(self, fact_id: int, kind: str, question: Optional[str] = None,
+                 on: bool = True) -> dict:
+        """The owner's tap on ONE current fact: "wrong", "not_relevant" or
+        "quiet" (see "Use it only when it helps" above). Returns {"ok",
+        "id", "kind", "changed"} (+ "reason" when refused: "no_such_fact",
+        "not_current"). Never the words."""
+        if kind not in FEEDBACK_KINDS:
+            raise ValueError("unknown feedback kind")
+        fid = int(fact_id)
+        now = time.time()
+        out = {"ok": False, "id": fid, "kind": kind, "changed": False}
+        retire_it = False
+        with _LOCK, closing(self._connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                row = c.execute("SELECT meta, valid_to, erased_at FROM facts WHERE id=?",
+                                (fid,)).fetchone()
+                if row is None:
+                    out["reason"] = "no_such_fact"
+                elif (row["erased_at"] is not None
+                      or (row["valid_to"] is not None and float(row["valid_to"]) <= now)):
+                    out["reason"] = "not_current"
+                else:
+                    meta = _meta_dict(row["meta"])
+                    changed = False
+                    if kind == "wrong":
+                        if not meta.get("owner_said_wrong"):
+                            meta["owner_said_wrong"] = True
+                            changed = True
+                        retire_it = True
+                    elif kind == "quiet":
+                        if bool(meta.get("quiet")) != bool(on):
+                            if on:
+                                meta["quiet"] = True
+                            else:
+                                meta.pop("quiet", None)
+                            changed = True
+                    else:
+                        stems = " ".join(sorted(_stems(question or "")))
+                        if stems:
+                            keep = [e for e in (meta.get("not_for") or [])
+                                    if isinstance(e, str) and e != stems]
+                            meta["not_for"] = (keep + [stems])[-NOT_FOR_MAX:]
+                            changed = True
+                    if changed:
+                        c.execute("UPDATE facts SET meta=? WHERE id=?",
+                                  (json.dumps(meta), fid))
+                    out.update(ok=True, changed=changed or retire_it)
+                c.execute("COMMIT")
+            except Exception:
+                try:
+                    c.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                raise
+        if retire_it:
+            # Outside the lock above: retire() takes it itself.
+            self.retire(fid)
+        if out["ok"] and out["changed"]:
+            _audit("memory.feedback", {"id": fid, "kind": kind})
         return out
 
     # ---- the entity layer (memory wave 3, 2026-09-25) --------------------
@@ -5005,6 +5071,115 @@ def handle_shared(body) -> tuple:
         return 404, {"ok": False, "reason": reason, "error": SHARED_NO_SUCH_FACT}
     if reason:
         return 409, {**out, "error": SHARED_NOT_CURRENT}
+    return 200, out
+
+
+# --------------------------------------------------------------------------
+#   "Use it only when it helps" (the owner's choice, 2026-12-06)
+# --------------------------------------------------------------------------
+#
+# Three taps on a fact the owner can see under an answer ("Facts used"):
+#
+#   wrong         the fact is not true. It is retired (history kept, never
+#                 deleted) and marked meta["owner_said_wrong"], so a list can
+#                 tell it from an ordinary change. Forget stays as it was.
+#   not_relevant  "not for a question like that one". The question's own
+#                 words are NOT kept - only a few short word stems of it, in
+#                 meta["not_for"] (at most NOT_FOR_MAX questions) - and a
+#                 later question that shares at least half of those stems
+#                 does not get this fact.
+#   quiet         "don't bring this up unprompted" (meta["quiet"]): the fact
+#                 is used only when the question itself shares a word with
+#                 it. Off again with quiet=false.
+#
+# All three are the owner's own tap, one fact per request, no approval card
+# (they only make Jarvis say LESS, never more), held on a stale link like
+# every memory write. A fact the owner PINNED ("Always keep in mind") is
+# deliberately NOT affected by quiet or not_relevant: pinning is the stronger,
+# separate choice, and with_profile() puts pinned facts in front anyway.
+# Only a reader that shows the words to a model is filtered (search(topics=
+# "use")); duplicate checks and the owner's own lists see every fact.
+
+NOT_FOR_MAX = 8
+NOT_FOR_SHARE = 0.5
+FEEDBACK_KINDS = ("wrong", "not_relevant", "quiet")
+FEEDBACK_NO_SUCH_FACT = "no fact with that id"
+FEEDBACK_NOT_CURRENT = "That fact is no longer in use"
+_STEM_LEN = 5
+
+
+def _stems(text: str) -> set:
+    """Short word stems of a text's content words: "snacks" and "snack" are
+    one. For the two feedback taps only - never shown, never sent."""
+    return {w[:_STEM_LEN] for w in _words(text)}
+
+
+def _asked_quiet(meta, query: str, text: str) -> bool:
+    """True when this fact must NOT be offered to this question because of
+    the owner's own taps (see above). Never raises: any doubt offers it, the
+    old behaviour."""
+    try:
+        m = _meta_dict(meta)
+        if not m.get("quiet") and not m.get("not_for"):
+            return False
+        q = _stems(query)
+        if m.get("quiet") is True and not (q & _stems(text)):
+            return True
+        for entry in m.get("not_for") or []:
+            if not isinstance(entry, str):
+                continue
+            s = set(entry.split())
+            if s and q and len(s & q) / len(s | q) >= NOT_FOR_SHARE - 1e-9:
+                return True
+        return False
+    except Exception:
+        return False
+
+
+def handle_feedback(body) -> tuple:
+    """POST /api/memory/feedback -> (http status, reply).
+
+    {"id": <fact id>, "kind": "wrong"}
+    {"id": <fact id>, "kind": "not_relevant", "question": "<the question>"}
+    {"id": <fact id>, "kind": "quiet", "on": true|false}
+
+    ONE fact per request, nothing else in the body. The reply never carries
+    the words.
+
+      200  {"ok": true, "id", "kind", "changed"}
+      404  {"ok": false, "reason": "no_such_fact", "error"}
+      409  {"ok": false, "reason": "not_current", "error"}
+      400  anything else
+    """
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": "need an object"}
+    fid, kind = body.get("id"), body.get("kind")
+    if not isinstance(fid, int) or isinstance(fid, bool):
+        return 400, {"ok": False, "error": "need an integer id"}
+    if kind not in FEEDBACK_KINDS:
+        return 400, {"ok": False, "error": 'say what is wrong: the fact is wrong, not useful here, or should stay quiet'}
+    allowed = {"id", "kind"} | ({"question"} if kind == "not_relevant" else
+                                {"on"} if kind == "quiet" else set())
+    if set(body) - allowed:
+        return 400, {"ok": False, "error": "that kind takes only: " + ", ".join(sorted(allowed))}
+    question, on = None, True
+    if kind == "not_relevant":
+        question = body.get("question")
+        if not isinstance(question, str) or not question.strip() or len(question) > 2000:
+            return 400, {"ok": False, "error": 'need "question": the question the fact was not for'}
+    if kind == "quiet":
+        on = body.get("on", True)
+        if not isinstance(on, bool):
+            return 400, {"ok": False, "error": '"on" must be true or false'}
+    try:
+        out = store().feedback(fid, kind, question=question, on=on)
+    except Exception as exc:
+        return 500, {"ok": False, "error": type(exc).__name__}
+    reason = out.get("reason")
+    if reason == "no_such_fact":
+        return 404, {"ok": False, "reason": reason, "error": FEEDBACK_NO_SUCH_FACT}
+    if reason:
+        return 409, {**out, "error": FEEDBACK_NOT_CURRENT}
     return 200, out
 
 

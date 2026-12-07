@@ -496,6 +496,10 @@ permissions = [
   "allow-memory-used",
   "allow-brain-memory-forget",
   "allow-brain-memory-erase",
+  # "Use memory only when it helps" (the owner's choice, 2026-12-06): Wrong /
+  # Not relevant here / Don't bring this up on ONE fact (brain/feedback.rs).
+  # Each only makes Atlas say less; held on a stale link in Rust.
+  "allow-brain-memory-feedback",
   # "Erase the words" names the chat it would also delete (the chat audit,
   # 2026-09-28): which chat a fact came from, a read.
   "allow-brain-fact-chat",
@@ -831,6 +835,8 @@ permissions = [
   "allow-add-folder",
   "allow-remove-folder",
   "allow-import-notion",
+  "allow-notion-sync-check",
+  "allow-notion-sync-apply",
   "allow-prepare-file-for-phone",
   # "Protected from Jarvis" (the owner's request of 2026-10-31; contract
   # `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`): the list (a read);

@@ -6776,6 +6776,16 @@ object JarvisRuntime {
     fun watchNotificationsAllowed(): Boolean =
         if (::settings.isInitialized) settings.watchNotifications.value else false
 
+    /**
+     * Is this phone's notification text redacted right now - App lock, "Hide
+     * memory lists and chat history", or no secure lock screen? One answer for
+     * a notifier that is not built from [JarvisRuntime]'s own paths (the link
+     * service's live chip). Redacts - true - until [settings] has been set up,
+     * the safe direction, as [notificationsLocked] does with no context.
+     */
+    fun notificationsLockedNow(): Boolean =
+        if (::settings.isInitialized) notificationsLocked(settings.security.value) else true
+
     // -------------------------------------------- smartwatch notifications ----
     // docs/JARVIS-API.md; see [com.jarvis.client.net.WatchNotify] and
     // ui/screens/WatchNotifyPlate.kt. OFF by default, ON is one approval
@@ -11426,6 +11436,34 @@ object JarvisRuntime {
         return when (val r = api.setShared(id, shared)) {
             is ApiResult.Ok -> com.jarvis.client.net.MemoryShared.said(r.value, shared).also {
                 _sharedTick.update { n -> n + 1 }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
+    /**
+     * "Use memory only when it helps" (the owner's choice, 2026-12-06): ONE
+     * tap on ONE fact under an answer - [com.jarvis.client.net.MemoryFeedback]
+     * `WRONG`, `NOT_RELEVANT` or `QUIET`. No approval card (each only makes
+     * Atlas say less); held on a stale link like Forget. The question a "not
+     * relevant" tap sends is the last one asked in this chat. @return whether
+     * it went through, and the sentence to show.
+     */
+    suspend fun memoryFeedback(id: Long, kind: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val question = if (kind == com.jarvis.client.net.MemoryFeedback.NOT_RELEVANT) {
+            chat.thread.value.lastOrNull()?.question
+        } else {
+            null
+        }
+        val json = com.jarvis.client.net.MemoryFeedback.body(id, kind, question)
+            ?: return false to com.jarvis.client.net.MemoryFeedback.NO_QUESTION
+        return when (val r = api.memoryFeedback(json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.MemoryFeedback.said(r.value, kind).also { (done, _) ->
+                // A fact marked wrong leaves "Always keep in mind" too.
+                if (done && kind == com.jarvis.client.net.MemoryFeedback.WRONG) {
+                    _profileTick.update { it + 1 }
+                }
             }
             is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
         }

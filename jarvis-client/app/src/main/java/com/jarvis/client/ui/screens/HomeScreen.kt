@@ -1160,6 +1160,8 @@ data class HomeActions(
         { com.jarvis.client.net.MemoryUsed.Read.Missing },
     /** Forget ONE fact, after the confirm ([com.jarvis.client.JarvisRuntime.forgetAutoFact]). */
     val onForgetUsed: suspend (Long) -> Pair<Boolean, String> = { false to "" },
+    /** Wrong / Not relevant here / Don't bring this up on ONE fact ([com.jarvis.client.JarvisRuntime.memoryFeedback]). */
+    val onFeedbackUsed: suspend (Long, String) -> Pair<Boolean, String> = { _, _ -> false to "" },
     /**
      * "Where this came from" (feasibility I42/I132): this answer's own
      * reading-tool receipts and its quote check, by turn_id
@@ -2044,6 +2046,7 @@ private fun ConversationList(
                     onShow = actions.onShowPrivate,
                     load = actions.onLoadUsed,
                     forget = actions.onForgetUsed,
+                    feedback = actions.onFeedbackUsed,
                     leftOut = state.topicsLeftOut,
                 ),
                 sources = SourcesAnswer(
@@ -4290,6 +4293,7 @@ private fun Reply(
                             onShowPrivate = used.onShow,
                             load = used.load,
                             forget = used.forget,
+                            feedback = used.feedback,
                         )
                     }
                 }
@@ -4621,6 +4625,8 @@ internal data class UsedAnswer(
     val onShow: () -> Unit,
     val load: suspend (List<Long>) -> com.jarvis.client.net.MemoryUsed.Read,
     val forget: suspend (Long) -> Pair<Boolean, String>,
+    /** The three small taps on a fact; null where they are not offered. */
+    val feedback: (suspend (Long, String) -> Pair<Boolean, String>)? = null,
     /** Facts the topic settings kept out of this answer - a count ([com.jarvis.client.net.Topics.leftOutLine]). */
     val leftOut: Int = 0,
 )

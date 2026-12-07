@@ -3074,6 +3074,19 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             return { ok: true, id: args.id, pinned: args.pinned, changed: true };
           }
+          case "brain_memory_feedback": {
+            // Use memory only when it helps (2026-12-06): recorded, one fact
+            // per call. "wrong" retires it, as the PC does.
+            window.__memoryWrites.push({ cmd, ...args });
+            if (window.__memoryRefuses) {
+              return { ok: false, error: String(window.__memoryRefuses) };
+            }
+            if (args.kind === "wrong" && window.__usedFacts && window.__usedFacts[args.id]) {
+              window.__usedFacts[args.id] = { ...window.__usedFacts[args.id], current: false,
+                                              valid_to: Date.now() / 1000 };
+            }
+            return { ok: true, id: args.id, kind: args.kind, changed: true };
+          }
           case "brain_memory_share": {
             window.__memoryWrites.push({ cmd, ...args });
             const s = window.__shared;
@@ -3610,6 +3623,17 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               if (window.__folders.view) delete window.__folders.view.importing;
             }
             return window.__folders && window.__folders.importAnswer || { cancelled: true };
+          case "notion_sync_check":
+            // "Update your vault from a later Notion export" (folders.rs,
+            // 2026-12-06). The real command opens the Windows picker and
+            // answers with the comparison, the zip's path already taken off.
+            // The recorded call carries no argument: the page names no path.
+            return window.__folders && window.__folders.syncCheckAnswer || { cancelled: true };
+          case "notion_sync_apply":
+            if (window.__folders && window.__folders.syncApplyDelayMs) {
+              await new Promise((r) => setTimeout(r, window.__folders.syncApplyDelayMs));
+            }
+            return window.__folders && window.__folders.syncApplyAnswer || { ok: true, said: "Done." };
           case "prepare_file_for_phone":
             // "Send a file to your phone…" (folders.rs, 2026-11-14). The
             // command takes NO argument - the page cannot name a path - so the

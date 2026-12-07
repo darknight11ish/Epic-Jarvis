@@ -82,6 +82,14 @@
          the state step 8's live-state notification depends on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The live chip (2026-12-06; service/LiveChip.kt). Android 16+'s Live
+         Updates need this NON-RUNTIME permission - no dialog, nothing to grant -
+         before the link notification may ask to be shown as a status-bar chip
+         while a card waits or Atlas is working. Phones without the feature
+         ignore it. Android's own per-app "Live Updates" switch is the owner's
+         control. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
     <!-- Push-to-talk. Requested at the moment the microphone is first held,
          never at launch: a permission dialog on first run, before the app has
          shown what it is for, is the one most people refuse. -->

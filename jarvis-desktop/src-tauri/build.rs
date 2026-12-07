@@ -320,6 +320,10 @@ fn main() {
             // Brain only.
             "brain_memory_shared",
             "brain_memory_share",
+            // "Use memory only when it helps" (the owner's choice,
+            // 2026-12-06): Wrong / Not relevant here / Don't bring this up
+            // on ONE fact. Held on a stale link; no card.
+            "brain_memory_feedback",
             // "Used in this answer" / "Jarvis remembered N things" (the
             // owner's decision, 2026-09-25): the words of a few facts, by id.
             // A read. The quickbar and the Brain.
@@ -691,6 +695,8 @@ fn main() {
             "add_folder",
             "remove_folder",
             "import_notion",
+            "notion_sync_check",
+            "notion_sync_apply",
             "prepare_file_for_phone",
             // Settings' "Protected from Jarvis" (protected.rs; the owner's
             // request of 2026-10-31, contract

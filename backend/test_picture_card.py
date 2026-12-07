@@ -584,9 +584,8 @@ def t_its_generator_check_is_semantic_not_byte_exact():
     the 26-line `/api/deny` note block 2026-11-06's PR 2 added to that same
     route, and the 128 lines the 2026-11-19 project-chat lane added above the
     anchor - the `/api/chat` project id and its refusal, the project memory
-    scoping, and the project context block). **728 lines sit before this
-    anchor now** - 1 more than the 727 before it (the `/hud-chat-layout.js` entry the
-    2026-12-06 screens-by-chat page added to `STATIC_ASSETS`), which was 4 more than the 723 of 2026-11-30, those 4 being the
+    scoping, and the project context block). **764 lines sit before this
+    anchor now** - 4 more than the 723 of 2026-11-30, those 4 being the
     `/markdown.js` entry the 2026-12-01 answer formatter added to
     `STATIC_ASSETS`. The 723 was 11 more than the 712 of 2026-11-22, those 11
     being the cloud-own-words block of 2026-11-30 in `_history_tainted`. The 712 was 31
@@ -600,7 +599,7 @@ def t_its_generator_check_is_semantic_not_byte_exact():
     gained, so the generated number moved by the lines added, not by anything
     the patch does. The committed patch says
     `@@ -6591,3 +6591,25 @@` and the generator derives
-    `@@ -7319,3 +7319,25 @@`. Both files are 29 lines and line 3 is the only
+    `@@ -7355,3 +7355,25 @@`. Both files are 29 lines and line 3 is the only
     difference. That made CI red on EVERY branch, including ones that never
     touch this patch - while the 143-patch rehearsal passed with the stale
     number, which is the proof it applies.
@@ -641,13 +640,13 @@ def t_its_generator_check_is_semantic_not_byte_exact():
     check("the committed patch's header is the stale one this was measured on",
           committed[2] == b"@@ -6591,3 +6591,25 @@", committed[2])
     check("the generated header is the one this was measured on",
-          generated[2] == b"@@ -7319,3 +7319,25 @@", generated[2])
+          generated[2] == b"@@ -7355,3 +7355,25 @@", generated[2])
 
     ok, summary, why = gen.check(have, want)
     check("the committed patch PASSES the semantic check even though its hunk "
-          "header is 728 lines stale", ok, why)
+          "header is 764 lines stale", ok, why)
     check("... and the skew is reported, not swallowed",
-          ok and "728 line(s)" in (summary or ""), summary)
+          ok and "764 line(s)" in (summary or ""), summary)
 
     def must_fail(label, bad):
         ok, summary, why = gen.check(bad, want)
