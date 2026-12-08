@@ -1,0 +1,1 @@
+- **"Find my chats from today" now reaches the chat-search tool.** The wording used to match none of its triggers (plural "chats"), so Atlas never saw the tool and said it had no access.

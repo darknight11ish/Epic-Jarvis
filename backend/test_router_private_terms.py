@@ -316,6 +316,26 @@ def t_diagnos_is_private_only_in_a_medical_context():
           d.lane == "local" and d.gate == "private", repr(d))
 
 
+def t_personal_life_stays_local_but_ordinary_tech_does_not():
+    """2026-12-08 (cloud-escalation test, finding 1): long personal messages
+    with no listed word went to the cloud. Life events, feelings and the owner's
+    own people are private now; ordinary engineering words are not."""
+    for q in ("I lost my job last week and I feel lonely and ashamed",
+              "my daughter has trouble at school and her teacher Ms Patel called",
+              "my boss said I was laid off after the meeting",
+              "my wife and I are in debt and may face eviction",
+              "I found a lump and I am scared"):
+        check(f"{q!r} is private", RT.is_private(q))
+        d = RT.choose(q + PAD, local_model="local", lanes=LANES,
+                     budget=RT.Budget(path=None), owner_said_yes=True)
+        check(f"... and stays on the local model", d.lane == "local", repr(d))
+    for q in ("explain the redundancy in this storage layout",
+              "my project manager class needs a refactor",
+              "abuse detection for the API rate limiter",
+              "design a partner API for the billing module"):
+        check(f"CONTROL {q!r} is not private", not RT.is_private(q))
+
+
 def t_an_ollama_cloud_model_is_never_local():
     """Ollama runs "-cloud" models through 127.0.0.1 but answers on
     ollama.com. Set as the "local" model, memory used to be injected into
@@ -381,6 +401,7 @@ if __name__ == "__main__":
                t_health_medicine_and_pregnancy_words,
                t_the_owner_can_be_found_by_identity_and_address_words,
                t_diagnos_is_private_only_in_a_medical_context,
+               t_personal_life_stays_local_but_ordinary_tech_does_not,
                t_an_ollama_cloud_model_is_never_local,
                t_a_turn_carrying_the_screen_stays_local):
         print(f"\n--- {fn.__name__} ---")

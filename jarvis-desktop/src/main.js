@@ -1692,6 +1692,17 @@ function routeFromHeader(route) {
   };
 }
 
+/**
+ * The line under an answer that was made on a cloud lane, or "" for anything
+ * else. Same decision as the badge (`routeFromHeader`): the server's `where`,
+ * or - for an older backend with no `where` - the "escalate" gate.
+ */
+function cloudAnswerNote(route) {
+  if (!route || typeof route !== "object") return "";
+  const cloud = route.where ? route.where === "cloud" : route.gate === "escalate";
+  return cloud ? "Answered by a cloud model, not on your PC." : "";
+}
+
 function applyHeaderRoute(route) {
   // Kept whole for the private-answer rule (gate, injected_facts) - the
   // route line carries nothing else (commands.rs route_line_from_header).
@@ -4786,6 +4797,13 @@ function finishStream(phase, statusText) {
   state.turnCutShort = false;
   if (cutShort && state.buffer.trim()) {
     state.buffer += "\n\n_(Answer cut short: it reached the length limit. Ask \"go on\" for the rest.)_";
+  }
+
+  // 2026-12-08: a cloud answer says so under the answer, in the same words the
+  // phone uses ("Answered by a cloud model, not on your PC."), not only in the
+  // small badge. Read from the server's own route word, as the badge is.
+  if (phase !== "error" && state.buffer.trim() && cloudAnswerNote(state.turnRoute)) {
+    state.buffer += "\n\n_(" + cloudAnswerNote(state.turnRoute) + ")_";
   }
 
   if (phase !== "error") {

@@ -56,6 +56,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -260,6 +261,92 @@ def clear(day=None) -> dict:
         _audit("mood.clear", {"day": day})
     return {"ok": True, "removed": bool(removed), "day": day,
             "said": "Removed." if removed else WORDS["no_entry"]}
+
+
+# --------------------------------------------------------------------------
+#   Chat: "log my mood as 4", "show my mood", "clear today's mood"
+# --------------------------------------------------------------------------
+# The model-free fast path (jarvis_quick) reaches these through the scheduler's
+# seam, never by name - the same way habits do, so the chat module that can
+# learn facts never touches this lane (test_learning_exclusion.py). It is NOT a
+# model tool, on purpose: test_learning_exclusion.py holds that jarvis_agent
+# never names this module.
+#
+# A NUMBER ONLY. A chat sentence logs the 1-5 tap and nothing else; the optional
+# words stay on the app's own field. That is deliberate: this module holds no
+# crisis phrases and must never look like a place the owner went for help, so a
+# sentence with more in it than "my mood is 2" does not match here at all and
+# falls through to ordinary chat, where the one crisis path lives.
+
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+def _num(k: str) -> str:
+    return r"(?P<v" + k + r">[1-5]|one|two|three|four|five)"
+
+
+_SCALE = r"(?:\s*(?:/|out\s+of)\s*(?:5|five))?"
+_TODAY = r"(?:\s+(?:for\s+)?today)?"
+_P_LOG = re.compile(
+    r"(?:(?:log|record|save|set|put\s+down)\s+(?:my\s+|today's\s+)?mood\s+(?:as|to|at|is)?\s*"
+    + _num("1") + _SCALE + _TODAY + r"|"
+    r"(?:my\s+)?mood\s+(?:today\s+)?(?:is|was)\s+(?:a\s+)?" + _num("2") + _SCALE + _TODAY + r"|"
+    r"mood\s*[:=]?\s*" + _num("3") + _SCALE + _TODAY + r"|"
+    r"(?:i'd|i\s+would)\s+(?:say|give)\s+(?:my\s+)?(?:mood|today)\s+(?:is\s+|a\s+|at\s+)?"
+    + _num("4") + _SCALE + r")")
+_P_SHOW = re.compile(
+    r"(?:(?:show|list|open)\s+(?:me\s+)?my\s+mood(?:\s+(?:log|history|entries))?|"
+    r"my\s+mood\s+(?:log|history|entries)|"
+    r"how\s+(?:has|have)\s+my\s+mood\s+been(?:\s+(?:lately|this\s+week))?|"
+    r"what\s+(?:did\s+i|have\s+i)\s+(?:log|logged|record|recorded)\s+for\s+(?:my\s+)?mood)")
+_P_CLEAR = re.compile(
+    r"(?:clear|delete|remove|undo|erase)\s+(?:my\s+|today's\s+)(?:today's\s+)?mood"
+    r"(?:\s+(?:entry|log))?(?:\s+(?:for\s+)?today)?")
+
+_SHOW_DAYS = 7
+
+
+def parse_phrase(s: str):
+    """(kind, fields) when the whole sentence is a mood command, else None.
+    kind is "log" (fields: value), "show" or "clear"."""
+    s = str(s or "").strip().lower().rstrip(".!")
+    if not s or len(s) > 80:
+        return None
+    m = _P_LOG.fullmatch(s)
+    if m:
+        v = next(g for g in m.groups() if g)
+        return "log", {"value": int(v) if v.isdigit() else _NUMBER_WORDS[v]}
+    if _P_SHOW.fullmatch(s):
+        return "show", {}
+    if _P_CLEAR.fullmatch(s):
+        return "clear", {}
+    return None
+
+
+def run_phrase(kind: str, f: dict) -> str:
+    """Do what a tap would do and answer in one short plain sentence. Rows are
+    read back as they were saved: no average, no trend, no comment on them."""
+    try:
+        if kind == "log":
+            out = record(f["value"])
+            return f'Mood {int(f["value"])} of {MAX_VALUE}. {out["said"]}'
+        if kind == "clear":
+            return clear()["said"]
+        if kind == "show":
+            rows = history(_SHOW_DAYS)
+            if not rows:
+                return ('No mood entries yet. Say "log my mood as 4" to add today\'s '
+                        "(1 is the lowest, 5 the highest).")
+            lines = []
+            for r in rows:
+                line = f'{r["day"]}: {r["value"]} of {MAX_VALUE}'
+                if r["words"]:
+                    line += f' - {r["words"]}'
+                lines.append(line)
+            return "Your last " + str(_SHOW_DAYS) + " days, newest first:\n" + "\n".join(lines)
+    except ValueError as exc:
+        return str(exc)
+    except Exception as exc:                                     # noqa: BLE001
+        return f"That mood step could not be done ({type(exc).__name__})."
+    return "I did not understand that mood step."
 
 
 # --------------------------------------------------------------------------
