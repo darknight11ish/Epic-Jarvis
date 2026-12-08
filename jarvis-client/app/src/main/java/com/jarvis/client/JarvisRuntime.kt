@@ -7567,6 +7567,18 @@ object JarvisRuntime {
      */
     fun setTemporaryChat(on: Boolean): String? = chat.setTemporary(on)
 
+    /**
+     * Starts a new chat INSIDE one project, or leaves the project
+     * ([com.jarvis.client.net.ChatSession.setProject]). No card and no hold: it
+     * only gives the PC's own project notes to the questions that follow, and
+     * a stale link is said in words because nothing could be asked anyway.
+     * @return the sentence to show, or null when nothing changed.
+     */
+    fun setChatProject(pick: com.jarvis.client.net.ChatProject.Pick?): String? {
+        if (pick != null) actionBlocker()?.let { return com.jarvis.client.net.ChatProject.UNAVAILABLE }
+        return chat.setProject(pick)
+    }
+
     /** `GET /api/memory/learning` - the two automatic-learning switches. A read: never held. */
     suspend fun autoLearnSettings(): ApiResult<JsonObject> = api.autoLearnSettings()
 
