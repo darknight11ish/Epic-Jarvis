@@ -90,9 +90,23 @@ check("a dead model proposes nothing", P.propose(dead, ["x"], 3) == [])
 rep = P.search(model_with(GOOD, {ids[0]}), [GOOD], ("behaviour",), cases)
 check("the report says nothing was changed", P.render(rep).rstrip().endswith(
     "before trusting it."), P.render(rep)[-120:])
-src = (REPO / "tools" / "tool_eval" / "prompt_search.py").read_text(encoding="utf-8")
-check("the search function never opens a file for writing",
-      src[src.index("def search("):src.index("def render(")].count("open(") == 0)
+import builtins
+opened = []
+_real_open = builtins.open
+
+
+def _spy(file, mode="r", *args, **kw):
+    if any(c in str(mode) for c in "wax+"):
+        opened.append(str(file))
+    return _real_open(file, mode, *args, **kw)
+
+
+builtins.open = _spy
+try:
+    P.search(model_with(GOOD, {ids[0]}), [GOOD], ("behaviour",), cases)
+finally:
+    builtins.open = _real_open
+check("a search opens no file for writing", opened == [], str(opened))
 status = subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_output=True,
                         text=True).stdout
 check("the repository is untouched by a search", "prompt_search_report" not in status)
