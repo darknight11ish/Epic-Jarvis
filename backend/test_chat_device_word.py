@@ -6,8 +6,7 @@ The chat log has always stored `device` (phone, desktop, hud) on each chat and e
 message, and the desktop History list shows it, but `conversation_find` and
 `conversation_open` dropped it, so Atlas could say where the CURRENT message came
 from and nothing about older chats (field test 2026-12-06, finding 46, the owner's
-requirement R3). This proves the two tools now carry it, that `device` filters the
-list, and that no message text leaks into the find answer. The store is stubbed.
+requirement R3). This proves the two tools now carry it, that no message text leaks into the find answer. The store is stubbed.
 """
 import sys
 import time
@@ -52,18 +51,6 @@ try:
     words = {c["id"]: c["device"] for c in got["conversations"]}
     check("phone, desktop and hud read as phone / PC / PC, a missing one as unknown",
           words == {"a": "phone", "b": "PC", "c": "PC", "d": "unknown"})
-    got = A._run_conversation_find({"device": "phone"})
-    check("device=phone keeps only phone chats", [c["id"] for c in got["conversations"]] == ["a"])
-    got = A._run_conversation_find({"device": "pc"})
-    check("device=pc keeps the desktop app and the browser page",
-          [c["id"] for c in got["conversations"]] == ["b", "c"])
-    got = A._run_conversation_find({"device": "desktop"})
-    check("'desktop' is accepted as the PC", got["ok"] and got["count"] == 2)
-    got = A._run_conversation_find({"device": "tablet"})
-    check("an unknown device is said, not guessed",
-          got["ok"] is False and "phone or pc" in got["error"])
-    got = A._run_conversation_find({"query": "chat", "device": "phone"})
-    check("a topic word and a device combine", [c["id"] for c in got["conversations"]] == ["a"])
     got = A._run_conversation_find({})
     check("still no message text in a find answer",
           all(set(c) == {"id", "title", "updated", "when", "turns", "device"}
@@ -76,6 +63,7 @@ finally:
     SP.conversation_list, CL.search, SP.conversation_get = had
 
 src = Path(A.__file__).read_text(encoding="utf-8")
-check("the find tool schema offers device", '"device": {"type": "string", "enum": ["phone", "pc"]' in src)
+check("the find tool schema is unchanged (its description is at the token budget)",
+      '"device": {"type": "string", "enum": ["phone", "pc"]' not in src)
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

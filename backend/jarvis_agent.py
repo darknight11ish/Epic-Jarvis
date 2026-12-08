@@ -5264,8 +5264,7 @@ def _self_portrait_tool_text() -> str:
 def _conversation_find_tool_text() -> str:
     return ("Find the owner's own kept conversations on this PC by words they "
             "were about or by day, or list the newest when neither is given. "
-            "Returns each chat's ID, title, date and whether it was last on the "
-            "phone or the PC - never its message text. "
+            "Returns each chat's ID, title and date - never its message text. "
             "Use when: the owner asks which old chat was about something or "
             "happened on a day. Do NOT use it for their notes, files or the "
             "web. Read-only: no card.")
@@ -5435,15 +5434,10 @@ def _run_conversation_find(args: dict) -> dict:
             hi = _chat_day_start(until, now, end_of_day=True)
             if hi is None:
                 return {"ok": False, "error": "until must be today, yesterday or YYYY-MM-DD."}
-    want_device = str(args.get("device") or "").strip().lower()
-    if want_device in ("desktop", "computer", "hud"):
-        want_device = "pc"
-    if want_device and want_device not in ("phone", "pc"):
-        return {"ok": False, "error": "device must be phone or pc."}
     dated = lo is not None or hi is not None
     # A date window needs a wider look than the ten rows the model is shown:
     # the newest page is read, then cut to the window.
-    fetch = 100 if (dated or want_device) else limit
+    fetch = 100 if dated else limit
     try:
         import jarvis_self_portrait as SP
     except Exception as exc:                # noqa: BLE001 - an older PC
@@ -5474,9 +5468,6 @@ def _run_conversation_find(args: dict) -> dict:
                 return False
             return (lo is None or u >= lo) and (hi is None or u < hi)
         rows = [r for r in rows if _in_window(r)]
-    if want_device:
-        rows = [r for r in rows
-                if _chat_device_word(r.get("device")).lower() == want_device]
     out = [{"id": r.get("id"), "title": r.get("title"),
             "updated": r.get("updated"), "when": _chat_when(r.get("updated")),
             "turns": r.get("turns"), "device": _chat_device_word(r.get("device"))}
@@ -5484,7 +5475,7 @@ def _run_conversation_find(args: dict) -> dict:
     note = ("Titles and dates only, never the chat's words. To read one, "
             "call conversation_open with its id.")
     note += (" `device` says where the chat was last typed or said: phone or PC.")
-    if dated or want_device:
+    if dated:
         note += (" Only the newest " + str(fetch) + " chats were checked against "
                  "the dates, so an older day may need a topic word too.")
     return {"ok": True, "query": query, "conversations": out, "count": len(out),
@@ -8516,9 +8507,6 @@ TOOLS: dict = {
                       "description": "from this day on (YYYY-MM-DD)"},
             "until": {"type": "string",
                       "description": "up to this day (YYYY-MM-DD)"},
-            "device": {"type": "string", "enum": ["phone", "pc"],
-                       "description": "only chats last typed or said on the phone, "
-                                      "or on the PC"},
             "limit": {"type": "integer",
                       "description": f"how many chats, at most "
                                      f"{CONVERSATION_FIND_MAX}"}}},
