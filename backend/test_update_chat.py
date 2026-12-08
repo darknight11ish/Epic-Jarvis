@@ -439,8 +439,10 @@ def t_the_body_carries_the_desktop_facts_through():
           got is not None and got.intent == "update_ask"
           and "0.2.320" in got.reply, got.reply if got else None)
     missing = Q.answer("is there an update", sched=FakeSched(), desktop=None)
-    check("a body with no desktop facts says it cannot tell which build",
-          missing is not None and "which version is running" in missing.reply,
+    check("a body with no desktop facts no longer stops at 'open the PC app': it "
+          "reports what the backend can read, and says what it cannot (2026-12-08)",
+          missing is not None and "This PC:" in missing.reply
+          and "Your phone:" in missing.reply,
           missing.reply if missing else None)
 
 

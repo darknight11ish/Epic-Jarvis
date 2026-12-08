@@ -459,8 +459,28 @@ OPEN_OFF = ("Opening programs from chat is switched off on this PC \u2014 nothin
             "opened.")
 
 
+#: Words that point at something instead of naming it (2026-12-08, the device
+#: review). "open this on my screen" used to become a program called "this on
+#: my" and answer "I have asked this PC to open this on my." - nothing could
+#: ever match that name. Checked with the other refusals, only on the
+#: "an app by name" fallback, so a real name is never touched.
+_DEICTIC = re.compile(
+    r"^(?:this|that|it|these|those|here|there)\b"
+    r"|\b(?:on|in|at|to)\s+(?:my|the|this|that)\s+(?:screen|monitor|display|phone|pc|computer|device)\b"
+    r"|\bmy\s+(?:screen|monitor|display)\b")
+
+#: Real names that start with a pointing word.
+_PC_NAMES = ("this pc", "this computer")
+
+#: Said for those: nothing is opened, and it says what would work.
+NOT_A_NAME = ("I cannot tell which program you mean, so nothing was opened. Name it, like "
+              "\"open notepad\" or \"open Spotify\", and I will open it on this PC.")
+
+
 def _refusal(what: str):
     """The `Opened` refusal for words that are not a program's name, or None."""
+    if _DEICTIC.search(what) and what not in _PC_NAMES:
+        return Opened("refused", "", False, NOT_A_NAME)
     if _SHELL_WORDS.search(what):
         return Opened("refused", "", False, SHELL_REFUSED)
     if _COMPOUND.search(what):
@@ -779,6 +799,8 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
         return "Opening Jarvis settings on this PC."
     if not this_pc or not can_open:
         # The phone, or a PC where opening programs from chat is not built.
+        if not this_pc and opened.kind == "app":
+            return ON_PC + ON_PHONE_APP.format(name=opened.said)
         return ON_PC if not this_pc else OPEN_OFF
     if opened.kind == "panel":
         return f"Opening {_panel_name(opened)} on this PC."
@@ -856,6 +878,12 @@ def _panel_name(opened: Opened) -> str:
 #: lives only on the PC.
 ON_PC = ("Opening programs and Windows panels happens on your PC, not on this "
          "phone. Ask Jarvis on your PC.")
+
+#: Added to `ON_PC` for a program named from the phone (2026-12-08): the phone
+#: has a way of its own, so the answer says so instead of ending at "ask the PC".
+ON_PHONE_APP = (' If you meant an app on your phone, say "open {name} on my phone" - '
+                "that works only for apps on your phone apps list, and only after you "
+                "have turned on opening apps on your phone.")
 
 def resolve(name: str, is_jarvis: bool = False) -> object:
     """What to open for `name`, refused when the program is protected.
