@@ -2316,6 +2316,7 @@ $SHIPPED = @(
     # --- modules the patches call ---
     'jarvis_intake.py'           # memory-intake.patch
     'jarvis_feedback.py'         # feedback.patch
+    'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
     'jarvis_skill_discovery.py'  # skill-suggest.patch
     'jarvis_speed.py'            # speed-record.patch
     'jarvis_owned_tables.py'     # documents-owned.patch

@@ -374,6 +374,9 @@ SHIPPED = (
     "jarvis_intake.py", "jarvis_feedback.py", "jarvis_skill_discovery.py",
     "jarvis_speed.py", "jarvis_owned_tables.py", "jarvis_agent.py",
     "jarvis_voice_enroll.py",
+    # The private corrections notebook (2026-12-08): off unless
+    # `[learning] keep_corrections` is "on"; nothing calls it yet - no patch
+    "jarvis_corrections.py",
     # --- 2026-10-18: the voice-training redesign (phrases, condition rounds,
     # live adaptation rules, per-condition measured thresholds, held-out
     # EER/FRR). Local numbers only; the apps' training screens read it via
