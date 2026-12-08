@@ -668,6 +668,10 @@ SHIPPED = (
     # an answer; jarvis_agent.py calls it, and the tool test shares its
     # pattern - no patch
     "jarvis_claims.py",
+    # The post-answer check-and-retry (2026-12-08): one local-model look at an
+    # answer after the phrase checks above, off unless `[verify] post_answer`
+    # says "shadow" or "on"; jarvis_agent.py calls it - no patch
+    "jarvis_verify.py",
     # "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek" (2026-09-28,
     # history-import.patch): the importer itself, and the Brain button's
     # background run of it - every fact it finds waits for a yes

@@ -377,7 +377,7 @@ def t_never_opening_when_nothing_can_be_opened():
     phone = Q.run(Q.match("open notepad"), None, 0.0, peer="100.64.0.9",
                   local="100.64.0.1")
     check("from the phone: it says it happens on the PC, and nothing was opened",
-          phone.reply == O.ON_PC, phone.reply)
+          phone.reply == O.ON_PC + O.ON_PHONE_APP.format(name="notepad"), phone.reply)
     check("from this PC (loopback) the promise is kept",
           Q.run(Q.match("open notepad"), None, 0.0, peer="127.0.0.1",
                 local="127.0.0.1").reply == "Opening notepad on this PC.")

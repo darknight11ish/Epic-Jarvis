@@ -2487,6 +2487,7 @@ $SHIPPED = @(
     'jarvis_tutorials.py'        # the owner's own request: one catalogue for both apps and the reading progress kept on the PC (tutorials.patch); no gate line, no card, no tool
     # --- "Smarter answers" (2026-09-28, no patch of its own) ---
     'jarvis_claims.py'           # "I've done it" when nothing was done: one plain line at the end of the answer; jarvis_agent.py calls it
+    'jarvis_verify.py'           # the post-answer check-and-retry (2026-12-08): one local-model look at an answer, off unless [verify] post_answer is shadow or on; jarvis_agent.py calls it
     # --- "Bring in chats from ChatGPT, Claude or Gemini" (2026-09-28) ---
     'import_history.py'          # the old-chats importer itself; still runs from this repository on the command line too
     'jarvis_history_import.py'   # history-import.patch: the Brain's button runs import_history.run() in the background; every fact waits for a yes

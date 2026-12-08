@@ -698,6 +698,32 @@ def _run_habit_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _mood_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.mood_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("mood_phrase", {"kind": kind, **fields})
+
+
+def _run_mood_phrase(intent: Intent) -> Result:
+    """The same actions a tap in the app makes, in one short sentence. The
+    mood number is never learned as memory and the answer is private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.mood_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That mood step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _run_voice_speed(intent: Intent,
                      conversation: Optional[str] = None) -> Result:
     """The SAME action as POST /api/voice/voices/speed (jarvis_voices.
@@ -2104,6 +2130,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- mood by chat (2026-12-08): "log my mood as 4", "show my mood",
+    # "clear today's mood". A number only - no words, no verdict. No card, no
+    # model; the sentence is whole-match so anything longer is ordinary chat.
+    got = _mood_phrase(s)
+    if got is not None:
+        return got
+
     # --- "what time is it?" / "what's the date?" (D3, 2026-10-25) -------------
     # FIRST among the questions: the words are a whole question and nothing
     # else below wants them, and this is the one answer that is a fact about
@@ -2657,6 +2690,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # --- Today cards (jarvis_today.py, 2026-09-28) ------------------------------------
     got = _today(s, now)
+    if got is not None:
+        return got
+
+    # --- "scan my storage" / "what can you clean up": a read-only look at what
+    # Jarvis itself uses and which of its own temporary files are safe to clear
+    # (jarvis_storage_health.py, 2026-12-08). Deletes nothing, raises no card.
+    got = _storage_scan(s)
     if got is not None:
         return got
 
@@ -4754,6 +4794,49 @@ def _run_pc_facts(f: dict) -> Result:
     except Exception:                                       # noqa: BLE001
         return Result("I could not read this PC's facts just now, so I will not guess.",
                       "pc_facts")
+
+
+_STORAGE_SCAN = re.compile(
+    r"(?:(?:scan|check|inspect|audit)\s+(?:my\s+|(?:jarvis|atlas)'?s?\s+)?(?:storage|disk\s+usage|temp(?:orary)?\s+files)|"
+    r"(?:what|which)\s+(?:temp(?:orary)?\s+files\s+)?(?:can|could)\s+(?:you|jarvis|atlas)\s+"
+    r"(?:safely\s+)?(?:clean\s*up|clear(?:\s+out)?|delete|remove)|"
+    r"what\s+(?:temp(?:orary)?\s+files|junk)\s+(?:can\s+(?:be|you)\s+)?"
+    r"(?:cleaned\s+up|cleared|deleted|removed)?(?:\s+safely)?|"
+    r"how\s+much\s+(?:space|storage)\s+(?:is|does)\s+(?:jarvis|atlas)\s+(?:using|use|take|taking)|"
+    r"how\s+much\s+(?:temp(?:orary)?\s+)?(?:junk|clutter)\s+(?:can|could)\s+(?:you|jarvis|atlas)\s+"
+    r"(?:safely\s+)?(?:clear|clean\s*up|delete|remove))")
+
+
+def _storage_scan(s: str) -> Optional[Intent]:
+    if _STORAGE_SCAN.fullmatch(s):
+        return Intent("storage_scan", {})
+    return None
+
+
+def _run_storage_scan(intent: Intent) -> Result:
+    """READ-ONLY: the storage self-scan's inventory and its dry-run preview.
+    Nothing is deleted or moved, no card is raised and no model is called.
+    Clearing anything is a separate act that needs its own approval card
+    (POST /api/storage/cleanup); this answer says so instead of offering it."""
+    try:
+        import jarvis_storage_health as SH
+        inv = SH.scan(refresh=True)
+        lines = [SH.summary_line(inv)]
+        for cand in (inv.get("candidates") or {}).values():
+            if not isinstance(cand, dict) or not int(cand.get("count") or 0):
+                continue
+            verb = "can be cleared" if cand.get("action") == "delete" else "can be set aside"
+            lines.append("- {0}: {1} item(s), {2} - {3}".format(
+                cand.get("label") or "items", int(cand["count"]),
+                SH._size(cand.get("bytes") or 0), verb))
+        lines.append("This was a look only: nothing was deleted or moved. Clearing "
+                     "anything needs its own approval card, and I cannot start that "
+                     "from chat yet.")
+        return Result("\n".join(lines), "storage_scan")
+    except Exception as exc:                                    # noqa: BLE001
+        return Result("I could not scan this PC's storage just now "
+                      "({0}), so I will not guess.".format(type(exc).__name__),
+                      "storage_scan")
 
 
 def _pc_help(s: str) -> Optional[Intent]:
@@ -13116,24 +13199,25 @@ def _run_price_radar(name: str, state: dict) -> "Result":
             return Result("Yes - the price and flight radar is ON. It reads Google Flights' public "
                           "search page (unofficial and experimental) and keeps a local price history; "
                           "it never books, holds a seat or buys anything. This chat can run a read-only lookup now; "
-                          "there is no app screen yet.", "price_radar_state")
+                          "say \"turn off the price radar\" to switch it off at once. There is no app screen yet.",
+                          "price_radar_state")
         return Result("No - the price and flight radar is OFF by default. It is read-only (it never "
-                      "books or buys), and it is turned on by setting `[price_radar] enabled = true` in the "
-                      "Jarvis settings file; no chat approval card for that switch exists yet. "
-                      "There is no app screen yet, but this chat can run a read-only lookup once it is on.", "price_radar_state")
+                      "books or buys). Say \"turn on the price radar\" and ONE approval card appears; nothing is "
+                      "read until you approve it. There is no app screen yet, but this chat can run a "
+                      "read-only lookup once it is on.", "price_radar_state")
     if name == "price_radar_about":
         return Result("The price and flight radar is a read-only module on this PC: it reads Google "
                       "Flights' public search page (unofficial, experimental, can change or break at "
                       "any time) and keeps a local SQLite price history with target prices. It never "
                       "books, holds a seat, adds to a cart or checks out; there is no such code path. "
-                      "It is off by default and has no chat route or app screen yet." +
+                      "It is off by default, has no app screen yet, and can be turned on from chat behind one approval card." +
                       ("" if on else " It is off right now."), "price_radar_about")
     if name == "price_radar_enable":
-        return Result("To turn on the price and flight radar, set `[price_radar] enabled = true` in "
-                      "Jarvis's settings file (the same file the other switches live in). No chat approval card "
-                      "for that switch exists yet; turning it off is immediate. There is no app screen "
-                      "yet; this chat can run a read-only lookup once it is on. "
-                      "It stays read-only: prices only, never a booking.", "price_radar_enable")
+        return Result("Say \"turn on the price radar\". That raises ONE approval card on your PC or "
+                      "phone, and nothing is read until you approve it; \"turn off the price radar\" is "
+                      "immediate and never asks. There is no app screen yet; this chat can run a "
+                      "read-only lookup once it is on. It stays read-only: prices only, never a "
+                      "booking.", "price_radar_enable")
     if name == "price_radar_book":
         return Result("No - I cannot book a flight. The price and flight radar is read-only: it only "
                       "reads public prices and keeps a local price history. It has no booking, cart, "
@@ -13142,8 +13226,7 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_lookup":
         base = ("I can read flight prices with the price and flight radar, but only when it is on. " +
                 ("It is ON right now. " if on else
-                 "It is OFF by default - set `[price_radar] enabled = true` in the settings file "
-                 "(no chat approval card for that switch exists yet) - and " ) +
+                 "It is OFF by default - say \"turn on the price radar\" and approve the one approval card - and " ) +
                 "there is no app screen yet. Once it is on, this chat can run a read-only lookup "
                 "from a route and dates. It reads Google Flights' public search page "
                 "(unofficial and experimental, can break), returns prices only, and never books or "
@@ -13152,8 +13235,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_track":
         return Result("Yes - when the radar is on it keeps a local price history with target prices, "
                       "so a price can be watched over time. It is read-only and never buys; it is "
-                      "OFF by default, has no app screen yet, and turning it on is done in the settings file "
-                      "today; no chat card exists for that switch." if not on else
+                      "OFF by default, has no app screen yet, and turning it on is one approval card "
+                      "(say \"turn on the price radar\")." if not on else
                       "Yes - the radar is on and keeps a local price history with target prices for "
                       "the items it reads. It is read-only and never buys, and there is no app "
                       "screen yet.", "price_radar_track")
@@ -13164,9 +13247,9 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 # --------------------------------------------------------------------------
 # The read-only, switch-gated flight lookup chat door (2026-10-31, ruling 3).
 #
-# OFF: say so and name the settings-file switch ("[price_radar] enabled =
-# true"); no chat approval card for that switch exists yet, so no card path is
-# offered or claimed. ON: run the existing engine
+# OFF: say so and point at the chat phrase "turn on the price radar", which
+# raises the ONE `price_radar_enable` approval card (settings registry,
+# 2026-11-27). ON: run the existing engine
 # (jarvis_price_radar.PriceStore + check_route) for one route/dates. The answer
 # ALWAYS ends with the approved disclaimer; a changed/empty page or a network
 # error is a one-line notice, never an invented price. No booking path exists.
@@ -13174,9 +13257,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 
 PRICE_RADAR_DISCLAIMER = "Experimental read-only check; Jarvis cannot book or hold tickets"
 PRICE_RADAR_OFF_SAID = (
-    "The price and flight radar is OFF by default, so I did not search. Turning it on is "
-    "done in the settings file today: set [price_radar] enabled = true; no chat approval card "
-    "for that switch exists yet. Once it is on I can run a read-only price check.")
+    "The price and flight radar is OFF by default, so I did not search. Say \"turn on the price "
+    "radar\" and approve the one approval card that appears. Once it is on I can run a read-only price check.")
 PRICE_RADAR_NOTICE = ("I could not read a price for that route just now - the public page may have "
                       "changed or returned nothing. Nothing was booked or held.")
 
@@ -20047,7 +20129,13 @@ _ACCOUNTS_LIST = re.compile(
     r"what\s+accounts?\s+(?:do\s+(?:i|you|we)\s+have|are\s+(?:connected|set\s*up|linked)"
     r"|have\s+(?:you|i)\s+got|does\s+jarvis\s+have|can\s+you\s+see)\s*\??"
     r"|which\s+accounts?\s+(?:do\s+(?:i|you)\s+have|are\s+(?:connected|set\s*up|linked))\s*\??"
-    r"|what\s+accounts?\s+are\s+connected\s*\??$")
+    r"|what\s+accounts?\s+are\s+connected\s*\??$"
+    # 2026-12-08: the same question in the other everyday shapes, which used to
+    # fall through to the model ("what accounts do I have connected", "show my
+    # connected accounts", "are my accounts set up").
+    r"|what\s+accounts?\s+do\s+(?:i|you|we)\s+have\s+(?:connected|set\s*up|linked)\s*\??"
+    r"|(?:show|list|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?my\s+(?:connected\s+|linked\s+)?accounts\s*\??"
+    r"|(?:are|is)\s+my\s+accounts?\s+(?:all\s+)?(?:connected|set\s*up|linked)\s*\??")
 _ACCOUNTS_ABILITIES = re.compile(
     r"what\s+(?:abilities|permissions|rights|access)\s+(?:does|do|has|have|can)\s+"
     r"(?:my|the|your)\s+[\w -]{2,40}?(?:\s+(?:connection|account|link|token))?\s+"
@@ -21540,7 +21628,17 @@ _UPDATE_ASK = re.compile(
     r"(?:\s+of\s+jarvis)?"
     r"|what\s+version\s+(?:of\s+jarvis\s+)?(?:am\s+i|is\s+jarvis)\s+(?:on|running)"
     r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?updates?"
-    r"|have\s+i\s+got\s+the\s+latest\s+jarvis")
+    r"|have\s+i\s+got\s+the\s+latest\s+jarvis"
+    # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
+    # Atlas Live, on the PC and the phone": the product's own name, "fully", and
+    # the devices by name all ask the same question.
+    r"|(?:is|are|am)\s+(?:i\s+|we\s+)?(?:(?:the\s+)?(?:jarvis|atlas)(?:\s+app)?"
+    r"|everything|(?:both|all)\s+(?:of\s+)?(?:my\s+|the\s+)?(?:devices|apps)"
+    r"|(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?"
+    r"(?:\s+and\s+(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?)?"
+    r"|i|we)\s+(?:fully\s+|completely\s+|all\s+)?up\s+to\s+date"
+    r"|(?:is|are)\s+(?:the\s+)?(?:pc|phone|desktop)\s+and\s+(?:the\s+)?"
+    r"(?:pc|phone|desktop)\s+(?:fully\s+)?up\s+to\s+date")
 
 #: "has my update finished?", "are both halves up to date?", "is Jarvis
 #: updated?" (2026-11-24, the owner's own question). A DIFFERENT question from
@@ -21621,7 +21719,19 @@ _UPDATE_START = re.compile(
     r"|install\s+(?:the\s+|this\s+|that\s+|a\s+)?(?:new\s+|latest\s+)?(?:update|version)"
     r"|update\s+now"
     r"|(?:update|upgrade)\s+to\s+(?:the\s+)?(?:latest|newest)\s+(?:version|release)"
-    r"(?:\s+of\s+jarvis)?")
+    r"(?:\s+of\s+jarvis)?"
+    # 2026-12-08: "update atlas", "update everything", "update my pc".
+    r"|(?:update|upgrade)\s+(?:everything|atlas|both|all)(?:\s+now)?"
+    r"|(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:pc|computer|desktop)"
+    r"(?:\s+(?:app|now))?")
+
+#: "update my phone": the phone's own app cannot be installed by the PC, and a
+#: reply that pretended otherwise would be the false "done" this project hunts.
+_UPDATE_PHONE_START = re.compile(
+    r"(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:phone|android)(?:\s+app)?"
+    r"(?:\s+now)?"
+    r"|(?:update|upgrade)\s+(?:atlas|jarvis)\s+on\s+(?:my\s+|the\s+)?"
+    r"(?:phone|android)")
 
 
 def _update(s: str) -> Optional[Intent]:
@@ -21641,6 +21751,8 @@ def _update(s: str) -> Optional[Intent]:
         return Intent("update_state")
     if _UPDATE_NOTES.fullmatch(s):
         return Intent("update_notes")
+    if _UPDATE_PHONE_START.fullmatch(s):
+        return Intent("update_start", {"phone": True})
     if _UPDATE_START.fullmatch(s):
         return Intent("update_start")
     if _UPDATE_ASK.fullmatch(s):
@@ -21877,6 +21989,231 @@ def _update_card_thread(detail: dict, prompt: str, gate=None) -> None:
 
 def _run_update(intent: Intent, desktop) -> Result:
     return _update_answer(intent.name, desktop)
+
+
+# --------------------------------------------------------------------------
+#   "Is Atlas fully up to date?" on EVERY door, and "update it" (2026-12-08)
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S ASK: be able to ask Atlas, in typed chat, in Atlas Live (spoken)
+# and on both the PC and the phone, whether it is fully up to date - and to say
+# "update yourself" and get an approval card before anything starts.
+#
+# WHAT WAS MISSING. The desktop app reports its own build with each chat
+# message (`desktop`), and the check above answers from that. The phone and Atlas
+# Live send no `desktop` facts, so they got "I can only check that from the app
+# on this PC". This lane fills that gap from what the BACKEND itself can read:
+#
+#   * the PC's app version     - `jarvis_update.installed()` (Windows' own list);
+#   * the newest PC release    - the same manifest `_release_manifest` reads;
+#   * the phone's app version  - what the phone already sends with every request
+#                                (`jarvis_surface`: the `app=` fact, its
+#                                versionName), with the age of that report;
+#   * the newest phone release - `client-latest.json`, the manifest the phone's
+#                                own updater reads (`ApkUpdater`).
+#
+# A VERSION THAT CANNOT BE READ IS SAID, NEVER GUESSED: "fully up to date" is
+# spoken only when every part that was read is the newest and nothing differs.
+#
+# STARTING AN UPDATE. With the desktop's own facts the old path stands (the app's
+# shell runs its updater on the yes). Without them - the phone, Atlas Live - this
+# calls `jarvis_update.request`, the SAME door `POST /api/update/request` uses:
+# one card through `jarvis_gate.check` at tier "ask", the card answered on the PC
+# with Windows Hello or on the phone with its own signed approval, and a helper
+# that starts ONLY on that yes. The sentence that triggers it is the owner's own
+# message matched against a fixed grammar; text a tool or a web page returned is
+# never matched here, and the request has no field that could change what runs.
+#
+# THE PHONE'S OWN APP IS NOT UPDATED BY THE PC. Android installs an APK only
+# after its own installer prompt on the phone, so the answer says where to press
+# (Platform checks -> Download, then Install) and never claims it did it.
+
+#: The manifest the phone's own updater reads (`ApkUpdater.MANIFEST_URL`). A
+#: test pins the two strings to one another.
+UPDATE_PHONE_MANIFEST_URL = (
+    "https://github.com/darknight11ish/Epic-Jarvis/releases/download/"
+    "client-latest/client-latest.json")
+_PHONE_UPDATE_LAST = {"at": 0.0, "data": None}
+
+
+def _phone_release_manifest() -> tuple:
+    """(manifest, None) or (None, why): the phone's published release, cached."""
+    import urllib.request
+    with _UPDATE_LOCK:
+        cached = _PHONE_UPDATE_LAST["data"]
+        if cached is not None and (time.time() - _PHONE_UPDATE_LAST["at"]) < _UPDATE_TTL:
+            return dict(cached), None
+    request = urllib.request.Request(
+        UPDATE_PHONE_MANIFEST_URL,
+        headers={"User-Agent": "Jarvis-desktop-update-check/1",
+                 "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=_UPDATE_TIMEOUT) as answer:
+            raw = answer.read(64 * 1024)
+        data = json.loads(raw.decode("utf-8", "replace"))
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+    if not isinstance(data, dict) or _version_parts(data.get("versionName")) is None:
+        return None, "the phone's release page answered without a version in it"
+    with _UPDATE_LOCK:
+        _PHONE_UPDATE_LAST["data"] = dict(data)
+        _PHONE_UPDATE_LAST["at"] = time.time()
+    return dict(data), None
+
+
+def _reported_phone_version() -> tuple:
+    """(version or "", age in seconds or None): the phone's own `app=` fact."""
+    try:
+        import jarvis_surface as S
+        facts, age = S.device(), S.device_age()
+        if not facts:
+            facts, _at = S.last()
+            age = S.last_age()
+        app = str((facts or {}).get("app") or "").strip()
+        return (app if _version_parts(app) is not None else ""), age
+    except Exception:                       # noqa: BLE001 - module absent
+        return "", None
+
+
+def _backend_pc_version() -> str:
+    """The installed desktop app's version as Windows lists it, or ""."""
+    try:
+        import jarvis_update as U
+        got = U.installed()
+        version = str((got or {}).get("version") or "").strip()
+        return version if _version_parts(version) is not None else ""
+    except Exception:                       # noqa: BLE001 - older PC
+        return ""
+
+
+def _device_line(label: str, have: str, fetch, key: str, where: str) -> tuple:
+    """(sentence, "newest" | "behind" | "unknown") for one device."""
+    if not have:
+        return (f"{label}: I cannot tell which version is installed{where}.",
+                "unknown")
+    manifest, why = fetch()
+    if manifest is None:
+        return (f"{label}: {have} is installed, but I could not read the release "
+                f"page to compare ({why}).", "unknown")
+    newest = str(manifest.get(key) or "").strip()
+    here, there = _version_parts(have), _version_parts(newest)
+    if here is None or there is None:
+        return f"{label}: I could not compare {have} with the release.", "unknown"
+    if there > here:
+        return f"{label}: {have} is installed and {newest} is available.", "behind"
+    return f"{label}: {have} is the newest published version.", "newest"
+
+
+def _both_devices_answer(desktop, *, fetch=None, phone_fetch=None,
+                         pc_version=None, phone_version=None,
+                         halves=None) -> Result:
+    """The one answer to "is Atlas fully up to date?" - the PC, then the phone.
+
+    Every input is injectable so the tests need no network, registry or phone.
+    """
+    build = _desktop_build(desktop)
+    pc_have = pc_version if pc_version is not None else (
+        build["version"] if build else _backend_pc_version())
+    if phone_version is None:
+        phone_have, age = _reported_phone_version()
+    else:
+        phone_have, age = phone_version, 0.0
+    pc_line, pc_state = _device_line(
+        "This PC", pc_have, fetch or _release_manifest, "version",
+        " (Windows does not list it)")
+    where = ("" if phone_have else
+             "; ask me from the Atlas app on the phone and it will tell me")
+    phone_line, phone_state = _device_line(
+        "Your phone", phone_have, phone_fetch or _phone_release_manifest,
+        "versionName", where)
+    if phone_have and age is not None and age > 3600:
+        phone_line += (" That is what the phone reported "
+                       f"{_phone_facts_age_words(age)}.")
+    # The two halves of the PC can differ even on one version number (see
+    # `_UPDATE_STATE`), so the commits are asked too - never the numbers.
+    try:
+        half = (halves or _update_state_facts)().get("state")
+    except Exception:                       # noqa: BLE001 - said, never raised
+        half = "unreadable"
+    half_line = ""
+    if half in ("app-ahead", "different-unknown"):
+        half_line = (" The PC's two halves (the app and the backend) are different "
+                     "builds, so the PC is not fully updated either.")
+    states = (pc_state, phone_state)
+    if states == ("newest", "newest") and not half_line:
+        lead = "Yes, Atlas is fully up to date on both devices."
+    elif "behind" in states or half_line:
+        lead = "Not fully: there is an update."
+    else:
+        lead = "I cannot say it is fully up to date, because I could not read everything."
+    tail = []
+    if pc_state == "behind" or half_line:
+        tail.append('Say "update Atlas" and I will raise one approval card for the '
+                    "PC; nothing installs without your yes.")
+    if phone_state == "behind":
+        tail.append("The phone installs its own update: open Platform checks in "
+                    "the app, press Download, then Install - Android asks you to "
+                    "confirm.")
+    return Result(" ".join([lead, pc_line, phone_line + half_line] + tail),
+                  "update_ask")
+
+
+def _run_update_any(intent: Intent, desktop) -> Result:
+    """"is there an update / is Atlas fully up to date" on every door."""
+    if intent.name == "update_notes":
+        if _desktop_build(desktop) is None:
+            version = _backend_pc_version()
+            if version:
+                desktop = {"version": version, "can_update": True}
+        return _update_answer("update_notes", desktop)
+    return _both_devices_answer(desktop)
+
+
+def _run_update_phone_start() -> Result:
+    """"update my phone": said honestly - the PC cannot install the phone's APK."""
+    return Result(
+        "I cannot install the phone's app from here: Android only installs an app "
+        "after its own prompt on the phone. On the phone, open Platform checks in "
+        "the Atlas app, press Download, then Install and confirm. Say \"is Atlas "
+        "fully up to date\" afterwards and I will check both devices. "
+        "Nothing was changed.", "update_start")
+
+
+def _run_update_start_any(desktop, *, request=None) -> Result:
+    """"update Atlas": the desktop's own path when it sent its facts, otherwise
+    the backend's own `jarvis_update.request` - ONE card either way."""
+    if _desktop_build(desktop) is not None:
+        return _run_update_start(desktop)
+    kind = "update_start"
+    if request is None:
+        try:
+            import jarvis_update as U
+            request = U.request
+        except Exception:                   # noqa: BLE001 - older PC
+            return Result("This PC's backend has no updater yet, so I cannot raise "
+                          "an update card. Nothing was changed. Press Update "
+                          "everything in the app on the PC - Settings, then "
+                          "Updates.", kind)
+    try:
+        code, payload = request(None)
+    except Exception as exc:                # noqa: BLE001 - said, never raised
+        return Result(f"I could not raise the approval card ({type(exc).__name__}), "
+                      f"so nothing was changed.", kind)
+    payload = payload if isinstance(payload, dict) else {}
+    if code == 202 and payload.get("pending"):
+        was = payload.get("installed") or "this version"
+        to = payload.get("to") or "the newest"
+        return Result(
+            f"One card is waiting for your yes. Approving it updates this PC "
+            f"({was} to {to}): the backend first, then the app, then Atlas "
+            f"restarts. Approve it on the PC with Windows Hello, or on your phone "
+            f"with its fingerprint or PIN. Nothing has been downloaded or changed "
+            f"yet, and nothing will be unless you approve.", kind)
+    error = str(payload.get("error") or "the update could not be started")
+    reason = str(payload.get("reason") or "").strip()
+    return Result(f"I did not raise a card: {error}."
+                  f"{' ' + _why_sentence(reason) if reason else ''} "
+                  f"Nothing was changed.", kind)
 
 
 # --------------------------------------------------------------------------
@@ -40271,9 +40608,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "update_state":
         return _run_update_state(intent)
     if n in ("update_ask", "update_notes"):
-        return _run_update(intent, desktop)
+        return _run_update_any(intent, desktop)
     if n == "update_start":
-        return _run_update_start(desktop)
+        if f.get("phone"):
+            return _run_update_phone_start()
+        return _run_update_start_any(desktop)
     if n == "where_put":
         return _run_where_put(f, now, temporary)
     if n == "widget_make":
@@ -40288,6 +40627,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "mood_phrase":
+        return _run_mood_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -41108,6 +41449,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_help(intent)
     if n == "pc_facts":
         return _run_pc_facts(f)
+    if n == "storage_scan":
+        return _run_storage_scan(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -41713,7 +42056,7 @@ READ_ONLY_INTENTS = frozenset({
     # "what is my disk space" answer routes to, and `models_list` is the
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
-    "models_loaded", "ollama_running", "pc_facts", "models_list",
+    "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
