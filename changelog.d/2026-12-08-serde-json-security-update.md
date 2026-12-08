@@ -1,0 +1,1 @@
+- **Desktop: updated the JSON library to close three published security advisories (2026-12-08).** `serde_json` 1.0.154 to 1.0.157 in the desktop's lock file (RUSTSEC-2026-0649, 0650, 0659). No code change; the cargo-deny `audit` check was red on this and is expected to go green.
