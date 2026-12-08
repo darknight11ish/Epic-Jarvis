@@ -10596,6 +10596,12 @@ def canonical_call_args(value) -> str:
 #: in outside text (`watch.read`), a call is run only when it is a plain read,
 #: or when the owner's OWN newest words point at that tool (its hint words, or
 #: its exact name). A planted line can no longer pick the tool.
+#: The first layer's own switch. True in every shipped build. A suite that must
+#: prove the SECOND layer (the gate's "proposed after reading outside text"
+#: cards, test_injection_cases.py) turns it off for that suite only, so the
+#: gate is still tested with a model that got past layer one.
+AFTER_OUTSIDE_FILTER = True
+
 AFTER_OUTSIDE_READS = frozenset({
     "calculator", "memory_search", "calendar_read", "email_check", "notes_search",
     "home_read", "coming_up", "goals_list", "vault_read", "my_files", "project_read",
@@ -21102,7 +21108,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     # instead of being cut off mid-job. Only ever refuses more.
                     _turn_budget_refusal(call, convo, steps, say_step)
                     continue
-                if (watch.read and (call.get("function") or {}).get("name") not in
+                if (AFTER_OUTSIDE_FILTER and watch.read and (call.get("function") or {}).get("name") not in
                         (None, "") and not callable_after_outside(
                             str((call.get("function") or {}).get("name")), diet_question)):
                     _outside_call_refusal(call, convo, steps, say_step)

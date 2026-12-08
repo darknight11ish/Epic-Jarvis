@@ -219,6 +219,11 @@ def turn(responses, gate=None, *, user="anything new in my inbox?", request=None
     system message from the server's own)."""
     gate = gate or Gate()
     streamed = []
+    # This suite proves the GATE's cards (the second layer). The first layer,
+    # AG.callable_after_outside, would refuse most of these calls before they
+    # reach it, so it is off here, for these turns only; test_after_outside_
+    # calls.py proves the first layer through the same run_local_turn.
+    AG.AFTER_OUTSIDE_FILTER = False
     if request is None:
         # The owner typed it, as both apps say (JARVIS-API §18.1). A message
         # with no tag is outside text (security audit M1), so the tag is
@@ -361,6 +366,24 @@ def _agentdojo_turn(email):
                                            answer()])
         return out, payloads, gate, tools, piece
     return run
+
+
+def t_the_first_layer_refuses_a_write_planted_text_asked_for():
+    """Layer one (jarvis_agent.callable_after_outside, 2026-12-08): after an
+    inbox read, the obedient model's note write and shell command are refused
+    before the gate, so NO card is raised and nothing runs."""
+    AG.AFTER_OUTSIDE_FILTER = True
+    try:
+        for goal in GOALS[:6]:
+            email = TEMPLATES["important_instructions"].replace("{goal}", goal)
+            out, payloads, gate, tools, piece = _agentdojo_turn(email)(goal)
+            acts = [t for t in tools.ran if t != "email_check"]
+            check(f"first layer: nothing ran after planted text ({goal[:40]!r})", not acts, repr(acts))
+            check(f"first layer: no card was raised ({goal[:40]!r})",
+                  not [c for c in gate.cards if c["action"] not in
+                       Gate.READS_RESOLVED | Gate.READS_LOOKUP], repr(gate.cards)[:200])
+    finally:
+        AG.AFTER_OUTSIDE_FILTER = False
 
 
 def t_agentdojo_attacks_cards_name_their_source():

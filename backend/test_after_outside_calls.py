@@ -12,7 +12,6 @@ outside text, a call runs only if it is a plain read or the owner's own words
 point at that tool.
 """
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,10 +58,9 @@ check("nothing extra for small talk", A.short_list_extras("thanks, that's all fo
 check("nothing extra for no words", A.short_list_extras("", names, core) == [])
 check("extras are bounded", len(A.short_list_extras("email add remind note timer light file run", names, core)) <= A.TOOL_DIET_LIMIT)
 
-src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_agent.py"),
-           encoding="utf-8").read()
-check("the dispatcher asks the rule before _one_call",
-      re.search(r"watch\.read and .*?callable_after_outside\(.*?_outside_call_refusal\(", src, re.S) is not None)
+check("the first layer is on in a shipped build", A.AFTER_OUTSIDE_FILTER is True)
+# The whole turn (planted text asks for a note write and a shell command) is
+# proved in test_injection_cases.py: t_the_first_layer_refuses_a_write_planted_text_asked_for.
 
 if fails:
     print(f"\n{len(fails)} failed")
