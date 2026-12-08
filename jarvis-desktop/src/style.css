@@ -3644,7 +3644,9 @@ thead .st-cell {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.preset-loading[hidden] {
+/* Not [hidden]: a live region must be in the page before its words change, or
+   a screen reader says nothing. Empty means nothing is drawn. */
+.preset-loading:empty {
   display: none;
 }
 .preset-loading::before {

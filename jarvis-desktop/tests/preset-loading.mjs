@@ -25,7 +25,7 @@ assert.equal(
 assert.match(loadingLine({ kind: "preset", title: "" }), /^Loading a preset$/);
 
 // The wiring: the page node, its script, the event name on both sides.
-assert.match(read("../src/index.html"), /id="preset-loading"[^>]*hidden/);
+assert.match(read("../src/index.html"), /id="preset-loading"[^>]*aria-live="polite"/);
 assert.match(read("../src/index.html"), /preset-loading-bar\.js/);
 assert.match(read("../src/preset-loading-bar.js"), /listen\("preset-loading"/);
 assert.match(read("../src-tauri/src/lib.rs"), /PRESET_LOADING: &str = "preset-loading"/);

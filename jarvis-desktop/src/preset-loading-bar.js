@@ -19,7 +19,6 @@ if (node && TAURI && TAURI.event && TAURI.event.listen) {
 
   const render = () => {
     const words = currentLink().stale ? "" : loadingLine(item);
-    node.hidden = !words;
     node.textContent = words;
     node.title = words;
   };
