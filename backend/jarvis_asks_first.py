@@ -3801,6 +3801,12 @@ def _vault_switch_status(here: bool) -> dict:
                      "whole batch; one Undo puts it back.")}
 
 
+TOOLS_SANDBOX_LISTED_BUT_OFF = (
+    "Off. Your settings file names it, but this tool is offered only while its own "
+    "switch, Settings, Data sandbox, is on - and that is off, so the AI model is not "
+    "offered it. Turn on Data sandbox to offer it.")
+
+
 def _extra_tool_why(tool: str, on: bool) -> str:
     """The plain reason under an ON/OFF row that has no switch of its own."""
     if not on:
@@ -3836,9 +3842,23 @@ def _extra_tool_rows(items: list, enabled: set) -> list:
     rows = []
     for name in sorted(names):
         on = name in on_now
+        why = None
+        if name == "run_data_script" and on:
+            # 2026-12-08, live test 49: the settings file named this tool, so
+            # the row said ON, while the real switch (Settings, Data sandbox)
+            # was off and the AI was NOT offered it. The turn reads the sandbox
+            # switch, so the row must too.
+            try:
+                import jarvis_sandbox_exec as _SB
+                sandbox_on = bool(_SB.enabled())
+            except Exception:                           # noqa: BLE001
+                sandbox_on = False
+            if not sandbox_on:
+                on = False
+                why = TOOLS_SANDBOX_LISTED_BUT_OFF
         row = {"id": name, "title": tool_label(name), "group": TOOLS_EXTRA_GROUP,
                "on": on, "waiting": False, "switchable": False,
-               "why": _extra_tool_why(name, on)}
+               "why": why or _extra_tool_why(name, on)}
         if not on and isinstance(off_rows.get(name), dict):
             row["last"] = dict(off_rows[name])
         rows.append(row)

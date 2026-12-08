@@ -113,6 +113,16 @@ the base path; the only correct answer for it is the idempotent no-op. That
 table authorises NO write, and every other unrecognised live-sized gate still
 refuses with its hash printed.
 
+STRUCTURE AS WELL AS HASH (2026-12-08). The owner's PC (Atlas 0.2.682) ended a
+check with `REFUSED ... live-lineage gate this repair does not recognise
+(sha256 0ef0b2c9...)`: a new release had changed the gate's bytes, and a hash
+table can never keep up with that. A gate NOT listed in either table that
+already carries EVERY probe of `unknown-risk` exactly once, and still parses as
+Python, is now "already" (nothing written). Only SOME probes, a probe twice, or
+bytes that do not parse is REFUSED, naming the hash and what is wrong; a
+live-sized gate with none of the probes is refused exactly as before. Nothing
+about writing changed: still one backup, one compile, rollback on failure.
+
 This is a REPAIR for drifted installs, not a new mechanism to prefer: once the
 patch stack can be applied again (`apply-patches.ps1` succeeds), the base files
 carry every piece and this tool reports "already" and does nothing.
@@ -134,6 +144,7 @@ or the rewritten file did not compile).
 from __future__ import annotations
 
 import argparse
+import ast
 import py_compile
 import shutil
 import sys
@@ -2024,6 +2035,33 @@ def _published_base_preimage(repair: Repair) -> Optional[str]:
     return text
 
 
+def _structural_state(repair: Repair, text: str) -> Optional[str]:
+    """"already" when every probe is in `text` exactly once and it parses.
+
+    None when no probe is present. Raises Refused for a partly repaired gate
+    (some probes, not all, or one appearing twice) or one that is not valid
+    Python, because writing into those would guess."""
+    found = [(probe, text.count(probe)) for probe in repair.probes]
+    present = [probe for probe, n in found if n]
+    if not present:
+        return None
+    problems = [f"{probe[:60]!r} x{n}" for probe, n in found if n != 1]
+    if problems:
+        raise Refused(
+            f"{repair.filename}: the {repair.name!r} repair is only partly "
+            f"present in this unrecognised gate (sha256 {_sha256_text(text)}): "
+            f"{'; '.join(problems)}. Nothing was written and nothing was "
+            "guessed; look at the file by hand.")
+    try:
+        ast.parse(text)
+    except SyntaxError as exc:
+        raise Refused(
+            f"{repair.filename}: carries every probe of {repair.name!r} but "
+            f"does not parse as Python ({exc.msg}, line {exc.lineno}); "
+            "nothing was written") from exc
+    return "already"
+
+
 def _live_lineage_state(repair: Repair, text: str) -> Optional[tuple]:
     """None when this is not a live-lineage repair/file; else ("already"|"missing", new).
 
@@ -2042,6 +2080,17 @@ def _live_lineage_state(repair: Repair, text: str) -> Optional[tuple]:
         return ("already", None)
     patch = _legacy_patch(digest)
     if patch is None:
+        # STRUCTURE, NOT A WHOLE-FILE HASH (2026-12-08). A gate that is not in
+        # any table above, but already carries EVERY probe of this repair
+        # exactly once and still parses as Python, is proved repaired by its own
+        # content: the answer is "already" and nothing is written (the same
+        # no-op the pinned hashes give, without needing a new hash per
+        # release). A gate with only SOME of the probes is a half state and is
+        # refused naming the missing ones; one with none of them falls through
+        # to the unchanged size/hash refusal below.
+        structural = _structural_state(repair, text)
+        if structural == "already":
+            return ("already", None)
         # The published base's OWN bytes, and its own pre-image, are known
         # inputs, recognised by their exact bytes rather than by size: the
         # anchor/pieces path below is what serves them, exactly as it did while

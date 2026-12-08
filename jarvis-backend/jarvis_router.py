@@ -191,6 +191,25 @@ _PRIVATE_TERMS = [
     r"\baddictions?\b", r"\brehab\b", r"\balcoholi\w*\b",
     # A family matter the audit also found missing.
     r"\bdivorc\w*\b", r"\bcustody\b",
+    # 2026-12-08, the cloud-escalation test (finding 1): four long made-up
+    # personal messages (job loss, loneliness, a child's school problem with
+    # names, a lump) went to the cloud automatically with the standing switch
+    # on, because none used a listed word. Life events, feelings and the owner's
+    # own people are private under rule 1 too. Narrow on purpose where a word is
+    # also everyday tech English: no bare "partner", "manager", "abuse" or
+    # "redundancy". Parents, siblings and other relatives are left out too: the
+    # support-chat check shares this list and "a gift for my sister's birthday"
+    # must still pass it (test_support_chat). A false match only keeps a
+    # question local.
+    r"\b(?:my|our)\s+(?:[\w'-]+\s+)?(?:son|daughter|child|children|kids?|wife|husband|"
+    r"girlfriend|boyfriend|fianc[eé]e?|boss|coworkers?|colleagues?|"
+    r"landlord|teacher)\b",
+    r"\blonel\w+\b", r"\bgrie(?:f|ving|ve)\b", r"\bbereave\w*\b",
+    r"\bheartbroken\b", r"\bashamed\b", r"\bhumiliat\w*\b",
+    r"\bmade redundant\b", r"\blaid off\b", r"\b(?:lost|losing|quit|quitting) my job\b",
+    r"\b(?:got|been|being) fired\b", r"\bunemployed\b", r"\bevict\w*\b",
+    r"\bbankrupt\w*\b", r"\bin debt\b", r"\blawsuit\b", r"\bbully\w*\b",
+    r"\bschool (?:problems?|troubles?)\b", r"\b(?:a|the|my|his|her)\s+lump\b",
 ] + list(_crisis_terms())
 
 
