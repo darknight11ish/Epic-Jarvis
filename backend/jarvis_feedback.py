@@ -158,6 +158,14 @@ the right one for this mark: Update when the owner typed a correction, Forget
 when they did not; discarding means keep it as it is. A true two-button choice
 would need a new decision verb in the queue, the route and both apps.
 
+TEST DRAFTS (2026-12-08)
+The one exception to "no question, no answer is kept": after the owner says yes
+to "save this question as a test?" on an answer marked wrong, save_test_draft()
+keeps that question (and optionally the answer and what they wanted) in the
+`test_drafts` table of this same file - never memory. A draft has no pass/fail
+rule until the owner finishes it in tools/tool_eval/behaviour_cases.py. No HTTP
+route or screen reaches it yet; see decisions.d/2026-12-08-wrong-marks-become-draft-tests.md.
+
 SKILL NOTES - HONEST STATUS
 The counters take skill-note ids ("note:<skill>:<hash>", see note_id()), but
 nothing records which skill notes went into an answer yet. That happens
@@ -296,6 +304,15 @@ def _create_schema(c: sqlite3.Connection) -> None:
         kind     TEXT NOT NULL CHECK (kind IN ('manner','privacy')),
         reason   TEXT NOT NULL,
         text     TEXT,
+        created  REAL NOT NULL)""")
+    # Test drafts (2026-12-08): ONLY when the owner says yes to "save this
+    # question as a test?" on an answer marked wrong. Its own table in this
+    # file, never memory.db, and nothing is written for a mark alone.
+    c.execute("""CREATE TABLE IF NOT EXISTS test_drafts (
+        turn_id  TEXT PRIMARY KEY REFERENCES turns(turn_id),
+        question TEXT NOT NULL,
+        answer   TEXT,
+        wanted   TEXT,
         created  REAL NOT NULL)""")
     _migrate(c)
 
@@ -704,6 +721,65 @@ def mark(turn_id, value, reason=None, correction=None) -> dict:
             "card_action": card_action if card_id else "",
             "card_id": card_id}
 
+
+
+# --------------------------------------------------------------------------
+#   Test drafts - a wrong answer the owner chose to keep as a test
+# --------------------------------------------------------------------------
+
+MAX_DRAFT_TEXT = 2000
+
+
+def save_test_draft(turn_id, question, answer="", wanted="") -> dict:
+    """Keep ONE answer marked wrong as a draft test case, after the owner said yes.
+
+    Only an answer whose current mark is "wrong" can be kept, one draft per
+    answer (saving again replaces it). The question is required; the answer
+    and `wanted` ("what I should have said") are optional. Text is trimmed and
+    refused, never cut, past MAX_DRAFT_TEXT characters. A draft is not a test
+    yet: it has no pass/fail rule until the owner finishes it
+    (see tools/tool_eval/behaviour_cases.py). Nothing here touches memory.
+    """
+    if not isinstance(turn_id, str) or not _TURN.match(turn_id):
+        return {"ok": False, "status": 400, "reason": "need one turn_id"}
+    clean = []
+    for label, value in (("question", question), ("answer", answer), ("wanted", wanted)):
+        value = value.strip() if isinstance(value, str) else ""
+        if len(value) > MAX_DRAFT_TEXT:
+            return {"ok": False, "status": 400,
+                    "reason": f"the {label} is longer than {MAX_DRAFT_TEXT} characters"}
+        clean.append(value)
+    if not clean[0]:
+        return {"ok": False, "status": 400, "reason": "a draft needs the question"}
+    with _LOCK, closing(_connect()) as c:
+        if not c.execute("SELECT 1 FROM turns WHERE turn_id=?", (turn_id,)).fetchone():
+            return {"ok": False, "status": 404,
+                    "reason": "no answer with that id on this machine"}
+        row = _now_marks(c, turn_id)
+        if not row or row["mark"] != "wrong":
+            return {"ok": False, "status": 409,
+                    "reason": "only an answer marked wrong can be kept as a test"}
+        c.execute("INSERT OR REPLACE INTO test_drafts "
+                  "(turn_id, question, answer, wanted, created) VALUES (?,?,?,?,?)",
+                  (turn_id, clean[0], clean[1] or None, clean[2] or None, time.time()))
+    return {"ok": True, "status": 200, "turn_id": turn_id, "saved": True}
+
+
+def test_drafts() -> list:
+    """Every kept draft, oldest first, as plain dicts."""
+    with _LOCK, closing(_connect()) as c:
+        rows = c.execute("SELECT turn_id, question, answer, wanted, created "
+                         "FROM test_drafts ORDER BY created, rowid").fetchall()
+    return [{"turn_id": r["turn_id"], "question": r["question"],
+             "answer": r["answer"] or "", "wanted": r["wanted"] or "",
+             "created": r["created"]} for r in rows]
+
+
+def drop_test_draft(turn_id) -> bool:
+    """Forget one draft. True when there was one."""
+    with _LOCK, closing(_connect()) as c:
+        return c.execute("DELETE FROM test_drafts WHERE turn_id=?",
+                         (turn_id,)).rowcount > 0
 
 # --------------------------------------------------------------------------
 #   The "retire this?" card
