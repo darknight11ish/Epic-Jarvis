@@ -825,12 +825,27 @@ def t_the_real_file():
     check("a stream cut off mid-answer is never recorded", not bad)
 
 
+def t_the_speed_meter_sentence():
+    check("no answers, no sentence", S.last_answer_note([]) is None)
+    rows = [{"kind": "answer", "total_ms": 2400, "tokens_per_s": 31.4}]
+    n = S.last_answer_note(rows)
+    check("a local answer says seconds and speed, and does not claim a cost",
+          n == "Last answer: 2.4 s, 31 tokens a second, no cloud cost recorded.", n)
+    rows.append({"kind": "answer", "total_ms": 1000, "cost_cents": 0.4})
+    check("a cloud answer says its estimated cost",
+          "under 1 cent" in S.last_answer_note(rows), S.last_answer_note(rows))
+    rows.append({"kind": "answer", "total_ms": 1000, "cost_cents": 12.0})
+    check("cents are shown whole", "about 12 cents (an estimate)" in S.last_answer_note(rows))
+    check("cost is a number field, text is dropped",
+          S._clean({"cost_cents": "5"}) == {} and S._clean({"cost_cents": 5}) == {"cost_cents": 5})
+
+
 if __name__ == "__main__":
     for fn in (t_timing_an_answer, t_no_words_ever_reach_the_file,
                t_was_the_model_loaded, t_prompt_reuse_is_recorded, t_the_tool_loop_asks_for_and_hands_over_prompt_reuse,
                t_reuse_share_on_the_screens,
                t_the_other_stream_shapes, t_tools_and_summaries,
-               t_latency_statistics,
+               t_latency_statistics, t_the_speed_meter_sentence,
                t_the_file_never_breaks_an_answer, t_the_switch_speed_check,
                t_measure_stays_on_this_pc, t_the_patch_context, t_the_real_file):
         print(f"\n--- {fn.__name__} ---")

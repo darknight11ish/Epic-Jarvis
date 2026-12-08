@@ -2125,7 +2125,10 @@ asked, and neither app asks for the counts). Show one
 line for `by_model[current]`, ending with "N% of the conversation reused,
 not read again" when `median_reused_percent` is a number; show `note` as a warning line only when
 `slowdown.slower` is true; show `last_switch_note` word for word beside the
-rollback button when `last_switch` is set. Numbers only - nothing in it is
+rollback button when `last_switch` is set. Since 2026-12-08 the block also carries
+`last_answer_note` (null or one sentence about the newest answer, the "speed meter";
+both apps show it word for word under the speed line) and answer rows may carry
+`cost_cents` (estimated cloud cost). Numbers only - nothing in it is
 conversation text. **Android** does exactly those three things in the Brain's Model
 section (`ModelSpeed.from` in `ApiModels.kt`, drawn by `BrainScreen.kt`'s
 `ModelsPlate`); `by_model` is matched to the running model by name, treating

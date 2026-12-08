@@ -1951,6 +1951,10 @@ private fun LiveModelsBody(
             Gap(4)
             Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
+        models.speed?.lastAnswerNote?.let {
+            Gap(4)
+            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+        }
         // Old speed against new, word for word from the backend, beside
         // the button that undoes the switch.
         models.speed?.lastSwitchNote?.let {

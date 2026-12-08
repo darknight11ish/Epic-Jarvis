@@ -1752,7 +1752,7 @@ function renderModels() {
   // 5). `speed` is also never written to the disk cache in the first place
   // (models-cache.js), so there would be nothing to show here even for a
   // read this window never actually saw fail.
-  const speed = stale ? { line: "", slowdown: "", lastSwitch: "" } : modelSpeed(body.speed, current);
+  const speed = stale ? { line: "", slowdown: "", lastSwitch: "", lastAnswer: "" } : modelSpeed(body.speed, current);
   if (!stale) {
     // llama.cpp spills layers to the CPU silently and Ollama still reports
     // the model as loaded and healthy, so the only symptom is that
@@ -1774,6 +1774,7 @@ function renderModels() {
     // sentence beside the rollback button. The phone does the same
     // (ApiModels.kt ModelSpeed); this window ignored the block entirely.
     if (speed.line) dom.models.append(el("p", "model-speed", speed.line));
+    if (speed.lastAnswer) dom.models.append(el("p", "model-speed", speed.lastAnswer));
     if (speed.slowdown) dom.models.append(el("p", "banner", speed.slowdown));
   }
 
@@ -2659,7 +2660,7 @@ function advisorPresetPanel(payload, everChecked) {
  * block carries no conversation text.
  */
 function modelSpeed(speed, current) {
-  const out = { line: "", slowdown: "", lastSwitch: "" };
+  const out = { line: "", slowdown: "", lastSwitch: "", lastAnswer: "" };
   if (!speed || typeof speed !== "object" || speed.available === false) return out;
   const num = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
   const text = (v) => (typeof v === "string" && v.trim() ? v : "");
@@ -2690,6 +2691,7 @@ function modelSpeed(speed, current) {
       out.line = `Recent answers: ${parts.join(", ")}${over}.`;
     }
   }
+  out.lastAnswer = text(speed.last_answer_note);
   if (speed.slowdown && speed.slowdown.slower === true) out.slowdown = text(speed.note);
   if (speed.last_switch && typeof speed.last_switch === "object") {
     out.lastSwitch = text(speed.last_switch_note);
