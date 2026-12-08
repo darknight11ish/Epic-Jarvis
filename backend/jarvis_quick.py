@@ -698,6 +698,32 @@ def _run_habit_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _mood_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.mood_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("mood_phrase", {"kind": kind, **fields})
+
+
+def _run_mood_phrase(intent: Intent) -> Result:
+    """The same actions a tap in the app makes, in one short sentence. The
+    mood number is never learned as memory and the answer is private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.mood_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That mood step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _run_voice_speed(intent: Intent,
                      conversation: Optional[str] = None) -> Result:
     """The SAME action as POST /api/voice/voices/speed (jarvis_voices.
@@ -2101,6 +2127,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # grammar lives with the habit lane; a did/didn't sentence only counts when
     # it names exactly one habit the owner tracks. No card, no model.
     got = _habit_phrase(s)
+    if got is not None:
+        return got
+
+    # --- mood by chat (2026-12-08): "log my mood as 4", "show my mood",
+    # "clear today's mood". A number only - no words, no verdict. No card, no
+    # model; the sentence is whole-match so anything longer is ordinary chat.
+    got = _mood_phrase(s)
     if got is not None:
         return got
 
@@ -40539,6 +40572,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "mood_phrase":
+        return _run_mood_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
