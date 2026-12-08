@@ -310,6 +310,32 @@ class ChatSession(
      */
     val temporary: StateFlow<Boolean> = _temporary.asStateFlow()
 
+    private val _project = MutableStateFlow<ChatProject.Pick?>(null)
+
+    /**
+     * The project this chat belongs to ([ChatProject]), or null. Memory only,
+     * one conversation's: [newConversation] ends it. Never sent in Live or
+     * beside a temporary chat.
+     */
+    val project: StateFlow<ChatProject.Pick?> = _project.asStateFlow()
+
+    /**
+     * Starts a NEW conversation inside [pick]'s project, or leaves the project
+     * ([pick] null) with another new conversation - so nothing said under one
+     * scope is re-sent under another. Refused in an Incognito chat.
+     * @return the sentence to show, or null when nothing changed.
+     */
+    fun setProject(pick: ChatProject.Pick?): String? {
+        if (pick == _project.value) return null
+        if (pick != null && _temporary.value) return ChatProject.INCOGNITO
+        val kept = hasKeptChat()
+        newConversation()
+        _project.value = pick
+        val said = (if (pick != null) ChatProject.started(pick.name) else ChatProject.ENDED) +
+            (if (kept) ChatHistory.LAST_IN_HISTORY else "")
+        return said.also { _chatNote.value = it }
+    }
+
     private val _thinkOnce = MutableStateFlow(false)
 
     /**
@@ -748,11 +774,15 @@ class ChatSession(
         // failed to send or an answer came back blank.
         val asThought = _thinkOnce.value
         _thinkOnce.value = false
+        // The project this chat belongs to rides with the question only in the
+        // phone's own typed or spoken chat - never in Live, never beside an
+        // Incognito chat (a private chat uses nothing from memory).
+        val asProject = _project.value?.takeIf { !asTemporary && !live }
         val c = api.chatCall(
             asking, earlier, sentPicture, conversationId,
             interrupted = interrupted, temporary = asTemporary && !asPrivate, private = asPrivate,
             cloudYes = cloudYes, live = live,
-            screen = screen, think = asThought, file = attachment,
+            screen = screen, think = asThought, file = attachment, project = asProject?.id,
         )
         if (c == null) {
             // No address to send to: none saved, or a saved one off the
@@ -940,6 +970,8 @@ class ChatSession(
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                     }
                     val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader, sentPrivate = asPrivate)
+                    // Said only when the PC's own header names the project it used.
+                    val projectNotes = listOfNotNull(ChatProject.noteFor(asProject, routeHeader))
                     // Decoded as CHARACTERS, not as whatever bytes happened
                     // to be buffered.
                     //
@@ -1116,7 +1148,7 @@ class ChatSession(
                             if (cloud && !failed) "Answered by a cloud model, not on your PC." else null,
                             if (secondCard != null && !cloud && !failed) SecondCard.routeNote(secondCard) else null,
                             if (quick && !failed) Schedule.DONE_LINE_HERE else null,
-                        ).plus(temporaryNotes).joinToString(" ").ifEmpty { null }
+                        ).plus(temporaryNotes).plus(projectNotes).joinToString(" ").ifEmpty { null }
                     }
                 }
             } catch (ce: CancellationException) {
@@ -1279,6 +1311,8 @@ class ChatSession(
         _topicsLeftOut.value = 0
         _cloudOffer.value = null
         _choices.value = emptyList()
+        // A project chat is one conversation's: a new one starts ordinary.
+        _project.value = null
     }
 
     /**

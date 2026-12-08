@@ -368,10 +368,14 @@ def t_the_short_list():
             {"choices": [{"message": {"role": "assistant", "tool_calls": [
                 {"id": "m", "function": {"name": AG.MORE_TOOLS, "arguments": json.dumps({"group": groups[0][0]})}}]}}]},
             say("ok")])
+        # Words with no retirement hint: the short list now shows a tool the
+        # owner's own words point at at once (short_list_extras, 2026-12-08), so
+        # the group-opening route is proved with a question that names none.
+        NEUTRAL = [{"role": "user", "content": "please work that out for me", "provenance": "typed"}]
         with NoRealIO():
-            AG.run_local_turn(TYPED, "qwen3:8b", ollama_url="http://127.0.0.1:11434", stream_out=lambda b: None,
+            AG.run_local_turn(NEUTRAL, "qwen3:8b", ollama_url="http://127.0.0.1:11434", stream_out=lambda b: None,
                               open_stream=opener, gate_check=Gate(), enabled_tools=enabled,
-                              request={"conversation_id": "conv-short", "messages": TYPED},
+                              request={"conversation_id": "conv-short", "messages": NEUTRAL},
                               record_chain=lambda s: None, on_step=lambda s: None, lane_choice=None)
     finally:
         AG.short_list_on = real_short_list

@@ -359,6 +359,12 @@ object ChatHistory {
          * here, in a preference or on disk.
          */
         file: AttachFile.Ready? = null,
+        /**
+         * The id of the project this chat belongs to ([ChatProject]), or null.
+         * Sent as `"project": "<id>"` only when set - never as an empty value -
+         * so an ordinary question is byte for byte the request it always was.
+         */
+        project: String? = null,
     ): String =
         buildJsonObject {
             put("messages", messages(window, asking, picture, interrupted, live, screen, file))
@@ -374,6 +380,7 @@ object ChatHistory {
             else if (temporary) put(TemporaryChat.FIELD, true)
             if (cloudYes) put("cloud_yes", true)
             if (think) put(Thinking.ONE_SHOT, true)
+            if (!project.isNullOrBlank()) put(ChatProject.FIELD, project)
         }.toString()
 
     // ------------------------------------------- the chat audit (2026-09-28) ---
