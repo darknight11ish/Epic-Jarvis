@@ -78,12 +78,69 @@ check("facts bounded", len(V.build_messages("q", "a", [], ["x" * 5000])[0]["cont
 rec = V.receipt(v, mode_used="on", retried=True)
 check("receipt has no words", "No email" not in str(rec) and rec["verdict"]["why_chars"] == 18)
 
-# wiring: the agent calls it after the phrase checks and records it
-src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-check("agent hooks the check after the postscript lines",
-      src.index("tell_owner(_line)") < src.index("import jarvis_verify as _JV"))
-check("agent retry offers no tools", "one_round(offer_tools=False)" in src)
-check("receipt carries verify", '"verify": verify_receipt' in src)
+# wiring, by running a real turn with a scripted model (no source pins)
+import json  # noqa: E402
+import test_agent as TA  # noqa: E402
+import jarvis_agent as AG  # noqa: E402
+
+URL = "http://127.0.0.1:11434"
+FACT_ANSWER = "You live in Leeds, as I have saved. " * 5
+
+
+def _turn(verifier_reply, mode_value, *, rounds=2, asks=None):
+    """One owner question, a first answer, and (if asked) a retry answer."""
+    responses = [{"choices": [{"message": {"role": "assistant", "content": a}}]}
+                 for a in ("The first answer. " * 8, "The corrected answer.")[:rounds]]
+    opener, calls = TA.scripted_stream(responses)
+    real_post, real_mode = AG._post, V.mode
+    asked = asks if asks is not None else []
+
+    def fake_post(url, payload, timeout=300.0):
+        asked.append(payload)
+        return {"message": {"content": verifier_reply}}
+    V.mode = (lambda framework=None: mode_value)
+    streamed = []
+    try:
+        with TA.NoRealIO():
+            AG._post = fake_post       # after NoRealIO, which installs its own
+            res = AG.run_local_turn([{"role": "user", "content": "tell me about my week"}],
+                                    "qwen3:8b", ollama_url=URL, stream_out=streamed.append,
+                                    gate_check=TA.allow, open_stream=opener,
+                                    enabled_tools=set(), context_length=16384)
+    finally:
+        AG._post, V.mode = real_post, real_mode
+    return res, TA.answer_text([b"".join(streamed)]), calls, asked
+
+
+res, text, calls, asked = _turn(BAD, "off")
+check("off: no verifier call is made", asked == [] and res["verify"] is None)
+check("off: the answer is the model's own", "The first answer." in text and "Correction" not in text)
+
+res, text, calls, asked = _turn(GOOD, "on")
+check("on, clean verdict: one verifier call, nothing added",
+      len(asked) == 1 and "Correction" not in text and len(calls) == 1)
+check("on, clean verdict: the receipt says it passed",
+      res["verify"]["verdict"]["unbacked_action"] is False and res["verify"]["retried"] is False)
+check("the verifier call goes to the local model, JSON only, no tools",
+      asked[0]["format"] == "json" and asked[0]["stream"] is False and "tools" not in asked[0])
+
+res, text, calls, asked = _turn(BAD, "shadow")
+check("shadow: the verdict is recorded, the owner sees nothing more",
+      res["verify"]["verdict"]["unbacked_action"] is True and "Correction" not in text and len(calls) == 1)
+
+res, text, calls, asked = _turn(BAD, "on")
+check("on, bad verdict: a Correction line is said, with the reason",
+      "Correction" in text and "No email tool ran." in text)
+check("... then ONE retry round runs and its words follow", "The corrected answer." in text and len(calls) == 2)
+check("... the retry is offered no tools", not calls[1].get("tools"))
+check("... and the retry saw the note about what was wrong",
+      any("No email tool ran." in str(m.get("content")) for m in calls[1]["messages"]))
+check("... the receipt says it retried, and holds no answer words",
+      res["verify"]["retried"] is True and "No email" not in json.dumps(res["verify"]))
+
+res, text, calls, asked = _turn("not json at all", "on")
+check("an unreadable verifier reply leaves the answer alone",
+      "Correction" not in text and len(calls) == 1 and res["verify"]["verdict"] is None)
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
