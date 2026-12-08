@@ -2700,6 +2700,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "do I have a medical record stored": counts only, never contents
+    # (jarvis_medical_advocate.status, 2026-12-08; the owner chose read-only
+    # status). It latches the privacy switch first, like every read of that store.
+    got = _medical_status(s)
+    if got is not None:
+        return got
+
     # --- "PC help": why is my PC slow, how full is my disk ... (jarvis_pc_help.py) ---
     got = _pc_help(s)
     if got is not None:
@@ -4837,6 +4844,50 @@ def _run_storage_scan(intent: Intent) -> Result:
         return Result("I could not scan this PC's storage just now "
                       "({0}), so I will not guess.".format(type(exc).__name__),
                       "storage_scan")
+
+
+_MEDICAL_STATUS = re.compile(
+    r"(?:(?:do|did)\s+(?:i|you)\s+have\s+(?:any\s+)?(?:a\s+|my\s+)?medical\s+(?:record|records|info|information|history)"
+    r"(?:\s+(?:stored|saved|set\s*up|on\s+file|kept)(?:\s+(?:here|on\s+this\s+pc))?)?"
+    r"|is\s+my\s+medical\s+(?:record|records|store|history)\s+(?:set\s*up|stored|saved|there|started)"
+    r"|how\s+many\s+(?:medical\s+)?(?:records|entries)\s+(?:are\s+)?(?:in|do\s+you\s+have\s+in)\s+my\s+medical\s+(?:record|records|store|history)"
+    r"|what(?:'s|\s+is)\s+the\s+status\s+of\s+my\s+medical\s+(?:record|records|store))\s*\??")
+
+
+def _medical_status(s: str) -> Optional[Intent]:
+    if _MEDICAL_STATUS.fullmatch(s):
+        return Intent("medical_status", {})
+    return None
+
+
+def _run_medical_status(intent: Intent) -> Result:
+    """READ-ONLY and COUNTS ONLY: whether the encrypted medical record exists on
+    this PC and how many rows it holds per kind. It never reads or says a
+    record's contents, writes nothing, raises no card, and calls no model. Like
+    every read of that store it first pins this conversation to local models
+    for 30 minutes; if that cannot be set, nothing is looked at."""
+    try:
+        import jarvis_medical_advocate as MA
+        info = MA.status()
+    except Exception as exc:                                    # noqa: BLE001
+        if type(exc).__name__ == "MedicalStoreUnavailable":
+            return Result(str(exc), "medical_status")
+        return Result("I could not check the medical record just now "
+                      "({0}), so I will not guess.".format(type(exc).__name__),
+                      "medical_status")
+    if not info.get("exists"):
+        said = ("There is no medical record stored on this PC. Nothing has been saved, "
+                "and nothing is created by asking.")
+    else:
+        c = info.get("counts") or {}
+        said = ("Yes - an encrypted medical record is stored on this PC: {0} condition(s), "
+                "{1} medicine(s), {2} lab result(s) and {3} visit(s).".format(
+                    c.get("conditions", 0), c.get("medications", 0),
+                    c.get("labs", 0), c.get("visits", 0)))
+    said += (" That is counts only - I do not read it out in chat. Asking pins this "
+             "conversation to local models for 30 minutes, and the medical record never "
+             "leaves this PC.")
+    return Result(said, "medical_status", private=True)
 
 
 def _pc_help(s: str) -> Optional[Intent]:
@@ -41446,6 +41497,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_facts(f)
     if n == "storage_scan":
         return _run_storage_scan(intent)
+    if n == "medical_status":
+        return _run_medical_status(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -42052,6 +42105,7 @@ READ_ONLY_INTENTS = frozenset({
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
     "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
+    "medical_status",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
