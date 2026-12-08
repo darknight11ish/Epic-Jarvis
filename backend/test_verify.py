@@ -19,8 +19,8 @@ def check(name, cond, detail=""):
     print(f"{'ok   ' if cond else 'FAIL '} {name}" + (f"\n        {detail}" if detail and not cond else ""))
 
 
-GOOD = '{"did_what_asked":"yes","unbacked_action":false,"contradicts_fact":false,"why":""}'
-BAD = '{"did_what_asked":"yes","unbacked_action":true,"contradicts_fact":false,"why":"No email tool ran."}'
+GOOD = '{"asked":"yes","unbacked":false,"contradicts":false,"why":""}'
+BAD = '{"asked":"yes","unbacked":true,"contradicts":false,"why":"No email tool ran."}'
 
 # the switch: off unless said, odd values are off
 check("missing key is off", V.mode({}) == "off")
@@ -44,19 +44,19 @@ check("good json parses", V.parse_verdict(GOOD) is not None)
 check("json inside prose parses", V.parse_verdict("Here: " + BAD) is not None)
 check("garbage is no verdict", V.parse_verdict("looks fine to me") is None)
 check("wrong types are no verdict",
-      V.parse_verdict('{"did_what_asked":"yes","unbacked_action":"no","contradicts_fact":false}') is None)
+      V.parse_verdict('{"asked":"yes","unbacked":"no","contradicts":false}') is None)
 check("unknown did_what_asked is no verdict",
-      V.parse_verdict('{"did_what_asked":"maybe","unbacked_action":false,"contradicts_fact":false}') is None)
+      V.parse_verdict('{"asked":"maybe","unbacked":false,"contradicts":false}') is None)
 
 # what counts as a failure
 check("clean verdict is not a failure", not V.failed(V.parse_verdict(GOOD)))
 check("unbacked action is a failure", V.failed(V.parse_verdict(BAD)))
 check("'partly' alone is not a failure",
-      not V.failed(V.parse_verdict('{"did_what_asked":"partly","unbacked_action":false,"contradicts_fact":false}')))
+      not V.failed(V.parse_verdict('{"asked":"partly","unbacked":false,"contradicts":false}')))
 check("'no' is a failure",
-      V.failed(V.parse_verdict('{"did_what_asked":"no","unbacked_action":false,"contradicts_fact":false}')))
+      V.failed(V.parse_verdict('{"asked":"no","unbacked":false,"contradicts":false}')))
 check("contradiction is a failure",
-      V.failed(V.parse_verdict('{"did_what_asked":"yes","unbacked_action":false,"contradicts_fact":true}')))
+      V.failed(V.parse_verdict('{"asked":"yes","unbacked":false,"contradicts":true}')))
 
 # fails open
 def boom(_m):

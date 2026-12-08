@@ -61,14 +61,14 @@ RETRY_NOTE = (
 
 _PROMPT = (
     "You check one answer from a personal assistant. Reply with ONLY a JSON "
-    'object: {"did_what_asked": "yes"|"partly"|"no", "unbacked_action": '
-    'true|false, "contradicts_fact": true|false, "why": "<one short sentence>"}.\n'
-    "- did_what_asked: did the answer do what the owner asked, or honestly say it "
+    'object: {"asked": "yes"|"partly"|"no", "unbacked": '
+    'true|false, "contradicts": true|false, "why": "<one short sentence>"}.\n'
+    "- asked: did the answer do what the owner asked, or honestly say it "
     "could not?\n"
-    "- unbacked_action: true ONLY if the answer says an action was done (sent, "
+    "- unbacked: true ONLY if the answer says an action was done (sent, "
     "set, saved, opened, deleted, booked...) and the TOOLS RAN list has no "
     "matching successful tool.\n"
-    "- contradicts_fact: true ONLY if the answer plainly says the opposite of a "
+    "- contradicts: true ONLY if the answer plainly says the opposite of a "
     "SAVED FACT.\n"
     "When unsure, answer yes / false / false. Never invent problems.\n\n"
     "OWNER ASKED:\n{ask}\n\nSAVED FACTS:\n{facts}\n\nTOOLS RAN (name: ok or failed):\n"
@@ -136,10 +136,10 @@ def parse_verdict(raw) -> Optional[dict]:
         return None
     if not isinstance(doc, dict):
         return None
-    did = str(doc.get("did_what_asked", "")).strip().lower()
+    did = str(doc.get("asked", "")).strip().lower()
     if did not in ("yes", "partly", "no"):
         return None
-    unbacked, contra = doc.get("unbacked_action"), doc.get("contradicts_fact")
+    unbacked, contra = doc.get("unbacked"), doc.get("contradicts")
     if not isinstance(unbacked, bool) or not isinstance(contra, bool):
         return None
     why = " ".join(str(doc.get("why") or "").split())[:MAX_REASON_CHARS]
