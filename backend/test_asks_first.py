@@ -1217,10 +1217,20 @@ def t_off_a_tool_the_page_was_never_told_about():
     AF._reset_for_tests()
     keep = AF.tools_enabled_set
     AF.tools_enabled_set = lambda: {"plugin_scan", "calendar_read", "run_data_script"}
+    import jarvis_sandbox_exec as _SBX
+    _sb_keep = _SBX.enabled
+    _SBX.enabled = lambda: True            # the sandbox's OWN switch is on here
     try:
         st = AF.tools_status(here=True)
+        _SBX.enabled = lambda: False       # 2026-12-08: file names it, switch off
+        st_off = AF.tools_status(here=True)
     finally:
         AF.tools_enabled_set = keep
+        _SBX.enabled = _sb_keep
+    _off = {row["id"]: row for row in st_off.get("extra") or []}
+    check("file names the data script but its own switch is off: row says OFF",
+          _off["run_data_script"]["on"] is False
+          and "Data sandbox" in _off["run_data_script"]["why"], _off)
     extra = {row["id"]: row for row in st.get("extra") or []}
     check("the page lists the unknown and the sandbox name, and only those",
           set(extra) == {"plugin_scan", "run_data_script"}, sorted(extra))
