@@ -286,7 +286,11 @@ def t_what_it_saves():
     # precedence, `repeat.every = "month"` and `repeat.day_of_month`. Measured on
     # this tree with this module's own rule: the short list reads 1,768, so
     # 1,810 leaves 42 tokens spare rather than 3.
-    check("the short list stays small (pinned: at most 1,810 tokens)", short <= 1810,
+    # Pinned 1,810 -> 1,830 on 2026-12-08: set_reminder's description gained
+    # "No time given? Ask when." (+9, measured 1,815) because the first real
+    # score showed the model setting a reminder with no time for "remind me to
+    # call the garage" instead of asking.
+    check("the short list stays small (pinned: at most 1,830 tokens)", short <= 1830,
           str(short))
         # Pinned 1,735 -> 1,760 on 2026-11-20, and this is the whole of the
     # growth: the plan store's eight typed tools (PM2) have their own `projects`
