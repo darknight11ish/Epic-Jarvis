@@ -1,0 +1,1 @@
+- **Updated a Rust library to close a security notice.** The desktop app's `serde_json` moves from 1.0.154 to 1.0.157, which fixes RUSTSEC-2026-0649 (a rare way untrusted JSON could skip a check). Nothing in how the app behaves changes.
