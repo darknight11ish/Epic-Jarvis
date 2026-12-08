@@ -35,6 +35,23 @@ THE SHAPE (nothing is guessed, nothing is applied by a question)
     "save this as my reading mode"   -> keeps today's wording settings as a mode.
     "what modes do I have" / "which mode am I in" / "forget my reading mode".
 
+RULES BY SITUATION (2026-12-08, the same ask). A rule says "use THIS mode in THAT
+situation": "when I am on my phone use brief mode", "from 11pm to 7am use evening
+mode". The situation is the device the chat is on or a daily time window - nothing
+else, so a rule never reads a screen, a file or an app. A rule can only turn on a
+MODE, and a mode can only hold the six wording and look keys above, so a rule can
+never loosen anything either. Three promises keep it from acting behind the
+owner's back:
+
+  * it is never silent: when a rule changes the mode, the reply that turn carries
+    one line saying which rule did it and how to undo it, and a rule is only
+    checked on a turn the quick path answers (so that line has somewhere to be);
+  * the owner always wins: "undo that mode" while a rule's mode is on switches the
+    rule off for the rest of that situation, and a mode the owner started
+    themselves is never replaced by a rule;
+  * it is a short, visible list: six rules at most, "what rules do I have" lists
+    them, "remove the rule for evening mode" or "remove all my mode rules" ends them.
+
 Standard library only. `jarvis_quick` calls `handle()`; state is one small file,
 `modes.json`, beside the other settings. Never any network call, never a model.
 """
@@ -134,10 +151,12 @@ def _load() -> dict:
         if isinstance(raw, dict):
             custom = raw.get("custom") if isinstance(raw.get("custom"), dict) else {}
             active = raw.get("active") if isinstance(raw.get("active"), dict) else None
-            return {"custom": custom, "active": active}
+            rules = [r for r in (raw.get("rules") or []) if _rule_ok(r)]
+            dismissed = raw.get("dismissed") if isinstance(raw.get("dismissed"), dict) else {}
+            return {"custom": custom, "active": active, "rules": rules, "dismissed": dismissed}
     except Exception:
         pass
-    return {"custom": {}, "active": None}
+    return {"custom": {}, "active": None, "rules": [], "dismissed": {}}
 
 
 def _save(data: dict) -> None:
@@ -299,7 +318,8 @@ def _layout_handle(text: str) -> Optional[str]:
         return None
 
 
-def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]] = None) -> str:
+def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
+          by_rule: str = "") -> str:
     """Turn a mode on. Remembers what each setting was, so `undo()` can put it back."""
     modes = all_modes()
     if name not in modes:
@@ -334,7 +354,7 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
     with _LOCK:
         data = _load()
         data["active"] = {"name": name, "snapshot": snapshot, "layout_changed": layout_changed,
-                          "at": _clock()}
+                          "at": _clock(), "by_rule": by_rule}
         _save(data)
     parts = [f"{name.title()} mode is on."]
     if changed:
@@ -350,7 +370,8 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
     return " ".join(parts)
 
 
-def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None) -> str:
+def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
+         by_owner: bool = True) -> str:
     """Put back everything the active mode changed. Says what it could not."""
     layout_handler = layout_handler or _layout_handle
     with _LOCK:
@@ -371,6 +392,11 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None) -> 
     with _LOCK:
         data = _load()
         data["active"] = None
+        if by_owner and active.get("by_rule"):
+            # The owner turned off a mode a RULE turned on: that rule stays off for
+            # the rest of this situation (the owner always wins).
+            data.setdefault("dismissed", {})[str(active["by_rule"])] = _dismiss_until(
+                data, str(active["by_rule"]))
         _save(data)
     name = str(active.get("name") or "the")
     parts = [f"{name.title()} mode is off."]
@@ -460,12 +486,241 @@ _LIST = re.compile(
     r"|^(?:what|which)\s+mode\s+(?:am i in|is on|are you in)$")
 
 
+# --------------------------------------------------------------------------
+#   Rules by situation
+# --------------------------------------------------------------------------
+
+MAX_RULES = 6
+SURFACES = ("phone", "desktop")
+_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+
+def _rule_ok(rule) -> bool:
+    """A stored rule is well-formed: a known kind, a plain mode name, valid times."""
+    if not isinstance(rule, dict) or not isinstance(rule.get("id"), str):
+        return False
+    if not isinstance(rule.get("mode"), str) or not valid_name(rule["mode"]):
+        return False
+    if rule.get("kind") == "surface":
+        return rule.get("surface") in SURFACES
+    if rule.get("kind") == "time":
+        return bool(_HHMM.match(str(rule.get("from") or "")) and _HHMM.match(str(rule.get("to") or ""))
+                    and rule["from"] != rule["to"])
+    return False
+
+
+def _minutes(hhmm: str) -> int:
+    h, m = hhmm.split(":")
+    return int(h) * 60 + int(m)
+
+
+def _clock_words(hhmm: str) -> str:
+    h, m = (int(x) for x in hhmm.split(":"))
+    suffix = "am" if h < 12 else "pm"
+    h12 = h % 12 or 12
+    return f"{h12}{suffix}" if m == 0 else f"{h12}:{m:02d}{suffix}"
+
+
+def rule_words(rule: dict) -> str:
+    when = (f"when you are on your {rule['surface']}" if rule["kind"] == "surface"
+            else f"from {_clock_words(rule['from'])} to {_clock_words(rule['to'])}")
+    return f"{when}, use {rule['mode'].title()} mode"
+
+
+def rule_matches(rule: dict, now: float, surface: str) -> bool:
+    if rule["kind"] == "surface":
+        return surface == rule["surface"]
+    lt = time.localtime(now)
+    cur = lt.tm_hour * 60 + lt.tm_min
+    a, b = _minutes(rule["from"]), _minutes(rule["to"])
+    return a <= cur < b if a < b else (cur >= a or cur < b)      # a window may cross midnight
+
+
+def _window_end(rule: dict, now: float) -> float:
+    """When this situation ends, for a time rule; a few hours on for a device rule
+    (the chat may simply move back to that device a minute later)."""
+    if rule["kind"] != "time":
+        return now + 4 * 3600
+    lt = time.localtime(now)
+    cur = lt.tm_hour * 60 + lt.tm_min
+    end = _minutes(rule["to"])
+    delta = (end - cur) % (24 * 60) or 24 * 60
+    return now + delta * 60
+
+
+def _dismiss_until(data: dict, rule_id: str) -> float:
+    for r in data.get("rules") or []:
+        if r["id"] == rule_id:
+            return _window_end(r, _clock())
+    return _clock() + 4 * 3600
+
+
+def tick(now: Optional[float] = None, surface: str = "unknown", *,
+         layout_handler: Optional[Callable[[str], Optional[str]]] = None) -> str:
+    """Check the rules ONCE for this turn. Returns the one line to put in front of
+    the reply when a rule changed the mode, or "" (the usual case, and always when
+    there are no rules). Never raises. The owner's own mode is never replaced."""
+    try:
+        now = _clock() if now is None else now
+        data = _load()
+        rules = data.get("rules") or []
+        if not rules:
+            return ""
+        active = data.get("active")
+        if active and not active.get("by_rule"):
+            return ""                       # a mode the owner chose stays until they say
+        dismissed = {k: v for k, v in (data.get("dismissed") or {}).items()
+                     if isinstance(v, (int, float)) and v > now}
+        if dismissed != (data.get("dismissed") or {}):
+            with _LOCK:
+                d = _load()
+                d["dismissed"] = dismissed
+                _save(d)
+        wanted = next((r for r in rules if rule_matches(r, now, surface)
+                       and r["id"] not in dismissed and r["mode"] in all_modes(data)), None)
+        if active and active.get("by_rule"):
+            if wanted and wanted["mode"] == active.get("name") and wanted["id"] == active["by_rule"]:
+                return ""
+            undo(layout_handler=layout_handler, by_owner=False)
+            if not wanted:
+                return f"{str(active['name']).title()} mode turned itself off: that situation is over."
+        if not wanted:
+            return ""
+        apply(wanted["mode"], layout_handler=layout_handler, by_rule=wanted["id"])
+        return (f"{wanted['mode'].title()} mode is on because of your rule ({rule_words(wanted)}). "
+                "Say \"undo that mode\" to turn it off for now.")
+    except Exception:                       # noqa: BLE001 - a rule never breaks a reply
+        return ""
+
+
+def add_rule(rule: dict) -> str:
+    if not _rule_ok({**rule, "id": "x"}):
+        return "I could not make sense of that rule."
+    name = _slug(rule["mode"])
+    if name not in all_modes():
+        return f"I do not have a mode called {name}. Say \"what modes do I have\"."
+    with _LOCK:
+        data = _load()
+        rules = data["rules"]
+        if len(rules) >= MAX_RULES:
+            return f"You already have {MAX_RULES} rules. Remove one first."
+        same = [r for r in rules if r["kind"] == rule["kind"] and all(
+            r.get(k) == rule.get(k) for k in ("surface", "from", "to"))]
+        for r in same:
+            rules.remove(r)
+        nid = f"r{int(_clock() * 1000) % 10_000_000}"
+        rules.append({**rule, "mode": name, "id": nid})
+        _save(data)
+    return (f"Rule saved: {rule_words({**rule, 'mode': name})}. It only turns a mode on, and a mode "
+            "only changes wording and the desktop screen. I tell you each time it does, and "
+            "\"undo that mode\" switches it off for that situation. Say \"remove the rule for "
+            f"{name} mode\" to end it.")
+
+
+def remove_rules(name: str = "") -> str:
+    slug = _slug(name)
+    with _LOCK:
+        data = _load()
+        keep = [r for r in data["rules"] if slug and r["mode"] != slug]
+        gone = len(data["rules"]) - len(keep)
+        data["rules"] = keep
+        if data.get("active") and data["active"].get("by_rule") and gone:
+            data["active"]["by_rule"] = ""           # it stays on, but is now the owner's to undo
+        _save(data)
+    if not gone:
+        return "You have no rule like that."
+    return f"Removed {gone} rule{'s' if gone != 1 else ''}."
+
+
+def rules_words() -> str:
+    rules = _load().get("rules") or []
+    if not rules:
+        return ("You have no mode rules. Say, for example, \"when I am on my phone use brief "
+                "mode\" or \"from 11pm to 7am use evening mode\".")
+    return "Your mode rules:\n" + "\n".join(f"- {rule_words(r)}" for r in rules)
+
+
+_TIME = r"(?P<{n}>\d{{1,2}}(?::\d{{2}})?\s*(?:am|pm)?)"
+
+
+def parse_time(text: str) -> Optional[str]:
+    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", str(text or "").strip().lower())
+    if not m:
+        return None
+    h, mi, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+    if ap:
+        if not 1 <= h <= 12:
+            return None
+        h = h % 12 + (12 if ap == "pm" else 0)
+    elif not m.group(2) and h <= 12:
+        return None                     # a bare "7" is not a time: it could be morning or evening
+    if h > 23 or mi > 59:
+        return None
+    return f"{h:02d}:{mi:02d}"
+
+
+_RULE_TIME = re.compile(
+    _LEAD + r"(?:every day\s+|each day\s+|daily\s+|every night\s+)?(?:from|between)\s+" + _TIME.format(n="a")
+    + r"\s+(?:to|until|till|and)\s+" + _TIME.format(n="b")
+    + r"\s+(?:use|start|switch to|turn on|put me in)\s+(?:my\s+|the\s+)?(?P<name>[a-z][a-z0-9 ]{0,30}?)\s+mode$")
+_RULE_SURFACE = re.compile(
+    _LEAD + r"(?:when(?:ever)?\s+i(?:'m| am)\s+(?:on|using)|on|when i use)\s+my\s+(?P<s>phone|desktop|computer|pc)\s*,?\s+"
+    r"(?:use|start|switch to|turn on|put me in)\s+(?:my\s+|the\s+)?(?P<name>[a-z][a-z0-9 ]{0,30}?)\s+mode$"
+    r"|" + _LEAD + r"(?:use|start|switch to|turn on)\s+(?:my\s+|the\s+)?(?P<name2>[a-z][a-z0-9 ]{0,30}?)\s+mode\s+"
+    r"(?:when(?:ever)?\s+i(?:'m| am)\s+(?:on|using)|on)\s+my\s+(?P<s2>phone|desktop|computer|pc)$")
+_RULE_AFTER = re.compile(
+    _LEAD + r"(?:after|from|before)\s+" + _TIME.format(n="a") + r"\s+(?:use|start|switch to|turn on)\s+"
+    r"(?:my\s+|the\s+)?(?P<name>[a-z][a-z0-9 ]{0,30}?)\s+mode$")
+_RULE_LIST = re.compile(r"^(?:what|which)\s+(?:mode\s+)?rules\s+(?:do i have|are there)$"
+                        r"|^(?:list|show)\s+(?:my\s+)?mode\s+rules$")
+_RULE_REMOVE = re.compile(
+    _LEAD + r"(?:remove|delete|forget|end|stop)\s+(?:the\s+|my\s+)?rule\s+for\s+(?:the\s+)?"
+    r"(?P<name>[a-z][a-z0-9 ]{0,30}?)\s+mode$"
+    r"|" + _LEAD + r"(?:remove|delete|forget|end|stop)\s+(?:all\s+)?(?:of\s+)?my\s+mode\s+rules$")
+
+
+def parse_rule(t: str) -> Optional[dict]:
+    """A sentence about RULES, or None. `t` is already normalised."""
+    if _RULE_LIST.match(t):
+        return {"act": "rules", "name": ""}
+    m = _RULE_REMOVE.match(t)
+    if m:
+        name = _slug(m.group("name") or "")
+        return {"act": "unrule", "name": name}
+    m = _RULE_TIME.match(t)
+    if m:
+        a, b = parse_time(m.group("a")), parse_time(m.group("b"))
+        name = find_mode(m.group("name"))
+        if a and b and a != b and name:
+            return {"act": "rule", "name": name, "rule": {"kind": "time", "mode": name, "from": a, "to": b}}
+        if name:
+            return {"act": "rule_problem", "name": name}
+        return None
+    m = _RULE_SURFACE.match(t)
+    if m:
+        name = find_mode(m.group("name") or m.group("name2") or "")
+        s = m.group("s") or m.group("s2")
+        s = "phone" if s == "phone" else "desktop"
+        if name:
+            return {"act": "rule", "name": name, "rule": {"kind": "surface", "mode": name, "surface": s}}
+        return None
+    m = _RULE_AFTER.match(t)
+    if m and find_mode(m.group("name")):
+        return {"act": "rule_problem", "name": find_mode(m.group("name"))}
+    return None
+
+
+
 def parse(text: str) -> Optional[dict]:
     """The sentence as `{"act": ..., "name": ...}`, or None when it is not about a
     mode. Whole sentences only; a name that is not a known mode is not ours."""
     t = _norm(text)
-    if not t or "mode" not in t and not re.search(r"back to normal|put (?:everything|it all) back", t):
+    if not t or "mode" not in t and not re.search(r"back to normal|put (?:everything|it all) back", t) \
+            and not _RULE_LIST.match(t):
         return None
+    rule = parse_rule(t)
+    if rule is not None:
+        return rule
     if _LIST.match(t):
         return {"act": "list", "name": ""}
     m = _OFF.match(t)
@@ -504,6 +759,16 @@ def handle(text: str) -> Optional[str]:
     if got is None:
         return None
     act, name = got["act"], got["name"]
+    if act == "rules":
+        return rules_words()
+    if act == "rule":
+        return add_rule(got["rule"])
+    if act == "rule_problem":
+        return ("A rule needs both ends of the time, like \"from 11pm to 7am use "
+                f"{name} mode\" (use am or pm, or 24-hour like 23:00), or a device, like "
+                f"\"when I am on my phone use {name} mode\".")
+    if act == "unrule":
+        return remove_rules(name)
     if act == "list":
         return list_words()
     if act == "preview":

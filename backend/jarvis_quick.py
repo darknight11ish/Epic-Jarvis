@@ -43335,6 +43335,38 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 peer=None, local=None, private: Optional[bool] = None,
                 client_surface: Optional[str] = None,
                 project=None) -> Optional[Result]:
+    """For /api/chat: the fast path's answer to this turn, or None. (The whole
+    story is in `_answer_turn`. This wrapper adds ONE thing, 2026-12-08: when the
+    owner has mode rules ("from 11pm to 7am use evening mode") and a rule changed
+    the mode on this turn, the reply starts with one line saying which rule did
+    it. Rules are checked only on a turn this path answers, so that line always
+    has a reply to sit in front of; a private chat, a crisis turn and a turn the
+    model answers never check them. With no rules it costs one small file read.)"""
+    res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
+                       client_surface=client_surface, project=project)
+    if res is None or getattr(res, "intent", "") == "modes":
+        return res
+    try:
+        if private is None:
+            private = _private_body(body)
+        if private or getattr(res, "private", False):
+            return res
+        import jarvis_modes as MODES
+        import jarvis_surface as SURFACE
+        surface = str(client_surface or "").lower()
+        surface = surface if surface in ("phone", "desktop") else SURFACE.current()
+        line = MODES.tick(time.time() if now is None else now, surface)
+        if line:
+            res.reply = f"{line}\n\n{res.reply}"
+    except Exception:                       # noqa: BLE001 - a rule never breaks a reply
+        pass
+    return res
+
+
+def _answer_turn(body, *, sched=None, now: Optional[float] = None,
+                 peer=None, local=None, private: Optional[bool] = None,
+                 client_surface: Optional[str] = None,
+                 project=None) -> Optional[Result]:
     """For /api/chat: the fast path's answer to this turn, or None. Every
     chat request counts as the owner being here ("what did I miss?" asks
     since the one before), whoever's words it carries. `peer`/`local`: the
