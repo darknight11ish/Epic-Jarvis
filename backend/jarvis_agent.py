@@ -10638,8 +10638,15 @@ _AFTER_OUTSIDE_EXTRA_RX = {name: tuple(re.compile(rx, re.I) for rx in patterns)
                            for name, patterns in {
     "send_email": (r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:e-?mail|mail|message)\s+\w+",
                    r"\b(?:and|then)\s+(?:e-?mail|mail)\s+\w+"),
+    "web_search": (r"\b(?:find|look\s*up|search|google|research)\b",),
     "draft_email": (r"\bdraft\b", r"^\s*(?:please\s+)?write\b.*\b(?:e-?mail|mail|message)\b"),
 }.items()}
+
+
+def _read_outside_text(watch) -> bool:
+    """Has this turn read anything that is NOT the owner's own record? A
+    memory_search (the owner's own saved facts) is not outside text."""
+    return any(n not in OWN_RECORD_READ_TOOLS for n in (getattr(watch, "read", None) or {}))
 
 
 def _outside_call_refusal(call: dict, convo: list, steps: list, say_step) -> None:
@@ -21123,7 +21130,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     # instead of being cut off mid-job. Only ever refuses more.
                     _turn_budget_refusal(call, convo, steps, say_step)
                     continue
-                if (AFTER_OUTSIDE_FILTER and watch.read and (call.get("function") or {}).get("name") not in
+                if (AFTER_OUTSIDE_FILTER and _read_outside_text(watch) and (call.get("function") or {}).get("name") not in
                         (None, "") and not callable_after_outside(
                             str((call.get("function") or {}).get("name")), diet_question)):
                     _outside_call_refusal(call, convo, steps, say_step)

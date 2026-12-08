@@ -47,6 +47,10 @@ for q, want in (("email Alex about Friday", True), ("email my landlord that the 
                 ("check my email", False), ("any new email?", False), (INBOX, False)):
     check(f"send_email after outside text for {q!r}: {want}", A.callable_after_outside("send_email", q) is want)
 
+check("a web search the owner asked to find still runs", A.callable_after_outside("web_search", "find walking boots"))
+check("a plain inbox question does not unlock a web search", not A.callable_after_outside("web_search", INBOX))
+check("reading the owner's own memory is not outside text", not A._read_outside_text(type("W", (), {"read": {"memory_search": 1}})()))
+check("reading the inbox is", A._read_outside_text(type("W", (), {"read": {"email_check": 1}})()))
 check("no owner words, no write", not A.callable_after_outside("todo_add", ""))
 
 
