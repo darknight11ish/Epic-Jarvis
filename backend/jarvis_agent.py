@@ -20173,6 +20173,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     dash_exempt = _antislop_dash_exemption()
     slop_filter = _antislop_filter(dash_exempt)
     claimed_undone = False
+    verify_receipt = None      # jarvis_verify.py: the post-answer check, if it ran
     said = {"any": False, "gap": False}
     # The delay of a spoken turn (jarvis_voice_flow.py): when this answer's
     # first word and first complete sentence arrive, as numbers. None - and
@@ -21259,6 +21260,40 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if _kind == "claimed_undone":
                 claimed_undone = True
             tell_owner(_line)
+        # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
+        # The phrase checks above are the fast path and have already run; this
+        # is the general second look, off unless `[verify] post_answer` says
+        # "shadow" or "on". It only ever ADDS words, asks the local model only,
+        # and fails open: any trouble in it leaves the answer exactly as sent.
+        try:
+            import jarvis_verify as _JV
+            _vmode = _JV.mode()
+            _vwords = _newest_user_text(messages)
+            if _vmode != "off" and _JV.should_check(
+                    "".join(model_words), steps, getattr(watch, "facts", ()),
+                    owner_words=_vwords, claimed_undone=claimed_undone,
+                    crisis=bool(watch.crisis), client_gone=bool(out.gone)):
+                def _vask(_msgs, _url=cur["url"], _model=cur["model"]):
+                    _r = _post(f"{_url.rstrip('/')}/api/chat",
+                               {"model": _model, "messages": _msgs, "stream": False,
+                                "think": False, "format": "json",
+                                "options": {"temperature": 0, "num_predict": 200}},
+                               timeout=60.0)
+                    return str(((_r or {}).get("message") or {}).get("content") or "")
+                _verdict = _JV.check(_vask, _vwords, "".join(model_words), steps,
+                                     getattr(watch, "facts", ()))
+                _retried = False
+                if _vmode == "on" and _JV.failed(_verdict):
+                    tell_owner(_JV.correction_line(_verdict, spoken=watch.spoken))
+                    convo.append({"role": "assistant", "content": "".join(model_words)})
+                    convo.append({"role": "system", "content": _JV.retry_note(_verdict)})
+                    _retried = True
+                    one_round(offer_tools=False)
+                verify_receipt = _JV.receipt(_verdict, mode_used=_vmode, retried=_retried)
+        except ClientGone:
+            raise
+        except Exception:                                  # noqa: BLE001
+            pass       # a failed check or retry costs the check, never the answer
         finish = (last.finish if last else None) or ("stop" if last and last.ended else None)
         if finish == "tool_calls":
             # The last round asked for a tool anyway, after tools were taken
@@ -21433,6 +21468,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             "crisis": watch.crisis,
             "side_talk": bool(watch.live and _is_side_talk(final_answer)),
             "claimed_undone": claimed_undone,
+            "verify": verify_receipt,
             "tool_sources": watch.sources,
             "unverified_quotes": unverified,
             "prompt_tokens": prompt_use["prompt"], "cached_tokens": prompt_use["cached"],
