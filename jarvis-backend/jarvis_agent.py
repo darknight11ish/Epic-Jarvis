@@ -9064,9 +9064,10 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     steps.append(step)
-    if name != "coming_up" and watch is not None and watch.note_needs_a_person(
-            ignore_read=("coming_up",),
-            ignore_conversation_taint=name in SCHEDULE_QUIETING):
+    if name != "coming_up" and watch is not None and (
+            watch.quieting_needs_a_person(ignore_read=("coming_up",))
+            if name in SCHEDULE_QUIETING
+            else watch.note_needs_a_person(ignore_read=("coming_up",))):
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
@@ -13327,7 +13328,7 @@ class _TurnWatch:
                         break       # the whole value: its pieces say nothing more
         return found[:5]
 
-    def note_needs_a_person(self, ignore_read=(), ignore_conversation_taint=False) -> str:
+    def note_needs_a_person(self, ignore_read=()) -> str:
         """"" when a note write in this turn goes by the config's own tier,
         else the card's line saying why it waits for a yes (NOTE_WRITES): a
         reading tool ran this turn, the conversation is tainted, or the
@@ -13344,11 +13345,24 @@ class _TurnWatch:
         it calls this with no exemption."""
         ignored = set(ignore_read or ())
         reads = [n for n in self.read if n not in ignored]
-        # `ignore_conversation_taint` (2026-12-08): ONLY the scheduler's two
-        # quieting verbs pass it - see SCHEDULE_QUIETING. The conversation-wide
-        # latch is not looked at; what ran in THIS turn still is.
-        tainted = self.tainted and not ignore_conversation_taint
-        if tainted or any(n not in NOTE_WRITES for n in reads):
+        if self.tainted or any(n not in NOTE_WRITES for n in reads):
+            return NOTE_AFTER_READING
+        if self.provenance:
+            return NOTE_AFTER_NOT_TYPED.format(how=_NOT_OWN_WORDS[self.provenance])
+        if self.app_context:
+            return NOTE_AFTER_APP_CONTEXT
+        return ""
+
+    def quieting_needs_a_person(self, ignore_read=()) -> str:
+        """The same question as `note_needs_a_person`, for the scheduler's two
+        QUIETING verbs only (SCHEDULE_QUIETING, 2026-12-08): "" when this turn
+        read nothing from outside (other than `ignore_read`) and the newest
+        message was typed or said by the owner. The conversation-wide `tainted`
+        latch is deliberately NOT looked at - an earlier turn's lookup must not
+        stop the owner cancelling a reminder. A separate method, so the note
+        rule above is untouched."""
+        ignored = set(ignore_read or ())
+        if any(n not in NOTE_WRITES for n in self.read if n not in ignored):
             return NOTE_AFTER_READING
         if self.provenance:
             return NOTE_AFTER_NOT_TYPED.format(how=_NOT_OWN_WORDS[self.provenance])

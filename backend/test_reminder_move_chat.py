@@ -133,9 +133,9 @@ def t_cancel_and_the_old_latch():
             s.add_at("reminder", S.wall_to_epoch(2026, 12, 9, 9, 0), "cactus")
             earlier = AG._TurnWatch([{"role": "user", "content": "x", "provenance": "typed"}],
                                     tainted=True)
-            why = earlier.note_needs_a_person(
-                ignore_read=("coming_up",),
-                ignore_conversation_taint=name in AG.SCHEDULE_QUIETING)
+            why = (earlier.quieting_needs_a_person(ignore_read=("coming_up",))
+                   if name in AG.SCHEDULE_QUIETING
+                   else earlier.note_needs_a_person(ignore_read=("coming_up",)))
             if name in ("cancel_scheduled", "snooze_scheduled"):
                 check(f"{name}: an EARLIER turn's reading no longer blocks it", why == "", why)
             else:
@@ -144,13 +144,11 @@ def t_cancel_and_the_old_latch():
                                   tainted=False)
         this_turn.read["web_read"] = 1
         check("cancel: a page read in THIS turn still blocks",
-              bool(this_turn.note_needs_a_person(ignore_read=("coming_up",),
-                                                 ignore_conversation_taint=True)))
+              bool(this_turn.quieting_needs_a_person(ignore_read=("coming_up",))))
         pasted = AG._TurnWatch([{"role": "user", "content": "x", "provenance": "pasted"}],
                                tainted=False)
         check("cancel: a message that was not typed still blocks",
-              bool(pasted.note_needs_a_person(ignore_read=("coming_up",),
-                                              ignore_conversation_taint=True)))
+              bool(pasted.quieting_needs_a_person(ignore_read=("coming_up",))))
         check("the default of note_needs_a_person is unchanged (notes keep asking)",
               bool(AG._TurnWatch([{"role": "user", "content": "x", "provenance": "typed"}],
                                  tainted=True).note_needs_a_person()))
