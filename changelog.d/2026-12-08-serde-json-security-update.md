@@ -1,0 +1,1 @@
+- **The desktop app's JSON library is updated to close two security warnings.** `serde_json` goes from 1.0.154 to 1.0.157, which fixes RUSTSEC-2026-0649 and RUSTSEC-2026-0650 and turns the `audit` check green again. Nothing you can see changes.
