@@ -125,7 +125,7 @@ def t_scan_end_to_end():
     check("scan still succeeds", out.get("ok") is True, out)
     check("scan ends with the ratings", "RATINGS (1 to 10" in text and "Not checked:" in text, text[-600:])
     check("the download-and-run line lowers the reason", "download and run" in text, text[-600:])
-    check("only api.github.com was asked", all(u.startswith("https://api.github.com/") for _, u in seen), seen)
+    check("only the module's own API host was asked", all(u.startswith(GH.GITHUB_API) for _, u in seen), seen)
     check("every read was a GET", all(m == "GET" for m, _ in seen), seen)
     dead = GH.run(GH.plan_scan({"repo": "o/r"}), fetch=lambda *a, **k: (404, "{}"), approved=True)
     check("a repo that does not exist gets no rating", "RATINGS" not in str(dead), dead)

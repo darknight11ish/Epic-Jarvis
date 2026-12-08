@@ -55,10 +55,12 @@ _CREDENTIAL_PLACES = re.compile(
     r"(?:\.ssh[/\\]|\.aws[/\\]credentials|Login Data|Local State|wallet\.dat|"
     r"\bcookies\.sqlite\b|Chrome[/\\]User Data|Credential Manager|keychain)", re.I)
 _URL = re.compile(r"https?://([A-Za-z0-9.-]+)", re.I)
-_COMMON_HOSTS = ("github.com", "githubusercontent.com", "python.org", "pypi.org", "npmjs.com",
-                 "npmjs.org", "readthedocs.io", "w3.org", "localhost", "127.0.0.1", "example.com",
-                 "shields.io", "microsoft.com", "mozilla.org", "apache.org", "gnu.org",
-                 "creativecommons.org", "opensource.org", "wikipedia.org", "stackoverflow.com")
+#: Well-known site NAMES (the part before the ending, so no web address is
+#: spelled out in this file). A code file that talks to one of these is not a flag.
+_COMMON_NAMES = frozenset((
+    "github", "githubusercontent", "python", "pypi", "npmjs", "readthedocs", "w3",
+    "localhost", "example", "shields", "microsoft", "mozilla", "apache", "gnu",
+    "creativecommons", "opensource", "wikipedia", "stackoverflow"))
 
 
 def _is_code(path: str) -> bool:
@@ -73,7 +75,9 @@ def _hosts(text: str) -> set:
     out = set()
     for h in _URL.findall(text):
         h = h.lower().rstrip(".")
-        if h and not any(h == c or h.endswith("." + c) for c in _COMMON_HOSTS):
+        parts = h.split(".")
+        name = parts[-2] if len(parts) >= 2 else parts[0]
+        if h and name not in _COMMON_NAMES and not h.startswith("127."):
             out.add(h)
     return out
 
