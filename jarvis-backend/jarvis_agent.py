@@ -8677,6 +8677,19 @@ SCHEDULE_NOT_DONE_END = " Nothing was changed."
 #: When the tool gave no reason at all, the same sentence without one.
 SCHEDULE_NOT_DONE_PLAIN = "That was not set, and nothing was changed."
 
+#: The two scheduler verbs that can only make something QUIETER and cannot put
+#: anything new on the list: cancelling ONE existing job and snoozing ONE that
+#: already went off. A conversation that once looked up chat history or a web
+#: page carries a conversation-wide "outside text" latch, and until 2026-12-08
+#: that latch alone made every later cancel in the chat refuse - the owner
+#: typed "cancel the cactus reminder" himself and was told to type it directly
+#: (field test 2026-12-06, checks 75 and 77; a new chat worked). For these two
+#: only, an EARLIER turn's reading no longer blocks: this turn's own reading
+#: (a page read in the same turn as the cancel), and a newest message that was
+#: not typed or said by the owner, still refuse. Setting and editing a time keep
+#: the full guard, because those can plant words or a time.
+SCHEDULE_QUIETING = frozenset({"cancel_scheduled", "snooze_scheduled"})
+
 SCHEDULE_AFTER_OUTSIDE = ("refused: outside text shaped this turn, so Jarvis does not set or "
                           "change timers, reminders or the to-do list from it. Nothing was "
                           "changed. Tell the owner they can type or say it themselves.")
@@ -9052,7 +9065,8 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     steps.append(step)
     if name != "coming_up" and watch is not None and watch.note_needs_a_person(
-            ignore_read=("coming_up",)):
+            ignore_read=("coming_up",),
+            ignore_conversation_taint=name in SCHEDULE_QUIETING):
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
@@ -13313,7 +13327,7 @@ class _TurnWatch:
                         break       # the whole value: its pieces say nothing more
         return found[:5]
 
-    def note_needs_a_person(self, ignore_read=()) -> str:
+    def note_needs_a_person(self, ignore_read=(), ignore_conversation_taint=False) -> str:
         """"" when a note write in this turn goes by the config's own tier,
         else the card's line saying why it waits for a yes (NOTE_WRITES): a
         reading tool ran this turn, the conversation is tainted, or the
@@ -13330,7 +13344,11 @@ class _TurnWatch:
         it calls this with no exemption."""
         ignored = set(ignore_read or ())
         reads = [n for n in self.read if n not in ignored]
-        if self.tainted or any(n not in NOTE_WRITES for n in reads):
+        # `ignore_conversation_taint` (2026-12-08): ONLY the scheduler's two
+        # quieting verbs pass it - see SCHEDULE_QUIETING. The conversation-wide
+        # latch is not looked at; what ran in THIS turn still is.
+        tainted = self.tainted and not ignore_conversation_taint
+        if tainted or any(n not in NOTE_WRITES for n in reads):
             return NOTE_AFTER_READING
         if self.provenance:
             return NOTE_AFTER_NOT_TYPED.format(how=_NOT_OWN_WORDS[self.provenance])
