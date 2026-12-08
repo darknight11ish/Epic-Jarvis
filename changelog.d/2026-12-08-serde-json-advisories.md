@@ -1,0 +1,1 @@
+- **A dependency security update (2026-12-08).** The desktop app's JSON library (`serde_json`) moves from 1.0.154 to 1.0.157, which fixes three published advisories (RUSTSEC-2026-0649, -0650, -0659) and turns the `audit` check green again. No change to what the app does.
