@@ -256,6 +256,14 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
 {
   check("the page mounts the applier only with the desktop shell",
     /window\.__TAURI__ && window\.__TAURI__\.core/.test(PAGE) && /mountChatLayout\(\{/.test(PAGE));
+  {
+    // The 0.2.682 field test: `onEvent` hears nothing until jarvis-link.js
+    // `start()` registers the shell's listeners, and this page never called it.
+    const startAt = PAGE.search(/\blink\.start\(\)/);
+    const mountAt = PAGE.search(/mountChatLayout\(\{/);
+    check("the page starts the link before it hands onEvent to the layout mount",
+      startAt > 0 && mountAt > startAt && /onEvent:\s*link\.onEvent/.test(PAGE));
+  }
   check("the page reads only the desktop's own list",
     PAGE.includes("/api/ui/commands?device=desktop") && !PAGE.includes("/api/ui/commands?device=phone"));
   check("the page answers through the one Rust command",
