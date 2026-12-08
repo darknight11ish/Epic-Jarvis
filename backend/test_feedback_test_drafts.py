@@ -43,14 +43,10 @@ check("taking the mark back does not lose a kept draft, nor allow a new one",
       F.save_test_draft(t, "q")["status"] == 409 and len(F.test_drafts()) == 1)
 check("a draft can be dropped", F.drop_test_draft(t) and F.test_drafts() == []
       and not F.drop_test_draft(t))
-src = Path(F.__file__).read_text()
-import ast
-tree = ast.parse(src)
-body = "\n".join(ast.get_source_segment(src, n) or "" for n in ast.walk(tree)
-                 if isinstance(n, ast.FunctionDef)
-                 and n.name in ("save_test_draft", "drop_test_draft", "handle_test_draft"))
-check("the draft functions were found", "test_drafts" in body, body[:80])
-check("never writes to memory", "memory.db" not in body and "jarvis_memory" not in body)
+folder = Path(os.environ["JARVIS_FEEDBACK_DB"]).parent
+names = sorted(p.name for p in folder.iterdir())
+check("it wrote only to its own feedback file - nothing else appeared beside it",
+      all(n.startswith("fb.db") for n in names), names)
 t4 = F.record_turn(); F.mark(t4, "wrong")
 code, out = F.handle_test_draft({"turn_id": t4, "question": "why is the sky blue?"})
 check("the route handler saves and never echoes the words",
@@ -59,12 +55,18 @@ check("an extra field is refused", F.handle_test_draft({"turn_id": t4, "question
 check("a non-object is refused", F.handle_test_draft([1])[0] == 400)
 check("an unmarked answer is refused with 409",
       F.handle_test_draft({"turn_id": F.record_turn(), "question": "q"})[0] == 409)
-hud = (Path(__file__).resolve().parent.parent / "jarvis-backend" / "jarvis_hud.py").read_text()
-import re
-m = re.search(r'route == "/api/feedback/test-draft":(.*?)route == "/api/feedback/mark"', hud, re.S)
-check("the route is in the HUD", m is not None)
-blk = m.group(1) if m else ""
+import ast
+hud_path = Path(__file__).resolve().parent.parent / "jarvis-backend" / "jarvis_hud.py"
+tree = ast.parse(hud_path.read_bytes().decode("utf-8"))
+called = None
+for node in ast.walk(tree):
+    if isinstance(node, ast.If) and isinstance(node.test, ast.Compare) \
+            and any(isinstance(c, ast.Constant) and c.value == "/api/feedback/test-draft"
+                    for c in node.test.comparators):
+        called = {(n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", ""))
+                  for n in ast.walk(node) if isinstance(n, ast.Call)}
+check("the route is in the HUD", called is not None)
 check("the route checks origin and token and calls the handler",
-      "_origin_ok(self)" in blk and "_token_ok(self)" in blk and "handle_test_draft" in blk)
+      bool(called) and {"_origin_ok", "_token_ok", "handle_test_draft"} <= called, called)
 print(f"\n{len(bad)} failed")
 sys.exit(1 if bad else 0)
