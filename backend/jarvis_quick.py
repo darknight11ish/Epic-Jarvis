@@ -724,6 +724,34 @@ def _run_mood_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _calm_exercise(s: str) -> Optional[Intent]:
+    """"help me breathe" / "ground me" (2026-12-08): a fixed script from
+    jarvis_wellbeing, never the model's words. answer_turn has already refused
+    a crisis turn before this runs, and calm_parse looks again."""
+    try:
+        import jarvis_wellbeing
+        kind = jarvis_wellbeing.calm_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if kind is None:
+        return None
+    return Intent("calm_exercise", {"kind": kind})
+
+
+def _run_calm_exercise(intent: Intent) -> Result:
+    """The script, as written in code. Private: it is never learned, counted
+    or turned into a suggestion, and nothing is stored."""
+    kind = str(dict(intent.f).get("kind", ""))
+    try:
+        import jarvis_wellbeing
+        said = jarvis_wellbeing.calm_answer(kind)
+    except Exception:                                           # noqa: BLE001
+        said = ""
+    if not said:
+        return Result("I could not start that exercise just now.", intent.name)
+    return Result(said, intent.name, private=True)
+
+
 def _run_voice_speed(intent: Intent,
                      conversation: Optional[str] = None) -> Result:
     """The SAME action as POST /api/voice/voices/speed (jarvis_voices.
@@ -2134,6 +2162,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "clear today's mood". A number only - no words, no verdict. No card, no
     # model; the sentence is whole-match so anything longer is ordinary chat.
     got = _mood_phrase(s)
+    if got is not None:
+        return got
+
+    # --- "help me breathe" / "ground me" (2026-12-08): a fixed calming script
+    # from jarvis_wellbeing. No model, no card, nothing stored. A crisis turn
+    # never gets here (answer_turn refuses it first).
+    got = _calm_exercise(s)
     if got is not None:
         return got
 
@@ -40624,6 +40659,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_habit_phrase(intent)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "calm_exercise":
+        return _run_calm_exercise(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
