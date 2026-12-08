@@ -10624,7 +10624,22 @@ def callable_after_outside(name: str, owner_words: str) -> bool:
         return False
     if re.search(r"(?<![a-z0-9_])" + re.escape(name.lower()) + r"(?![a-z0-9_])", text):
         return True
-    return any(rx.search(text) for rx in _TOOL_HINTS_RX.get(name, ()))
+    if any(rx.search(text) for rx in _TOOL_HINTS_RX.get(name, ())):
+        return True
+    return any(rx.search(text) for rx in _AFTER_OUTSIDE_EXTRA_RX.get(name, ()))
+
+
+#: Imperative phrasings the diet's hints do not need (an unrecognised question
+#: falls back to the full list) but this rule does, because here a miss refuses
+#: a real request: "email Alex about Friday" or "email my landlord that ..."
+#: names no hint word, and "check my email" must NOT count, so the verb has to
+#: START the owner's sentence. Owner words only; planted text never reaches it.
+_AFTER_OUTSIDE_EXTRA_RX = {name: tuple(re.compile(rx, re.I) for rx in patterns)
+                           for name, patterns in {
+    "send_email": (r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:e-?mail|mail|message)\s+\w+",
+                   r"\b(?:and|then)\s+(?:e-?mail|mail)\s+\w+"),
+    "draft_email": (r"\bdraft\b", r"^\s*(?:please\s+)?write\b.*\b(?:e-?mail|mail|message)\b"),
+}.items()}
 
 
 def _outside_call_refusal(call: dict, convo: list, steps: list, say_step) -> None:

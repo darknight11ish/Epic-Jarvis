@@ -43,6 +43,10 @@ check("a reminder the owner asked for in the same breath still runs",
       A.callable_after_outside("set_reminder", "check my calendar and remind me an hour before"))
 check("a tool named by its exact name still runs",
       A.callable_after_outside("todo_add", "use todo_add for milk"))
+for q, want in (("email Alex about Friday", True), ("email my landlord that the boiler is broken", True),
+                ("check my email", False), ("any new email?", False), (INBOX, False)):
+    check(f"send_email after outside text for {q!r}: {want}", A.callable_after_outside("send_email", q) is want)
+
 check("no owner words, no write", not A.callable_after_outside("todo_add", ""))
 
 
