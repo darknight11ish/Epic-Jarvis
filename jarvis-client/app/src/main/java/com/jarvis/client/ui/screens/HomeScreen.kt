@@ -855,6 +855,25 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
         actionLabel = problem?.button,
         onAction = noticeAction(problem, actions),
     )
+    // An offer, never a substitution: only when the PC cannot be reached and
+    // Local AI is already switched on (localai/LocalAiOffer.kt).
+    val context = LocalContext.current
+    val offerLocalAi = remember(problem?.kind) {
+        com.jarvis.client.localai.LocalAiOffer.shows(
+            problem?.kind,
+            com.jarvis.client.localai.LocalAiSettings(
+                com.jarvis.client.localai.SharedPrefsLocalAiFlags(context),
+            ).enabled,
+        )
+    }
+    if (offerLocalAi) {
+        Quiet(com.jarvis.client.localai.LocalAiOffer.BUTTON, onClick = actions.onOpenLocalAi)
+        Text(
+            com.jarvis.client.localai.LocalAiOffer.LINE,
+            style = MaterialTheme.typography.labelSmall,
+            color = LocalChrome.current.textLo,
+        )
+    }
 }
 
 @Immutable
