@@ -1189,6 +1189,8 @@ PHONE_STATUSES = {"phone-only", "desktop-todo"}
 # When an app starts calling one of these, the check FAILS and says to remove
 # the entry: a backend-only reason that has stopped being true is a lie.
 BACKEND_ONLY = {
+    # Wrong marks become draft tests (2026-12-08). Backend half only; see the written reason.
+    "/api/feedback/test-draft": "2026-12-08: after the owner says yes to \"save this question as a test?\" on a wrong-marked answer, jarvis_feedback.save_test_draft keeps the question as a draft test case. This is the backend half; the prompt in the desktop and the phone is the next pull request, and this row goes when it lands.",
     # The Study tab's read (2026-12-02, JARVIS-API section 102.5). Backend only on
     # BOTH apps today: this lane is the backend half; the desktop Study screen and
     # the phone's Study plate are the next two lanes, and this row goes when they land.

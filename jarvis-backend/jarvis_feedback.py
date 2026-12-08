@@ -765,6 +765,23 @@ def save_test_draft(turn_id, question, answer="", wanted="") -> dict:
     return {"ok": True, "status": 200, "turn_id": turn_id, "saved": True}
 
 
+def handle_test_draft(body) -> tuple:
+    """POST /api/feedback/test-draft: {"turn_id", "question", "answer"?, "wanted"?}
+    and nothing else. Returns (http_code, json). The owner's own yes on an
+    answer already marked wrong; the reply never repeats the words."""
+    if not isinstance(body, dict):
+        return 400, {"error": "need an object"}
+    extra = set(body) - {"turn_id", "question", "answer", "wanted"}
+    if extra:
+        return 400, {"error": "unknown field(s): " + ", ".join(sorted(map(str, extra)))}
+    out = save_test_draft(body.get("turn_id"), body.get("question"),
+                          body.get("answer") or "", body.get("wanted") or "")
+    code = int(out.pop("status", 200))
+    if not out.get("ok"):
+        return code, {"error": out.get("reason", "refused")}
+    return code, {"ok": True, "turn_id": out["turn_id"], "saved": True}
+
+
 def test_drafts() -> list:
     """Every kept draft, oldest first, as plain dicts."""
     with _LOCK, closing(_connect()) as c:

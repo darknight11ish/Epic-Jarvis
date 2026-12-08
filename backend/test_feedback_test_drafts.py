@@ -45,5 +45,17 @@ check("a draft can be dropped", F.drop_test_draft(t) and F.test_drafts() == []
       and not F.drop_test_draft(t))
 src = Path(F.__file__).read_text()
 check("never writes to memory", "memory.db" not in src.split("def save_test_draft")[1].split("def drop_test_draft")[0])
+t4 = F.record_turn(); F.mark(t4, "wrong")
+code, out = F.handle_test_draft({"turn_id": t4, "question": "why is the sky blue?"})
+check("the route handler saves and never echoes the words",
+      code == 200 and out == {"ok": True, "turn_id": t4, "saved": True}, (code, out))
+check("an extra field is refused", F.handle_test_draft({"turn_id": t4, "question": "q", "x": 1})[0] == 400)
+check("a non-object is refused", F.handle_test_draft([1])[0] == 400)
+check("an unmarked answer is refused with 409",
+      F.handle_test_draft({"turn_id": F.record_turn(), "question": "q"})[0] == 409)
+hud = (Path(__file__).resolve().parent.parent / "jarvis-backend" / "jarvis_hud.py").read_text()
+blk = hud.split('route == "/api/feedback/test-draft"')[1].split('route == "/api/feedback/mark"')[0]
+check("the route checks origin and token and calls the handler",
+      "_origin_ok(self)" in blk and "_token_ok(self)" in blk and "handle_test_draft" in blk)
 print(f"\n{len(bad)} failed")
 sys.exit(1 if bad else 0)
