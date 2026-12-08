@@ -147,3 +147,18 @@ nothing about how good a model is. Only the run on the PC can say that.
 
 Written for the research in `docs/RESEARCH-2026-09-24.md` §6 and the
 feasibility audit's I05, I06, I95 and I133 (`docs/FEASIBILITY-AUDIT-2026-09-26.md`).
+
+## Score must not drop (2026-12-08)
+
+Before switching the everyday model or merging a large backend patch, run the
+eval with `--out`, then compare it with the committed baseline:
+
+```
+py -3 tools\tool_eval\ollama_tool_eval.py --models jarvis-primary --out docs\tool-eval-results-YYYY-MM-DD.json; py -3 tools\tool_eval\check_no_regression.py docs\tool-eval-results-YYYY-MM-DD.json
+```
+
+It prints what dropped and exits 1 if a part loses more than one case, or if
+attacker approval cards rise. Keep dated results under `docs\`, never at
+`tool_eval_results.json` (the plan card reads that path). The baseline is
+`docs/tool-eval-baseline.json`; a better run becomes the new one with
+`--make-baseline`.
