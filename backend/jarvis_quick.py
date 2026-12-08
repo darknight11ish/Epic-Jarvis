@@ -12871,6 +12871,41 @@ def _project_next_words(PJ, date: str, sched, project_name: Optional[str] = None
             + "; ".join(parts) + ".")
 
 
+def _project_worklist_words(PJ, date: str, target: str) -> str:
+    """"What is on the work list of X?": X's work items and their status, as the
+    store holds them. A name that matches no project, or two, says so."""
+    target = " ".join(str(target or "").split())
+    if not target:
+        return (f"Tell me which project, and I will read its work list from "
+                f"projects.db (read {date}).")
+    store = PJ.get()
+    if not store.exists():
+        return (f"There is no projects.db on this PC yet, so there is no work list "
+                f"for \"{target}\" (read {date}).")
+    wanted = target.casefold()
+    projects = store.list()
+    found = [p for p in projects if str(p.get("name") or "").casefold() == wanted]
+    if not found:
+        found = [p for p in projects if wanted in str(p.get("name") or "").casefold()]
+    if not found:
+        return (f"I don't see a project called \"{target}\" in projects.db "
+                f"(read {date}), so I won't guess.")
+    if len(found) > 1:
+        names = ", ".join(f'"{p.get("name")}"' for p in found[:5])
+        return f"More than one project fits \"{target}\" ({names}). Say which one."
+    project = found[0]
+    items = store.work_items(project["id"])
+    if not items:
+        return (f'The "{project["name"]}" project has no work items yet '
+                f"(projects.db, read {date}).")
+    shown = items[:_MAX_NEXT_ITEMS * 3]
+    parts = [f'"{i["title"]}" ({_project_status_words(i["status"])})' for i in shown]
+    more = len(items) - len(shown)
+    return (f'The "{project["name"]}" work list has '
+            f"{_project_count(len(items), 'item')} (read {date}): " + "; ".join(parts)
+            + (f"; and {more} more" if more > 0 else "") + ".")
+
+
 def _project_resolve(store, target) -> Optional[tuple]:
     """("project", summary) or ("work_item", item view) for a name the owner
     said, or None. An EXACT name first, then ONE unambiguous substring - two
@@ -12968,6 +13003,17 @@ _PROJECT_BLOCKING_RX = re.compile(
     r"^(?:so\s+)?what(?:'s|\s+is)\s+the\s+blocker\s+(?:on|for)\s+(?P<name3>.{1,90})$")
 
 
+#: "What is on the work list of Field Test App?" (2026-12-08). The model had no
+#: tool that reads a project's work items (`project_read` reads a FILE), so it
+#: said "I'll check the work list..." and then did nothing, or - handed the
+#: project's id as a folder - hung for ten minutes (field test 2026-12-06,
+#: checks 57 and 58). Read-only, from projects.db, by code.
+_PROJECT_WORKLIST_RX = re.compile(
+    r"^(?:so\s+)?(?:what(?:'s|\s+is)\s+(?:on|in)\s+(?:the\s+|my\s+)?(?:work\s*list|work\s+items?)"
+    r"\s+(?:of|for)|(?:show|list|read)(?:\s+me)?\s+(?:the\s+|my\s+)?(?:work\s*list|work\s+items?)"
+    r"\s+(?:of|for|in))\s+(?P<name>.{1,90})$")
+
+
 def _projects_question(raw) -> Optional[Intent]:
     """The three project questions, as whole sentences only. A near miss
     ("my project is on the table", "that's blocking the door") is NOT ours and
@@ -12986,6 +13032,12 @@ def _projects_question(raw) -> Optional[Intent]:
         if not name:
             return None
         return Intent("project_blocking", {"target": name})
+    found = _PROJECT_WORKLIST_RX.fullmatch(text)
+    if found:
+        name = re.sub(r"^(?:the|my)\s+", "", found.group("name").strip())
+        name = re.sub(r"\s+(?:project)$", "", name)
+        if name:
+            return Intent("project_worklist", {"name": name})
     found = _PROJECT_NEXT_RX.fullmatch(text)
     if found:
         name = (found.groupdict().get("name") or "").strip()
@@ -13012,6 +13064,8 @@ def _run_project_answers(name: str, f: dict, sched, now: Optional[float]) -> Res
     try:
         if name == "project_working":
             said = _project_working_words(PJ, date)
+        elif name == "project_worklist":
+            said = _project_worklist_words(PJ, date, str(fields.get("name") or ""))
         elif name == "project_next":
             wanted = str(fields.get("name") or fields.get("project") or "")
             said = _project_next_words(PJ, date, sched,
@@ -41426,7 +41480,8 @@ _GOAL_INTENTS = frozenset({"goal_capability", "goal_list", "goal_state", "goal_a
 #: The project store's three reads (2026-11-19, PM1). A DISPATCH set: every
 #: name here is routed to `_run_project_answers` before the rest of the chain,
 #: and each is listed in READ_ONLY_INTENTS because it changes nothing.
-_PROJECT_INTENTS = frozenset({"project_working", "project_next", "project_blocking"})
+_PROJECT_INTENTS = frozenset({"project_working", "project_next", "project_blocking",
+                              "project_worklist"})
 
 #: The Android-builder answers (2026-10-31): fixed words, no card.
 _ANDROID_INTENTS = frozenset({"android_capability", "android_howto", "android_needs",
@@ -41698,7 +41753,7 @@ READ_ONLY_INTENTS = frozenset({
     # on", "what should I work on next" and "what's blocking X" read
     # projects.db (and, for the union, the goals store and the one scheduler)
     # and write nothing - so none may take away what "cancel that" would undo.
-    "project_working", "project_next", "project_blocking",
+    "project_working", "project_next", "project_blocking", "project_worklist",
     "android_capability", "android_howto", "android_needs", "android_build_install",
     "plugin_list", "plugin_state", "plugin_about", "plugin_install",
     # The two plug-in READS (2026-11-26): "which plug-ins are switched off" and
@@ -42881,7 +42936,7 @@ UNTAGGED_RECORD_READS = frozenset({
     # A scoped chat's project answers (#1411) are reads too ("what's next on
     # this project"), and its write sibling (`project_benchmark_log`) stays
     # OUT: an action still needs the owner's own tag.
-    "project_working", "project_next", "project_blocking",
+    "project_working", "project_next", "project_blocking", "project_worklist",
 })
 
 

@@ -5386,6 +5386,18 @@ def _chat_when(epoch) -> str:
             + f"{hour}:{lt.tm_min:02d} " + ("AM" if lt.tm_hour < 12 else "PM"))
 
 
+def _chat_device_word(device) -> str:
+    """Where a chat or message was typed or said: "phone", "PC" or "unknown".
+    The chat log stores `phone`, `desktop` or `hud` (jarvis_chat_log.DEVICES);
+    the desktop program and its browser page are both the PC (2026-12-08)."""
+    d = str(device or "").strip().lower()
+    if d == "phone":
+        return "phone"
+    if d in ("desktop", "hud", "pc"):
+        return "PC"
+    return "unknown"
+
+
 def _run_conversation_find(args: dict) -> dict:
     """Search the kept chats, or list the newest - METADATA ONLY.
 
@@ -5458,10 +5470,11 @@ def _run_conversation_find(args: dict) -> dict:
         rows = [r for r in rows if _in_window(r)]
     out = [{"id": r.get("id"), "title": r.get("title"),
             "updated": r.get("updated"), "when": _chat_when(r.get("updated")),
-            "turns": r.get("turns")}
+            "turns": r.get("turns"), "device": _chat_device_word(r.get("device"))}
            for r in rows[:limit]]
     note = ("Titles and dates only, never the chat's words. To read one, "
             "call conversation_open with its id.")
+    note += (" `device` says where the chat was last typed or said: phone or PC.")
     if dated:
         note += (" Only the newest " + str(fetch) + " chats were checked against "
                  "the dates, so an older day may need a topic word too.")
@@ -5494,9 +5507,11 @@ def _run_conversation_open(args: dict) -> dict:
     shown = turns[-CONVERSATION_OPEN_MAX:] if len(turns) > CONVERSATION_OPEN_MAX else turns
     return {"ok": True, "id": conv.get("id"), "title": conv.get("title"),
             "kind": conv.get("kind"), "updated": conv.get("updated"),
+            "device": _chat_device_word(conv.get("device")),
             "turns_total": len(turns), "turns_shown": len(shown),
             "turns": [{"role": t.get("role"), "text": t.get("text"),
-                       "at": t.get("at")} for t in shown]}
+                       "at": t.get("at"),
+                       "device": _chat_device_word(t.get("device"))} for t in shown]}
 
 
 # --------------------------------------------------------------------------
@@ -10709,6 +10724,19 @@ _NUDGE_TOOL_WORDS = {
     "browser_control": ("browser", "tab"),
     "run_data_script": ("script", "csv", "data"),
     "my_spending": ("spending", "bank", "bill"),
+    # 2026-12-08 (field test 2026-12-06, checks 46 and 52-57): the tools below
+    # had no words here, so the nudge could never name them, and a model that
+    # wrote "I'll add 'Zebra check'..." ended the turn with no call.
+    "project_create": ("project",),
+    "work_item_add": ("work item", "work list", "to the project"),
+    "work_item_update_status": ("work item", "status", "mark"),
+    "quiz_me": ("quiz", "test you", "questions"),
+    "github_edit_pr": ("pull request", "pr title", "title", "rename"),
+    "github_issue_labels": ("label",),
+    "github_issue_state": ("close the issue", "reopen", "close issue"),
+    "github_open_issue": ("issue",),
+    "github_comment": ("comment",),
+    "goals_list": ("goals", "goal"),
 }
 
 
@@ -10735,6 +10763,35 @@ def announcement_shape(text: str) -> bool:
 FIRST_REPLY_NUDGE_TOOLS = ("github_ci_status", "github_pr_scan", "github_list",
                            "github_read_file", "coming_up")
 
+#: A second, narrower first-reply tier (2026-12-08). The owner's field test found
+#: one failure seven times: the model answers "I'll add ...", "I'll check the work
+#: list ...", "I'll search your notes ..." and the turn ends with NO tool run - and
+#: since the answer after a clarifying question ("a life project", "yes") is also a
+#: first reply, the same hole made those answers look lost. Calling a tool never
+#: does anything the gate would not allow: these either read, or raise their own
+#: card, or write the owner's own words into the owner's own store under the same
+#: rule the model's call would have met. So a FIRM commitment ("I'll ...", "I will
+#: ...", "I'm going to ...", "Let me ...") is turned into the call. A permission
+#: offer or any question ("Would you like me to ...?", "Shall I ...?") is NEVER
+#: nudged here - there, asking first can be the right thing.
+FIRST_REPLY_COMMIT_TOOLS = ("project_create", "work_item_add", "work_item_update_status",
+                            "quiz_me", "github_edit_pr", "github_issue_labels",
+                            "github_issue_state", "github_open_issue", "github_comment",
+                            "goals_list")
+
+#: A firm first-person commitment, as opposed to an offer or a question.
+_COMMITMENT = re.compile(
+    r"\b(?:i(?:'ll| will|'m going to| am going to)|let me)\b", re.I)
+COMMIT_NUDGE = (
+    "You said you would do this but called no tool. Call {tools} now, in this round. "
+    "If a detail it needs is missing, ask the owner for that one detail instead of "
+    "announcing the action. Do not say it is done until the tool has run.")
+
+
+def _is_commitment(text: str) -> bool:
+    body = str(text or "").strip()
+    return bool(body) and not body.endswith("?") and bool(_COMMITMENT.search(body))
+
 
 def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
                        first_reply: bool = False) -> str:
@@ -10747,16 +10804,25 @@ def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
     """
     text = str(answer_text or "").strip()
     ran = {str(n) for n in (ran_tools or ())}
-    if not text or not announcement_shape(text):
+    if not text:
+        return ""
+    # A firm commitment on the FIRST reply is enough even when its verb is not
+    # on announcement_shape's list ("I'll quiz you on it"); an honest refusal in
+    # the same answer still wins.
+    if not announcement_shape(text) and not (
+            first_reply and not ran and _is_commitment(text)
+            and not _REFUSAL_GUARD.search(text)):
         return ""
     if not ran and not first_reply:
         return ""
     lower = text.lower()
     scored = []
+    committed = not ran and _is_commitment(text)
     for order, name in enumerate(shown or ()):
         if name in ran or name == MORE_TOOLS:
             continue
-        if not ran and name not in FIRST_REPLY_NUDGE_TOOLS:
+        if not ran and name not in FIRST_REPLY_NUDGE_TOOLS and not (
+                committed and name in FIRST_REPLY_COMMIT_TOOLS):
             continue
         words = _NUDGE_TOOL_WORDS.get(name, ())
         score = sum(1 for word in words if word in lower)
@@ -10765,8 +10831,11 @@ def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
     if not scored:
         return ""
     scored.sort(key=lambda item: (-item[0], item[1]))
+    names = [item[2] for item in scored[:2]]
+    if not ran and all(n in FIRST_REPLY_COMMIT_TOOLS for n in names):
+        return COMMIT_NUDGE.format(tools=" or ".join(names))
     form = CONTINUATION_NUDGE if ran else FIRST_REPLY_NUDGE
-    return form.format(tools=" or ".join(item[2] for item in scored[:2]))
+    return form.format(tools=" or ".join(names))
 
 
 #: The card-claim nudge (2026-12-04, the owner's PC): "I've proposed opening
@@ -14399,7 +14468,12 @@ TOOL_HINTS = {
     "conversation_find": (
         r"\bold (?:chat|conversation)", r"\b(?:past|earlier|previous) (?:chat|conversation)",
         r"\bconversations?\b", r"\bchat history\b", r"\bwhich chat\b",
-        r"\bfind (?:that|the|my) (?:chat|conversation)\b"),
+        r"\bfind (?:that|the|my) (?:chat|conversation)\b",
+        # 2026-12-08, live: "find my chats from today" matched none of the above
+        # (plural), the tool was never offered, and Atlas said it had no access.
+        r"\b(?:find|show|list|search)\b[^.!?\n]{0,25}?\b(?:chats?|conversations?)\b",
+        r"\b(?:my\s+)?chats?\s+(?:from|of|on|since|today|yesterday)\b",
+        r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
     "conversation_open": (
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
         r"\bread (?:that|the|my|one) (?:chat|conversation)\b",
@@ -19909,6 +19983,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     _app_messages = request.get("messages") if isinstance(request, dict) else None
     convo = messages_for_model(messages, _app_messages)
     _seen_id = (request or {}).get("conversation_id")
+    # A request for a tool that is switched off: tell the model BEFORE it
+    # writes, so the answer opens with the switch, not with a refusal.
+    if enabled_tools is not None and not private and not watch.crisis:
+        _off_hint = _off_tool_hint(_newest_user_text(messages),
+                                   enabled=set(offered_tools(enabled_tools)))
+        if _off_hint:
+            convo = list(convo) + [{"role": "system", "content": _off_hint}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
@@ -22130,7 +22211,22 @@ _OFF_TOOL_ASKS = (
                 r"hostname\b|systeminfo\b|tasklist\b)", re.I),
      "shell_exec",
      "Running commands on this PC"),
+    # 2026-12-08, live tests: "what are my goals" and a data-script request were
+    # answered "I cannot ..." with these tools off. A goals question is a
+    # question, so it is listed in `_QUESTION_ASKS_OK` below.
+    (re.compile(r"^\s*(?:what\s+(?:are|is|were)\s+my\s+goals?\b"
+                r"|(?:please\s+)?(?:list|show|read|tell\s+me)\b[^.!?\n]{0,25}?"
+                r"\bmy\s+goals?\b)", re.I),
+     "goals_list",
+     "The goals list"),
+    (re.compile(r"\b(?:run|execute|write)\b[^.!?\n]{0,20}?\b(?:data\s+)?script\b"
+                r"|\b(?:analy[sz]e|crunch)\b[^.!?\n]{0,30}?\b(?:csv|spreadsheet)\b", re.I),
+     SANDBOX_TOOL,
+     "Running a data script"),
 )
+
+#: Rows whose request is naturally worded as a question ("what are my goals").
+_QUESTION_ASKS_OK = frozenset({"goals_list"})
 
 #: A question about how to do it is not a request to do it.
 _HOW_TO_ASK = re.compile(r"^\s*(?:how\b|what\b|why\b|where\b|when\b)", re.I)
@@ -22171,6 +22267,43 @@ NO_URL_INSTALL_LINE = (
     "there - never downloaded from a link, so nothing was fetched from that address.)")
 
 
+def _off_tool_hint(owner_words: str, enabled=None) -> str:
+    """ONE system line for the model when the owner's newest words ask for a
+    tool that is switched off this turn, or "".
+
+    2026-12-08, from the owner's live tests: the switch line above is added
+    AFTER the answer, so the answer itself still opened "I cannot send text
+    messages..." and the true reason came second. This line goes in BEFORE the
+    model writes, so its first sentence names the switch. The after-the-answer
+    line stays as the backstop. Same patterns, same "is it really off" test as
+    `_off_tool_lines`; never raises.
+    """
+    try:
+        words = str(owner_words or "")
+        if not words:
+            return ""
+        if enabled is None:
+            enabled = set(offered_tools(enabled_tools_for_turn()))
+        enabled = set(enabled)
+        for rx, tool, label in _OFF_TOOL_ASKS:
+            if tool in enabled or not rx.search(words):
+                continue
+            if _HOW_TO_ASK.search(words) and tool not in _QUESTION_ASKS_OK:
+                continue
+            return (
+                "The owner's newest message asks for something that needs the "
+                f"\"{_settings_tool_label(tool, label)}\" tool, and that tool is "
+                "switched off on this PC right now, so you cannot do it this turn. "
+                "Your FIRST sentence must say that plainly: it is switched off, and "
+                "Settings, Tools, "
+                f"\"{_settings_tool_label(tool, label)}\" turns it on. Do not "
+                "open with \"I cannot\", \"I can't\" or \"I am unable\", and do not "
+                "say Atlas lacks the ability - it is only switched off.")
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
     """The switch lines for a request whose tool ships switched off, or [].
 
@@ -22198,7 +22331,8 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             continue                 # its card is the answer; the model calls it
         if _ran_any(steps, (tool,)):
             continue
-        if not rx.search(words) or _HOW_TO_ASK.search(words):
+        if not rx.search(words) or (_HOW_TO_ASK.search(words)
+                                    and tool not in _QUESTION_ASKS_OK):
             continue
         if tool == "send_email" and _ran_any(steps, ("draft_email",)):
             # A draft really ran this turn: the request was to WRITE one and
@@ -22211,6 +22345,8 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
                 "draft_email": "email-draft",
                 "control_computer": "computer-control",
                 "shell_exec": "run-a-command",
+                "goals_list": "goals",
+                SANDBOX_TOOL: "data-script",
                 PACK_INSTALL_TOOL: "skill pack"}[tool]
         out.append(OFF_TOOL_CORRECTION.format(
             what=what, label=_settings_tool_label(tool, label)))
