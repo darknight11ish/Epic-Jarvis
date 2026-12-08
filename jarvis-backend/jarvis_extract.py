@@ -500,6 +500,15 @@ def _accept(c, store, row) -> int:
                          meta=_fact_meta(row, c))
     c.execute("UPDATE proposals SET state='accepted', decided=?, fact_id=? WHERE id=?",
               (time.time(), fid, row["id"]))
+    if row.get("source") == "feedback_manner":
+        # 2026-12-08: the owner accepted "How I like things done: ..." - their
+        # own typed words from a Wrong tap. Pin it so it goes with every
+        # question ("Always keep in mind"). A refused pin (list full) leaves it
+        # an ordinary saved fact; the accept never fails because of it.
+        try:
+            store.pin(int(fid), how="card")
+        except Exception:
+            pass
     return fid
 
 
