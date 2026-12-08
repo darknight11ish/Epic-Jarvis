@@ -193,3 +193,6 @@ _jarvis-backup-*
 # (pinned PrivateLM commit + sha256 tree listing) when the native code changes.
 # Ignored so a rebuild on a dev PC never turns into a 34 MB commit.
 jarvis-client/native/vendor/
+
+# a test run can leave this empty habits database in backend/ (2026-12-08)
+backend/habits.db

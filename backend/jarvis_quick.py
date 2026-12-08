@@ -1738,6 +1738,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "what cloud lessons have you saved" / "stop saving cloud answers" ----
+    # (jarvis_cloud_lessons.py, 2026-12-08): the lessons Atlas kept from cloud
+    # answers, read from this PC's own file. Off by default; turning it ON raises
+    # the module's one card, OFF and forgetting are instant.
+    got = _cloud_lessons_prompt(s)
+    if got is not None:
+        return got
+
     # --- the data removal tool's LAW lane (2026-11-28) -----------------------
     # How many brokers Atlas knows, what law covers the owner's place, what a
     # broker's reply means, who to complain to, and what the tool can do. Asked
@@ -14974,6 +14982,70 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
         return Result("Nothing was changed.", "cloud_settings_change")
     return Result(CS.change_words(kind, status, body, provider=provider),
                   "cloud_settings_change")
+
+
+# --- cloud lessons in chat (jarvis_cloud_lessons.py, 2026-12-08) -------------
+_CL_THING = (r"(?:cloud\s+lessons|lessons\s+(?:from|learned\s+from)\s+(?:the\s+)?cloud|"
+             r"saved\s+cloud\s+(?:answers|lessons)|cloud\s+answers\s+(?:you(?:'ve|\s+have)\s+)?saved)")
+_CL_SHOW = re.compile(
+    r"(?:(?:what|which|how\s+many|show(?:\s+me)?|list)\s+(?:are\s+|do\s+you\s+have\s+|have\s+you\s+)?"
+    r"(?:my\s+|the\s+|any\s+)?" + _CL_THING + r"(?:\s+(?:do\s+you\s+have|have\s+you\s+(?:saved|kept)|"
+    r"saved|kept))?|(?:do\s+you|have\s+you)\s+(?:keep|save|saved|kept)\s+(?:cloud\s+answers|"
+    r"answers\s+from\s+the\s+cloud)(?:\s+as\s+lessons)?|"
+    r"is\s+(?:saving\s+cloud\s+(?:answers|lessons)|the\s+cloud\s+lessons?\s+(?:switch|setting))\s+on)")
+_CL_ON = re.compile(r"(?:turn\s+on|start|enable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                    r"cloud\s+lessons)|save\s+cloud\s+answers\s+as\s+lessons")
+_CL_OFF = re.compile(r"(?:turn\s+off|stop|disable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                     r"cloud\s+lessons)")
+_CL_FORGET = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+)?(?:my\s+|the\s+)?"
+                        r"(?:saved\s+)?cloud\s+(?:lessons|answers)")
+
+
+def _cloud_lessons_prompt(s: str) -> Optional[Intent]:
+    if _CL_SHOW.fullmatch(s):
+        return Intent("cloud_lessons", {})
+    for kind, rx in (("on", _CL_ON), ("off", _CL_OFF), ("forget", _CL_FORGET)):
+        if rx.fullmatch(s):
+            return Intent("cloud_lessons_change", {"kind": kind})
+    return None
+
+
+def _run_cloud_lessons(f: dict) -> Result:
+    """READ-ONLY: the switch and how many lessons are kept, in plain words."""
+    try:
+        import jarvis_cloud_lessons as CL
+        st = CL.stats()
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so there are "
+                      "no lessons.", "cloud_lessons")
+    if not st["on"]:
+        return Result("Saving cloud answers as lessons is off{0}. Say \"turn on saving "
+                      "cloud answers\" to change that; it asks first.".format(
+                          "" if not st["count"] else
+                          ", but {0} saved lesson(s) are still here".format(st["count"])),
+                      "cloud_lessons")
+    lines = ["Saving cloud answers as lessons is on. {0} lesson(s) kept; used {1} time(s) "
+             "so far.".format(st["count"], st["times_used"])]
+    for it in CL.lessons()[:5]:
+        lines.append("- {0}".format(it["q"][:120]))
+    lines.append("Say \"forget my cloud lessons\" to clear them all.")
+    # The list quotes the owner's own questions, so it is a private reply.
+    return Result("\n".join(lines), "cloud_lessons", private=True)
+
+
+def _run_cloud_lessons_change(f: dict) -> Result:
+    try:
+        import jarvis_cloud_lessons as CL
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so nothing was "
+                      "changed.", "cloud_lessons_change")
+    kind = str(f.get("kind") or "")
+    if kind == "forget":
+        n = CL.forget_all()
+        return Result("Forgot {0} cloud lesson(s).".format(n) if n
+                      else "There were no cloud lessons to forget.", "cloud_lessons_change")
+    status, body = CL.set_switch(kind == "on")
+    return Result(str(body.get("message") or "Nothing was changed."), "cloud_lessons_change")
 
 
 # --- the personal data removal tool (2026-11-26, PR 1 and PR 2 of 3) ---------
@@ -40493,6 +40565,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_settings(f)
     if n == "cloud_settings_change":
         return _run_cloud_settings_change(f, peer=peer, local=local)
+    if n == "cloud_lessons":
+        return _run_cloud_lessons(f)
+    if n == "cloud_lessons_change":
+        return _run_cloud_lessons_change(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -42052,6 +42128,9 @@ READ_ONLY_INTENTS = frozenset({
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
     "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
+    # The saved-cloud-lessons question reads one file; its change intent
+    # ("cloud_lessons_change") is absent on purpose - it writes.
+    "cloud_lessons",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
