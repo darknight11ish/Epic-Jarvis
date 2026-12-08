@@ -688,6 +688,24 @@ class JarvisApi(
     suspend fun injectTaskNote(note: String): ApiResult<Unit> =
         postJson("/api/task/note", """{"note":${quote(note)}}""")
 
+    // ------------------------------------------------------------ update ----
+    // "Update Atlas" (docs/JARVIS-API.md section 226; shapes in [PhoneUpdate]):
+    // the phone reads the PC's update state and ASKS for the update. The ask
+    // raises ONE approval card on the PC; this call never starts an update.
+
+    /** `GET /api/update/status` - versions, phase, and whether asking is allowed. */
+    suspend fun updateStatus(): ApiResult<JsonObject> = probe(PhoneUpdate.STATUS_PATH)
+
+    /**
+     * `POST /api/update/request` - ask for the update. The body is fixed and
+     * empty ([PhoneUpdate.REQUEST_BODY]); the PC answers 202 `pending` while its
+     * card is up, or 409 with its own sentence. Both are ANSWERS, so they come
+     * back through [postExplained].
+     */
+    suspend fun updateRequest(): ApiResult<JsonObject> =
+        postExplained(PhoneUpdate.REQUEST_PATH, PhoneUpdate.REQUEST_BODY)
+
+
     // ------------------------------------------------------------ notes ----
 
     /**

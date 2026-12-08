@@ -5700,6 +5700,20 @@ what is missing is only the Settings screen agreeing about who turned it off.
   to start a read, press HOME, lock the screen, hear it finish, and stop it from
   the shade.
 
+- **The phone's "Update Atlas" plate is built (2026-12-08); the sentences below
+  that call its screen "the next lane" are the 2026-11-18 record.** It is
+  `net/PhoneUpdate.kt` and `ui/screens/UpdatePlate.kt`, drawn on Platform checks
+  right under the phone's own app-update card, so "open updates" lands on both.
+  It reads `GET /api/update/status`, shows the PC's own sentences (why a button
+  is greyed, the phase, the card's seconds left), and its one button posts a
+  fixed empty body to `POST /api/update/request`. It cannot approve: the card is
+  approved on the PC or on Home with the phone's own fingerprint. It says in the
+  screen that it updates Atlas on the PC and never this phone's app. **Not run
+  on a real phone**; the whole path (tap, card, fingerprint, PC updating) is
+  still owed a field test. The desktop calls neither route (its Settings ->
+  Updates button runs the same updater), so `tools/check_parity.py` lists both
+  as `phone-only`.
+
 - **The phone can ask for a desktop update; the phone's own screen for it is
   the next lane, and that is one-sided on purpose for now** (2026-11-18; the
   owner's ask *"the desktop program can update itself, but only at the PC, and
