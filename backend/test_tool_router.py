@@ -667,8 +667,12 @@ def t_the_short_list_path_is_untouched():
         offer = A._new_offer(names)
         A._fill_offer(offer, names, question="search my notes for workout",
                       conversation_id="router-suite-short")
+    # The fixed core, plus (2026-12-08) the tools the owner's own words point at
+    # (A.short_list_extras) - never a router pick.
+    extras = A.short_list_extras("search my notes for workout", names,
+                                 [n for n in A.CORE_TOOLS if n in names])
     check("the short list still shows its fixed core (not the router)",
-          all(n in A.CORE_TOOLS for n in offer["shown"] if n != A.MORE_TOOLS),
+          all(n in A.CORE_TOOLS or n in extras for n in offer["shown"] if n != A.MORE_TOOLS),
           repr(offer["shown"]))
     check("... and records no routing decision of its own", offer["tool_routing"] == {},
           repr(offer["tool_routing"]))
