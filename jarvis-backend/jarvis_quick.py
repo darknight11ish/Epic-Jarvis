@@ -2700,6 +2700,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "state of Atlas": the eval score, the week's speed and the owner's
+    # goals as plain lines (jarvis_state_report.py, 2026-12-08). Read-only.
+    got = _state_report(s)
+    if got is not None:
+        return got
+
     # --- "PC help": why is my PC slow, how full is my disk ... (jarvis_pc_help.py) ---
     got = _pc_help(s)
     if got is not None:
@@ -4837,6 +4843,32 @@ def _run_storage_scan(intent: Intent) -> Result:
         return Result("I could not scan this PC's storage just now "
                       "({0}), so I will not guess.".format(type(exc).__name__),
                       "storage_scan")
+
+
+_STATE_REPORT = re.compile(
+    r"(?:(?:show|give|tell)\s+me\s+)?(?:the\s+|my\s+)?(?:weekly\s+)?"
+    r"(?:state\s+of\s+(?:atlas|jarvis)(?:\s+report)?|(?:atlas|jarvis)\s+(?:weekly\s+)?(?:report|state)|"
+    r"(?:atlas|jarvis)\s+report\s+card)|"
+    r"how\s+(?:is|are)\s+(?:atlas|jarvis)\s+(?:doing|performing|running)(?:\s+(?:this\s+week|lately))?|"
+    r"how\s+(?:well|fast)\s+is\s+(?:atlas|jarvis)\s+(?:doing|working|running)(?:\s+(?:this\s+week|lately))?")
+
+
+def _state_report(s: str) -> Optional[Intent]:
+    if _STATE_REPORT.fullmatch(s):
+        return Intent("state_report", {})
+    return None
+
+
+def _run_state_report(intent: Intent) -> Result:
+    """READ-ONLY: the quality-test score, the week's speed and the owner's own
+    goals. Calls no model, raises no card, writes nothing."""
+    try:
+        import jarvis_state_report as SR
+        return Result(SR.build()["text"], "state_report", private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result("I could not put the report together just now "
+                      "({0}), so I will not guess.".format(type(exc).__name__),
+                      "state_report")
 
 
 def _pc_help(s: str) -> Optional[Intent]:
@@ -41446,6 +41478,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_facts(f)
     if n == "storage_scan":
         return _run_storage_scan(intent)
+    if n == "state_report":
+        return _run_state_report(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -42052,6 +42086,7 @@ READ_ONLY_INTENTS = frozenset({
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
     "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
+    "state_report",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.

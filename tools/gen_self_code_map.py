@@ -293,7 +293,7 @@ SUBSYSTEMS = (
             "jarvis_agent", "jarvis_compaction", "jarvis_structured",
             "jarvis_tool_schema", "jarvis_tool_profiles", "jarvis_arbiter",
             "jarvis_prompt_coach", "jarvis_manner", "jarvis_antislop",
-            "jarvis_answer_style", "jarvis_about_card", "jarvis_self_check", "jarvis_job_check",
+            "jarvis_answer_style", "jarvis_about_card", "jarvis_self_check", "jarvis_state_report", "jarvis_job_check",
             "jarvis_capability_card",
             "jarvis_tool_router", "jarvis_vault_tools",
             "jarvis_personality_creator", "jarvis_plan", "jarvis_task_control",

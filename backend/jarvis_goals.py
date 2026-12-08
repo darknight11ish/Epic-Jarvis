@@ -578,6 +578,12 @@ def _with_unit(v, unit: str) -> str:
 def _read_bench(project: str, bench: str):
     """The default reader: the benchmark as jarvis_projects answers it
     (a chart-less read, one point). Raises when it does not exist."""
+    if project == "atlas":
+        # Atlas's own eval numbers (jarvis_state_report.py): the multi-step
+        # pass rate and the planted-instruction count, each with the bar the
+        # plan card is already held to. KeyError = not offered.
+        import jarvis_state_report
+        return jarvis_state_report.bench(bench)
     import jarvis_projects
     return jarvis_projects.get().results(project, bench, 1)
 

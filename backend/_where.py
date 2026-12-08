@@ -496,6 +496,10 @@ SHIPPED = (
     # tools/self_check.py; no route, no screen, no model call, writes nothing
     # to memory or chat history.
     "jarvis_self_check.py",
+    # The "state of Atlas" report (2026-12-08): the eval score, the week's speed
+    # and the owner's goals as plain lines, and the two eval numbers a goal step
+    # may follow (project "atlas"). Reads only; no model, no card, no network.
+    "jarvis_state_report.py",
     "jarvis_job_check.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
