@@ -8079,7 +8079,7 @@ TOOLS: dict = {
     "set_reminder": Tool(
         "set_reminder",
         "Set a reminder or alarm on this PC, once or repeating. `when_iso` "
-        "(YYYY-MM-DDTHH:MM) wins over `when`. No time given? Ask when.",
+        "wins over `when`. No time given? Ask when.",
         {"type": "object", "properties": {
             "text": {"type": "string",
                      "description": "the action only, in their words - never the whole "

@@ -2078,7 +2078,7 @@
   "type": "function",
   "function": {
    "name": "set_reminder",
-   "description": "Set a reminder or alarm on this PC, once or repeating. `when_iso` (YYYY-MM-DDTHH:MM) wins over `when`. No time given? Ask when.",
+   "description": "Set a reminder or alarm on this PC, once or repeating. `when_iso` wins over `when`. No time given? Ask when.",
    "parameters": {
     "type": "object",
     "properties": {
