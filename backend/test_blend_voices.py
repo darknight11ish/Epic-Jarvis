@@ -67,6 +67,7 @@ def check(name, cond, detail=""):
 
 
 TMP = Path(tempfile.mkdtemp(prefix="jarvis-blend-"))
+REPO = Path(__file__).resolve().parent.parent
 CFG, AUDIT, EVENTS, CARDS, SPAWNED = {}, [], [], [], []
 FP = {"v": "prints-1"}
 CHECKED = []          # what the (stand-in) owner check was asked, in order
@@ -478,6 +479,110 @@ def t_the_engine_loads_the_pinned_copy_only():
           and V.pack_kind() == K.V1)
     S.reload_engines()
     check("reloading the engines forgets it", S._TTS_VOICES == "")
+
+
+# ----------------------------------------------- the voice on a graphics card --
+
+def t_the_graphics_card_voice_is_off_unless_asked_and_possible():
+    """`[voice] tts_provider` (2026-12-05): the processor by default, the card
+    only with a library that can use it, and the processor again if it fails."""
+    reset("v1", "none")
+    built = []
+
+    class Part:
+        def __init__(self, **kw):
+            self.kw = kw
+
+    class Cfg:
+        def __init__(self, model=None):
+            self.model, self.silence_scale = model, 0.2
+
+    def run(version, want, fail_card=False):
+        built.clear()
+
+        class Tts:
+            def __init__(self, config):
+                built.append(config.model.kw.get("provider"))
+                if fail_card and config.model.kw.get("provider") == "cuda":
+                    raise RuntimeError("no card")
+                self.num_speakers, self.sample_rate = 54, 24000
+        S.sherpa_onnx = types.SimpleNamespace(
+            __version__=version, OfflineTtsKokoroModelConfig=Part, OfflineTtsModelConfig=Part,
+            OfflineTtsConfig=Cfg, OfflineTts=Tts)
+        CFG["tts_engine"] = "sherpa-onnx"
+        if want is None:
+            CFG.pop("tts_provider", None)
+        else:
+            CFG["tts_provider"] = want
+        S._mouth = lambda *a, **k: None
+        return S._build_tts_engine(), dict(S._TTS_DEVICE)
+
+    eng, dev = run("1.13.8+cuda", None)
+    check("by default the voice is built as before, with no provider named",
+          eng is not None and built == [None] and dev == {"asked": "cpu", "note": ""},
+          (built, dev))
+    eng, dev = run("1.13.8", "cuda")
+    check("asked for the card with an ordinary library: the processor, and it says so",
+          eng is not None and built == [None] and dev["asked"] == "cuda"
+          and dev["note"] == S.TTS_NO_GPU_LIBRARY, (built, dev))
+    eng, dev = run("1.13.8+cuda", "cuda")
+    check("asked for the card with the card library: built on the card",
+          eng is not None and built == ["cuda"] and dev == {"asked": "cuda", "note": ""},
+          (built, dev))
+    eng, dev = run("1.13.8+cuda", "cuda", fail_card=True)
+    check("the card fails: the voice still works, on the processor, and says so",
+          eng is not None and built == ["cuda", None] and dev["note"] == S.TTS_GPU_FAILED,
+          (built, dev))
+    CFG.pop("tts_provider", None)
+    S._TTS_DEVICE.update(asked="cpu", note="")
+    S.reload_engines()
+
+
+def t_the_timing_tool_never_calls_the_processor_a_card():
+    """tools/measure_tts_gpu.py against a pretend library."""
+    sys.path.insert(0, str(REPO / "tools"))
+    try:
+        import measure_tts_gpu as M
+    finally:
+        sys.path.pop(0)
+    folder = TMP / "measure"
+    folder.mkdir(exist_ok=True)
+    (folder / "model.onnx").write_bytes(b"x")
+    audio = types.SimpleNamespace(samples=[0.0] * 24000, sample_rate=24000)
+
+    class Part:
+        def __init__(self, **kw):
+            pass
+
+    class Tts:
+        def __init__(self, config):
+            pass
+
+        def generate(self, text, sid=0, speed=1.0):
+            return audio
+
+    def lib(version):
+        return types.SimpleNamespace(
+            __version__=version, OfflineTtsKokoroModelConfig=Part, OfflineTtsModelConfig=Part,
+            OfflineTtsConfig=Part, OfflineTts=Tts)
+
+    said = []
+    rc = M.main(["--models", str(folder)], sherpa=lib("1.13.8"), out=said.append)
+    check("an ordinary library: the processor is timed and the card is skipped in words",
+          rc == 0 and any(x.startswith("Processor") for x in said)
+          and any("skipped" in x for x in said), said)
+    old = M.card_memory
+    M.card_memory = lambda pid: ""
+    said = []
+    try:
+        M.main(["--models", str(folder)], sherpa=lib("1.13.8+cuda"), out=said.append)
+    finally:
+        M.card_memory = old
+    check("no memory held on any card: it warns that the card times are not card times",
+          any(x.startswith("Warning") for x in said), said)
+    said = []
+    rc = M.main(["--models", str(folder / "nothing")], sherpa=lib("1.13.8"), out=said.append)
+    check("no voice files: it says so and stops", rc == 2 and "No voice files" in said[0], said)
 
 
 # ------------------------------------------------------------- the picker, in words --

@@ -128,6 +128,10 @@ READERS = {
     # stores block - no fact text, no fact id, no search, so nothing from a
     # private topic can reach a model, a screen or a voice through it.
     "jarvis_self_portrait.py": ("mentions", "store().status() counts only; reads no fact"),
+    # The self-check (2026-12-06): builds its questions from the owner's USE-visible
+    # facts only (current_facts topics="use", search topics="use", and its own
+    # retired-pair SQL skips topic_blocked ids), and writes numbers, never fact text.
+    "jarvis_self_check.py": ("use", "questions come from use-visible facts; the retired-pair SQL skips topic_blocked ids"),
 }
 
 SEARCH_RECEIVER = re.compile(r"(?:^|\.)(?:store|st|_store)(?:\(\))?$|store\(\)$")

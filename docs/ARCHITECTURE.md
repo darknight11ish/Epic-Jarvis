@@ -1734,6 +1734,30 @@ out, is deleted from chat history too (docs/JARVIS-API.md §6, §18.1) -
 never the earlier wordings `erase()` cascades to alongside it, which may
 have been said in a different chat.
 
+**"Your words" beside a learned fact** (the memory review of 2026-12-06, fix
+3). A fact saved automatically from a conversation keeps `meta.said`: the ONE
+sentence of the owner's own attributed turns that shares the most words with
+the fact, word for word, at most 240 characters (`jarvis_auto_learn.said_quote`,
+fixed rules, no model). The reason is LAPSE (2026): learners that reword
+"I'm working at X for now" into "works at X" lose that it may be temporary,
+in every model and memory system it tested, and keeping the person's own
+wording is its fix. `said` is not in `ERASE_KEEPS_META`, so "Erase the words"
+wipes it with the rest. A card accepted by hand has none (its proposal
+carries no source sentence), and no app shows it yet; it is evidence for the
+owner and for the overnight tidy, never something the model is told to obey.
+
+**Memory cards nobody answers for 30 days leave the queue** (the memory
+review of 2026-12-06, fix 1: 55 waiting cards made learning look stalled).
+At the start of every learning pass, `jarvis_auto_learn.expire_old_cards()`
+sets the learner's own conversation cards older than `CARD_EXPIRE_DAYS` (30)
+to state `expired` - never the cards that pass is deciding, and never the
+overnight tidy's "stop using this fact?" cards. **Expired is not rejected:**
+nothing is saved and nothing is forgotten, and because the "don't learn
+again" lists read only `pending` and `rejected`, saying the same thing again
+brings a card back. Nothing is approved in bulk (the standing rule): this
+only removes cards. The learning counters (`expired`, `last_expired_at`) and
+their plain sentence say how many; the audit log gets the count only.
+
 **"Forget a time frame" forgets; it never erases** (the owner's decision
 of 2026-09-28; `jarvis_forget_range.py`, docs/JARVIS-API.md §64). Each fact
 on its ONE approved card is `retire()`d exactly as Forget retires it -
@@ -1756,6 +1780,21 @@ the label lives in the fact's own meta rather than a second table.
 words), and a Plain-manner turn's recall drops a shared fact before the
 model ever sees it (`without_shared_in_plain`) - Warm may use it. Never set
 by auto-learning or the model; docs/JARVIS-API.md §48 has the rest.
+
+**"Use memory only when it helps" - three taps on a fact (the owner's choice,
+2026-12-06).** Under an answer, each remembered fact in use has **Wrong** (the
+PC retires it, history kept), **Not relevant here** (it is not offered again to
+a question that shares at least half its word stems with this one; only stems,
+at most 8 per fact, are kept - never the question) and **Don't bring this up**
+(offered only when a question shares a word with it). One route,
+`POST /api/memory/feedback`; no card, because each only makes Atlas say less;
+held on a stale link; a pinned fact is never affected (pinning is the stronger,
+separate choice). Both apps have it on the list under an answer - the desktop
+quickbar's "Used in this answer" and the phone Home's "Used N memories". The
+Mind / Brain copies of that list keep Forget (and Erase on the desktop) only,
+and **switching Don't bring this up back off** is the About-you screen's job
+(next pull request); until then the backend takes `{"kind": "quiet", "on":
+false}` but no screen sends it. The existing relevance floors are unchanged.
 
 **Three tables are welded to one local rowid.** `facts` is
 `id INTEGER PRIMARY KEY`, `facts_fts` uses `content_rowid='id'`, and
@@ -1953,6 +1992,19 @@ fact_repeats  fact_id, said_at, how ("typed" | "voice")   "said again" - NO WORD
   if one question takes longer than 1.5 s, recall is exactly what it was
   (said once, in the audit log and `status()["reranker"]`). Its gain is
   measured only on the PC: the model cannot download in the container.
+- **The "stay quiet" gate** (the memory review of 2026-12-06, fix 2). The
+  one place recall may DROP a fact on purpose: with the re-ranker on and
+  `JARVIS_MEMORY_QUIET_GATE=1`, chat recall keeps only facts the re-ranker
+  scored at or above `JARVIS_MEMORY_RERANK_MIN`, and a question where none
+  pass gets no recalled facts at all. Pinned facts (added after search by
+  `with_profile()`), `find_one()`, the owner's lists and every writer are
+  untouched, and a missing, failing or slow re-ranker leaves the list exactly
+  as it was. **Off by default** for the same reason as the re-ranker;
+  `eval_memory.py` sweeps the threshold, picks it on the tune half by the
+  floors' rule (not one right fact fewer) and reports it on the test half.
+  `status()["reranker"]["quiet_gate"]` counts what it held back - numbers
+  only. Neither app shows that count yet (the memory counts list both apps
+  share was left as it is; a row is a follow-up).
 - **"Said again"** (idea 3). When the owner says a fact Jarvis already
   keeps, the learner's proposal is still dropped, and one row is kept: the
   fact's id, when the PC saw the turn arrive, typed or voice. Only from the
@@ -3014,6 +3066,70 @@ The two apps are meant to do the same things. These are the exceptions, each
 with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
+
+- **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
+  `style` action (a few short lines about how Atlas should write, no facts) has a
+  field on the desktop's Brain, Memory tab and none on the phone, like the notes'
+  bulk edits: long lines are easier to write with a keyboard, and the phone still
+  shows every other part of the card (lines by section, "Why?", Remove, the draft,
+  the weekly "still right?" check). Everything else on the card is in both apps.
+  Also not built yet, in either app: editing the card by chat or voice, linking
+  lines between sections, and Atlas proposing new sections.
+
+- **The learn-you self-check runs from a command on the PC, with no route and no
+  screen in either app** (2026-12-06). `tools/self_check.py` (over
+  `jarvis_self_check.py`) makes up to 40 questions from the owner's own facts,
+  asks the MEMORY what it would hand the model for each, and saves a line of
+  numbers (never words) so a run before a change can be set beside a run after.
+  There is no `/api/` route on purpose: the questions contain the owner's own
+  facts, and a phone or a web page has no reason to read them. It does not ask
+  the chat, because that would save the questions into chat history and could
+  learn what they state about the owner. So it measures what Atlas gives the
+  model, not what the model then says; the "stands by a true fact when you doubt
+  it" questions need answers and are judged only from `--answers`, by a rough
+  word check. Not yet run on the owner's PC.
+
+
+- **The contacts backup is the phone's alone** (2026-12-06; `PickContactActivity.kt`, `data/PendingText.kt`, `net/SmsDispatch.kt`). Voice texting is a phone feature, so there is no desktop half. When the phone may not read contacts, a voice text waits in memory only for two minutes, the PC is told plainly that nothing was sent, and the owner picks the person with Android's own picker and taps Send on a confirm. This changes the old "nothing is kept" line for exactly that case; the words are never written to disk or sent to the PC, and with the permission granted nothing is held. No route, no card. NOT MEASURED on a phone: the screens and the picker are proved by unit and source-pin tests and CI's compile only.
+- **The live chip is the phone's alone** (2026-12-06; `service/LiveChip.kt`). Android 16's Live Updates are a phone system feature: the link notification can show as a status-bar chip, lock-screen card and always-on card while a card waits for your yes or Atlas is thinking or working. The desktop has no such system surface to ask for, and its HUD already keeps the approvals card and the emergency stop always visible (they are two of the four protected cards). No backend route, field or permission is added, so `tools/check_parity.py` has nothing to classify. It has no Atlas switch on purpose: Android's own per-app Live Updates toggle decides, the same split as every other notification (2026-10-09). **NOT MEASURED:** the tests prove when it is asked for (never on a redacted phone, never on a phone older than API 36, never while offline or idle) and that its words are a closed set; no Android 16+ phone or emulator has shown it yet.
+
+- **Syncing a later Notion export is PC-only routes for now** (2026-12-06).
+  `POST /api/notion/sync-preview` and `/api/notion/sync` are PC only on purpose,
+  like the import they sit beside: the export and the vault are folders on this PC.
+  The desktop's Settings screen (Folders Jarvis may look in -> "Update your vault from a
+  later Notion export") shows each changed note with its own answer - keep mine, take
+  Notion's (a backup is kept) or keep both - and nothing is chosen for the owner. The
+  picker and the zip's path stay in Rust (`notion_sync_check`, `notion_sync_apply`), and
+  only the digest and the three allowed words go back. The phone gets no screen yet
+  because it has no path to give (the phone's own import takes an upload id and a vault
+  id); a phone screen through that no-path door is the named follow-up.
+
+- **Rearranging the screens by chat starts on the desktop** (2026-12-06, the owner:
+  "reorganize the UI on the desktop and Android app actively"). The queue and the chat
+  words are built (`jarvis_ui_layout.py`, `GET /api/ui/commands`,
+  `POST /api/ui/commands/result`) and **the desktop now applies a command**:
+  `hud-chat-layout.js` reads the desktop's own list, applies each command through the Edit
+  HUD's own reducer (`applyAction`, so the four protected cards can be moved or resized
+  but never hidden, and a fixed part of the HUD keeps its place and size), and answers
+  once in plain words through `hud_ui_command_answer` (the device is fixed to desktop in
+  Rust). Chat's own Undo/Redo keep a short history of chat's changes and refuse when the
+  layout changed another way since. **The phone applies commands too, in its OWN words**
+  (the owner's choice, 2026-12-06): its Home has four groups of cards and no sides or
+  sizes, so chat speaks the phone's own card titles and groups to it ("move Today to
+  the bottom", "hide Coming up", the groups being the top, the middle, the bottom and
+  the More menu) and `net/ChatLayout.kt` applies each through `HudLayout`'s own reducer
+  - the three safety cards move but are never hidden. A sentence both screens know is
+  read by each ("the top" is the desktop's top bar and the phone's top group); a word
+  only one screen has leaves the other alone and chat says so. A card SIZE is the
+  desktop's alone (the phone has no sizes, and chat says so rather than guess).
+  `APPLIERS` is true for both; a screen with no applier is told in chat and queued
+  nothing, so nothing is promised that no screen will do. Card SIZE is chat-only
+  on purpose: the owner's 2026-11-30 choice removed the editor's size buttons for
+  simplicity, and this session's choice added resizing back by chat alone, so the editor
+  still has no size control. The sentences that change a layout are matched whole and
+  only for cards the layout really has ("show the calendar" alone is still a calendar
+  question), and the layout's own undo sentence names the layout ("undo that layout
+  change") so it never takes the place of "cancel that" for a reminder.
 
 - **Several tools on with one card is the desktop's** (2026-12-01, the
   owner: "one windows hello can activate as many as I want"). Settings, What
@@ -5315,7 +5431,7 @@ what is missing is only the Settings screen agreeing about who turned it off.
 
 - **The automatic read-aloud switch is PC-only, and the phone has its own on-device switch - one-sided on purpose (2026-11-07).** The owner asked for a real control over Jarvis reading replies aloud: typed answers stay silent by default, voice answers are spoken, and an answer that uses what Jarvis remembers is read aloud by default in Jarvis Live too, unless it is extremely sensitive. The PC half is the backend-owned `GET/POST /api/read-aloud` switch (ON by default), wired from brain to mouth by the ready plug-in `plugins/ready/read-aloud` (`backend/jarvis_read_aloud.py`, `backend/test_read_aloud.py`): the Settings switch, the chat/Live sentences and the HUD quickbar all speak the same state, and a model answer can never toggle it. The phone half is its own local switch (`MemoryAloud`, `PrivateAloud`, default ON including "hey Jarvis"/Live), its own chat sentences and its own per-answer Read out loud in the message menu; the phone never calls `/api/read-aloud`. That is deliberate: the PC route controls the PC's speakers, and a phone change must not silence or unmute the desktop by accident. `tools/check_parity.py` classifies `/api/read-aloud` as `deliberate` with that reason; what is one-sided is the *switch's owner*, not the permission, and both apps still show every answer and the same sensitive-answer rule.
 
-- **The typed answer's layout picker is the desktop's, and the phone changes the same value through chat - one-sided on purpose (2026-11-25).** The owner asked: *"if atlas has a long response can it be put with bullet points"*, and *"make sure I can adjust it in the settings and adjust it through chat if i want to"*. The PC half is the one setting `answer-style.json` beside `manner.json` (`backend/jarvis_answer_style.py`, `backend/test_answer_style.py`): `auto` puts a list of three or more parts on bullets, `bullets` bullets any answer with more than one part, and `prose` adds no note at all (0 tokens, the bytes the model got before this existed). `jarvis_agent.with_style_note` places the note just before the newest question on a TYPED turn only - never on a spoken one, whose own note forbids lists - and the module's `GET/POST /api/answer-style` route is installed by the ready plug-in `plugins/ready/answer-style`, so no patch carries it. The desktop's Settings -> How Jarvis talks -> Long answers is the three-choice picker (`src-tauri/src/answer_style.rs` get_answer_style/set_answer_style, `src/answer-style-settings.js`). **The phone has no picker in this slice, and it does not need one to change the value:** every phone chat turn already sends the sentence that changes the SAME PC-wide setting ("use bullet points", "no bullet points", "plain paragraphs", "bullet points when it helps", each also after "from now on ..."), answered on the PC by `jarvis_quick.py` through `jarvis_answer_style.handle_set()`. A phone-side picker is the remaining screen slice, not a missing permission - nothing here leaves the PC, raises a card or changes what Jarvis does. `tools/check_parity.py` classifies `/api/answer-style` as `deliberate` with that reason. **The honest limit:** a conversation's FIRST question keeps the exact request it always had (the note starts with the first follow-up), because that request is pinned byte for byte by `backend/test_agent.py` and by the warm-up prefix.
+- **The typed answer's layout picker is the desktop's, and the phone changes the same value through chat - one-sided on purpose (2026-11-25).** The owner asked: *"if atlas has a long response can it be put with bullet points"*, and *"make sure I can adjust it in the settings and adjust it through chat if i want to"*. The PC half is the one setting `answer-style.json` beside `manner.json` (`backend/jarvis_answer_style.py`, `backend/test_answer_style.py`): `auto` puts a list of three or more parts on bullets, `bullets` bullets any answer with more than one part, and `prose` adds no note at all (0 tokens, the bytes the model got before this existed). `jarvis_agent.with_style_note` places the note just before the newest question on a TYPED turn only - never on a spoken one, whose own note forbids lists - and the module's `GET/POST /api/answer-style` route is installed by the ready plug-in `plugins/ready/answer-style`, so no patch carries it. The desktop's Settings -> How Jarvis talks -> Long answers is the three-choice picker (`src-tauri/src/answer_style.rs` get_answer_style/set_answer_style, `src/answer-style-settings.js`). **The phone has no picker in this slice, and it does not need one to change the value:** every phone chat turn already sends the sentence that changes the SAME PC-wide setting ("use bullet points", "no bullet points", "plain paragraphs", "bullet points when it helps", each also after "from now on ..."), answered on the PC by `jarvis_quick.py` through `jarvis_answer_style.handle_set()`. A phone-side picker is the remaining screen slice, not a missing permission - nothing here leaves the PC, raises a card or changes what Jarvis does. `tools/check_parity.py` classifies `/api/answer-style` as `deliberate` with that reason. **The honest limit:** a conversation's FIRST question keeps the exact request it always had (the layout note starts with the first follow-up), because that request is pinned byte for byte by `backend/test_agent.py` and by the warm-up prefix. **Simple words (2026-12-05) is the same one-sided shape:** a second switch in the same file, picked in the desktop's Settings (two radios under Long answers) and set on the phone through chat ("use simple words", "explain things simply", "keep it simple"); with it off nothing changes, and with it on its one note also goes on a first question.
 
 - **The auto Wi-Fi reconnect is the PC's, and only the PC's** (2026-11-08; the
   owner's ask: *"add a feature to jarvis that defaults on but can be changed in

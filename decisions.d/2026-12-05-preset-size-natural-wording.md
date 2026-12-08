@@ -1,1 +1,0 @@
-- **2026-12-05 — Preset sizes: the "can I load" wording is matched:** Found in a live test: the question was only understood as "what context sizes does the X preset have". The matcher now also takes "what sizes can I load/use/pick the X preset at".

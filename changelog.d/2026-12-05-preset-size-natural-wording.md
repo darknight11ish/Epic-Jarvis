@@ -1,1 +1,0 @@
-- **Asking which sizes you can load now works in plain wording.** "What context sizes can I load the General preset at?" gets the measured list instead of a guess from the AI model.

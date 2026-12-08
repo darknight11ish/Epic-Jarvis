@@ -35,6 +35,22 @@ export const STALE =
 export const ADD_LABEL = "Add a folder…";
 export const REMOVE_LABEL = "Remove";
 export const NOTION_LABEL = "Choose the .zip…";
+/** "Update your vault from a later Notion export" (2026-12-06). */
+export const SYNC_LABEL = "Update from a later export…";
+export const SYNC_APPLY_LABEL = "Update my vault";
+export const SYNC_CANCEL_LABEL = "Cancel";
+export const SYNC_TITLE = "Update your vault from a later Notion export";
+export const SYNC_DETAIL =
+  "Export your Notion workspace again, choose the new .zip, and Atlas adds only the notes "
+  + "your vault does not have. A note that changed waits for your answer, and nothing is "
+  + "written until you approve one card on the PC.";
+/** The answers a changed note can be given, in the words the page shows. */
+export const SYNC_ANSWERS = [
+  { value: "", words: "Leave it for now" },
+  { value: "vault", words: "Keep mine" },
+  { value: "notion", words: "Take Notion's (a backup is kept)" },
+  { value: "both", words: "Keep both" },
+];
 /** The button the send-to-phone card draws, and the one line under it. */
 export const SEND_LABEL = "Send a file to your phone…";
 export const SEND_NOTE =
@@ -175,10 +191,85 @@ export function actions(view, live) {
     remove: view.available,
     notion: view.available && view.canImport && live && view.folders.some((f) => f.exists),
     send: view.available && live,
+    sync: view.available && view.canImport && live,
   };
 }
 
 /** The lines under a folder's name. */
 export function folderLines(f) {
   return f.exists ? [f.path] : [f.path, NOT_HERE];
+}
+
+/**
+ * The PC's comparison for a later Notion export (`POST /api/notion/sync-preview`,
+ * through `notion_sync_check`, the zip's path already taken off by Rust).
+ * `ok: false` carries `reason` in the PC's words. Changed notes the PC could
+ * not match with certainty (`ambiguous`) are listed but get no answer: they are
+ * never written.
+ */
+export function readSync(answer) {
+  if (!answer || typeof answer !== "object") {
+    return { ok: false, reason: "Atlas did not answer. Try again in a moment." };
+  }
+  const plan = answer.plan && typeof answer.plan === "object" ? answer.plan : null;
+  if (answer.ok !== true || !plan) {
+    return { ok: false, reason: text(answer.reason).trim() || "Atlas could not compare that export." };
+  }
+  const counts = plan.counts && typeof plan.counts === "object" ? plan.counts : {};
+  const refused = text(plan.refused).trim();
+  const differing = Array.isArray(plan.differing) ? plan.differing : [];
+  return {
+    ok: !refused,
+    reason: refused,
+    said: text(answer.said).trim(),
+    vaultName: text(plan.vault_name),
+    digest: text(plan.digest),
+    counts: {
+      new: num(counts.new),
+      same: num(counts.same),
+      differs: num(counts.differs),
+      ambiguous: num(counts.ambiguous),
+    },
+    newFiles: num(plan.new_files),
+    total: num(plan.differing_total),
+    items: differing
+      .filter((i) => i && typeof i === "object" && text(i.key))
+      .map((i) => ({
+        key: text(i.key),
+        title: text(i.title) || text(i.key),
+        said: text(i.said),
+        // Only a note the PC matched for certain can be given an answer.
+        canAnswer: text(i.status) === "differs",
+      })),
+  };
+}
+
+/** `{key: word}` for the notes the owner answered; "Leave it" is not sent. */
+export function syncChoices(picked) {
+  const out = {};
+  if (!picked || typeof picked !== "object") return out;
+  for (const [key, value] of Object.entries(picked)) {
+    if (value === "vault" || value === "notion" || value === "both") out[key] = value;
+  }
+  return out;
+}
+
+/** The one line under the comparison: what will happen if the owner goes on. */
+export function syncSummary(view) {
+  if (!view || !view.ok) return "";
+  const c = view.counts;
+  const parts = [];
+  if (c.new) parts.push(`${count(c.new)} new ${c.new === 1 ? "note" : "notes"} to add`);
+  if (view.newFiles) parts.push(`${count(view.newFiles)} new ${view.newFiles === 1 ? "file" : "files"}`);
+  if (c.differs) parts.push(`${count(c.differs)} changed ${c.differs === 1 ? "note" : "notes"} waiting for your answer`);
+  if (c.ambiguous) parts.push(`${count(c.ambiguous)} the PC could not match for certain (left alone)`);
+  if (c.same) parts.push(`${count(c.same)} already the same`);
+  const where = view.vaultName ? ` Your vault: ${view.vaultName}.` : "";
+  return (parts.length ? `${parts.join(", ")}.` : "Nothing to add: your vault already has everything.") + where;
+}
+
+/** What the page says after the sync, in the PC's words. */
+export function syncWords(out) {
+  if (!out || typeof out !== "object") return "Done.";
+  return text(out.said).trim() || text(out.reason).trim() || (out.ok === false ? "Nothing was changed." : "Done.");
 }

@@ -94,7 +94,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -136,7 +136,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -178,7 +178,7 @@
           "text": "What do you remember about my sister?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -220,7 +220,7 @@
           "text": "What do you remember about my sister?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -262,7 +262,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -304,7 +304,7 @@
           "text": "What is on my calendar today?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -388,7 +388,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -430,7 +430,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -472,7 +472,7 @@
           "text": "What time is it?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         },
@@ -556,7 +556,7 @@
           "text": "What is on my calendar today?",
           "threshold": 0.5,
           "too_short": false,
-          "voice_print": "phone",
+          "voice_print": "general",
           "wake_heard": false,
           "wake_score": 0.0
         }
@@ -672,25 +672,19 @@
             },
             {
               "balanced": true,
-              "score": 0.9993,
+              "score": 0.9994,
               "seconds": 2.6,
               "very_strict": true
             },
             {
               "balanced": true,
-              "score": 0.9987,
+              "score": 0.9988,
               "seconds": 2.6,
               "very_strict": true
             },
             {
               "balanced": true,
-              "score": 0.9982,
-              "seconds": 2.6,
-              "very_strict": true
-            },
-            {
-              "balanced": true,
-              "score": 0.9982,
+              "score": 0.9984,
               "seconds": 2.6,
               "very_strict": true
             },
@@ -708,7 +702,43 @@
             },
             {
               "balanced": true,
-              "score": 0.9989,
+              "score": 0.9991,
+              "seconds": 2.6,
+              "very_strict": true
+            },
+            {
+              "balanced": true,
+              "score": 0.9992,
+              "seconds": 2.6,
+              "very_strict": true
+            },
+            {
+              "balanced": true,
+              "score": 0.999,
+              "seconds": 2.6,
+              "very_strict": true
+            },
+            {
+              "balanced": true,
+              "score": 0.9987,
+              "seconds": 2.6,
+              "very_strict": true
+            },
+            {
+              "balanced": true,
+              "score": 0.9984,
+              "seconds": 2.6,
+              "very_strict": true
+            },
+            {
+              "balanced": true,
+              "score": 0.9985,
+              "seconds": 2.6,
+              "very_strict": true
+            },
+            {
+              "balanced": true,
+              "score": 0.9987,
               "seconds": 2.6,
               "very_strict": true
             },
@@ -720,43 +750,7 @@
             },
             {
               "balanced": true,
-              "score": 0.9986,
-              "seconds": 2.6,
-              "very_strict": true
-            },
-            {
-              "balanced": true,
               "score": 0.9984,
-              "seconds": 2.6,
-              "very_strict": true
-            },
-            {
-              "balanced": true,
-              "score": 0.9984,
-              "seconds": 2.6,
-              "very_strict": true
-            },
-            {
-              "balanced": true,
-              "score": 0.9986,
-              "seconds": 2.6,
-              "very_strict": true
-            },
-            {
-              "balanced": true,
-              "score": 0.9986,
-              "seconds": 2.6,
-              "very_strict": true
-            },
-            {
-              "balanced": true,
-              "score": 0.9982,
-              "seconds": 1.7,
-              "very_strict": false
-            },
-            {
-              "balanced": true,
-              "score": 0.9983,
               "seconds": 1.7,
               "very_strict": false
             },
@@ -767,25 +761,31 @@
               "very_strict": false
             },
             {
+              "balanced": true,
+              "score": 0.9989,
+              "seconds": 1.7,
+              "very_strict": false
+            },
+            {
               "balanced": false,
-              "score": 0.0069,
+              "score": 0.0098,
               "seconds": 2.6,
               "very_strict": false
             },
             {
               "balanced": false,
-              "score": 0.021,
+              "score": 0.0239,
               "seconds": 2.6,
               "very_strict": false
             },
             {
               "balanced": false,
-              "score": 0.0262,
+              "score": 0.0291,
               "seconds": 2.6,
               "very_strict": false
             }
           ],
-          "print": "phone",
+          "print": "general",
           "strong_model": true,
           "suggested_thresholds": {
             "ok": false,
@@ -1427,6 +1427,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -1437,16 +1438,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -1458,12 +1450,27 @@
                   "samples": 12
                 },
                 {
-                  "condition": "general",
-                  "samples": 26
+                  "condition": "table",
+                  "samples": 14
+                },
+                {
+                  "condition": "noise",
+                  "samples": 12
                 }
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -1856,6 +1863,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -1866,16 +1874,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -1887,12 +1886,27 @@
                 "samples": 12
               },
               {
-                "condition": "general",
-                "samples": 26
+                "condition": "table",
+                "samples": 14
+              },
+              {
+                "condition": "noise",
+                "samples": 12
               }
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -2286,6 +2300,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -2296,6 +2311,7 @@
               "trained": false
             },
             "general": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -2306,6 +2322,7 @@
               "trained": false
             },
             "phone": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -2704,6 +2721,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -2714,6 +2732,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -2724,6 +2743,7 @@
             "trained": false
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -3346,6 +3366,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -3356,6 +3377,7 @@
               "trained": false
             },
             "general": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -3366,6 +3388,7 @@
               "trained": false
             },
             "phone": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -3791,6 +3814,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -3801,6 +3825,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -3811,6 +3836,7 @@
             "trained": false
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -4413,6 +4439,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -4423,16 +4450,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -4446,6 +4464,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -4838,6 +4867,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -4848,16 +4878,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -4871,6 +4892,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -5465,6 +5497,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -5475,16 +5508,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -5498,6 +5522,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -5890,6 +5925,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -5900,16 +5936,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -5923,6 +5950,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -6497,6 +6535,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -6507,16 +6546,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -6530,6 +6560,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -6922,6 +6963,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -6932,16 +6974,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -6955,6 +6988,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -7549,6 +7593,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -7559,16 +7604,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -7582,6 +7618,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -7974,6 +8021,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -7984,16 +8032,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -8007,6 +8046,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -8601,6 +8651,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -8611,16 +8662,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -8634,6 +8676,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -9026,6 +9079,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -9036,16 +9090,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -9059,6 +9104,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -9653,6 +9709,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -9663,16 +9720,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -9686,6 +9734,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -10078,6 +10137,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -10088,16 +10148,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -10111,6 +10162,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -10705,6 +10767,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -10715,16 +10778,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -10738,6 +10792,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -11130,6 +11195,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -11140,16 +11206,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -11163,6 +11220,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -11757,6 +11825,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -11767,16 +11836,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -11790,6 +11850,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -12182,6 +12253,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -12192,16 +12264,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -12215,6 +12278,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -12608,6 +12682,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -12618,16 +12693,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -12639,12 +12705,27 @@
                   "samples": 12
                 },
                 {
-                  "condition": "general",
-                  "samples": 26
+                  "condition": "table",
+                  "samples": 14
+                },
+                {
+                  "condition": "noise",
+                  "samples": 12
                 }
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -13037,6 +13118,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -13047,16 +13129,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -13068,12 +13141,27 @@
                 "samples": 12
               },
               {
-                "condition": "general",
-                "samples": 26
+                "condition": "table",
+                "samples": 14
+              },
+              {
+                "condition": "noise",
+                "samples": 12
               }
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -13467,6 +13555,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -13477,16 +13566,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -13498,12 +13578,27 @@
                   "samples": 12
                 },
                 {
-                  "condition": "general",
-                  "samples": 26
+                  "condition": "table",
+                  "samples": 14
+                },
+                {
+                  "condition": "noise",
+                  "samples": 12
                 }
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -13639,7 +13734,8 @@
               "samples": 38,
               "subprints": [
                 "close",
-                "general"
+                "table",
+                "noise"
               ],
               "wake_check": "not built: no wake-word model"
             },
@@ -13930,6 +14026,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -13940,16 +14037,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -13961,12 +14049,27 @@
                 "samples": 12
               },
               {
-                "condition": "general",
-                "samples": 26
+                "condition": "table",
+                "samples": 14
+              },
+              {
+                "condition": "noise",
+                "samples": 12
               }
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -14340,6 +14443,7 @@
           "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart)",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -14350,6 +14454,7 @@
               "trained": false
             },
             "general": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -14360,6 +14465,7 @@
               "trained": false
             },
             "phone": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -14754,6 +14860,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -14764,6 +14871,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -14774,6 +14882,7 @@
             "trained": false
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -15175,6 +15284,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -15185,6 +15295,7 @@
               "trained": false
             },
             "general": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -15195,6 +15306,7 @@
               "trained": false
             },
             "phone": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -15603,6 +15715,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -15613,6 +15726,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -15623,6 +15737,7 @@
             "trained": false
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -16225,6 +16340,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -16235,16 +16351,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -16258,6 +16365,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -16650,6 +16768,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -16660,16 +16779,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -16683,6 +16793,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -17277,6 +17398,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -17287,16 +17409,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -17310,6 +17423,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -17702,6 +17826,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -17712,16 +17837,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -17735,6 +17851,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -18329,6 +18456,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -18339,16 +18467,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -18362,6 +18481,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -18754,6 +18884,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -18764,16 +18895,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -18787,6 +18909,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -19321,6 +19454,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -19331,16 +19465,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -19354,6 +19479,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -19746,6 +19882,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -19756,16 +19893,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -19779,6 +19907,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -20172,6 +20311,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -20182,16 +20322,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -20203,12 +20334,27 @@
                   "samples": 12
                 },
                 {
-                  "condition": "general",
-                  "samples": 26
+                  "condition": "table",
+                  "samples": 14
+                },
+                {
+                  "condition": "noise",
+                  "samples": 12
                 }
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -20347,7 +20493,8 @@
               "samples": 38,
               "subprints": [
                 "close",
-                "general"
+                "table",
+                "noise"
               ],
               "wake_check": "not built: no wake-word model"
             },
@@ -20642,6 +20789,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -20652,16 +20800,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -20673,12 +20812,27 @@
                 "samples": 12
               },
               {
-                "condition": "general",
-                "samples": 26
+                "condition": "table",
+                "samples": 14
+              },
+              {
+                "condition": "noise",
+                "samples": 12
               }
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -21062,6 +21216,7 @@
           "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx)",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -21072,16 +21227,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 12,
@@ -21095,6 +21241,17 @@
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -21492,6 +21649,7 @@
         "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -21502,16 +21660,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 12,
@@ -21525,6 +21674,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -21918,6 +22078,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -21928,6 +22089,7 @@
               "trained": false
             },
             "general": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -21938,6 +22100,7 @@
               "trained": false
             },
             "phone": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -22332,6 +22495,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -22342,6 +22506,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -22352,6 +22517,7 @@
             "trained": false
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -22753,6 +22919,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -22763,16 +22930,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -22784,12 +22942,27 @@
                   "samples": 12
                 },
                 {
-                  "condition": "general",
-                  "samples": 26
+                  "condition": "table",
+                  "samples": 14
+                },
+                {
+                  "condition": "noise",
+                  "samples": 12
                 }
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -22925,7 +23098,8 @@
               "samples": 38,
               "subprints": [
                 "close",
-                "general"
+                "table",
+                "noise"
               ],
               "wake_check": "not built: no wake-word model"
             },
@@ -23188,6 +23362,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -23198,16 +23373,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -23219,12 +23385,27 @@
                 "samples": 12
               },
               {
-                "condition": "general",
-                "samples": 26
+                "condition": "table",
+                "samples": 14
+              },
+              {
+                "condition": "noise",
+                "samples": 12
               }
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -23618,6 +23799,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -23628,16 +23810,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 35,
@@ -23649,12 +23822,27 @@
                   "samples": 12
                 },
                 {
-                  "condition": "general",
-                  "samples": 23
+                  "condition": "table",
+                  "samples": 11
+                },
+                {
+                  "condition": "noise",
+                  "samples": 12
                 }
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "private_on_screen",
@@ -23795,7 +23983,8 @@
               "samples": 35,
               "subprints": [
                 "close",
-                "general"
+                "table",
+                "noise"
               ],
               "wake_check": "not built: no wake-word model"
             },
@@ -24058,6 +24247,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -24068,16 +24258,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 35,
@@ -24089,12 +24270,27 @@
                 "samples": 12
               },
               {
-                "condition": "general",
-                "samples": 23
+                "condition": "table",
+                "samples": 11
+              },
+              {
+                "condition": "noise",
+                "samples": 12
               }
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -24709,6 +24905,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -24719,6 +24916,7 @@
               "trained": false
             },
             "general": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -24729,6 +24927,7 @@
               "trained": false
             },
             "phone": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -25126,6 +25325,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -25136,6 +25336,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -25146,6 +25347,7 @@
             "trained": false
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -25547,6 +25749,7 @@
           "note": "",
           "prints": {
             "desktop": {
+              "coverage": "",
               "created": 0.0,
               "needs_retraining": false,
               "samples": 0,
@@ -25557,16 +25760,7 @@
               "trained": false
             },
             "general": {
-              "created": 0.0,
-              "needs_retraining": false,
-              "samples": 0,
-              "strong_threshold": 0.0,
-              "strong_trained": false,
-              "subprints": [],
-              "threshold": 0.0,
-              "trained": false
-            },
-            "phone": {
+              "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
               "created": 1790000000.0,
               "needs_retraining": false,
               "samples": 38,
@@ -25578,12 +25772,27 @@
                   "samples": 12
                 },
                 {
-                  "condition": "general",
-                  "samples": 26
+                  "condition": "table",
+                  "samples": 14
+                },
+                {
+                  "condition": "noise",
+                  "samples": 12
                 }
               ],
               "threshold": 0.35,
               "trained": true
+            },
+            "phone": {
+              "coverage": "",
+              "created": 0.0,
+              "needs_retraining": false,
+              "samples": 0,
+              "strong_threshold": 0.0,
+              "strong_trained": false,
+              "subprints": [],
+              "threshold": 0.0,
+              "trained": false
             }
           },
           "privacy": "voice_is_enough",
@@ -25976,6 +26185,7 @@
         "note": "sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -25986,16 +26196,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 38,
@@ -26007,12 +26208,27 @@
                 "samples": 12
               },
               {
-                "condition": "general",
-                "samples": 26
+                "condition": "table",
+                "samples": 14
+              },
+              {
+                "condition": "noise",
+                "samples": 12
               }
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "voice_is_enough",
@@ -26648,7 +26864,7 @@
       },
       "create_owner_voice": {
         "body": {
-          "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your phone voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
+          "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
           "ok": false,
           "refused": "owner_voice"
         },

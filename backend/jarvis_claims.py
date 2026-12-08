@@ -582,6 +582,26 @@ _PROPOSED_SCHEDULE = re.compile(
     r"(?:[\w'\u2019\"\u201c\u201d-]+\s+){0,6}?(?:reminder|timer|alarm|to-?do)s?\b", re.I)
 
 
+#: "I merged the PR." with nothing merged (probe of 2026-12-06: the patterns
+#: above caught "Done - I closed issue #5" and "I've created the issue" but NOT
+#: these GitHub wordings). FIRST PERSON ONLY, on purpose: "Issue #5 is closed"
+#: can be a true read of a GitHub page, so it is not a claim, and "opened" or
+#: "pushed" must name what was created, because "I opened the issue and it
+#: says..." is a read. "I raised a card" is NOT here: the card-claim guard
+#: (2026-11-28 ruling, test_card_claim_guard.py) owns that, with its own count
+#: of cards the turn raised.
+_I_DID = r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:just\s+|now\s+|successfully\s+)?"
+CLAIMS_GITHUB_DONE = re.compile(
+    _I_DID + r"(?:merged|closed|reopened|re-?opened|labell?ed|renamed|filed|submitted|"
+    r"re-?ran|rerun|commented\s+on)\s+(?:(?:an?|the|that|this|your|new|draft|open|pending)\s+)*"
+    r"(?:[\w#'\u2019-]+\s+){0,3}?(?:pull\s+request|pr|issue|branch|comment|label|workflow|"
+    r"review|repo(?:sitory)?)\b"
+    r"|" + _I_DID + r"(?:opened|created|started)\s+(?:an?|a\s+new|new)\s+(?:draft\s+)?"
+    r"(?:pull\s+request|pr|issue|branch)\b"
+    r"|" + _I_DID + r"pushed\s+(?:(?:the|a|your|that)\s+)?(?:[\w-]+\s+){0,2}?"
+    r"(?:fix|commit|commits|changes|branch)\b", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -602,6 +622,7 @@ def sentence_claims_action(sentence: str) -> bool:
     if not (CLAIMS_DONE.search(sentence)
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
+            or CLAIMS_GITHUB_DONE.search(sentence)
             or delegated
             or _passive_claim(sentence)):
         return False
@@ -768,6 +789,104 @@ def replace_false_completion(text: str, steps, *, spoken: bool = False,
     line = bare_yes_nothing_line(spoken) if owner_bare_yes else nothing_done_line(spoken)
     body = kept.strip()
     return ((body + "\n\n" + line) if body else line), True
+
+
+# --------------------------------------------------------------------------
+#   "I'LL DO IT" AND THEN NOTHING: a stalled promise is named (2026-12-06)
+# --------------------------------------------------------------------------
+#
+# MEASURED in the owner's live field test of 2026-12-06 (checks 52, 55, 56, 57,
+# and the reminder edits before them): the model ANNOUNCES an action - "I'll
+# add 'Zebra check' to the Field Test App project.", "I'll need to find that
+# note first. I'll search your notes..." - and the turn ends. No tool ran, no
+# card was raised, and nothing told the owner that nothing happened. The
+# backstop above only reads past tense ("Done", "I've added"), so a promise
+# that is never kept slipped through all five times.
+#
+# WHAT THIS DOES: when the answer ENDS on a first-person promise to do a
+# tool-shaped thing and the turn ran NO tool and raised NO card, one true line
+# is added after it, in the same place and the same way as every other
+# correction (jarvis_agent.postscript_lines). It does not rewrite the model's
+# words and it never runs the action itself.
+#
+# WHAT IT LEAVES ALONE, on purpose, because a wrong line on a true answer is
+# worse than a missed one: a question or an offer ("Want me to add it?"), a
+# condition ("I'll add it once you tell me which"), a promise about later
+# ("I'll remind you tomorrow", "next time"), a sentence that opens an answer
+# which then follows ("I'll draft it:"), a turn that attempted any tool at all
+# (a denied card is its own honest story), and a promise that sits anywhere but
+# the last two sentences of the answer.
+
+STALLED_PROMISE_LINE = ("(I said I would do that, but nothing ran, so nothing was "
+                        "done. Ask me again and I will try.)")
+STALLED_PROMISE_SPOKEN = ("To be clear, I said I would do that, but nothing ran, "
+                          "so nothing was done. Ask me again and I will try.")
+
+_PROMISE_VERBS = (
+    r"(?:add|create|make(?!\s+(?:sure|it\s+clear|a\s+note))|set(?:\s+up)?|"
+    r"schedule|send|delete|remove|rename|change|edit|update|close|reopen|open|"
+    r"check|search|look(?!\s+forward)(?:\s+up|\s+for|\s+at|\s+through|\s+into)?|"
+    r"find|read|list|fetch|pull(?:\s+up)?|run|save|write|mark|tick|label|move|"
+    r"post|draft|switch|turn(?:\s+on|\s+off)?|enable|disable|cancel|quiz|"
+    r"go\s+through)")
+_PROMISE = re.compile(
+    r"^\W*(?:(?:ok(?:ay)?|sure|alright|got\s+it)\W+)?"
+    r"(?:i\s*(?:'ll|\u2019ll|\s+will|\s+am\s+going\s+to|'m\s+going\s+to|"
+    r"\u2019m\s+going\s+to)|let\s+me)\s+"
+    r"(?:now\s+|first\s+|just\s+|go\s+ahead\s+and\s+)?"
+    r"(?:(?:need|have)\s+to\s+)?" + _PROMISE_VERBS + r"\b", re.I)
+#: A promise about LATER or about how the model will talk - not a tool this
+#: turn failed to call.
+_PROMISE_LATER = re.compile(
+    r"\b(next\s+time|from\s+now\s+on|in\s+future|going\s+forward|later|"
+    r"tomorrow|tonight|this\s+(?:evening|afternoon|morning)|at\s+\d|"
+    r"in\s+\d+\s+(?:min|hour|day|sec)|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
+    re.I)
+
+
+def promised_but_not_done(text: str, steps, cards=None) -> bool:
+    """True when the answer ends on "I'll <do a tool-shaped thing>" and the
+    turn ran no tool and raised no card.
+
+    `cards` is how many approval cards the turn raised, or None when the caller
+    cannot tell; None is never read as zero for a turn that has steps, but with
+    no steps at all there is nothing a card could have come from.
+    """
+    try:
+        body = str(text or "")
+    except Exception:
+        return False
+    if not body.strip():
+        return False
+    if steps:                      # any tool attempted: that turn has its own story
+        return False
+    if cards:
+        return False
+    sentences = [m.group(0).strip() for m in _SENTENCE.finditer(body)
+                 if m.group(0).strip(" \t.!?")]
+    if not sentences:
+        return False
+    if sentences[-1].rstrip().endswith("?"):      # waiting on the owner's answer
+        return False
+    for sentence in sentences[-2:]:
+        if sentence.endswith(":"):                # opens content that follows
+            continue
+        if not _PROMISE.search(sentence):
+            continue
+        if _NOT_A_CLAIM.search(sentence) or _PROMISE_LATER.search(sentence):
+            continue
+        return True
+    return False
+
+
+def stalled_promise_line(text: str, steps, spoken: bool = False, cards=None) -> str:
+    """The one true line for a promise nothing kept, or "". Never raises."""
+    try:
+        if promised_but_not_done(text, steps, cards):
+            return STALLED_PROMISE_SPOKEN if spoken else STALLED_PROMISE_LINE
+    except Exception:                                          # noqa: BLE001
+        pass
+    return ""
 
 
 #: One bare "yes" and nothing else. The shapes a person types to agree with

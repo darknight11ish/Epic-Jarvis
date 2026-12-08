@@ -114,6 +114,10 @@ fn main() {
             "hud_get",
             "hud_chat",
             "hud_chat_cancel",
+            // The desktop's answer to a screen command Atlas took from chat
+            // ("move the calendar card left"): a report of what the page did,
+            // no setting and no card (hud_proxy.rs).
+            "hud_ui_command_answer",
             // The HUD's "Not now" on the "Personalize Jarvis" banner (Wave B,
             // 2026-11-03): the page holds no token and its own POSTs stay
             // refused, so this command is the ONE way it records a dismissal -
@@ -314,8 +318,16 @@ fn main() {
             // "Between us" (JARVIS-API.md section 44, the owner's decision,
             // 2026-09-27): the shared-joke facts, and tag or untag ONE fact.
             // Brain only.
+            // The "About you" card (the owner's choice, 2026-12-06): read the
+            // card, and ONE action on it per call. Brain only.
+            "brain_about",
+            "brain_about_act",
             "brain_memory_shared",
             "brain_memory_share",
+            // "Use memory only when it helps" (the owner's choice,
+            // 2026-12-06): Wrong / Not relevant here / Don't bring this up
+            // on ONE fact. Held on a stale link; no card.
+            "brain_memory_feedback",
             // "Used in this answer" / "Jarvis remembered N things" (the
             // owner's decision, 2026-09-25): the words of a few facts, by id.
             // A read. The quickbar and the Brain.
@@ -687,6 +699,8 @@ fn main() {
             "add_folder",
             "remove_folder",
             "import_notion",
+            "notion_sync_check",
+            "notion_sync_apply",
             "prepare_file_for_phone",
             // Settings' "Protected from Jarvis" (protected.rs; the owner's
             // request of 2026-10-31, contract

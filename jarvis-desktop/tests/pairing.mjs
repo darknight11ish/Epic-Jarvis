@@ -56,7 +56,7 @@ await check("Jarvis's own token is named as such, and Clear is not offered for i
   const state = await page.locator("#token-state").innerText();
   const clearable = await page.locator("#clear-token").isEnabled();
   await page.close();
-  assert.match(state, /Jarvis's own/);
+  assert.match(state, /Atlas's own/);
   assert.ok(!clearable, "Clear token was offered for a token this page did not set");
   // The token itself is never on the page until asked for.
   const html = await (await open()).content();
@@ -75,8 +75,8 @@ await check("Clear token goes back to Jarvis's own token, and says so", async ()
   await page.close();
   const sent = calls.find((c) => c[0] === "set_api_settings");
   assert.equal(sent[1].token, "", "Clear did not send the clear");
-  assert.match(said, /Now using Jarvis's own/, `did not say what it fell back to: "${said}"`);
-  assert.match(state, /Jarvis's own/);
+  assert.match(said, /Now using Atlas's own/, `did not say what it fell back to: "${said}"`);
+  assert.match(state, /Atlas's own/);
 });
 
 await check("with nothing to fall back to, Clear says Jarvis may refuse this app", async () => {
@@ -106,7 +106,7 @@ await check("Jarvis's own token in Credential Manager is named as such", async (
   const page = await open({ apiSettings: { backendCmToken: "backend-cm-token", backendFileToken: null } });
   const state = await page.locator("#token-state").innerText();
   await page.close();
-  assert.match(state, /Jarvis's own, kept in Windows Credential Manager/);
+  assert.match(state, /Atlas's own, kept in Windows Credential Manager/);
 });
 
 await check("Jarvis's own token still in the old file says to update the backend", async () => {

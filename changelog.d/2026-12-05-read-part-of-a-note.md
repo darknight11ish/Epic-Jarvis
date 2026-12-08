@@ -1,1 +1,0 @@
-- **Read part of a note:** ask for "the second paragraph", "the first line" or "the Costs section" of a note, or "read my note called Alpha". Before, Atlas looked for a note with that whole phrase as its name and found nothing.

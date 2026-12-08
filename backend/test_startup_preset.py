@@ -243,7 +243,7 @@ def t_clearing_is_instant_and_removes_the_file():
           and body.get("card") is False and not _startup_file().exists(),
           (code, body))
     check("... and says what the next start will do",
-          "No preset will be loaded" in str(body.get("message") or ""),
+          "No fixed start-up preset" in str(body.get("message") or ""),
           body.get("message"))
     code, body = P.set_startup_preset(preset="", gate_check=NoCards())
     check("clearing again is a no-op that still asks nothing",
@@ -710,15 +710,21 @@ def t_with_no_startup_preset_the_step_is_todays_reconcile():
     check("no start-up preset: the reconcile runs once and its dict is returned",
           calls == [1] and got == sentinel, (calls, got))
     # ... and with the REAL reconcile, the two answers and the end state agree.
+    # (A remembered Cloud row is never reloaded, so this is the reconcile.)
     _dead_pooled_state()
+    (SCRATCH / P.CHOICE_FILE).write_text(
+        json.dumps({"preset": P.CLOUD_PRESET_ID}), encoding="utf-8")
     seam_calls = []
     from_startup = P.apply_startup_preset(
+        probe=lambda u: False,
         reconcile=lambda: P.reconcile_after_restart(
             probe=lambda u: False,
             set_active_url=lambda u: (seam_calls.append(u)
                                       or bool(P._set_active_url(u))),
             rollback_model=lambda: {"ok": True}))
     _dead_pooled_state()
+    (SCRATCH / P.CHOICE_FILE).write_text(
+        json.dumps({"preset": P.CLOUD_PRESET_ID}), encoding="utf-8")
     direct_calls = []
     direct = P.reconcile_after_restart(
         probe=lambda u: False,
@@ -738,6 +744,37 @@ def t_with_no_startup_preset_the_step_is_todays_reconcile():
 # ==========================================================================
 #  7. it must never block the HUD from serving
 # ==========================================================================
+
+def t_the_last_used_preset_comes_back_after_a_restart():
+    clean()
+    _dead_pooled_state()
+    applied = []
+    got = P.apply_startup_preset(
+        probe=lambda u: False,
+        apply=lambda pid: (applied.append(pid)
+                           or (200, {"ok": True, "base_url": POOLED_LANE})),
+        reconcile=lambda: (_ for _ in ()).throw(
+            AssertionError("the reconcile ran after a successful reload")))
+    check("no start-up preset, lane lost: the last-used preset is loaded again",
+          applied == ["general"] and got.get("reused_last") is True
+          and got.get("startup_applied") is True
+          and "used last" in got.get("why", ""), (applied, got))
+    check("... and it does not become a fixed start-up preset",
+          P.startup_preset() == "" and got.get("startup_preset") == "", got)
+    failed = P.apply_startup_preset(
+        probe=lambda u: False,
+        apply=lambda pid: (503, {"ok": False, "error": "no card"}),
+        reconcile=lambda: {"changed": True, "why": "pointed back", "preset": "general"})
+    check("... a reload that fails says so and still reconciles",
+          failed.get("startup_applied") is False
+          and "used last" in failed.get("why", "")
+          and "pointed back" in failed.get("why", ""), failed)
+    check("a lane that still answers is left alone",
+          P._lost_lane_preset(lambda u: True) == "")
+    clean()
+    check("nothing applied yet: nothing to bring back",
+          P._lost_lane_preset(lambda u: False) == "")
+
 
 def t_a_startup_load_never_blocks_the_hud():
     clean()
@@ -927,7 +964,7 @@ def t_the_chat_sentence_sets_the_same_file_through_the_same_door():
         check("chat clearing it is instant and removes the same file",
               out is not None and not _startup_file().exists()
               and len(gate.calls) == 1
-              and "No preset will be loaded" in out.reply,
+              and "No fixed start-up preset" in out.reply,
               (out.reply if out else None, _startup_file().exists()))
         # THE SAME DOOR, BY NAME: the chat runner calls set_startup_preset.
         real = P.set_startup_preset
@@ -1124,7 +1161,7 @@ def t_the_chat_entry_point_executes_the_intent():
                        sched=_FakeSched(), now=time.time())
         check("clearing through the same entry point asks no card",
               out is not None and gate.calls == []
-              and "No preset" in out.reply, (out, gate.calls))
+              and "No fixed start-up preset" in out.reply, (out, gate.calls))
     finally:
         P._gate = real_gate
         clean()
@@ -1148,6 +1185,7 @@ TESTS = [
     t_a_failed_startup_apply_falls_back_and_records_why,
     t_an_apply_that_raises_is_said_and_the_fallback_still_runs,
     t_with_no_startup_preset_the_step_is_todays_reconcile,
+    t_the_last_used_preset_comes_back_after_a_restart,
     t_a_startup_load_never_blocks_the_hud,
     t_with_no_startup_preset_install_still_reconciles_synchronously,
     t_live_status_carries_the_small_read_only_block,

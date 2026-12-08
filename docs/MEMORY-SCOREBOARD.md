@@ -121,6 +121,14 @@ What is not known yet, and waits for the PC run:
   "reranked" line). If that line beats the one without it, turn it on with
   one line, then restart Jarvis:
   `[Environment]::SetEnvironmentVariable('JARVIS_MEMORY_RERANK', '1', 'User'); Write-Host 'Done. Quit Jarvis from the tray and start it again.'`
+- **The "stay quiet" gate (added 2026-12-06, the memory review's fix 2).**
+  With the re-ranker on, the gate drops facts it scores as unrelated, so a
+  question memory cannot answer gets NO facts instead of about 1.5 wrong
+  ones. It is OFF until the self-test picks its threshold: the report's
+  "stay quiet" paragraph either says "keep it off" or gives the number and
+  the one line to paste, which looks like this (with the self-test's number
+  in place of 0):
+  `[Environment]::SetEnvironmentVariable('JARVIS_MEMORY_RERANK', '1', 'User'); [Environment]::SetEnvironmentVariable('JARVIS_MEMORY_QUIET_GATE', '1', 'User'); [Environment]::SetEnvironmentVariable('JARVIS_MEMORY_RERANK_MIN', '0', 'User'); Write-Host 'Done. Quit Atlas from the tray and start it again.'`
 - **How well the real 8B model picks facts out of a conversation.** The
   learner cases above use a stand-in for the model's one judgement call (is
   this a sensitive topic?). `--learner-model` runs the real one.

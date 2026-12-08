@@ -195,7 +195,7 @@
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Voice and sound</span>
-            <a href="#voices">Jarvis's voice</a>
+            <a href="#voices">Atlas's voice</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Searching the web</span>
@@ -215,14 +215,14 @@
             <a href="#big-model">Big model (slow)</a>
           </div>
           <div class="settings-jump-place">
-            <span class="settings-jump-place-label">The tools Jarvis uses</span>
+            <span class="settings-jump-place-label">The tools Atlas uses</span>
             <a href="#folders">Folders Jarvis may look in</a>
-            <a href="#protection">Protected from Jarvis</a>
+            <a href="#protection">Protected from Atlas</a>
             <a href="#spending">Spending</a>
             <a href="#screen-look">Look at this and Watch with me</a>
             <a href="#browser-engine">Browser without a window</a>
             <a href="#handoff">When the phone does not answer</a>
-            <a href="#handoff-front">When a captcha stops Jarvis</a>
+            <a href="#handoff-front">When a captcha stops Atlas</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Where things are kept</span>
@@ -237,9 +237,9 @@
           </div>
         </div>
         <div class="settings-jump-group">
-          <span class="settings-jump-label">What Jarvis does</span>
+          <span class="settings-jump-label">What Atlas does</span>
           <div class="settings-jump-place">
-            <span class="settings-jump-place-label">What Jarvis may do</span>
+            <span class="settings-jump-place-label">What Atlas may do</span>
             <a href="#asks-first">What asks first</a>
             <a href="#reach">What Jarvis can reach</a>
             <a href="#skills-menu">Skills</a>
@@ -257,7 +257,7 @@
         </div>
       </nav>
       <p class="note settings-brain-note">
-        Looking for saved facts, or the lists Jarvis keeps about you?
+        Looking for saved facts, or the lists Atlas keeps about you?
         Those live in the <strong>Brain</strong>, not here — open it from
         the tray icon, "Open the Brain". Chat history's own switch is in
         Security below, and the two learning switches are in Learning.
@@ -292,12 +292,12 @@
         <h2>Set up Atlas</h2>
         <p class="note" id="fr-body-plain">
           The few choices that matter on the first run, in the order you would
-          make them. Everything here is optional — Jarvis works without any of
+          make them. Everything here is optional — Atlas works without any of
           it — and each choice says what it does in one line. Nothing is
           changed for you: you make each change yourself, and anything that
           opens a way out of this PC still asks first. Once these five are set,
           the next card (<strong>First-time setup</strong>) is the longer
-          questionnaire about the way Jarvis talks, remembers and decides; it
+          questionnaire about the way Atlas talks, remembers and decides; it
           assumes these are already done.
         </p>
         <div id="fr-body-full">
@@ -342,7 +342,7 @@
              touches the marker, so the intro still appears by itself exactly
              once. -->
         <p class="note" id="fr-intro-line">
-          The five-screen welcome Jarvis shows by itself once on a new PC. If
+          The five-screen welcome Atlas shows by itself once on a new PC. If
           you skipped it, or want to read it again, open it from here — this
           does not change when it appears on its own.
         </p>
@@ -371,7 +371,7 @@
            src-tauri/src/setup_questionnaire.rs, setup-questionnaire.js). It is
            written by hand rather than generated: it is not a toggle row.
         -->
-      <!-- ── "Personalize Atlas" (Wave B, 2026-11-03) ────────────────────────
+      <!-- ── "Personalize Jarvis" (Wave B, 2026-11-03) ────────────────────────
            The setup questionnaire, now a 25-question quiz in seven sections
            (Gemini's ruling Q1: sections + a one-at-a-time stepper INSIDE this
            card, not a second window; Q3: a "show only new / unanswered" filter
@@ -476,13 +476,13 @@
       <section class="card" id="connection">
         <h2>Connection</h2>
         <p class="note">
-          Where Jarvis is running. A token you type here is kept in Windows
+          Where Atlas is running. A token you type here is kept in Windows
           Credential Manager (where Windows keeps saved passwords), not in a
           plain file.
         </p>
 
         <label class="field">
-          <span class="label">Jarvis's address on this computer</span>
+          <span class="label">Atlas's address on this computer</span>
           <input id="base" type="text" spellcheck="false" autocomplete="off"
                  placeholder="http://127.0.0.1:4719" />
         </label>
@@ -499,12 +499,12 @@
                  placeholder="leave blank to keep the current one" />
         </label>
         <p class="note">
-          Jarvis makes its own token the first time it runs and keeps it in
+          Atlas makes its own token the first time it runs and keeps it in
           Windows Credential Manager too, as
           <code>Jarvis Backend/pairing token</code>. This app reads it from
           there, so you only need to paste one here if you changed it.
           <strong>Clear token</strong> forgets one you typed here and goes
-          back to Jarvis's own.
+          back to Atlas's own.
         </p>
 
         <div class="field" id="pairing">
@@ -525,7 +525,7 @@
             itself after a minute. There is no Copy button on purpose: Windows
             keeps what you copy in its clipboard history, and can send it to
             your other devices with cloud clipboard, where the token would
-            stay long after this. Anyone who has it can use Jarvis, so do not
+            stay long after this. Anyone who has it can use Atlas, so do not
             send it to yourself in a chat app or an email either.
           </p>
         </div>
@@ -537,16 +537,16 @@
         </label>
         <p class="note">
           Only fill this in if you use Tailscale or NordVPN Meshnet and want
-          your phone to talk to Jarvis too. Type this computer's own address
+          your phone to talk to Atlas too. Type this computer's own address
           on that private network here — it looks like
           <code>100.x.x.x</code>, and the Tailscale or NordVPN app shows it.
-          Leave it blank and nothing changes: Jarvis stays reachable from
+          Leave it blank and nothing changes: Atlas stays reachable from
           this computer alone, which is the default and the safe choice. This
-          never opens Jarvis to the whole internet, or even to your home
+          never opens Atlas to the whole internet, or even to your home
           Wi-Fi — only to your own devices on that private network.
-          <strong>It works only when this app starts Jarvis for you</strong>
-          (Settings, More options, "Let Jarvis Desktop start and stop
-          Jarvis"): that is how the address reaches Jarvis. A Jarvis you start
+          <strong>It works only when this app starts Atlas for you</strong>
+          (Settings, More options, "Let Atlas Desktop start and stop
+          Atlas"): that is how the address reaches Atlas. A Atlas you start
           yourself in PowerShell does not read it.
         </p>
         <p class="note" id="phone-address-note">
@@ -600,7 +600,7 @@
         <div class="link" id="link-state" data-connected="false" data-tone="warn">
           <span class="dot"></span>
           <span class="link-words">
-            <span id="link-text">Connecting to Jarvis…</span>
+            <span id="link-text">Connecting to Atlas…</span>
             <details class="tech" id="link-tech" hidden>
               <summary>Technical detail</summary>
               <span id="link-detail"></span>
@@ -621,10 +621,10 @@
         <p class="note">
           Each phone gets its own key, and you can remove any one of them
           without touching the others. To add a phone, press
-          <strong>Pair a phone</strong> and scan the code with the Jarvis app
+          <strong>Pair a phone</strong> and scan the code with the Atlas app
           on that phone - over Tailscale or NordVPN Meshnet only.
         </p>
-        <p class="state" id="dv-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="dv-state" role="status">Asking Atlas…</p>
         <div id="dv-body" hidden>
           <!-- Pairing a phone -->
           <div id="dv-address-row" hidden>
@@ -651,7 +651,7 @@
 
           <div class="dv-panel" id="dv-panel" hidden>
             <div id="dv-code-box" hidden>
-              <img class="dv-qr" id="dv-qr" alt="The pairing code. Scan it with the Jarvis app on your phone." />
+              <img class="dv-qr" id="dv-qr" alt="The pairing code. Scan it with the Atlas app on your phone." />
               <p class="note">
                 Can't scan? Type this code on the phone:
                 <strong class="dv-code" id="dv-code"></strong>
@@ -685,7 +685,7 @@
                then the removed/kept counts. -->
           <h3 class="subhead">Clean up duplicate/inactive devices</h3>
           <p class="note">
-            Shows you devices Jarvis has not seen for a while and offers to
+            Shows you devices Atlas has not seen for a while and offers to
             remove them. Any device active in the last 30 days is kept. Nothing
             is removed until you confirm, and the removal asks on a card first.
           </p>
@@ -735,7 +735,7 @@
 
         <h3 class="subhead">On this computer</h3>
         <p class="note">
-          Changes every Jarvis window on this computer at once, the HUD included -
+          Changes every Atlas window on this computer at once, the HUD included -
           it follows the same theme, Daylight too. Your phone picks its own theme.
         </p>
 
@@ -769,7 +769,7 @@
           <span class="label" id="text-size-label">Text size</span>
           <div class="choices" id="text-size" role="group" aria-labelledby="text-size-label"></div>
           <p class="note" id="text-size-note">
-            Or press Ctrl and + or − in any Jarvis window. Ctrl and 0 goes back
+            Or press Ctrl and + or − in any Atlas window. Ctrl and 0 goes back
             to 100%.
           </p>
         </div>
@@ -821,7 +821,7 @@
         <p class="note" id="progress-box-status" role="status"></p>
         <h3 class="subhead">Shared with your phone</h3>
         <p class="note">
-          The face and the state colours — which face Jarvis wears, and the
+          The face and the state colours — which face Atlas wears, and the
           colour and pattern for each thing it can be doing — are shared with
           your phone. A change made there shows up here too. So are the
           animal options below - except sharpness and frame rate, which each
@@ -854,13 +854,13 @@
         <h2 id="animal-title">Animal options</h2>
         <p class="note" id="animal-intro">
           Everything about the animal and robot faces, in one place. You can
-          also ask Jarvis, like "keep the animal still" or "turn off the
+          also ask Atlas, like "keep the animal still" or "turn off the
           weather".
         </p>
 
         <h3 class="subhead" id="animal-shared-title">Shared with your phone</h3>
         <p class="note" id="animal-shared-note"></p>
-        <p class="state" id="animal-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="animal-state" role="status">Asking Atlas…</p>
         <div id="animal-switches"></div>
         <p class="note" id="animal-serious-note"></p>
         <span class="status" id="animal-status" role="status"></span>
@@ -874,7 +874,7 @@
              card; off, Home Assistant and forgetting the town are at once. -->
         <div id="sky" class="sky-settings">
           <h3 class="subhead" id="sky-title">Sun, moon and weather</h3>
-          <p class="state" id="sky-state" role="status">Asking Jarvis…</p>
+          <p class="state" id="sky-state" role="status">Asking Atlas…</p>
           <div id="sky-body" hidden>
             <label class="toggle">
               <input id="sky-show" type="checkbox" />
@@ -927,7 +927,7 @@
           <p class="note">
             For the faces on this computer only: the widget, the floating face
             and the HUD - every face, not only the animals. The phone has its
-            own. You can also ask Jarvis: "make the animal sharper" or "make
+            own. You can also ask Atlas: "make the animal sharper" or "make
             the animal smoother" changes the device you asked from.
           </p>
 
@@ -973,7 +973,7 @@
         <h3 class="subhead" id="animal-voice-title">The face's voice</h3>
         <p class="note" id="animal-voice-note">
           Each character face - the animals and the robot - can speak in its
-          own voice. It is set with Jarvis's other voices: "Voice follows the
+          own voice. It is set with Atlas's other voices: "Voice follows the
           face", and each face's own voice, pitch and pace.
         </p>
         <div class="row">
@@ -998,13 +998,13 @@
       <section class="card" id="voice">
         <h2>Voice</h2>
         <p class="note">
-          What Jarvis on this PC says about listening to you: whether it
-          knows your voice, how strict it is, and what it can hear. You can
-          teach it your voice here, through this PC's microphone, or on your
-          phone for the phone's microphone.
+          What Atlas on this PC says about listening to you: whether it
+          knows your voice, how strict it is, and what it can hear. You have
+          one voice training, used by your phone and this PC. Record it on
+          either one; "Train more" on the other adds to it.
         </p>
 
-        <p class="state" id="voice-state" role="status">Asking Jarvis about voice…</p>
+        <p class="state" id="voice-state" role="status">Asking Atlas about voice…</p>
 
         <div id="voice-body" hidden>
           <h3 class="subhead">Your voice</h3>
@@ -1027,7 +1027,7 @@
                wired through voice_training.rs's reset_voice_adaptation. -->
           <h3 class="subhead">Live additions to your voice</h3>
           <p class="note">
-            A clean, high-confidence Jarvis Live check can add a short clip to
+            A clean, high-confidence Atlas Live check can add a short clip to
             the print for the condition it was spoken in. The count, the caps
             and the re-anchoring are your PC's own; nothing here is estimated.
           </p>
@@ -1041,8 +1041,8 @@
             <div class="choices" id="vt-privacy" role="group" aria-label="Private answers asked by voice"></div>
             <p class="note" id="vt-privacy-note"></p>
             <div id="vt-memory-box" hidden>
-              <h3 class="subhead">Answers that use what Jarvis remembers</h3>
-              <div class="choices" id="vt-memory" role="group" aria-label="Answers that use what Jarvis remembers, asked by voice"></div>
+              <h3 class="subhead">Answers that use what Atlas remembers</h3>
+              <div class="choices" id="vt-memory" role="group" aria-label="Answers that use what Atlas remembers, asked by voice"></div>
               <p class="note" id="vt-memory-note"></p>
             </div>
             <div id="vt-sensitive-box" hidden>
@@ -1061,8 +1061,8 @@
               <p class="note" id="vt-screen-note"></p>
             </div>
             <div id="vt-live-box" hidden>
-              <h3 class="subhead">How far Jarvis Live is trusted</h3>
-              <div class="choices" id="vt-live" role="group" aria-label="How far Jarvis Live is trusted, under Only trust the talk button"></div>
+              <h3 class="subhead">How far Atlas Live is trusted</h3>
+              <div class="choices" id="vt-live" role="group" aria-label="How far Atlas Live is trusted, under Only trust the talk button"></div>
               <p class="note" id="vt-live-note"></p>
             </div>
             <!-- When App lock ends Jarvis Live on this PC (the owner's
@@ -1070,8 +1070,8 @@
                  PC (the voice setting `live_end`), so the looser choice can
                  be an approval card. The phone keeps App lock's own rule. -->
             <div id="vt-live-end-box" hidden>
-              <h3 class="subhead">End Jarvis Live on this PC</h3>
-              <div class="choices" id="vt-live-end" role="group" aria-label="When Jarvis Live ends on this PC, with App lock on"></div>
+              <h3 class="subhead">End Atlas Live on this PC</h3>
+              <div class="choices" id="vt-live-end" role="group" aria-label="When Atlas Live ends on this PC, with App lock on"></div>
               <p class="note" id="vt-live-end-note"></p>
             </div>
             <!-- Talk-to-type on this PC (talk_type.rs; docs/JARVIS-API.md
@@ -1079,11 +1079,11 @@
                  so the phone has no such switch (ARCHITECTURE section 8). -->
             <div id="vt-talktype-box" hidden>
               <h3 class="subhead">Talk-to-type (this PC only)</h3>
-              <div class="choices" id="vt-talktype" role="group" aria-label="Talk-to-type: hold a key, speak, and Jarvis types what you said"></div>
+              <div class="choices" id="vt-talktype" role="group" aria-label="Talk-to-type: hold a key, speak, and Atlas types what you said"></div>
               <p class="note" id="vt-talktype-note"></p>
               <p class="note">
                 It cannot share the microphone with hands-free listening:
-                turn that off in the Jarvis bar first. Stop everything ends
+                turn that off in the Atlas bar first. Stop everything ends
                 it at once.
               </p>
             </div>
@@ -1106,7 +1106,7 @@
             <span class="status" id="vt-setting-status" role="status"></span>
           </div>
 
-          <h3 class="subhead">How often Jarvis asks you to repeat</h3>
+          <h3 class="subhead">How often Atlas asks you to repeat</h3>
           <ul class="sc-cards" id="vt-repeat"></ul>
           <p class="note" id="vt-repeat-note" hidden></p>
           <div class="vt-box" id="vt-test"></div>
@@ -1142,7 +1142,7 @@
           <p class="note" id="voice-wake-on-note" hidden>
             This raises an approval card. Nothing changes until you approve
             it, and then nothing listens until you switch listening on in the
-            Jarvis bar or on your phone. Turning it off happens at once.
+            Atlas bar or on your phone. Turning it off happens at once.
           </p>
           <p class="sc-line" id="voice-verifier" hidden></p>
           <p class="sc-line" id="voice-stop-word" hidden></p>
@@ -1158,12 +1158,12 @@
              owner's answer of 2026-09-28): it replaced "Interrupt Jarvis
              while it talks" and "Interrupting Jarvis in Live", and an
              older choice carries over. -->
-        <h3 class="subhead" id="voice-interrupt-title">Interrupting Jarvis</h3>
+        <h3 class="subhead" id="voice-interrupt-title">Interrupting Atlas</h3>
         <div class="choices" id="voice-interrupt" role="group" aria-labelledby="voice-interrupt-title"></div>
         <p class="note" id="voice-interrupt-note"></p>
         <p class="note">
           This PC only; your phone has its own. It matters while this PC
-          listens for its wake phrase, and in Jarvis Live. No card either way:
+          listens for its wake phrase, and in Atlas Live. No card either way:
           it only changes when this PC listens.
         </p>
 
@@ -1198,7 +1198,7 @@
       <section class="card" id="manner">
         <h2>How Jarvis talks</h2>
         <p class="note" id="mn-detail">Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks you, or what it remembers.</p>
-        <p class="state" id="mn-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="mn-state" role="status">Asking Atlas…</p>
         <div id="mn-body" hidden>
           <fieldset class="theme-list" id="mn-list">
             <legend class="label">Answers</legend>
@@ -1217,10 +1217,20 @@
                reasons are the PC's own (jarvis_answer_style.LABEL / WHY), so
                the phone and a chat sentence read the same words. -->
           <h3 class="subhead" id="as-title">Long answers</h3>
-          <p class="note" id="as-detail">When an answer has several parts, Jarvis can lay them out as bullet points instead of one long paragraph. Spoken answers are never bulleted - they are read aloud.</p>
+          <p class="note" id="as-detail">When an answer has several parts, Atlas can lay them out as bullet points instead of one long paragraph. Spoken answers are never bulleted - they are read aloud.</p>
           <fieldset class="theme-list" id="as-list">
             <legend class="label">Answer layout</legend>
             <div id="as-choices"></div>
+          </fieldset>
+          <!-- Simple words (2026-12-05): the same PC setting file and route
+               (answer-style.json, GET/POST /api/answer-style {"words": ...}).
+               Everyday wording with each technical term explained where it is
+               used; wording only, never what Jarvis does, asks or remembers;
+               off to start; typed answers only. The two labels and reasons are
+               the PC's own (jarvis_answer_style.WORDS_LABEL / WORDS_WHY). -->
+          <fieldset class="theme-list" id="as-words-list">
+            <legend class="label">Wording</legend>
+            <div id="as-words"></div>
           </fieldset>
           <p class="status" id="as-status" role="status"></p>
           <p class="note" id="mn-spoken"></p>
@@ -1306,7 +1316,7 @@
             <h3 class="subhead" id="th-title">Thinking levels</h3>
             <p class="note" id="th-detail">Lets Jarvis think through complex questions before answering. Thinking spends some of your conversation room.</p>
             <p class="note warning" id="th-notice"></p>
-            <p class="state" id="th-state" role="status">Asking Jarvis…</p>
+            <p class="state" id="th-state" role="status">Asking Atlas…</p>
             <div id="th-body" hidden>
               <div id="th-models"></div>
               <div class="row">
@@ -1361,7 +1371,7 @@
                lie would have to be typed to exist. -->
           <p class="note" id="asf-reality"></p>
           <p class="note" id="asf-off-note"></p>
-          <p class="state" id="asf-state" role="status">Asking Jarvis…</p>
+          <p class="state" id="asf-state" role="status">Asking Atlas…</p>
           <div id="asf-body" hidden>
             <label class="asf-switch">
               <input id="asf-enabled" type="checkbox" />
@@ -1405,7 +1415,7 @@
             </div>
             <div class="asf-block" id="asf-dials-block" hidden>
               <h4 class="asf-heading">Liveliness</h4>
-              <p class="note">How a screen Jarvis builds should feel, so filtering
+              <p class="note">How a screen Atlas builds should feel, so filtering
                 everything does not turn it into a plain grey void.</p>
               <div id="asf-dials"></div>
             </div>
@@ -1478,9 +1488,9 @@
            exactly as before. -->
       <section class="card" id="prompt-coach">
         <h2>Prompt coach</h2>
-        <p class="note">A "Coach this" button beside the box where you type. Pressing it asks the model on your own PC what is missing from your question - a score, the gaps, and a rewritten version you can send instead of yours. It is advice only: it never sends anything by itself, and it never changes your words unless you pick the rewritten one. It also coaches for the AI you are sending to, using what Jarvis knows about that one.</p>
+        <p class="note">A "Coach this" button beside the box where you type. Pressing it asks the model on your own PC what is missing from your question - a score, the gaps, and a rewritten version you can send instead of yours. It is advice only: it never sends anything by itself, and it never changes your words unless you pick the rewritten one. It also coaches for the AI you are sending to, using what Atlas knows about that one.</p>
 
-        <p class="state" id="coach-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="coach-state" role="status">Asking Atlas…</p>
 
         <div id="coach-body" hidden>
           <label class="toggle">
@@ -1566,11 +1576,11 @@
       <section class="card" id="calendar">
         <h2>Jarvis Calendar</h2>
         <p class="note">
-          Jarvis's own calendar, kept on this PC: the events you add in the HUD are never
+          Atlas's own calendar, kept on this PC: the events you add in the HUD are never
           sent to Google or iCal, and asking "what is on today?" reads them. Turning it off
           hides it in both apps and keeps every event.
         </p>
-        <p class="state" id="cal-set-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="cal-set-state" role="status">Asking Atlas…</p>
         <div id="cal-set-body" hidden>
           <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Jarvis Calendar off</button>
           <p class="note" id="cal-set-on">On. The Calendar card is drawn in the HUD, and the phone's Calendar screen works.</p>
@@ -1583,7 +1593,7 @@
       <section class="card" id="notifications">
         <h2>Notifications</h2>
         <p class="note">
-          Choose what Jarvis notifies you about on this PC. Decisions waiting for your yes
+          Choose what Atlas notifies you about on this PC. Decisions waiting for your yes
           always notify you and cannot be turned off.
         </p>
         <!-- The owner's decision of 2026-10-08: these seven values now live in
@@ -1635,7 +1645,7 @@
           </span>
         </label>
 
-        <!-- Wave B (2026-11-03): "Personalize Atlas" has its own switch -
+        <!-- Wave B (2026-11-03): "Personalize Jarvis" has its own switch -
              `notif_setup` -> `setup`, Ruling Q4's "give it a switch in
              Notification Preferences". The row below is GENERATED from
              `backend/jarvis_settings_registry.py` by `tools/gen_settings_cases.py`
@@ -1647,8 +1657,8 @@
         <label class="toggle" id="notif-setup-row">
           <input id="notif-setup" type="checkbox" checked />
           <span>
-            Personalize Jarvis
-            <span class="toggle-detail">Reminds you, once at launch, that the Personalize Jarvis quiz is still unfinished.</span>
+            Personalize Atlas
+            <span class="toggle-detail">Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.</span>
           </span>
         </label>
 
@@ -1708,7 +1718,7 @@
           <legend class="label">Show the to-do list</legend>
           <div id="tc-choices"></div>
         </fieldset>
-        <p class="note" id="tc-tail">Saved on your PC, so both apps and anything you say to Jarvis agree. Nothing is moved or lost by changing it.</p>
+        <p class="note" id="tc-tail">Saved on your PC, so both apps and anything you say to Atlas agree. Nothing is moved or lost by changing it.</p>
         <div class="row">
           <span class="status" id="tc-status" role="status"></span>
         </div>
@@ -1717,8 +1727,8 @@
       <section class="card" id="menu-visibility">
         <h2>Show or hide menus</h2>
         <p class="note">
-          Hiding a menu only tidies it away. Nothing is turned off, and Jarvis
-          can still do it when you ask. Asking Jarvis to hide or show a menu
+          Hiding a menu only tidies it away. Nothing is turned off, and Atlas
+          can still do it when you ask. Asking Atlas to hide or show a menu
           changes every device that hears it.
         </p>
         <p class="sub">This hides menus on this device only.</p>
@@ -1757,8 +1767,8 @@
       <section class="card" id="hud-window">
         <h2>The big HUD window</h2>
         <p class="note">
-          The big "Jarvis" window has its own chat box, and a button beside it
-          that opens the Jarvis bar ready to type. This is for this computer
+          The big "Atlas" window has its own chat box, and a button beside it
+          that opens the Atlas bar ready to type. This is for this computer
           only, and it changes at once.
         </p>
 
@@ -1801,9 +1811,9 @@
             <span class="toggle-detail" id="hud-read-aloud-icons-detail">
               Off to start. On: each finished answer in the big window that may
               be read aloud gets a small speaker beside it, and clicking that
-              speaker reads that answer out loud in Jarvis's voice. An answer
+              speaker reads that answer out loud in Atlas's voice. An answer
               that has to stay on screen gets no speaker. Off: no speakers
-              beside answers, and Jarvis still reads answers aloud exactly as
+              beside answers, and Atlas still reads answers aloud exactly as
               it does today.
             </span>
           </span>
@@ -1828,7 +1838,7 @@
           <span>Read replies out loud
             <span class="toggle-detail" id="hud-read-replies-detail">
               On by default. A VOICE answer - the quickbar's push-to-talk,
-              Jarvis Live, "hey Atlas" - is read aloud in Jarvis's voice. A
+              Atlas Live, "hey Atlas" - is read aloud in Atlas's voice. A
               TYPED question is never read automatically: ask for it with the
               speaker beside an answer, or "Read out loud" in its own menu. Off
               stops automatic speech at once; those one-answer taps still work,
@@ -1892,7 +1902,7 @@
           hold each one, so if a shortcut says <em>in use</em>, another
           program took it first — <code>Alt+Space</code> is often taken by
           PowerToys Run or the Copilot app. Pick a different one and press
-          Save shortcuts. The Jarvis bar, the widget, the floating face and
+          Save shortcuts. The Atlas bar, the widget, the floating face and
           Stop everything are also in the tray menu.
         </p>
         <p class="note">
@@ -1908,10 +1918,10 @@
           <p class="note" id="alt-space-hint">
             Windows decides which program gets <code>Alt+Space</code> first at
             logon, so another launcher can hold it for a few seconds — or for
-            good if it keeps it. Jarvis retries automatically for the first
+            good if it keeps it. Atlas retries automatically for the first
             minute after login; if the key is still held, claim it back here
             once that program lets go. The tray&rsquo;s <em>Show or hide the
-            Jarvis bar</em> always works, and Win+Shift+J and the other
+            Atlas bar</em> always works, and Win+Shift+J and the other
             shortcuts are not affected.
           </p>
           <div class="row">
@@ -1999,7 +2009,7 @@
              first and is held on a stale link. The page never sees a conversation -
              the Rust command drops the list and returns only the status fields. -->
         <h3 class="subhead" id="ch-title">Chat history on this PC</h3>
-        <p class="state" id="ch-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="ch-state" role="status">Asking Atlas…</p>
         <div id="ch-body" hidden>
           <button class="btn" id="ch-switch" type="button" role="switch" aria-checked="false">Turn chat history on</button>
           <div class="field">
@@ -2033,13 +2043,13 @@
       <section class="card" id="learning">
         <h2>Learning</h2>
         <p class="note">
-          Jarvis learns facts about you and your projects from your own words
+          Atlas learns facts about you and your projects from your own words
           only - never from web pages, emails, documents or notes. These
           switches decide whether it does that by itself. Everything it saved,
           and the "Learn automatically" switch beside it, are in the Brain
           under Memory.
         </p>
-        <p class="state" id="learning-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="learning-state" role="status">Asking Atlas…</p>
         <div id="learning-body" hidden>
           <label class="toggle">
             <input id="learning-background" type="checkbox" />
@@ -2057,7 +2067,7 @@
 
           <label class="toggle">
             <input id="learning-paraphrase" type="checkbox" />
-            <span id="learning-paraphrase-label">Save facts even when Jarvis had to reword them</span>
+            <span id="learning-paraphrase-label">Save facts even when Atlas had to reword them</span>
           </label>
           <p class="note" id="learning-paraphrase-line"></p>
           <p class="note" id="learning-paraphrase-waiting" data-tone="warn" hidden></p>
@@ -2084,10 +2094,10 @@
       <section class="card" id="wifi-reconnect">
         <h2>Wi-Fi reconnect</h2>
         <p class="note">
-          While this PC has no internet, Jarvis asks Windows every 2 hours to
+          While this PC has no internet, Atlas asks Windows every 2 hours to
           reconnect to a Wi-Fi network this PC has already saved and whose
           password is already stored. It never asks you for a password, never
-          tries a network this PC has not saved, and does nothing while Jarvis is
+          tries a network this PC has not saved, and does nothing while Atlas is
           answering you.
         </p>
         <label class="mn-sync-row">
@@ -2096,11 +2106,11 @@
             <span class="toggle-detail" id="wifi-reconnect-detail">
               On by default, as you asked; the switch shows whether it is on
               right now. On: every 2 hours, only while this PC has no internet
-              and only with Lockdown off and the Wi-Fi radio left on, Jarvis
+              and only with Lockdown off and the Wi-Fi radio left on, Atlas
               tries the saved password-protected networks that are in range - at
               most 3, verified for 10 seconds each - and says what happened.
               Turning it back on asks for one approval card; turning it off is
-              instant. Off: Jarvis never touches this PC's Wi-Fi choice.
+              instant. Off: Atlas never touches this PC's Wi-Fi choice.
             </span>
           </span>
         </label>
@@ -2122,14 +2132,14 @@
       <section class="card" id="voicestudio">
         <h2>A second voice program (VoiceStudio)</h2>
         <p class="note">
-          VoiceStudio is a separate voice program on this PC that Jarvis may ask
+          VoiceStudio is a separate voice program on this PC that Atlas may ask
           to speak. It is <strong>off by default</strong> and it is not the voice
-          Jarvis answers in yet: switching it on does not change what you hear,
+          Atlas answers in yet: switching it on does not change what you hear,
           and the speaking-voice wiring is the next slice.
         </p>
         <p class="note">
           Turn it on by saying <strong>"turn on voicestudio"</strong> in the
-          Jarvis bar. That raises one approval card plus Windows Hello, and
+          Atlas bar. That raises one approval card plus Windows Hello, and
           nothing is written until you answer it. Turning it off is instant and
           raises no card. The switch it writes is
           <code>[voicestudio] enabled</code> in <code>jarvis-framework.toml</code>,
@@ -2139,7 +2149,7 @@
           The program itself is still started by hand, with
           <code>tools\voicestudio_sidecar.ps1 -Start</code>. It takes about
           1.95 GB of the 8 GB graphics card, so it is only ever started when it
-          is needed and never kept loaded beside Jarvis's own models. Its two
+          is needed and never kept loaded beside Atlas's own models. Its two
           model licences are personal, non-commercial use only, and you accept
           them once in VoiceStudio's own terms.
         </p>
@@ -2153,14 +2163,14 @@
            A recording made here is the sentence shown, read aloud - this
            app turns no speech into text. -->
       <section class="card" id="voices">
-        <h2>Jarvis's voice</h2>
+        <h2>Atlas's voice</h2>
         <p class="note">
-          Jarvis can speak in a voice you recorded, instead of its built-in
+          Atlas can speak in a voice you recorded, instead of its built-in
           one. Adding a voice and switching to one each show you an approval
           card first. Going back to the built-in voice, and deleting a voice,
           happen at once. Everything stays on your PC.
         </p>
-        <p class="state" id="cv-state" role="status">Asking Jarvis about its voices…</p>
+        <p class="state" id="cv-state" role="status">Asking Atlas about its voices…</p>
 
         <div id="cv-body" hidden>
           <p class="sc-line" id="cv-speaking"></p>
@@ -2173,7 +2183,7 @@
                either way; held on a stale link (voice_training.rs
                set_voice_speed). The phone's Voices screen has the same. -->
           <div id="cv-speed" hidden>
-            <h3 class="subhead" id="cv-speed-title">How fast Jarvis speaks</h3>
+            <h3 class="subhead" id="cv-speed-title">How fast Atlas speaks</h3>
             <p class="note" id="cv-speed-detail"></p>
             <fieldset class="theme-list" id="cv-speed-list">
               <legend class="label">Speed</legend>
@@ -2192,7 +2202,7 @@
                (voice_training.rs set_voice_speaker). The phone's Voices
                screen has the same. -->
           <div id="cv-speaker" hidden>
-            <h3 class="subhead" id="cv-speaker-title">Jarvis's built-in voice</h3>
+            <h3 class="subhead" id="cv-speaker-title">Atlas's built-in voice</h3>
             <p class="note" id="cv-speaker-detail"></p>
             <fieldset class="theme-list" id="cv-speaker-list">
               <legend class="label">Voice</legend>
@@ -2310,12 +2320,12 @@
 
           <h3 class="subhead">How long speaking took</h3>
           <ul class="sc-cards" id="cv-timings"></ul>
-          <p class="note" id="cv-timings-none">Nothing has been said since Jarvis last started.</p>
+          <p class="note" id="cv-timings-none">Nothing has been said since Atlas last started.</p>
 
           <h3 class="subhead">How fast is a spoken reply?</h3>
           <p class="note" id="rt-intro">From you finishing a sentence to the first sound of the answer, step by step, over your last few spoken turns. Only numbers are kept, never words.</p>
           <ul class="sc-cards" id="rt-lines"></ul>
-          <p class="note" id="rt-none">Nothing has been timed yet. Talk to Jarvis once and the steps appear here.</p>
+          <p class="note" id="rt-none">Nothing has been timed yet. Talk to Atlas once and the steps appear here.</p>
         </div>
       </section>
 
@@ -2457,7 +2467,7 @@
       <section class="card" id="chatbot-api-keys">
         <h2>Chatbot API keys</h2>
         <p class="note">
-          The six services Jarvis can ask through their official API:
+          The six services Atlas can ask through their official API:
           ChatGPT (OpenAI), DeepSeek, Mistral, Grok (xAI), OpenRouter and
           Groq. Typed here, each key goes straight into Windows Credential
           Manager on this PC - never sent anywhere, never to your phone, and
@@ -2531,7 +2541,7 @@
         <p class="note">
           That means waiting about a minute at start-up while the model loads, and
           the model keeps its place in the graphics card's memory. Pick "No preset"
-          and Atlas starts with nothing loaded.
+          and Atlas brings back the preset you used last.
         </p>
         <p class="note" id="sp-preset-card-note"></p>
         <p class="note" id="sp-preset-current" role="status">Reading the PC's setting…</p>
@@ -2556,7 +2566,7 @@
       <section class="card" id="hardware">
         <h2>Hardware and models</h2>
         <p class="note" id="hw-intro">
-          Jarvis works out three setups for the graphics cards in this
+          Atlas works out three setups for the graphics cards in this
           computer: the fastest answers, the smartest answers, or the most
           features. Picking one changes nothing by itself. It lists the
           setup's steps, in order. Calculated figures are estimates; a line
@@ -2656,8 +2666,8 @@
           <p class="note">
             Why is your PC slow, how full are your drives, what is using the
             graphics card, how hot it is, and when did the PC last restart.
-            Jarvis only reads; it changes nothing. You can also just ask
-            Jarvis, like "why is my PC slow?".
+            Atlas only reads; it changes nothing. You can also just ask
+            Atlas, like "why is my PC slow?".
           </p>
           <div class="row">
             <button class="btn ghost small" id="pc-help-check" type="button">Check now</button>
@@ -2676,7 +2686,7 @@
       <section class="card" id="second-card">
         <h2>Second graphics card</h2>
         <p class="note">
-          With a second graphics card in this computer, Jarvis can use it for
+          With a second graphics card in this computer, Atlas can use it for
           longer conversations, pictures and more. Which card everyday chat
           runs on is Ollama's own choice unless you pin one - see "Everyday
           chat runs on" below, which reads where the model really is.
@@ -2693,7 +2703,7 @@
         <p class="state" id="sc-state" role="status">Checking your graphics cards…</p>
 
         <div id="sc-body" hidden>
-          <h3 class="subhead">What Jarvis found</h3>
+          <h3 class="subhead">What Atlas found</h3>
           <p class="note" id="sc-found"></p>
           <ul class="sc-cards" id="sc-cards"></ul>
 
@@ -2748,7 +2758,7 @@
           <h3 class="subhead">One bigger model on both cards</h3>
           <p class="note">
             A different way to use the second card: instead of the switches
-            above, Jarvis can load ONE bigger model, split across BOTH cards
+            above, Atlas can load ONE bigger model, split across BOTH cards
             at once by Ollama's own scheduler. It cannot run at the same
             time as anything switched on above - it needs both cards to
             itself. Ollama splits the model by how much memory is free on
@@ -2786,14 +2796,14 @@
           <h3 class="subhead">The second copy of Ollama</h3>
           <p class="note">
             Ollama is the program that runs the models. While a switch here
-            is on, Jarvis runs a second copy of it that uses only the second
+            is on, Atlas runs a second copy of it that uses only the second
             card and that only this computer can reach.
           </p>
           <p class="sc-line" id="sc-lane"></p>
 
           <h3 class="subhead">Everyday chat runs on</h3>
           <p class="note">
-            Which graphics card runs your everyday chat. Jarvis starts out
+            Which graphics card runs your everyday chat. Atlas starts out
             leaving this to Ollama, which picks a card by itself. You can pin
             one card instead - that raises an approval card first, and going
             back to leaving it to Ollama happens at once, with no card.
@@ -2808,7 +2818,7 @@
           <div id="sc-analysis" hidden>
             <p class="note">
               Every line here is read from this PC, or quoted from your own
-              measurement of 2026-10-05. Jarvis has no measured speed for
+              measurement of 2026-10-05. Atlas has no measured speed for
               these cards, so nothing here says one is faster.
             </p>
             <div id="sc-analysis-cards"></div>
@@ -2866,7 +2876,7 @@
         <p class="state" id="bm-state" role="status">Checking for the big model…</p>
 
         <div id="bm-body" hidden>
-          <h3 class="subhead">What Jarvis found</h3>
+          <h3 class="subhead">What Atlas found</h3>
           <p class="note" id="bm-found"></p>
           <ul class="sc-cards" id="bm-parts"></ul>
 
@@ -2890,12 +2900,12 @@
           <h3 class="subhead">The big coding model (30B coder)</h3>
           <p class="note">
             A big coding model that needs both graphics cards at once, so
-            Jarvis pauses its own models while it works. Off until you turn it
+            Atlas pauses its own models while it works. Off until you turn it
             on here; turning it on shows you one approval card first, and
             turning it off happens at once. It never starts on its own, and
             nothing here sends anything off this computer.
           </p>
-          <p class="state" id="bc-state" role="status">Asking Jarvis…</p>
+          <p class="state" id="bc-state" role="status">Asking Atlas…</p>
           <div id="bc-body" hidden>
             <button class="btn" id="bc-switch" type="button" role="switch" aria-checked="false">Turn the big coding model on</button>
             <p class="note" id="bc-link-note" hidden></p>
@@ -2910,7 +2920,7 @@
           <p class="note">
             colibri only runs while a job needs it. It listens on this
             computer only - not your network, not the internet - and only
-            answers Jarvis.
+            answers Atlas.
           </p>
           <p class="sc-line" id="bm-engine"></p>
           <p class="sc-line" id="bm-address"></p>
@@ -2945,7 +2955,7 @@
       <section class="card" id="folders">
         <h2>Folders Jarvis may look in</h2>
         <p class="note" id="fo-detail"></p>
-        <p class="state" id="fo-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="fo-state" role="status">Asking Atlas…</p>
         <div id="fo-body" hidden>
           <ul class="sc-cards" id="fo-list"></ul>
           <p class="note" id="fo-empty" hidden></p>
@@ -2960,6 +2970,20 @@
             <label for="fo-notion-into">Into</label>
             <select id="fo-notion-into"></select>
             <button class="btn small" id="fo-notion-pick" type="button">Choose the .zip…</button>
+          </div>
+          <h3 class="subhead" id="fo-sync-title">Update your vault from a later Notion export</h3>
+          <p class="note" id="fo-sync-detail"></p>
+          <div class="row">
+            <button class="btn small" id="fo-sync-pick" type="button">Update from a later export…</button>
+          </div>
+          <div id="fo-sync-panel" hidden>
+            <p class="sc-line" id="fo-sync-summary"></p>
+            <ul class="sc-cards" id="fo-sync-list"></ul>
+            <p class="note" id="fo-sync-more" hidden></p>
+            <div class="row">
+              <button class="btn small" id="fo-sync-apply" type="button">Update my vault</button>
+              <button class="btn small" id="fo-sync-cancel" type="button">Cancel</button>
+            </div>
           </div>
           <div class="row">
             <button class="btn small" id="fo-send" type="button">Send a file to your phone…</button>
@@ -2985,9 +3009,9 @@
            Rust: this window gets only the chosen path, never a file system of
            its own. No raw JSON editing, no bulk import. -->
       <section class="card" id="protection">
-        <h2>Protected from Jarvis</h2>
+        <h2>Protected from Atlas</h2>
         <p class="note" id="pr-detail">
-          Folders, files and programs Jarvis must leave alone. Each one is
+          Folders, files and programs Atlas must leave alone. Each one is
           either <strong>Blocked — no access</strong> (no reading, writing,
           searching or acting, and for a program no screen reading of its
           windows) or <strong>Read-only</strong> (reading and search results
@@ -2995,7 +3019,7 @@
           a program that means "see it, never act"). Adding here is your own
           direct act; removing asks for one approval card on this PC.
         </p>
-        <p class="state" id="pr-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="pr-state" role="status">Asking Atlas…</p>
         <div id="pr-body" hidden>
           <p class="note" id="pr-change"></p>
           <ul class="sc-cards" id="pr-list"></ul>
@@ -3044,7 +3068,7 @@
       <section class="card" id="spending">
         <h2 id="spd-title">Spending</h2>
         <p class="note" id="spd-detail"></p>
-        <p class="state" id="spd-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="spd-state" role="status">Asking Atlas…</p>
         <div id="spd-body" hidden>
           <p class="note" id="spd-pc-only" hidden></p>
           <h3 class="subhead" id="spd-waiting-title">Bank files waiting for their columns</h3>
@@ -3123,7 +3147,7 @@
       <section class="card" id="screen-look">
         <h2 id="sl-title">Look at this and Watch with me</h2>
         <p class="note" id="sl-detail"></p>
-        <p class="state" id="sl-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="sl-state" role="status">Asking Atlas…</p>
         <div id="sl-body" hidden>
           <h3 class="subhead" id="sl-never-title">Never look at list</h3>
           <p class="note" id="sl-never-detail"></p>
@@ -3179,14 +3203,14 @@
         <!-- The PC replaces the title above with its own words at read time, so
              the feature's ordinary name for Settings search lives HERE, in
              static words a search can always read. -->
-        <p class="note">A headless browser: pages read by Jarvis with no window
+        <p class="note">A headless browser: pages read by Atlas with no window
           open, so nothing pops up in front of you.</p>
         <div id="be-body" hidden>
-          <p class="note" id="be-subtitle">a headless browser - a browser Jarvis uses without opening a window</p>
+          <p class="note" id="be-subtitle">a headless browser - a browser Atlas uses without opening a window</p>
           <p class="note" id="be-detail"></p>
           <label class="toggle">
             <input id="be-switch" type="checkbox" />
-            <span id="be-switch-label">Let Jarvis use the windowless browser (Obscura)</span>
+            <span id="be-switch-label">Let Atlas use the windowless browser (Obscura)</span>
           </label>
           <p class="note" id="be-link-note" hidden></p>
           <p class="sc-line" id="be-line" role="status"></p>
@@ -3204,7 +3228,7 @@
           </div>
           <p class="note" id="be-stealth"></p>
           <div class="row">
-            <label for="be-mode" id="be-mode-title">Which browser Jarvis uses</label>
+            <label for="be-mode" id="be-mode-title">Which browser Atlas uses</label>
             <select id="be-mode"></select>
           </div>
           <p class="note" id="be-mode-note" hidden></p>
@@ -3237,7 +3261,7 @@
           <p class="note" id="ho-why" hidden></p>
           <span class="status" id="ho-status" role="status"></span>
         </div>
-        <p class="state" id="ho-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="ho-state" role="status">Asking Atlas…</p>
       </section>
 
       <!-- ── What a captcha does about that window ──────────────────────────
@@ -3253,7 +3277,7 @@
            choosing "Leave it where it is" again is instant. Every word comes
            from the PC. -->
       <section class="card" id="handoff-front">
-        <h2 id="hf-title">When a captcha stops Jarvis</h2>
+        <h2 id="hf-title">When a captcha stops Atlas</h2>
         <div id="hf-body" hidden>
           <p class="note" id="hf-detail"></p>
           <div id="hf-choices" role="radiogroup" aria-labelledby="hf-title"></div>
@@ -3263,7 +3287,7 @@
           <p class="note" id="hf-why" hidden></p>
           <span class="status" id="hf-status" role="status"></span>
         </div>
-        <p class="state" id="hf-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="hf-state" role="status">Asking Atlas…</p>
       </section>
 
       <!-- ── Pictures ───────────────────────────────────────────────────────
@@ -3287,8 +3311,8 @@
            to install - never an error and never a blank. -->
       <section class="card" id="pictures">
         <h2 id="pc-title">Pictures</h2>
-        <p class="note" id="pc-subtitle">Ask for a picture in your own words, and Jarvis draws it on this PC and keeps it.</p>
-        <p class="state" id="pc-state" role="status">Asking Jarvis…</p>
+        <p class="note" id="pc-subtitle">Ask for a picture in your own words, and Atlas draws it on this PC and keeps it.</p>
+        <p class="state" id="pc-state" role="status">Asking Atlas…</p>
         <div id="pc-body" hidden>
           <p class="note" id="pc-detail"></p>
           <label class="toggle">
@@ -3330,7 +3354,7 @@
       <section class="card" id="backup">
         <h2>Backups</h2>
         <p class="note" id="bk-detail"></p>
-        <p class="state" id="bk-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="bk-state" role="status">Asking Atlas…</p>
         <div id="bk-body" hidden>
           <div class="row">
             <span class="label">Folder</span>
@@ -3404,15 +3428,15 @@
              configured()). Until then the first one is the truth. -->
         <p class="note" id="update-intro-off">
           Not set up yet. Checking for updates needs a signing key, and this
-          copy of Jarvis Desktop was built without one, so Check now stays
+          copy of Atlas Desktop was built without one, so Check now stays
           off. The steps to turn it on are in the desktop app's README,
-          under "Turning on updates". Once it is set up, Jarvis Desktop
+          under "Turning on updates". Once it is set up, Atlas Desktop
           checks its download page on GitHub and tells you when a newer
           version exists. It will never install one by itself: installing
           is the button below, pressed by you.
         </p>
         <p class="note" id="update-intro-on" hidden>
-          Jarvis Desktop checks its download page on GitHub and tells you
+          Atlas Desktop checks its download page on GitHub and tells you
           when a newer version exists. It will never install one by itself:
           installing is the button below, pressed by you. Every download is
           checked against this copy's signing key before it runs, and
@@ -3420,7 +3444,7 @@
         </p>
 
         <label class="row">
-          <span class="label">Look for updates when Jarvis starts</span>
+          <span class="label">Look for updates when Atlas starts</span>
           <input id="update-auto" type="checkbox" />
         </label>
 
@@ -3491,7 +3515,7 @@
         <div id="update-both">
           <h3 class="subhead">Update both halves</h3>
           <p class="note">
-            Jarvis is two programs: this desktop app, and the Python backend
+            Atlas is two programs: this desktop app, and the Python backend
             that answers every question on this PC. This button updates both,
             in one go. It asks first, and it reports what each half did - it
             never installs anything on its own, and no setting here can make
@@ -3500,23 +3524,23 @@
           <p class="note">
             The backend half runs <code>scripts\apply-patches.ps1</code>, the
             same command you would paste into PowerShell yourself. It writes
-            patches into the folder Jarvis runs from, and it copies every file
+            patches into the folder Atlas runs from, and it copies every file
             it is about to change into a
             <code>_jarvis-backup-&lt;date&gt;</code> folder inside that backend
-            folder first, so there is a way back. It also has to stop Jarvis
+            folder first, so there is a way back. It also has to stop Atlas
             while it works, so answers will not arrive again until you press
             Restart at the end.
           </p>
 
           <label class="field">
-            <span class="label">The Jarvis program folder on this PC</span>
+            <span class="label">The Atlas program folder on this PC</span>
             <input id="ub-repo" type="text" spellcheck="false" autocomplete="off"
                    placeholder="C:\Users\you\Epic-Jarvis" />
           </label>
           <label class="field">
             <span class="label">Your backend folder (the one holding jarvis_hud.py)</span>
             <input id="ub-backend" type="text" spellcheck="false" autocomplete="off"
-                   placeholder="leave blank to use the folder this app starts Jarvis from" />
+                   placeholder="leave blank to use the folder this app starts Atlas from" />
           </label>
           <div class="row">
             <button class="btn small" id="ub-save" type="button">Save these two folders</button>
@@ -3591,7 +3615,7 @@
                update. A line that ages into a lie is worse than a line that is
                always right, and the question this answers is what to click. -->
           <p class="note" id="ub-fallback" hidden>
-            Windows may ask whether to uninstall Jarvis while it updates. That is
+            Windows may ask whether to uninstall Atlas while it updates. That is
             the old copy Windows still has registered. Click
             <strong>Yes</strong> — it removes that old registration, then the new
             version installs on top.
@@ -3629,7 +3653,7 @@
       <section class="card" id="tool-updates">
         <h2>Check for tool updates</h2>
         <p class="note" id="tu-detail"></p>
-        <p class="state" id="tu-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="tu-state" role="status">Asking Atlas…</p>
         <div id="tu-body" hidden>
           <div class="row">
             <button class="btn" id="tu-check" type="button">Check for tool updates</button>
@@ -3647,21 +3671,21 @@
       <details class="more more-options" id="more-options">
         <summary>
           <span class="more-title">More options</span>
-          <span class="more-detail">Letting this app start Jarvis, starting with Windows, and the log files.</span>
+          <span class="more-detail">Letting this app start Atlas, starting with Windows, and the log files.</span>
         </summary>
 
         <section class="card" id="start-jarvis">
-          <h2>Starting Jarvis for you</h2>
+          <h2>Starting Atlas for you</h2>
           <p class="note">
-            Off unless you turn it on here. With it on, this app starts Jarvis
-            when it opens — unless Jarvis is already running, in which case
+            Off unless you turn it on here. With it on, this app starts Atlas
+            when it opens — unless Atlas is already running, in which case
             it uses that one instead of starting a second. Quitting asks
-            Jarvis to stop, so the model leaves the graphics card, and forces
-            it to close only if asking did not work. A Jarvis you started
+            Atlas to stop, so the model leaves the graphics card, and forces
+            it to close only if asking did not work. A Atlas you started
             yourself is never taken over and never stopped.
           </p>
           <p class="note">
-            If a Jarvis this app started crashes, or stops answering for
+            If a Atlas this app started crashes, or stops answering for
             about three and a half minutes, this app restarts it - at most 3
             times in 15 minutes. After that it stops trying and tells you
             with one notification: read the end of <code>backend.log</code>
@@ -3671,7 +3695,7 @@
 
           <label class="toggle">
             <input id="supervise" type="checkbox" />
-            <span>Let Jarvis Desktop start and stop Jarvis</span>
+            <span>Let Atlas Desktop start and stop Atlas</span>
           </label>
 
           <label class="field">
@@ -3723,12 +3747,12 @@
         <section class="card">
           <h2>Startup and logs</h2>
           <p class="note">
-            Jarvis Desktop writes what it is doing to
-            <code>jarvis-desktop.log</code>. When this app starts Jarvis for
-            you (above), Jarvis's own output goes to <code>backend.log</code>
-            beside it, with the reason if Jarvis refuses to start; a Jarvis
+            Atlas Desktop writes what it is doing to
+            <code>jarvis-desktop.log</code>. When this app starts Atlas for
+            you (above), Atlas's own output goes to <code>backend.log</code>
+            beside it, with the reason if Atlas refuses to start; a Atlas
             you start yourself in PowerShell prints to that window instead,
-            and there is no <code>backend.log</code>. Jarvis takes passwords,
+            and there is no <code>backend.log</code>. Atlas takes passwords,
             keys and the pairing key out of what it writes there, but a list
             of patterns never catches everything, and both files are plain
             text - so read one before you send it to anybody.
@@ -3736,11 +3760,11 @@
 
           <label class="toggle">
             <input id="autostart" type="checkbox" />
-            <span>Start Jarvis Desktop when Windows starts</span>
+            <span>Start Atlas Desktop when Windows starts</span>
           </label>
           <p class="note" id="autostart-note">
-            This starts this app, not Jarvis itself. Jarvis starts with it only
-            if "Let Jarvis Desktop start and stop Jarvis" (above) is on. It
+            This starts this app, not Atlas itself. Atlas starts with it only
+            if "Let Atlas Desktop start and stop Atlas" (above) is on. It
             does not promise to be <em>first</em> — other startup programs are
             racing it for the <kbd>Alt</kbd>+<kbd>Space</kbd> shortcut, and
             whoever asks first wins.
@@ -3757,7 +3781,7 @@
         <section class="card" id="crash-notes">
           <h2>Hang and crash notes</h2>
           <p class="note">
-            The newest 10 times this app panicked, or Jarvis crashed or
+            The newest 10 times this app panicked, or Atlas crashed or
             stopped answering while this app was watching it (feasibility
             idea I99). Passwords, keys and paths carrying your Windows user
             name are already taken out - but read one before you send it to
@@ -3771,7 +3795,7 @@
             <button class="btn ghost small" id="show-backend-log" type="button">Show the newest backend messages</button>
           </div>
           <p class="note" id="backend-log-note" hidden>
-            The last lines Jarvis (the backend) printed, newest at the bottom.
+            The last lines Atlas (the backend) printed, newest at the bottom.
             Passwords and keys are taken out first, but read them before you
             send them to anybody. Nothing here changes anything.
           </p>
@@ -3779,7 +3803,7 @@
         </section>
       </details>
 
-      <h2 class="settings-group-heading">What Jarvis does</h2>
+      <h2 class="settings-group-heading">What Atlas does</h2>
 
       <!-- ── All features and abilities (2026-10-22, owner requirement and
            Gemini Q2/Q8): the full directory/search of all 140 features with
@@ -3795,7 +3819,7 @@
       <section class="card" aria-labelledby="fd-title">
         <h2 id="fd-title">All features and abilities</h2>
         <p class="note">
-          Abilities &amp; commands: every ability Jarvis has, in one place. Each
+          Abilities &amp; commands: every ability Atlas has, in one place. Each
           one carries exactly one of five plain labels; a row that is not a
           switch says so, with an example phrase and where it lives. This is a
           directory, not a second settings page: there is no switch here, and
@@ -3826,7 +3850,7 @@
         <h2>What asks first</h2>
         <p class="note">Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
         <p class="note" id="af-search-words">On this page: lights without asking, the tiered "Let the AI use this" tool switches, and the short lists above.</p>
-        <p class="state" id="af-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="af-state" role="status">Asking Atlas…</p>
         <div id="af-body" hidden>
           <div class="af-lockdown" id="af-lockdown" role="group" aria-label="Lockdown" hidden></div>
           <div id="af-groups"></div>
@@ -3847,7 +3871,7 @@
         <h2>What Jarvis can reach</h2>
         <p class="note">Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.</p>
 
-        <p class="state" id="reach-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="reach-state" role="status">Asking Atlas…</p>
 
         <div id="reach-body" hidden>
           <p class="note" id="reach-enforcement" hidden></p>
@@ -3880,9 +3904,9 @@
            the card, and in the picker's own words. -->
       <section class="card" id="skills-menu">
         <h2>Skills</h2>
-        <p class="note">A skill is a folder with a SKILL.md in it - instructions Jarvis reads and follows when one fits. Nothing here installs, turns a skill on or saves an edit until you answer ONE card on this PC. A skill the scanner refuses is kept out of the reach of the model, and it never becomes a card at all. Turning a skill off and removing one - installed or turned off - happen at once. Nothing is downloaded from anywhere: the only places a skill can come from are a folder or a .zip on this PC, or your own Hermes folder.</p>
+        <p class="note">A skill is a folder with a SKILL.md in it - instructions Atlas reads and follows when one fits. Nothing here installs, turns a skill on or saves an edit until you answer ONE card on this PC. A skill the scanner refuses is kept out of the reach of the model, and it never becomes a card at all. Turning a skill off and removing one - installed or turned off - happen at once. Nothing is downloaded from anywhere: the only places a skill can come from are a folder or a .zip on this PC, or your own Hermes folder.</p>
 
-        <p class="state" id="sk-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="sk-state" role="status">Asking Atlas…</p>
 
         <div id="sk-body" hidden>
           <ul class="sc-cards" id="sk-list"></ul>
@@ -3968,8 +3992,8 @@
            anything. -->
       <section class="card" id="limits">
         <h2>Limits and frequency</h2>
-        <p class="note">How often Jarvis does things, and how far it may go. Turning a number down changes at once. Turning one up that lets Jarvis do more asks you on this PC first.</p>
-        <p class="state" id="limits-state" role="status">Asking Jarvis…</p>
+        <p class="note">How often Atlas does things, and how far it may go. Turning a number down changes at once. Turning one up that lets Atlas do more asks you on this PC first.</p>
+        <p class="state" id="limits-state" role="status">Asking Atlas…</p>
         <div id="limits-body" hidden>
           <ul class="sc-cards" id="limits-rows"></ul>
           <p class="sc-line" id="limits-note"></p>
@@ -3987,7 +4011,7 @@
       <section class="card" id="email-sending">
         <h2 id="es-title">Sending email</h2>
         <p class="note" id="es-note"></p>
-        <p class="state" id="es-state" role="status">Checking whether Jarvis can send email…</p>
+        <p class="state" id="es-state" role="status">Checking whether Atlas can send email…</p>
         <p class="sc-line" id="es-said" hidden></p>
       </section>
 
@@ -4008,14 +4032,14 @@
         <div id="sbx-body" hidden>
           <label class="toggle">
             <input id="sbx-switch" type="checkbox" />
-            <span id="sbx-switch-label">Let Jarvis run small Python scripts for sums and averages</span>
+            <span id="sbx-switch-label">Let Atlas run small Python scripts for sums and averages</span>
           </label>
           <p class="note" id="sbx-link-note" hidden></p>
           <p class="sc-line" id="sbx-line" role="status"></p>
           <p class="note" id="sbx-state" hidden></p>
           <span class="status" id="sbx-status" role="status"></span>
         </div>
-        <p class="state" id="sbx-reading" role="status">Asking Jarvis…</p>
+        <p class="state" id="sbx-reading" role="status">Asking Atlas…</p>
       </section>
 
       <!-- ── Hands-free mode (2026-11-04, the owner's own request) ───────────
@@ -4030,7 +4054,7 @@
       <section class="card" id="handsfree">
         <h2 id="hfm-title">Hands-free mode</h2>
         <p class="note" id="hf-note">Cards are read out to your phone and a spoken yes or no answers them. Off by default. Turning it on raises one approval card; turning it off is instant.</p>
-        <p class="state" id="hfm-state" role="status">Asking Jarvis…</p>
+        <p class="state" id="hfm-state" role="status">Asking Atlas…</p>
         <div id="hfm-body" hidden>
           <label class="toggle">
             <input id="hf-enabled" type="checkbox" />
@@ -4060,7 +4084,7 @@
       <section class="card" id="media-index">
         <h2 id="mi-title">Searchable recordings and videos</h2>
         <p class="note" id="mi-disclosure">
-          Also called the media index: Jarvis can keep the words it reads
+          Also called the media index: Atlas can keep the words it reads
           from recordings and videos in your listed folders, so it can search
           them. The words are stored as
           readable text on this PC — including other people's voices and
@@ -4078,7 +4102,7 @@
           <button class="btn ghost" id="mi-delete" type="button">Delete the stored words</button>
           <span class="status" id="mi-status" role="status"></span>
         </div>
-        <p class="state" id="mi-reading" role="status">Asking Jarvis…</p>
+        <p class="state" id="mi-reading" role="status">Asking Atlas…</p>
       </section>
 
       <!-- ── About ─────────────────────────────────────────────────────────
@@ -4131,7 +4155,7 @@
                 data-external="true"
               >Read the third-party notices</a>
               <span>(a copy, THIRD-PARTY-NOTICES.txt, is
-              installed with Jarvis Desktop)</span>
+              installed with Atlas Desktop)</span>
             </dd>
           </div>
         </dl>
@@ -4144,11 +4168,11 @@
            same list the phone shows under "This backend". -->
       <h2 id="caps-heading">What this backend supports</h2>
       <p class="note">
-        The parts the Jarvis server this app talks to says it has, by the
+        The parts the Atlas server this app talks to says it has, by the
         names it uses for them. Your phone lists the same names, so the
         two can be compared.
       </p>
-      <p class="state" id="caps-state" role="status">Asking Jarvis…</p>
+      <p class="state" id="caps-state" role="status">Asking Atlas…</p>
       <div id="caps-body" hidden>
         <dl class="about-facts">
           <div class="about-fact" id="caps-server-row">

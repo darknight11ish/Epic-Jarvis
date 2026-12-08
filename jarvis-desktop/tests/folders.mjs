@@ -18,9 +18,14 @@
  *   sections 6 and 8) sends ONE request with NO path - the owner's pick in the
  *   Windows dialog is the only one - is greyed while it waits and on a stale
  *   link, and shows the PC's sentence or its refusal;
- * - CONTROL: the five commands sit with the Settings window only, the
- *   pickers are Rust's (the page gets no file system), and adding, importing
- *   and sending are held on a stale link in Rust too.
+ * - "Update your vault from a later Notion export" (2026-12-06): the picker
+ *   is Rust's and the page names no path; the comparison lists each changed
+ *   note with its own answer (none is chosen for the owner), a note the PC
+ *   could not match for certain gets no answer at all, and only the three
+ *   allowed words and the digest go back;
+ * - CONTROL: the seven commands sit with the Settings window only, the
+ *   pickers are Rust's (the page gets no file system), and adding, importing,
+ *   syncing and sending are held on a stale link in Rust too.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -33,9 +38,13 @@ import {
   MISSING,
   NOT_HERE,
   readFolders,
+  readSync,
   SEND_LABEL,
   sendWords,
   STALE,
+  syncChoices,
+  syncSummary,
+  syncWords,
   TITLE,
 } from "../src/folders.js";
 import * as K from "./uikit.mjs";
@@ -131,7 +140,8 @@ async function settings(folders, data = {}) {
 
 const calls = (page) => page.evaluate(() => window.__calls
   .filter(([c]) => ["add_folder", "remove_folder", "import_notion",
-                    "prepare_file_for_phone"].includes(c)));
+                    "prepare_file_for_phone", "notion_sync_check",
+                    "notion_sync_apply"].includes(c)));
 
 await check("Settings: every folder, in the PC's words, with Remove", async () => {
   const page = await settings({ view: exists(C.two_folders_pc) });
@@ -292,6 +302,152 @@ await check("Settings: a folder name is text, never markup", async () => {
   assert.ok(text.includes("<img src=x"));
 });
 
+/* ── Update your vault from a later Notion export (2026-12-06) ────────── */
+
+const SYNC_ANSWER = {
+  ok: true,
+  said: "The export has 2 new notes and 2 that changed.",
+  plan: {
+    vault_name: "My Vault", landing: "Notion", digest: "d1g3st",
+    counts: { new: 2, same: 5, differs: 2, ambiguous: 1 },
+    new_files: 3, kept_files: 1, refused: "",
+    differing: [
+      { key: "k-plan", title: "Plan", status: "differs", said: "Changed in both places." },
+      { key: "k-<img src=x>", title: "<img src=x onerror=alert(1)>", status: "differs",
+        said: "Changed in Notion." },
+      { key: "k-twin", title: "Twin", status: "ambiguous", said: "Two notes could match." },
+    ],
+    differing_total: 3,
+  },
+};
+
+await check("sync: readSync, syncChoices, syncSummary and syncWords read the PC's answer", async () => {
+  const v = readSync(SYNC_ANSWER);
+  assert.equal(v.ok, true);
+  assert.equal(v.vaultName, "My Vault");
+  assert.equal(v.digest, "d1g3st");
+  assert.deepEqual(v.counts, { new: 2, same: 5, differs: 2, ambiguous: 1 });
+  assert.deepEqual(v.items.map((i) => i.canAnswer), [true, true, false]);
+  assert.equal(readSync(null).ok, false);
+  assert.equal(readSync({ ok: false, reason: "no vault" }).reason, "no vault");
+  assert.equal(readSync({ ok: true, plan: { refused: "not a Notion export", counts: {} } }).ok, false);
+  const said = syncSummary(v);
+  assert.ok(said.includes("2 new notes to add"), said);
+  assert.ok(said.includes("2 changed notes waiting for your answer"), said);
+  assert.ok(said.includes("My Vault"), said);
+  assert.deepEqual(syncChoices({ a: "vault", b: "notion", c: "both", d: "delete", e: "" }),
+    { a: "vault", b: "notion", c: "both" });
+  assert.deepEqual(syncChoices(null), {});
+  assert.equal(syncWords({ ok: true, said: "Added 2." }), "Added 2.");
+  assert.equal(syncWords({ ok: false, reason: "not approved; nothing was changed" }),
+    "not approved; nothing was changed");
+});
+
+await check("Settings: the sync lists changed notes, picks nothing for the owner, names no path", async () => {
+  const page = await settings({ view: exists(C.two_folders_pc), syncCheckAnswer: SYNC_ANSWER });
+  assert.equal(await page.locator("#fo-sync-panel").isHidden(), true);
+  await page.locator("#fo-sync-pick").click();
+  await page.waitForTimeout(300);
+  const calledWith = await calls(page);
+  const panel = await page.locator("#fo-sync-panel").innerText();
+  const selects = await page.locator("#fo-sync-list select").evaluateAll(
+    (els) => els.map((e) => ({ key: e.dataset.key, value: e.value,
+      options: [...e.options].map((o) => o.value) })));
+  const imgs = await page.locator("#fo-sync-list img").count();
+  const errors = page.__errors;
+  await page.close();
+  assert.deepEqual(calledWith, [["notion_sync_check", undefined]]);
+  assert.equal(selects.length, 2, "the ambiguous note gets no answer");
+  for (const s of selects) {
+    assert.equal(s.value, "", "no answer is chosen for the owner");
+    assert.deepEqual(s.options, ["", "vault", "notion", "both"]);
+  }
+  assert.ok(panel.includes("Plan"));
+  assert.ok(panel.includes("Two notes could match."));
+  assert.ok(panel.includes("<img src=x onerror=alert(1)>"), "titles are text, not markup");
+  assert.equal(imgs, 0);
+  assert.ok(!/\\|\.zip/.test(panel.replace("Choose the .zip", "")), "no path in the panel");
+  assert.deepEqual(errors, []);
+});
+
+await check("Settings: Update my vault sends the digest and ONLY the answered notes, once", async () => {
+  const page = await settings({ view: exists(C.two_folders_pc), syncCheckAnswer: SYNC_ANSWER,
+    syncApplyDelayMs: 600,
+    syncApplyAnswer: { ok: true, said: "Added 2 notes and updated 1." } });
+  await page.locator("#fo-sync-pick").click();
+  await page.waitForTimeout(300);
+  await page.locator('#fo-sync-list select[data-key="k-plan"]').selectOption("notion");
+  // A repaint must not lose the pick (a new link event repaints the page).
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForTimeout(300);
+  await page.locator("#fo-sync-apply").click();
+  await page.waitForTimeout(200);
+  const greyed = await page.locator("#fo-sync-apply").isDisabled();
+  await page.waitForTimeout(700);
+  const got = (await calls(page)).filter(([c]) => c === "notion_sync_apply");
+  const status = await page.locator("#fo-status").innerText();
+  const closed = await page.locator("#fo-sync-panel").isHidden();
+  await page.close();
+  assert.equal(greyed, true, "greyed while the card is waiting");
+  assert.deepEqual(got, [["notion_sync_apply",
+    { digest: "d1g3st", choices: { "k-plan": "notion" } }]]);
+  assert.equal(status, "Added 2 notes and updated 1.");
+  assert.equal(closed, true, "the comparison is stale after an answer");
+});
+
+await check("Settings: Update my vault waits until something would be written", async () => {
+  const quiet = JSON.parse(JSON.stringify(SYNC_ANSWER));
+  quiet.plan.counts = { new: 0, same: 5, differs: 1, ambiguous: 0 };
+  quiet.plan.new_files = 0;
+  quiet.plan.differing = quiet.plan.differing.slice(0, 1);
+  quiet.plan.differing_total = 1;
+  const page = await settings({ view: exists(C.two_folders_pc), syncCheckAnswer: quiet });
+  await page.locator("#fo-sync-pick").click();
+  await page.waitForTimeout(300);
+  const before = await page.locator("#fo-sync-apply").isDisabled();
+  await page.locator('#fo-sync-list select[data-key="k-plan"]').selectOption("both");
+  const answered = await page.locator("#fo-sync-apply").isDisabled();
+  await page.locator('#fo-sync-list select[data-key="k-plan"]').selectOption("");
+  const unanswered = await page.locator("#fo-sync-apply").isDisabled();
+  await page.close();
+  assert.equal(before, true, "nothing new and nothing answered: no card for nothing");
+  assert.equal(answered, false);
+  assert.equal(unanswered, true);
+});
+
+await check("Settings: the sync is held on a stale link, and Cancel and a refusal close it", async () => {
+  let page = await settings({ view: exists(C.two_folders_pc), syncCheckAnswer: SYNC_ANSWER },
+    { link: { stale: true } });
+  const held = await page.locator("#fo-sync-pick").isDisabled();
+  await page.close();
+  assert.equal(held, true);
+
+  page = await settings({ view: exists(C.two_folders_pc), syncCheckAnswer: SYNC_ANSWER });
+  await page.locator("#fo-sync-pick").click();
+  await page.waitForTimeout(300);
+  await page.locator("#fo-sync-cancel").click();
+  const cancelled = await page.locator("#fo-sync-panel").isHidden();
+  await page.close();
+  assert.equal(cancelled, true);
+
+  page = await settings({ view: exists(C.two_folders_pc),
+    syncCheckAnswer: { ok: true, plan: { refused: "That is not a Notion export.", counts: {} } } });
+  await page.locator("#fo-sync-pick").click();
+  await page.waitForTimeout(300);
+  const status = await page.locator("#fo-status").innerText();
+  const shown = await page.locator("#fo-sync-panel").isVisible();
+  await page.close();
+  assert.equal(status, "That is not a Notion export.");
+  assert.equal(shown, false);
+
+  page = await settings({ view: exists(C.two_folders_pc) });
+  await page.locator("#fo-sync-pick").click();
+  await page.waitForTimeout(300);
+  const quiet = await page.locator("#fo-status").innerText();
+  await page.close();
+  assert.equal(quiet, "", "cancelling the file picker says nothing");
+});
+
 await check("Settings: a PC without it says what to do", async () => {
   const page = await settings(null);
   const state = await page.locator("#fo-state").innerText();
@@ -306,13 +462,14 @@ close();
 
 /* ── CONTROL ───────────────────────────────────────────────────────────── */
 
-await check("CONTROL: the five commands sit with the Settings window only", async () => {
+await check("CONTROL: the seven commands sit with the Settings window only", async () => {
   const surfaces = read("src-tauri/permissions/surfaces.toml");
   const start = surfaces.indexOf('identifier = "settings-surface"');
   const settingsSet = surfaces.slice(start, surfaces.indexOf("[[set]]", start + 10));
   const others = surfaces.slice(0, start) + surfaces.slice(start + settingsSet.length);
   for (const c of ["allow-get-folders", "allow-add-folder", "allow-remove-folder",
-                   "allow-import-notion", "allow-prepare-file-for-phone"]) {
+                   "allow-import-notion", "allow-prepare-file-for-phone",
+                   "allow-notion-sync-check", "allow-notion-sync-apply"]) {
     assert.ok(settingsSet.includes(`"${c}"`), c);
     assert.ok(!others.includes(`"${c}"`), `${c} is elsewhere too`);
   }
@@ -337,6 +494,17 @@ await check("CONTROL: the pickers are Rust's, and adding, importing and sending 
   assert.match(rs, /pub async fn prepare_file_for_phone\(app: AppHandle\)/);
   const js = read("src/folders-settings.js");
   assert.ok(!/fs\.|readDir|plugin-fs|dialog\.open/.test(js), "the page opens no files itself");
+  assert.match(rs, /pub async fn notion_sync_check[\s\S]{0,200}if stale\(&app\)/);
+  assert.match(rs, /pub async fn notion_sync_apply[\s\S]{0,260}if stale\(&app\)/);
+  // The sync's zip stays in Rust, and only the three allowed words go back.
+  assert.match(rs, /static SYNC_ZIP/);
+  assert.match(rs, /matches!\(value\.as_str\(\), Some\("vault" \| "notion" \| "both"\)\)/);
+  assert.match(js, /invoke\("notion_sync_check"\)/);
+  assert.ok(!/notion_sync_check", \{/.test(js), "the page named a path for the sync");
+  for (const c of ["notion_sync_check", "notion_sync_apply"]) {
+    const toml = read(`src-tauri/permissions/autogenerated/${c}.toml`);
+    assert.ok(toml.includes(`identifier = "allow-${c.replace(/_/g, "-")}"`), c);
+  }
   // No path is ever handed to the command: one literal call, an empty object.
   assert.match(js, /run\("prepare_file_for_phone", \{\}, /);
   assert.ok(!/prepare_file_for_phone", \{ *path/.test(js), "the page named a path");

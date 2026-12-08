@@ -1396,8 +1396,12 @@ def _prepare_github_pr_review(args: dict):
 
 
 def _prepare_github_issue_state(args: dict):
+    """Plan ONE close/reopen. The card's title is read from GitHub, not taken
+    from the model (2026-12-06): `live_issue_state_plan` reads the issue once,
+    refuses a pull request or an issue already in that state, and only then
+    plans the card."""
     import jarvis_github as GH
-    return _github_plan(GH.plan_issue_state, args)
+    return _github_plan(GH.live_issue_state_plan, args)
 
 
 def _run_github(args: dict, plan_obj, **_) -> dict:
@@ -5259,11 +5263,11 @@ def _self_portrait_tool_text() -> str:
 
 def _conversation_find_tool_text() -> str:
     return ("Find the owner's own kept conversations on this PC by words they "
-            "were about, or list the newest ones when no words are given. Returns "
-            "each chat's ID, title and date - never its message text. Use when: "
-            "the owner asks which old chat was about something, or wants to open "
-            "one by name. Do NOT use it for their notes, files or the public web. "
-            "Read-only: no card, nothing changed.")
+            "were about or by day, or list the newest when neither is given. "
+            "Returns each chat's ID, title and date - never its message text. "
+            "Use when: the owner asks which old chat was about something or "
+            "happened on a day. Do NOT use it for their notes, files or the "
+            "web. Read-only: no card.")
 
 
 def _conversation_open_tool_text() -> str:
@@ -5343,12 +5347,67 @@ def _run_self_portrait(args: dict) -> dict:
                      "owner says so in words.")}
 
 
+def _chat_day_start(text, now: float, *, end_of_day: bool = False):
+    """Local midnight (or the next midnight) for "today", "yesterday" or
+    YYYY-MM-DD; None when it is not a day."""
+    t = str(text or "").strip().lower()
+    if not t:
+        return None
+    lt = time.localtime(now)
+    base = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+    if t == "today":
+        day = base
+    elif t == "yesterday":
+        day = base - 86400
+    else:
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", t)
+        if not m:
+            return None
+        try:
+            day = time.mktime((int(m.group(1)), int(m.group(2)), int(m.group(3)),
+                               0, 0, 0, 0, 0, -1))
+        except (ValueError, OverflowError):
+            return None
+    if end_of_day:
+        lt2 = time.localtime(day + 36 * 3600)
+        day = time.mktime((lt2.tm_year, lt2.tm_mon, lt2.tm_mday, 0, 0, 0, 0, 0, -1))
+    return day
+
+
+def _chat_when(epoch) -> str:
+    """"Sun 6 Dec 2026, 9:46 AM" in this PC's time, so the model never has to
+    read seconds-since-1970."""
+    try:
+        lt = time.localtime(float(epoch))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
+    hour = lt.tm_hour % 12 or 12
+    return (time.strftime("%a ", lt) + str(lt.tm_mday) + time.strftime(" %b %Y, ", lt)
+            + f"{hour}:{lt.tm_min:02d} " + ("AM" if lt.tm_hour < 12 else "PM"))
+
+
+def _chat_device_word(device) -> str:
+    """Where a chat or message was typed or said: "phone", "PC" or "unknown".
+    The chat log stores `phone`, `desktop` or `hud` (jarvis_chat_log.DEVICES);
+    the desktop program and its browser page are both the PC (2026-12-08)."""
+    d = str(device or "").strip().lower()
+    if d == "phone":
+        return "phone"
+    if d in ("desktop", "hud", "pc"):
+        return "PC"
+    return "unknown"
+
+
 def _run_conversation_find(args: dict) -> dict:
     """Search the kept chats, or list the newest - METADATA ONLY.
 
     Titles and dates only, never message text: the History search was decided on
     2026-09-28 as "shown on screen only; nothing handed to the AI", and this
     tool must not widen that. The id is what conversation_open takes.
+
+    2026-12-06: each row also carries `when` (a readable local date - the
+    model used to get only `updated`, seconds since 1970), and `day`, `since`
+    and `until` keep only chats last touched in that window.
     """
     args = args or {}
     try:
@@ -5357,6 +5416,28 @@ def _run_conversation_find(args: dict) -> dict:
         limit = CONVERSATION_FIND_MAX
     limit = max(1, min(CONVERSATION_FIND_MAX, limit))
     query = str(args.get("query") or "").strip()
+    now = time.time()
+    lo = hi = None
+    day = str(args.get("day") or "").strip()
+    since = str(args.get("since") or "").strip()
+    until = str(args.get("until") or "").strip()
+    if day:
+        lo, hi = _chat_day_start(day, now), _chat_day_start(day, now, end_of_day=True)
+        if lo is None:
+            return {"ok": False, "error": "day must be today, yesterday or YYYY-MM-DD."}
+    else:
+        if since:
+            lo = _chat_day_start(since, now)
+            if lo is None:
+                return {"ok": False, "error": "since must be today, yesterday or YYYY-MM-DD."}
+        if until:
+            hi = _chat_day_start(until, now, end_of_day=True)
+            if hi is None:
+                return {"ok": False, "error": "until must be today, yesterday or YYYY-MM-DD."}
+    dated = lo is not None or hi is not None
+    # A date window needs a wider look than the ten rows the model is shown:
+    # the newest page is read, then cut to the window.
+    fetch = 100 if dated else limit
     try:
         import jarvis_self_portrait as SP
     except Exception as exc:                # noqa: BLE001 - an older PC
@@ -5366,9 +5447,9 @@ def _run_conversation_find(args: dict) -> dict:
     try:
         if query:
             import jarvis_chat_log as CL
-            found = CL.search(query, limit=limit)
+            found = CL.search(query, limit=min(50, fetch))
         else:
-            code, found = SP.conversation_list(f"limit={limit}")
+            code, found = SP.conversation_list(f"limit={fetch}")
             if code != 200:
                 found = {}
     except Exception as exc:                # noqa: BLE001 - said, never raised
@@ -5379,13 +5460,27 @@ def _run_conversation_find(args: dict) -> dict:
         return {"ok": False,
                 "error": str(found.get("why") or
                              "those search words are too short or too long.")}
+    if dated:
+        def _in_window(r):
+            try:
+                u = float(r.get("updated"))
+            except (TypeError, ValueError):
+                return False
+            return (lo is None or u >= lo) and (hi is None or u < hi)
+        rows = [r for r in rows if _in_window(r)]
     out = [{"id": r.get("id"), "title": r.get("title"),
-            "updated": r.get("updated"), "turns": r.get("turns")}
+            "updated": r.get("updated"), "when": _chat_when(r.get("updated")),
+            "turns": r.get("turns"), "device": _chat_device_word(r.get("device"))}
            for r in rows[:limit]]
+    note = ("Titles and dates only, never the chat's words. To read one, "
+            "call conversation_open with its id.")
+    note += (" `device` says where the chat was last typed or said: phone or PC.")
+    if dated:
+        note += (" Only the newest " + str(fetch) + " chats were checked against "
+                 "the dates, so an older day may need a topic word too.")
     return {"ok": True, "query": query, "conversations": out, "count": len(out),
-            "more": bool(found.get("more")),
-            "note": ("Titles and dates only, never the chat's words. To read one, "
-                     "call conversation_open with its id.")}
+            "more": bool(found.get("more")) or len(rows) > limit,
+            "note": note}
 
 
 def _run_conversation_open(args: dict) -> dict:
@@ -5412,9 +5507,11 @@ def _run_conversation_open(args: dict) -> dict:
     shown = turns[-CONVERSATION_OPEN_MAX:] if len(turns) > CONVERSATION_OPEN_MAX else turns
     return {"ok": True, "id": conv.get("id"), "title": conv.get("title"),
             "kind": conv.get("kind"), "updated": conv.get("updated"),
+            "device": _chat_device_word(conv.get("device")),
             "turns_total": len(turns), "turns_shown": len(shown),
             "turns": [{"role": t.get("role"), "text": t.get("text"),
-                       "at": t.get("at")} for t in shown]}
+                       "at": t.get("at"),
+                       "device": _chat_device_word(t.get("device"))} for t in shown]}
 
 
 # --------------------------------------------------------------------------
@@ -8404,6 +8501,12 @@ TOOLS: dict = {
             "query": {"type": "string",
                       "description": "words the chat was about; leave out to list "
                                      "the newest chats"},
+            "day": {"type": "string",
+                    "description": "one day: today, yesterday or YYYY-MM-DD"},
+            "since": {"type": "string",
+                      "description": "from this day on (YYYY-MM-DD)"},
+            "until": {"type": "string",
+                      "description": "up to this day (YYYY-MM-DD)"},
             "limit": {"type": "integer",
                       "description": f"how many chats, at most "
                                      f"{CONVERSATION_FIND_MAX}"}}},
@@ -10621,6 +10724,19 @@ _NUDGE_TOOL_WORDS = {
     "browser_control": ("browser", "tab"),
     "run_data_script": ("script", "csv", "data"),
     "my_spending": ("spending", "bank", "bill"),
+    # 2026-12-08 (field test 2026-12-06, checks 46 and 52-57): the tools below
+    # had no words here, so the nudge could never name them, and a model that
+    # wrote "I'll add 'Zebra check'..." ended the turn with no call.
+    "project_create": ("project",),
+    "work_item_add": ("work item", "work list", "to the project"),
+    "work_item_update_status": ("work item", "status", "mark"),
+    "quiz_me": ("quiz", "test you", "questions"),
+    "github_edit_pr": ("pull request", "pr title", "title", "rename"),
+    "github_issue_labels": ("label",),
+    "github_issue_state": ("close the issue", "reopen", "close issue"),
+    "github_open_issue": ("issue",),
+    "github_comment": ("comment",),
+    "goals_list": ("goals", "goal"),
 }
 
 
@@ -10647,6 +10763,35 @@ def announcement_shape(text: str) -> bool:
 FIRST_REPLY_NUDGE_TOOLS = ("github_ci_status", "github_pr_scan", "github_list",
                            "github_read_file", "coming_up")
 
+#: A second, narrower first-reply tier (2026-12-08). The owner's field test found
+#: one failure seven times: the model answers "I'll add ...", "I'll check the work
+#: list ...", "I'll search your notes ..." and the turn ends with NO tool run - and
+#: since the answer after a clarifying question ("a life project", "yes") is also a
+#: first reply, the same hole made those answers look lost. Calling a tool never
+#: does anything the gate would not allow: these either read, or raise their own
+#: card, or write the owner's own words into the owner's own store under the same
+#: rule the model's call would have met. So a FIRM commitment ("I'll ...", "I will
+#: ...", "I'm going to ...", "Let me ...") is turned into the call. A permission
+#: offer or any question ("Would you like me to ...?", "Shall I ...?") is NEVER
+#: nudged here - there, asking first can be the right thing.
+FIRST_REPLY_COMMIT_TOOLS = ("project_create", "work_item_add", "work_item_update_status",
+                            "quiz_me", "github_edit_pr", "github_issue_labels",
+                            "github_issue_state", "github_open_issue", "github_comment",
+                            "goals_list")
+
+#: A firm first-person commitment, as opposed to an offer or a question.
+_COMMITMENT = re.compile(
+    r"\b(?:i(?:'ll| will|'m going to| am going to)|let me)\b", re.I)
+COMMIT_NUDGE = (
+    "You said you would do this but called no tool. Call {tools} now, in this round. "
+    "If a detail it needs is missing, ask the owner for that one detail instead of "
+    "announcing the action. Do not say it is done until the tool has run.")
+
+
+def _is_commitment(text: str) -> bool:
+    body = str(text or "").strip()
+    return bool(body) and not body.endswith("?") and bool(_COMMITMENT.search(body))
+
 
 def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
                        first_reply: bool = False) -> str:
@@ -10659,16 +10804,25 @@ def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
     """
     text = str(answer_text or "").strip()
     ran = {str(n) for n in (ran_tools or ())}
-    if not text or not announcement_shape(text):
+    if not text:
+        return ""
+    # A firm commitment on the FIRST reply is enough even when its verb is not
+    # on announcement_shape's list ("I'll quiz you on it"); an honest refusal in
+    # the same answer still wins.
+    if not announcement_shape(text) and not (
+            first_reply and not ran and _is_commitment(text)
+            and not _REFUSAL_GUARD.search(text)):
         return ""
     if not ran and not first_reply:
         return ""
     lower = text.lower()
     scored = []
+    committed = not ran and _is_commitment(text)
     for order, name in enumerate(shown or ()):
         if name in ran or name == MORE_TOOLS:
             continue
-        if not ran and name not in FIRST_REPLY_NUDGE_TOOLS:
+        if not ran and name not in FIRST_REPLY_NUDGE_TOOLS and not (
+                committed and name in FIRST_REPLY_COMMIT_TOOLS):
             continue
         words = _NUDGE_TOOL_WORDS.get(name, ())
         score = sum(1 for word in words if word in lower)
@@ -10677,8 +10831,11 @@ def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
     if not scored:
         return ""
     scored.sort(key=lambda item: (-item[0], item[1]))
+    names = [item[2] for item in scored[:2]]
+    if not ran and all(n in FIRST_REPLY_COMMIT_TOOLS for n in names):
+        return COMMIT_NUDGE.format(tools=" or ".join(names))
     form = CONTINUATION_NUDGE if ran else FIRST_REPLY_NUDGE
-    return form.format(tools=" or ".join(item[2] for item in scored[:2]))
+    return form.format(tools=" or ".join(names))
 
 
 #: The card-claim nudge (2026-12-04, the owner's PC): "I've proposed opening
@@ -10713,6 +10870,42 @@ def card_claim_nudge(answer_text: str, shown) -> str:
     for name, words in _CARD_CLAIM_TOOL_WORDS:
         if name in offered and any(w in lower for w in words):
             return CARD_CLAIM_NUDGE.format(tool=name)
+    return ""
+
+
+#: The owner's own plain request for a card-raising GitHub write (2026-12-05,
+#: found live: "create a private github repo ..." raised no card, and "merge
+#: pull request 1 ..." got "I'll scan the pull requests..." and nothing). Read
+#: from the owner's words, so the model's wording cannot dodge it.
+_ASK_START = r"^\s*(?:please\s+|can you\s+|could you\s+)?"
+_OWNER_WRITE_ASKS = (
+    ("github_create_repo", re.compile(
+        _ASK_START + r"(?:create|make)\s+(?:me\s+)?(?:a\s+|an\s+)?(?:new\s+)?"
+        r"(?:(?:private|public)\s+)?(?:github\s+repo(?:sitory)?\b|"
+        r"repo(?:sitory)?\s+on\s+github\b)", re.I)),
+    ("github_merge_pr", re.compile(
+        _ASK_START + r"merge\s+(?:pull request|pr)\s*#?\d+\b", re.I)),
+)
+OWNER_ASK_NUDGE = (
+    "The owner asked you to do this and no tool has done it. Call {tool} now - "
+    "it does nothing until they approve its card. If a detail it needs is "
+    "missing, ask them for it instead.")
+
+
+def owner_ask_nudge(owner_words: str, answer_text: str, shown) -> str:
+    """The one system line when the owner plainly asked for one of the writes
+    above and the first reply called nothing, or "". Never past a refusal or a
+    question back to the owner, and only for a tool shown this turn."""
+    said = str(answer_text or "").strip()
+    # Wider than _REFUSAL_GUARD on purpose: that list has no "merge", and any
+    # "I can't" here is the model being honest.
+    if said.endswith("?") or re.search(r"\b(?:can[\u2019']?t|cannot|unable|not able)\b",
+                                       said, re.I):
+        return ""
+    offered = set(shown or ())
+    for name, rx in _OWNER_WRITE_ASKS:
+        if name in offered and rx.search(str(owner_words or "")):
+            return OWNER_ASK_NUDGE.format(tool=name)
     return ""
 
 
@@ -11195,7 +11388,8 @@ def dropped_prompt_note(sent_tokens: Optional[int],
 
 
 def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
-                     completion_tokens: Optional[int], rounds: int) -> None:
+                     completion_tokens: Optional[int], rounds: int,
+                     conversation=None, tools_used=None) -> None:
     """Hand one turn's prompt and answer totals to the speed record. Never
     raises: it is bookkeeping and must never cost an answer.
 
@@ -11207,7 +11401,8 @@ def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
     try:
         import jarvis_speed
         jarvis_speed.note_prompt(prompt_tokens=prompt_tokens, cached_tokens=cached_tokens,
-                                 completion_tokens=completion_tokens, rounds=rounds)
+                                 completion_tokens=completion_tokens, rounds=rounds,
+                                 conversation=conversation, tools_used=tools_used)
     except Exception:
         pass
 
@@ -12312,6 +12507,49 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
                 # for no reason - the exact bug the comments above record for
                 # notes and settings.
                 *PROJECT_TOOLS}
+
+
+#: Qwen3-Coder (the Coding preset) writes a tool call as XML text,
+#: `<function=name><parameter=key>value</parameter></function>`. Ollama reads
+#: that into a real tool call only when the model also writes the opening
+#: `<tool_call>` tag, which it sometimes skips (measured 2026-12-06: Atlas
+#: printed the call as its answer and nothing ran).
+_XML_CALL = re.compile(r"<function=([A-Za-z0-9_.:-]{1,64})>(.*?)</function>", re.S)
+_XML_PARAM = re.compile(r"<parameter=([A-Za-z0-9_.-]{1,64})>\s*(.*?)\s*</parameter>", re.S)
+_XML_CALLS_MAX = 4
+
+
+def text_tool_calls(text: str, allowed) -> list:
+    """Real tool calls read out of XML text the model wrote as its answer.
+
+    Only a tool in `allowed` (the names offered to the model this round) is
+    accepted, at most four calls, and a call with a broken parameter list is
+    skipped. Returns [] for anything else, so an ordinary answer is never
+    touched. The calls then go through the same gate and approval cards as a
+    call Ollama had read itself - this only fixes the READING.
+    """
+    if not isinstance(text, str) or "<function=" not in text:
+        return []
+    names = set(allowed or ())
+    out = []
+    for m in _XML_CALL.finditer(text):
+        name = m.group(1)
+        if name not in names:
+            continue
+        args = {}
+        for pm in _XML_PARAM.finditer(m.group(2)):
+            raw = pm.group(2)
+            try:
+                val = json.loads(raw) if re.fullmatch(
+                    r"-?\d+(?:\.\d+)?|true|false|null|\[.*\]|\{.*\}", raw, re.S) else raw
+            except ValueError:
+                val = raw
+            args[pm.group(1)] = val
+        out.append({"id": "", "type": "function",
+                    "function": {"name": name, "arguments": args}})
+        if len(out) >= _XML_CALLS_MAX:
+            break
+    return out
 
 
 def strip_chat_markers(text: str) -> str:
@@ -14230,7 +14468,12 @@ TOOL_HINTS = {
     "conversation_find": (
         r"\bold (?:chat|conversation)", r"\b(?:past|earlier|previous) (?:chat|conversation)",
         r"\bconversations?\b", r"\bchat history\b", r"\bwhich chat\b",
-        r"\bfind (?:that|the|my) (?:chat|conversation)\b"),
+        r"\bfind (?:that|the|my) (?:chat|conversation)\b",
+        # 2026-12-08, live: "find my chats from today" matched none of the above
+        # (plural), the tool was never offered, and Atlas said it had no access.
+        r"\b(?:find|show|list|search)\b[^.!?\n]{0,25}?\b(?:chats?|conversations?)\b",
+        r"\b(?:my\s+)?chats?\s+(?:from|of|on|since|today|yesterday)\b",
+        r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
     "conversation_open": (
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
         r"\bread (?:that|the|my|one) (?:chat|conversation)\b",
@@ -17485,6 +17728,15 @@ def answer_style_message() -> Optional[dict]:
         return None
 
 
+def _simple_words_message() -> Optional[dict]:
+    """The simple-words note alone, or None (switch off, no module, any error)."""
+    try:
+        import jarvis_answer_style
+        return jarvis_answer_style.words_message()
+    except Exception:
+        return None
+
+
 def capability_card_message(enabled_tools=None) -> Optional[dict]:
     """The Live Capability Truth Card as a POST-RULES data system message.
 
@@ -17562,7 +17814,13 @@ def with_style_note(msgs: list) -> list:
         return list(msgs)
     at = users[-1]
     if not _has_earlier_exchange(msgs, at):
-        return list(msgs)
+        # A first question keeps its pinned request - except that someone who
+        # switched "simple words" on expects it at once (2026-12-05), so that
+        # one note, and only that note, goes on a first question.
+        first = _simple_words_message()
+        if first is None:
+            return list(msgs)
+        return list(msgs[:at]) + [first] + list(msgs[at:])
     return list(msgs[:at]) + [note] + list(msgs[at:])
 
 
@@ -17971,8 +18229,12 @@ def with_rules_first(msgs: list) -> list:
         knowledge_note = jarvis_model_knowledge.prompt_line()
     except Exception:
         knowledge_note = ""
+    try:
+        rule_note = jarvis_surface.rule_sentence() if note else ""
+    except Exception:
+        rule_note = ""
     extra = [{"role": "system", "content": text}
-             for text in (note, knowledge_note) if text]
+             for text in (note, rule_note, knowledge_note) if text]
     if not extra:
         return rules
     return [rules[0]] + extra + rules[1:]
@@ -19733,6 +19995,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     _app_messages = request.get("messages") if isinstance(request, dict) else None
     convo = messages_for_model(messages, _app_messages)
     _seen_id = (request or {}).get("conversation_id")
+    try:
+        import jarvis_surface as _surf
+        _surf.note_turn(None if (private or _looks_temporary(request)) else _seen_id)
+    except Exception:
+        pass
+    # A request for a tool that is switched off: tell the model BEFORE it
+    # writes, so the answer opens with the switch, not with a refusal.
+    if enabled_tools is not None and not private and not watch.crisis:
+        _off_hint = _off_tool_hint(_newest_user_text(messages),
+                                   enabled=set(offered_tools(enabled_tools)))
+        if _off_hint:
+            convo = list(convo) + [{"role": "system", "content": _off_hint}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
@@ -19916,6 +20190,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     dash_exempt = _antislop_dash_exemption()
     slop_filter = _antislop_filter(dash_exempt)
     claimed_undone = False
+    verify_receipt = None      # jarvis_verify.py: the post-answer check, if it ran
     said = {"any": False, "gap": False}
     # The delay of a spoken turn (jarvis_voice_flow.py): when this answer's
     # first word and first complete sentence arrive, as numbers. None - and
@@ -20774,6 +21049,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 out.set_status("thinking")
                 last = one_round(offer_tools=True)
             calls = last.tool_calls()
+            if not calls and not final and offer["schemas"]:
+                # The model wrote its call as XML text (see text_tool_calls).
+                calls = text_tool_calls("".join(last.text), [
+                    str(((sc or {}).get("function") or {}).get("name") or "")
+                    for sc in offer["schemas"]])
             if final or not calls:
                 first_reply = not steps
                 if (not final and not calls and not continuation_used
@@ -20789,6 +21069,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                                first_reply=first_reply)
                     if not nudge and first_reply:
                         nudge = card_claim_nudge("".join(last.text), offer["shown"])
+                    if not nudge and first_reply:
+                        nudge = owner_ask_nudge(_newest_user_text(messages),
+                                                "".join(last.text), offer["shown"])
                     if nudge:
                         continuation_used = True
                         convo.append({"role": "assistant", "content": "".join(last.text)})
@@ -20994,6 +21277,40 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if _kind == "claimed_undone":
                 claimed_undone = True
             tell_owner(_line)
+        # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
+        # The phrase checks above are the fast path and have already run; this
+        # is the general second look, off unless `[verify] post_answer` says
+        # "shadow" or "on". It only ever ADDS words, asks the local model only,
+        # and fails open: any trouble in it leaves the answer exactly as sent.
+        try:
+            import jarvis_verify as _JV
+            _vmode = _JV.mode()
+            _vwords = _newest_user_text(messages)
+            if _vmode != "off" and _JV.should_check(
+                    "".join(model_words), steps, getattr(watch, "facts", ()),
+                    owner_words=_vwords, claimed_undone=claimed_undone,
+                    crisis=bool(watch.crisis), client_gone=bool(out.gone)):
+                def _vask(_msgs, _url=cur["url"], _model=cur["model"]):
+                    _r = _post(f"{_url.rstrip('/')}/api/chat",
+                               {"model": _model, "messages": _msgs, "stream": False,
+                                "think": False, "format": "json",
+                                "options": {"temperature": 0, "num_predict": 200}},
+                               timeout=60.0)
+                    return str(((_r or {}).get("message") or {}).get("content") or "")
+                _verdict = _JV.check(_vask, _vwords, "".join(model_words), steps,
+                                     getattr(watch, "facts", ()))
+                _retried = False
+                if _vmode == "on" and _JV.failed(_verdict):
+                    tell_owner(_JV.correction_line(_verdict, spoken=watch.spoken))
+                    convo.append({"role": "assistant", "content": "".join(model_words)})
+                    convo.append({"role": "system", "content": _JV.retry_note(_verdict)})
+                    _retried = True
+                    one_round(offer_tools=False)
+                verify_receipt = _JV.receipt(_verdict, mode_used=_vmode, retried=_retried)
+        except ClientGone:
+            raise
+        except Exception:                                  # noqa: BLE001
+            pass       # a failed check or retry costs the check, never the answer
         finish = (last.finish if last else None) or ("stop" if last and last.ended else None)
         if finish == "tool_calls":
             # The last round asked for a tool anyway, after tools were taken
@@ -21073,7 +21390,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # jarvis_hud's own speed.finish(), which writes the row.
         if not private:
             _note_prompt_use(prompt_use["prompt"], prompt_use["cached"],
-                             prompt_use["completion"], rounds)
+                             prompt_use["completion"], rounds,
+                             conversation=conv_id if isinstance(conv_id, str) else None,
+                             tools_used=[str(st.get("tool")) for st in steps
+                                         if isinstance(st, dict) and st.get("ran")])
         # Struggle signal (a) continued: every broken tool call this turn
         # (check_call, counted in watch.bad by _one_call's `watch.broken`) -
         # "the model's own output came out malformed". Then, whatever this
@@ -21165,6 +21485,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             "crisis": watch.crisis,
             "side_talk": bool(watch.live and _is_side_talk(final_answer)),
             "claimed_undone": claimed_undone,
+            "verify": verify_receipt,
             "tool_sources": watch.sources,
             "unverified_quotes": unverified,
             "prompt_tokens": prompt_use["prompt"], "cached_tokens": prompt_use["cached"],
@@ -21894,7 +22215,7 @@ def _phone_only_switch_line(owner_words: str) -> str:
     return PHONE_SWITCH_CORRECTION
 
 
-#: A request that names one of the two doors that ship switched off, with the
+#: A request that names one of the doors that ship switched off, with the
 #: switch's own name in Settings -> Tools. `enabled_tools_for_turn` is what
 #: decides whether it is off - never a guess about the answer.
 _OFF_TOOL_ASKS = (
@@ -21925,7 +22246,43 @@ _OFF_TOOL_ASKS = (
                 r"|\bsend\s+(?:a\s+)?text\b(?!\s+(?:file|document|note))", re.I),
      "send_text_message",
      "Texting a contact"),
+    # 2026-12-05, found live: these four asks were answered with nothing about
+    # the switch. Each pattern is a plain request, not a "how do I" question.
+    (re.compile(r"\b(?:tidy|clean\s+up|clear\s+out|declutter|sort\s+out)\b"
+                r"[^.!?\n]{0,30}?\binbox\b", re.I),
+     "tidy_inbox",
+     "Tidy your inbox (one card lists every email)"),
+    (re.compile(r"\b(?:draft|write|compose)\b[^.!?\n]{0,30}?\be-?mail\b", re.I),
+     "draft_email",
+     "Save an email draft (one card each)"),
+    (re.compile(r"\bclick\b[^.!?\n]{0,40}?\b(?:button|icon|menu|link|tab)\b"
+                r"(?![^.!?\n]*\bphone\b)", re.I),
+     "control_computer",
+     "Computer control"),
+    (re.compile(r"^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:run|execute)\s+"
+                r"(?:the\s+command\b|a\s+command\b|whoami\b|ipconfig\b|"
+                r"hostname\b|systeminfo\b|tasklist\b)", re.I),
+     "shell_exec",
+     "Running commands on this PC"),
+    # 2026-12-08, live tests: "what are my goals" and a data-script request were
+    # answered "I cannot ..." with these tools off. A goals question is a
+    # question, so it is listed in `_QUESTION_ASKS_OK` below.
+    (re.compile(r"^\s*(?:what\s+(?:are|is|were)\s+my\s+goals?\b"
+                r"|(?:please\s+)?(?:list|show|read|tell\s+me)\b[^.!?\n]{0,25}?"
+                r"\bmy\s+goals?\b)", re.I),
+     "goals_list",
+     "The goals list"),
+    (re.compile(r"\b(?:run|execute|write)\b[^.!?\n]{0,20}?\b(?:data\s+)?script\b"
+                r"|\b(?:analy[sz]e|crunch)\b[^.!?\n]{0,30}?\b(?:csv|spreadsheet)\b", re.I),
+     SANDBOX_TOOL,
+     "Running a data script"),
 )
+
+#: Rows whose request is naturally worded as a question ("what are my goals").
+_QUESTION_ASKS_OK = frozenset({"goals_list"})
+
+#: A question about how to do it is not a request to do it.
+_HOW_TO_ASK = re.compile(r"^\s*(?:how\b|what\b|why\b|where\b|when\b)", re.I)
 
 
 def _settings_tool_label(tool: str, fallback: str) -> str:
@@ -21963,6 +22320,43 @@ NO_URL_INSTALL_LINE = (
     "there - never downloaded from a link, so nothing was fetched from that address.)")
 
 
+def _off_tool_hint(owner_words: str, enabled=None) -> str:
+    """ONE system line for the model when the owner's newest words ask for a
+    tool that is switched off this turn, or "".
+
+    2026-12-08, from the owner's live tests: the switch line above is added
+    AFTER the answer, so the answer itself still opened "I cannot send text
+    messages..." and the true reason came second. This line goes in BEFORE the
+    model writes, so its first sentence names the switch. The after-the-answer
+    line stays as the backstop. Same patterns, same "is it really off" test as
+    `_off_tool_lines`; never raises.
+    """
+    try:
+        words = str(owner_words or "")
+        if not words:
+            return ""
+        if enabled is None:
+            enabled = set(offered_tools(enabled_tools_for_turn()))
+        enabled = set(enabled)
+        for rx, tool, label in _OFF_TOOL_ASKS:
+            if tool in enabled or not rx.search(words):
+                continue
+            if _HOW_TO_ASK.search(words) and tool not in _QUESTION_ASKS_OK:
+                continue
+            return (
+                "The owner's newest message asks for something that needs the "
+                f"\"{_settings_tool_label(tool, label)}\" tool, and that tool is "
+                "switched off on this PC right now, so you cannot do it this turn. "
+                "Your FIRST sentence must say that plainly: it is switched off, and "
+                "Settings, Tools, "
+                f"\"{_settings_tool_label(tool, label)}\" turns it on. Do not "
+                "open with \"I cannot\", \"I can't\" or \"I am unable\", and do not "
+                "say Atlas lacks the ability - it is only switched off.")
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
     """The switch lines for a request whose tool ships switched off, or [].
 
@@ -21990,7 +22384,8 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             continue                 # its card is the answer; the model calls it
         if _ran_any(steps, (tool,)):
             continue
-        if not rx.search(words):
+        if not rx.search(words) or (_HOW_TO_ASK.search(words)
+                                    and tool not in _QUESTION_ASKS_OK):
             continue
         if tool == "send_email" and _ran_any(steps, ("draft_email",)):
             # A draft really ran this turn: the request was to WRITE one and
@@ -21999,6 +22394,12 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             continue
         what = {"send_email": "email", "send_file_to_phone": "send-a-file-to-your-phone",
                 "send_text_message": "text-message",
+                "tidy_inbox": "tidy-your-inbox",
+                "draft_email": "email-draft",
+                "control_computer": "computer-control",
+                "shell_exec": "run-a-command",
+                "goals_list": "goals",
+                SANDBOX_TOOL: "data-script",
                 PACK_INSTALL_TOOL: "skill pack"}[tool]
         out.append(OFF_TOOL_CORRECTION.format(
             what=what, label=_settings_tool_label(tool, label)))
@@ -22221,6 +22622,22 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
         line = ""
     if line:
         kinds.append(("schedule", line))
+    # 2026-12-06, the owner's live field test: "I'll add it to the project." and
+    # then nothing - no tool, no card, no word that nothing happened. Said once,
+    # after the answer, and only when this turn did nothing at all; a claim that
+    # was already replaced above has said so, so this stays quiet then.
+    if not kinds:
+        try:
+            promise_cards = cards
+            if promise_cards is None and watch is not None:
+                promise_cards = getattr(watch, "cards", None)
+            import jarvis_claims as _claims_promise
+            line = _claims_promise.stalled_promise_line(
+                text, list(steps or ()), spoken, promise_cards)
+        except Exception:                                    # noqa: BLE001
+            line = ""
+        if line:
+            kinds.append(("claim", line))
     # 2026-11-18, the phone report: "It's on your screen." with nothing put
     # there. The same shape as the two lines above - a claim the turn's own
     # steps cannot back gets one plain correction at the end of the answer.

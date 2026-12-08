@@ -56,7 +56,7 @@ object NotifyRows {
      * other word, and the promise in the second sentence, is the card's own.
      */
     const val NOTE =
-        "Choose what Jarvis notifies you about on your PC. Decisions waiting for your yes " +
+        "Choose what Atlas notifies you about on your PC. Decisions waiting for your yes " +
             "always notify you and cannot be turned off."
 
     /** The desktop card's three subheadings, word for word. */

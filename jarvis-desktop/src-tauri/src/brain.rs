@@ -35,6 +35,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::commands;
 
+pub mod about;
 pub mod auto_learn;
 pub mod briefing;
 // Jarvis's own local calendar's desktop half (2026-10-29): the HUD's two write
@@ -44,6 +45,7 @@ pub mod chatbot;
 pub mod conversation_facts;
 pub mod decks;
 pub mod fact_history;
+pub mod feedback;
 pub mod focus;
 pub mod forget_range;
 pub mod form_review;

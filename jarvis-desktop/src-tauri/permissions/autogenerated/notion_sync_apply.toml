@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notion-sync-apply"
+description = "Enables the notion_sync_apply command without any pre-configured scope."
+commands.allow = ["notion_sync_apply"]
+
+[[permission]]
+identifier = "deny-notion-sync-apply"
+description = "Denies the notion_sync_apply command without any pre-configured scope."
+commands.deny = ["notion_sync_apply"]

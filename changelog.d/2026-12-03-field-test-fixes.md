@@ -1,1 +1,0 @@
-- **Three fixes from a field test.** "Add a line to my note Shopping: eggs" now writes the line. The undo card no longer says the change is permanent and leaves your PC. An update that finds the desktop app already newest no longer says it did not finish.

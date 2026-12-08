@@ -392,8 +392,31 @@ def t_an_answered_card_is_not_said_to_be_waiting():
           C.strip_answered_card_claim(live, [], waiting=0)[1] == 0)
 
 
+def t_the_owners_own_ask_gets_the_call_when_the_model_only_talks():
+    shown = ["github_create_repo", "github_pr_scan", "github_merge_pr"]
+    for words, tool in (
+            ("create a private github repo called test-two", "github_create_repo"),
+            ("make a new repository on github", "github_create_repo"),
+            ("merge pull request 1 on jarvis-coding-field-test", "github_merge_pr"),
+            ("please merge PR #12", "github_merge_pr")):
+        got = AG.owner_ask_nudge(words, "I'll scan the pull requests first.", shown)
+        check(f"{words!r}: the right tool is named", tool in got, got)
+        check(f"{words!r}: a question back is left alone",
+              AG.owner_ask_nudge(words, "Which repository?", shown) == "")
+        check(f"{words!r}: a refusal is left alone",
+              AG.owner_ask_nudge(words, "I can't merge that.", shown) == "")
+        check(f"{words!r}: a tool not shown is never named",
+              AG.owner_ask_nudge(words, "Sure.", ["calculator"]) == "")
+    for words in ("how do I create a github repo", "what does merge mean",
+                  "create a note about my github repo idea",
+                  "should I merge pull request 1"):
+        got = AG.owner_ask_nudge(words, "Sure.", shown)
+        check(f"{words!r}: not a request for either", got == "", got)
+
+
 if __name__ == "__main__":
-    for fn in (t_a_claimed_card_asks_for_the_real_call,
+    for fn in (t_the_owners_own_ask_gets_the_call_when_the_model_only_talks,
+               t_a_claimed_card_asks_for_the_real_call,
                t_the_issue_proposal_wording_is_caught,
                t_every_variant_is_replaced, t_the_honest_line_is_said_once,
                t_false_positives_are_untouched, t_the_count_guards_hold,

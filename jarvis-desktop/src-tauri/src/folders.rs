@@ -43,6 +43,11 @@ pub(crate) const FOLDERS_PATH: &str = "/api/folders";
 const ADD_PATH: &str = "/api/folders/add";
 const REMOVE_PATH: &str = "/api/folders/remove";
 const IMPORT_PATH: &str = "/api/folders/import";
+/// "Update your vault from a later Notion export" (2026-12-06): the dry run and
+/// the sync, both PC only. The vault is the one this PC already offers, so this
+/// window names no path and no vault.
+const SYNC_PREVIEW_PATH: &str = "/api/notion/sync-preview";
+const SYNC_PATH: &str = "/api/notion/sync";
 /// "Send a file to your phone…": the button's one route, and the only place a
 /// path may name a file OUTSIDE the list above, because the owner picked it
 /// in the dialog himself (the design's section 6).
@@ -243,6 +248,101 @@ pub async fn import_notion(app: AppHandle, into: String) -> Result<serde_json::V
         &app,
         IMPORT_PATH,
         serde_json::json!({ "zip": zip, "into": into }),
+        IMPORT_TIMEOUT,
+    )
+    .await
+}
+
+// ── "Update your vault from a later Notion export" (2026-12-06) ────────────
+//
+// Two commands. The first opens the Windows file picker for the `.zip` Notion
+// made, keeps the chosen path HERE (never in the page), and asks the PC for the
+// comparison. The second sends the owner's answers - one of `vault`, `notion`
+// or `both` per changed note - and the PC raises its ONE approval card. The
+// page never names a path: it gets the comparison with the zip's path taken
+// off, and the only thing it sends back is note keys and three words.
+
+/// The `.zip` the owner picked for the sync, held by the app and not the page.
+static SYNC_ZIP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// What the page may see of the PC's comparison: no path to the zip, and the
+/// vault by NAME only. Anything that is not an object is passed through.
+pub(crate) fn sync_page_view(mut answer: serde_json::Value) -> serde_json::Value {
+    if let Some(plan) = answer.get_mut("plan").and_then(|p| p.as_object_mut()) {
+        plan.remove("source");
+        if let Some(vault) = plan.remove("vault") {
+            let name = vault
+                .as_str()
+                .unwrap_or("")
+                .rsplit(['\\', '/'])
+                .find(|part| !part.is_empty())
+                .unwrap_or("")
+                .to_string();
+            plan.insert("vault_name".to_string(), serde_json::Value::String(name));
+        }
+    }
+    answer
+}
+
+/// The body the sync sends: the held zip, the preview's digest and ONLY the
+/// answers that are one of the three allowed words.
+pub(crate) fn sync_body(zip: &str, digest: &str, choices: &serde_json::Value) -> serde_json::Value {
+    let mut kept = serde_json::Map::new();
+    if let Some(map) = choices.as_object() {
+        for (key, value) in map {
+            if matches!(value.as_str(), Some("vault" | "notion" | "both")) {
+                kept.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    serde_json::json!({ "source": zip, "digest": digest, "choices": kept })
+}
+
+/// Choose the `.zip`, then compare it with the vault. Writes nothing and raises
+/// no card. Held on a stale link like the import beside it.
+#[tauri::command]
+pub async fn notion_sync_check(app: AppHandle) -> Result<serde_json::Value, String> {
+    if stale(&app) {
+        return Err(STALE.to_string());
+    }
+    let Some(zip) = pick(picker::What::Zip).await? else {
+        return Ok(cancelled_answer());
+    };
+    let answer = post(
+        &app,
+        SYNC_PREVIEW_PATH,
+        serde_json::json!({ "source": zip }),
+        IMPORT_TIMEOUT,
+    )
+    .await?;
+    if answer.get("ok").and_then(|v| v.as_bool()) == Some(true) {
+        if let Ok(mut held) = SYNC_ZIP.lock() {
+            *held = zip;
+        }
+    }
+    Ok(sync_page_view(answer))
+}
+
+/// Apply the owner's answers to the comparison just shown. The PC raises ONE
+/// approval card; a changed note with no answer is left alone. Held on a stale
+/// link.
+#[tauri::command]
+pub async fn notion_sync_apply(
+    app: AppHandle,
+    digest: String,
+    choices: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    if stale(&app) {
+        return Err(STALE.to_string());
+    }
+    let zip = SYNC_ZIP.lock().map(|held| held.clone()).unwrap_or_default();
+    if zip.is_empty() {
+        return Err("Choose the Notion .zip first.".to_string());
+    }
+    post(
+        &app,
+        SYNC_PATH,
+        sync_body(&zip, &digest, &choices),
         IMPORT_TIMEOUT,
     )
     .await
@@ -588,8 +688,8 @@ pub(crate) mod picker {
 mod tests {
     use super::{
         cancelled_answer, change_answer, folders_answer, held_on_stale, prepare_body,
-        send_file_answer, ADD_PATH, FOLDERS_MISSING, IMPORT_PATH, PREPARE_PATH, REMOVE_PATH,
-        SEND_FILE_MISSING, UNREADABLE,
+        send_file_answer, sync_body, sync_page_view, ADD_PATH, FOLDERS_MISSING, IMPORT_PATH,
+        PREPARE_PATH, REMOVE_PATH, SEND_FILE_MISSING, SYNC_PATH, SYNC_PREVIEW_PATH, UNREADABLE,
     };
 
     /// The real answers, made by `tools/gen_folders_cases.py`.
@@ -765,5 +865,53 @@ mod tests {
         let refused = send_file_answer(404, r#"{"said":"That file has gone."}"#).unwrap();
         assert_eq!(refused["ok"], false);
         assert_eq!(refused["said"], "That file has gone.");
+    }
+
+    // ── "Update your vault from a later Notion export" (2026-12-06) ─────────
+
+    /// The page sees the vault's NAME and never the zip's path or the vault's.
+    #[test]
+    fn the_sync_view_takes_the_paths_off() {
+        let answer = serde_json::json!({
+            "ok": true,
+            "plan": { "source": r"C:\Users\owner\Downloads\export.zip",
+                      "vault": r"C:\Users\owner\Documents\My Vault",
+                      "counts": { "new": 2 } },
+            "said": "x"
+        });
+        let view = sync_page_view(answer);
+        assert!(view["plan"].get("source").is_none());
+        assert!(view["plan"].get("vault").is_none());
+        assert_eq!(view["plan"]["vault_name"], "My Vault");
+        assert_eq!(view["plan"]["counts"]["new"], 2);
+        let refused = serde_json::json!({ "ok": false, "reason": "no vault" });
+        assert_eq!(sync_page_view(refused.clone()), refused);
+    }
+
+    /// Only the three allowed words are sent, whatever the page offers.
+    #[test]
+    fn the_sync_body_keeps_only_the_three_allowed_answers() {
+        let body = sync_body(
+            r"C:\x\export.zip",
+            "abc123",
+            &serde_json::json!({ "a": "notion", "b": "vault", "c": "both",
+                                 "d": "delete", "e": 7, "f": null }),
+        );
+        let choices = body["choices"].as_object().expect("choices");
+        assert_eq!(choices.len(), 3);
+        assert_eq!(body["source"], r"C:\x\export.zip");
+        assert_eq!(body["digest"], "abc123");
+        let none = sync_body("z", "", &serde_json::json!("not a map"));
+        assert_eq!(
+            none["choices"].as_object().map(serde_json::Map::len),
+            Some(0)
+        );
+    }
+
+    /// Both sync routes wait for a live event stream, like the import.
+    #[test]
+    fn the_sync_routes_are_held_on_a_stale_link() {
+        assert!(held_on_stale(SYNC_PREVIEW_PATH));
+        assert!(held_on_stale(SYNC_PATH));
     }
 }

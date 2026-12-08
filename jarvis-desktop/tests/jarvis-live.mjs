@@ -291,7 +291,7 @@ await check("Settings -> Voice: the Live trust setting's three choices, the same
   assert.ok(kt.includes(VT.LIVE_ONLY_WHEN_STRICT_NOTE));
   const html = read("src/settings.html");
   assert.ok(html.includes('id="vt-live"') && html.includes('id="vt-live-end"'));
-  assert.ok(html.includes("How far Jarvis Live is trusted"), "the heading says what it is");
+  assert.ok(html.includes("How far Atlas Live is trusted"), "the heading says what it is");
   // The ONE interrupt setting sits where the old switch was, outside the
   // part that needs the PC to answer (it is this PC's own), and not above
   // the "looser shows you an approval card" footnote.

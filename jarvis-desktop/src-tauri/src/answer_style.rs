@@ -113,14 +113,34 @@ pub async fn get_answer_style(app: AppHandle) -> Result<serde_json::Value, Strin
     view_answer(status, &body)
 }
 
-/// ONE change: how a typed answer is laid out. Cardless both ways.
+/// The one body a change sends: only what was given. `style` is the layout;
+/// `words` is the simple-words switch (2026-12-05). Neither means nothing to
+/// change, which the PC refuses in words, so this never sends an empty `{}`
+/// silently as a success.
+pub(crate) fn change_body(style: Option<&str>, words: Option<&str>) -> serde_json::Value {
+    let mut body = serde_json::Map::new();
+    if let Some(s) = style {
+        body.insert("style".to_string(), serde_json::Value::from(s));
+    }
+    if let Some(w) = words {
+        body.insert("words".to_string(), serde_json::Value::from(w));
+    }
+    serde_json::Value::Object(body)
+}
+
+/// ONE change: how a typed answer is laid out, or whether it uses simple
+/// words. Cardless both ways.
 #[tauri::command]
-pub async fn set_answer_style(app: AppHandle, style: String) -> Result<serde_json::Value, String> {
+pub async fn set_answer_style(
+    app: AppHandle,
+    style: Option<String>,
+    words: Option<String>,
+) -> Result<serde_json::Value, String> {
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
         .post(format!("{base}{ANSWER_STYLE_PATH}"))
         .headers(jarvis_headers(&app)?)
-        .json(&serde_json::json!({ "style": style }))
+        .json(&change_body(style.as_deref(), words.as_deref()))
         .send()
         .await
         .map_err(|e| backend_unreachable(&e, &base))?;
@@ -131,7 +151,7 @@ pub async fn set_answer_style(app: AppHandle, style: String) -> Result<serde_jso
 
 #[cfg(test)]
 mod tests {
-    use super::{change_answer, view_answer, ANSWER_STYLE_MISSING, ANSWER_STYLE_PATH};
+    use super::{change_answer, change_body, view_answer, ANSWER_STYLE_MISSING, ANSWER_STYLE_PATH};
 
     /// The PC's own answer, word for word (`jarvis_answer_style.state()`).
     const VIEW: &str = r#"{"ok": true, "style": "auto", "title": "Long answers",
@@ -145,6 +165,18 @@ mod tests {
         let got = view_answer(200, VIEW).unwrap();
         assert_eq!(got, view);
         assert_eq!(ANSWER_STYLE_PATH, "/api/answer-style");
+    }
+
+    #[test]
+    fn a_change_sends_only_what_was_given() {
+        assert_eq!(
+            change_body(Some("bullets"), None),
+            serde_json::json!({ "style": "bullets" })
+        );
+        assert_eq!(
+            change_body(None, Some("simple")),
+            serde_json::json!({ "words": "simple" })
+        );
     }
 
     #[test]

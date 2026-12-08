@@ -711,42 +711,41 @@ def _one_print_per_microphone(voiceish):
                             spawn=run_sync, wake_check=lambda c, m: f"skipped {m}")
         check("a desktop training is staged and approved", code == 202
               and E.state()["last"]["outcome"] == "enrolled", (code, out, E.state()))
-        check("its card names this PC's microphone",
-              "this PC's microphone" in gate.calls[0][2] and gate.calls[0][1]["mic"] == "desktop",
+        check("its card says where it was recorded",
+              "recorded on this PC" in gate.calls[0][2] and gate.calls[0][1]["mic"] == "desktop",
               gate.calls[0][2])
-        check("it made owner-desktop.json and left the old print alone",
-              (d / "owner-desktop.json").is_file() and V.PROFILE_PATH.is_file())
+        check("it replaced the one print; no per-microphone file is made",
+              V.PROFILE_PATH.is_file() and not (d / "owner-desktop.json").exists(),
+              sorted(p.name for p in d.iterdir()))
         check("the verifier was built for that microphone",
               E.state()["last"].get("wake_check") == "skipped desktop", E.state()["last"])
-        v_desk = V.verify(_pcm(wav(2.0, 301)), emb, sample_rate=16000, mic="desktop")
-        v_phone = V.verify(_pcm(wav(2.0, 181)), emb, sample_rate=16000, mic="phone")
-        check("a desktop clip is checked against the desktop's print",
-              v_desk.voice_print == "desktop", v_desk)
-        check("a phone clip is still checked against the old print",
-              v_phone.voice_print == "general", v_phone)
+        for mic in ("desktop", "phone"):
+            v = V.verify(_pcm(wav(2.0, 301)), emb, sample_rate=16000, mic=mic)
+            check(f"a {mic} clip is checked against the one print", v.voice_print == "general", v)
 
+        # A PC trained per microphone before there was one training: the next
+        # training leaves one print and removes the old files.
+        V.enroll([_pcm(c) for c in _voice(180)], embedder=emb,
+                 path=d / "owner-phone.json", sample_rate=16000)
         fresh()
         gate = Gate(Verdict(True, outcome="approved"))
         code, _ = E.stage(_mic_body(_voice(220), "phone"), gate=gate, tier_of=ask,
                           spawn=run_sync, wake_check=lambda c, m: "skipped")
-        check("a phone training makes owner-phone.json and REPLACES the old print",
-              code == 202 and (d / "owner-phone.json").is_file()
-              and not V.PROFILE_PATH.exists(), sorted(p.name for p in d.iterdir()))
-        check("its card names the phone's microphone",
-              "your phone's microphone" in gate.calls[0][2], gate.calls[0][2])
+        check("a phone training writes the one print and removes the per-mic files",
+              code == 202 and sorted(p.name for p in d.iterdir()) == ["owner.json"],
+              sorted(p.name for p in d.iterdir()))
+        check("its card says both the phone and this PC",
+              "on your phone and on this PC" in gate.calls[0][2], gate.calls[0][2])
         order = {m: V.verify(_pcm(wav(2.0, 221)), emb, sample_rate=16000, mic=m).voice_print
                  for m in ("phone", "desktop", "", "tablet")}
-        check("each microphone reads its own print; no microphone named reads the phone's",
-              order == {"phone": "phone", "desktop": "desktop", "": "phone", "tablet": "phone"},
-              order)
+        check("every microphone reads the one print", set(order.values()) == {"general"}, order)
         st = V.status()
-        check("status lists the prints per microphone",
-              st["prints"]["phone"]["trained"] and st["prints"]["desktop"]["trained"]
-              and not st["prints"]["general"]["trained"], st["prints"])
-        prof = V.load_profile(d / "owner-phone.json")
-        check("each print keeps its own training clips' scores (numbers, for the check)",
-              len(prof.self_scores) == 4 and all(0 < s <= 1 for s in prof.self_scores)
-              and prof.mic == "phone", prof)
+        check("status lists one print",
+              st["prints"]["general"]["trained"] and not st["prints"]["phone"]["trained"]
+              and not st["prints"]["desktop"]["trained"], st["prints"])
+        prof = V.load_profile(V.PROFILE_PATH)
+        check("the print keeps its own training clips' scores (numbers, for the check)",
+              len(prof.self_scores) == 4 and all(0 < s <= 1 for s in prof.self_scores), prof)
     finally:
         V.PROFILE_PATH = keep
 
@@ -769,7 +768,7 @@ def _someone_else(voiceish):
         V.enroll([_pcm(c) for c in _voice(180)], embedder=voiceish(), mic="phone",
                  sample_rate=16000)
         gate = Gate(Verdict(True, outcome="approved"))
-        before = (d / "owner-phone.json").read_text()
+        before = (d / "owner.json").read_text()
         with audited() as lines:
             code, out = E.stage(_mic_body([wav(2.0, 900), wav(2.0, 950)], "phone",
                                           mode="calibrate"), gate=gate, tier_of=ask,
@@ -777,8 +776,8 @@ def _someone_else(voiceish):
         check("the check answers at once: 200, no card, nothing staged",
               code == 200 and not gate.calls and E._PENDING is None, (code, out))
         check("...with a score per clip and the bar in use",
-              len(out["scores"]) == 2 and out["threshold"] > 0 and out["print"] == "phone", out)
-        check("...and changes nothing", (d / "owner-phone.json").read_text() == before)
+              len(out["scores"]) == 2 and out["threshold"] > 0 and out["print"] == "general", out)
+        check("...and changes nothing", (d / "owner.json").read_text() == before)
         check("the audit line carries counts, never audio",
               lines and all(len(x) < 120 for _, x in lines), lines)
         s = V.suggest_threshold([0.8, 0.7, 0.75], [0.3, 0.5])
@@ -818,10 +817,7 @@ def t_the_threshold_card():
         check("no print yet: 409, no card", code == 409 and not gate.calls, (code, out))
         V.enroll([_pcm(c) for c in _voice(180)], embedder=V.Embedder(), mic="phone",
                  sample_rate=16000)
-        V.enroll([_pcm(c) for c in _voice(300)], embedder=V.Embedder(), mic="desktop",
-                 sample_rate=16000)
-        start = V.load_profile(d / "owner-phone.json").threshold
-        desk = V.load_profile(d / "owner-desktop.json").threshold
+        start = V.load_profile(d / "owner.json").threshold
 
         code, out, gate = bar(0.52, Verdict(False, outcome="denied"))
         check("a card is raised, and says what the number does, both ways",
@@ -829,18 +825,17 @@ def t_the_threshold_card():
               and f"From {start:.2f} to 0.52" in gate.calls[0][2]
               and "If you say no: nothing changes" in gate.calls[0][2], gate.calls[:1])
         check("denied: nothing changes",
-              V.load_profile(d / "owner-phone.json").threshold == start
+              V.load_profile(d / "owner.json").threshold == start
               and E.state()["last"]["outcome"] == "denied")
         code, out, gate = bar(0.52, Verdict(True, tier="auto", outcome="approved"))
         check("a verdict at the wrong tier: nothing changes",
-              V.load_profile(d / "owner-phone.json").threshold == start
+              V.load_profile(d / "owner.json").threshold == start
               and E.state()["last"]["outcome"] == "refused")
         code, out, gate = bar(0.52, Verdict(True, outcome="approved"), tier="auto")
         check("tier not 'ask': 409 before any card", code == 409 and not gate.calls, out)
         code, out, gate = bar(0.52, Verdict(True, outcome="approved"))
-        check("approved: the phone's print uses 0.52, the desktop's is untouched",
-              V.load_profile(d / "owner-phone.json").threshold == 0.52
-              and V.load_profile(d / "owner-desktop.json").threshold == desk
+        check("approved: the one print uses 0.52",
+              V.load_profile(d / "owner.json").threshold == 0.52
               and E.state()["last"]["outcome"] == "threshold_set"
               and E.state()["last"]["threshold"] == 0.52, E.state()["last"])
         for silly in (0.01, 0.99, "0.5", True, None):
@@ -880,11 +875,12 @@ def _clear_world(*, real=False):
     V.PROFILE_PATH = d / "owner.json"
     os.environ["JARVIS_VOICE_TRAINING_DIR"] = str(adapt)
     if real:
-        # Order matters: a phone enrolment replaces the old single print, so
-        # the general one is made last. This is the real per-mic layout.
+        # The layout a PC trained per microphone still holds, each file
+        # written by path (a training now writes the one print only).
         for freq, mic in ((200, "phone"), (230, "desktop"), (170, "")):
             V.enroll([_pcm(c) for c in _voice(freq)], embedder=V.Embedder(),
-                     mic=mic, sample_rate=16000)
+                     mic=mic, sample_rate=16000,
+                     path=V.profile_path(mic))
     else:
         for name in ("owner.json", "owner-phone.json", "owner-desktop.json"):
             (d / name).write_text("{}", encoding="utf-8")

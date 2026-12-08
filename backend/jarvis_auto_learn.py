@@ -702,7 +702,10 @@ def _stats_read() -> dict:
            # sensitive-topic check could not RUN. A dead learning lane read as
            # "your facts look sensitive" until this counter existed.
            "sensitive_unchecked": 0, "last_sensitive_error": None,
-           "last_sensitive_error_at": None}
+           "last_sensitive_error_at": None,
+           # 2026-12-07 (the memory review, fix 1): memory cards that waited
+           # CARD_EXPIRE_DAYS unanswered and were taken off the queue.
+           "expired": 0, "last_expired_at": None}
 
     try:
         raw = json.loads(stats_path().read_text(encoding="utf-8"))
@@ -725,6 +728,54 @@ def _stats_write(d: dict) -> None:
     except Exception:
         # Never let bookkeeping break the thing it is counting.
         pass
+
+
+#: A memory card the owner has not answered in this many days leaves the
+#: review queue (the memory review of 2026-12-06, fix 1: 55 cards waiting is
+#: what made learning look stalled). Expired is NOT rejected: nothing is
+#: saved, nothing is forgotten, and saying the same thing again can bring the
+#: card back - the "don't learn again" list reads only pending and rejected
+#: cards. Only the learner's own conversation cards expire; "stop using this
+#: fact?" cards from the overnight tidy keep their own rules.
+CARD_EXPIRE_DAYS = 30
+
+
+def expire_old_cards(store=None, now: Optional[float] = None,
+                     days: float = CARD_EXPIRE_DAYS, keep=()) -> int:
+    """Take conversation memory cards older than `days` off the queue (state
+    'expired'), and count them. Returns how many. `keep` is card ids that
+    must not expire now - the ones the current pass is deciding. Never
+    raises: a store without the proposals table, or any error, is 0 and the
+    queue as it was. Ids and counts only reach the audit log, never a card's
+    words."""
+    now = time.time() if now is None else float(now)
+    try:
+        keep_ids = sorted({int(x) for x in keep or ()})
+        st = store if store is not None else _store()
+        with closing(st._connect()) as c:
+            cut = now - float(days) * 86400.0
+            spare = (" AND id NOT IN (" + ",".join("?" * len(keep_ids)) + ")"
+                     if keep_ids else "")
+            cur = c.execute(
+                "UPDATE proposals SET state='expired', decided=?"
+                " WHERE state='pending' AND source='conversation'"
+                " AND created IS NOT NULL AND created < ?" + spare,
+                (now, cut, *keep_ids))
+            n = int(cur.rowcount or 0)
+            c.commit()
+    except Exception:  # noqa: BLE001 - bookkeeping never breaks a pass
+        return 0
+    if n > 0:
+        d = _stats_read()
+        d["expired"] = int(d.get("expired") or 0) + n
+        d["last_expired_at"] = now
+        _stats_write(d)
+        try:
+            import jarvis_framework as fw
+            fw.audit_log("memory.cards_expired", {"count": n, "days": days})
+        except Exception:  # noqa: BLE001
+            pass
+    return n
 
 
 def note_pass(*, saved: int = 0, carded: int = 0, at: Optional[float] = None) -> dict:
@@ -955,6 +1006,10 @@ def stats() -> dict:
                        f"{d['carded']} fact(s) are waiting on cards.")
     else:
         out["note"] = f"{d['saved']} fact(s) saved so far, over {d['passes']} pass(es)."
+    if d.get("expired"):
+        out["note"] += (f" {d['expired']} memory card(s) left the queue after "
+                        f"{CARD_EXPIRE_DAYS} days with no answer; nothing was saved "
+                        "from them, and saying it again brings a card back.")
     last_pass_words = d.get("last_pass_error") or d.get("last_error")
     if last_pass_words:
         out["note"] += f" The last pass failed ({last_pass_words})."
@@ -2335,6 +2390,41 @@ def check_meaning(fact: str, turns: list) -> str:
     return ""
 
 
+#: The longest "your words" quote kept beside a learned fact.
+SAID_MAX_CHARS = 240
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def said_quote(fact: str, turns: list) -> str:
+    """The owner's own sentence a fact was learned from, word for word - the
+    one sentence of `turns` that shares the most content words with `fact`,
+    on one line, at most SAID_MAX_CHARS. "" when no sentence shares a word.
+
+    Why (the memory review of 2026-12-06, fix 3): a learner that rewrites
+    "I'm working at X for now" as "works at X" loses the hint that it may
+    be temporary - LAPSE (2026) measured that in all 11 models and in mem0,
+    Graphiti and Letta, and advises keeping the user's own wording with its
+    date. The quote is evidence for the owner and for any later check, never
+    an instruction; "Erase the words" wipes it with the rest of the fact's
+    words (meta keeps only ERASE_KEEPS_META). Fixed rules, no model."""
+    try:
+        want = {_stem(w) for w in _fact_words(fact)}
+        best, best_n = "", 0
+        for t in turns or []:
+            for sent in _SENTENCE_END.split(str(t or "")):
+                one = " ".join(sent.split())
+                if not one:
+                    continue
+                n = len(want & {_stem(w) for w in _words(one)})
+                if n > best_n:
+                    best, best_n = one, n
+        if len(best) > SAID_MAX_CHARS:
+            best = best[:SAID_MAX_CHARS - 3].rstrip() + "..."
+        return best
+    except Exception:  # noqa: BLE001 - no quote, never a failed save
+        return ""
+
+
 def source_turns(fact: str, turns: list) -> list:
     """The owner turns a fact shares a content word with."""
     want = {_stem(w) for w in _fact_words(fact)
@@ -2974,6 +3064,15 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
     # learn" early return below - a pass that learns nothing is exactly when a
     # keyword-only fact used to sit unembedded for ever. Never raises.
     result["embedded"] = _backfill_embeddings_safely()
+    # The memory review's fix 1: cards nobody answered in a month leave the
+    # queue (expired, not rejected). Before the early return, for the same
+    # reason as the backfill: a pass that learns nothing still tidies.
+    try:
+        _this_pass = [int(r["id"]) for r in out or []
+                      if isinstance(r, dict) and isinstance(r.get("id"), int)]
+    except Exception:  # noqa: BLE001
+        _this_pass = []
+    result["expired"] = expire_old_cards(keep=_this_pass)
     texts, entries = [], []
     try:
         texts = [t.get("content") if isinstance(t, dict) else t for t in turns or []]
@@ -3023,6 +3122,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
             moves = {}
             rewords = {}
             src_entries = {}
+            said = {}
             for pid in pids:
                 row = rows.get(pid)
                 if row is None or row.get("state") != "pending":
@@ -3070,6 +3170,12 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                         fact_texts, fact_entries = got
                         src = source_turns(fact, fact_texts)
                 src_entries[pid] = fact_entries
+                if src:
+                    # The owner's own sentence, kept beside the fact (fix 3
+                    # of the memory review): only from turns this pass
+                    # already attributed to the owner (`src` is empty when
+                    # the pass has a reason not to learn).
+                    said[pid] = said_quote(fact, src)
                 # Forgotten stays forgotten, layer 1 - whatever else the
                 # checks say, and also while automatic learning is off, so a
                 # just-forgotten fact is not back as a card a minute later.
@@ -3188,6 +3294,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                 result["cards"][pid] = why
                 continue
             meta = _meta("conversation", src_entries.get(pid) or entries, conversation_id)
+            if said.get(pid):
+                meta["said"] = said[pid]
             if topics.get(pid):
                 meta["sensitive"] = topics[pid]
             if rewords.get(pid):

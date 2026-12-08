@@ -1,0 +1,7 @@
+{
+  "name": "ui-layout",
+  "summary": "rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened.",
+  "module": "jarvis_ui_layout",
+  "install": "handler",
+  "stack_order": 190
+}

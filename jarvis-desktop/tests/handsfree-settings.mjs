@@ -65,7 +65,7 @@ test("the words the page falls back to are the PC's own, word for word", () => {
   assert.ok(py.includes(`LABEL = "${LABEL}"`), "the label is the Python module's");
   assert.ok(py.includes("SAID_APPROVED") && py.includes("SAID_DENIED"),
     "the sentences the page says are the module's own");
-  assert.ok(MISSING.startsWith("Your PC's Jarvis does not have hands-free mode yet"));
+  assert.ok(MISSING.startsWith("Your PC's Atlas does not have hands-free mode yet"));
   assert.ok(ON_SAID.length > 20 && OFF_SAID.length > 20);
   assert.ok(WAITING.endsWith("…"));
 });

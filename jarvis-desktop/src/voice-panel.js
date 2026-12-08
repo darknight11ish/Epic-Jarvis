@@ -613,10 +613,13 @@ function paintTrain() {
         nodes.push(line(VT.conditionsLine(plan0), "", "note"));
         nodes.push(line(VT.planLine(plan0), "", "note"));
         for (const text of VT.planLimitLines(plan0)) nodes.push(line(text, "warn"));
-        const desktop = ((gate.prints || {}).desktop) || {};
+        // One voice training (2026-12-05) is stored as "general"; a PC trained
+        // before that may still hold its own "desktop" print.
+        const prints = gate.prints || {};
+        const mine = (prints.general || {}).trained === true ? prints.general : prints.desktop || {};
         const row = node("div", "row");
         row.append(button("Train my voice", () => startPlan(VT.trainingPlan(status)), { id: "vt-start" }));
-        if (desktop.trained === true && !desktop.needs_retraining && VT.understands(status).rounds) {
+        if (mine.trained === true && !mine.needs_retraining && VT.understands(status).rounds) {
           row.append(button("Train more", () => startPlan(VT.trainingPlan(status, { add: true })), { ghost: true, id: "vt-more" }));
         }
         // "Clear previous voice training" (2026-10-19): only on a PC that

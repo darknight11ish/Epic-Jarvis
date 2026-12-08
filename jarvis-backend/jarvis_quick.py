@@ -698,6 +698,32 @@ def _run_habit_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _mood_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.mood_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("mood_phrase", {"kind": kind, **fields})
+
+
+def _run_mood_phrase(intent: Intent) -> Result:
+    """The same actions a tap in the app makes, in one short sentence. The
+    mood number is never learned as memory and the answer is private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.mood_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That mood step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _run_voice_speed(intent: Intent,
                      conversation: Optional[str] = None) -> Result:
     """The SAME action as POST /api/voice/voices/speed (jarvis_voices.
@@ -1851,6 +1877,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _not_built_question(s, text)
     if got is not None:
         return got
+    # "Is this job real?" with a link or the post's words pasted in (2026-12-06):
+    # a fixed local check, so a private chat gets the same honest answer.
+    got = _job_check_question(text)
+    if got is not None:
+        return got
 
     # The capability questions (2026-10-31, the pass-9 field test) are read
     # BEFORE the tidied sentence, because "can you add something to my
@@ -2099,6 +2130,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- mood by chat (2026-12-08): "log my mood as 4", "show my mood",
+    # "clear today's mood". A number only - no words, no verdict. No card, no
+    # model; the sentence is whole-match so anything longer is ordinary chat.
+    got = _mood_phrase(s)
+    if got is not None:
+        return got
+
     # --- "what time is it?" / "what's the date?" (D3, 2026-10-25) -------------
     # FIRST among the questions: the words are a whole question and nothing
     # else below wants them, and this is the one answer that is a fact about
@@ -2223,6 +2261,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # word feature/option plus Jarvis context only, so "where is my
         # passport?" and "where is my file manager?" keep this path (2026-10-26).
         got = None
+    if got is not None:
+        return got
+
+    # --- "move the calendar card to the left", "undo that layout change" ------
+    # (2026-12-06, screens by chat). BEFORE `_undo`, so the layout's own undo
+    # sentence is never read as "cancel that" for a reminder.
+    got = _ui_layout(s)
     if got is not None:
         return got
 
@@ -2645,6 +2690,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # --- Today cards (jarvis_today.py, 2026-09-28) ------------------------------------
     got = _today(s, now)
+    if got is not None:
+        return got
+
+    # --- "scan my storage" / "what can you clean up": a read-only look at what
+    # Jarvis itself uses and which of its own temporary files are safe to clear
+    # (jarvis_storage_health.py, 2026-12-08). Deletes nothing, raises no card.
+    got = _storage_scan(s)
     if got is not None:
         return got
 
@@ -4744,6 +4796,49 @@ def _run_pc_facts(f: dict) -> Result:
                       "pc_facts")
 
 
+_STORAGE_SCAN = re.compile(
+    r"(?:(?:scan|check|inspect|audit)\s+(?:my\s+|(?:jarvis|atlas)'?s?\s+)?(?:storage|disk\s+usage|temp(?:orary)?\s+files)|"
+    r"(?:what|which)\s+(?:temp(?:orary)?\s+files\s+)?(?:can|could)\s+(?:you|jarvis|atlas)\s+"
+    r"(?:safely\s+)?(?:clean\s*up|clear(?:\s+out)?|delete|remove)|"
+    r"what\s+(?:temp(?:orary)?\s+files|junk)\s+(?:can\s+(?:be|you)\s+)?"
+    r"(?:cleaned\s+up|cleared|deleted|removed)?(?:\s+safely)?|"
+    r"how\s+much\s+(?:space|storage)\s+(?:is|does)\s+(?:jarvis|atlas)\s+(?:using|use|take|taking)|"
+    r"how\s+much\s+(?:temp(?:orary)?\s+)?(?:junk|clutter)\s+(?:can|could)\s+(?:you|jarvis|atlas)\s+"
+    r"(?:safely\s+)?(?:clear|clean\s*up|delete|remove))")
+
+
+def _storage_scan(s: str) -> Optional[Intent]:
+    if _STORAGE_SCAN.fullmatch(s):
+        return Intent("storage_scan", {})
+    return None
+
+
+def _run_storage_scan(intent: Intent) -> Result:
+    """READ-ONLY: the storage self-scan's inventory and its dry-run preview.
+    Nothing is deleted or moved, no card is raised and no model is called.
+    Clearing anything is a separate act that needs its own approval card
+    (POST /api/storage/cleanup); this answer says so instead of offering it."""
+    try:
+        import jarvis_storage_health as SH
+        inv = SH.scan(refresh=True)
+        lines = [SH.summary_line(inv)]
+        for cand in (inv.get("candidates") or {}).values():
+            if not isinstance(cand, dict) or not int(cand.get("count") or 0):
+                continue
+            verb = "can be cleared" if cand.get("action") == "delete" else "can be set aside"
+            lines.append("- {0}: {1} item(s), {2} - {3}".format(
+                cand.get("label") or "items", int(cand["count"]),
+                SH._size(cand.get("bytes") or 0), verb))
+        lines.append("This was a look only: nothing was deleted or moved. Clearing "
+                     "anything needs its own approval card, and I cannot start that "
+                     "from chat yet.")
+        return Result("\n".join(lines), "storage_scan")
+    except Exception as exc:                                    # noqa: BLE001
+        return Result("I could not scan this PC's storage just now "
+                      "({0}), so I will not guess.".format(type(exc).__name__),
+                      "storage_scan")
+
+
 def _pc_help(s: str) -> Optional[Intent]:
     for topic, rx in _PC_HELP:
         if rx.fullmatch(s):
@@ -6648,11 +6743,35 @@ _AS_AUTO = re.compile(
     r"|(?:please\s+)?bullets?(?:\s+points?)?\s+when\s+needed")
 
 
+# "use simple words" / "explain things simply" / "keep it simple" / "talk to me
+# like a beginner": the simple-words switch (2026-12-05, the owner's ask about
+# how search results are presented). Whole sentences only, like the layout
+# phrases above, so "how do I explain things simply to a child?" is a question
+# for the model, not a command. The first group is the ask, the second turns it
+# back off.
+_AW_SIMPLE = re.compile(
+    r"(?:please\s+)?(?:(?:use|speak\s+in|write\s+in|answer\s+in|give\s+me\s+answers?\s+in)\s+"
+    r"(?:simple|plain|everyday|easy)\s+(?:words|language|english|terms)"
+    r"|(?:explain|answer|say|put)\s+(?:things|it|everything|answers?)\s+(?:simply|in\s+simple\s+(?:words|terms))"
+    r"|(?:keep|make)\s+(?:it|things|answers?|your\s+answers?)\s+simple"
+    r"|(?:talk|speak|explain)\s+to\s+me\s+(?:like|as\s+if)\s+(?:i(?:'m|\s+am)\s+)?a\s+beginner"
+    r"|(?:talk|speak)\s+(?:to\s+me\s+)?simply)"
+    r"(?:\s+(?:from\s+now\s+on|please|for\s+(?:me|answers?)))?")
+_AW_NORMAL = re.compile(
+    r"(?:please\s+)?(?:(?:stop|quit)\s+(?:using\s+simple\s+words|simplifying|explaining\s+(?:things\s+)?so\s+simply)"
+    r"|(?:use|go\s+back\s+to)\s+(?:your\s+)?(?:normal|usual|regular)\s+(?:words|wording|language)"
+    r"|no\s+more\s+simple\s+words)")
+
+
 def _answer_style_cmd(s: str) -> Optional[Intent]:
     """"use bullet points" / "always use bullet points" / "no bullet points" /
     "plain paragraphs" / "bullet points when it helps" - the typed answer's
     layout, changed at once, no card either way."""
     text = s.strip().rstrip(".!?")
+    if _AW_SIMPLE.fullmatch(text):
+        return Intent("answer_style_set", {"words": "simple"})
+    if _AW_NORMAL.fullmatch(text):
+        return Intent("answer_style_set", {"words": "normal"})
     if _AS_AUTO.fullmatch(text):
         return Intent("answer_style_set", {"style": "auto"})
     if _AS_BULLETS.fullmatch(text):
@@ -6691,9 +6810,13 @@ _P_HUMOR_SET = re.compile(r"(?:please\s+)?set\s+(?:the\s+)?(?:humou?r|wit|wittin
 _P_BREVITY_SET = re.compile(
     r"(?:please\s+)?set\s+(?:the\s+)?(?:brevity|answer\s+length|length\s+of\s+answers?)\s+to\s+(.+)")
 _P_SHORT = re.compile(
-    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:short(?:er)?|brief(?:er)?|concise)")
+    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:short(?:er)?|brief(?:er)?|concise)"
+    r"|(?:please\s+)?(?:give|send)\s+me\s+(?:short(?:er)?|brief(?:er)?)\s+answers?"
+    r"|(?:please\s+)?answer\s+(?:more\s+)?(?:briefly|shortly|concisely)")
 _P_LONG = re.compile(
-    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:long(?:er)?|thorough|detailed)")
+    r"(?:please\s+)?(?:keep|make)\s+(?:your\s+)?answers?\s+(?:long(?:er)?|thorough|detailed)"
+    r"|(?:please\s+)?(?:give|send)\s+me\s+(?:long(?:er)?|more\s+detailed|detailed)\s+answers?"
+    r"|(?:please\s+)?answer\s+(?:in\s+more\s+detail|more\s+thoroughly)")
 _P_FORMALITY = re.compile(r"(?:please\s+)?set\s+(?:the\s+)?formality\s+to\s+(.+)")
 _P_ADDRESS = re.compile(r"(?:please\s+)?(?:call\s+me|address\s+me\s+as|refer\s+to\s+me\s+as)\s+(.+)")
 _P_QUERY = re.compile(
@@ -11133,6 +11256,10 @@ def _reminders_question(raw) -> Optional[Intent]:
     # set a reminder.
     if _PAIR_PHONE.fullmatch(text):
         return None
+    # "how do I set up signed approvals" carries "set up" too (2026-12-06): the
+    # signed approvals how-to is the pairing lane's, not a reminder question.
+    if _SIGNED_APPROVALS_HOW.fullmatch(text):
+        return None
     # A question about a NAMED feature is the feature guide's, not this
     # family's: "tell me about Ring my phone" carries "ring", and "how do I set
     # Galaxy up" carries "set", but both are feature questions (2026-11-01).
@@ -11386,6 +11513,7 @@ PLUGIN_CATALOGUE = (
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
     ('tutorials', "Tutorials and the FAQ, for both apps, with the owner's progress."),
+    ('ui-layout', 'rearrange the screens by chat: "move the calendar card to the left", "hide the Systems card", "undo that layout change". Each screen applies it through its own rules and says what it did.'),
     ('update', "ask Jarvis to update itself from the phone: the same desktop_update card the chat raises, approved with the phone's own fingerprint."),
     ('upload', 'a document from your phone: one file into a folder Jarvis already looks in, after one approval card per file.'),
     ('vault-organizer', 'plan a tidy-up of an Obsidian vault without changing anything: tags merged, Map-of-Content hubs, a Vault Home - a read-only plan, OFF until the own...'),
@@ -12826,6 +12954,41 @@ def _project_next_words(PJ, date: str, sched, project_name: Optional[str] = None
             + "; ".join(parts) + ".")
 
 
+def _project_worklist_words(PJ, date: str, target: str) -> str:
+    """"What is on the work list of X?": X's work items and their status, as the
+    store holds them. A name that matches no project, or two, says so."""
+    target = " ".join(str(target or "").split())
+    if not target:
+        return (f"Tell me which project, and I will read its work list from "
+                f"projects.db (read {date}).")
+    store = PJ.get()
+    if not store.exists():
+        return (f"There is no projects.db on this PC yet, so there is no work list "
+                f"for \"{target}\" (read {date}).")
+    wanted = target.casefold()
+    projects = store.list()
+    found = [p for p in projects if str(p.get("name") or "").casefold() == wanted]
+    if not found:
+        found = [p for p in projects if wanted in str(p.get("name") or "").casefold()]
+    if not found:
+        return (f"I don't see a project called \"{target}\" in projects.db "
+                f"(read {date}), so I won't guess.")
+    if len(found) > 1:
+        names = ", ".join(f'"{p.get("name")}"' for p in found[:5])
+        return f"More than one project fits \"{target}\" ({names}). Say which one."
+    project = found[0]
+    items = store.work_items(project["id"])
+    if not items:
+        return (f'The "{project["name"]}" project has no work items yet '
+                f"(projects.db, read {date}).")
+    shown = items[:_MAX_NEXT_ITEMS * 3]
+    parts = [f'"{i["title"]}" ({_project_status_words(i["status"])})' for i in shown]
+    more = len(items) - len(shown)
+    return (f'The "{project["name"]}" work list has '
+            f"{_project_count(len(items), 'item')} (read {date}): " + "; ".join(parts)
+            + (f"; and {more} more" if more > 0 else "") + ".")
+
+
 def _project_resolve(store, target) -> Optional[tuple]:
     """("project", summary) or ("work_item", item view) for a name the owner
     said, or None. An EXACT name first, then ONE unambiguous substring - two
@@ -12923,6 +13086,17 @@ _PROJECT_BLOCKING_RX = re.compile(
     r"^(?:so\s+)?what(?:'s|\s+is)\s+the\s+blocker\s+(?:on|for)\s+(?P<name3>.{1,90})$")
 
 
+#: "What is on the work list of Field Test App?" (2026-12-08). The model had no
+#: tool that reads a project's work items (`project_read` reads a FILE), so it
+#: said "I'll check the work list..." and then did nothing, or - handed the
+#: project's id as a folder - hung for ten minutes (field test 2026-12-06,
+#: checks 57 and 58). Read-only, from projects.db, by code.
+_PROJECT_WORKLIST_RX = re.compile(
+    r"^(?:so\s+)?(?:what(?:'s|\s+is)\s+(?:on|in)\s+(?:the\s+|my\s+)?(?:work\s*list|work\s+items?)"
+    r"\s+(?:of|for)|(?:show|list|read)(?:\s+me)?\s+(?:the\s+|my\s+)?(?:work\s*list|work\s+items?)"
+    r"\s+(?:of|for|in))\s+(?P<name>.{1,90})$")
+
+
 def _projects_question(raw) -> Optional[Intent]:
     """The three project questions, as whole sentences only. A near miss
     ("my project is on the table", "that's blocking the door") is NOT ours and
@@ -12941,6 +13115,12 @@ def _projects_question(raw) -> Optional[Intent]:
         if not name:
             return None
         return Intent("project_blocking", {"target": name})
+    found = _PROJECT_WORKLIST_RX.fullmatch(text)
+    if found:
+        name = re.sub(r"^(?:the|my)\s+", "", found.group("name").strip())
+        name = re.sub(r"\s+(?:project)$", "", name)
+        if name:
+            return Intent("project_worklist", {"name": name})
     found = _PROJECT_NEXT_RX.fullmatch(text)
     if found:
         name = (found.groupdict().get("name") or "").strip()
@@ -12967,6 +13147,8 @@ def _run_project_answers(name: str, f: dict, sched, now: Optional[float]) -> Res
     try:
         if name == "project_working":
             said = _project_working_words(PJ, date)
+        elif name == "project_worklist":
+            said = _project_worklist_words(PJ, date, str(fields.get("name") or ""))
         elif name == "project_next":
             wanted = str(fields.get("name") or fields.get("project") or "")
             said = _project_next_words(PJ, date, sched,
@@ -18729,6 +18911,17 @@ _SELF_SPEED = re.compile(
     r"|what(?:'s|\s+is)\s+your\s+(?:tokens?\s+(?:per|a)\s+second|speed|tok/s)\b.*"
     r"|how\s+fast\s+(?:is\s+)?(?:the|your)\s+model\b.*")
 
+#: "how many tokens did this chat use", "how many tokens have I used today",
+#: "show my token usage" (2026-12-06). NOT "how many tokens per second", which
+#: is `_SELF_SPEED` and is checked first.
+_SELF_TOKENS = re.compile(
+    r"how\s+many\s+tokens?\s+(?:did|have|has|do|does|are|is|was|were)\s+"
+    r"(?:this\s+(?:chat|conversation)|we|i|you|jarvis|atlas|that|the\s+last)\b.*"
+    r"|(?:show|give|tell)\s+(?:me\s+)?(?:my\s+|the\s+|our\s+)?token\s+"
+    r"(?:usage|use|count|report|totals?)\b.*"
+    r"|(?:what(?:'s|\s+is)\s+)?(?:my|the|our)\s+token\s+(?:usage|use|count|report)\b.*"
+    r"|token\s+(?:usage|use|count|report)\b.*")
+
 #: "how much memory do you have", "how many things do you remember". The
 #: member forms say "you"/"jarvis" so "how much memory do I have" keeps the
 #: PC-facts RAM answer it has always had.
@@ -18825,6 +19018,32 @@ SELF_TOOLS_MISSING = ("Your PC's Jarvis cannot list its tools yet - run apply-pa
                       "on the PC.")
 
 
+def _ui_layout(s: str) -> Optional[Intent]:
+    """A sentence that rearranges the owner's own screens (jarvis_ui_layout.py).
+    Whole sentences only, and only about cards the layout really has; anything
+    else returns None and carries on. A module that is not beside this one
+    simply never matches."""
+    try:
+        import jarvis_ui_layout as UI
+        if UI.parse(s) is not None:
+            return Intent("ui_layout", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_ui_layout(intent: Intent) -> Result:
+    """Queue the command, wait a few seconds for the app, and say what the app
+    reported - never what was asked."""
+    try:
+        import jarvis_ui_layout as UI
+        said = UI.handle(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change the screen just now. Nothing was changed.",
+                  intent.name)
+
+
 def _self_answers(s: str) -> Optional[Intent]:
     """The promises docs/SELF-AWARENESS.md made, answered with no model.
 
@@ -18865,6 +19084,8 @@ def _self_answers(s: str) -> Optional[Intent]:
         return Intent("how_context")
     if _SELF_SPEED.fullmatch(s):
         return Intent("how_fast")
+    if _SELF_TOKENS.fullmatch(s):
+        return Intent("token_report", {"words": s})
     if _SELF_MEMORY.fullmatch(s):
         return Intent("how_memory")
     if _SELF_STORAGE.fullmatch(s):
@@ -21402,7 +21623,17 @@ _UPDATE_ASK = re.compile(
     r"(?:\s+of\s+jarvis)?"
     r"|what\s+version\s+(?:of\s+jarvis\s+)?(?:am\s+i|is\s+jarvis)\s+(?:on|running)"
     r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?updates?"
-    r"|have\s+i\s+got\s+the\s+latest\s+jarvis")
+    r"|have\s+i\s+got\s+the\s+latest\s+jarvis"
+    # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
+    # Atlas Live, on the PC and the phone": the product's own name, "fully", and
+    # the devices by name all ask the same question.
+    r"|(?:is|are|am)\s+(?:i\s+|we\s+)?(?:(?:the\s+)?(?:jarvis|atlas)(?:\s+app)?"
+    r"|everything|(?:both|all)\s+(?:of\s+)?(?:my\s+|the\s+)?(?:devices|apps)"
+    r"|(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?"
+    r"(?:\s+and\s+(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?)?"
+    r"|i|we)\s+(?:fully\s+|completely\s+|all\s+)?up\s+to\s+date"
+    r"|(?:is|are)\s+(?:the\s+)?(?:pc|phone|desktop)\s+and\s+(?:the\s+)?"
+    r"(?:pc|phone|desktop)\s+(?:fully\s+)?up\s+to\s+date")
 
 #: "has my update finished?", "are both halves up to date?", "is Jarvis
 #: updated?" (2026-11-24, the owner's own question). A DIFFERENT question from
@@ -21483,7 +21714,19 @@ _UPDATE_START = re.compile(
     r"|install\s+(?:the\s+|this\s+|that\s+|a\s+)?(?:new\s+|latest\s+)?(?:update|version)"
     r"|update\s+now"
     r"|(?:update|upgrade)\s+to\s+(?:the\s+)?(?:latest|newest)\s+(?:version|release)"
-    r"(?:\s+of\s+jarvis)?")
+    r"(?:\s+of\s+jarvis)?"
+    # 2026-12-08: "update atlas", "update everything", "update my pc".
+    r"|(?:update|upgrade)\s+(?:everything|atlas|both|all)(?:\s+now)?"
+    r"|(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:pc|computer|desktop)"
+    r"(?:\s+(?:app|now))?")
+
+#: "update my phone": the phone's own app cannot be installed by the PC, and a
+#: reply that pretended otherwise would be the false "done" this project hunts.
+_UPDATE_PHONE_START = re.compile(
+    r"(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:phone|android)(?:\s+app)?"
+    r"(?:\s+now)?"
+    r"|(?:update|upgrade)\s+(?:atlas|jarvis)\s+on\s+(?:my\s+|the\s+)?"
+    r"(?:phone|android)")
 
 
 def _update(s: str) -> Optional[Intent]:
@@ -21503,6 +21746,8 @@ def _update(s: str) -> Optional[Intent]:
         return Intent("update_state")
     if _UPDATE_NOTES.fullmatch(s):
         return Intent("update_notes")
+    if _UPDATE_PHONE_START.fullmatch(s):
+        return Intent("update_start", {"phone": True})
     if _UPDATE_START.fullmatch(s):
         return Intent("update_start")
     if _UPDATE_ASK.fullmatch(s):
@@ -21739,6 +21984,231 @@ def _update_card_thread(detail: dict, prompt: str, gate=None) -> None:
 
 def _run_update(intent: Intent, desktop) -> Result:
     return _update_answer(intent.name, desktop)
+
+
+# --------------------------------------------------------------------------
+#   "Is Atlas fully up to date?" on EVERY door, and "update it" (2026-12-08)
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S ASK: be able to ask Atlas, in typed chat, in Atlas Live (spoken)
+# and on both the PC and the phone, whether it is fully up to date - and to say
+# "update yourself" and get an approval card before anything starts.
+#
+# WHAT WAS MISSING. The desktop app reports its own build with each chat
+# message (`desktop`), and the check above answers from that. The phone and Atlas
+# Live send no `desktop` facts, so they got "I can only check that from the app
+# on this PC". This lane fills that gap from what the BACKEND itself can read:
+#
+#   * the PC's app version     - `jarvis_update.installed()` (Windows' own list);
+#   * the newest PC release    - the same manifest `_release_manifest` reads;
+#   * the phone's app version  - what the phone already sends with every request
+#                                (`jarvis_surface`: the `app=` fact, its
+#                                versionName), with the age of that report;
+#   * the newest phone release - `client-latest.json`, the manifest the phone's
+#                                own updater reads (`ApkUpdater`).
+#
+# A VERSION THAT CANNOT BE READ IS SAID, NEVER GUESSED: "fully up to date" is
+# spoken only when every part that was read is the newest and nothing differs.
+#
+# STARTING AN UPDATE. With the desktop's own facts the old path stands (the app's
+# shell runs its updater on the yes). Without them - the phone, Atlas Live - this
+# calls `jarvis_update.request`, the SAME door `POST /api/update/request` uses:
+# one card through `jarvis_gate.check` at tier "ask", the card answered on the PC
+# with Windows Hello or on the phone with its own signed approval, and a helper
+# that starts ONLY on that yes. The sentence that triggers it is the owner's own
+# message matched against a fixed grammar; text a tool or a web page returned is
+# never matched here, and the request has no field that could change what runs.
+#
+# THE PHONE'S OWN APP IS NOT UPDATED BY THE PC. Android installs an APK only
+# after its own installer prompt on the phone, so the answer says where to press
+# (Platform checks -> Download, then Install) and never claims it did it.
+
+#: The manifest the phone's own updater reads (`ApkUpdater.MANIFEST_URL`). A
+#: test pins the two strings to one another.
+UPDATE_PHONE_MANIFEST_URL = (
+    "https://github.com/darknight11ish/Epic-Jarvis/releases/download/"
+    "client-latest/client-latest.json")
+_PHONE_UPDATE_LAST = {"at": 0.0, "data": None}
+
+
+def _phone_release_manifest() -> tuple:
+    """(manifest, None) or (None, why): the phone's published release, cached."""
+    import urllib.request
+    with _UPDATE_LOCK:
+        cached = _PHONE_UPDATE_LAST["data"]
+        if cached is not None and (time.time() - _PHONE_UPDATE_LAST["at"]) < _UPDATE_TTL:
+            return dict(cached), None
+    request = urllib.request.Request(
+        UPDATE_PHONE_MANIFEST_URL,
+        headers={"User-Agent": "Jarvis-desktop-update-check/1",
+                 "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=_UPDATE_TIMEOUT) as answer:
+            raw = answer.read(64 * 1024)
+        data = json.loads(raw.decode("utf-8", "replace"))
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+    if not isinstance(data, dict) or _version_parts(data.get("versionName")) is None:
+        return None, "the phone's release page answered without a version in it"
+    with _UPDATE_LOCK:
+        _PHONE_UPDATE_LAST["data"] = dict(data)
+        _PHONE_UPDATE_LAST["at"] = time.time()
+    return dict(data), None
+
+
+def _reported_phone_version() -> tuple:
+    """(version or "", age in seconds or None): the phone's own `app=` fact."""
+    try:
+        import jarvis_surface as S
+        facts, age = S.device(), S.device_age()
+        if not facts:
+            facts, _at = S.last()
+            age = S.last_age()
+        app = str((facts or {}).get("app") or "").strip()
+        return (app if _version_parts(app) is not None else ""), age
+    except Exception:                       # noqa: BLE001 - module absent
+        return "", None
+
+
+def _backend_pc_version() -> str:
+    """The installed desktop app's version as Windows lists it, or ""."""
+    try:
+        import jarvis_update as U
+        got = U.installed()
+        version = str((got or {}).get("version") or "").strip()
+        return version if _version_parts(version) is not None else ""
+    except Exception:                       # noqa: BLE001 - older PC
+        return ""
+
+
+def _device_line(label: str, have: str, fetch, key: str, where: str) -> tuple:
+    """(sentence, "newest" | "behind" | "unknown") for one device."""
+    if not have:
+        return (f"{label}: I cannot tell which version is installed{where}.",
+                "unknown")
+    manifest, why = fetch()
+    if manifest is None:
+        return (f"{label}: {have} is installed, but I could not read the release "
+                f"page to compare ({why}).", "unknown")
+    newest = str(manifest.get(key) or "").strip()
+    here, there = _version_parts(have), _version_parts(newest)
+    if here is None or there is None:
+        return f"{label}: I could not compare {have} with the release.", "unknown"
+    if there > here:
+        return f"{label}: {have} is installed and {newest} is available.", "behind"
+    return f"{label}: {have} is the newest published version.", "newest"
+
+
+def _both_devices_answer(desktop, *, fetch=None, phone_fetch=None,
+                         pc_version=None, phone_version=None,
+                         halves=None) -> Result:
+    """The one answer to "is Atlas fully up to date?" - the PC, then the phone.
+
+    Every input is injectable so the tests need no network, registry or phone.
+    """
+    build = _desktop_build(desktop)
+    pc_have = pc_version if pc_version is not None else (
+        build["version"] if build else _backend_pc_version())
+    if phone_version is None:
+        phone_have, age = _reported_phone_version()
+    else:
+        phone_have, age = phone_version, 0.0
+    pc_line, pc_state = _device_line(
+        "This PC", pc_have, fetch or _release_manifest, "version",
+        " (Windows does not list it)")
+    where = ("" if phone_have else
+             "; ask me from the Atlas app on the phone and it will tell me")
+    phone_line, phone_state = _device_line(
+        "Your phone", phone_have, phone_fetch or _phone_release_manifest,
+        "versionName", where)
+    if phone_have and age is not None and age > 3600:
+        phone_line += (" That is what the phone reported "
+                       f"{_phone_facts_age_words(age)}.")
+    # The two halves of the PC can differ even on one version number (see
+    # `_UPDATE_STATE`), so the commits are asked too - never the numbers.
+    try:
+        half = (halves or _update_state_facts)().get("state")
+    except Exception:                       # noqa: BLE001 - said, never raised
+        half = "unreadable"
+    half_line = ""
+    if half in ("app-ahead", "different-unknown"):
+        half_line = (" The PC's two halves (the app and the backend) are different "
+                     "builds, so the PC is not fully updated either.")
+    states = (pc_state, phone_state)
+    if states == ("newest", "newest") and not half_line:
+        lead = "Yes, Atlas is fully up to date on both devices."
+    elif "behind" in states or half_line:
+        lead = "Not fully: there is an update."
+    else:
+        lead = "I cannot say it is fully up to date, because I could not read everything."
+    tail = []
+    if pc_state == "behind" or half_line:
+        tail.append('Say "update Atlas" and I will raise one approval card for the '
+                    "PC; nothing installs without your yes.")
+    if phone_state == "behind":
+        tail.append("The phone installs its own update: open Platform checks in "
+                    "the app, press Download, then Install - Android asks you to "
+                    "confirm.")
+    return Result(" ".join([lead, pc_line, phone_line + half_line] + tail),
+                  "update_ask")
+
+
+def _run_update_any(intent: Intent, desktop) -> Result:
+    """"is there an update / is Atlas fully up to date" on every door."""
+    if intent.name == "update_notes":
+        if _desktop_build(desktop) is None:
+            version = _backend_pc_version()
+            if version:
+                desktop = {"version": version, "can_update": True}
+        return _update_answer("update_notes", desktop)
+    return _both_devices_answer(desktop)
+
+
+def _run_update_phone_start() -> Result:
+    """"update my phone": said honestly - the PC cannot install the phone's APK."""
+    return Result(
+        "I cannot install the phone's app from here: Android only installs an app "
+        "after its own prompt on the phone. On the phone, open Platform checks in "
+        "the Atlas app, press Download, then Install and confirm. Say \"is Atlas "
+        "fully up to date\" afterwards and I will check both devices. "
+        "Nothing was changed.", "update_start")
+
+
+def _run_update_start_any(desktop, *, request=None) -> Result:
+    """"update Atlas": the desktop's own path when it sent its facts, otherwise
+    the backend's own `jarvis_update.request` - ONE card either way."""
+    if _desktop_build(desktop) is not None:
+        return _run_update_start(desktop)
+    kind = "update_start"
+    if request is None:
+        try:
+            import jarvis_update as U
+            request = U.request
+        except Exception:                   # noqa: BLE001 - older PC
+            return Result("This PC's backend has no updater yet, so I cannot raise "
+                          "an update card. Nothing was changed. Press Update "
+                          "everything in the app on the PC - Settings, then "
+                          "Updates.", kind)
+    try:
+        code, payload = request(None)
+    except Exception as exc:                # noqa: BLE001 - said, never raised
+        return Result(f"I could not raise the approval card ({type(exc).__name__}), "
+                      f"so nothing was changed.", kind)
+    payload = payload if isinstance(payload, dict) else {}
+    if code == 202 and payload.get("pending"):
+        was = payload.get("installed") or "this version"
+        to = payload.get("to") or "the newest"
+        return Result(
+            f"One card is waiting for your yes. Approving it updates this PC "
+            f"({was} to {to}): the backend first, then the app, then Atlas "
+            f"restarts. Approve it on the PC with Windows Hello, or on your phone "
+            f"with its fingerprint or PIN. Nothing has been downloaded or changed "
+            f"yet, and nothing will be unless you approve.", kind)
+    error = str(payload.get("error") or "the update could not be started")
+    reason = str(payload.get("reason") or "").strip()
+    return Result(f"I did not raise a card: {error}."
+                  f"{' ' + _why_sentence(reason) if reason else ''} "
+                  f"Nothing was changed.", kind)
 
 
 # --------------------------------------------------------------------------
@@ -23145,11 +23615,29 @@ PAIR_DEVICE_WORDS = (
 )
 
 #: The answer each matched thing gets. Keys are `_pair_thing_kind`'s words.
+#: "Where do I turn on signed approvals?" (2026-12-06 field test): the phone's
+#: Settings search could not find the row and the model said it was not sure the
+#: setting exists. It does, on the PHONE (Settings, "Security, devices and
+#: backups", the Devices list, then "Signed approvals"); the PC only shows each
+#: phone's state on its Devices card. Words only - nothing is turned on, no key
+#: is registered and no card is raised by saying this; the one card that
+#: registers a key stays PC-only with Windows Hello.
+SIGNED_APPROVALS_WORDS = (
+    "Signed approvals is a setting on the phone, not on this PC. On the phone: "
+    "open Atlas, Settings, \"Security, devices and backups\", then scroll down "
+    "past the list of devices to \"Signed approvals\" and press \"Turn on signed "
+    "approvals\". A card then appears on this PC, and only you can approve it "
+    "here, with Windows Hello. After that, that phone approves risky cards with "
+    "its own fingerprint or PIN. This PC's Settings, Devices card shows each "
+    "phone's state: on, waiting for your yes, or off."
+)
+
 PAIR_WORDS_BY_THING = {
     "phone": PAIR_PHONE_WORDS,
     "browser": PAIR_BROWSER_WORDS,
     "second_pc": PAIR_SECOND_PC_WORDS,
     "device": PAIR_DEVICE_WORDS,
+    "signed_approvals": SIGNED_APPROVALS_WORDS,
 }
 
 #: What the owner calls the thing being paired, in one place for every shape.
@@ -23185,6 +23673,24 @@ _PAIR_PHONE = re.compile(
     r"(?P<thing3>" + _PAIR_THING + r")\s+(?:set\s+up|connected|paired|working)")
 
 
+#: "where do I turn on signed approvals", "how do I enable the approval key for
+#: my phone", "where is signed approvals", "what are signed approvals". Whole
+#: sentences only, so "turn on signed approvals" (an action) and a sentence
+#: that merely contains the words keep the paths they had.
+_SIGNED_APPROVALS_NAME = r"(?:signed\s+approvals?|approval\s+keys?)"
+_SIGNED_APPROVALS_TAIL = (
+    r"(?:\s+(?:for|on|in|with|to)\s+(?:my\s+|the\s+|this\s+)?"
+    r"(?:phone|android|mobile|pc|atlas|jarvis|app))?")
+_SIGNED_APPROVALS_HOW = re.compile(
+    r"(?:(?:where|how)\s+(?:do|can|could|should)\s+(?:i|you)\s+(?:please\s+)?"
+    r"(?:turn\s+on|switch\s+on|enable|set\s*up|setup|find|get|use|add)\s+"
+    r"(?:the\s+|my\s+|a\s+)?" + _SIGNED_APPROVALS_NAME + r"|"
+    r"where\s+(?:is|are)\s+(?:the\s+|my\s+)?" + _SIGNED_APPROVALS_NAME +
+    r"(?:\s+(?:setting|settings|switch|option))?|"
+    r"what\s+(?:is|are)\s+(?:the\s+)?" + _SIGNED_APPROVALS_NAME + r")"
+    + _SIGNED_APPROVALS_TAIL)
+
+
 def _pair_thing_kind(thing: str) -> str:
     """Which answer the thing the owner named gets (2026-11-14).
 
@@ -23207,6 +23713,8 @@ def _pair_thing_kind(thing: str) -> str:
 def _pair_phone(s: str) -> Optional[Intent]:
     """"how do I pair my phone", "how do I add my laptop" (2026-10-29,
     2026-11-14)."""
+    if _SIGNED_APPROVALS_HOW.fullmatch(s):
+        return Intent("pair_phone", {"thing": "signed_approvals"})
     m = _PAIR_PHONE.fullmatch(s)
     if not m:
         return None
@@ -35220,6 +35728,96 @@ def _run_how_fast(intent: Intent) -> Result:
     return Result(_how_fast_words(), intent.name)
 
 
+def _token_scope(words: str, conversation) -> str:
+    """"chat", "today", "yesterday", "week" or "month" from the sentence. With
+    nothing said, this chat when there is one, else today."""
+    w = " ".join(str(words or "").lower().split())
+    for key, scope in (("yesterday", "yesterday"), ("today", "today"),
+                       ("this week", "week"), ("past week", "week"),
+                       ("last week", "week"), ("this month", "month"),
+                       ("last month", "month")):
+        if key in w:
+            return scope
+    if re.search(r"\b(?:this|that|the\s+last)\s+(?:chat|conversation)\b|\bthis\s+one\b", w):
+        return "chat"
+    return "chat" if conversation else "today"
+
+
+def _midnight(now: float, days_back: int = 0) -> float:
+    lt = time.localtime(now - days_back * 86400)
+    return time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+
+
+def _token_report_words(words: str, conversation, now: float, rows=None,
+                        cloud=None) -> str:
+    """How many tokens, counted by this code from the speed record (numbers
+    only). `rows` and `cloud` are the tests' seams."""
+    import jarvis_speed as SPD
+    scope = _token_scope(words, conversation)
+    if rows is None:
+        try:
+            rows = SPD.SpeedLog().tail(100000, kind="answer", max_bytes=8 * 1024 * 1024)
+        except Exception:                   # noqa: BLE001 - said as unknown
+            rows = []
+    if scope == "chat" and not conversation:
+        return ("I can only count one chat from inside that chat. Ask \"how many "
+                "tokens did I use today\" for a day instead.")
+    kw, label = {}, ""
+    if scope == "chat":
+        kw, label = {"conversation": conversation}, "This chat"
+    elif scope == "today":
+        kw, label = {"since": _midnight(now)}, "Today"
+    elif scope == "yesterday":
+        kw, label = {"since": _midnight(now, 1), "until": _midnight(now)}, "Yesterday"
+    elif scope == "week":
+        kw, label = {"since": _midnight(now, 6)}, "The last 7 days"
+    else:
+        kw, label = {"since": _midnight(now, 29)}, "The last 30 days"
+    r = SPD.usage_report(rows, **kw)
+    if not r["answers"]:
+        said = label + " has no counted answers yet"
+        if scope == "chat":
+            said += (" - the count starts with answers made after this update, so an "
+                     "older chat shows nothing")
+        return said + "."
+    said = (f"{label}: {r['total_tokens']:,} tokens over {r['answers']} answer"
+            f"{'s' if r['answers'] != 1 else ''} ({r['prompt_tokens']:,} read, "
+            f"{r['completion_tokens']:,} written).")
+    models = sorted(r["by_model"].items(), key=lambda kv: -kv[1]["tokens"])[:3]
+    if models:
+        said += " By model: " + ", ".join(f"{m} {v['tokens']:,}" for m, v in models) + "."
+    tools = sorted(r["by_tool"].items(), key=lambda kv: -kv[1])[:3]
+    if tools:
+        said += (" Most of it went on answers that used: "
+                 + ", ".join(f"{t} ({n:,})" for t, n in tools) + ".")
+    if r["uncounted"]:
+        said += (f" {r['uncounted']} answer{'s' if r['uncounted'] != 1 else ''} gave no "
+                 "count, so the total is at least this much.")
+    if cloud is None:
+        try:
+            import jarvis_chatbot_api as CB
+            data = CB._load()
+            cloud = (data.get("months") or {}).get(CB.month_key(now)) or {}
+        except Exception:                   # noqa: BLE001 - said as unknown
+            cloud = {}
+    bits = []
+    for pid, row in sorted((cloud or {}).items()):
+        if not isinstance(row, dict):
+            continue
+        tok = int(row.get("prompt_tokens") or 0) + int(row.get("completion_tokens") or 0)
+        if tok:
+            bits.append(f"{pid} {tok:,} tokens")
+    if bits:
+        said += (" Cloud this month, counted by service and not by chat: "
+                 + ", ".join(bits) + ".")
+    return said
+
+
+def _run_token_report(intent: Intent, conversation, now: float) -> Result:
+    return Result(_token_report_words(intent.f.get("words", ""), conversation, now),
+                  intent.name)
+
+
 def _run_how_memory(intent: Intent) -> Result:
     # `_stores_rows()` is the same portrait read this answer always made; the
     # seam exists so the pass-2 ground truth can be injected as a fixture
@@ -36858,6 +37456,9 @@ def _run_answer_style_set(f: dict) -> Result:
         import jarvis_answer_style as AS
     except Exception:
         return Result(ANSWER_STYLE_MISSING, n)
+    if f.get("words"):
+        _ok, _words, said = AS.handle_set_words(f.get("words"))
+        return Result(said, n)
     _ok, _style, said = AS.handle_set({"style": f.get("style")})
     return Result(said, n)
 
@@ -40002,9 +40603,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "update_state":
         return _run_update_state(intent)
     if n in ("update_ask", "update_notes"):
-        return _run_update(intent, desktop)
+        return _run_update_any(intent, desktop)
     if n == "update_start":
-        return _run_update_start(desktop)
+        if f.get("phone"):
+            return _run_update_phone_start()
+        return _run_update_start_any(desktop)
     if n == "where_put":
         return _run_where_put(f, now, temporary)
     if n == "widget_make":
@@ -40019,6 +40622,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "mood_phrase":
+        return _run_mood_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -40242,6 +40847,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_companion_askbar_info()
     if n == "companion_settings_show":
         return _run_companion_settings_show()
+    if n == "card_wait":
+        return _run_card_wait()
     if n == "companion_toggle":
         return _run_companion_toggle(intent.f)
     if n == "companion_set_style":
@@ -40252,6 +40859,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_obfuscate_unavailable()
     if n == "ondevice_model":
         return _run_ondevice_model()
+    if n == "job_check":
+        return _run_job_check(intent.f)
     if n == "voicestudio_state":
         return _run_voicestudio_state()
     if n == "voicestudio_set":
@@ -40566,6 +41175,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_how_context(intent)
     if n == "how_fast":
         return _run_how_fast(intent)
+    if n == "token_report":
+        return _run_token_report(intent, conversation, now)
+    if n == "ui_layout":
+        return _run_ui_layout(intent)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -40831,6 +41444,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_help(intent)
     if n == "pc_facts":
         return _run_pc_facts(f)
+    if n == "storage_scan":
+        return _run_storage_scan(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -41203,7 +41818,8 @@ _GOAL_INTENTS = frozenset({"goal_capability", "goal_list", "goal_state", "goal_a
 #: The project store's three reads (2026-11-19, PM1). A DISPATCH set: every
 #: name here is routed to `_run_project_answers` before the rest of the chain,
 #: and each is listed in READ_ONLY_INTENTS because it changes nothing.
-_PROJECT_INTENTS = frozenset({"project_working", "project_next", "project_blocking"})
+_PROJECT_INTENTS = frozenset({"project_working", "project_next", "project_blocking",
+                              "project_worklist"})
 
 #: The Android-builder answers (2026-10-31): fixed words, no card.
 _ANDROID_INTENTS = frozenset({"android_capability", "android_howto", "android_needs",
@@ -41245,11 +41861,17 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # (review finding C1, 2026-11-13).
     "companion_overview", "companion_avatar_info", "companion_guidance_info",
     "companion_askbar_info", "companion_settings_show",
+    # "What happens if I miss a card?" (2026-12-06): reads the real wait from
+    # the limits row; no card, no write, no model.
+    "card_wait",
     # The code-protection tool check and its honest "this build cannot run it"
     # answer (2026-11-12): fixed local words, no plan, no card and no file
     # touched. A private chat gets the same honest answer instead of a model
     # that would invent a card or a run.
     "obfuscate_tools_info", "project_obfuscate_unavailable", "ondevice_model",
+    # "Is this job real?" (2026-12-06): reads ONLY the words pasted into the
+    # message, opens nothing, stores nothing, raises no card.
+    "job_check",
     # The VoiceStudio STATE answer (2026-11-13): it reads the switch and writes
     # nothing, so a private chat gets the real state instead of a model's guess.
     # The CHANGE (`voicestudio_set`) is deliberately NOT here: turning it on
@@ -41429,7 +42051,7 @@ READ_ONLY_INTENTS = frozenset({
     # "what is my disk space" answer routes to, and `models_list` is the
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
-    "models_loaded", "ollama_running", "pc_facts", "models_list",
+    "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
@@ -41469,7 +42091,7 @@ READ_ONLY_INTENTS = frozenset({
     # on", "what should I work on next" and "what's blocking X" read
     # projects.db (and, for the union, the goals store and the one scheduler)
     # and write nothing - so none may take away what "cancel that" would undo.
-    "project_working", "project_next", "project_blocking",
+    "project_working", "project_next", "project_blocking", "project_worklist",
     "android_capability", "android_howto", "android_needs", "android_build_install",
     "plugin_list", "plugin_state", "plugin_about", "plugin_install",
     # The two plug-in READS (2026-11-26): "which plug-ins are switched off" and
@@ -41646,10 +42268,14 @@ READ_ONLY_INTENTS = frozenset({
     "preset_models", "preset_best", "preset_best_all", "model_before",
     "bench_how", "companion_overview", "companion_avatar_info",
     "companion_guidance_info", "companion_askbar_info", "companion_settings_show",
+    "card_wait",
     # The code-protection tool check and its honest "this build cannot run it"
     # answer (2026-11-12): fixed local words, no plan, no card and no file
     # touched, so neither may clear what "cancel that" would take back.
     "obfuscate_tools_info", "project_obfuscate_unavailable", "ondevice_model",
+    # "Is this job real?" (2026-12-06): reads ONLY the words pasted into the
+    # message, opens nothing, stores nothing, raises no card.
+    "job_check",
     "voicestudio_state",
     # GitHub's own makeup and the accounts list (2026-11-07): each only reads a
     # module that owns the fact (jarvis_github, jarvis_accounts, the asks-first
@@ -41681,6 +42307,9 @@ READ_ONLY_INTENTS = frozenset({
     # two-setting warning are read-only for the same reason: the warning CHANGES
     # NOTHING, it only says the interaction and asks for one setting at a time.
     "how_running", "how_context", "how_fast", "how_memory", "how_jobs",
+    # "how many tokens did this chat use" (2026-12-06): counted from the speed
+    # record's numbers, changes nothing.
+    "token_report",
     # "Can you change your own settings by voice through Jarvis Live?"
     # (2026-11-07, LP-3): a fixed sentence about the code's own route. It reads
     # nothing and writes nothing, so it must not take away a "cancel that".
@@ -42645,7 +43274,7 @@ UNTAGGED_RECORD_READS = frozenset({
     # A scoped chat's project answers (#1411) are reads too ("what's next on
     # this project"), and its write sibling (`project_benchmark_log`) stays
     # OUT: an action still needs the owner's own tag.
-    "project_working", "project_next", "project_blocking",
+    "project_working", "project_next", "project_blocking", "project_worklist",
 })
 
 
@@ -43375,6 +44004,23 @@ _AW_VOICESTUDIO_SET = re.compile(
 #: an action was taken, for a thing that does not exist. The phone ships an
 #: honest plate and a design document and NO model runtime, so the answer is
 #: fixed words that say exactly that.
+# "What happens if I miss a card?" / "do approval cards expire?" (2026-12-06).
+# The model used to answer these from nothing and said cards never expire, which
+# is false: a card waits `approval_timeout_seconds` and is then refused. So the
+# answer is fixed words over the real setting.
+_AW_CARD_WAIT = re.compile(
+    r"(?:what\s+(?:happens|will\s+happen|if)\s+(?:if\s+|when\s+)?(?:i|you)\s+"
+    r"(?:miss|ignore|skip|never\s+answer|forget\s+(?:about|to\s+answer)|"
+    r"don'?t\s+(?:answer|respond\s+to|see|get\s+to))\s+"
+    r"(?:a|an|the|that|this|my)\s+(?:approval\s+)?(?:card|approval|request)s?"
+    r"(?:\s+(?:in\s+time|for\s+(?:a\s+while|too\s+long)))?"
+    r"|(?:do|does|will|can)\s+(?:the\s+|an?\s+|my\s+)?(?:approval\s+)?(?:cards?|approvals?)\s+"
+    r"(?:ever\s+)?(?:expire|time\s*out|go\s+away|disappear|run\s+out|lapse)"
+    r"|how\s+long\s+(?:do|does|will|can)\s+(?:the\s+|an?\s+|my\s+)?(?:approval\s+)?(?:cards?|approvals?)\s+"
+    r"(?:wait|last|stay(?:\s+open)?|remain)"
+    r"|(?:do|does)\s+(?:the\s+|an?\s+)?(?:approval\s+)?cards?\s+have\s+(?:a\s+)?"
+    r"(?:time\s*limit|deadline|timer|expiry|countdown))\s*\??")
+
 _AW_ONDEVICE_MODEL = re.compile(
     # The lead is OPTIONAL because `normalize_spoken_command` drops "can you"
     # before this lane sees the sentence ("run a model on my phone").
@@ -45069,9 +45715,82 @@ ONDEVICE_MODEL_ANSWER = (
     "uses the model on this PC, which is the one that knows your things.")
 
 
+def _run_card_wait() -> Result:
+    """How long an approval card waits and what a miss costs, from the real setting.
+
+    The wait is read from the limits row the owner changes in Settings
+    (`approval_wait`); a value that cannot be read says the shipped default.
+    Reads only: no card, no write, no model.
+    """
+    seconds = 900
+    try:
+        import jarvis_limits
+        row = jarvis_limits.find("approval_wait")
+        if row is not None:
+            got = int(jarvis_limits.value_of(row))
+            if 60 <= got <= 86400:
+                seconds = got
+    except Exception:                                        # noqa: BLE001
+        pass
+    mins = seconds // 60
+    wait = {30: "half an hour", 60: "an hour"}.get(mins, f"{mins} minutes")
+    return Result(
+        f"Most approval cards wait about {wait}. If you do not answer by then, the card "
+        "times out and is refused by itself. Nothing is ever approved by waiting, so a "
+        "miss only costs you the chance to say yes: ask me again and I will raise a "
+        "fresh card. Four one-off setup cards are the exception and stay until you "
+        "answer them: pairing a device, unretiring a shared key, registering a "
+        "phone's approval key, and restoring a backup. You can change the wait in "
+        "Settings, from 5 minutes to an hour.",
+        "card_wait")
+
+
 def _run_ondevice_model() -> Result:
     """Say plainly what the phone's engine is: separate, off, and unlinked."""
     return Result(ONDEVICE_MODEL_ANSWER, "ondevice_model")
+
+
+# "Is this job real?" (2026-12-06, the owner's job-research ask). The check itself
+# is jarvis_job_check: pure, no network, no model. This lane only decides WHEN a
+# message is that question, so it is strict: a job word and a verdict word close
+# together, or "check/verify this job", and never a request to WRITE a posting.
+_JOB_NOUN = re.compile(r"\b(?:jobs?|recruiters?|hiring|vacanc(?:y|ies)|employers?)\b", re.I)
+_JOB_VERDICT = re.compile(
+    r"\b(?:real|legit|legitimate|fake|scam|scammy|genuine|safe|trustworthy|suspicious|phishing)\b", re.I)
+_JOB_CHECK_VERB = re.compile(
+    r"\b(?:check|verify|vet|scan|screen)\b[^.\n]{0,30}\b(?:jobs?|recruiters?|vacanc(?:y|ies))\b", re.I)
+_JOB_WRITING = re.compile(
+    r"^\W*(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:write|draft|create|generate|compose|make|build)\b", re.I)
+
+
+def _job_check_question(text) -> Optional[Intent]:
+    """The message is asking whether a job post, offer or recruiter is real."""
+    try:
+        raw = str(text or "")
+        if not raw.strip() or len(raw) > 30000 or _JOB_WRITING.search(raw[:80]):
+            return None
+        near = False
+        for noun in _JOB_NOUN.finditer(raw[:3000]):
+            lo, hi = max(0, noun.start() - 80), noun.end() + 80
+            if _JOB_VERDICT.search(raw[lo:hi]):
+                near = True
+                break
+        if near or _JOB_CHECK_VERB.search(raw[:3000]):
+            return Intent("job_check", {"text": raw})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_job_check(f: dict) -> Result:
+    """Answer from jarvis_job_check. Nothing is opened, stored or sent."""
+    try:
+        import jarvis_job_check as JC
+        return Result(JC.answer((f or {}).get("text") or ""), "job_check")
+    except Exception as exc:                                 # noqa: BLE001 - said, never swallowed
+        return Result("I could not run the job check ("
+                      f"{type(exc).__name__}), so I have not checked it. Nothing was opened or sent.",
+                      "job_check")
 
 
 def _voicestudio_module():
@@ -45204,6 +45923,8 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("companion_askbar_info")
     if _AW_COMPANION_SETTINGS.fullmatch(low):
         return Intent("companion_settings_show")
+    if _AW_CARD_WAIT.fullmatch(low):
+        return Intent("card_wait")
     m = _AW_COMPANION_TOGGLE.fullmatch(low)
     if m:
         d = m.groupdict()

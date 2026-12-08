@@ -1,1 +1,0 @@
-- **Clearer replies for "review my changes" and "check the records".** The switched-off reply names the setting the way Settings shows it, not by its code name, and a folder said with the question ("... in C:\Code\my-project") is now actually used.

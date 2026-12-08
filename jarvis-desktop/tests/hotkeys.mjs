@@ -116,7 +116,7 @@ await check("Stop everything is in the tray menu too, the same command, never gr
   const html = read("src/settings.html");
   assert.doesNotMatch(html, /Everything here is also in the tray menu/);
   assert.match(html.replace(/\s+/g, " "),
-    /The Jarvis bar, the widget, the floating face and Stop everything are also in the tray menu\./);
+    /The Atlas bar, the widget, the floating face and Stop everything are also in the tray menu\./);
   for (const id of ["toggle_quickbar", "toggle_widget", "stop_everything", "toggle_floating",
     // These two shipped unbound, so their rows printed nothing about them at
     // all; the tray is where most people learn a key exists (click audit,

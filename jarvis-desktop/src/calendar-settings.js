@@ -72,7 +72,7 @@ function say(target, text, tone) {
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Try again in a moment, or restart Jarvis Desktop.";
+    return "Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }
@@ -85,7 +85,7 @@ function syncBusy() {
 function paint() {
   if (!el.card) return;
   if (!view) {
-    say(el.state, "Asking Jarvis\u2026");
+    say(el.state, "Asking Atlas\u2026");
     if (el.body) el.body.hidden = true;
     return;
   }
@@ -114,7 +114,7 @@ async function load() {
     // `ok: true` AND carries a real boolean `on` is drawn as the switch.
     if (!answer || answer.ok !== true || typeof answer.on !== "boolean") {
       view = { available: false,
-        why: "Your PC's Jarvis answered in a shape this window does not understand, so the switch is not drawn. Turn it off or on by asking, and your events are kept on the PC." };
+        why: "Your PC's Atlas answered in a shape this window does not understand, so the switch is not drawn. Turn it off or on by asking, and your events are kept on the PC." };
       paint();
       return;
     }

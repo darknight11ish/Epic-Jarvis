@@ -788,6 +788,7 @@ NOT_BACKED_UP_PATHS = {
     "guardian/guardian.jsonl": "device-local file history; its path rows name this PC, not memory",
     "guardian/pins.json": "the guardian pins which saved versions to keep; useful only with its blobs",
     "guardian/blobs/": "saved file bytes, up to 250 MiB, device-local; must never bloat an archive",
+    "self-check.jsonl": "the learn-you self-check scores: numbers only, no words; a run of tools/self_check.py makes them again, and an old restored line would only show an old score",
     "energy.jsonl": "energy measurements: GPU power draw, machine data; writer off by default, 500-row cap",
     "ledger-anchors.jsonl": "tamper anchors the owner copies off the PC; stale ones would flag a restore",
     # Clear old chats' own trail (jarvis_history_purge.py, 2026-11-04): one line

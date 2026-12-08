@@ -2047,6 +2047,8 @@ object JarvisRuntime {
         _link.value = LinkState.CONNECTED
         linkDownSince = 0L
         _linkDetail.value = null
+        // A command may have been left while the phone was away.
+        scope.launch { applyUiCommands() }
 
         if (hello?.stale == true) {
             // We fell off the back of the 512-event ring buffer. Not caught up:
@@ -2270,6 +2272,11 @@ object JarvisRuntime {
             // - a doorbell, never a title). The calendar screen, the Brain row
             // and the home-screen widget read themselves again.
             com.jarvis.client.net.Calendar.EVENT -> _calendarTick.update { it + 1 }
+            // Chat asked for a screen to be rearranged (`{"changed": true}` and
+            // nothing else - a doorbell). The phone reads what is waiting for
+            // IT and applies it through its own layout rules, never while the
+            // link is stale (rule 4).
+            com.jarvis.client.net.ChatLayout.EVENT -> scope.launch { applyUiCommands() }
             // "Ring my phone" (2026-09-28): `{"id", "state", "at", "until",
             // "seconds"}` and no words. Rings on the alarm channel, never for
             // a stale or replayed event (net/FindPhone.kt).
@@ -5888,6 +5895,46 @@ object JarvisRuntime {
      * too ([com.jarvis.client.voice.WakeRules.requestBlocker]). Turning it
      * OFF still always goes: it only closes a microphone.
      */
+    private val layoutHistory = com.jarvis.client.net.ChatLayout.History()
+    private val layoutCommandLock = kotlinx.coroutines.sync.Mutex()
+    private val layoutCommandsSeen = LinkedHashSet<String>()
+
+    /**
+     * Applies the screen-layout commands chat left for this phone, one answer
+     * each. Held on a stale link ([actionBlocker]) - the command simply waits
+     * and expires on the PC - and a command id is applied once even if its
+     * answer could not be delivered, because "undo" twice would undo twice.
+     */
+    private suspend fun applyUiCommands() {
+        layoutCommandLock.lock()
+        try {
+            if (actionBlocker() != null) return
+            val chat = com.jarvis.client.net.ChatLayout
+            val waiting = when (val r = api.uiCommands()) {
+                is ApiResult.Ok -> chat.parseCommands(r.value)
+                is ApiResult.Failed -> return
+            }
+            for (cmd in waiting) {
+                if (!layoutCommandsSeen.add(cmd.id)) continue
+                while (layoutCommandsSeen.size > 200) {
+                    layoutCommandsSeen.remove(layoutCommandsSeen.first())
+                }
+                val before = menus.layout
+                val out = when (cmd.verb) {
+                    "undo" -> layoutHistory.undo(before)
+                    "redo" -> layoutHistory.redo(before)
+                    else -> chat.apply(before, cmd).also {
+                        if (it.ok && it.layout != before) layoutHistory.record(before, it.layout)
+                    }
+                }
+                if (out.ok && out.layout != before) menus.saveLayout(out.layout)
+                api.uiCommandAnswer(chat.answerBody(cmd.id, out.ok, out.said))
+            }
+        } finally {
+            layoutCommandLock.unlock()
+        }
+    }
+
     fun actionBlocker(): String? =
         if (_stale.value || _link.value != LinkState.CONNECTED) {
             // The plain words both apps use for a link that is catching up
@@ -6775,6 +6822,16 @@ object JarvisRuntime {
      */
     fun watchNotificationsAllowed(): Boolean =
         if (::settings.isInitialized) settings.watchNotifications.value else false
+
+    /**
+     * Is this phone's notification text redacted right now - App lock, "Hide
+     * memory lists and chat history", or no secure lock screen? One answer for
+     * a notifier that is not built from [JarvisRuntime]'s own paths (the link
+     * service's live chip). Redacts - true - until [settings] has been set up,
+     * the safe direction, as [notificationsLocked] does with no context.
+     */
+    fun notificationsLockedNow(): Boolean =
+        if (::settings.isInitialized) notificationsLocked(settings.security.value) else true
 
     // -------------------------------------------- smartwatch notifications ----
     // docs/JARVIS-API.md; see [com.jarvis.client.net.WatchNotify] and
@@ -11426,6 +11483,88 @@ object JarvisRuntime {
         return when (val r = api.setShared(id, shared)) {
             is ApiResult.Ok -> com.jarvis.client.net.MemoryShared.said(r.value, shared).also {
                 _sharedTick.update { n -> n + 1 }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
+    // ---------------------------------------------------------- "About you" ----
+    // The owner's choice of 2026-12-06 - see [com.jarvis.client.net.AboutCard]
+    // and ui/screens/AboutYouPlate.kt.
+
+    private val _aboutTick = MutableStateFlow(0)
+
+    /**
+     * Goes up by one whenever the card may have changed from this phone, so
+     * Brain's "About you" reads itself again. There is no event for it: a
+     * change made on the desktop shows on the next read, Refresh.
+     */
+    val aboutTick: StateFlow<Int> = _aboutTick.asStateFlow()
+
+    /** `GET /api/about`. A read: never held. */
+    suspend fun aboutCard(): ApiResult<JsonObject> = api.aboutCard()
+
+    /**
+     * ONE action on the card ([com.jarvis.client.net.AboutCard] `SWITCH`,
+     * `PROPOSE`, `APPROVE`, ...). No approval card - the owner's own tap on a
+     * card they can see; nothing on this route sends anything off the PC -
+     * but held on a stale link (rule 4), like [setShared]. @return whether it
+     * went through, and the sentence to show.
+     */
+    suspend fun aboutAct(
+        action: String,
+        enabled: Boolean? = null,
+        text: String? = null,
+        section: String? = null,
+        stillRight: Boolean? = null,
+    ): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val json = com.jarvis.client.net.AboutCard.body(action, enabled, text, section, stillRight)
+            ?: return false to "Not changed. That needs more than it was given."
+        return when (val r = api.aboutAct(json)) {
+            is ApiResult.Ok -> {
+                val done = com.jarvis.client.net.AboutCard.doneLine(
+                    action,
+                    madeDraft = com.jarvis.client.net.AboutCard.madeDraft(r.value),
+                    enabled = enabled == true,
+                    right = stillRight != false,
+                )
+                com.jarvis.client.net.AboutCard.said(r.value, done).also { (changed, _) ->
+                    if (changed) _aboutTick.update { n -> n + 1 }
+                    // "Not any more" retires the fact too, so it leaves
+                    // "Always keep in mind" with it.
+                    if (changed && action == com.jarvis.client.net.AboutCard.CHECK_ANSWER && stillRight == false) {
+                        _profileTick.update { n -> n + 1 }
+                    }
+                }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
+    /**
+     * "Use memory only when it helps" (the owner's choice, 2026-12-06): ONE
+     * tap on ONE fact under an answer - [com.jarvis.client.net.MemoryFeedback]
+     * `WRONG`, `NOT_RELEVANT` or `QUIET`. No approval card (each only makes
+     * Atlas say less); held on a stale link like Forget. The question a "not
+     * relevant" tap sends is the last one asked in this chat. @return whether
+     * it went through, and the sentence to show.
+     */
+    suspend fun memoryFeedback(id: Long, kind: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val question = if (kind == com.jarvis.client.net.MemoryFeedback.NOT_RELEVANT) {
+            chat.thread.value.lastOrNull()?.question
+        } else {
+            null
+        }
+        val json = com.jarvis.client.net.MemoryFeedback.body(id, kind, question)
+            ?: return false to com.jarvis.client.net.MemoryFeedback.NO_QUESTION
+        return when (val r = api.memoryFeedback(json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.MemoryFeedback.said(r.value, kind).also { (done, _) ->
+                // A fact marked wrong leaves "Always keep in mind" too.
+                if (done && kind == com.jarvis.client.net.MemoryFeedback.WRONG) {
+                    _profileTick.update { it + 1 }
+                }
             }
             is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
         }

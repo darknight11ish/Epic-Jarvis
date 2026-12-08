@@ -82,6 +82,14 @@
          the state step 8's live-state notification depends on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The live chip (2026-12-06; service/LiveChip.kt). Android 16+'s Live
+         Updates need this NON-RUNTIME permission - no dialog, nothing to grant -
+         before the link notification may ask to be shown as a status-bar chip
+         while a card waits or Atlas is working. Phones without the feature
+         ignore it. Android's own per-app "Live Updates" switch is the owner's
+         control. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
     <!-- Push-to-talk. Requested at the moment the microphone is first held,
          never at launch: a permission dialog on first run, before the app has
          shown what it is for, is the one most people refuse. -->
@@ -121,7 +129,12 @@
          it into a number and sends. Nothing is cached, nothing is stored, and
          no contact detail is ever sent to the PC - the result says whether it
          was sent, never who to. A name matching more than one number sends
-         nothing and says so. -->
+         nothing and says so.
+
+         WITHOUT this permission (2026-12-06): the words wait in memory for two
+         minutes and the owner picks the person with Android's own picker and
+         taps Send (PickContactActivity). Still nothing on disk, nothing sent to
+         the PC, and no send without that tap. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Reading the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
@@ -207,6 +220,16 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="36">
 
+        <!-- The contacts backup (2026-12-06): when Atlas may not read contacts,
+             the owner picks who a waiting voice text goes to, with Android's own
+             picker, and taps Send. NOT exported - only this app's own
+             notification opens it - and kept out of Recents. It sends nothing
+             until that tap, and holds the words in memory for two minutes only. -->
+        <activity
+            android:name=".PickContactActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

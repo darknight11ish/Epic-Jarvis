@@ -10,7 +10,9 @@
  * TWO Rust commands (src-tauri/src/answer_style.rs), Settings window only:
  *  - get_answer_style: the three choices with the PC's own words, and the one
  *    in force;
- *  - set_answer_style {style}: ONE change.
+ *  - set_answer_style {style} or {words}: ONE change. `words` is the "simple
+ *    words" switch (2026-12-05): everyday wording with technical terms
+ *    explained, off to start; a typed answer only.
  *
  * THE VALUE IS THE PC'S, NOT THIS WINDOW'S. It is not in localStorage and
  * there is no second copy: a chat sentence ("use bullet points", "no bullet
@@ -36,7 +38,7 @@ const $ = (id) => document.getElementById(id);
 function problemWords(error) {
   const said = String((error && error.message) || error || "").trim();
   if (!said || /[{}<>]|::|not allowed|undefined|null/i.test(said) || said.length > 400) {
-    return "Try again in a moment, or restart Jarvis Desktop.";
+    return "Try again in a moment, or restart Atlas Desktop.";
   }
   return said;
 }
@@ -56,12 +58,40 @@ function chosenLabel() {
   return row ? row.label : "";
 }
 
+function paintWords(state) {
+  const box = $("as-words");
+  if (!box) return;
+  box.replaceChildren();
+  if (state.available === false || !Array.isArray(state.words_choices)) return;
+  for (const c of state.words_choices) {
+    const row = node("label", "theme-row");
+    row.dataset.choice = c.id;
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "as-words";
+    radio.value = c.id;
+    radio.checked = c.id === state.words;
+    radio.disabled = busy;
+    radio.dataset.live = "true";
+    radio.addEventListener("change", () => {
+      if (radio.checked) save({ words: c.id });
+    });
+    const text = node("span", "theme-text");
+    text.append(node("span", "theme-name", c.label), node("span", "theme-blurb", c.why));
+    const tick = node("span", "theme-check", "✓");
+    tick.setAttribute("aria-hidden", "true");
+    row.append(radio, text, tick);
+    box.append(row);
+  }
+}
+
 function paint(state, message, mood) {
   view = state;
   const box = $("as-choices");
   const line = $("as-status");
   const detail = $("as-detail");
   const title = $("as-title");
+  paintWords(state);
   if (title && state.title) title.textContent = state.title;
   if (detail && state.detail) detail.textContent = state.detail;
   if (box) {
@@ -78,7 +108,7 @@ function paint(state, message, mood) {
         radio.disabled = busy;
         radio.dataset.live = "true";
         radio.addEventListener("change", () => {
-          if (radio.checked) save(c.id);
+          if (radio.checked) save({ style: c.id });
         });
         const text = node("span", "theme-text");
         text.append(node("span", "theme-name", c.label), node("span", "theme-blurb", c.why));
@@ -108,12 +138,12 @@ async function load() {
   }
 }
 
-async function save(style) {
+async function save(change) {
   if (busy) return;
   busy = true;
   paint(view || { available: true, choices: [], style: "" }, "Sending…");
   try {
-    const out = await TAURI.core.invoke("set_answer_style", { style });
+    const out = await TAURI.core.invoke("set_answer_style", change);
     paint(out, String((out && out.said) || "Done."), "ok");
   } catch (error) {
     paint(view || { available: true, choices: [], style: "" }, problemWords(error), "bad");

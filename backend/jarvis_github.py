@@ -2113,7 +2113,9 @@ def _check_repo(repo: str, *, read: bool = False) -> str:
             '- a guessed name could post to, or act on, somebody else\'s '
             'repository. Say the repository as owner/name, exactly as GitHub '
             'shows it, like "darknight11ish/Epic-Jarvis". Nothing was sent and '
-            'nobody was asked.')
+            'nobody was asked. Once the owner has confirmed the name, call THIS '
+            'SAME tool again with repo set to owner/name; do not list or search '
+            'repositories first - that only adds a card and loses the request.')
     owner, _, name = repo.partition("/")
     if not _REPO.match(repo) or name in (".", "..") or owner in (".", ".."):
         # A `.` or `..` "name" passes the character class but is a path step in
@@ -5469,6 +5471,62 @@ def plan_issue_state(args: Optional[dict] = None) -> Request:
         issue_state=state,
         issue_reason=reason,
     )
+
+
+def live_issue_state_plan(args: Optional[dict] = None, *, fetch=None) -> Request:
+    """Close or reopen ONE issue, with the title READ from GitHub for the card.
+
+    Found live 2026-12-06 (field test): the close/reopen card showed a title
+    the model had written, so the card could name something that was not the
+    issue. A card the owner cannot trust is worse than no card, so the title,
+    and whether the change is even possible, now come from GitHub itself:
+
+      * the title on the card is the issue's real title; whatever the model
+        passed as `title` is replaced, never shown;
+      * a number that is really a pull request is refused (GitHub's issues
+        endpoint answers for pull requests too, and closing one through it
+        would close the pull request);
+      * closing an issue that is already closed, or reopening one that is open,
+        is refused in plain words with NO card.
+
+    One GET, no body. Raises `GitHubError` in plain words when the read fails,
+    so the answer is an ordinary tool result and no card is raised. `fetch` is
+    the test seam, exactly as in `plan_merge_pr`; `plan_issue_state` itself is
+    unchanged and still validates everything the model sends.
+    """
+    args = dict(args or {})
+    repo = _check_repo(args.get("repo"))
+    number = _check_number(args.get("number"), "issue")
+    direction = " ".join(str(args.get("action") or args.get("direction")
+                             or "").split()).lower()
+    if direction not in ISSUE_STATES:
+        # Not read at all: the planner below says this in its own words.
+        return plan_issue_state(args)
+    token = _need_token()
+    doc, err = _read(fetch or _default_fetch,
+                     f"{_repo_path(repo)}/issues/{number}", _headers(token), token)
+    if err:
+        raise GitHubError(f"Jarvis could not read issue #{number} in {repo}, so "
+                          f"no card was raised and nothing was changed. {err}")
+    if not isinstance(doc, dict):
+        raise GitHubError(f"GitHub answered without issue #{number} in {repo}, "
+                          f"so no card was raised and nothing was changed.")
+    if doc.get("pull_request"):
+        raise GitHubError(f"#{number} in {repo} is a pull request, not an issue, "
+                          f"so Jarvis did not touch it and no card was raised.")
+    live_state = str(doc.get("state") or "").strip().lower()
+    want = ISSUE_STATES[direction]
+    if live_state == want:
+        raise GitHubError(f"Issue #{number} in {repo} is already {want}, so "
+                          f"there is nothing to change and no card was raised.")
+    live_title = _clean_github_text(doc.get("title"), limit=MAX_PR_TITLE,
+                                    wrap=False)
+    if not live_title:
+        raise GitHubError(f"GitHub gave issue #{number} in {repo} no title Jarvis "
+                          f"could show, so no card was raised and nothing was "
+                          f"changed.")
+    args["title"] = live_title
+    return plan_issue_state(args)
 
 
 def never_words(name: str = "") -> str:

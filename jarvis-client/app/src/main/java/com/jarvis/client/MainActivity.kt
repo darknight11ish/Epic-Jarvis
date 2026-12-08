@@ -4749,6 +4749,7 @@ class MainActivity : FragmentActivity() {
                                 // on one fact after the confirm, held on a stale link.
                                 onLoadUsed = { ids -> JarvisRuntime.memoryUsed(ids) },
                                 onForgetUsed = { id -> JarvisRuntime.forgetAutoFact(id) },
+                                onFeedbackUsed = { id, kind -> JarvisRuntime.memoryFeedback(id, kind) },
                                 onLoadSources = { tid -> JarvisRuntime.chatSources(tid) },
                                 // "3 recalled · 2 near" (the owner's decision of
                                 // 2026-10-08, "Just the number"): counts only,

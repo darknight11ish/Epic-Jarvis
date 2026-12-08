@@ -1,1 +1,0 @@
-- **Spoken Live turns from the phone now tell Atlas they came from the phone.** The phone's audio stream asked the PC's chat route without saying which app it was, so Atlas treated those turns as "unknown" and used desktop wording; it now sends the same phone label the typed chat already sends.

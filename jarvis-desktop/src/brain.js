@@ -76,7 +76,7 @@ import { stepText } from "./step-words.js";
 import { validToFromText } from "./valid-to.js";
 // Whether a model can chat, and the words when it cannot (shared with the
 // phone through tests/fixtures/model-chat-cases.json).
-import { CANNOT_CHAT, canChat } from "./model-chat.js";
+import { CANNOT_CHAT, canChat, offloadNote } from "./model-chat.js";
 // The Brain Skills card's honest count line and empty state (Wave-9,
 // 2026-11-07): pure words, so the misleading "or the scanner quarantined
 // them all" sentence can never come back and every count is measured.
@@ -600,6 +600,36 @@ import {
   usedLine,
 } from "./memory-profile.js";
 import {
+  ABOUT_OFF_NOTE,
+  ABOUT_ON_NOTE,
+  ADD_LINE,
+  ADD_PLACEHOLDER,
+  bySection,
+  CHECK_DETAIL,
+  CHECK_DONE_NOTE,
+  CHECK_LATER,
+  CHECK_TITLE,
+  confirmedWords,
+  DRAFT_ADD,
+  DRAFT_REMOVE,
+  DRAFT_TITLE,
+  EMPTY_CARD,
+  LOCAL_ONLY,
+  MAKE_DRAFT,
+  NOT_ANY_MORE,
+  NOT_NOW,
+  readAbout,
+  REMOVE,
+  SAID as ABOUT_SAID,
+  SECTION_PLACEHOLDER,
+  STILL_RIGHT,
+  TURN_OFF,
+  TURN_ON,
+  USE_IT,
+  WHY,
+  WHY_HIDE,
+} from "./about-card.js";
+import {
   isShared,
   readShared,
   SHARE_LABEL,
@@ -820,6 +850,7 @@ const dom = {
   memorySavedLine: $("memory-saved-line"),
   memoryProfile: $("memory-profile"),
   memoryShared: $("memory-shared"),
+  memoryAboutYou: $("memory-aboutyou"),
   memoryAboutCard: $("memory-about-card"),
   memoryAboutTitle: $("memory-about-title"),
   memoryAbout: $("memory-about"),
@@ -1398,6 +1429,7 @@ function render(name) {
       renderHistoryImport();
       renderProfile();
       renderShared();
+      renderAboutYou();
       renderAuto();
       renderProposals();
       renderFacts();
@@ -1732,7 +1764,7 @@ function renderModels() {
     const off = body.offload || {};
     if (off.status === "cpu" || off.status === "partial") {
       dom.models.prepend(
-        el("p", "banner", String(off.note || "The model is not on the graphics card."))
+        el("p", "banner", offloadNote(off.note || "The model is not on the graphics card."))
       );
     }
 
@@ -3361,7 +3393,7 @@ async function refreshMemory() {
   // (brain/auto_learn.rs), next to the pane's sections: a Forget or a
   // decision changes it too.
   await Promise.all([load(VIEW_SECTIONS.memory, { quiet: true }), loadAuto(), loadProfile(),
-    loadShared(), loadSavedFacts(), loadTopics()]);
+    loadShared(), loadAboutYou(), loadSavedFacts(), loadTopics()]);
   render("memory");
   reloadShown();
 }
@@ -8675,6 +8707,252 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   };
   TAURI.event.listen("security-changed", rereadShared);
   TAURI.event.listen("private-hidden", rereadShared);
+}
+
+/* ==========================================================================
+   "About you" (the owner's choice, 2026-12-06; about-card.js)
+
+   The short card Atlas reads before every local chat: plain lines under
+   sections, each with where it came from and when it was last confirmed, a
+   draft Atlas makes by fixed rules that only the owner's yes puts on the card,
+   and a weekly "still right?" check (at most five lines, one tap each). One
+   action per call (brain_about_act), no card - the owner's own tap - held on
+   a stale link in Rust and greyed here; while Windows Hello hides the private
+   lists the words are taken out in Rust and only the switch is offered.
+   ========================================================================== */
+
+const aboutYouL = {
+  /** readAbout() of the last read, or null before the first. */
+  view: null,
+  error: "",
+  loading: false,
+  again: false,
+  at: 0,
+  /** The weekly check's lines, fixed when it first shows (the card's own
+   *  order changes as lines are confirmed), and which are answered. */
+  batch: [],
+  answered: new Set(),
+  /** The lines whose "Why?" is open. */
+  why: new Set(),
+};
+const ABOUT_READ_MS = 15000;
+
+async function loadAboutYou() {
+  if (!IS_TAURI) return;
+  if (aboutYouL.loading) {
+    aboutYouL.again = true;
+    return;
+  }
+  aboutYouL.loading = true;
+  try {
+    aboutYouL.view = readAbout(await invoke("brain_about"));
+    aboutYouL.error = "";
+  } catch (error) {
+    aboutYouL.error = errorText(error);
+  } finally {
+    aboutYouL.loading = false;
+    aboutYouL.at = Date.now();
+  }
+  if (aboutYouL.again) {
+    aboutYouL.again = false;
+    await loadAboutYou();
+    return;
+  }
+  if (state.view === "memory") paintAboutYou();
+}
+
+/** One action on the card. memoryWrite shows the PC's refusal in its own
+ *  words and reads the pane again, the card included. */
+function aboutAct(args, okText) {
+  return memoryWrite("brain_about_act", args, okText);
+}
+
+/** One line of the weekly check. */
+async function answerCheck(item, right) {
+  // Marked answered BEFORE the write, so the re-read it ends with already
+  // leaves the line out; put back if the PC did not take it.
+  aboutYouL.answered.add(item.text);
+  const out = await aboutAct({ action: "check_answer", text: item.text, stillRight: right },
+    right ? ABOUT_SAID.right : ABOUT_SAID.gone);
+  if (!out || out.ok === false) {
+    aboutYouL.answered.delete(item.text);
+    paintAboutYou();
+    return;
+  }
+  if (aboutYouL.answered.size >= aboutYouL.batch.length) {
+    await aboutAct({ action: "check_done" }, CHECK_DONE_NOTE);
+    aboutYouL.batch = [];
+    aboutYouL.answered = new Set();
+    paintAboutYou();
+  }
+}
+
+function paintAboutYou() {
+  const box = dom.memoryAboutYou;
+  if (!box) return;
+  box.replaceChildren();
+  const v = aboutYouL.view;
+  if (!v) {
+    const line = el("p", "empty", aboutYouL.error
+      ? `Could not read the card: ${aboutYouL.error}` : "Reading…");
+    if (aboutYouL.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadAboutYou));
+    }
+    box.append(line);
+    return;
+  }
+  if (!v.available) {
+    box.append(el("p", "empty", v.why));
+    return;
+  }
+  if (aboutYouL.error) {
+    box.append(el("p", "empty failed", `Could not read it again: ${aboutYouL.error}`));
+  }
+  const past = memoryAsOf !== null;
+  // The switch. Always offered, even while the words are hidden.
+  const top = el("div", "row-actions about-switch");
+  top.append(el("span", "note", v.enabled ? ABOUT_ON_NOTE : ABOUT_OFF_NOTE));
+  if (!past) {
+    top.append(button(v.enabled ? TURN_OFF : TURN_ON,
+      () => aboutAct({ action: "switch", enabled: !v.enabled },
+        v.enabled ? ABOUT_SAID.off : ABOUT_SAID.on), { live: true }));
+  }
+  box.append(top);
+  if (v.hidden) {
+    box.append(hiddenNode(v.hiddenCount, "facts"));
+    return;
+  }
+
+  // The weekly "still right?" check.
+  if (v.enabled && v.check.due && !past) {
+    if (!aboutYouL.batch.length) {
+      aboutYouL.batch = v.check.items.map((i) => i.text);
+      aboutYouL.answered = new Set();
+    }
+    const open = aboutYouL.batch.filter((t) => !aboutYouL.answered.has(t));
+    const asking = open.map((t) => v.lines.find((l) => l.text === t)).filter(Boolean);
+    if (asking.length) {
+      const card = el("div", "about-check");
+      card.append(el("h3", "", CHECK_TITLE), el("p", "note", CHECK_DETAIL));
+      for (const line of asking) {
+        card.append(row({
+          tag: line.section,
+          state: "ok",
+          title: line.text,
+          actions: [
+            button(STILL_RIGHT, () => answerCheck(line, true), { live: true }),
+            button(NOT_ANY_MORE, () => answerCheck(line, false), { live: true, danger: true }),
+          ],
+        }));
+      }
+      card.append(button(CHECK_LATER,
+        async () => {
+          await aboutAct({ action: "check_later" }, ABOUT_SAID.later);
+          aboutYouL.batch = [];
+          aboutYouL.answered = new Set();
+          paintAboutYou();
+        }, { live: true }));
+      box.append(card);
+    }
+  } else {
+    aboutYouL.batch = [];
+    aboutYouL.answered = new Set();
+  }
+
+  // A draft that waits for the owner's yes.
+  if (v.draft && !past) {
+    const card = el("div", "about-draft");
+    card.append(el("h3", "", DRAFT_TITLE));
+    const changes = el("ul", "about-changes");
+    for (const t of v.draft.added) changes.append(el("li", "", DRAFT_ADD + t));
+    for (const t of v.draft.removed) changes.append(el("li", "", DRAFT_REMOVE + t));
+    card.append(changes);
+    const acts = el("div", "row-actions");
+    acts.append(
+      button(USE_IT, () => aboutAct({ action: "approve" }, ABOUT_SAID.approved), { live: true }),
+      button(NOT_NOW, () => aboutAct({ action: "reject" }, ABOUT_SAID.rejected), { live: true }));
+    card.append(acts);
+    box.append(card);
+  }
+
+  // The card, by section.
+  if (!v.lines.length) {
+    box.append(el("p", "empty", EMPTY_CARD));
+  }
+  for (const group of bySection(v)) {
+    box.append(el("h3", "about-section", group.name));
+    const rowsBox = el("div", "rows about-rows");
+    for (const line of group.lines) {
+      const open = aboutYouL.why.has(line.text);
+      const meta = [confirmedWords(line.confirmed), line.localOnly ? LOCAL_ONLY : "",
+        open ? line.why : ""];
+      rowsBox.append(row({
+        tag: line.by === "you" ? "you" : "fact",
+        state: "ok",
+        title: line.text,
+        meta,
+        actions: past ? [] : [
+          button(open ? WHY_HIDE : WHY, () => {
+            if (open) aboutYouL.why.delete(line.text); else aboutYouL.why.add(line.text);
+            paintAboutYou();
+          }),
+          button(REMOVE, () => aboutAct({ action: "remove", text: line.text }, ABOUT_SAID.removed),
+            { live: true, title: "Takes this line off the card. The fact itself stays." }),
+        ],
+      }));
+    }
+    box.append(rowsBox);
+  }
+
+  if (past) return;
+  if (v.enabled) {
+    box.append(button(MAKE_DRAFT, () => aboutAct({ action: "propose" },
+      (out) => (out && out.changed ? ABOUT_SAID.draftMade : ABOUT_SAID.draftNone)),
+    { live: true }));
+  }
+  // Write a line yourself.
+  const line = el("div", "row-actions about-add");
+  const text = el("input", "field");
+  text.type = "text";
+  text.placeholder = ADD_PLACEHOLDER;
+  text.maxLength = 240;
+  text.setAttribute("aria-label", ADD_PLACEHOLDER);
+  const section = el("input", "field");
+  section.type = "text";
+  section.placeholder = SECTION_PLACEHOLDER;
+  section.maxLength = 40;
+  section.setAttribute("aria-label", SECTION_PLACEHOLDER);
+  const add = button(ADD_LINE, async () => {
+    const words = text.value.trim();
+    if (!words) {
+      toast("Type the line first.", "bad");
+      return;
+    }
+    await aboutAct({ action: "add", text: words, section: section.value.trim() || null },
+      ABOUT_SAID.added);
+  }, { live: true });
+  text.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") add.click();
+  });
+  line.append(text, section, add);
+  box.append(line);
+}
+
+function renderAboutYou() {
+  paintAboutYou();
+  if (IS_TAURI && !aboutYouL.loading && Date.now() - aboutYouL.at > ABOUT_READ_MS) loadAboutYou();
+}
+
+// Private answers turned on or off, or a Show ran out: read it again - Rust
+// decides whether the words come back.
+if (IS_TAURI && TAURI.event && TAURI.event.listen) {
+  const rereadAbout = () => {
+    aboutYouL.at = 0;
+    if (state.view === "memory") loadAboutYou();
+  };
+  TAURI.event.listen("security-changed", rereadAbout);
+  TAURI.event.listen("private-hidden", rereadAbout);
 }
 
 /**

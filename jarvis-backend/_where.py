@@ -483,6 +483,20 @@ SHIPPED = (
     # the ready plug-in plugins/ready/answer-style - no patch of its own, the
     # same shape the read-aloud switch took. A cardless preference either way.
     "jarvis_answer_style.py",
+    # The "About you" card and the style card (2026-12-06, design: the project
+    # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
+    # from facts the owner approved, kept in about-card.json, off until the
+    # owner turns it on, each draft waiting for their yes. Not yet read by
+    # the chat (that is the next pull request), so nothing the model sees
+    # changes. No patch, no card of its own, no model call.
+    "jarvis_about_card.py",
+    # The learn-you self-check (2026-12-06, "Measure it on you first"): up to 40
+    # questions made from the owner's own facts, the memory asked what it would
+    # hand the model for each, a numbers-only score file. Run from
+    # tools/self_check.py; no route, no screen, no model call, writes nothing
+    # to memory or chat history.
+    "jarvis_self_check.py",
+    "jarvis_job_check.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"
@@ -654,6 +668,10 @@ SHIPPED = (
     # an answer; jarvis_agent.py calls it, and the tool test shares its
     # pattern - no patch
     "jarvis_claims.py",
+    # The post-answer check-and-retry (2026-12-08): one local-model look at an
+    # answer after the phrase checks above, off unless `[verify] post_answer`
+    # says "shadow" or "on"; jarvis_agent.py calls it - no patch
+    "jarvis_verify.py",
     # "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek" (2026-09-28,
     # history-import.patch): the importer itself, and the Brain button's
     # background run of it - every fact it finds waits for a yes
@@ -923,6 +941,7 @@ SHIPPED = (
     "static/hud-actions.js",
     "static/hud-safety.js",
     "static/hud-edit.js",
+    "static/hud-chat-layout.js",
     "static/hud-presets.js",
     # The History sidebar (2026-10-27): the page loads it with a plain
     # `<script src="hud-history.js" defer>`, so a browser HUD needs it beside
@@ -2028,6 +2047,17 @@ SHIPPED = (
     # PR-N1 of the 17:25 audit plan, three composites per the
     # owner's ruling of 2026-11-29 21:45).
     "jarvis_vault_tools.py",
+    # Screens by chat (2026-12-06): "move the calendar card to the left", "hide
+    # the Systems card", "make the conversation wider", "undo that layout
+    # change". A small QUEUE of layout commands, never a layout: each app
+    # fetches what waits for it, applies it through its OWN normalizeLayout
+    # (the four protected cards can never be hidden there) and reports applied
+    # or refused, and chat says what the apps reported. No card (the owner's
+    # choice: live with one-tap Undo), no model, no new gate row, standard
+    # library only, and no patch: plugins/ready/ui-layout calls its install()
+    # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
+    # which stays LAST.
+    "jarvis_ui_layout.py",
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 
@@ -2155,6 +2185,9 @@ BESIDE_SHIPPED = (
      BESIDE_ROUTE_SHIPPED),
     ("hud-edit.js", "{repo}/backend/static/hud-edit.js",
      "a module the page imports; served at /hud-edit.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("hud-chat-layout.js", "{repo}/backend/static/hud-chat-layout.js",
+     "a module the page imports; served at /hud-chat-layout.js",
      BESIDE_ROUTE_SHIPPED),
     ("hud-presets.js", "{repo}/backend/static/hud-presets.js",
      "a module the page imports; served at /hud-presets.js",

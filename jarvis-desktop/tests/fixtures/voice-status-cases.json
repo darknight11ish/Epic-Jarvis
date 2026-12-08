@@ -202,6 +202,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart). your voice was trained with a different voice check than the one installed now, so it will be refused until you train it again",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -212,6 +213,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 0.0,
             "needs_retraining": true,
             "samples": 5,
@@ -227,6 +229,7 @@
             "trained": true
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -621,6 +624,7 @@
       "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart). your voice was trained with a different voice check than the one installed now, so it will be refused until you train it again sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -631,6 +635,7 @@
           "trained": false
         },
         "general": {
+          "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
           "created": 0.0,
           "needs_retraining": true,
           "samples": 5,
@@ -646,6 +651,7 @@
           "trained": true
         },
         "phone": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -1027,6 +1033,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart)",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -1037,6 +1044,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -1047,6 +1055,7 @@
             "trained": false
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -1441,6 +1450,7 @@
       "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -1451,6 +1461,7 @@
           "trained": false
         },
         "general": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -1461,6 +1472,7 @@
           "trained": false
         },
         "phone": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -1842,6 +1854,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart)",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -1852,6 +1865,7 @@
             "trained": false
           },
           "general": {
+            "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 4,
@@ -1867,6 +1881,7 @@
             "trained": true
           },
           "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -2261,6 +2276,7 @@
       "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -2271,6 +2287,7 @@
           "trained": false
         },
         "general": {
+          "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 4,
@@ -2286,6 +2303,7 @@
           "trained": true
         },
         "phone": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -2667,6 +2685,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart)",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -2677,16 +2696,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -2700,6 +2710,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -3086,6 +3107,7 @@
       "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -3096,16 +3118,7 @@
           "trained": false
         },
         "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
-        },
-        "phone": {
+          "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -3119,6 +3132,17 @@
           ],
           "threshold": 0.35,
           "trained": true
+        },
+        "phone": {
+          "coverage": "",
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
         }
       },
       "privacy": "private_on_screen",
@@ -3492,6 +3516,18 @@
         "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out",
         "prints": {
           "desktop": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
+          },
+          "general": {
+            "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 4,
@@ -3506,7 +3542,8 @@
             "threshold": 0.35,
             "trained": true
           },
-          "general": {
+          "phone": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -3515,21 +3552,6 @@
             "subprints": [],
             "threshold": 0.0,
             "trained": false
-          },
-          "phone": {
-            "created": 1790000000.0,
-            "needs_retraining": false,
-            "samples": 3,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [
-              {
-                "condition": "general",
-                "samples": 3
-              }
-            ],
-            "threshold": 0.35,
-            "trained": true
           }
         },
         "privacy": "private_on_screen",
@@ -3551,7 +3573,7 @@
           },
           "window_seconds": 10.0
         },
-        "samples": 3,
+        "samples": 4,
         "sensitive_memory": "sensitive_on_screen",
         "settings": {
           "blocked": {
@@ -3916,6 +3938,18 @@
       "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out",
       "prints": {
         "desktop": {
+          "coverage": "",
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
+        },
+        "general": {
+          "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 4,
@@ -3930,7 +3964,8 @@
           "threshold": 0.35,
           "trained": true
         },
-        "general": {
+        "phone": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -3939,21 +3974,6 @@
           "subprints": [],
           "threshold": 0.0,
           "trained": false
-        },
-        "phone": {
-          "created": 1790000000.0,
-          "needs_retraining": false,
-          "samples": 3,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [
-            {
-              "condition": "general",
-              "samples": 3
-            }
-          ],
-          "threshold": 0.35,
-          "trained": true
         }
       },
       "privacy": "private_on_screen",
@@ -3976,7 +3996,7 @@
         },
         "window_seconds": 10.0
       },
-      "samples": 3,
+      "samples": 4,
       "sensitive_memory": "sensitive_on_screen",
       "settings": {
         "blocked": {
@@ -4327,6 +4347,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart)",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -4337,16 +4358,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (3), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -4360,6 +4372,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -4757,6 +4780,7 @@
       "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -4767,16 +4791,7 @@
           "trained": false
         },
         "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
-        },
-        "phone": {
+          "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (3), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -4790,6 +4805,17 @@
           ],
           "threshold": 0.35,
           "trained": true
+        },
+        "phone": {
+          "coverage": "",
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
         }
       },
       "privacy": "private_on_screen",
@@ -5163,6 +5189,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart)",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -5173,16 +5200,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -5196,6 +5214,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -5582,6 +5611,7 @@
       "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -5592,16 +5622,7 @@
           "trained": false
         },
         "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
-        },
-        "phone": {
+          "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -5615,6 +5636,17 @@
           ],
           "threshold": 0.35,
           "trained": true
+        },
+        "phone": {
+          "coverage": "",
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
         }
       },
       "privacy": "private_on_screen",
@@ -5988,6 +6020,7 @@
         "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart)",
         "prints": {
           "desktop": {
+            "coverage": "",
             "created": 0.0,
             "needs_retraining": false,
             "samples": 0,
@@ -5998,16 +6031,7 @@
             "trained": false
           },
           "general": {
-            "created": 0.0,
-            "needs_retraining": false,
-            "samples": 0,
-            "strong_threshold": 0.0,
-            "strong_trained": false,
-            "subprints": [],
-            "threshold": 0.0,
-            "trained": false
-          },
-          "phone": {
+            "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
             "created": 1790000000.0,
             "needs_retraining": false,
             "samples": 3,
@@ -6021,6 +6045,17 @@
             ],
             "threshold": 0.35,
             "trained": true
+          },
+          "phone": {
+            "coverage": "",
+            "created": 0.0,
+            "needs_retraining": false,
+            "samples": 0,
+            "strong_threshold": 0.0,
+            "strong_trained": false,
+            "subprints": [],
+            "threshold": 0.0,
+            "trained": false
           }
         },
         "privacy": "private_on_screen",
@@ -6407,6 +6442,7 @@
       "note": "no voice-ID model is installed: spoken commands are refused until it is (the basic check that stands in cannot tell two people apart) sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
+          "coverage": "",
           "created": 0.0,
           "needs_retraining": false,
           "samples": 0,
@@ -6417,16 +6453,7 @@
           "trained": false
         },
         "general": {
-          "created": 0.0,
-          "needs_retraining": false,
-          "samples": 0,
-          "strong_threshold": 0.0,
-          "strong_trained": false,
-          "subprints": [],
-          "threshold": 0.0,
-          "trained": false
-        },
-        "phone": {
+          "coverage": "Still thin (about 8 recordings of each helps): close to the microphone (0), on a table 2-3 m away (0), with background noise (0), in another room or at another time (0).",
           "created": 1790000000.0,
           "needs_retraining": false,
           "samples": 3,
@@ -6440,6 +6467,17 @@
           ],
           "threshold": 0.35,
           "trained": true
+        },
+        "phone": {
+          "coverage": "",
+          "created": 0.0,
+          "needs_retraining": false,
+          "samples": 0,
+          "strong_threshold": 0.0,
+          "strong_trained": false,
+          "subprints": [],
+          "threshold": 0.0,
+          "trained": false
         }
       },
       "privacy": "private_on_screen",

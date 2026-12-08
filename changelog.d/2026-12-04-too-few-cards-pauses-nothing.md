@@ -1,1 +1,0 @@
-- **A preset that needs more graphics cards than your PC can see no longer pauses your everyday model first.** It is refused straight away, with the card count.

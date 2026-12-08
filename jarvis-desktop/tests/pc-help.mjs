@@ -135,7 +135,7 @@ await check("a failure is a sentence, never a bridge error", async () => {
   await press(page);
   const s = await state(page);
   await page.close();
-  assert.equal(s.status, "Try again in a moment, or restart Jarvis Desktop.");
+  assert.equal(s.status, "Try again in a moment, or restart Atlas Desktop.");
   noRaw(s.all);
 });
 

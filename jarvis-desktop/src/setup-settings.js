@@ -761,7 +761,7 @@ async function notNow() {
   }
   if (reading) reading.dismissedAt = Date.now() / 1000;
   paintOffer();
-  say("Not now. Jarvis will not offer this again for a day.");
+  say("Not now. Atlas will not offer this again for a day.");
 }
 
 /**
@@ -791,7 +791,7 @@ async function recordPassComplete() {
 async function keepCurrent() {
   if (busy) return;
   if (!(await recordPassComplete())) return;
-  say("Kept as it is. Nothing was changed, and Jarvis will not offer this again.");
+  say("Kept as it is. Nothing was changed, and Atlas will not offer this again.");
 }
 
 /**
@@ -807,7 +807,7 @@ async function keepCurrent() {
 async function finishPass() {
   if (busy) return;
   if (!(await recordPassComplete())) return;
-  say("Finished. Jarvis has recorded that you have been through this pass and " +
+  say("Finished. Atlas has recorded that you have been through this pass and " +
     "will not offer it again. Your answers are applied only by Apply these " +
     "changes.");
 }

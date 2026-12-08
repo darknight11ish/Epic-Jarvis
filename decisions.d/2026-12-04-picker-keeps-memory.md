@@ -1,1 +1,0 @@
-- **2026-12-04 — Tool picker: fix the gap, mark the test fairly:** after the 12/15 against 11/15 run the owner chose to fix and retest. A switched-off-tool turn now also carries memory search, and r17 joins the text-answer-is-right list. The 88% bar and the main verdict are unchanged; the picker stays off until a retest.

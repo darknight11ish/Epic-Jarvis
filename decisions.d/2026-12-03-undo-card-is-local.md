@@ -1,1 +1,0 @@
-- **2026-12-03 — The undo card is classed as local and reversible:** a field test showed it as permanent and leaving the PC only because `undo_action` had no risk row. It still asks every time; only the false warning changes.

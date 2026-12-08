@@ -1,1 +1,0 @@
-- **Phone: the feature list matches the PC's again.** One row calls Live "Jarvis Live" again until that name is changed in both apps together.

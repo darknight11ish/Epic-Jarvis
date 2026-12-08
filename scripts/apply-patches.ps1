@@ -2384,6 +2384,9 @@ $SHIPPED = @(
     'jarvis_personality_creator.py' # chat co-creation of a personality (2026-10-25): drafts with the LOCAL model in the conversation and saves through jarvis_manner; called from jarvis_quick.py, no patch
     'jarvis_antislop.py'         # the Anti-Slop filter (2026-10-28): miqdadbadjuber/anti-slop v3.2.23 (MIT) distilled into one module - a prompt block scoped by the copy/code/ui switches, a deterministic em-dash and code-comment scrub, and a HIGH/MEDIUM/LOW auditor. GET/POST /api/antislop and POST /api/antislop/audit come from its own install(), called by plugins/ready/antislop, so it needs no patch of its own. A cardless preference either way, like the prompt coach
     'jarvis_answer_style.py'     # how a TYPED answer is laid out (2026-11-25, the owner's "if atlas has a long response can it be put with bullet points"): auto / bullets / prose, one file beside manner.json, changed from Settings or through chat, and a note jarvis_agent.py puts just before the newest question - never on a spoken turn. GET/POST /api/answer-style come from its own install(), called by plugins/ready/answer-style, so it needs no patch. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_answer_style.py was not copied in' without this line
+    'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line
+    'jarvis_self_check.py'     # the learn-you self-check (2026-12-06): up to 40 questions made from the owner's own facts, the memory asked what it would hand the model for each, a numbers-only score file. Run by tools/self_check.py; no route, no screen, no model.
+    'jarvis_job_check.py'      # the "is this job real?" check (2026-12-06): pure, no network. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Jarvis Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen
     'jarvis_local_calendar.py'   # the Jarvis-owned local calendar (2026-10-29): the owner's own events in calendar.db, ON when no settings file says otherwise, OFF keeps every row. GET /api/calendar and the three writes come from its own install(), called by plugins/ready/jarvis-calendar, so it needs no patch. The writes are cardless by the owner's 2026-10-29 ruling (one event, no bulk, ids-only audit)
     'jarvis_card_words.py'       # approval-notice.patch: every approval card's plain title, and what Jarvis says aloud about a card
@@ -2484,6 +2487,7 @@ $SHIPPED = @(
     'jarvis_tutorials.py'        # the owner's own request: one catalogue for both apps and the reading progress kept on the PC (tutorials.patch); no gate line, no card, no tool
     # --- "Smarter answers" (2026-09-28, no patch of its own) ---
     'jarvis_claims.py'           # "I've done it" when nothing was done: one plain line at the end of the answer; jarvis_agent.py calls it
+    'jarvis_verify.py'           # the post-answer check-and-retry (2026-12-08): one local-model look at an answer, off unless [verify] post_answer is shadow or on; jarvis_agent.py calls it
     # --- "Bring in chats from ChatGPT, Claude or Gemini" (2026-09-28) ---
     'import_history.py'          # the old-chats importer itself; still runs from this repository on the command line too
     'jarvis_history_import.py'   # history-import.patch: the Brain's button runs import_history.run() in the background; every fact waits for a yes
@@ -2620,6 +2624,7 @@ $SHIPPED = @(
     'static/hud-actions.js'
     'static/hud-safety.js'
     'static/hud-edit.js'
+    'static/hud-chat-layout.js'
     'static/hud-presets.js'
     # The History sidebar (2026-10-27): the page loads it with a plain
     # `<script src="hud-history.js" defer>`, so it has to sit beside the
@@ -3409,6 +3414,7 @@ $SHIPPED = @(
     # The whole-vault composites (jarvis_vault_tools.py, 2026-11-29;
     # three composites per the owner's ruling of 2026-11-29 21:45).
     'jarvis_vault_tools.py'
+    'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_bench.py'
 )

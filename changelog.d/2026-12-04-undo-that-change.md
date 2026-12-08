@@ -1,1 +1,0 @@
-- **"Undo that change" now undoes.** It and similar wording ("undo the last change", "revert that change") reach Atlas's undo instead of going to the AI model.

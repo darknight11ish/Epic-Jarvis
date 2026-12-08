@@ -292,7 +292,7 @@ await check("how the big model's card ended comes from `last` when the backend s
   assert.match(await bmEndedWith({ feature: "master", outcome: "denied" }),
     /"Use the big model" was not turned on: the card was denied\./);
   assert.match(await bmEndedWith({ feature: "master", outcome: "refused", why: "colibri is not installed" }),
-    /Jarvis refused it\. Colibri is not installed\./);
+    /Atlas refused it\. Colibri is not installed\./);
   assert.match(await bmEndedWith({ feature: "master", outcome: "expired" }), /ran out of time before anyone answered it/);
   assert.match(await bmEndedWith(null), /"Use the big model" was not turned on: the card was denied or ran out of time\./);
 });
@@ -464,7 +464,7 @@ await check("Jarvis not answering: a sentence, never an error dump", async () =>
   const s = await section(page);
   await page.close();
   assert.equal(s.bodyHidden, true);
-  assert.match(s.state, /^Jarvis could not be asked about the big model\. Jarvis is not answering at http:\/\/127\.0\.0\.1:4719\. Is it running\?$/);
+  assert.match(s.state, /^Atlas could not be asked about the big model\. Jarvis is not answering at http:\/\/127\.0\.0\.1:4719\. Is it running\?$/);
 });
 
 await check("an error that is not a sentence is not shown as is", async () => {

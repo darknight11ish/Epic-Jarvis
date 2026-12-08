@@ -112,7 +112,7 @@ internal fun PhoneNotificationsSwitch(canAct: Boolean, refresh: Int) {
     val row = SettingsCatalog.row("phone-notify")
     SwitchRow(
         title = row?.label ?: "Let your phone read notifications",
-        detail = row?.detail ?: "Off by default. Jarvis never sees a phone notification unless you turn " +
+        detail = row?.detail ?: "Off by default. Atlas never sees a phone notification unless you turn " +
             "this on AND add at least one app below.",
         checked = enabled == true || cardWaiting,
         enabled = !busy && when {

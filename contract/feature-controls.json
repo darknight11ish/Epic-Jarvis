@@ -10911,7 +10911,7 @@
     },
     {
       "id": "notif-setup",
-      "label": "Personalize Jarvis",
+      "label": "Personalize Atlas",
       "section": "notifications",
       "owner": "desktop",
       "phone_key": null,
@@ -10991,7 +10991,7 @@
     },
     {
       "id": "learning-paraphrase",
-      "label": "Save facts even when Jarvis had to reword them",
+      "label": "Save facts even when Atlas had to reword them",
       "section": "learning",
       "owner": "desktop",
       "phone_key": null,
@@ -11061,7 +11061,7 @@
     },
     {
       "id": "be-switch",
-      "label": "Let Jarvis use the windowless browser (Obscura)",
+      "label": "Let Atlas use the windowless browser (Obscura)",
       "section": "browser-engine",
       "owner": "desktop",
       "phone_key": null,
@@ -11071,7 +11071,7 @@
     },
     {
       "id": "supervise",
-      "label": "Let Jarvis Desktop start and stop Jarvis",
+      "label": "Let Atlas Desktop start and stop Atlas",
       "section": "start-jarvis",
       "owner": "desktop",
       "phone_key": null,
@@ -11081,7 +11081,7 @@
     },
     {
       "id": "autostart",
-      "label": "Start Jarvis Desktop when Windows starts",
+      "label": "Start Atlas Desktop when Windows starts",
       "section": "more-options",
       "owner": "desktop",
       "phone_key": null,
@@ -11101,7 +11101,7 @@
     },
     {
       "id": "sbx-switch",
-      "label": "Let Jarvis run small Python scripts for sums and averages",
+      "label": "Let Atlas run small Python scripts for sums and averages",
       "section": "sandbox",
       "owner": "desktop",
       "phone_key": null,
@@ -11541,7 +11541,9 @@
       "id": "start-jarvis",
       "names": [
         "starting jarvis for you",
-        "start jarvis automatically"
+        "start jarvis automatically",
+        "starting atlas for you",
+        "start atlas automatically"
       ],
       "app": "desktop",
       "where": "settings",
@@ -11776,6 +11778,7 @@
       "names": [
         "headless browser settings",
         "which browser jarvis uses",
+        "which browser atlas uses",
         "browser settings",
         "the browser settings"
       ],

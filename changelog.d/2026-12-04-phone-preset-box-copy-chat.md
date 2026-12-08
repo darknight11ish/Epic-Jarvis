@@ -1,1 +1,0 @@
-- **Phone: see what's loaded, why a load failed, and copy a whole chat.** The preset list now starts with a box saying what is loading, in use, or did not load and why; the reason also sits right by the button you pressed. An old chat in History has a Copy transcript button.

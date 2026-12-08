@@ -63,7 +63,7 @@ function say(text, tone) {
 
 function countsWords(v) {
   if (!v) return "";
-  if (!v.files) return "Nothing stored yet. Ask Jarvis about your recordings to fill it in.";
+  if (!v.files) return "Nothing stored yet. Ask Atlas about your recordings to fill it in.";
   return `${v.files} recording${v.files === 1 ? "" : "s"} with ${v.lines} stored line` +
     `${v.lines === 1 ? "" : "s"}${v.pending ? `, ${v.pending} still to read` : ""}`;
 }

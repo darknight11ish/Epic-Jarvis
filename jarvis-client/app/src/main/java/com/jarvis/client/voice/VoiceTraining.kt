@@ -53,7 +53,7 @@ object VoiceTraining {
         "Good morning, it's nice to hear your voice again.",
     )
 
-    /** This phone's microphone, as the PC names it (one voice print per microphone). */
+    /** This phone's microphone, as the PC names it. */
     const val MIC = JarvisApi.MIC_PHONE
 
     /**
@@ -151,7 +151,8 @@ object VoiceTraining {
                 "Your PC's voice check changed since you trained it. Train your voice again."
             gate.prints.phone.trained ->
                 "Trained on this phone, from ${plural(gate.prints.phone.samples, "sample")}."
-            gate.enrolled -> "Trained, from ${plural(gate.samples, "sample")}."
+            gate.enrolled -> "Trained, from ${plural(gate.samples, "sample")}." +
+                gate.prints.general.coverage.let { if (it.isBlank()) "" else " $it" }
             gate.mode.trim().lowercase(Locale.ROOT) == "broad" ->
                 "Not trained. Jarvis is set to listen to anyone, so this is optional."
             else -> "Not trained yet. Until it is, Jarvis will not act on anyone's voice."
@@ -183,7 +184,10 @@ object VoiceTraining {
     fun desktopLine(status: VoiceStatus, answered: Boolean): String? {
         val p = status.gate.prints
         if (!answered || !status.available || !(p.phone.trained || p.general.trained)) return null
-        return if (p.desktop.trained) {
+        // One voice training (2026-12-05): "general" is used everywhere.
+        return if (p.general.trained) {
+            "Your phone and your PC use the same voice training."
+        } else if (p.desktop.trained) {
             "The PC's microphone has its own voice print too."
         } else {
             "Your PC's own microphone uses this one until it is trained separately."
@@ -258,7 +262,7 @@ object VoiceTraining {
 
     /** What the ONE card does, in the owner's words. */
     const val CLEAR_WHAT_IT_DOES =
-        "Deletes every saved voice print on your PC (one per microphone you trained), " +
+        "Deletes your saved voice training on your PC (used by your phone and this PC), " +
             "the \"Hey Atlas\" check built from those recordings, and the small notes it " +
             "kept from learning your voice in Live. It does not delete your custom speaking " +
             "voices, your chat history or your phone pairing. ONE card approves it: nothing " +

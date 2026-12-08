@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.AutoLearn
 import com.jarvis.client.net.ChatSources
+import com.jarvis.client.net.MemoryFeedback
 import com.jarvis.client.net.MemoryUsed
 import com.jarvis.client.net.TemporaryChat
 import com.jarvis.client.ui.parts.Gap
@@ -118,6 +119,11 @@ internal fun UsedFactsList(
     onShowPrivate: () -> Unit,
     load: suspend (List<Long>) -> MemoryUsed.Read,
     forget: suspend (Long) -> Pair<Boolean, String>,
+    /**
+     * "Use memory only when it helps" (2026-12-06): Wrong / Not relevant here /
+     * Don't bring this up on ONE fact ([MemoryFeedback]). Null: not offered.
+     */
+    feedback: (suspend (Long, String) -> Pair<Boolean, String>)? = null,
 ) {
     val chrome = LocalChrome.current
     if (privateHidden) {
@@ -136,6 +142,7 @@ internal fun UsedFactsList(
         var reads by remember { mutableIntStateOf(0) }
         var read by remember(ids) { mutableStateOf<MemoryUsed.Read?>(null) }
         var confirmId by remember { mutableStateOf<Long?>(null) }
+        var wrongId by remember { mutableStateOf<Long?>(null) }
         var busyId by remember { mutableStateOf<Long?>(null) }
         var said by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(ids, reads) { read = load(ids) }
@@ -170,6 +177,74 @@ internal fun UsedFactsList(
                         ) {
                             if (fact.pinned) Pill(MemoryUsed.PINNED_MARK)
                             if (!fact.current && fact.erasedAt == null) Pill(MemoryUsed.NOT_CURRENT_MARK)
+                        }
+                        if (feedback != null && fact.canForget && fact.erasedAt == null && !fact.leftOut) {
+                            if (wrongId == fact.id) {
+                                Text(MemoryFeedback.WRONG_CONFIRM, style = MaterialTheme.typography.bodySmall,
+                                    color = chrome.warnInk)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Quiet(
+                                        MemoryFeedback.WRONG_YES,
+                                        color = chrome.badInk,
+                                        enabled = canAct && busyId == null,
+                                        onClick = {
+                                            wrongId = null
+                                            busyId = fact.id
+                                            said = null
+                                            scope.launch {
+                                                try {
+                                                    said = feedback(fact.id, MemoryFeedback.WRONG).second
+                                                    reads += 1
+                                                } finally {
+                                                    busyId = null
+                                                }
+                                            }
+                                        },
+                                    )
+                                    Quiet(MemoryFeedback.WRONG_NO, onClick = { wrongId = null })
+                                }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Quiet(
+                                        MemoryFeedback.WRONG_LABEL,
+                                        color = chrome.textMid,
+                                        enabled = canAct && busyId == null,
+                                        onClick = { wrongId = fact.id },
+                                    )
+                                    Quiet(
+                                        MemoryFeedback.NOT_RELEVANT_LABEL,
+                                        color = chrome.textMid,
+                                        enabled = canAct && busyId == null,
+                                        onClick = {
+                                            busyId = fact.id
+                                            said = null
+                                            scope.launch {
+                                                try {
+                                                    said = feedback(fact.id, MemoryFeedback.NOT_RELEVANT).second
+                                                } finally {
+                                                    busyId = null
+                                                }
+                                            }
+                                        },
+                                    )
+                                    Quiet(
+                                        MemoryFeedback.QUIET_LABEL,
+                                        color = chrome.textMid,
+                                        enabled = canAct && busyId == null,
+                                        onClick = {
+                                            busyId = fact.id
+                                            said = null
+                                            scope.launch {
+                                                try {
+                                                    said = feedback(fact.id, MemoryFeedback.QUIET).second
+                                                } finally {
+                                                    busyId = null
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                         if (confirmId == fact.id) {
                             Text(AutoLearn.FORGET_CONFIRM, style = MaterialTheme.typography.bodySmall,

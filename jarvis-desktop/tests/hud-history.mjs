@@ -1019,6 +1019,15 @@ check("every title reaches the page as text, never as markup", () => {
   assert.match(MODULE, /textContent/, "the panel should draw with textContent");
 });
 
+check("a chat deleted elsewhere is noticed only when it is the one on screen", () => {
+  const left = JSON.stringify({ ids: ["a1", "b2"], at: 1 });
+  assert.equal(H.chatWasDeleted("jarvis.chat.gone", left, "b2"), true);
+  assert.equal(H.chatWasDeleted("jarvis.chat.gone", left, "c3"), false);
+  assert.equal(H.chatWasDeleted("jarvis.chat.gone", null, "b2"), false);
+  assert.equal(H.chatWasDeleted("other.key", left, "b2"), false);
+  assert.equal(H.chatWasDeleted("jarvis.chat.gone", "not json", "b2"), false);
+});
+
 console.log(`\n${passed} passed, 0 skipped, ${failed.length} failed`);
 if (failed.length) {
   console.log("failed: " + failed.join(", "));

@@ -1174,6 +1174,16 @@ class JarvisApi(
     suspend fun briefing(): ApiResult<JsonObject> = probe(Briefing.PATH)
 
     /**
+     * `GET /api/ui/commands?device=phone`: the screen-layout commands chat has
+     * left for THIS phone ([ChatLayout.parseCommands]). A read; a PC without
+     * the route answers a failure, which the caller ignores.
+     */
+    suspend fun uiCommands(): ApiResult<JsonObject> = probe(ChatLayout.COMMANDS_PATH)
+
+    /** `POST /api/ui/commands/result`: the phone's one answer to a command. */
+    suspend fun uiCommandAnswer(json: String): ApiResult<Unit> = postJson(ChatLayout.RESULT_PATH, json)
+
+    /**
      * `GET /api/today/cockpit` - the Today board (GTD-2, 2026-10-18; the one
      * real phone gap the 2026-10-31 parity audit named, ported that day;
      * docs/JARVIS-API.md section 82.7, shapes in [Today]). A READ, so never
@@ -2071,6 +2081,68 @@ class JarvisApi(
                 noAddress(),
             )
             val body = MemoryShared.body(id, shared).toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    if (resp.code == 401 || resp.code == 403) {
+                        ApiResult.Failed(ApiError.BadToken)
+                    } else {
+                        ApiResult.Ok(MemoryShared.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
+     * `GET /api/about`: the "About you" card (the owner's choice, 2026-12-06):
+     * its lines, a waiting draft, the switch and the weekly check
+     * ([AboutCard.parse]). A 404 or 501 is a PC without the card
+     * ([AboutCard.missing]).
+     */
+    suspend fun aboutCard(): ApiResult<JsonObject> = probe(AboutCard.PATH)
+
+    /**
+     * `POST /api/about`: ONE action on the card. The body is built by
+     * [AboutCard.body]; the answer is kept whole ([MemoryShared.Reply]) so a
+     * 409 "did not apply" and a 404 from a PC without the route read
+     * differently ([AboutCard.said]).
+     */
+    suspend fun aboutAct(json: String): ApiResult<MemoryShared.Reply> =
+        withContext(Dispatchers.IO) {
+            val target = url(AboutCard.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    if (resp.code == 401 || resp.code == 403) {
+                        ApiResult.Failed(ApiError.BadToken)
+                    } else {
+                        ApiResult.Ok(MemoryShared.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
+     * `POST /api/memory/feedback`: ONE tap on ONE fact - Wrong, Not relevant
+     * here or Don't bring this up (the owner's choice, 2026-12-06). The body
+     * is built by [MemoryFeedback.body]; null (a kind or question that is
+     * not allowed) sends nothing.
+     */
+    suspend fun memoryFeedback(json: String): ApiResult<MemoryShared.Reply> =
+        withContext(Dispatchers.IO) {
+            val target = url(MemoryFeedback.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
                 shortCall.newCall(req).execute().use { resp ->
@@ -4763,7 +4835,7 @@ class JarvisApi(
         /** Interrupting by talking: "should Jarvis stop?", never transcribed (section 17). */
         const val SOURCE_BARGE_IN = "barge_in"
 
-        /** Which microphone this app's clips come from - the PC keeps a voice print per microphone. */
+        /** Which microphone this app's clips come from - there is one voice training for all of them. */
         const val MIC_PHONE = "phone"
 
         const val TOKEN_HEADER = "X-Jarvis-Token"

@@ -22,6 +22,17 @@
  * @module answer-memory
  */
 import {
+  FEEDBACK_NO_QUESTION,
+  FEEDBACK_NOT_RELEVANT_DONE,
+  FEEDBACK_NOT_RELEVANT_LABEL,
+  FEEDBACK_NOT_RELEVANT_TITLE,
+  FEEDBACK_QUIET_DONE,
+  FEEDBACK_QUIET_LABEL,
+  FEEDBACK_QUIET_TITLE,
+  FEEDBACK_WRONG_DONE,
+  FEEDBACK_WRONG_LABEL,
+  FEEDBACK_WRONG_QUESTION,
+  FEEDBACK_WRONG_TITLE,
   hiddenLine,
   isOpenable,
   missingLine,
@@ -217,6 +228,9 @@ export function createAnswerMemory({ box, lineButton, list, note, invoke, isStal
     count: 0,
     sentTemporary: false,
     sentPrivate: false,
+    // The question this answer was for (the "Not relevant here" tap sends its
+    // word stems, never the question itself, to be kept - the PC does that).
+    question: "",
     game: false,
     route: null,
     done: false,
@@ -398,6 +412,25 @@ export function createAnswerMemory({ box, lineButton, list, note, invoke, isStal
     if (marks.childNodes.length) item.append(marks);
     const acts = rowActions(f);
     const buttons = el("span", "answer-used-actions");
+    if (acts.feedback) {
+      buttons.append(actionButton(FEEDBACK_WRONG_LABEL, FEEDBACK_WRONG_TITLE,
+        (b) => write(b, "brain_memory_feedback", f, FEEDBACK_WRONG_QUESTION, FEEDBACK_WRONG_DONE,
+          { kind: "wrong" })));
+      buttons.append(actionButton(FEEDBACK_NOT_RELEVANT_LABEL, FEEDBACK_NOT_RELEVANT_TITLE,
+        (b) => {
+          if (isStale()) return;
+          if (!a.question.trim()) {
+            a.error = FEEDBACK_NO_QUESTION;
+            return paintList();
+          }
+          return sendWrite(b, "brain_memory_feedback",
+            { id: Number(f.id), kind: "not_relevant", question: a.question },
+            FEEDBACK_NOT_RELEVANT_DONE);
+        }));
+      buttons.append(actionButton(FEEDBACK_QUIET_LABEL, FEEDBACK_QUIET_TITLE,
+        (b) => isStale() ? undefined : sendWrite(b, "brain_memory_feedback",
+          { id: Number(f.id), kind: "quiet", on: true }, FEEDBACK_QUIET_DONE)));
+    }
     if (acts.forget) {
       buttons.append(actionButton("Forget", "Stop this being recalled. There is no undo.",
         (b) => write(b, "brain_memory_forget", f, forgetQuestion, FORGOTTEN), true));
@@ -568,10 +601,11 @@ export function createAnswerMemory({ box, lineButton, list, note, invoke, isStal
   }
 
   return {
-    begin(sentTemporary, sentPrivate = false) {
+    begin(sentTemporary, sentPrivate = false, question = "") {
       clear();
       a.sentTemporary = Boolean(sentTemporary);
       a.sentPrivate = Boolean(sentPrivate);
+      a.question = typeof question === "string" ? question.slice(0, 2000) : "";
     },
     route(route) {
       a.route = route && typeof route === "object" ? route : null;

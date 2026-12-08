@@ -495,6 +495,27 @@ def t_recall_picks_the_evicted_turn_nearest_the_question():
           body.count("- user:"))
 
 
+def t_a_question_that_looks_back_gets_more_of_the_earlier_words():
+    long = "we chose the zebra layout because " + "it keeps the notes tidy " * 20
+    evicted = []
+    for i in range(8):
+        evicted += [{"role": "user", "content": f"zebra question {i}"},
+                    {"role": "assistant", "content": f"{i} {long}"}]
+    plain = C.recall_message("zebra layout", evicted)["content"]
+    back = C.recall_message("why did we choose the zebra layout earlier?",
+                            evicted)["content"]
+    check("a plain question keeps the small recall",
+          C.tokens(plain) <= C.RECALL_TOKENS, C.tokens(plain))
+    check("looking back quotes more", C.tokens(back) > C.tokens(plain)
+          and back.count("- user:") > plain.count("- user:"),
+          (C.tokens(plain), C.tokens(back)))
+    check("... still bounded", C.tokens(back) <= C.LOOKBACK_TOKENS, C.tokens(back))
+    for q in ("what did we decide about the port", "remind me why", "you said 3"):
+        check(f"{q!r} looks back", C.looks_back(q), q)
+    check("an ordinary question does not look back",
+          not C.looks_back("what's the weather"))
+
+
 def t_recall_says_nothing_when_nothing_is_relevant():
     """No shared words, no recall: a wasted 400 tokens on every turn is a cost
     with no answer in it."""
@@ -701,6 +722,7 @@ def t_every_test_here_is_registered():
 
 if __name__ == "__main__":
     RUN = (
+        t_a_question_that_looks_back_gets_more_of_the_earlier_words,
         t_the_stub_keeps_which_tool_what_it_aimed_at_and_how_it_ended,
         t_a_denied_call_is_never_reported_as_a_completed_one,
         t_the_outcome_rule_bites,

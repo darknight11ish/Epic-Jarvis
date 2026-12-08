@@ -1247,6 +1247,36 @@ _RERANK_ON = os.environ.get("JARVIS_MEMORY_RERANK", "0").strip().lower() in (
 #: line that turns it on).
 RERANK_OFF_WHY = "not switched on until the memory self-test on this PC shows it helps"
 
+# The "stay quiet" gate (the memory review of 2026-12-06, fix 2). The
+# re-ranker above only RE-ORDERS: on a question memory cannot answer, the
+# five best of a bad lot still go to the model - the self-test measured about
+# 1.5 unrelated facts per "don't know" question, and nearly always a wrong one
+# at 10,000 facts. Research (OP-Bench, 2026; "the hidden costs of
+# personalization", 2026) names exactly that - personal facts dragged into an
+# answer that did not need them - as the main way memory makes answers worse.
+#
+# With the gate on, a fact the re-ranker scored below RERANK_MIN is DROPPED
+# from chat recall, and when none pass, the chat gets no recalled facts at
+# all. It only ever removes: it never adds a fact, never touches a pinned
+# ("Always keep in mind") fact - with_profile() adds those after search - and
+# never touches find_one(), the owner's lists, corrections or anything that
+# writes. It acts only when the re-ranker really scored this question: no
+# re-ranker loaded, a slow or busy one, or a failure is the old list, exactly
+# (fail soft, like the re-ranker itself).
+#
+# OFF BY DEFAULT, like the re-ranker and for the same reason: the threshold
+# must be chosen on this PC's own self-test (eval_memory.py sweeps it, picks
+# it on half the questions and reports it on the other half). It needs the
+# re-ranker on too. JARVIS_MEMORY_QUIET_GATE=1 turns it on, and
+# JARVIS_MEMORY_RERANK_MIN sets the threshold the self-test chose. 0.0 is the
+# usual "relevant / not relevant" point of an MS MARCO cross-encoder's raw
+# score, and only a starting guess.
+RERANK_MIN = _env_float("JARVIS_MEMORY_RERANK_MIN", 0.0, -50.0, 50.0)
+_QUIET_GATE = os.environ.get("JARVIS_MEMORY_QUIET_GATE", "0").strip().lower() in (
+    "1", "on", "true", "yes")
+QUIET_GATE_OFF_WHY = ("not switched on until the memory self-test on this PC "
+                      "shows it helps")
+
 # "Said again" as a tie-breaker (milestone 12, docs/AUDIT-2026-09-28-REPO-REFS.md
 # section 6). When chat recall's merged ranking (RRF) gives two or more of the
 # facts it chose EXACTLY the same score - and the re-ranker, if it ran, the
@@ -1376,17 +1406,48 @@ def set_reranker(model) -> None:
 
 def reranker_status() -> dict:
     """{"state": "on" | "loading" | "off" | "not started", "model", "why",
-    "used", "slow"} - for status(). Never the words of anything."""
+    "used", "slow", "quiet_gate"} - for status(). Never the words of
+    anything. `quiet_gate` is the "stay quiet" gate: {"on", "min",
+    "dropped", "silenced"} - how many facts it held back, and on how many
+    questions it held back every one."""
     with _rr_lock:
+        gate = {"on": bool(_QUIET_GATE), "min": RERANK_MIN,
+                "dropped": _rr.get("gate_dropped", 0),
+                "silenced": _rr.get("gate_silenced", 0)}
+        if not _QUIET_GATE:
+            gate["why"] = QUIET_GATE_OFF_WHY
         st = _rr["state"]
         if not _RERANK_ON and st != "ready":
-            return {"state": "off", "model": None, "why": RERANK_OFF_WHY, "used": _rr["used"]}
+            return {"state": "off", "model": None, "why": RERANK_OFF_WHY,
+                    "used": _rr["used"], "quiet_gate": gate}
         out = {"state": "on" if st == "ready" else st,
                "model": getattr(_rr["model"], "name", None), "why": _rr["why"],
-               "used": _rr["used"]}
+               "used": _rr["used"], "quiet_gate": gate}
         if _rr["slow"]:
             out["slow"] = _rr["slow"]
         return out
+
+
+def quiet_gate(facts: list, scores: dict, floor: Optional[float] = None) -> list:
+    """The facts whose re-ranker score is at or above `floor` (RERANK_MIN
+    when not given), in their order. A fact with no score - which only
+    happens if the caller passes a fact the re-ranker never saw - is KEPT:
+    the gate drops only what it measured as unrelated. Counts what it held
+    back for reranker_status(). Never raises; on anything wrong the list as
+    it was."""
+    try:
+        lim = RERANK_MIN if floor is None else float(floor)
+        kept = [f for f in facts
+                if f.get("id") not in scores or scores[f["id"]] >= lim]
+        dropped = len(facts) - len(kept)
+        if dropped:
+            with _rr_lock:
+                _rr["gate_dropped"] = _rr.get("gate_dropped", 0) + dropped
+                if not kept:
+                    _rr["gate_silenced"] = _rr.get("gate_silenced", 0) + 1
+        return kept
+    except Exception:  # noqa: BLE001 - fail soft: the list as it was
+        return facts
 
 
 def _rerank(query: str, facts: list, scores_out: Optional[dict] = None) -> Optional[list]:
@@ -3265,6 +3326,10 @@ class MemoryStore:
             f = rows.get(fid)
             if f is None or fid in blocked:
                 continue
+            # The owner's "not relevant here" / "don't bring it up" taps: only
+            # for a reader that shows the words to a model (topics == "use").
+            if topics == "use" and _asked_quiet(f.get("meta"), query, f.get("text") or ""):
+                continue
             score = ranks[fid]
             if known_at is not None:
                 # What this machine believed at known_at: the exact condition
@@ -3297,6 +3362,11 @@ class MemoryStore:
             ranked = _rerank(query, out, rr_scores)
             if ranked is not None:
                 out = ranked
+                if _QUIET_GATE:
+                    # The "stay quiet" gate: only facts the re-ranker scored
+                    # at or above RERANK_MIN go on. None passing is no
+                    # recalled facts at all - the point of the gate.
+                    out = quiet_gate(out, rr_scores)
         out = out[:k]
         if said_again and _SAID_AGAIN_TIEBREAK and len(out) > 1:
             try:
@@ -3864,6 +3934,68 @@ class MemoryStore:
                 raise
         if out["changed"]:
             _audit("memory.shared" if want else "memory.unshared", {"id": fid})
+        return out
+
+    def feedback(self, fact_id: int, kind: str, question: Optional[str] = None,
+                 on: bool = True) -> dict:
+        """The owner's tap on ONE current fact: "wrong", "not_relevant" or
+        "quiet" (see "Use it only when it helps" above). Returns {"ok",
+        "id", "kind", "changed"} (+ "reason" when refused: "no_such_fact",
+        "not_current"). Never the words."""
+        if kind not in FEEDBACK_KINDS:
+            raise ValueError("unknown feedback kind")
+        fid = int(fact_id)
+        now = time.time()
+        out = {"ok": False, "id": fid, "kind": kind, "changed": False}
+        retire_it = False
+        with _LOCK, closing(self._connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                row = c.execute("SELECT meta, valid_to, erased_at FROM facts WHERE id=?",
+                                (fid,)).fetchone()
+                if row is None:
+                    out["reason"] = "no_such_fact"
+                elif (row["erased_at"] is not None
+                      or (row["valid_to"] is not None and float(row["valid_to"]) <= now)):
+                    out["reason"] = "not_current"
+                else:
+                    meta = _meta_dict(row["meta"])
+                    changed = False
+                    if kind == "wrong":
+                        if not meta.get("owner_said_wrong"):
+                            meta["owner_said_wrong"] = True
+                            changed = True
+                        retire_it = True
+                    elif kind == "quiet":
+                        if bool(meta.get("quiet")) != bool(on):
+                            if on:
+                                meta["quiet"] = True
+                            else:
+                                meta.pop("quiet", None)
+                            changed = True
+                    else:
+                        stems = " ".join(sorted(_stems(question or "")))
+                        if stems:
+                            keep = [e for e in (meta.get("not_for") or [])
+                                    if isinstance(e, str) and e != stems]
+                            meta["not_for"] = (keep + [stems])[-NOT_FOR_MAX:]
+                            changed = True
+                    if changed:
+                        c.execute("UPDATE facts SET meta=? WHERE id=?",
+                                  (json.dumps(meta), fid))
+                    out.update(ok=True, changed=changed or retire_it)
+                c.execute("COMMIT")
+            except Exception:
+                try:
+                    c.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                raise
+        if retire_it:
+            # Outside the lock above: retire() takes it itself.
+            self.retire(fid)
+        if out["ok"] and out["changed"]:
+            _audit("memory.feedback", {"id": fid, "kind": kind})
         return out
 
     # ---- the entity layer (memory wave 3, 2026-09-25) --------------------
@@ -5005,6 +5137,115 @@ def handle_shared(body) -> tuple:
         return 404, {"ok": False, "reason": reason, "error": SHARED_NO_SUCH_FACT}
     if reason:
         return 409, {**out, "error": SHARED_NOT_CURRENT}
+    return 200, out
+
+
+# --------------------------------------------------------------------------
+#   "Use it only when it helps" (the owner's choice, 2026-12-06)
+# --------------------------------------------------------------------------
+#
+# Three taps on a fact the owner can see under an answer ("Facts used"):
+#
+#   wrong         the fact is not true. It is retired (history kept, never
+#                 deleted) and marked meta["owner_said_wrong"], so a list can
+#                 tell it from an ordinary change. Forget stays as it was.
+#   not_relevant  "not for a question like that one". The question's own
+#                 words are NOT kept - only a few short word stems of it, in
+#                 meta["not_for"] (at most NOT_FOR_MAX questions) - and a
+#                 later question that shares at least half of those stems
+#                 does not get this fact.
+#   quiet         "don't bring this up unprompted" (meta["quiet"]): the fact
+#                 is used only when the question itself shares a word with
+#                 it. Off again with quiet=false.
+#
+# All three are the owner's own tap, one fact per request, no approval card
+# (they only make Jarvis say LESS, never more), held on a stale link like
+# every memory write. A fact the owner PINNED ("Always keep in mind") is
+# deliberately NOT affected by quiet or not_relevant: pinning is the stronger,
+# separate choice, and with_profile() puts pinned facts in front anyway.
+# Only a reader that shows the words to a model is filtered (search(topics=
+# "use")); duplicate checks and the owner's own lists see every fact.
+
+NOT_FOR_MAX = 8
+NOT_FOR_SHARE = 0.5
+FEEDBACK_KINDS = ("wrong", "not_relevant", "quiet")
+FEEDBACK_NO_SUCH_FACT = "no fact with that id"
+FEEDBACK_NOT_CURRENT = "That fact is no longer in use"
+_STEM_LEN = 5
+
+
+def _stems(text: str) -> set:
+    """Short word stems of a text's content words: "snacks" and "snack" are
+    one. For the two feedback taps only - never shown, never sent."""
+    return {w[:_STEM_LEN] for w in _words(text)}
+
+
+def _asked_quiet(meta, query: str, text: str) -> bool:
+    """True when this fact must NOT be offered to this question because of
+    the owner's own taps (see above). Never raises: any doubt offers it, the
+    old behaviour."""
+    try:
+        m = _meta_dict(meta)
+        if not m.get("quiet") and not m.get("not_for"):
+            return False
+        q = _stems(query)
+        if m.get("quiet") is True and not (q & _stems(text)):
+            return True
+        for entry in m.get("not_for") or []:
+            if not isinstance(entry, str):
+                continue
+            s = set(entry.split())
+            if s and q and len(s & q) / len(s | q) >= NOT_FOR_SHARE - 1e-9:
+                return True
+        return False
+    except Exception:
+        return False
+
+
+def handle_feedback(body) -> tuple:
+    """POST /api/memory/feedback -> (http status, reply).
+
+    {"id": <fact id>, "kind": "wrong"}
+    {"id": <fact id>, "kind": "not_relevant", "question": "<the question>"}
+    {"id": <fact id>, "kind": "quiet", "on": true|false}
+
+    ONE fact per request, nothing else in the body. The reply never carries
+    the words.
+
+      200  {"ok": true, "id", "kind", "changed"}
+      404  {"ok": false, "reason": "no_such_fact", "error"}
+      409  {"ok": false, "reason": "not_current", "error"}
+      400  anything else
+    """
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": "need an object"}
+    fid, kind = body.get("id"), body.get("kind")
+    if not isinstance(fid, int) or isinstance(fid, bool):
+        return 400, {"ok": False, "error": "need an integer id"}
+    if kind not in FEEDBACK_KINDS:
+        return 400, {"ok": False, "error": 'say what is wrong: the fact is wrong, not useful here, or should stay quiet'}
+    allowed = {"id", "kind"} | ({"question"} if kind == "not_relevant" else
+                                {"on"} if kind == "quiet" else set())
+    if set(body) - allowed:
+        return 400, {"ok": False, "error": "that kind takes only: " + ", ".join(sorted(allowed))}
+    question, on = None, True
+    if kind == "not_relevant":
+        question = body.get("question")
+        if not isinstance(question, str) or not question.strip() or len(question) > 2000:
+            return 400, {"ok": False, "error": 'need "question": the question the fact was not for'}
+    if kind == "quiet":
+        on = body.get("on", True)
+        if not isinstance(on, bool):
+            return 400, {"ok": False, "error": '"on" must be true or false'}
+    try:
+        out = store().feedback(fid, kind, question=question, on=on)
+    except Exception as exc:
+        return 500, {"ok": False, "error": type(exc).__name__}
+    reason = out.get("reason")
+    if reason == "no_such_fact":
+        return 404, {"ok": False, "reason": reason, "error": FEEDBACK_NO_SUCH_FACT}
+    if reason:
+        return 409, {**out, "error": FEEDBACK_NOT_CURRENT}
     return 200, out
 
 

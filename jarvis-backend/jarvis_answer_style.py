@@ -13,6 +13,17 @@ THE THREE STYLES
              when it is short.
     prose    - never bullets and never lists: how it has always been.
 
+SIMPLE WORDS (2026-12-05, the owner's ask: "can I specify ... how I want the
+results to be presented in terms of length or directness or simplicity")
+    A second, independent switch kept in the same file: `words` is `normal`
+    (the default; adds nothing) or `simple` (a short note asking for everyday
+    words, short sentences, the answer first, and every technical term explained
+    in a few words right where it is used). Length already has its own dial
+    ("keep your answers short", jarvis_manner's brevity). Unlike the layout
+    note, the simple-words note also goes on a conversation's FIRST question,
+    because someone who asked for it expects it at once; with the switch off
+    that first request is the same bytes as before.
+
 WHAT IT IS NOT
     It is not a Markdown engine. The reply stays plain text, and the chat pane
     already keeps line breaks (`white-space: pre-wrap`), so a line that starts
@@ -48,6 +59,30 @@ STYLES = (AUTO, BULLETS, PROSE)
 DEFAULT = AUTO
 
 FILE_NAME = "answer-style.json"
+
+NORMAL = "normal"
+SIMPLE = "simple"
+WORDS = (NORMAL, SIMPLE)
+WORDS_DEFAULT = NORMAL
+WORDS_TITLE = "Simple words"
+WORDS_DETAIL = (
+    "Jarvis can answer in everyday words, with each technical term explained "
+    "where it is used. It changes only the wording, never what Jarvis does, "
+    "asks or remembers.")
+WORDS_LABEL = {
+    NORMAL: "Everyday wording (default)",
+    SIMPLE: "Simple words, explain technical terms",
+}
+WORDS_WHY = {
+    NORMAL: "Jarvis words answers as it normally does.",
+    SIMPLE: ("Short sentences and plain words, the answer first, and a few "
+             "words of explanation beside any technical term."),
+}
+WORDS_NOTE = (
+    "Answer in simple, everyday words for a smart reader who is new to the "
+    "subject. Put the answer first, use short sentences, and when a technical "
+    "term is unavoidable, explain it in a few words right where you use it. "
+    "Keep every fact, number and caveat; only the wording changes.")
 
 TITLE = "Long answers"
 DETAIL = (
@@ -147,15 +182,52 @@ def normalize_style(value) -> str:
     return ""
 
 
-def current() -> str:
-    """The style in force. Unreadable or damaged file means the default."""
+def normalize_words(value) -> str:
+    """`normal` or `simple` from anything an owner or an app might send, or ""."""
+    text = str(value or "").strip().casefold()
+    if text in WORDS:
+        return text
+    if text in ("simple words", "simple", "simply", "plain words", "easy",
+                "everyday words", "beginner", "on", "yes", "true",
+                "simple words, explain technical terms"):
+        return SIMPLE
+    if text in ("normal words", "normal wording", "standard", "default", "off",
+                "no", "false", "everyday wording", "everyday wording (default)"):
+        return NORMAL
+    return ""
+
+
+def _read() -> dict:
     try:
         raw = json.loads(path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return DEFAULT
-    if not isinstance(raw, dict):
-        return DEFAULT
-    return normalize_style(raw.get("style")) or DEFAULT
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def current() -> str:
+    """The style in force. Unreadable or damaged file means the default."""
+    return normalize_style(_read().get("style")) or DEFAULT
+
+
+def current_words() -> str:
+    """`normal` or `simple`. Unreadable or damaged file means `normal`."""
+    return normalize_words(_read().get("words")) or WORDS_DEFAULT
+
+
+def _write(patch: dict) -> None:
+    """Merge `patch` into the file (so one setting never resets the other)."""
+    target = path()
+    with _LOCK:
+        try:
+            doc = _read()
+            doc.update(patch)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            tmp = target.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+            os.replace(tmp, target)
+        except OSError as exc:
+            raise OSError(f"the answer style could not be saved: {exc}") from exc
 
 
 def set_style(value) -> str:
@@ -164,17 +236,17 @@ def set_style(value) -> str:
     style = normalize_style(value)
     if not style:
         raise ValueError(f"not one of {STYLES}: {value!r}")
-    target = path()
-    with _LOCK:
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            tmp = target.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({"style": style}, indent=2) + "\n",
-                           encoding="utf-8")
-            os.replace(tmp, target)
-        except OSError as exc:
-            raise OSError(f"the answer style could not be saved: {exc}") from exc
+    _write({"style": style})
     return style
+
+
+def set_words(value) -> str:
+    """Save `normal` or `simple` and return it. Raises ValueError otherwise."""
+    words = normalize_words(value)
+    if not words:
+        raise ValueError(f"not one of {WORDS}: {value!r}")
+    _write({"words": words})
+    return words
 
 
 def note_message(style: str = "") -> dict | None:
@@ -185,9 +257,20 @@ def note_message(style: str = "") -> dict | None:
     """
     chosen = normalize_style(style) or current()
     text = NOTE.get(chosen, "")
+    if current_words() == SIMPLE:
+        text = (text + " " + WORDS_NOTE).strip()
     if not text:
         return None
     return {"role": "system", "content": text}
+
+
+def words_message() -> dict | None:
+    """Only the simple-words note, or None when the switch is off. The agent
+    puts this on a conversation's FIRST typed question (the layout note waits
+    for the first follow-up, whose request is pinned byte for byte)."""
+    if current_words() != SIMPLE:
+        return None
+    return {"role": "system", "content": WORDS_NOTE}
 
 
 def said(style: str) -> str:
@@ -202,6 +285,25 @@ def said(style: str) -> str:
     }[chosen]
 
 
+WORDS_SAID = {
+    NORMAL: "Answers are back to my usual wording.",
+    SIMPLE: ("Answers will now use simple words, with each technical term "
+             "explained where it appears."),
+}
+
+
+def handle_set_words(value) -> tuple[bool, str, str]:
+    """Change the simple-words switch from a chat sentence or a route. Cardless."""
+    try:
+        words = set_words(value)
+    except ValueError:
+        return False, current_words(), (
+            "I can answer in simple words or in my usual wording. Which one?")
+    except OSError as exc:
+        return False, current_words(), f"I could not save that: {exc}"
+    return True, words, WORDS_SAID[words]
+
+
 def handle_set(payload) -> tuple[bool, str, str]:
     """Change the style from a chat sentence's payload.
 
@@ -212,6 +314,9 @@ def handle_set(payload) -> tuple[bool, str, str]:
     """
     value = payload
     if isinstance(payload, dict):
+        if payload.get("words") and not payload.get("style"):
+            ok, _w, msg = handle_set_words(payload.get("words"))
+            return ok, current(), msg
         value = (payload.get("style") or payload.get("value")
                  or payload.get("answer_style") or "")
     try:
@@ -244,6 +349,11 @@ def state() -> dict:
         "detail": DETAIL,
         "default": DEFAULT,
         "choices": [{"id": s, "label": LABEL[s], "why": WHY[s]} for s in STYLES],
+        "words": current_words(),
+        "words_title": WORDS_TITLE,
+        "words_detail": WORDS_DETAIL,
+        "words_choices": [{"id": w, "label": WORDS_LABEL[w], "why": WORDS_WHY[w]}
+                          for w in WORDS],
     }
 
 
@@ -265,15 +375,28 @@ def handle_post(route: str, body: object) -> tuple:
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "bad_body",
                      "message": "the request body must be a JSON object"}
-    unknown = sorted(set(body) - {"style"})
+    unknown = sorted(set(body) - {"style", "words"})
     if unknown:
         return 400, {"ok": False, "error": "unknown_setting",
                      "message": f"the answer layout has no setting called "
                                 f"{unknown[0]}"}
+    if "words" in body and "style" not in body:
+        ok, words, message = handle_set_words(body.get("words"))
+        if not ok:
+            return 400, {"ok": False, "error": "bad_value", "message": message,
+                         "words": words}
+        out = state()
+        out["said"] = message
+        return 200, out
     ok, style, message = handle_set(body.get("style"))
     if not ok:
         return 400, {"ok": False, "error": "bad_value", "message": message,
                      "style": style}
+    if "words" in body:
+        ok, words, message = handle_set_words(body.get("words"))
+        if not ok:
+            return 400, {"ok": False, "error": "bad_value", "message": message,
+                         "words": words}
     out = state()
     out["said"] = message
     return 200, out

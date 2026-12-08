@@ -560,6 +560,20 @@ class SettingsSearchTest {
         assertEquals(listOf("devices"), SettingsSearch.matching("unpair"))
     }
 
+    /**
+     * 2026-12-06 field test: the owner searched Settings for "Signed approvals"
+     * on his phone and found nothing ("signed" matched no section, "approvals"
+     * matched three others). It is the Devices card's own heading, so the
+     * Devices section must answer to it and to the plain names for it.
+     */
+    @Test
+    fun `Signed approvals is found, and it is the Devices section that answers`() {
+        assertTrue(SettingsSearch.matching("signed approvals").contains("devices"))
+        assertTrue(SettingsSearch.matching("signed").contains("devices"))
+        assertTrue(SettingsSearch.matching("approval key").contains("devices"))
+        assertTrue(SettingsSearch.matching("Turn on signed approvals").contains("devices"))
+    }
+
     @Test
     fun `the printed sentences still answer when nothing names the words`() {
         // The fix is a filter, not a deletion: when no section NAMES what was

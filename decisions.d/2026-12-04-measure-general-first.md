@@ -1,1 +1,0 @@
-- **2026-12-04 — Measure the General model before changing tool picking:** After Gemini's review the owner chose "Measure first": fix the tool-picking test and run it on the General model, so later changes can be compared against real numbers.

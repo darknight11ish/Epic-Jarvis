@@ -232,6 +232,11 @@ internal object BrainSections {
                 Plate("memory-auto", guard = "brain.memory.auto"),
                 Plate("memory-profile", guard = "brain.memory.profile"),
                 Plate("memory-shared", guard = "brain.memory.between-us"),
+                // The "About you" card (2026-12-06, AboutYouPlate.kt): no menu id -
+                // nothing on the PC hides it - and a pair for the hidden lists, like
+                // the notes: the owner sees the hidden line, never the card's words.
+                Plate("about-you-hidden", note = "drawn instead of about-you when lists are hidden", drawnWith = "about-you"),
+                Plate("about-you", note = "drawn instead of about-you-hidden when lists are not hidden", drawnWith = "about-you-hidden"),
                 Plate("topics", guard = "brain.memory.topics"),
                 Plate("people-and-things", guard = "brain.memory.people-things"),
                 Plate("history", guard = "entry.history"),

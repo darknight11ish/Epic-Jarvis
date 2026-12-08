@@ -198,6 +198,14 @@ class VoiceTrainingTest {
             VoiceTraining.desktopLine(perMic, true),
         )
         assertNull(VoiceTraining.desktopLine(untrained, true))
+        val shared = status(
+            """{"available": true, "gate": {"enrolled": true, "samples": 12,
+                "prints": {"general": {"trained": true, "samples": 12}}}}""",
+        )
+        assertEquals(
+            "Your phone and your PC use the same voice training.",
+            VoiceTraining.desktopLine(shared, true),
+        )
         // Not answering is not the same as "not trained".
         assertEquals(
             "Your PC has not answered yet, so this is not known.",

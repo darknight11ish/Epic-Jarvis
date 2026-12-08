@@ -52,24 +52,20 @@ from the sherpa-onnx releases
 the one-line install. The class keeps its old name because jarvis_speech
 constructs it by that name.
 
-ONE VOICE PRINT PER MICROPHONE (added 2026-09-24). A phone held at arm's
-length and a desk microphone across the room make the same voice sound
-different, and a print trained on one scores the other lower. So each
-microphone can have its own: `owner-phone.json` and `owner-desktop.json`
-beside the old `owner.json`. The clients say which microphone a clip came
-from (`mic=phone` / `mic=desktop` on /api/voice/utterance, voice-mic.patch;
-`"mic"` in the training body). A clip is checked against its own
-microphone's print and, when that one has not been trained, falls back:
+ONE VOICE TRAINING (2026-12-05, the owner's ruling; before it, 2026-09-24,
+each microphone had its own print). There is one print, `owner.json`, used
+by the phone and the PC. A training from either device writes it and removes
+the older `owner-phone.json` and `owner-desktop.json`. The different
+recording situations are kept apart inside it as sub-prints (below). A
+per-microphone print left from before is still read until the next training:
 
-    phone:    owner-phone.json -> owner.json -> owner-desktop.json
-    desktop:  owner-desktop.json -> owner-phone.json -> owner.json
+    phone:    owner.json -> owner-phone.json -> owner-desktop.json
+    desktop:  owner.json -> owner-desktop.json -> owner-phone.json
     unnamed:  owner.json -> owner-phone.json -> owner-desktop.json
 
-`owner.json` is every print made before this change - all of them from the
-phone - so it keeps working untouched, for both, until the phone is
-trained again; that training replaces it (the card says so), which is why
-it moves to `owner-phone.json` then rather than being kept beside it.
-Nothing is migrated in place: an old print is only ever read.
+The clients still say which microphone a clip came from (`mic=phone` /
+`mic=desktop`; voice-mic.patch). Nothing is migrated in place: an old print
+is only ever read.
 
 Each print also keeps its own training clips' scores against it
 (`self_scores`, numbers only) so the "someone else" check can suggest a
@@ -109,7 +105,7 @@ On top of that, the owner's decisions of 2026-09-24:
   * Comparison voices (a "cohort"): a clip must be clearly closer to the
     owner than to a bank of other speakers' voice prints (numbers only,
     never audio) - adaptive score normalisation, as_norm().
-  * Several sub-prints per microphone, one per recording condition
+  * Several sub-prints per print, one per recording condition
     ("close", "far", "room"): a clip is compared with the nearest.
     Training more ADDS to a print instead of replacing it.
   * The owner's repeat rate: in-memory counts of refusals, and of a
@@ -433,10 +429,11 @@ def lookup_order(mic: str = "") -> list:
     phone = ("phone", profile_path("phone"))
     desk = ("desktop", profile_path("desktop"))
     m = clean_mic(mic)
+    # ONE VOICE TRAINING (the owner's choice, 2026-12-05): the single print,
+    # when it exists, decides for every microphone. The per-microphone files
+    # are only read on a PC trained before that.
     if m == "desktop":
-        return [desk, phone, general]
-    if m == "phone":
-        return [phone, general, desk]
+        return [general, desk, phone]
     return [general, phone, desk]
 
 
@@ -1468,7 +1465,10 @@ def as_norm(score: float, clip: list, owner: list, bank: list, k: int = COHORT_K
 
 #: The recording conditions a sub-print can be for. "general" is a print
 #: made before sub-prints existed, or with no condition named.
-CONDITIONS = ("close", "far", "room", "general")
+#: "table" and "noise" are the training rounds' own names (jarvis_voice_
+#: training.CONDITIONS); without them here both were filed as "general".
+#: "far" is what an older print calls "table".
+CONDITIONS = ("close", "far", "table", "noise", "room", "general")
 
 
 def clean_condition(c) -> str:
@@ -1741,12 +1741,18 @@ def enroll(clips: list, embedder=None, path: Optional[Path] = None,
         models = [m for m in models if m is not strong] + [strong]
 
     m = clean_mic(mic)
-    target = Path(path or profile_path(m))
+    # ONE VOICE TRAINING (2026-12-05): whichever microphone recorded the
+    # clips, they train the single print.
+    target = Path(path or PROFILE_PATH)
     old = None
     if add:
         old = load_profile(target)
-        if old is None and path is None and m == "phone":
-            old = load_profile(PROFILE_PATH)        # the old single print was the phone's
+        if old is None and path is None:
+            # A print made per microphone, before there was one: build on it.
+            for other in ([m] if m else []) + [x for x in MICS if x != m]:
+                old = load_profile(profile_path(other))
+                if old is not None:
+                    break
         if old is not None and old.embedder and old.embedder != emb.name:
             raise EnrolError("your voice print was made with a different voice check, so "
                              "these recordings cannot be added to it - train your voice "
@@ -1851,16 +1857,15 @@ def enroll(clips: list, embedder=None, path: Optional[Path] = None,
                         models=new_models, updated=now, outliers=sorted(outliers),
                         thresholds=dict(old.thresholds) if old is not None else {})
     prof.save(target)
-    if path is None and m == "phone" and Path(PROFILE_PATH).is_file():
-        # Every print before per-microphone prints came from the phone, so
-        # a new phone print is what replaces it - the card said "any voice
-        # trained before is replaced". Left behind, it would keep deciding
-        # for clips that name no microphone. (Adding to it, it was read
-        # above and is part of the new print.)
-        try:
-            Path(PROFILE_PATH).unlink()
-        except OSError:
-            pass
+    if path is None:
+        # The older per-microphone prints are replaced by this one (adding
+        # to one, it was read above and is part of the new print). Left
+        # behind, they would come back if the single print were removed.
+        for other in MICS:
+            try:
+                profile_path(other).unlink()
+            except OSError:
+                pass
     return prof
 
 
@@ -2610,11 +2615,40 @@ def may_speak(private: bool, origin: str = "voice") -> dict:
 #   status()
 # --------------------------------------------------------------------------
 
+#: About how many recordings of one situation are enough (research,
+#: 2026-12-05: gains level off after about 5-10).
+ENOUGH_PER_CONDITION = 8
+_COVERAGE = (("close to the microphone", ("close",)),
+             ("on a table 2-3 m away", ("table", "far")),
+             ("with background noise", ("noise",)),
+             ("in another room or at another time", ("room",)))
+
+
+def coverage_line(subprints) -> str:
+    """Which recording situations are still thin, in words, or ""."""
+    have = {}
+    for sp in subprints or []:
+        have[sp.get("condition")] = have.get(sp.get("condition"), 0) + int(sp.get("samples") or 0)
+    if not have:
+        return ""
+    thin = []
+    for words, names in _COVERAGE:
+        n = sum(have.get(c, 0) for c in names)
+        if n < ENOUGH_PER_CONDITION:
+            thin.append(f"{words} ({n})")
+    if not thin:
+        return ""
+    return (f"Still thin (about {ENOUGH_PER_CONDITION} recordings of each helps): "
+            + ", ".join(thin) + ".")
+
+
 def _prints_status(model: str, strong_name: str) -> dict:
     prints = {}
     for label, p in lookup_order(""):
         pr = load_profile(p)
+        subs = pr.subprints(pr.embedder or model) if pr else []
         prints[label] = {
+            "coverage": coverage_line(subs),
             "trained": pr is not None,
             "samples": pr.samples if pr else 0,
             "threshold": pr.threshold if pr else 0.0,

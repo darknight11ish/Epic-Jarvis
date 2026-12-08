@@ -294,7 +294,7 @@ await check("an older backend, or no answer: a sentence, never a code", async ()
   await settle(page);
   s = await section(page);
   await page.close();
-  assert.match(s.state, /Jarvis could not be asked about your graphics cards\. Jarvis is not answering/);
+  assert.match(s.state, /Atlas could not be asked about your graphics cards\. Jarvis is not answering/);
   noRaw(s.state);
 });
 

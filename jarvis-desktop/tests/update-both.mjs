@@ -123,7 +123,7 @@ await check("the question says exactly what will happen", async () => {
   // The backend folder itself, by path — not "your backend folder".
   assert.ok(q.includes(UB.where.backend), `the question does not name the folder: ${q}`);
   // ...and that it is the folder Jarvis runs from, and that a backup is kept.
-  assert.match(q, /folder Jarvis runs from/i, q);
+  assert.match(q, /folder Atlas runs from/i, q);
   assert.match(q, /_jarvis-backup-<date>/, q);
   // ...and the signed half.
   assert.match(q, /signing key/i, q);
@@ -400,7 +400,7 @@ await check("the Windows-uninstall warning shows while a run is in flight and ne
   assert.equal(idle, false, "the warning is furniture on an idle card");
   assert.equal(during, true, "the owner was not warned while the install could ask");
   assert.equal(after, false, "the warning stayed on the card after the run");
-  assert.match(words, /uninstall Jarvis/i, words);
+  assert.match(words, /uninstall Atlas/i, words);
   assert.match(words, /Click\s+Yes/i, words);
   assert.match(words, /the old copy Windows still has registered/, words);
   // NO VERSION NUMBER IN IT. It used to name one (0.2.119), which appears
