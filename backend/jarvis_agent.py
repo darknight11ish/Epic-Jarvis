@@ -14453,7 +14453,12 @@ TOOL_HINTS = {
     "conversation_find": (
         r"\bold (?:chat|conversation)", r"\b(?:past|earlier|previous) (?:chat|conversation)",
         r"\bconversations?\b", r"\bchat history\b", r"\bwhich chat\b",
-        r"\bfind (?:that|the|my) (?:chat|conversation)\b"),
+        r"\bfind (?:that|the|my) (?:chat|conversation)\b",
+        # 2026-12-08, live: "find my chats from today" matched none of the above
+        # (plural), the tool was never offered, and Atlas said it had no access.
+        r"\b(?:find|show|list|search)\b[^.!?\n]{0,25}?\b(?:chats?|conversations?)\b",
+        r"\b(?:my\s+)?chats?\s+(?:from|of|on|since|today|yesterday)\b",
+        r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
     "conversation_open": (
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
         r"\bread (?:that|the|my|one) (?:chat|conversation)\b",
@@ -19963,6 +19968,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     _app_messages = request.get("messages") if isinstance(request, dict) else None
     convo = messages_for_model(messages, _app_messages)
     _seen_id = (request or {}).get("conversation_id")
+    # A request for a tool that is switched off: tell the model BEFORE it
+    # writes, so the answer opens with the switch, not with a refusal.
+    if enabled_tools is not None and not private and not watch.crisis:
+        _off_hint = _off_tool_hint(_newest_user_text(messages),
+                                   enabled=set(offered_tools(enabled_tools)))
+        if _off_hint:
+            convo = list(convo) + [{"role": "system", "content": _off_hint}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
@@ -22184,7 +22196,22 @@ _OFF_TOOL_ASKS = (
                 r"hostname\b|systeminfo\b|tasklist\b)", re.I),
      "shell_exec",
      "Running commands on this PC"),
+    # 2026-12-08, live tests: "what are my goals" and a data-script request were
+    # answered "I cannot ..." with these tools off. A goals question is a
+    # question, so it is listed in `_QUESTION_ASKS_OK` below.
+    (re.compile(r"^\s*(?:what\s+(?:are|is|were)\s+my\s+goals?\b"
+                r"|(?:please\s+)?(?:list|show|read|tell\s+me)\b[^.!?\n]{0,25}?"
+                r"\bmy\s+goals?\b)", re.I),
+     "goals_list",
+     "The goals list"),
+    (re.compile(r"\b(?:run|execute|write)\b[^.!?\n]{0,20}?\b(?:data\s+)?script\b"
+                r"|\b(?:analy[sz]e|crunch)\b[^.!?\n]{0,30}?\b(?:csv|spreadsheet)\b", re.I),
+     SANDBOX_TOOL,
+     "Running a data script"),
 )
+
+#: Rows whose request is naturally worded as a question ("what are my goals").
+_QUESTION_ASKS_OK = frozenset({"goals_list"})
 
 #: A question about how to do it is not a request to do it.
 _HOW_TO_ASK = re.compile(r"^\s*(?:how\b|what\b|why\b|where\b|when\b)", re.I)
@@ -22225,6 +22252,43 @@ NO_URL_INSTALL_LINE = (
     "there - never downloaded from a link, so nothing was fetched from that address.)")
 
 
+def _off_tool_hint(owner_words: str, enabled=None) -> str:
+    """ONE system line for the model when the owner's newest words ask for a
+    tool that is switched off this turn, or "".
+
+    2026-12-08, from the owner's live tests: the switch line above is added
+    AFTER the answer, so the answer itself still opened "I cannot send text
+    messages..." and the true reason came second. This line goes in BEFORE the
+    model writes, so its first sentence names the switch. The after-the-answer
+    line stays as the backstop. Same patterns, same "is it really off" test as
+    `_off_tool_lines`; never raises.
+    """
+    try:
+        words = str(owner_words or "")
+        if not words:
+            return ""
+        if enabled is None:
+            enabled = set(offered_tools(enabled_tools_for_turn()))
+        enabled = set(enabled)
+        for rx, tool, label in _OFF_TOOL_ASKS:
+            if tool in enabled or not rx.search(words):
+                continue
+            if _HOW_TO_ASK.search(words) and tool not in _QUESTION_ASKS_OK:
+                continue
+            return (
+                "The owner's newest message asks for something that needs the "
+                f"\"{_settings_tool_label(tool, label)}\" tool, and that tool is "
+                "switched off on this PC right now, so you cannot do it this turn. "
+                "Your FIRST sentence must say that plainly: it is switched off, and "
+                "Settings, Tools, "
+                f"\"{_settings_tool_label(tool, label)}\" turns it on. Do not "
+                "open with \"I cannot\", \"I can't\" or \"I am unable\", and do not "
+                "say Atlas lacks the ability - it is only switched off.")
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
     """The switch lines for a request whose tool ships switched off, or [].
 
@@ -22252,7 +22316,8 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
             continue                 # its card is the answer; the model calls it
         if _ran_any(steps, (tool,)):
             continue
-        if not rx.search(words) or _HOW_TO_ASK.search(words):
+        if not rx.search(words) or (_HOW_TO_ASK.search(words)
+                                    and tool not in _QUESTION_ASKS_OK):
             continue
         if tool == "send_email" and _ran_any(steps, ("draft_email",)):
             # A draft really ran this turn: the request was to WRITE one and
@@ -22265,6 +22330,8 @@ def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
                 "draft_email": "email-draft",
                 "control_computer": "computer-control",
                 "shell_exec": "run-a-command",
+                "goals_list": "goals",
+                SANDBOX_TOOL: "data-script",
                 PACK_INSTALL_TOOL: "skill pack"}[tool]
         out.append(OFF_TOOL_CORRECTION.format(
             what=what, label=_settings_tool_label(tool, label)))
