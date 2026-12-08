@@ -212,11 +212,13 @@ CLASSIFICATION = {
     # `planned` - "built on the backend and neither app calls it yet" (a
     # warning, not a failure: the slice that wires the first client removes its
     # line here and reclassifies the route).
+    # The cloud dial (2026-12-08): both apps call it; the phone only tightens.
+    "/api/cloud-dial": ("ported", ""),
     # `/api/work/cloud-escalate` (the standing cloud-escalation switch, 2026-10-27):
     # PC-only. The desktop half is the `hud_cloud_escalate` command, which raises
     # the one change_own_config card; the phone reads `cloud.escalate` from
     # /api/presets and never writes it.
-    "/api/work/cloud-escalate": ("deliberate", "The standing cloud-escalation switch is PC-only: turning it ON is a loosening that needs the one change_own_config card, answered on the PC it belongs to. The phone reads `cloud.escalate` from /api/presets and never writes it (ARCHITECTURE section 8, JARVIS-API section 145)."),
+    "/api/work/cloud-escalate": ("deliberate", "The old escalate route, now a shortcut on the PC for one position of the cloud dial (the HUD page's checkbox). The phone uses /api/cloud-dial instead (ARCHITECTURE section 8, JARVIS-API section 237)."),
     # The start-up preset (2026-11-22): PC-only. `GET /api/work` carries it
     # read-only as `startup_preset: {preset, why}`, and the ONE writer is
     # `POST /api/work/startup-preset`, reached from Settings -> "Startup preset"

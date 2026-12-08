@@ -107,9 +107,10 @@
  * key on the PC, because a key is never typed, pasted or sent from an app
  * (rule 3).
  *
- * THE ESCALATE CHECKBOX is the owner's switch: "Escalate to the cloud when the
- * work is too complex". Its tick comes from `cloud.escalate.on` and NEVER from
- * the click; a click posts ONCE (`POST /api/work/cloud-escalate {"on":…}`,
+ * THE CLOUD CHECKBOX is a shortcut for one position of the cloud dial:
+ * "Automatic for GitHub code" (ticked) or "Ask every time" (unticked). The full
+ * dial is in Settings. Its tick comes from `cloud.dial.mode` (an older PC:
+ * `cloud.escalate.on`) and NEVER from the click; a click posts ONCE (`POST /api/work/cloud-escalate {"on":…}`,
  * through the HUD's own `hud_cloud_escalate` command in the shell) and the
  * refetched answer decides. ON is a loosening and the PC raises its ONE card;
  * OFF is instant. A refused card, an expired one or a failed read always clears
@@ -555,10 +556,24 @@ export function cloudEscalate(payload) {
   const cloud = body.cloud && typeof body.cloud === "object" ? body.cloud : null;
   const escalate = cloud && cloud.escalate && typeof cloud.escalate === "object"
     ? cloud.escalate : null;
-  return {
+  const state = {
     on: Boolean(escalate && escalate.on === true),
     why: cloudText(escalate && escalate.why),
   };
+  // A PC with the cloud dial sends `escalate.on` false always, so no page ever
+  // adds a yes by itself; the box below shows the dial instead.
+  const dial = cloud && cloud.dial && typeof cloud.dial === "object" ? cloud.dial : null;
+  if (dial && typeof dial.mode === "string") {
+    state.why = "";
+    state.dial = dial.mode;
+    state.dialName = cloudText(dial.name);
+  }
+  return state;
+}
+
+/** Is the checkbox ticked? The dial's "github" position, or the old switch. */
+function cloudBoxOn(state) {
+  return state.dial === undefined ? state.on : state.dial === "github";
 }
 
 /**
@@ -1038,17 +1053,18 @@ export function mountHudPresets(options = {}) {
     pcBusy.escalate = true;
     renderMenu();
     announce(next
-      ? "Asked the PC to escalate hard questions to the cloud. Nothing changes until you answer its approval card."
-      : "Asked the PC to stop escalating to the cloud.");
+      ? "Asked the PC to send hard GitHub code questions by themselves. Nothing changes until you answer its approval card."
+      : "Asked the PC to ask you every time.");
     try {
       const answer = await setCloudEscalateOnPc(win, next === true);
       pcPresets = await readFocusPresetsOnPc(win).catch(() => pcPresets);
       const state = sayCloudState();
       const said = answer && typeof answer.said === "string" ? answer.said : "";
-      if (state.on === (next === true)) {
-        announce(said || (state.on
-          ? "Escalating is on: a hard question may go to the cloud. Your monthly limit still applies."
-          : "Escalating is off. Every question stays on this PC."));
+      const ticked = cloudBoxOn(state);
+      if (ticked === (next === true)) {
+        announce(said || (ticked
+          ? "Hard GitHub code questions may now go to the cloud by themselves. Your monthly limit still applies."
+          : "Nothing goes to the cloud without your yes."));
       } else if (answer && answer.waiting === true) {
         announce(said || "The PC is waiting for you to answer its card - nothing has changed yet.");
       } else {
@@ -1356,14 +1372,13 @@ export function mountHudPresets(options = {}) {
       box.appendChild(line);
     }
 
-    // The owner's own switch: "Escalate to the cloud when the work is too
-    // complex". DRAWN FROM THE PC (`cloud.escalate.on`), never from the click.
+    // One position of the cloud dial. DRAWN FROM THE PC, never from the click.
     const escalate = cloud.escalate;
     const label = el(doc, "label", "hud-presets-check");
     const boxInput = doc.createElement("input");
     boxInput.type = "checkbox";
     boxInput.id = "hud-escalate-cloud";
-    boxInput.checked = escalate.on;
+    boxInput.checked = cloudBoxOn(escalate);
     // Never disabled: `setCloudEscalate` has its own in-flight guard, and a
     // disabled checkbox would lose the keyboard focus on the re-render that
     // follows the click (P2-2/P2-3 in one place).
@@ -1371,12 +1386,12 @@ export function mountHudPresets(options = {}) {
     boxInput.addEventListener("change", () => { setCloudEscalate(boxInput.checked); });
     label.htmlFor = boxInput.id;
     label.appendChild(boxInput);
-    label.appendChild(el(doc, "span", "", "Escalate to the cloud when the work is too complex"));
+    label.appendChild(el(doc, "span", "", "Send hard GitHub code questions by themselves"));
     box.appendChild(label);
     const why = el(doc, "p", "hud-presets-empty",
-      escalate.why || (escalate.on
-        ? "On: a hard question may go to the cloud without asking you first. Private words, a picture or your screen still never leave this PC, and your monthly limit still applies."
-        : "When off, every question is answered on this PC first. Turning it on asks the PC for ONE approval card."));
+      escalate.why || (cloudBoxOn(escalate)
+        ? "On: a hard question about code in your GitHub work may go to the cloud without asking. Private words, a picture or your screen still never leave this PC, and your monthly limit still applies."
+        : `${escalate.dialName ? `Cloud dial: ${escalate.dialName}. ` : ""}Turning this on asks the PC for ONE approval card. All four positions are in Settings, Cloud dial.`));
     why.id = "hud-escalate-cloud-why";
     box.appendChild(why);
 

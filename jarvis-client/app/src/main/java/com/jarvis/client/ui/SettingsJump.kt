@@ -99,7 +99,7 @@ object SettingsJump {
     val REST = Group(
         "rest", "AI model, limits and the rest",
         "The local AI model, limits, calendar, every feature.",
-        listOf("model-lane", "on-device-model", "limits", "calendar", "all-features"),
+        listOf("cloud-dial", "model-lane", "on-device-model", "limits", "calendar", "all-features"),
     )
 
     /** The headings, in the order the screen draws them. */
@@ -171,6 +171,8 @@ object SettingsJump {
         // Phone-only: the desktop draws on a monitor.
         Entry("Screen refresh rate", "screen-rate"),
         // ── AI model, limits and the rest ──
+        // The desktop's own words for the same card (settings.html, `#cloud-dial`).
+        Entry("Cloud dial", "cloud-dial"),
         Entry("The local model", "model-lane"),
         Entry("On-device AI model", "on-device-model"),
         // The PC's own limits table (backend/jarvis_limits.py).

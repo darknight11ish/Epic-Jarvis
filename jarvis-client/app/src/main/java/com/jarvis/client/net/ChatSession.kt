@@ -368,6 +368,12 @@ class ChatSession(
      */
     val cloudOffer: StateFlow<String?> = _cloudOffer.asStateFlow()
 
+    private val _cloudOfferNote = MutableStateFlow("")
+
+    /** [CloudOffer.noteFromHeader] of the same turn; read only while
+     *  [cloudOffer] is not null. */
+    val cloudOfferNote: StateFlow<String> = _cloudOfferNote.asStateFlow()
+
     private val _choices = MutableStateFlow<List<AnswerChoices.Choice>>(emptyList())
 
     /** "Which one?" buttons under the answer on screen; empty when there is
@@ -925,6 +931,7 @@ class ChatSession(
                         // read the same way as [crisis] and [usedIds]
                         // above, off the same header.
                         _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
+                        _cloudOfferNote.value = CloudOffer.noteFromHeader(routeHeader)
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                     }
                     val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader)

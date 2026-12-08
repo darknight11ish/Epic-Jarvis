@@ -196,8 +196,8 @@ export const GITHUB_MODE = "github_mode";
 /** The row's title, and the fallback words for a PC that sends neither. */
 export const GITHUB_MODE_TITLE = "GitHub mode";
 export const GITHUB_MODE_EFFECT =
-  "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud " +
-  "without asking again. Asked in chat, turning it on also makes the fix loop ask " +
+  "Offers all twenty GitHub tools. Whether a question goes to the cloud is the " +
+  "cloud dial's choice, not this switch's. Asked in chat, turning it on also makes the fix loop ask " +
   "once for that chat, not once per file. Merge, push, open PR, comment, re-run, " +
   "create a repo, labels, edit and review each keep their own card.";
 export const GITHUB_MODE_WHERE =

@@ -646,6 +646,11 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // The cloud dial (2026-12-08; GET/POST /api/cloud-dial): Settings
+            // reads it and the send record, and moves it. The PC raises the
+            // card for a looser position.
+            "get_cloud_dial",
+            "set_cloud_dial",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;

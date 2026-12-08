@@ -228,6 +228,8 @@ object FocusPresets {
      * phone only says what the PC has already decided.
      */
     fun cloudLine(cloud: Cloud): String = when {
+        // A PC with the cloud dial: its own name for the position.
+        cloud.dialName.isNotBlank() -> "Cloud dial: ${cloud.dialName}."
         cloud.escalateOn && cloud.provider.isNotBlank() ->
             "The cloud may answer hard questions through ${cloud.provider} - set on your PC."
         cloud.escalateOn -> "The cloud may answer hard questions - set on your PC."
@@ -358,7 +360,13 @@ object FocusPresets {
      * would use; [escalateOn] is the PC's own "escalate to the cloud when the
      * work is too complex" file, [why] its own sentence when it has one.
      */
-    data class Cloud(val provider: String, val escalateOn: Boolean, val why: String)
+    data class Cloud(
+        val provider: String,
+        val escalateOn: Boolean,
+        val why: String,
+        /** `cloud.dial.name`; "" from a PC with no cloud dial. */
+        val dialName: String = "",
+    )
 
     sealed interface Read {
         data object NotAsked : Read
@@ -431,6 +439,7 @@ object FocusPresets {
                     provider = c.str("provider").orEmpty(),
                     escalateOn = escalate?.bool("on") ?: false,
                     why = escalate?.str("why").orEmpty(),
+                    dialName = c.obj("dial")?.str("name").orEmpty(),
                 )
             },
         )

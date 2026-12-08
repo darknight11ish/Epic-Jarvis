@@ -3,7 +3,7 @@
 The owner's feature list, as data: 184 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 c31df8229e6a0bd2867de47fb3672ef926c9eab783c65e79852aae42927947b7); the apps' Features pages read their own
+`features/features.json` (sha256 9052ae23b24bba4e173a1d8f5cd3bdc0c4f0acf0b510d3dcc5de8b2bb7879ffc); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "c31df8229e6a0bd2867de47fb3672ef926c9eab783c65e79852aae42927947b7"
+SOURCE_SHA256 = "9052ae23b24bba4e173a1d8f5cd3bdc0c4f0acf0b510d3dcc5de8b2bb7879ffc"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1572,12 +1572,12 @@ FEATURES = (
         "id": "cloud-escalation",
         "group": "The PC itself",
         "title": "Cloud (an API service you choose)",
-        "what": "Send a hard question to the one cloud API service you chose after your yes, or let the standing switch send one without asking each time. The Cloud preset chooses the service; it does not switch the answer by itself.",
-        "where": "HUD, the Presets button in the left column, then the Cloud row: pick a provider whose key is saved, and the standing \"Escalate to the cloud when the work is too complex\" switch is in that same row. The per-question Try the cloud model button is under an offered answer in either app. On the phone the Cloud state is readable, but choosing and switching are the PC's.",
-        "asks": "Applying the Cloud row raises ONE change_own_config card; so does turning the standing switch on. Turning it off is instant. Every privacy gate still runs first, and the monthly money limit still applies.",
+        "what": "The cloud dial says when a question may go to the one cloud API service you chose: Off, Ask every time (the default), Ask once per task, or Automatic for GitHub code. The Cloud preset chooses the service; it does not switch the answer by itself.",
+        "where": "PC: Settings, Cloud dial, or say \"set the cloud dial to ask every time\". The service is picked in the HUD, the Presets button in the left column, then the Cloud row. The per-question Try the cloud model button is under an offered answer in either app. On the phone, Settings, Cloud dial shows it and can make it tighter; making it looser is done on the PC.",
+        "asks": "Applying the Cloud row raises ONE change_own_config card; so does moving the dial looser. Moving it tighter is instant. Every privacy gate still runs first, and the monthly money limit still applies. Every send is listed under the dial with when, which service and model, and how many words, never the words themselves.",
         "limit": "One cloud service at a time. Its key lives in Windows Credential Manager (presence only is shown, never the key or a fragment), is never logged or echoed, and goes only to that service's own host. No key, no monthly limit or no usable model means no cloud turn. Email, files, credentials, stored memory, a picture, your screen, a private question or a tainted conversation never go. The newest message's own words are what is sent, not the earlier conversation. A chat answer is from the local model unless a cloud turn was allowed; the UI says so on the card.",
         "surface": "both",
-        "aliases": ["cloud", "cloud api", "cloud preset", "deepseek api", "escalate to the cloud", "try the cloud model", "sends a hard question to deepseek after i say yes"],
+        "aliases": ["cloud", "cloud api", "cloud preset", "deepseek api", "escalate to the cloud", "cloud dial", "try the cloud model", "sends a hard question to deepseek after i say yes"],
         "covers": [],
     },
     {

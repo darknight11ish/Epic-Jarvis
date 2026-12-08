@@ -460,7 +460,8 @@ class LimitsTest {
         // 39, not 32, since 2026-11-30: the rows were reordered under six headings
         // (SettingsJump.GROUPS), which puts this one with "AI model, limits and
         // the rest" near the end. The headings are not counted.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 39"))
+        // 40 since 2026-12-08: "Cloud dial" sits first under that heading.
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 40"))
     }
 
     // ------------------------------------------- a time of day, and the PC's

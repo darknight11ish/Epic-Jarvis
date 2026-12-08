@@ -46,6 +46,8 @@ object MenuPlaces {
         // hiding it would hide the row that reads a blocklist (the catalogue says
         // never hideable, for the same reason).
         "protection" to "settings.protection",
+        // Never hideable (`hide = false` in the catalogue).
+        "cloud-dial" to "settings.cloud-dial",
         // "File from your PC" (2026-10-31, the owner's ask; Gemini Q7): its own
         // Settings row (SettingsScreen.kt, item "files") that lists the one
         // approved file and offers View / Save to Downloads - so the finder must

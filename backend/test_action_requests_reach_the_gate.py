@@ -416,7 +416,7 @@ def _write_cloud_choice():
 
 
 def _forget_cloud_choice():
-    for name in ("cloud-choice.json", "escalate-cloud.json"):
+    for name in ("cloud-choice.json", "escalate-cloud.json", "cloud-dial.json"):
         try:
             (CFG / name).unlink()
         except OSError:
@@ -439,8 +439,8 @@ def t_5_cloud_escalation_reaches_its_card_and_only_a_yes_turns_it_on():
             gate=gate, enabled={"change_setting", "cloud_escalation"})
         check("cloud: the tool call reaches the gate as change_own_config",
               gate.actions == ["change_own_config"], gate.actions)
-        check("cloud: a denial leaves the switch OFF", PR.escalate_on() is False,
-              PR.escalate_on())
+        check("cloud: a denial leaves the switch OFF", PR.dial_mode() == "ask",
+              PR.dial_mode())
         check("cloud: the tool call is refused and does not count as ran",
               refused(seen, "cloud_escalation")
               and "cloud_escalation" not in result["tools_ran"],
@@ -459,8 +459,8 @@ def t_5_cloud_escalation_reaches_its_card_and_only_a_yes_turns_it_on():
             gate=gate, enabled={"change_setting", "cloud_escalation"})
         check("cloud: the one card is asked exactly once with the same action",
               gate.actions == ["change_own_config"], gate.actions)
-        check("cloud: after the yes, the switch is really ON", PR.escalate_on() is True,
-              PR.escalate_on())
+        check("cloud: after the yes, the switch is really ON", PR.dial_mode() == "github",
+              PR.dial_mode())
         check("cloud: the tool is recorded as having run after the yes",
               any(s.get("phase") == "tool_finished" and s.get("tool") == "cloud_escalation"
                   and s.get("ok") is True for s in seen)
@@ -475,8 +475,8 @@ def t_5_cloud_escalation_reaches_its_card_and_only_a_yes_turns_it_on():
              answer("Cloud escalation is off again.")],
             gate=gate, enabled={"change_setting", "cloud_escalation"})
         check("cloud: turning it off raises NO card", gate.calls == [], gate.actions)
-        check("cloud: ...and really turns it off", PR.escalate_on() is False,
-              PR.escalate_on())
+        check("cloud: ...and really turns it off", PR.dial_mode() == "ask",
+              PR.dial_mode())
 
         # No cloud service chosen: a refusal BEFORE any card, never a card that
         # could not work. The module's own sentence goes back to the model, so
@@ -669,9 +669,12 @@ def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
                          "body": "Hello,"})}}
                 for n in range(AG.CARDS_PER_TURN)]}}]}
 
+    # "On" in this tool's words is the dial at Automatic for GitHub code, and
+    # "off" is Ask every time (the cloud dial, 2026-12-08).
     def set_escalate(on):
-        (CFG / "escalate-cloud.json").write_text(
-            json.dumps({"on": bool(on)}), encoding="utf-8")
+        (CFG / "cloud-dial.json").write_text(
+            json.dumps({"mode": "github" if on else "ask", "since": 0}),
+            encoding="utf-8")
 
     _forget_cloud_choice()
     _write_cloud_choice()
@@ -692,7 +695,7 @@ def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
         check("cloud limit: an OFF at the limit is not refused",
               not refused(seen, "cloud_escalation"), seen)
         check("cloud limit: ...and really turns the switch off",
-              PR.escalate_on() is False, PR.escalate_on())
+              PR.dial_mode() == "ask", PR.dial_mode())
         check("cloud limit: ...and is recorded as having run",
               "cloud_escalation" in result["tools_ran"], result["tools_ran"])
 
@@ -718,9 +721,9 @@ def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
               "already asked the owner for approval" in said
               and "Nobody was asked and nothing ran" in said, said[-400:])
         check("cloud limit: ...and the switch stays OFF",
-              PR.escalate_on() is False
+              PR.dial_mode() == "ask"
               and gate.actions.count("change_own_config") == 0,
-              (PR.escalate_on(), gate.actions))
+              (PR.dial_mode(), gate.actions))
 
         # --- 2a: already ON, asked ON again -------------------------------
         gate = Gate(PERSON_YES)
@@ -730,8 +733,8 @@ def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
              answer("Cloud escalation is on.")],
             gate=gate, enabled={"change_setting", "cloud_escalation"})
         check("cloud already on: the first ON reaches the one card",
-              gate.actions == ["change_own_config"] and PR.escalate_on() is True,
-              (gate.actions, PR.escalate_on()))
+              gate.actions == ["change_own_config"] and PR.dial_mode() == "github",
+              (gate.actions, PR.dial_mode()))
         gate = Gate(PERSON_YES)
         result, calls, seen = turn(
             "Turn on cloud escalation again.",
@@ -748,7 +751,7 @@ def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
               "cloud_escalation" in result["tools_ran"], result["tools_ran"])
         said = json.dumps(calls[-1]["messages"][-1].get("content", ""))
         check("cloud already on: the model is handed the module's own words",
-              "already on" in said, said[-300:])
+              "already at" in said, said[-300:])
 
         # --- 2b: already OFF, asked OFF again -----------------------------
         set_escalate(False)
@@ -767,7 +770,7 @@ def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
               "cloud_escalation" in result["tools_ran"], result["tools_ran"])
         said = json.dumps(calls[-1]["messages"][-1].get("content", ""))
         check("cloud already off: the model is handed the module's own words",
-              "already off" in said, said[-300:])
+              "already at" in said, said[-300:])
     finally:
         _forget_cloud_choice()
 
@@ -848,10 +851,10 @@ def t_the_rules_tell_the_model_to_call_the_tool():
 
     text = AG.TOOLS[AG.ESCALATION_TOOL].schema()["function"]["description"]
     check("the cloud tool's text says to call it, in any words",
-          text.startswith("Turn the standing cloud escalation switch on or off")
+          text.startswith("Move the cloud dial")
           and "do not ask first, just call it" in text, text[:160])
-    check("...and that ON is ONE card and OFF is instant",
-          "raises ONE approval card" in text and "off\" is instant" in text, text)
+    check("...and that looser is ONE card and tighter is instant",
+          "raises ONE approval card" in text and "a tighter one is instant" in text, text)
     settings = AG.TOOLS[AG.SETTINGS_TOOL].schema()["function"]["description"]
     check("the settings tool says to call it, do not ask first",
           "do not ask first, just call it" in settings, settings[:200])

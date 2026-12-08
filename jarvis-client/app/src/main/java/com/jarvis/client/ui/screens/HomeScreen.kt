@@ -579,6 +579,8 @@ data class HomeState(
      * route, or null. See [com.jarvis.client.net.ChatSession.cloudOffer].
      */
     val cloudOffer: String? = null,
+    /** What a yes would cover ([com.jarvis.client.net.CloudOffer.noteFromHeader]). */
+    val cloudOfferNote: String = "",
     /** "Which one?" buttons under the answer ([com.jarvis.client.net.AnswerChoices]). */
     val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     /**
@@ -2033,6 +2035,7 @@ private fun ConversationList(
                 note = state.answerNote,
                 crisis = state.crisisAnswer,
                 cloudOffer = state.cloudOffer,
+                cloudOfferNote = state.cloudOfferNote,
                 choices = state.choices,
                 onPickChoice = actions.onPickChoice,
                 onChoicesExpired = actions.onChoicesExpired,
@@ -4078,6 +4081,7 @@ private fun Reply(
     // read off THIS answer's route, or null - no offer, or the owner
     // already tapped "Try the cloud model" or dismissed it.
     cloudOffer: String? = null,
+    cloudOfferNote: String = "",
     onTryCloud: () -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
 ) {
@@ -4274,6 +4278,13 @@ private fun Reply(
                         style = MaterialTheme.typography.labelSmall,
                         color = chrome.textLo,
                     )
+                    if (cloudOfferNote.isNotEmpty()) {
+                        Text(
+                            cloudOfferNote,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                    }
                 }
                 // "Used 2 memories": opens the facts this answer used, read
                 // from the PC by id only then (UsedMemoriesPlate.kt).

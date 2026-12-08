@@ -2724,6 +2724,36 @@ LANE_UNKNOWN = ('The lane "{lane}" is not one this PC knows, so nothing is sent 
                 'service; this answer stays on this PC.')
 
 
+LANE_DIAL_OFF = "The cloud dial is Off, so nothing is sent to a cloud service."
+
+
+def _dial_is_off() -> bool:
+    """The router already refuses at Off; this holds the same line at the
+    send itself. A presets module that cannot be asked counts as Off."""
+    try:
+        import jarvis_presets
+        return jarvis_presets.dial_mode() == "off"
+    except Exception:                       # noqa: BLE001
+        return True
+
+
+def _record_lane_send(state: dict) -> None:
+    """One line in the send record for the chat request about to leave: the
+    service, the model, why it was allowed and how long it was. Never text,
+    never the key. A record that cannot be written does not stop the answer."""
+    try:
+        import jarvis_presets
+        import jarvis_router
+        about = jarvis_router.take_pending_send()
+        jarvis_presets.log_cloud_send(
+            service=state.get("host") or "", model=state.get("model") or "",
+            what=about.get("what") or "a chat question",
+            how=about.get("how") or "your yes for this question",
+            chars=about.get("chars") or 0, words=about.get("words") or 0)
+    except Exception:                       # noqa: BLE001
+        pass
+
+
 def lane_state(lane: str) -> dict:
     """Everything `jarvis_hud.py` needs to send ONE lane, resolved here.
 
@@ -2762,11 +2792,14 @@ def lane_state(lane: str) -> dict:
             # names no service, so there is no address, no key and no model -
             # the caller answers on this PC.
             state["problem"] = LANE_UNKNOWN.format(lane=state["lane"])
+        elif _dial_is_off():
+            state["problem"] = LANE_DIAL_OFF
         else:
             how = cloud_lane(state["lane"])
             if how:
                 state.update(model=how["model"], host=how["host"], url=how["url"],
                              cap=int(how.get("cap") or 0), key=lane_key(state["lane"]) or "")
+                _record_lane_send(state)
             else:
                 state["problem"] = ready_for(pid) or LANE_NOT_PAID
     _LANE_STATE.state = dict(state)

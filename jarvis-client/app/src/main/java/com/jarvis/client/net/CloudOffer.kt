@@ -60,6 +60,18 @@ object CloudOffer {
         return obj.str("offer")?.takeIf { it.isNotBlank() }?.take(80)
     }
 
+    /**
+     * `offer_note`: what a yes would cover when it is more than this one
+     * question (the cloud dial at "Ask once per task"). The PC's own sentence;
+     * "" without an offer or without one.
+     */
+    fun noteFromHeader(header: String?): String {
+        if (laneFromHeader(header) == null) return ""
+        val obj = runCatching { JarvisJson.parseToJsonElement(header!!.trim()) as? JsonObject }
+            .getOrNull() ?: return ""
+        return obj.str("offer_note")?.take(200).orEmpty()
+    }
+
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 }

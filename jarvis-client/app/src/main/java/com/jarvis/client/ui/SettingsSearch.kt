@@ -3,6 +3,7 @@ package com.jarvis.client.ui
 import com.jarvis.client.net.Calendar
 import com.jarvis.client.net.Handsfree
 import com.jarvis.client.net.MenuCatalog
+import com.jarvis.client.net.CloudDial
 import com.jarvis.client.net.ModelLane
 
 /**
@@ -581,6 +582,12 @@ object SettingsSearch {
         // automatic-restart sentence and switch moved here from the top of Home,
         // so "The local model" must be findable by the names the card and the
         // switch print. Its title and quote are net/ModelLane.kt's own words.
+        Row(
+            key = "cloud-dial", title = "Cloud dial",
+            label = "Cloud; cloud model; ask every time; what was sent to the cloud; escalate",
+            quotes = listOf(CloudDial.ABOUT),
+            source = JUMP + listOf("ui/screens/CloudDialSection.kt", "net/CloudDial.kt"),
+        ),
         Row(
             key = "model-lane", title = "The local model",
             label = "Local model; model lane; Ollama; automatic restart; restart it automatically; " +

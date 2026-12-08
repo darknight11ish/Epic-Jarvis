@@ -4,6 +4,12 @@ PC - never a client - decides (the owner's decision, 2026-10-27).
 
     python3 backend/test_cloud_escalate_setting.py
 
+SINCE 2026-12-08 THE SWITCH IS ONE POSITION OF THE CLOUD DIAL
+(test_cloud_dial.py proves the dial itself). "On" below means "Automatic for
+GitHub code" and "off" means "Ask every time", which is what the old route, the
+old sentences and the model's tool now do; the standing yes covers only a
+question about code in GitHub work.
+
 WHY THIS SUITE EXISTS, IN ONE PARAGRAPH
 
 `jarvis_router.choose()` said, in its own words, that cloud use is "per use,
@@ -84,6 +90,8 @@ LOCAL = "qwen3.5:9b"
 HARD = ("Explain in detail how the three-body problem differs from the two-body "
         "problem, and why the difference matters for predicting orbits.")
 PRIVATE = "What is my password for the bank?"
+CODE = ("Explain in detail why the function in parser.py from that pull request "
+        "is slow, and how to refactor it so that it stays correct and readable.")
 REVIEW = "Review this: explain, step by step, the trade-offs in the design."
 
 
@@ -133,7 +141,16 @@ def clean(*, provider="deepseek_api"):
 
 
 def _escalate_file() -> Path:
-    return SCRATCH / P.CLOUD_ESCALATE_FILE
+    return SCRATCH / P.CLOUD_DIAL_FILE
+
+
+def _on() -> bool:
+    return P.dial_mode() == "github"
+
+
+def _set_on() -> None:
+    _escalate_file().write_text(
+        json.dumps({"mode": "github", "since": 0}), encoding="utf-8")
 
 
 # ==========================================================================
@@ -142,22 +159,16 @@ def _escalate_file() -> Path:
 
 def t_the_switch_fails_closed():
     clean()
-    check("absent file: off", P.escalate_on() is False)
-    check("... and the sentence says it was never turned on",
-          P.escalate_why() == "not turned on for this PC", P.escalate_why())
-    (_escalate_file()).write_text("{not json", encoding="utf-8")
-    check("corrupt file: off (a switch that cannot be read is not a yes)",
-          P.escalate_on() is False)
-    check("... and the sentence says the setting cannot be read",
-          "cannot be read" in P.escalate_why(), P.escalate_why())
-    (_escalate_file()).write_text(json.dumps({"on": "true"}) + "\n", encoding="utf-8")
-    check("a name that looks like true but is not the boolean: still off",
-          P.escalate_on() is False)
-    (_escalate_file()).write_text(json.dumps([1, 2]) + "\n", encoding="utf-8")
-    check("a list where an object belongs: off", P.escalate_on() is False)
-    (_escalate_file()).write_text(json.dumps({"on": True}) + "\n", encoding="utf-8")
-    check("the boolean true, and only that, is on", P.escalate_on() is True)
-    check("... and `why` is empty once it is on", P.escalate_why() == "", P.escalate_why())
+    check("absent file: not automatic", _on() is False)
+    check("... and an app's own tap still counts at Ask every time",
+          P.escalate_on() is True, P.dial_state())
+    _escalate_file().write_text("{not json", encoding="utf-8")
+    check("corrupt file: Off, so not even a tap counts",
+          P.escalate_on() is False and P.dial_mode() == "off", P.dial_state())
+    _escalate_file().unlink()
+    (SCRATCH / P.CLOUD_ESCALATE_FILE).write_text(
+        json.dumps({"on": True}), encoding="utf-8")
+    check("the old switch's file does not make anything automatic", _on() is False)
 
 
 # ==========================================================================
@@ -173,7 +184,7 @@ def t_on_is_one_card_and_off_is_instant():
           gate_yes.seen)
     words = gate_yes.seen[0][1]["text"]
     check("... whose text says it may send a hard question without asking first",
-          "without asking you first" in words, words)
+          "without asking" in words, words)
     check("... and says what STILL never leaves this PC, and that the money limit "
           "still applies",
           "private" in words and "picture" in words and "screen" in words
@@ -181,7 +192,7 @@ def t_on_is_one_card_and_off_is_instant():
     check("... and names the provider it is about", "DeepSeek" in words, words)
     check("a yes writes the switch and says so",
           code == 200 and out["ok"] is True and out["changed"] is True
-          and out["on"] is True and P.escalate_on() is True, (code, out))
+          and out["on"] is True and _on() is True, (code, out))
     check("... and `card` is True, so an app can say what it waited for", out["card"] is True)
 
     # Already on: no second card.
@@ -197,7 +208,7 @@ def t_on_is_one_card_and_off_is_instant():
     check("OFF is INSTANT - no card, nothing asked",
           gate_no.seen == [] and code == 200 and out["ok"] is True
           and out["changed"] is True and out["card"] is False, (code, out))
-    check("... and it is really off afterwards", P.escalate_on() is False)
+    check("... and it is really off afterwards", _on() is False)
 
 
 def t_a_refused_card_writes_nothing():
@@ -208,7 +219,7 @@ def t_a_refused_card_writes_nothing():
           and out["card"] is True and out["on"] is False, (code, out))
     check("... nothing was written at all", not _escalate_file().exists(),
           sorted(p.name for p in SCRATCH.iterdir()))
-    check("... and it still reads as off", P.escalate_on() is False)
+    check("... and it still reads as off", _on() is False)
 
 
 def t_on_with_no_provider_refuses_before_a_card():
@@ -230,11 +241,11 @@ def t_the_route_body_is_checked_before_it_is_acted_on():
     try:
         code, out = P.escalate_from_body({"on": True})
         check('POST {"on": true} turns it on through the route\'s own entry point',
-              code == 200 and out.get("changed") is True and P.escalate_on() is True,
+              code == 200 and out.get("changed") is True and _on() is True,
               (code, out))
         code, out = P.escalate_from_body({"on": False})
         check('POST {"on": false} turns it off, with no card at all',
-              code == 200 and out.get("changed") is True and P.escalate_on() is False,
+              code == 200 and out.get("changed") is True and _on() is False,
               (code, out))
     finally:
         P._gate = real_gate
@@ -365,11 +376,10 @@ def t_the_fast_path_on_raises_the_same_card_and_writes_nothing():
           and "without asking" in gate_no.seen[0][1].get("text", ""),
           gate_no.seen[0][1] if gate_no.seen else None)
     check("... nothing was written before a yes",
-          P.escalate_on() is False and not _escalate_file().exists(),
+          _on() is False and not _escalate_file().exists(),
           sorted(p.name for p in SCRATCH.iterdir()))
     check("... and the answer is the body's own 'Not turned on', never 'turned on'",
-          out is not None and out.reply == ("Not turned on - Jarvis still asks "
-                                            "before every cloud turn."),
+          out is not None and out.reply == 'Not changed - the cloud dial stays at "Ask every time".',
           out.reply if out else None)
 
 
@@ -377,7 +387,7 @@ def t_the_fast_path_off_is_instant_and_already_is_a_no_op():
     clean()
     # Put the switch on exactly the way its own file holds it: the OFF below
     # then really changes something.
-    _escalate_file().write_text(json.dumps({"on": True}) + "\n", encoding="utf-8")
+    _set_on()
     real_gate = P._gate
     P._gate = gate_yes
     gate_yes.seen.clear()
@@ -388,27 +398,26 @@ def t_the_fast_path_off_is_instant_and_already_is_a_no_op():
               gate_yes.seen == [], gate_yes.seen)
         check("... and it says what the switch's own body said",
               off is not None
-              and off.reply == "Jarvis asks before every cloud turn again.",
+              and off.reply.startswith('The cloud dial is now "Ask every time".'),
               off.reply if off else None)
-        check("... and it really turned it off", P.escalate_on() is False)
+        check("... and it really turned it off", _on() is False)
         # Ask again for ON while its own file says ON: no card may be raised
         # for a request that changes nothing.
-        _escalate_file().write_text(json.dumps({"on": True}) + "\n",
-                                    encoding="utf-8")
+        _set_on()
         gate_yes.seen.clear()
         already = Q.run(Q.match("turn on cloud escalation"), None, time.time())
         check("already ON: no second card, and the body's own 'already' words",
               gate_yes.seen == [] and already is not None
-              and already.reply == "Escalation is already on.",
+              and already.reply == 'The cloud dial is already at "Automatic for GitHub code".',
               (gate_yes.seen, already.reply if already else None))
         off_again = Q.run(Q.match("turn off cloud escalation"), None, time.time())
         check("... then OFF really changes it again",
-              off_again is not None and P.escalate_on() is False
-              and off_again.reply == "Jarvis asks before every cloud turn again.",
-              (P.escalate_on(), off_again.reply if off_again else None))
+              off_again is not None and _on() is False
+              and off_again.reply.startswith('The cloud dial is now "Ask every time".'),
+              (P.dial_mode(), off_again.reply if off_again else None))
         twice = Q.run(Q.match("turn off cloud escalation"), None, time.time())
         check("... and already OFF is a no-op with the body's own words",
-              twice is not None and twice.reply == "Escalation is already off."
+              twice is not None and twice.reply == 'The cloud dial is already at "Ask every time".'
               and gate_yes.seen == [],
               (gate_yes.seen, twice.reply if twice else None))
     finally:
@@ -430,7 +439,7 @@ def t_the_fast_path_no_provider_says_the_bodys_words_and_raises_no_card():
           out.reply if out else None)
     check("... and NO card was raised for a setting that could not work",
           gate_yes.seen == [], gate_yes.seen)
-    check("... and nothing was written", P.escalate_on() is False)
+    check("... and nothing was written", _on() is False)
 
 
 def t_the_fast_path_never_calls_a_waiting_card_on():
@@ -460,7 +469,7 @@ def t_the_fast_path_never_calls_a_waiting_card_on():
             check(f"a {label} is said as waiting, and the switch is never called on",
                   out is not None and "waiting" in out.reply.lower()
                   and "may now" not in out.reply and "is on" not in out.reply
-                  and P.escalate_on() is False,
+                  and _on() is False,
                   out.reply if out else None)
     finally:
         P.cloud_escalate = real
@@ -519,22 +528,24 @@ def _choose(query, *, owner_said_yes=False, lanes=None, tainted=False,
 
 def t_the_standing_switch_is_the_only_source_of_a_standing_yes():
     clean()
-    d = _choose(HARD)
-    check("switch off, no click: the cloud is offered, never taken",
+    d = _choose(CODE)
+    check("not automatic, no click: the cloud is offered, never taken",
           d.gate == "offer" and d.lane == LOCAL and d.offer == RT.CLOUD_LANE
           and d.auto is False, d.as_dict())
-    (_escalate_file()).write_text(json.dumps({"on": True}) + "\n", encoding="utf-8")
-    d = _choose(HARD)
-    check("switch ON: the turn escalates with NO click",
+    _set_on()
+    d = _choose(CODE)
+    check("automatic: a GitHub code question escalates with NO click",
           d.gate == "escalate" and d.lane == RT.CLOUD_LANE, d.as_dict())
     check("... and the decision says it was automatic, so a blank cloud answer is "
           "never dressed up as one", d.auto is True, d.as_dict())
-    check("... and the reason names the switch, not the owner's click",
-          "Presets menu" in d.reason and "said yes for this question" not in d.reason,
+    check("... and the reason names the dial, not the owner's click",
+          "cloud dial" in d.reason and "said yes for this question" not in d.reason,
           d.reason)
+    check("... and a general question is still only offered",
+          _choose(HARD).gate == "offer")
     # A click for THIS question is the owner's own yes, and is not "automatic".
-    d = _choose(HARD, owner_said_yes=True)
-    check("switch ON and the owner ALSO clicked: it is still his click that is named",
+    d = _choose(CODE, owner_said_yes=True)
+    check("automatic and the owner ALSO clicked: it is still his click that is named",
           d.gate == "escalate" and d.auto is False
           and "said yes for this question" in d.reason, d.as_dict())
 
@@ -582,7 +593,7 @@ def t_no_client_flag_can_turn_the_switch_on():
     clean()
     check("the module reads the file, and has no other input at all",
           "escalate_on" in Path(P.__file__).read_text(encoding="utf-8")
-          and P.escalate_on() is False)
+          and _on() is False)
     d = _choose(HARD, owner_said_yes=False)
     check("a request with no yes and the switch off stays here",
           d.gate == "offer" and d.auto is False, d.as_dict())
@@ -598,7 +609,7 @@ def t_the_phrase_is_a_yes_for_that_turn_only():
                    "use the bigger model for this"):
         d = _choose(f"{HARD} {phrase}")
         check(f'"{phrase}" escalates with no click and no stored setting',
-              d.gate == "escalate" and d.auto is True and P.escalate_on() is False,
+              d.gate == "escalate" and d.auto is True and _on() is False,
               d.as_dict())
     d = _choose(HARD)
     check("... and the NEXT turn does not remember it",
@@ -613,8 +624,8 @@ def t_the_phrase_can_never_lift_a_privacy_gate():
     and the standing switch on. Each of these must answer local, and name the
     gate that said so."""
     clean()
-    (_escalate_file()).write_text(json.dumps({"on": True}) + "\n", encoding="utf-8")
-    asked = f"{HARD} escalate this"
+    _set_on()
+    asked = f"{CODE} escalate this"
     cases = [
         ("private words", dict(query=PRIVATE + " escalate this"), "private"),
         ("a tainted conversation", dict(query=asked, tainted=True), "taint"),

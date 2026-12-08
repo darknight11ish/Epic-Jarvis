@@ -212,6 +212,13 @@ MENUS: tuple = (
     # the same row on the phone. Never hideable matters here more than anywhere:
     # hiding the row that READS the list would leave a blocklist the owner could
     # not see, and removing an entry is the only way to loosen it.
+    # "Cloud dial" (2026-12-08): never hideable - it says what may leave this PC
+    # and lists what did.
+    _m("settings.cloud-dial", "Cloud dial",
+       "When a question may go to a cloud model, and what was sent.",
+       hide=False, kind="card",
+       why="Never hideable: it says what may leave your PC and lists what did.",
+       names=("cloud dial", "the cloud dial")),
     _m("settings.protection", "Protected from Jarvis",
        "The folders, files and programs Jarvis may not touch, and what it may do with them.",
        hide=False, kind="card",

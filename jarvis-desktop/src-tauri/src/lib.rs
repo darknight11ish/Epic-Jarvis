@@ -32,6 +32,8 @@ pub mod read_aloud;
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
 pub mod answer_style;
+// The cloud dial (2026-12-08; GET/POST /api/cloud-dial).
+pub mod cloud_dial;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1554,6 +1556,8 @@ pub fn run() {
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
             answer_style::set_answer_style,
+            cloud_dial::get_cloud_dial,
+            cloud_dial::set_cloud_dial,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at

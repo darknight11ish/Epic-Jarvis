@@ -298,8 +298,10 @@ class FindAnythingTest {
             // place to add - the same shape as the Wi-Fi card above. The
             // catalogue still carries the name so the finder can say it is on
             // the PC only.
+            //
+            // 136 -> 137 (2026-12-08): `settings.cloud-dial`, on both apps.
             "the catalogue must still carry the names at all",
-            136,
+            137,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

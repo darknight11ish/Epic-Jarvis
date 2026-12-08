@@ -3392,6 +3392,20 @@ object JarvisRuntime {
     // raises ONE approval card on the PC) and runs a test search. It never
     // takes an Exa, Tavily, Brave or DeepSeek key: those are typed on the PC only.
 
+    /** `GET /api/cloud-dial`. A read: never held. */
+    suspend fun cloudDial(): ApiResult<JsonObject> = api.cloudDial()
+
+    /**
+     * Moves the cloud dial tighter. "Off" is always sent; another position is
+     * held on a stale link ([actionBlocker], rule 4).
+     */
+    suspend fun setCloudDial(mode: String): String {
+        if (mode != "off") actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.CloudDial.body(mode)
+            ?: return "That is not a position of the cloud dial."
+        return com.jarvis.client.net.CloudDial.replyLine(api.setCloudDial(body))
+    }
+
     /** `GET /api/search`. A read: never held. */
     suspend fun webSearch(): ApiResult<JsonObject> = api.webSearch()
 

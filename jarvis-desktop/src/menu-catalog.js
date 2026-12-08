@@ -308,6 +308,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.cloud-dial",
+    "title": "Cloud dial",
+    "about": "When a question may go to a cloud model, and what was sent.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": true,
+    "why": "Never hideable: it says what may leave your PC and lists what did.",
+    "names": [
+      "cloud dial",
+      "the cloud dial"
+    ]
+  },
+  {
     "id": "settings.protection",
     "title": "Protected from Jarvis",
     "about": "The folders, files and programs Jarvis may not touch, and what it may do with them.",
@@ -3007,6 +3028,7 @@ export const NEVER_HIDE = [
   "settings.all-features",
   "settings.calendar",
   "settings.devices",
+  "settings.cloud-dial",
   "settings.protection",
   "settings.files",
   "settings.animal-options",
@@ -3101,6 +3123,7 @@ export const ALIASES = {
   "chatbots": "group.chatbots",
   "check for tool updates": "settings.tool-updates",
   "choose a focus preset": "settings.focus-presets",
+  "cloud dial": "settings.cloud-dial",
   "coming up": "brain.work.coming-up",
   "compute": "brain.model.compute",
   "connection": "settings.connection",

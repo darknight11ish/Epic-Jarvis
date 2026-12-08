@@ -2608,40 +2608,37 @@ PROFILES: dict = {
 
     "cloud_escalation": {
         "id": "cloud_escalation",
-        "title": "Turn the standing cloud escalation switch on or off",
-        "what": "The Presets menu's Cloud row has one switch under it: \"escalate "
-                "to the cloud when the work is too complex\". This tool is the same "
-                "switch, reached by asking in chat instead of clicking. The switch "
-                "itself lives in `jarvis_presets.py` and this tool decides nothing "
-                "about it - the module owns the tier, the words on the card and the "
-                "file it writes.",
+        "title": "Move the cloud dial",
+        "what": "The cloud dial says when a question may go to the cloud: Off, Ask "
+                "every time, Ask once per task, or Automatic for GitHub code. This "
+                "tool moves it by asking in chat instead of opening Settings. The "
+                "dial lives in `jarvis_presets.py` and this tool decides nothing "
+                "about it - the module owns the card, the words on it and the file "
+                "it writes.",
         "gives": [
-            "Turn the standing cloud switch on or off by talking",
-            "Raise the same ONE card the Presets menu raises, without opening it",
-            "Hear why it cannot be turned on when no cloud service is chosen",
+            "Move the cloud dial by talking",
+            "Raise the same ONE card Settings raises, without opening it",
+            "Hear why it cannot be loosened when no cloud service is chosen",
         ],
         "touches": "settings",
         "limits": [
-            "Turning it ON is ONE `change_own_config` card, and nothing is written "
-            "before that yes; turning it OFF is instant and needs no card",
-            "With no cloud service chosen it refuses in words BEFORE any card, and "
-            "names the Cloud row in the Presets menu - a card for a switch that "
-            "could not work would be a lie",
+            "Moving it looser is ONE `change_own_config` card, and nothing is "
+            "written before that yes; moving it tighter is instant and needs no card",
+            "With no cloud service chosen it refuses to loosen in words BEFORE any "
+            "card - a card for a setting that could not work would be a lie",
             "It never sends anything to a cloud service by itself - it only moves the "
-            "standing switch, and every privacy gate still runs in front of a cloud "
-            "turn - and a turn shaped by outside text changes nothing here",
+            "dial, and every privacy gate still runs in front of a cloud turn - and a "
+            "turn shaped by outside text changes nothing here",
             "It rides along with \"Change one of Jarvis's own settings\" rather "
-            "than being a switch of its own, because it is the only door in chat to "
-            "this PRESETS row (see jarvis_agent.RIDES_WITH_SETTINGS)",
+            "than being a switch of its own (see jarvis_agent.RIDES_WITH_SETTINGS)",
         ],
         "combines": {
             "change_setting": "Change another setting, then this one - one card each.",
-            "feature_guide": "Find out what cloud escalation is, then ask for it.",
+            "feature_guide": "Find out what the cloud dial is, then ask for it.",
         },
         "tier": "always-available",
         "enable_hint": "Always available wherever the setting tool is - it rides "
-                       "with \"Change one of Jarvis's own settings\", and the switch "
-                       "it moves is the Presets menu's Cloud row.",
+                       "with \"Change one of Jarvis's own settings\".",
         "sources": [AGENT, PRESETS],
     },
 
@@ -2649,8 +2646,7 @@ PROFILES: dict = {
         "id": "github_mode",
         "title": "Turn full GitHub mode on or off",
         "what": "ONE mode switch (2026-11-25): the AI model is offered the twenty "
-                "GitHub and review tools, a hard GitHub-shaped question may go to "
-                "the cloud service chosen in the Presets menu, and in the chat it "
+                "GitHub and review tools, and in the chat it "
                 "was turned on from the fix loop stops asking per file. The switch "
                 "itself lives in `jarvis_asks_first.set_github_mode` and this tool "
                 "decides nothing about it - the module owns the card, the words and "
@@ -2675,8 +2671,8 @@ PROFILES: dict = {
         ],
         "combines": {
             "change_setting": "Change another setting, then this one - one card each.",
-            "cloud_escalation": "The Presets switch covers every hard question; this "
-                                "one covers GitHub-shaped work and the fix loop.",
+            "cloud_escalation": "The cloud dial decides what goes to the cloud; this "
+                                "one covers the GitHub tools and the fix loop.",
         },
         "tier": "always-available",
         "enable_hint": "Always available wherever the setting tool is - it rides "

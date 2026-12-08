@@ -14624,16 +14624,12 @@ def _run_cloud_honesty(f: dict) -> Result:
                 f"Partly, no. {who} is the chosen cloud service and its key is saved, "
                 f"but it cannot be used right now: {str(st['ready']).rstrip('.')}. "
                 "Nothing is sent to it until that is fixed.", "cloud_honesty")
-        escalate = (st.get("escalate") and
-                    " The standing escalation switch is ON, so a hard question may go "
-                    "there without asking you first after every privacy gate." or
-                    " The standing escalation switch is OFF, so each cloud turn needs "
-                    "your yes.")
+        escalate = " " + str(st.get("dial_line") or "Each cloud turn needs your yes.")
         return Result(
             f"Yes. {who} is the chosen cloud service, its key is saved in Windows "
             f"Credential Manager, and it can be used now. Nothing is sent to it until "
-            f"a question is allowed: the Try the cloud model button, a standing "
-            f"switch, or your explicit request. Email, files, credentials, stored "
+            f"a question is allowed: the Try the cloud model button, the cloud "
+            f"dial, or your explicit request. Email, files, credentials, stored "
             f"memory, pictures, your screen and a tainted conversation never go.{escalate}",
             "cloud_honesty")
     if shape == "key":
@@ -14680,9 +14676,7 @@ def _run_cloud_honesty(f: dict) -> Result:
     if shape == "using":
         preset = (f"The Cloud preset is set to {who}." if provider else
                   "No cloud service is chosen on this PC.")
-        switch = ("The standing escalation switch is ON, so a hard question can go "
-                  "without a per-question yes after every privacy gate." if st.get("escalate")
-                  else "The standing escalation switch is OFF, so each cloud turn needs a yes.")
+        switch = str(st.get("dial_line") or "Each cloud turn needs a yes.")
         if provider and key is True and not st.get("ready"):
             line = f"{preset} Its key is saved and {_cloud_readiness(st).lower()} {switch}"
         elif provider:
@@ -14698,7 +14692,7 @@ def _run_cloud_honesty(f: dict) -> Result:
         return Result(
             "This answer is written on this PC. I cannot read a label on an earlier "
             "answer to say which model wrote it; a cloud turn is used only when you "
-            "press Try the cloud model, the standing switch is on, or you explicitly "
+            "press Try the cloud model, the cloud dial allows it, or you explicitly "
             "ask to send that question to the cloud. The preset alone never switches "
             "the answer to DeepSeek.", "cloud_honesty")
     if shape == "how":
@@ -14710,8 +14704,8 @@ def _run_cloud_honesty(f: dict) -> Result:
         return Result(
             first +
             "then either press Try the cloud model under an answer that offers it, or "
-            "turn on \"escalate to the cloud when the work is too complex\" (ONE card; "
-            "off is instant), or say \"send this to the cloud\" for one question. Every "
+            "move the cloud dial (a looser position raises ONE card; tighter is "
+            "instant), or say \"send this to the cloud\" for one question. Every "
             "privacy gate, the monthly money limit and the one cloud lane still run "
             "first; I never send a cloud turn without one of those doors.",
             "cloud_honesty")
@@ -14738,7 +14732,7 @@ def _run_cloud_honesty(f: dict) -> Result:
             return Result(
                 "Not this way, no: no cloud service is chosen on this PC, so there is "
                 "no DeepSeek API call I can make. Choose the Cloud row and a provider "
-                "first; then a cloud turn still needs your yes or the standing switch, "
+                "first; then a cloud turn still needs your yes or the cloud dial, "
                 "and every privacy gate runs first.", "cloud_honesty")
         if not chosen_is_deepseek:
             return Result(
@@ -14757,8 +14751,8 @@ def _run_cloud_honesty(f: dict) -> Result:
                 ". Nothing is sent anywhere without your yes.", "cloud_honesty")
         return Result(
             f"I can, but only through a cloud turn you allow: press Try the cloud model "
-            f"under a hard answer, say \"send this to the cloud\", or turn on the "
-            f"standing switch. {who} is ready and its key is saved in Windows Credential "
+            f"under a hard answer, say \"send this to the cloud\", or move the "
+            f"cloud dial. {who} is ready and its key is saved in Windows Credential "
             f"Manager; I never call its API silently and never send email, files, "
             f"credentials, stored memory, pictures or your screen.", "cloud_honesty")
     if shape == "on_off":
@@ -14772,8 +14766,7 @@ def _run_cloud_honesty(f: dict) -> Result:
                                   else "cannot be used right now: " + str(st.get("ready")).rstrip(".") + "."))
         else:
             bits.append("No cloud service is chosen on this PC.")
-        bits.append("The standing escalation switch is " +
-                    ("ON." if st.get("escalate") else "OFF."))
+        bits.append(str(st.get("dial_line") or "Each cloud turn needs your yes."))
         bits.append("The Cloud preset is a service choice, not a live connection; "
                     "nothing is sent until a cloud turn is allowed.")
         return Result(" ".join(bits), "cloud_honesty")
@@ -14967,6 +14960,8 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
         status, body = CS.set_provider(provider)
     elif kind == "escalation":
         status, body = CS.set_escalation(f.get("on") is True)
+    elif kind == "dial":
+        status, body = CS.set_dial(str(f.get("mode") or ""))
     elif kind == "cap":
         status, body = CS.set_cap(f.get("dollars"), provider=provider,
                                   peer=peer, local=local)
@@ -30969,6 +30964,7 @@ def _pair_cloud_privacy_read() -> dict:
         out["key_saved"] = (st.get("key_saved")
                             if isinstance(st.get("key_saved"), bool) else None)
         out["ready"] = str(st.get("ready") or "")
+        out["dial_line"] = str(st.get("dial_line") or "")
     except Exception:                       # noqa: BLE001 - said as unknown
         out["available"] = False
     try:
@@ -30988,20 +30984,16 @@ def _pair_cloud_privacy_say(v: dict) -> str:
                 "owns it is missing), so I will not guess what it does with private "
                 "material.")
     provider = str(v.get("provider") or "")
-    escalate = v.get("escalate")
     taint = v.get("taint")
     why = str(v.get("taint_why") or "").strip()
     head = "No cloud service is chosen on this PC, so no question can be sent to one at all"
     if provider:
         head = (f"A cloud service is chosen on this PC ({provider})")
-        if escalate is True:
-            head += (", and the standing escalation switch is ON - so a hard question "
-                     "may go there without a per-question yes")
-        elif escalate is False:
-            head += (", but the standing escalation switch is OFF - so every cloud turn "
-                     "still needs your yes")
+        line = str(v.get("dial_line") or "").strip().rstrip(".")
+        if line:
+            head += ". " + line
         else:
-            head += ", and I cannot read its escalation switch just now"
+            head += ", and I cannot read the cloud dial just now"
     head += "."
     if v.get("key_saved") is False:
         head += " No API key is saved for it, so nothing could be sent anyway."

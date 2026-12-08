@@ -3269,6 +3269,36 @@ class JarvisApi(
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
         }
 
+    /** `GET /api/cloud-dial` ([CloudDial.parse]). A read. */
+    suspend fun cloudDial(): ApiResult<JsonObject> = probe(CloudDial.PATH)
+
+    /**
+     * `POST /api/cloud-dial {"mode"}` ([CloudDial.body]). The phone only sends
+     * a tighter position; the PC refuses a looser one from here in its own
+     * words, which come back as the answer.
+     */
+    suspend fun setCloudDial(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(CloudDial.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    when {
+                        resp.code == 401 -> ApiResult.Failed(ApiError.BadToken)
+                        resp.code == 404 -> ApiResult.Failed(ApiError.NotFound)
+                        obj != null && (resp.isSuccessful || "error" in obj) -> ApiResult.Ok(obj)
+                        else -> ApiResult.Failed(ApiError.Server(resp.code, ""))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /**
      * `GET /api/manner` - "How Jarvis talks": warm and brief, or plain, with
      * the PC's own words for both ([Manner.parse]). A read.

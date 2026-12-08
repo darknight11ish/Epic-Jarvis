@@ -794,6 +794,7 @@ const state = {
    *  gate "offer"): the lane name it would use, or null when this answer
    *  carries no offer. Cleared on every new turn and once acted on. */
   cloudOffer: null,
+  cloudOfferNote: "",
   choices: [],
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
@@ -1840,6 +1841,9 @@ function cloudOfferFromRoute(route) {
     route && route.gate === "offer" && typeof route.offer === "string" && route.offer
       ? route.offer
       : null;
+  // What a yes would cover when it is more than this one question.
+  state.cloudOfferNote =
+    state.cloudOffer && typeof route.offer_note === "string" ? route.offer_note : "";
 }
 
 /**
@@ -4726,6 +4730,11 @@ function paintCloudOffer() {
   if (!dom.answerCloudOffer) return;
   const show = Boolean(state.cloudOffer) && state.phase === "done";
   dom.answerCloudOffer.hidden = !show;
+  const note = $("cloud-offer-note");
+  if (note) {
+    note.textContent = state.cloudOfferNote || "";
+    note.hidden = !state.cloudOfferNote;
+  }
 }
 
 /** "Try the cloud model": the owner's yes for this one question only -

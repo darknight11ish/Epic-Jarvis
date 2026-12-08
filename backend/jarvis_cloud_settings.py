@@ -11,8 +11,9 @@ TWO JOBS, AND THEY ARE DELIBERATELY DIFFERENT.
 
      <settings>/cloud-choice.json      which cloud service is chosen
                                        (jarvis_presets.CLOUD_CHOICE_FILE)
-     <settings>/escalate-cloud.json    the standing "send hard questions
-                                       without asking first" switch
+     <settings>/cloud-dial.json        the cloud dial: when a question may
+                                       go (jarvis_presets.dial_state)
+     <settings>/cloud-sends.jsonl      what was sent, and when (no text)
      <settings>/chatbot/api-money.json the monthly money caps and the
                                        ledger of what has been spent
 
@@ -28,9 +29,9 @@ TWO JOBS, AND THEY ARE DELIBERATELY DIFFERENT.
      the service     jarvis_presets.apply_cloud  - the ONE `change_own_config`
                      card the Presets menu's Cloud row raises; the choice is
                      written only after that yes.
-     the switch      jarvis_presets.cloud_escalate - ON raises the same ONE
-                     card, OFF is instant (the existing rule), and ON with no
-                     service chosen is refused BEFORE a card.
+     the dial        jarvis_presets.set_dial - a looser position raises the
+                     same ONE card, a tighter one is instant, and a looser one
+                     with no service chosen is refused BEFORE a card.
      the money cap   jarvis_chatbot_limits.change - the SAME door behind
                      `POST /api/chatbot/money`: raising the cap raises ONE card
                      at tier "ask" (Windows Hello on this PC or the asking
@@ -68,13 +69,13 @@ CHANGE = "cloud_settings_change"
 #: The settings files, spelled with their owners' own names when those modules
 #: are here (they are in every install) and with the same literals otherwise.
 CLOUD_CHOICE_FILE = "cloud-choice.json"
-CLOUD_ESCALATE_FILE = "escalate-cloud.json"
+CLOUD_DIAL_FILE = "cloud-dial.json"
 MONEY_FILE = "api-money.json"
 
 #: The file words used in an answer: a bare file name, not a full path (a path
 #: holds the Windows user name, and a chat answer does not need it).
 CHOICE_WORDS = "cloud-choice.json"
-SWITCH_WORDS = "escalate-cloud.json"
+DIAL_FILE_WORDS = "cloud-dial.json"
 MONEY_WORDS = "chatbot\\api-money.json"
 
 #: Where the owner runs the command-line answer instead, for the one thing
@@ -120,13 +121,8 @@ def _choice_path() -> Path:
         return _config_dir() / CLOUD_CHOICE_FILE
 
 
-def _switch_path() -> Path:
-    try:
-        import jarvis_presets as P
-        name = getattr(P, "CLOUD_ESCALATE_FILE", CLOUD_ESCALATE_FILE)
-        return Path(P._config_dir()) / str(name)
-    except Exception:                                       # noqa: BLE001
-        return _config_dir() / CLOUD_ESCALATE_FILE
+def _dial_path() -> Path:
+    return _config_dir() / CLOUD_DIAL_FILE
 
 
 def _read_json(path: Path) -> tuple:
@@ -282,15 +278,27 @@ def provider_state() -> dict:
     return out
 
 
+def dial_state() -> dict:
+    """The dial, read through its one owner. Without that module it is Off:
+    a privacy setting that cannot be asked about is never called loose."""
+    path = _dial_path()
+    out = {"path": path, "exists": path.is_file(), "mode": "off", "name": "Off",
+           "line": "I cannot read the cloud dial on this PC, so it counts as Off.",
+           "error": "", "saved": _saved_words(path)}
+    try:
+        import jarvis_presets as P
+        state = P.dial_state()
+        out.update(mode=state["mode"], name=P.DIAL_NAMES[state["mode"]],
+                   line=P.dial_sentence(state["mode"]), error=state["why"])
+    except Exception:                                       # noqa: BLE001
+        out["error"] = "the cloud settings are not set up on this PC"
+    return out
+
+
 def escalation_state() -> dict:
-    """The standing switch, from escalate-cloud.json. ON only when the file
-    says `"on": true`; absent, unreadable or corrupt all read as OFF, the same
-    fail-closed rule `jarvis_presets.escalate_on` keeps."""
-    path = _switch_path()
-    doc, why = _read_json(path)
-    return {"path": path, "exists": path.is_file(),
-            "on": isinstance(doc, dict) and doc.get("on") is True,
-            "error": why, "saved": _saved_words(path)}
+    """`on` is true when anything may go with no yes for that question."""
+    state = dial_state()
+    return dict(state, on=state["mode"] in ("task", "github"))
 
 
 def _money_api():
@@ -403,20 +411,11 @@ def _default_cap_service() -> str:
 
 
 def _sending_sentence(esc: dict) -> str:
-    """One honest sentence for whether Jarvis may send by itself, from the file
-    read. It never says "nothing is sent by itself" while the switch is ON."""
-    if esc.get("on"):
-        return ("Sending is still decided for each turn: the standing switch is ON, so "
-                "a hard question can go without asking you first, after every privacy "
-                "check and the monthly cap.")
+    """One honest sentence for whether a question can go, from the dial."""
+    line = str(esc.get("line") or "")
     if esc.get("error"):
-        return ("Nothing is sent by itself: the switch file cannot be read, so it counts "
-                "as off and every cloud turn waits for your yes.")
-    if not esc.get("exists"):
-        return ("Nothing is sent by itself: no switch has been saved, so every cloud "
-                "turn waits for your yes.")
-    return ("Nothing is sent by itself: the switch is off, so every cloud turn waits "
-            "for your yes.")
+        line = f"The cloud dial counts as Off: {esc['error']}."
+    return line + " Every privacy check and the monthly cap still run first."
 
 
 # ---------------------------------------------------------------------------
@@ -464,31 +463,47 @@ def _on_cloud_words() -> str:
             f"{_sending_sentence(esc)}")
 
 
+def _dial_source(esc: dict) -> str:
+    if not esc.get("exists"):
+        return "(cloud-dial.json is not there, so it is at the shipped default)"
+    return f"(cloud-dial.json, {esc.get('saved') or 'no saved time readable'})"
+
+
 def _escalation_words() -> str:
     esc = escalation_state()
     st = provider_state()
-    saved = esc.get("saved") or "no saved time readable"
-    if esc.get("on"):
-        who = (_company(st["provider"]) if st["provider"] else "the cloud service you chose")
-        tail = (f" It can go to {who}: a hard question may be sent without asking you "
-                f"first, so I may spend money and send that message's own words by "
-                f"myself." if st["provider"] else
-                " No cloud service is chosen, so there is nothing for it to send to "
-                "until one is picked in the Presets menu.")
-        return (f"Escalation is ON: escalate-cloud.json ({saved}) says on.{tail} "
-                f"{_NEVER_SENT} Every privacy check and the monthly cap still run "
-                f"first. Say \"turn escalation off\" to stop it.")
-    if not esc["exists"]:
-        head = ("No - escalation is off: escalate-cloud.json is not there, so no switch "
-                "has been saved.")
-    elif esc.get("error"):
-        head = (f"No - escalation is off: escalate-cloud.json is there but {esc['error']}, "
-                f"so it counts as off.")
-    else:
-        head = (f"No - escalation is off: escalate-cloud.json says off ({saved}).")
-    return (head + " Every cloud turn waits for your yes, and I never send anything to "
-            "the cloud by myself. (Even with the switch on, "
-            f"{_NEVER_SENT[0].lower() + _NEVER_SENT[1:]})")
+    head = _sending_sentence(esc)
+    if esc.get("on") and not st["provider"]:
+        head += (" No cloud service is chosen, so there is nothing for it to send to "
+                 "until one is picked in the Presets menu.")
+    elif esc.get("on"):
+        head += f" What goes is that message's own words, to {_company(st['provider'])}."
+    return f"{head} {_dial_source(esc)} {_NEVER_SENT}"
+
+
+def _sends_words() -> str:
+    try:
+        import jarvis_presets as P
+        rows = P.cloud_sends(5)
+    except Exception:                                       # noqa: BLE001
+        return "I cannot read the record of cloud sends on this PC."
+    if not rows:
+        return ("Nothing is in the record of cloud sends (cloud-sends.jsonl). It starts "
+                "from when the cloud dial was added, so older sends are not listed.")
+    lines = []
+    for row in rows:
+        try:
+            when = time.strftime("%d %b %H:%M", time.localtime(float(row["at"])))
+        except Exception:                                   # noqa: BLE001
+            when = "an unreadable time"
+        where = str(row.get("service") or "a cloud service")
+        model = str(row.get("model") or "")
+        size = f", {row['words']} words" if row.get("words") else ""
+        lines.append(f"{when}: {row.get('what') or 'a message'} to {where}"
+                     f"{' (' + model + ')' if model else ''}{size} - "
+                     f"{row.get('how') or 'allowed'}")
+    return ("The newest cloud sends on this PC (the words themselves are not kept in "
+            "this record):\n" + "\n".join(lines))
 
 
 def _cap_words() -> str:
@@ -567,23 +582,13 @@ def _spend_words() -> str:
 
 def _what_it_does_words() -> str:
     esc = escalation_state()
-    st = provider_state()
-    saved = esc.get("saved") or "no saved time readable"
-    if not esc["exists"]:
-        source = "escalate-cloud.json is not there"
-    elif esc.get("error"):
-        source = f"escalate-cloud.json cannot be read ({esc['error']})"
-    else:
-        source = f"escalate-cloud.json, {saved}"
-    state = ("It is ON right now." if esc.get("on") else
-             "It is OFF right now." if not esc.get("error") else
-             "It cannot be read right now, so it counts as OFF.")
-    who = (_company(st["provider"]) if st["provider"] else "a cloud service once one is chosen")
-    return (f"The standing switch ({source}) is how you let a hard question go "
-            f"to {who} without a card for each one: I may then spend money and send "
-            f"that message's own words by myself. {_NEVER_SENT} Lockdown, every privacy "
-            "check and the monthly cap still run first, and turning it off makes every "
-            f"cloud turn wait for your yes again. {state}")
+    try:
+        import jarvis_presets as P
+        rows = " ".join(f"{P.DIAL_NAMES[m]}: {P.dial_words(m)}" for m in P.DIAL_MODES)
+    except Exception:                                       # noqa: BLE001
+        rows = "The dial's positions cannot be read on this PC."
+    return (f"The cloud dial decides when a question may go to a cloud model. {rows} "
+            f"{_NEVER_SENT} Right now it is at \"{esc.get('name')}\".")
 
 
 def answer(shape: str) -> str:
@@ -601,6 +606,8 @@ def answer(shape: str) -> str:
         return _spend_words()
     if shape == "what_it_does":
         return _what_it_does_words()
+    if shape == "sends":
+        return _sends_words()
     return ""
 
 
@@ -650,6 +657,20 @@ def set_escalation(on: bool) -> tuple:
     except Exception as exc:                                # noqa: BLE001
         return 503, {"ok": False, "changed": False,
                      "error": f"the cloud switch could not be changed ({type(exc).__name__})"}
+
+
+def set_dial(mode: str) -> tuple:
+    """Move the dial - its own door: looser raises ONE card, tighter is instant."""
+    try:
+        import jarvis_presets as P
+    except Exception:                                       # noqa: BLE001
+        return 503, {"ok": False, "changed": False, "card": False,
+                     "error": "the cloud settings are not set up on this PC"}
+    try:
+        return P.set_dial(mode=mode)
+    except Exception as exc:                                # noqa: BLE001
+        return 503, {"ok": False, "changed": False,
+                     "error": f"the cloud dial could not be changed ({type(exc).__name__})"}
 
 
 def set_cap(dollars, *, provider: str = "", peer=None, local=None) -> tuple:
@@ -739,7 +760,7 @@ def change_words(kind: str, status, body, *, provider: str = "") -> str:
                   or str(body.get("message") or "").strip()
                   or "the PC refused it")
         return f"Nothing was changed - {reason}"
-    if kind == "escalation":
+    if kind in ("escalation", "dial"):
         error = str(body.get("error") or "").strip()
         if error:
             return error
@@ -841,6 +862,15 @@ _Q_WHAT_IT_DOES = re.compile(
     r"|explain\s+(?:the\s+)?(?:cloud\s+)?escalation\b.*"
     r"|what\s+can\s+(?:go|be\s+sent)\s+to\s+the\s+cloud\b.*")
 
+_Q_DIAL = re.compile(
+    r"(?:what|where)(?:'s|\s+is)\s+(?:the\s+|my\s+)?cloud\s+dial(?:\s+(?:set\s+to|at|on))?\s*\??"
+    r"|what\s+is\s+(?:the\s+|my\s+)?cloud\s+dial\s+(?:set\s+to|at|on)\b.*")
+
+_Q_SENDS = re.compile(
+    r"what\s+(?:have|did)\s+(?:you|jarvis|atlas)\s+(?:sent?|shared?)\s+to\s+(?:the\s+)?cloud\b.*"
+    r"|what\s+(?:was|has\s+been|got)\s+sent\s+to\s+(?:the\s+)?cloud\b.*"
+    r"|show\s+(?:me\s+)?(?:the\s+|my\s+)?cloud\s+(?:send\s+)?(?:log|record|sends)\b.*")
+
 _Q_CAP = re.compile(
     r"what(?:'s|\s+is)\s+my\s+(?:monthly\s+|cloud\s+|api\s+|spending\s+)?"
     r"(?:cap|limit|budget)\b.*"
@@ -860,6 +890,8 @@ _Q_SPEND = re.compile(
     r"(?:this\s+month|so\s+far|summary|total|report)\b.*")
 
 _Q_QUESTION_SHAPES = (
+    ("sends", _Q_SENDS),
+    ("escalation", _Q_DIAL),
     ("what_it_does", _Q_WHAT_IT_DOES),
     ("escalation", _Q_ESCALATION),
     ("on_cloud", _Q_ON_CLOUD),
@@ -938,6 +970,28 @@ def _change_escalation(form: str) -> Optional[dict]:
     return None
 
 
+_DIAL_WORDS = {
+    "off": "off",
+    "ask every time": "ask", "ask each time": "ask", "always ask": "ask",
+    "ask": "ask",
+    "ask once per task": "task", "ask once a task": "task", "once per task": "task",
+    "automatic for github code": "github", "automatic for github": "github",
+    "auto for github code": "github", "auto for github": "github",
+}
+
+_DIAL_CHANGE = re.compile(
+    r"(?:(?:set|change|move|turn|switch|put)\s+)?(?:the\s+|my\s+)?cloud\s+dial\s+"
+    r"(?:(?:to|at|on)\s+)?[\"']?(?P<mode>[a-z ]{2,30}?)[\"']?\s*[.!]?")
+
+
+def _change_dial(form: str) -> Optional[dict]:
+    m = _DIAL_CHANGE.fullmatch(form)
+    if m is None:
+        return None
+    mode = _DIAL_WORDS.get(" ".join(m.group("mode").split()))
+    return {"kind": "dial", "mode": mode} if mode else None
+
+
 def _change_cap(form: str) -> Optional[dict]:
     m = _CAP_CHANGE.fullmatch(form)
     amount = _dollars_value(m.group("amount")) if m is not None else None
@@ -993,7 +1047,7 @@ def prompt(normalized: str, raw: str = "") -> Optional[dict]:
     for form in forms:
         if len(form) > 400:
             continue
-        got = (_change_escalation(form) or _change_cap(form)
+        got = (_change_dial(form) or _change_escalation(form) or _change_cap(form)
                or _change_provider(form))
         if got is not None:
             got["intent"] = CHANGE

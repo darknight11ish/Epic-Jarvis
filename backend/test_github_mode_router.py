@@ -85,6 +85,9 @@ HARD = ("Explain in detail how the three-body problem differs from the two-body 
 #: The same length, about GitHub work.
 GH = ("Explain in detail, step by step, why the merge of pull request 44 in "
       "owner/repo failed the CI checks and what the trade-offs are in rebasing it.")
+#: A GitHub question about code, for the dial's "Automatic for GitHub code".
+CODE = ("Explain in detail why the function in parser.py from that pull request "
+        "is slow, and how to refactor it so that it stays correct and readable.")
 #: Short: the complexity gate answers before gate 6 can be reached.
 SHORT_GH = "merge pr 44"
 
@@ -102,7 +105,8 @@ class SpentBudget:
 
 
 def fresh():
-    for p in (P._github_mode_path(), P._escalate_path()):
+    for p in (P._github_mode_path(), P._escalate_path(),
+              P._config_dir() / P.CLOUD_DIAL_FILE):
         try:
             p.unlink()
         except OSError:
@@ -129,10 +133,6 @@ def t_the_reader_is_the_file_and_only_the_file():
     d = choose(GH, github_mode=True, github_mode_file=True, requested_cloud=True)
     check("a request body/keyword cannot turn it on: the ordinary offer stands",
           d.gate == "offer" and d.auto is False, (d.gate, d.auto))
-    P.write_github_mode(True)
-    d = choose(GH, github_mode=False, cloud_mode_off=True)
-    check("... and cannot turn it off either: the file still decides",
-          d.gate == "escalate" and d.auto is True, (d.gate, d.auto))
     fresh()
 
 
@@ -140,25 +140,26 @@ def t_the_reader_is_the_file_and_only_the_file():
 #   2. Gate 6, and nowhere else
 # --------------------------------------------------------------------------
 
-def t_it_moves_gate_six_and_only_gate_six():
+def t_the_mode_sends_nothing_by_itself():
     fresh()
-    d = choose(GH)
-    check("mode off: a GitHub question gets the ordinary offer",
-          d.gate == "offer" and d.auto is False, (d.gate, d.auto))
     P.write_github_mode(True)
-    d = choose(GH)
-    check("mode on: the SAME question escalates, and says why",
-          d.gate == "escalate" and d.auto is True
-          and "GitHub mode is on" in d.reason, (d.gate, d.auto, d.reason))
-    check("... and it names the one lane", d.lane == "jarvis-escalate", d.lane)
+    for text in (GH, CODE, HARD):
+        d = choose(text)
+        check(f"mode on, dial at Ask every time: offered, not sent ({text[:30]!r})",
+              d.gate == "offer" and d.auto is False, (d.gate, d.auto))
+    P._write_dial("github")
+    d = choose(CODE)
+    check("the DIAL is what sends a GitHub code question by itself",
+          d.gate == "escalate" and d.auto is True and d.lane == "jarvis-escalate",
+          (d.gate, d.auto, d.reason))
     d = choose(SHORT_GH)
     check("a SHORT GitHub question still answers local at the complexity gate",
           d.gate == "complexity" and d.auto is False, (d.gate, d.reason))
-    d = choose(GH, budget=SpentBudget())
+    d = choose(CODE, budget=SpentBudget())
     check("a spent budget still answers local before gate 6",
           d.gate == "budget" and d.auto is False, (d.gate, d.reason))
     d = choose(HARD)
-    check("a hard question that is NOT about GitHub keeps the ordinary offer",
+    check("a hard question that is NOT GitHub code keeps the ordinary offer",
           d.gate == "offer" and d.auto is False, (d.gate, d.auto))
     fresh()
 
@@ -201,6 +202,7 @@ def t_github_shaped_is_narrow():
 def t_every_privacy_gate_still_answers_local_with_the_mode_on():
     fresh()
     P.write_github_mode(True)
+    P._write_dial("github")
     try:
         real_lockdown = RT.lockdown_on
         RT.lockdown_on = lambda: True
@@ -230,29 +232,17 @@ def t_every_privacy_gate_still_answers_local_with_the_mode_on():
 
 
 # --------------------------------------------------------------------------
-#   5. The two standing yeses are separate
+#   5. The mode and the dial are separate settings
 # --------------------------------------------------------------------------
 
-def t_it_does_not_turn_on_the_cloud_switch():
+def t_it_does_not_move_the_cloud_dial():
     fresh()
     P.write_github_mode(True)
-    check("GitHub mode on does NOT turn on the Presets cloud switch",
-          P.escalate_on() is False and RT.standing_escalation() is False)
-    check("... and the two files are different files",
-          P._github_mode_path() != P._escalate_path())
-    check("... the cloud switch alone does not make a non-GitHub question escape "
-          "either", choose(HARD).gate == "offer")
-    P.write_github_mode(False)
-    P._write_cloud_escalate(True)
-    try:
-        d = choose(HARD)
-        check("the cloud switch, by contrast, covers every hard question",
-              d.gate == "escalate" and "cloud escalation is on" in d.reason,
-              (d.gate, d.reason))
-        d = choose(SHORT_GH)
-        check("... and still only at gate 6", d.gate == "complexity", d.gate)
-    finally:
-        fresh()
+    check("GitHub mode on does NOT move the cloud dial", P.dial_mode() == "ask",
+          P.dial_state())
+    check("... and they are different files",
+          P._github_mode_path() != P._config_dir() / P.CLOUD_DIAL_FILE)
+    fresh()
 
 
 # --------------------------------------------------------------------------
@@ -262,25 +252,25 @@ def t_it_does_not_turn_on_the_cloud_switch():
 def t_the_local_model_still_does_as_much_as_it_can():
     fresh()
     P.write_github_mode(True)
+    P._write_dial("github")
     try:
         threshold = float(RT._cfg("routing", "complexity_threshold", 0.40) or 0.40)
-        check("CONTROL: the threshold was not lowered by the mode",
-              threshold == 0.40, threshold)
-        d = choose("merge this pull request", coding=True)
-        check("a coding GitHub turn with no local failures stays local",
+        check("CONTROL: the threshold was not lowered", threshold == 0.40, threshold)
+        short = "fix the function in that pull request"
+        d = choose(short, coding=True)
+        check("a short coding turn with no local failures stays local",
               d.gate == "complexity", (d.gate, d.reason))
         RT.note_local_failure("gh-chat")
-        d = choose("merge this pull request", coding=True, conversation="gh-chat")
+        d = choose(short, coding=True, conversation="gh-chat")
         check("... with ONE local failure it still stays local",
               d.gate == "complexity", (d.gate, d.reason))
         RT.note_local_failure("gh-chat")
-        d = choose("merge this pull request", coding=True, conversation="gh-chat")
+        d = choose(short, coding=True, conversation="gh-chat")
         check("... and only with TWO does the existing fallback pass it on",
               d.gate == "escalate" and "failed on this PC 2 times" in d.reason,
               (d.gate, d.reason))
-        check("... the fallback's own reason is still on the decision, and it is "
-              "marked automatic (the mode's yes and the fallback can both apply)",
-              d.auto is True and "failed on this PC 2 times" in d.reason, d.reason)
+        check("... marked automatic, because the dial and not a tap allowed it",
+              d.auto is True, d.reason)
     finally:
         fresh()
 

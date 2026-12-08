@@ -1289,11 +1289,11 @@ await check("the escalate checkbox is drawn from the PC, and a click posts ONE b
   await page.close();
   assert.ok(before.checkbox, "the Cloud section has no escalate checkbox");
   assert.equal(before.checkbox.checked, false, "the box was ticked while the PC said off");
-  assert.match(before.checkbox.label, /Escalate to the cloud when the work is too complex/,
+  assert.match(before.checkbox.label, /Send hard GitHub code questions by themselves/,
     before.checkbox.label);
   assert.equal(before.checkbox.describedBy, "hud-escalate-cloud-why",
     "the checkbox does not point at its own explanation");
-  assert.match(before.why, /When off, every question is answered on this PC first/,
+  assert.match(before.why, /Turning this on asks the PC for ONE approval card/,
     `the off state is not explained: ${before.why}`);
   assert.deepEqual(state.escalatePosts, [{ on: true }],
     `the click did not post exactly one boolean: ${JSON.stringify(state.escalatePosts)}`);
@@ -1303,6 +1303,18 @@ await check("the escalate checkbox is drawn from the PC, and a click posts ONE b
   // The chat body says yes ONLY because the PC's own answer now says on.
   assert.equal(body.cloud_yes, true, "the turn did not carry the PC-approved cloud yes");
   assert.deepEqual(problems, []);
+});
+
+await check("a PC with the cloud dial says escalate is off, and names the dial's position", async () => {
+  const { cloudEscalate } = await import("../src/hud-presets.js");
+  const sent = (mode, name) => ({ cloud: { dial: { mode, name },
+    escalate: { on: false, why: "replaced by the cloud dial" } } });
+  assert.deepEqual(cloudEscalate(sent("github", "Automatic for GitHub code")),
+    { on: false, why: "", dial: "github", dialName: "Automatic for GitHub code" });
+  // `on` stays false at every position: no page ever adds a yes by itself.
+  for (const mode of ["off", "ask", "task", "github"]) {
+    assert.equal(cloudEscalate(sent(mode, mode)).on, false, mode);
+  }
 });
 
 await check("a refused escalate card leaves the box UNTICKED, says so, and keeps the menu usable", async () => {

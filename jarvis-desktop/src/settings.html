@@ -208,6 +208,7 @@
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">The model and cards</span>
+            <a href="#cloud-dial">Cloud dial</a>
             <a href="#focus-presets">Focus presets</a>
             <a href="#startup-preset">Startup preset</a>
             <a href="#hardware">Hardware and models</a>
@@ -2492,6 +2493,25 @@
         </div>
       </section>
 
+      <!-- ── Cloud dial (2026-12-08; cloud-dial-settings.js,
+           src-tauri/src/cloud_dial.rs; backend jarvis_presets.py). The four
+           names and sentences are the PC's own. A looser position raises one
+           approval card, a tighter one is instant. -->
+      <section class="card" id="cloud-dial">
+        <h2 id="cd-title">Cloud dial</h2>
+        <p class="note">
+          When may a question go to a cloud model (a model on a company's
+          servers, not on this PC)? Moving the dial looser asks you first with an
+          approval card. Moving it tighter happens at once.
+        </p>
+        <div id="cd-choices" role="radiogroup" aria-labelledby="cd-title"></div>
+        <p class="status" id="cd-status" role="status">Reading the PC's setting…</p>
+        <h3>What was sent</h3>
+        <p class="note">When, where and how long. Never the words themselves.</p>
+        <p class="note" id="cd-sends-none" hidden>Nothing has been sent.</p>
+        <ul id="cd-sends"></ul>
+      </section>
+
       <!-- ── Focus presets ───────────────────────────────────────────────
            focus-presets-settings.js fills this from the PC's own preset
            answer. The names, descriptions, models, cards, costs and
@@ -4238,6 +4258,7 @@
     <script type="module" src="settings-search.js"></script>
     <script type="module" src="settings.js"></script>
 <script type="module" src="feature-directory-ui.js"></script>
+    <script type="module" src="cloud-dial-settings.js"></script>
     <script type="module" src="focus-presets-settings.js"></script>
     <script type="module" src="startup-preset-settings.js"></script>
     <script type="module" src="hardware-panel.js"></script>

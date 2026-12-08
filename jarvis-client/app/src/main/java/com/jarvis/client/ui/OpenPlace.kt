@@ -86,6 +86,7 @@ object OpenPlace {
         "protection" to Where.Go(Screen.SETTINGS, "protection"),
         // "The local model" (2026-10-31): the automatic-restart sentence and
         // switch moved off Home into this Settings card.
+        "cloud-dial" to Where.Go(Screen.SETTINGS, "cloud-dial"),
         "model-lane" to Where.Go(Screen.SETTINGS, "model-lane"),
         "on-device-model" to Where.Go(Screen.SETTINGS, "on-device-model"),
         "manner" to Where.Go(Screen.SETTINGS, "manner"),

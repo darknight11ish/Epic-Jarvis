@@ -357,6 +357,10 @@ SECTIONS: tuple = (
     Section("focus-presets", ("focus presets", "the focus presets", "presets",
                               "the preset selector", "choose a focus preset",
                               "what are you about to work on"), app="desktop"),
+    # "Cloud dial" (2026-12-08): when a question may go to a cloud model.
+    # Both apps; the phone may only move it tighter (ARCHITECTURE section 8).
+    Section("cloud-dial", ("cloud dial", "the cloud dial", "cloud dial settings",
+                           "cloud settings"), app="both"),
     # "Startup preset" (2026-11-22, the startup-preset settings PR): the preset
     # Atlas loads by itself when it starts - the focus presets plus "No
     # preset". DESKTOP ONLY: the card is settings.html's id="startup-preset"

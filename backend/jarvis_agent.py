@@ -3705,10 +3705,10 @@ def _github_mode_tool_text() -> str:
         "Turn full GitHub mode on or off. Call this tool when the owner asks for "
         "full GitHub mode or to stop it - \"turn on github mode\", \"turn it "
         "off\" - do not ask first, just call it. \"on\" raises ONE PC-only "
-        "approval card; nothing is offered and nothing goes to the cloud before "
+        "approval card; nothing is offered before "
         "that yes. \"off\" is instant, needs no card, and gives every card back. "
-        "The card says twenty GitHub and review tools are offered, a GitHub "
-        "question may go to the cloud, and the fix loop asks once per file here. "
+        "The card says twenty GitHub and review tools are offered and the fix "
+        "loop asks once per file here. "
         "Merge, push, open a PR, comment, re-run and review still raise their own "
         "card. Never say the mode is on before a tool result says so.")
 
@@ -3741,15 +3741,15 @@ def _cloud_tool_text() -> str:
     class of request in words unless the tool text itself says to call it.
     Nothing here promises a result: `cloud_escalate`'s own message is what the
     answer must repeat."""
-    return ("Turn the standing cloud escalation switch on or off. Call this tool "
-            "when the owner asks to turn cloud escalation on or off, in any words - "
-            "\"let hard questions go to the cloud\", \"escalate to the cloud when "
-            "it is too complex\" - do not ask first, just call it. \"on\" raises ONE "
-            "approval card and nothing is sent before that yes; \"off\" is instant "
-            "and needs no card. With no cloud service chosen it refuses in words "
-            "and raises nothing, naming the Cloud row in the Presets menu. Its own "
-            "result is what happened: never say cloud escalation is on before a "
-            "tool result says so.")
+    return ("Move the cloud dial: when a question may go to a cloud model. Call "
+            "this tool when the owner asks to change it, or to turn cloud "
+            "escalation on or off, in any words - do not ask first, just call it. "
+            "\"never\": nothing goes. \"off\": ask every time. "
+            "\"ask_once_per_task\": one yes covers a GitHub code task. \"on\": "
+            "automatic for GitHub code. A looser position raises ONE approval card "
+            "and nothing changes before that yes; a tighter one is instant. With no "
+            "cloud service chosen a looser one refuses in words. Its own result is "
+            "what happened: never say the dial moved before a tool result says so.")
 
 
 def _prepare_cloud_escalation(args: dict):
@@ -3759,7 +3759,7 @@ def _prepare_cloud_escalation(args: dict):
     prepare()/gate/execute() path, exactly like SETTINGS_TOOL, and
     `_PLAN_EXCLUDED_STEPS` keeps a plan step from naming it. It does not refuse
     here: what makes the closure safe is `_execute_cloud_escalation` below."""
-    return None, "Turn the standing cloud escalation switch on or off."
+    return None, "Move the cloud dial."
 
 
 def _execute_cloud_escalation(args: dict, state):
@@ -8402,8 +8402,8 @@ TOOLS: dict = {
         ESCALATION_TOOL, _cloud_tool_text(),
         {"type": "object", "properties": {
             "action": {"type": "string",
-                       "enum": ["on", "off"],
-                       "description": "on raises ONE approval card; off is instant"}},
+                       "enum": ["never", "off", "ask_once_per_task", "on"],
+                       "description": "looser raises ONE approval card; tighter is instant"}},
          "required": ["action"]},
         _prepare_cloud_escalation,
         lambda args, state, **_: _execute_cloud_escalation(args, state),
@@ -23155,9 +23155,10 @@ def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
     if _settings_turn_is_shaped(watch):
         return stop(SETTINGS_AFTER_OUTSIDE)
     want = str(args.get("action") or "").strip().lower()
-    if want not in ("on", "off"):
-        return stop("refused: the action has to be \"on\" or \"off\". Nothing was "
-                    "changed. Say which of those the owner asked for.")
+    if want not in ("never", "off", "ask_once_per_task", "on"):
+        return stop("refused: the action has to be \"never\", \"off\", "
+                    "\"ask_once_per_task\" or \"on\". Nothing was changed. Say which "
+                    "of those the owner asked for.")
     try:
         import jarvis_presets as P
     except Exception as exc:                                # noqa: BLE001
@@ -23169,13 +23170,18 @@ def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
     # `card: False` - so neither may ever be refused by a limit about cards
     # (2026-11-07, found by the #1209 audit: the limit was read before the
     # action was, so a card-full answer refused an instant OFF in words).
-    if want == "on" and not P.escalate_on():
+    target = {"never": "off", "off": "ask", "ask_once_per_task": "task",
+              "on": "github"}[want]
+    if want != "off" and P.DIAL_MODES.index(target) > P.DIAL_MODES.index(P.dial_mode()):
         limit = _card_limit(watch, name)
         if watch.cards >= limit:
             return stop(CARD_LIMIT_ERROR.format(n=limit))
     out.set_status("approval")
     try:
-        status, body = P.cloud_escalate(on=(want == "on"), gate_check=checker)
+        if want in ("on", "off"):
+            status, body = P.cloud_escalate(on=(want == "on"), gate_check=checker)
+        else:
+            status, body = P.set_dial(mode=target, gate_check=checker)
     except Exception as exc:                                # noqa: BLE001
         out.set_status("thinking")
         return stop(f"{name} could not change the cloud switch "
@@ -23190,7 +23196,7 @@ def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
     changed = bool(body.get("changed"))
     ok_body = bool(body.get("ok"))
     ok = ok_body and changed
-    now_on = body.get("on")
+    now_on = P.dial_mode() in ("task", "github")
     said = str(body.get("message") or body.get("error") or "")
     if ok and carded:
         steps.append({"tool": name, "ran": True, "ok": True, "outcome": "approved"})
@@ -23217,6 +23223,7 @@ def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
         say_step("tool_refused", name)
     reply({"ok": bool(body.get("ok")), "changed": changed, "on": now_on,
+           "dial": P.dial_mode(),
            "card": carded, "outcome": str(body.get("outcome") or ""),
            "said": said, "http": status,
            "error": "" if body.get("ok") else (said or "cloud escalation was not "

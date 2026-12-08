@@ -869,8 +869,8 @@ GITHUB_MODE_TITLE = "Full GitHub mode"
 #: card says so in its own words, and a row sentence that promised it on the
 #: Settings page would be a promise that page cannot keep.
 GITHUB_MODE_EFFECT = (
-    "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud "
-    "without asking again. Asked in chat, turning it on also makes the fix loop ask "
+    "Offers all twenty GitHub tools. Whether a question goes to the cloud is the "
+    "cloud dial's choice, not this switch's. Asked in chat, turning it on also makes the fix loop ask "
     "once for that chat, not once per file. Merge, push, open PR, comment, re-run, "
     "create a repo, labels, edit and review each keep their own card.")
 #: Where the owner changes it, in plain words - also the lead's contract.
@@ -878,15 +878,13 @@ GITHUB_MODE_WHERE = ("Settings, What asks first, on this PC - turning it on need
                      "Windows Hello. Either app can turn it off.")
 #: The payload's own paragraph, drawn under the row.
 GITHUB_MODE_WHAT = (
-    "On: the AI model is offered all twenty GitHub and review tools, a hard GitHub "
-    "question may go to the cloud service you chose without asking for that one "
-    "question, and in the chat you turned it on from the fix loop stops asking per "
+    "On: the AI model is offered all twenty GitHub and review tools, and in the chat you turned it on from the fix loop stops asking per "
     "file it changes in a pull request's scratch copy. Merge, push, open a pull "
     "request, comment, re-run a workflow, create a repository, use a workflow, "
     "change labels, edit a pull request and post a review each keep their own card; "
     "email, your files, credentials and stored memory still never leave this PC. "
-    "Off: instantly, from either app, with no card - every card comes back at once "
-    "and a GitHub question stays here until you say yes for it.")
+    "Off: instantly, from either app, with no card - every card comes back at once. "
+    "Questions going to the cloud follow the cloud dial either way.")
 #: The card's title line (the row the two apps draw).
 GITHUB_MODE_CARD_TITLE = "Turn on full GitHub mode?"
 #: What the owner reads after an approved card, and after the instant off. The
@@ -894,8 +892,7 @@ GITHUB_MODE_CARD_TITLE = "Turn on full GitHub mode?"
 #: because only a chat has a conversation id to scope it to.
 GITHUB_MODE_ON = (
     "Full GitHub mode is on: the AI model is offered all twenty GitHub and review "
-    "tools, and a hard GitHub question may go to the cloud without asking for that "
-    "question.")
+    "tools.")
 GITHUB_MODE_ON_CHAT = (
     " In THIS chat, the fix loop's file writes now ask once - this approval - "
     "instead of per file. It ends when you turn full GitHub mode off, when this "
@@ -960,9 +957,8 @@ def _github_mode_card(with_chat: bool) -> str:
         "If you approve, the AI model is offered all twenty GitHub and review tools - "
         "the eighteen GitHub tools and both local review gates. Every use is still "
         "decided by its own card, as each row of \"What asks first\" says.",
-        "A hard GitHub question may then go to the cloud service you chose in the "
-        "Presets menu without asking you for that question. Only a GitHub-shaped one: "
-        "anything else still asks first, and every privacy rule still answers here.",
+        "It does not send anything to the cloud: that is the cloud dial's choice, and "
+        "every privacy rule still answers here.",
         per_file,
         "Merge, push, open a pull request, comment, re-run a workflow, create a "
         "repository, use a workflow, change labels, edit a pull request and post a "
@@ -2670,7 +2666,7 @@ NO_SWITCH_NOTE = {
     "cloud_escalation": (
         "This one is not a switch of its own: it rides with \"Change one of "
         "Jarvis's own settings\", and while that tool is offered the AI is "
-        "offered this too. Its card is the Presets menu's Cloud row switch, so "
+        "offered this too. Its card is the cloud dial's own, so "
         "nothing was changed here."),
 }
 

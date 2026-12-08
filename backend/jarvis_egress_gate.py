@@ -17,9 +17,10 @@ WHAT IT DECIDES
   * A LOOPBACK address (127.0.0.1, anything in 127.0.0.0/8, localhost, ::1) is
     this PC talking to itself. It is ALWAYS allowed and needs no file read.
   * Any other address needs ALL THREE of these to say yes:
-      1. The standing cloud switch is ON: escalate-cloud.json in the Jarvis
-         settings folder says {"on": true}. Absent, unreadable or corrupt is
-         OFF. Read by jarvis_presets.escalate_on(), not read again here.
+      1. The cloud dial allows it: jarvis_presets.cloud_allowed(). Off, or a
+         dial file that cannot be read, is no. A dial never moved keeps what the
+         old standing switch (escalate-cloud.json) said. (Below, "the standing
+         switch" means this answer.)
       2. Lockdown is OFF. Read by jarvis_asks_first.lockdown_on(), whose own
          reading already fails closed (a damaged file reads as ON).
       3. The monthly money cap in chatbot/api-money.json is readable, set for
@@ -189,6 +190,30 @@ def _money_refusal(pid: str, chars: int, **where) -> Optional[Decision]:
     return _refuse(MONEY_LIMIT, "Nothing was sent. " + str(why), **where)
 
 
+#: The senders whose words go to a cloud AI model, and what the send record
+#: calls them. A web search is not one, so it is not in the record.
+_RECORDED = {"jarvis_chatbot_api": "a chatbot message",
+             "jarvis_chatbot_web": "a chatbot website message",
+             "jarvis_quiz_cloud": "a quiz answer to grade"}
+
+
+def _record(caller, target, payload) -> None:
+    """One line in the cloud send record: where, what kind and how long. The
+    payload's SIZE only. A record that cannot be written changes no answer."""
+    what = _RECORDED.get(str(caller or ""))
+    if not what:
+        return
+    try:
+        from urllib.parse import urlsplit
+        import jarvis_presets
+        jarvis_presets.log_cloud_send(
+            service=urlsplit(str(target)).hostname or "", model="",
+            what=what, how="a feature that asks for itself",
+            chars=len(payload) if isinstance(payload, (str, bytes, bytearray)) else 0)
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
 def check_egress(caller, target_url, payload, surface,
                  local_only: Optional[bool] = None,
                  no_money_cap: str = "") -> Decision:
@@ -248,18 +273,17 @@ def check_egress(caller, target_url, payload, surface,
             return _refuse(LOCKDOWN, "Nothing was sent: Lockdown is on, so Jarvis is not "
                                       "using a cloud service.", **where)
 
-        # 4. The standing cloud switch. Absent, unreadable or corrupt is OFF.
+        # 4. The cloud dial (`cloud_allowed`). Off, unreadable or corrupt is no.
         try:
             import jarvis_presets as presets
-            on = bool(presets.escalate_on())
+            on = bool(presets.cloud_allowed())
         except Exception:
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
         if not on:
             return _refuse(ESCALATE_OFF,
-                           "Nothing was sent: Jarvis only uses a cloud service when the "
-                           "standing cloud switch is on, and this PC's switch is off or "
-                           "cannot be read. You can turn it on in the Presets menu, under "
-                           "Cloud.", **where)
+                           "Nothing was sent: the cloud dial on this PC does not allow a "
+                           "cloud service right now. You can move it in Settings, or say "
+                           "\"set the cloud dial to ask every time\".", **where)
 
         # 5. The monthly cap for the service this address belongs to.
         try:
@@ -274,6 +298,7 @@ def check_egress(caller, target_url, payload, surface,
             claim = str(no_money_cap or "")
             if claim and claim == caller and claim in NO_MONEY_CAP_CALLERS:
                 where["no_money_cap"] = claim
+                _record(caller, target, payload)
                 return Decision(True, ALLOWED, "", **where)
             return _refuse(UNKNOWN_SERVICE,
                            "Nothing was sent: Jarvis has no cloud service settings for "
@@ -285,6 +310,7 @@ def check_egress(caller, target_url, payload, surface,
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
         if no is not None:
             return no
+        _record(caller, target, payload)
         return Decision(True, ALLOWED, "", **where)
     except Exception:  # the belt over every brace above: never raise outward
         return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)

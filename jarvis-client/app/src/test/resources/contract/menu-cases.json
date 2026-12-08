@@ -176,6 +176,27 @@
       ]
     },
     {
+      "id": "settings.cloud-dial",
+      "title": "Cloud dial",
+      "about": "When a question may go to a cloud model, and what was sent.",
+      "apps": [
+        "desktop",
+        "phone"
+      ],
+      "area": "settings",
+      "view": "",
+      "kind": "card",
+      "group": null,
+      "parent": null,
+      "hide": false,
+      "collapse": true,
+      "why": "Never hideable: it says what may leave your PC and lists what did.",
+      "names": [
+        "cloud dial",
+        "the cloud dial"
+      ]
+    },
+    {
       "id": "settings.protection",
       "title": "Protected from Jarvis",
       "about": "The folders, files and programs Jarvis may not touch, and what it may do with them.",
@@ -3031,6 +3052,10 @@
       "why": "Removing a lost phone must stay reachable."
     },
     {
+      "id": "settings.cloud-dial",
+      "why": "Never hideable: it says what may leave your PC and lists what did."
+    },
+    {
       "id": "settings.protection",
       "why": "Removing an entry always needs this row; hiding it would hide the list itself."
     },
@@ -3226,6 +3251,7 @@
     "chatbots": "group.chatbots",
     "check for tool updates": "settings.tool-updates",
     "choose a focus preset": "settings.focus-presets",
+    "cloud dial": "settings.cloud-dial",
     "coming up": "brain.work.coming-up",
     "compute": "brain.model.compute",
     "connection": "settings.connection",
@@ -3564,6 +3590,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -3678,6 +3705,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -3785,6 +3813,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -3887,6 +3916,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -3992,6 +4022,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -4094,6 +4125,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -4195,6 +4227,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -4297,6 +4330,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -4401,6 +4435,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -4515,6 +4550,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -4626,6 +4662,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -4740,6 +4777,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -4852,6 +4890,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -4966,6 +5005,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -5085,6 +5125,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -5199,6 +5240,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -5313,6 +5355,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -5427,6 +5470,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -5531,6 +5575,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -5645,6 +5690,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -5762,6 +5808,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -5864,6 +5911,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -5971,6 +6019,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -6085,6 +6134,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -6192,6 +6242,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -6306,6 +6357,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -6416,6 +6468,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -6530,6 +6583,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -6640,6 +6694,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -6742,6 +6797,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -6842,6 +6898,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -6944,6 +7001,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -7041,6 +7099,7 @@
         "settings.first-run": false,
         "settings.setup-questionnaire": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.animal-options": false,
@@ -7155,6 +7214,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.voice": false,
@@ -7262,6 +7322,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -7364,6 +7425,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -7464,6 +7526,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -7566,6 +7629,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,
@@ -7672,6 +7736,7 @@
         "settings.all-features": false,
         "settings.calendar": false,
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.files": false,
         "settings.appearance-card": false,
@@ -7774,6 +7839,7 @@
       },
       "collapsed": {
         "settings.devices": false,
+        "settings.cloud-dial": false,
         "settings.protection": false,
         "settings.appearance-card": false,
         "settings.approval-cards": false,

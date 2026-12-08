@@ -162,11 +162,12 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "quick-tiles" to 35,
     "screen-rate" to 36,
     // ── AI model, limits and the rest ──
-    "model-lane" to 37,
-    "on-device-model" to 38,
-    "limits" to 39,
-    "calendar" to 40,
-    "all-features" to 41,
+    "cloud-dial" to 37,
+    "model-lane" to 38,
+    "on-device-model" to 39,
+    "limits" to 40,
+    "calendar" to 41,
+    "all-features" to 42,
 )
 
 /**
@@ -1093,6 +1094,10 @@ fun SettingsScreen(
             // (ModelLaneSection.kt), the same calls Home's switch made; the
             // section is indexed in SettingsSearch and reachable from
             // SettingsJump, so it stays discoverable now that Home is clean.
+            if (drawn("cloud-dial")) item(key = "cloud-dial") {
+                CloudDialSection()
+            }
+
             if (drawn("model-lane")) item(key = "model-lane") {
                 ModelLaneSection()
             }

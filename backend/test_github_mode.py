@@ -21,8 +21,8 @@ WHAT THIS SUITE PINS, each one a separate way the feature can regress:
   2. ON IS ONE CARD and NOTHING is written before a person says yes: a denied,
      timed-out or nobody-asked verdict writes no file, no tool line and no
      per-file approval.
-  3. THE CARD SAYS WHAT THE OWNER MUST KNOW: the twenty tools, the cloud
-     forwarding, the per-file approval and exactly how it ends, the ten writes
+  3. THE CARD SAYS WHAT THE OWNER MUST KNOW: the twenty tools, that the cloud
+     dial (not this mode) decides what goes to the cloud, the per-file approval and exactly how it ends, the ten writes
      that keep their own cards, what still never leaves the PC, that OFF is
      instant, and what a no costs.
   4. THE TIER MUST BE "ask": a looser line switches the mode off rather than
@@ -268,9 +268,8 @@ CARD_FACTS = (
      "the twenty tools are offered"),
     ("the eighteen GitHub tools and both local review gates",
      "the twenty are named, not just counted"),
-    ("may then go to the cloud service you chose in the Presets menu",
-     "the cloud forwarding is said"),
-    ("Only a GitHub-shaped one", "the forwarding is limited to GitHub work"),
+    ("It does not send anything to the cloud", "no cloud sending is promised"),
+    ("that is the cloud dial's choice", "the dial is named as what decides"),
     ("stops asking you for each file", "the per-file card is replaced"),
     ("this chat ends, 8 hours pass, or Jarvis restarts",
      "the per-file approval's four endings are said"),
@@ -464,8 +463,8 @@ def t_the_settings_route_is_pc_only_for_on_and_instant_for_off():
 #: sentences (the lead's contract, 2026-11-25). A change here is a cross-lane
 #: change, which is why the suite pins the words.
 CONTRACT_EFFECT = (
-    "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud "
-    "without asking again. Asked in chat, turning it on also makes the fix loop ask "
+    "Offers all twenty GitHub tools. Whether a question goes to the cloud is the "
+    "cloud dial's choice, not this switch's. Asked in chat, turning it on also makes the fix loop ask "
     "once for that chat, not once per file. Merge, push, open PR, comment, re-run, "
     "create a repo, labels, edit and review each keep their own card.")
 CONTRACT_WHERE = ("Settings, What asks first, on this PC - turning it on needs "

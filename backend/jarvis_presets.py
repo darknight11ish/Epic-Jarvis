@@ -1242,14 +1242,89 @@ def cloud_lanes() -> list:
     return [CLOUD_LANE] if cloud_chosen() else []
 
 
-def escalate_on() -> bool:
-    """Is the PC's own standing escalation switch ON?
+# --------------------------------------------------------------------------
+#   The cloud dial (the owner's decision, 2026-12-06): when may a question go?
+# --------------------------------------------------------------------------
+# FOUR POSITIONS, TIGHTEST FIRST, and the order IS the rule: moving RIGHT is a
+# loosening and raises ONE `change_own_config` card; moving LEFT is instant.
+#
+#   off     nothing is sent to a cloud model, whatever anyone taps or types
+#   ask     "Ask every time" (the default): only your yes for that question
+#   task    "Ask once per task": one yes covers the GitHub code questions in
+#           that chat for TASK_HOURS hours
+#   github  "Automatic for GitHub code": GitHub code questions go by themselves
+#
+# `jarvis_router.choose()` enforces it, after every privacy gate. The dial can
+# only ever stop or allow a turn those gates already passed.
+#
+# IT REPLACES THE ON/OFF SWITCH (`escalate-cloud.json`). That file is no longer
+# written. It is still READ for one thing, on a PC whose dial has never been
+# moved: whether the other cloud features (chatbot, quiz grading) were allowed,
+# so that updating changes nothing for them (`cloud_allowed`).
 
-    ON only when the file says so, literally: absent, unreadable, corrupt or
-    holding anything but `"on": true` reads as OFF. That is the same
-    fail-closed shape `jarvis_auto_router`'s own switch keeps, and it is the
-    direction a privacy switch has to fail in. Never raises.
+CLOUD_DIAL_FILE = "cloud-dial.json"
+CLOUD_DIAL_PATH = "/api/cloud-dial"
+DIAL_MODES = ("off", "ask", "task", "github")
+DIAL_DEFAULT = "ask"
+DIAL_NAMES = {"off": "Off", "ask": "Ask every time",
+              "task": "Ask once per task", "github": "Automatic for GitHub code"}
+#: How long one yes lasts in "Ask once per task" (GitHub mode's own number).
+TASK_HOURS = 8
+#: The record of what was sent: no message text, ever.
+CLOUD_SENDS_FILE = "cloud-sends.jsonl"
+CLOUD_SENDS_KEPT = 500
+_SENDS_LOCK = threading.Lock()
+
+
+def _dial_path():
+    return _config_dir() / CLOUD_DIAL_FILE
+
+
+def dial_state() -> dict:
+    """{"mode", "chosen", "since", "why"} - read from this PC's file every time.
+
+    No file is the shipped default, "ask". A file that cannot be read, or that
+    names a position this code does not know, reads as OFF and says why: a
+    privacy setting fails closed. `chosen` says whether the owner has ever
+    moved the dial. Never raises.
     """
+    out = {"mode": DIAL_DEFAULT, "chosen": False, "since": 0.0, "why": ""}
+    try:
+        import json
+        raw = _dial_path().read_text(encoding="utf-8")
+        doc = json.loads(raw)
+        mode = doc["mode"]
+        if mode not in DIAL_MODES:
+            raise ValueError("unknown position")
+        out.update(mode=mode, chosen=True, since=float(doc.get("since") or 0.0))
+    except FileNotFoundError:
+        pass
+    except Exception:
+        out.update(mode="off", chosen=True,
+                   why="the dial's file on this PC cannot be read, so it counts as Off")
+    return out
+
+
+def dial_mode() -> str:
+    return dial_state()["mode"]
+
+
+def _write_dial(mode: str) -> bool:
+    """Save the dial. Atomic; False (and nothing changed) on any error."""
+    import json
+    try:
+        _config_dir().mkdir(parents=True, exist_ok=True)
+        tmp = _dial_path().with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"mode": mode, "since": time.time()},
+                                  indent=2) + "\n", encoding="utf-8")
+        tmp.replace(_dial_path())
+        return True
+    except Exception:
+        return False
+
+
+def _old_switch_on() -> bool:
+    """The retired on/off switch's file, read only by `cloud_allowed`."""
     try:
         import json
         doc = json.loads(_escalate_path().read_text(encoding="utf-8"))
@@ -1258,26 +1333,110 @@ def escalate_on() -> bool:
     return isinstance(doc, dict) and doc.get("on") is True
 
 
-def escalate_why() -> str:
-    """The plain sentence for `cloud.escalate.why` - "" when it is ON."""
-    if escalate_on():
-        return ""
-    return ("not turned on for this PC" if not _escalate_path().exists()
-            else "the setting on this PC cannot be read, so it stays off")
+def cloud_allowed() -> bool:
+    """May a cloud feature that asks for itself (chatbot, quiz grading) send?
+
+    Off means no. A dial the owner has moved to any other position means yes:
+    every such position was reached through a card. A dial never moved keeps
+    exactly what this PC allowed before the dial existed.
+    """
+    state = dial_state()
+    if state["chosen"]:
+        return state["mode"] != "off"
+    return _old_switch_on()
 
 
-def _write_cloud_escalate(on: bool) -> bool:
-    """Save the switch. Atomic; False (and nothing changed) on any error."""
+def escalate_on() -> bool:
+    """May a yes tapped in one of this PC's apps count? Everything but Off.
+
+    THE NAME IS KEPT FOR ONE CALLER: the line `cloud-escalate.patch` put in
+    jarvis_hud.py asks this before it counts an app's `cloud_yes`. Both apps
+    send `X-Jarvis-Client: hud`, so with the old switch off their "Try the
+    cloud model" tap was silently ignored. It is NOT a standing yes: nothing
+    reads it to send a question by itself (`jarvis_router` reads the dial).
+    """
+    return dial_mode() != "off"
+
+
+def dial_view() -> dict:
+    """The dial for a screen: position, every position's name and words."""
+    state = dial_state()
+    return {"mode": state["mode"], "name": DIAL_NAMES[state["mode"]],
+            "why": state["why"], "task_hours": TASK_HOURS,
+            "modes": [{"mode": m, "name": DIAL_NAMES[m], "words": dial_words(m)}
+                      for m in DIAL_MODES]}
+
+
+def dial_words(mode: str) -> str:
+    """One position, in plain words - the same sentence on every screen."""
+    return {
+        "off": "Nothing is sent to a cloud model.",
+        "ask": "Atlas answers on this PC. A question goes to the cloud only when "
+               "you say yes for that question.",
+        "task": f"One yes covers the GitHub code questions in that chat for "
+                f"{TASK_HOURS} hours. Everything else still asks every time.",
+        "github": "Hard questions about code in your GitHub work go without asking. "
+                  "Everything else still asks every time.",
+    }.get(mode, "")
+
+
+def dial_sentence(mode: str) -> str:
+    """The one sentence chat uses for where the dial is."""
+    return {
+        "off": "The cloud dial is Off, so nothing is sent to a cloud model.",
+        "ask": "The cloud dial is at \"Ask every time\", so each cloud turn needs "
+               "your yes.",
+        "task": f"The cloud dial is at \"Ask once per task\", so one yes covers the "
+                f"GitHub code questions in that chat for {TASK_HOURS} hours.",
+        "github": "The cloud dial is at \"Automatic for GitHub code\", so a hard "
+                  "question about code in your GitHub work may go without asking you "
+                  "first.",
+    }.get(mode, "")
+
+
+def log_cloud_send(*, service: str, model: str, what: str, how: str,
+                   chars: int = 0, words: int = 0) -> bool:
+    """Write one line for one send: when, where, which model, what kind, why it
+    was allowed and how long it was. NEVER the message, an answer or a key."""
     import json
+    row = {"at": time.time(), "service": str(service)[:80], "model": str(model)[:80],
+           "what": str(what)[:60], "how": str(how)[:80],
+           "chars": int(chars or 0), "words": int(words or 0)}
     try:
-        _config_dir().mkdir(parents=True, exist_ok=True)
-        tmp = _escalate_path().with_suffix(".json.tmp")
-        tmp.write_text(json.dumps({"on": bool(on), "on_since": time.time()},
-                                  indent=2) + "\n", encoding="utf-8")
-        tmp.replace(_escalate_path())
+        with _SENDS_LOCK:
+            path = _config_dir() / CLOUD_SENDS_FILE
+            _config_dir().mkdir(parents=True, exist_ok=True)
+            try:
+                kept = path.read_text(encoding="utf-8").splitlines()
+            except FileNotFoundError:
+                kept = []
+            kept = (kept + [json.dumps(row)])[-CLOUD_SENDS_KEPT:]
+            tmp = path.with_suffix(".jsonl.tmp")
+            tmp.write_text("\n".join(kept) + "\n", encoding="utf-8")
+            tmp.replace(path)
         return True
     except Exception:
         return False
+
+
+def cloud_sends(limit: int = 20) -> list:
+    """The newest sends first. A damaged line is skipped, never guessed at."""
+    import json
+    try:
+        lines = (_config_dir() / CLOUD_SENDS_FILE).read_text(encoding="utf-8").splitlines()
+    except Exception:
+        return []
+    out = []
+    for line in reversed(lines):
+        if len(out) >= max(0, int(limit)):
+            break
+        try:
+            row = json.loads(line)
+        except Exception:
+            continue
+        if isinstance(row, dict):
+            out.append(row)
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -1300,18 +1459,9 @@ def _write_cloud_escalate(on: bool) -> bool:
 # in jarvis_agent.py, and the grant READS this file on every use, so a stale
 # in-memory grant cannot outlive an off.
 #
-# READ WHERE. `jarvis_router.github_mode_escalation()` is the ONLY reader that
-# decides anything, and it is consulted at gate 6 and nowhere else - so no
-# request body, header or client flag can reach it, and every privacy gate in
-# choose() has already had its chance to answer local. `jarvis_asks_first` and
-# `jarvis_agent` read it for the status/payload and for the fix-write grant;
-# neither can *set* it.
-#
-# WHY IT IS SEPARATE FROM `escalate-cloud.json` (an owner decision for the lead,
-# recorded in the design): reusing the cloud switch would make GitHub mode cover
-# every cloud-escalatable turn, which is wider than the owner asked for. This
-# one is consulted only for a GitHub-shaped turn (`github_shaped_turn`) and it
-# does not choose the service - the Presets menu's own Cloud row does.
+# READ WHERE. `jarvis_asks_first` and `jarvis_agent` read it for the status and
+# the fix-write grant; neither can *set* it. Since the cloud dial (2026-12-08)
+# it no longer sends anything to the cloud: the dial decides that.
 GITHUB_MODE_FILE = "github-mode.json"
 
 
@@ -1347,7 +1497,7 @@ def write_github_mode(on: bool) -> bool:
 
     Called ONLY from `jarvis_asks_first.set_github_mode`, after the
     `github_mode` card was approved - the same rule
-    `_write_cloud_escalate` follows: a denial, a timeout or a refusal writes
+    `_write_dial` follows: a denial, a timeout or a refusal writes
     nothing at all. Short of an OS-level failure this cannot be called by a
     request body, a client flag or a tool's own choice.
     """
@@ -1415,13 +1565,16 @@ def cloud_view() -> dict:
     """The `/api/presets` answer's new `cloud` key.
 
     `provider` is the service in use ("" when none is), `providers` every
-    connected service (see cloud_providers), `escalate` the PC's own standing
-    switch. Additive: the local presets are untouched, `version` stays 1, and
-    every reader that does not know this key ignores it.
+    connected service (see cloud_providers), `dial` the cloud dial. `escalate`
+    is the retired on/off switch and is ALWAYS off: an older HUD page adds a
+    yes of its own to every message while it reads on. Additive: the local
+    presets are untouched, `version` stays 1, and every reader that does not
+    know a key ignores it.
     """
     return {"provider": cloud_chosen(),
             "providers": cloud_providers(),
-            "escalate": {"on": escalate_on(), "why": escalate_why()}}
+            "dial": dial_view(),
+            "escalate": {"on": False, "why": "replaced by the cloud dial"}}
 
 
 def cloud_state() -> dict:
@@ -1450,8 +1603,14 @@ def cloud_state() -> dict:
     pid = cloud_chosen()
     out["provider"] = pid
     try:
-        out["escalate"] = bool(escalate_on())
-        out["escalate_why"] = escalate_why()
+        state = dial_state()
+        out["dial"] = state["mode"]
+        out["dial_name"] = DIAL_NAMES[state["mode"]]
+        out["dial_line"] = dial_sentence(state["mode"])
+        # `escalate` keeps its old meaning for its readers: may anything go
+        # with no yes for that question?
+        out["escalate"] = state["mode"] in ("task", "github")
+        out["escalate_why"] = "" if out["escalate"] else state["why"]
     except Exception:                                       # noqa: BLE001
         pass
     if pid and pid in API.PRESETS:
@@ -1512,14 +1671,11 @@ def cloud_state_line() -> str:
     if st["ready"]:
         return (f"The Cloud preset is set to {who}; its key is saved on this PC, but it "
                 f"cannot be used right now: {st['ready']} Nothing is sent to it.")
-    escalate = (" The standing escalation switch is ON, so a hard question may go there "
-                "without a per-question yes after every privacy gate; it is off at once."
-                if st["escalate"] else
-                " The standing escalation switch is OFF, so each cloud turn needs the "
-                "owner's yes.")
+    escalate = (" " + str(st.get("dial_line") or "Each cloud turn needs the owner's yes.")
+                + " Making it tighter takes effect at once.")
     return (f"The Cloud preset is set to {who}; its key is saved on this PC and it can be "
             f"used now. A question is sent there only when the owner allows it (the Try "
-            f"the cloud model button, a standing switch, or an explicit request), never "
+            f"the cloud model button, the cloud dial, or an explicit request), never "
             f"with email, files, credentials, stored memory, a picture, a screen or a "
             f"tainted conversation. Choosing the preset alone sends nothing.{escalate} "
             f"The owner can ask in the chat itself, for example 'send this to the "
@@ -1607,9 +1763,9 @@ def _service_words(API, provider: str) -> tuple:
 def _cloud_card_text(API, provider: str) -> str:
     """What applying this provider changes, in the owner's own words."""
     company, host, model, money = _service_words(API, provider)
-    said = (f"Send hard questions to {company} ({host}, model {model}) instead of "
-            f"answering them on this PC. Every message then goes to {company}'s own "
-            f"servers, under its terms, and is billed to your account there.")
+    said = (f"Use {company} ({host}, model {model}) as the cloud service. When a "
+            f"question may go there is the cloud dial's choice. What is sent goes to "
+            f"{company}'s own servers, under its terms, and is billed to your account there.")
     if money:
         said += " " + money
     said += (" A file, a picture, your screen, a conversation that read outside text "
@@ -1618,13 +1774,11 @@ def _cloud_card_text(API, provider: str) -> str:
     return said
 
 
-def _escalate_card_text(API=None) -> str:
-    """The ONE card turning the standing switch ON raises.
+def _dial_card_text(mode: str) -> str:
+    """The ONE card moving the dial looser raises.
 
-    In the owner's own words, and naming the provider when one is chosen: he
-    is being asked to let Jarvis spend money and send his words without a
-    per-question yes, so the sentence has to say both, and say what still
-    does NOT go.
+    It names the position and the company, says what may then be sent, and what
+    still never goes.
     """
     provider = cloud_chosen()
     who = "the cloud service you chose"
@@ -1634,12 +1788,96 @@ def _escalate_card_text(API=None) -> str:
             who = _API.PRESETS[provider].company
         except Exception:
             who = "the cloud service you chose"
-    return (f"Jarvis may send a hard question to {who} without asking you first. "
-            f"A file, a picture, your screen, a conversation that read outside text and "
-            f"a question using a listed private word still never leave this PC, and "
-            f"the monthly money limit still applies. A personal question written in "
-            f"ordinary words can still be sent, because the private check only knows "
-            f"a list of words.")
+    return (f"Set the cloud dial to \"{DIAL_NAMES[mode]}\" ({who}). {dial_words(mode)} "
+            f"It also lets cloud features that ask for themselves, such as the chatbot "
+            f"and quiz grading, run. A file, a picture, your screen, a conversation that "
+            f"read outside text and a question using a listed private word still never "
+            f"leave this PC, and the monthly money limit still applies. A personal "
+            f"question written in ordinary words is not always caught, because the "
+            f"private check only knows a list of words.")
+
+
+def set_dial(*, mode, gate_check=None) -> tuple:
+    """Move the cloud dial: looser raises ONE card, tighter is instant.
+
+    ORDER: refuse a position that does not exist (400) -> nothing to do (200)
+    -> a looser position with no cloud service chosen refuses BEFORE a card
+    (409) -> the card -> only after that yes, and only if the dial did not move
+    while the card waited, write the file.
+    """
+    want = str(mode or "").strip().lower()
+    if want not in DIAL_MODES:
+        return 400, {"ok": False, "changed": False, "card": False,
+                     "error": f"the cloud dial's positions are {', '.join(DIAL_MODES)}"}
+    before = dial_state()
+    now = before["mode"]
+    looser = DIAL_MODES.index(want) > DIAL_MODES.index(now)
+    # A dial never moved shows "Ask every time" on a PC where the other cloud
+    # features are still off. Choosing it then turns them on, so it asks too.
+    if want == now == DIAL_DEFAULT and not before["chosen"] and not _old_switch_on():
+        looser = True
+    if want == now and not looser:
+        return 200, {"ok": True, "changed": False, "card": False, "mode": now,
+                     "message": f"The cloud dial is already at \"{DIAL_NAMES[now]}\".",
+                     "dial": dial_view()}
+    if looser:
+        if not cloud_chosen():
+            return 409, {"ok": False, "changed": False, "card": False, "mode": now,
+                         "error": ("no cloud service has been chosen on this PC yet - "
+                                   "pick one in the Presets menu first"),
+                         "dial": dial_view()}
+        verdict = (gate_check or _gate)(
+            CLOUD_ACTION, {"text": _dial_card_text(want), "costs_money": "cloud",
+                           "pid": cloud_chosen()},
+            f"set the cloud dial to {DIAL_NAMES[want]}")
+        if not getattr(verdict, "allowed", False):
+            return 200, {"ok": False, "changed": False, "card": True, "mode": dial_mode(),
+                         "outcome": str(getattr(verdict, "outcome", "refused")),
+                         "message": ("Not changed - the cloud dial stays at "
+                                     f"\"{DIAL_NAMES[dial_mode()]}\"."),
+                         "dial": dial_view()}
+        after = dial_state()
+        if (after["mode"], after["since"]) != (before["mode"], before["since"]):
+            return 200, {"ok": False, "changed": False, "card": True, "mode": after["mode"],
+                         "message": ("Not changed - the dial was moved while the card was "
+                                     f"waiting, and stays at \"{DIAL_NAMES[after['mode']]}\"."),
+                         "dial": dial_view()}
+    if not _write_dial(want):
+        return 503, {"ok": False, "changed": False, "card": looser, "mode": now,
+                     "error": "the cloud dial could not be saved on this PC; nothing was "
+                              "changed",
+                     "dial": dial_view()}
+    return 200, {"ok": True, "changed": True, "card": looser, "mode": want,
+                 "message": f"The cloud dial is now \"{DIAL_NAMES[want]}\". {dial_words(want)}",
+                 "dial": dial_view()}
+
+
+def _from_this_pc(handler) -> bool:
+    """Is this request from this PC itself? Anything unclear is no."""
+    try:
+        import jarvis_owner_check
+        peer = handler.client_address[0]
+        try:
+            local = handler.connection.getsockname()[0]
+        except Exception:
+            local = None
+        return bool(jarvis_owner_check.from_this_pc(peer, local))
+    except Exception:
+        return False
+
+
+def dial_from_body(body, *, local: bool = False) -> tuple:
+    """`POST /api/cloud-dial {"mode": ...}`. From another device the dial may
+    only move tighter: loosening is done on the PC, as the old switch was."""
+    if not isinstance(body, dict) or not isinstance(body.get("mode"), str):
+        return 400, {"ok": False, "error": 'expected {"mode": "off"|"ask"|"task"|"github"}'}
+    want = body["mode"].strip().lower()
+    if (not local and want in DIAL_MODES
+            and DIAL_MODES.index(want) > DIAL_MODES.index(dial_mode())):
+        return 403, {"ok": False, "changed": False, "card": False,
+                     "error": "Make the cloud dial looser on your PC.",
+                     "dial": dial_view()}
+    return set_dial(mode=want)
 
 
 def apply_cloud(*, provider="", gate_check=None) -> tuple:
@@ -1683,7 +1921,7 @@ def apply_cloud(*, provider="", gate_check=None) -> tuple:
     company = API.PRESETS[pid].company
     verdict = (gate_check or _gate)(
         CLOUD_ACTION, {"text": words},
-        f"send hard questions to {company} instead of answering them on this PC")
+        f"use {company} as the cloud service")
     if not getattr(verdict, "allowed", False):
         return 200, {"ok": False, "changed": False, "provider": cloud_chosen(),
                      "preset": cloud_preset_view(),
@@ -1707,61 +1945,19 @@ def apply_cloud(*, provider="", gate_check=None) -> tuple:
 
 
 def cloud_escalate(*, on, gate_check=None) -> tuple:
-    """Turn the standing escalation switch on (ONE card) or off (at once).
+    """The old "on"/"off" words, now said to the dial.
 
-    ON is a LOOSENING - Jarvis may then spend money and send the owner's words
-    with no per-question yes - so it raises ONE `change_own_config` card and
-    writes nothing before that yes. OFF is a tightening and is instant, the
-    same asymmetry every other switch in this program keeps
-    (`set_web_search`: "OFF at once; ON raises the one approval card").
-
-    It refuses ON with no provider chosen, BEFORE a card: a standing yes to a
-    service that is not chosen cannot do anything, and a card for a setting
-    that cannot work would be a lie.
-
-    Returns (http status, body). `card` says whether a card was raised, so an
-    app can say "waiting for your click" instead of guessing.
+    "on" is the most the old switch can still mean, "Automatic for GitHub code"
+    (one card). "off" is "Ask every time", instantly - and a dial already at Off
+    stays there, so an old "off" can never loosen anything.
     """
-    want = bool(on)
-    now = escalate_on()
-    if want == now:
-        return 200, {"ok": True, "on": now, "changed": False, "card": False,
-                     "message": f"Escalation is already {'on' if want else 'off'}.",
-                     "escalate": {"on": now, "why": escalate_why()}}
-    if want:
-        if not cloud_chosen():
-            return 409, {"ok": False, "on": False, "changed": False, "card": False,
-                         "error": ("no cloud service has been chosen on this PC yet - "
-                                   "pick one in the Presets menu first"),
-                         "escalate": {"on": False, "why": escalate_why()}}
-        words = _escalate_card_text()
-        verdict = (gate_check or _gate)(
-            # The card's detail carries the two keys the gate's card payload
-            # reads for the "what it costs" line (2026-11-06, Hermes borrow
-            # #7): this card can spend money on the chosen cloud service, and
-            # the service is named so the line can find its ledger. `text` stays
-            # the card's own words, unchanged.
-            CLOUD_ACTION, {"text": words, "costs_money": "cloud",
-                           "pid": cloud_chosen()},
-            "let hard questions go to the cloud without asking first")
-        if not getattr(verdict, "allowed", False):
-            return 200, {"ok": False, "on": now, "changed": False, "card": True,
-                         "outcome": str(getattr(verdict, "outcome", "refused")),
-                         "message": "Not turned on - Jarvis still asks before every cloud turn.",
-                         "escalate": {"on": now, "why": escalate_why()}}
-    if not _write_cloud_escalate(want):
-        return 503, {"ok": False, "on": now, "changed": False, "card": want,
-                     "error": ("the switch could not be saved on this PC; nothing was "
-                               "changed"),
-                     "escalate": {"on": now, "why": escalate_why()}}
-    return 200, {"ok": True, "on": want, "changed": True, "card": want,
-                 "message": ("Jarvis may now send a hard question to the cloud without "
-                             "asking first. Files, pictures, your screen and questions with a listed "
-                             "private word still stay here; a personal question in "
-                             "ordinary words may not."
-                             if want else
-                             "Jarvis asks before every cloud turn again."),
-                 "escalate": {"on": want, "why": escalate_why()}}
+    if bool(on):
+        status, body = set_dial(mode="github", gate_check=gate_check)
+    elif dial_mode() == "off":
+        status, body = set_dial(mode="off", gate_check=gate_check)
+    else:
+        status, body = set_dial(mode="ask", gate_check=gate_check)
+    return status, dict(body, on=dial_mode() in ("task", "github"))
 
 
 def escalate_from_body(body) -> tuple:
@@ -3896,7 +4092,7 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     def do_GET(self):
         import json
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
-        if path not in ("/api/work", "/api/presets"):
+        if path not in ("/api/work", "/api/presets", CLOUD_DIAL_PATH):
             if original_get is None:
                 return self._send(404, {"error": "not found"})
             return original_get(self)
@@ -3905,7 +4101,10 @@ def install(Handler, *, origin_ok, token_ok, read_body):
         if not token_ok(self):
             return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
         try:
-            out = live_status()
+            if path == CLOUD_DIAL_PATH:
+                out = dict(dial_view(), available=True, sends=cloud_sends(20))
+            else:
+                out = live_status()
         except Exception as exc:
             return self._send(503, {"available": False,
                                     "error": f"{type(exc).__name__}: {exc}"})
@@ -3917,7 +4116,7 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     def do_POST(self):
         import json
         path = str(getattr(self, "path", "") or "").split("?", 1)[0]
-        if path not in (APPLY_PATH, CLOUD_ESCALATE_PATH, STARTUP_PATH):
+        if path not in (APPLY_PATH, CLOUD_ESCALATE_PATH, CLOUD_DIAL_PATH, STARTUP_PATH):
             if original is None:
                 return self._send(404, {"error": "not found"})
             return original(self)
@@ -3945,7 +4144,9 @@ def install(Handler, *, origin_ok, token_ok, read_body):
         # 2026-11-16; the body cannot ask for it, and every other caller of
         # apply_from_body keeps the card. Cloud still cards here (apply_preset
         # decides), and so does the same preset asked for in chat.
-        if path == CLOUD_ESCALATE_PATH:
+        if path == CLOUD_DIAL_PATH:
+            code, out = dial_from_body(body, local=_from_this_pc(self))
+        elif path == CLOUD_ESCALATE_PATH:
             code, out = escalate_from_body(body)
         elif path == STARTUP_PATH:
             code, out = startup_from_body(body)

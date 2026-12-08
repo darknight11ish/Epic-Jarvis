@@ -42986,3 +42986,44 @@ request is answered in chat and never reaches it, and the three safety cards (`a
 event link is stale, and keeps chat's own short undo history in memory. A device with no
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
+
+## 237. The cloud dial (added 2026-12-08)
+
+When a question may go to a cloud model. It replaces the standing escalate
+switch of section 145. Module: `jarvis_presets.py`.
+
+Positions, tightest first: `off`, `ask` (the default), `task`, `github`.
+
+**`GET /api/cloud-dial`** returns `mode`, `name`, `why`, `task_hours`, `modes`
+(each `{mode, name, words}`, the sentences both apps show), `available`, and
+`sends`: the newest 20 records, each `{at, service, model, what, how, chars,
+words}`. No message text, no answer and no key is ever recorded. The PC keeps
+the last 500 in `cloud-sends.jsonl`.
+
+**`POST /api/cloud-dial {"mode": "..."}`**. A looser position raises ONE
+`change_own_config` card and writes nothing without a yes; if the dial moved
+while the card waited, nothing is written. A tighter position is instant. A
+looser position from a device other than the PC is `403`. A looser position
+with no cloud service chosen is `409`, before any card. The answer carries
+`ok`, `changed`, `card`, `mode`, `message` or `error`, and `dial`.
+
+An unreadable `cloud-dial.json` reads as `off`; no file reads as `ask`.
+
+**What the router does.** `off`: nothing goes and nothing is offered (gate
+`dial_off`). `ask`: only the tap (`cloud_yes`) or asking for the cloud in the
+message. `task`: the same, and one such yes covers the GitHub code questions of
+that `conversation_id` for 8 hours; moving the dial ends it. `github`: a GitHub
+code question goes by itself. "GitHub code" means both signs are in the message:
+a GitHub word (GitHub, pull request, repo, commit) and a code word, a code file
+name or a code block. Every privacy gate still runs first.
+
+`X-Jarvis-Route` gains `offer_note`, present only when a yes would cover more
+than the one question; both apps show it under the button.
+
+`GET /api/presets` now sends `cloud.dial`, and `cloud.escalate.on` is always
+false. `POST /api/work/cloud-escalate {"on": bool}` still works: `true` asks for
+`github`, `false` asks for `ask` (or leaves `off`).
+
+The other cloud features that check the old switch (chatbot, quiz grading) run
+unless the dial is `off`; a PC whose dial was never moved keeps its old switch's
+value for them, so updating alone turns nothing on.

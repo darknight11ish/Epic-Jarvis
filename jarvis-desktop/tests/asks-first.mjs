@@ -299,8 +299,8 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
   // Hand-made, NOT the generated fixture: the backend lane owns that file and
   // its `github_mode` object has not landed in it yet. The whole contract is
   // the object's own name plus four keys - on, can_enable, effect, where.
-  const EFFECT = "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud " +
-    "without asking again. Asked in chat, turning it on also makes the fix loop ask " +
+  const EFFECT = "Offers all twenty GitHub tools. Whether a question goes to the cloud is the " +
+    "cloud dial's choice, not this switch's. Asked in chat, turning it on also makes the fix loop ask " +
     "once for that chat, not once per file. Merge, push, open PR, comment, re-run, " +
     "create a repo, labels, edit and review each keep their own card.";
   const WHERE = "Settings, What asks first, on this PC - turning it on needs Windows Hello. " +
