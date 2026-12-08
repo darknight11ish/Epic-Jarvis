@@ -11570,6 +11570,21 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * "Save this question as a test" (the owner's choice, 2026-12-08): the
+     * yes on an answer already marked wrong. Held on a stale link like every
+     * write. @return whether it was saved, and the sentence to show.
+     */
+    suspend fun saveTestDraft(turnId: String, question: String?, answer: String?): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val json = com.jarvis.client.net.TestDraft.body(turnId, question, answer)
+            ?: return false to com.jarvis.client.net.TestDraft.NO_QUESTION
+        return when (val r = api.saveTestDraft(json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.TestDraft.said(r.value)
+            is ApiResult.Failed -> false to ("Not saved. " + describe(r.error))
+        }
+    }
+
     // -------------------------------------------------------- projects ----
     // docs/JARVIS-API.md section 88 (the owner's decision of 2026-09-28) -
     // see [com.jarvis.client.net.Projects] and ui/screens/ProjectsPlate.kt.

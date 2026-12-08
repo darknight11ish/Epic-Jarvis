@@ -292,6 +292,9 @@ permissions = [
   # read back so the answer menu can re-show them. Read-only; the mark itself
   # still goes through `mark_answer` above.
   "allow-get-feedback-mark",
+  # "Save this question as a test?" (2026-12-08): the owner's yes on a
+  # wrong-marked answer. One answer; the PC keeps a draft, never memory.
+  "allow-save-test-draft",
   # Two yes/no answers - App lock and "Hide memory lists" - so the HUD's
   # face never nods at a saved fact while either is on (face-moments.js).
   "allow-get-lock-flags",

@@ -1446,6 +1446,9 @@ pub fn run() {
             // back through the same shell family as the mark itself, so the
             // HUD can re-show them when an answer's menu is re-opened.
             commands::get_feedback_mark,
+            // "Save this question as a test?" (2026-12-08): the owner's yes on an
+            // answer already marked wrong; the PC keeps a draft, never memory.
+            commands::save_test_draft,
             // Re-opening the walkthrough on demand, from Settings (the owner,
             // 2026-10-10). It reads and writes no marker: the automatic
             // first-run show below is unchanged.

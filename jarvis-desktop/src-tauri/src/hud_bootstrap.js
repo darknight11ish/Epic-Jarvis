@@ -1480,6 +1480,8 @@
     var answer = "";
     var readItem = null;
     var copyItem = null;
+    // 2026-12-08: "Save question as a test", shown only on an answer marked wrong.
+    var testItem = null;
     // TASK-51 (2026-11-09): Pause/Resume and Stop reading, drawn beside Read
     // out loud only while this answer is the one being read.
     var pauseItem = null;
@@ -1543,6 +1545,7 @@
     tools.refresh = function () {
       if (readItem) readItem.hidden = !answer;
       if (copyItem) copyItem.hidden = !answer;
+      if (testItem) testItem.hidden = !(answer && current === "wrong");
       paintSpeech();
     };
     tools.paintSpeech = paintSpeech;
@@ -1580,6 +1583,21 @@
     function paintMarks() {
       right.setAttribute("aria-checked", String(current === "right"));
       wrong.setAttribute("aria-checked", String(current === "wrong"));
+      if (testItem) testItem.hidden = !(answer && current === "wrong");
+    }
+
+    /** The question this answer replied to: the nearest earlier owner bubble.
+     *  Empty when the page cannot tell, and then nothing is saved. */
+    function questionForThisAnswer() {
+      var node = msg.previousElementSibling;
+      while (node) {
+        if (node.classList && node.classList.contains("user")) {
+          var body = node.querySelector ? node.querySelector(".body") : null;
+          return String((body || node).textContent || "").replace(/^\s+|\s+$/g, "");
+        }
+        node = node.previousElementSibling;
+      }
+      return "";
     }
 
     /** The mark the PC answered with, adopted as this menu's state (Q2.1). A
@@ -1801,7 +1819,7 @@
 
     /** Build the sheet ONCE, detached until opened; opening resets its state. */
     function buildWrongSheet() {
-      normalItems = [right, wrong, readItem, copyItem];
+      normalItems = [right, wrong, readItem, copyItem, testItem];
       sheet = document.createElement("div");
       sheet.className = "jarvis-answer-sheet";
       sheet.setAttribute("role", "group");
@@ -2082,6 +2100,29 @@
         receipt(button, "Could not copy.");
       }
     });
+    // "Save question as a test" (the owner's choice, 2026-12-08): only after
+    // the answer is marked wrong, and only on this tap. The PC keeps the
+    // question as a draft test case in its own file, never in memory; a PC
+    // that cannot take it says so, and nothing is claimed saved.
+    testItem = item("Save question as a test", function (button) {
+      var question = questionForThisAnswer();
+      if (!question) {
+        receipt(button, "No question to save.");
+        return;
+      }
+      if (!shellInvoke) return;
+      shellInvoke("save_test_draft", { turnId: turnId, question: question, answer: answer })
+        .then(function (reply) {
+          if (reply && reply.available === false) {
+            receipt(button, "Update your PC to save tests.");
+          } else {
+            receipt(button, "Saved as a draft test.");
+          }
+        }, function () {
+          receipt(button, "Could not save.");
+        });
+    });
+    testItem.hidden = true;
     paintMarks();
 
     caret.addEventListener("click", function (event) {
