@@ -4990,6 +4990,7 @@ const S = {
   presets: [],
   presetChosen: null,
   presetModel: "",
+  presetAnswering: "",
   presetWords: "",
   presetBusy: false,
   // /api/presets's own `cloud.escalate.on` (2026-10-27): may this page tell the
@@ -8999,7 +9000,10 @@ function paintPresetLine(){
   if(S.presetChosen){
     const row = S.presets.find(p => p.id === S.presetChosen);
     el.textContent = "Chosen: " + ((row && row.title) || S.presetChosen)
-      + (S.presetModel ? " \u00b7 " + S.presetModel : "");
+      + (S.presetModel ? " \u00b7 " + S.presetModel : "")
+      + (S.presetAnswering
+        ? " \u00b7 not loaded - " + S.presetAnswering + " is answering instead"
+        : "");
     return;
   }
   el.textContent = S.presets.length
@@ -9133,6 +9137,12 @@ async function loadPresets(){
     S.presets = j.presets;
     S.presetChosen = j.chosen_preset || j.chosen || null;
     S.presetModel = typeof j.chosen_model === "string" ? j.chosen_model : "";
+    // What the lane REALLY holds (2026-12-08): a chosen General whose model is
+    // not loaded must not be shown as if it were answering. Only an explicit
+    // `matches: false` counts; "not read" is never turned into a claim.
+    const ans = j.answering && typeof j.answering === "object" ? j.answering : null;
+    S.presetAnswering = ans && ans.matches === false && typeof ans.model === "string"
+      ? ans.model : "";
     // The PC's own escalate switch (2026-10-27), read from the same answer and
     // never from a click here: it decides whether this page may say "yes" to a
     // cloud turn. Absent (an older PC) reads as off.
@@ -9152,6 +9162,7 @@ async function loadPresets(){
     S.presets = [];
     S.presetChosen = null;
     S.presetModel = "";
+    S.presetAnswering = "";
     // A read that did not land is not a "yes": fail closed.
     S.cloudEscalate = false;
     renderPresets();
@@ -9329,7 +9340,9 @@ function publishSafetyFacts(st){
  *  and boot used to paint it from /api/status's default_model alone, so a
  *  chosen preset could never show. The panel was right; the chip was not. */
 function modelInUse(){
-  return S.presetModel || S.defaultModel || "local model";
+  // A chosen preset whose model is not loaded is not what answers: say the
+  // model that really is (2026-12-08 field report: General shown, 9B answering).
+  return S.presetAnswering || S.presetModel || S.defaultModel || "local model";
 }
 
 /** Paint the top-right chip from the model in use (never from the default

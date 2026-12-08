@@ -551,5 +551,31 @@ await check("a preset read also keeps the top model chip honest", () => {
     + "model in the chip (the owner's report, 2026-11-09)");
 });
 
+await check("when the chosen preset's model is not loaded, the panel names what IS answering (2026-12-08)", () => {
+  const GEMMA = "gemma4:26b-a4b-it-qat";
+  const reads = {
+    models: { ok: true, value: { current: "qwen3.5:9b", offload: { available: true, models: [] } } },
+    status: { ok: true, value: { ollama: true, default_model: "qwen3.5:9b", lanes: [] } },
+    presets: { ok: true, value: { available: true, chosen_preset: "general", chosen_model: GEMMA,
+      answering: { checked: true, matches: false, model: "qwen3.5:9b", wanted: GEMMA },
+      presets: [{ id: "general", title: "General", model: GEMMA }] } },
+  };
+  const a = P.currentModelsWords(reads).answering;
+  assert.equal(a[0].text, "qwen3.5:9b", "the panel still led with the model that is not loaded");
+  assert.ok(a.some((l) => l.text.includes(GEMMA) && /not loaded/.test(l.text) && /answering instead/.test(l.text)),
+    "the panel did not say plainly that a fallback model is answering");
+  // matches true / not read: the chosen preset's model leads, as before.
+  for (const ans of [{ matches: true, model: GEMMA }, { matches: null }, undefined]) {
+    reads.presets.value.answering = ans;
+    assert.equal(P.currentModelsWords(reads).answering[0].text, GEMMA);
+  }
+});
+
+await check("the HUD page paints the real model in the chip and the rail when a fallback answers", () => {
+  assert.match(page, /S\.presetAnswering\s*=\s*ans && ans\.matches === false/);
+  assert.match(page, /return S\.presetAnswering \|\| S\.presetModel \|\| S\.defaultModel/);
+  assert.match(page, /is answering instead/);
+});
+
 console.log(fails ? `\n${fails} failed` : `\nall ${passed} Current Models checks passed`);
 process.exit(fails ? 1 : 0);

@@ -1878,13 +1878,26 @@ function answeringWords(models, status, presets) {
   // field report, 2026-12-05: this panel said gemma4 while another model was
   // answering). So the preset's model wins when there is one.
   const pbody = presets && presets.ok ? objectOf(presets.value) : {};
-  const fromPreset = stringOf(pbody.chosen_preset) ? stringOf(pbody.chosen_model) : "";
+  const chosenModel = stringOf(pbody.chosen_preset) ? stringOf(pbody.chosen_model) : "";
+  // 2026-12-08: the PC also READS the lane. When it says the chosen preset's
+  // model is not what is loaded (`answering.matches === false`), the model it
+  // names is the one answering and the panel says that, with the reason - the
+  // owner saw General on screen while the 9B answered.
+  const ans = objectOf(pbody.answering);
+  const fellBack = ans.matches === false && stringOf(ans.model) !== "" && chosenModel !== "";
+  const fromPreset = fellBack ? stringOf(ans.model) : chosenModel;
   const current = fromPreset || recorded;
   if (current) lines.push({ text: current, dim: false });
   else lines.push({ text: "The PC did not name a model it is answering with.", dim: true });
-  if (fromPreset && recorded && recorded !== fromPreset) {
+  if (fellBack) {
+    lines.push({
+      text: `Your chosen preset is set to ${chosenModel}, but it is not loaded, so ${current} is answering instead.`,
+      dim: false,
+    });
+  }
+  if (!fellBack && fromPreset && recorded && recorded !== fromPreset) {
     lines.push({ text: `The last model switch recorded was ${recorded}.`, dim: true });
-  } else if (previous && previous !== current) {
+  } else if (!fellBack && previous && previous !== current) {
     lines.push({ text: `Before that: ${previous}`, dim: true });
   }
   const fallback = status && status.ok ? stringOf(objectOf(status.value).default_model) : "";
