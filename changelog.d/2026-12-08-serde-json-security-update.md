@@ -1,0 +1,1 @@
+- **The desktop app's JSON library is updated to a version that fixes three published security advisories.** `serde_json` moved from 1.0.154 to 1.0.157 (lock file only), which clears the red advisory check on `main`.
