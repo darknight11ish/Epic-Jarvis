@@ -270,7 +270,7 @@ SUBSYSTEMS = (
             "jarvis_quick", "jarvis_sayable", "jarvis_reach",
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets",
-            "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout",
+            "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
         ),
         "paths": ("backend/quotes_corpus.json",),
         "key_modules": ("jarvis_quick", "jarvis_settings_registry", "jarvis_sayable",
