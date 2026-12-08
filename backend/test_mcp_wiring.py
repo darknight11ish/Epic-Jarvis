@@ -33,6 +33,7 @@ from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py", "jarvis_mcp.py", "jarvis_child_env.py")
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_agent as AG  # noqa: E402
+AG.AFTER_OUTSIDE_FILTER = False  # this suite proves the GATE (layer two); layer one has its own suites (test_after_outside_calls.py, test_injection_cases.py)
 import jarvis_mcp as M  # noqa: E402
 import test_mcp as T  # noqa: E402  (its fixtures: the fake server, Gate, pins)
 from test_agent import NoRealIO, scripted_stream  # noqa: E402

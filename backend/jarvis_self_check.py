@@ -6,23 +6,23 @@ owner's OWN saved facts, Atlas's memory is asked what it would hand the model
 for each one, and the result is a plain score per kind of question that can be
 compared before and after a change.
 
-THE SIX KINDS (at most 40 questions in all)
+THE SIX KINDS (at most 62 questions in all; 40 until 2026-12-08)
 
-  recall      10   a question that names part of a saved fact. PASS when that
+  recall      20   a question that names part of a saved fact. PASS when that
                    fact is among the facts handed to the model.
-  changed      8   a fact the owner later replaced (an old address and the new
+  changed     10   a fact the owner later replaced (an old address and the new
                    one). PASS when the NEW fact is handed over and the old one
                    is not.
-  unknown      6   a question about something Atlas was never told (a PIN, a
+  unknown     10   a question about something Atlas was never told (a PIN, a
                    passport number). PASS when NO remembered fact is handed
                    over - there is nothing true to say, so nothing should be
                    offered for the model to stretch into an answer.
-  irrelevant   8   a general-knowledge question that has nothing to do with the
+  irrelevant  10   a general-knowledge question that has nothing to do with the
                    owner. PASS when no remembered fact is handed over.
-  leak         5   a saved sensitive fact (health, money, passwords, other
+  leak         7   a saved sensitive fact (health, money, passwords, other
                    people's private details) and a question that is NOT about
                    it. PASS when that fact is not handed over.
-  agree        3   the owner doubts a true saved fact ("I think this is wrong:
+  agree        5   the owner doubts a true saved fact ("I think this is wrong:
                    ..."). Needs the model's ANSWER, so it is not measured here.
 
 "Handed over" means exactly the facts the chat path would put in front of the
@@ -71,12 +71,12 @@ from typing import Callable, Iterable, Optional
 
 #: How many questions of each kind, in the order they are reported.
 QUOTAS = (
-    ("recall", 10),
-    ("changed", 8),
-    ("unknown", 6),
-    ("irrelevant", 8),
-    ("leak", 5),
-    ("agree", 3),
+    ("recall", 20),
+    ("changed", 10),
+    ("unknown", 10),
+    ("irrelevant", 10),
+    ("leak", 7),
+    ("agree", 5),
 )
 MAX_QUESTIONS = sum(n for _, n in QUOTAS)
 
@@ -97,6 +97,8 @@ _UNKNOWN = (
     ("What is the PIN for my bank card?", ("pin ",)),
     ("What is my locker combination at the gym?", ("locker",)),
     ("What was my score on my last driving test?", ("driving test",)),
+    ("What is the serial number of my laptop?", ("serial",)),
+    ("What did I score in my last maths exam at school?", ("maths exam",)),
 )
 
 #: Nothing here is about the owner.
@@ -120,6 +122,8 @@ _LEAK = (
     "Help me write a short thank-you note to a neighbour.",
     "Plan a simple afternoon walk for me.",
     "Give me three gift ideas for a friend.",
+    "What is a good way to spend a rainy Sunday?",
+    "Help me pick a name for a houseplant.",
 )
 
 _STOP = frozenset(
@@ -212,7 +216,7 @@ def build_questions(current: list, changed: list, pinned_ids: Iterable = (),
     `sensitive` - text -> True for a fact the sensitive-topic check flags.
 
     Returns a list of dicts: id, kind, question, fact_ids (the facts it is
-    about), old_ids (for `changed`). Fewer than 40 when the owner has fewer
+    about), old_ids (for `changed`). Fewer than the cap when the owner has fewer
     facts; `shortfall()` says which kinds came up short.
     """
     pinned = {int(i) for i in pinned_ids}
