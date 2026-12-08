@@ -86,6 +86,11 @@ _NUMBER_FIELDS = {
     # 2026-09-26): summed over the answer's requests to the model, and how
     # many requests that was (note_prompt)
     "cached_tokens", "prompt_rounds",
+    # Ollama's own milliseconds reading the prompt and loading the model,
+    # summed over the answer's requests (native /api/chat only - that wire
+    # sends no cached_tokens, so this is how prompt reuse shows on the pooled
+    # lane: a re-read 8,000-token prompt costs seconds, a reused one tens of ms).
+    "prompt_eval_ms", "load_ms",
     # the MODEL'S OWN count of what it read back, from
     # `usage.completion_tokens` (which is Ollama's `eval_count`), summed over
     # the answer's requests to the model (note_prompt). The same figure
@@ -381,7 +386,7 @@ class Meter:
 
     def note_prompt(self, *, prompt_tokens=None, cached_tokens=None,
                     completion_tokens=None, rounds=None, conversation=None,
-                    tools_used=None) -> None:
+                    tools_used=None, prompt_eval_ms=None, load_ms=None) -> None:
         """The chat tool loop's own count (jarvis_agent.PROMPT_USAGE): the
         prompt tokens of every request this answer made to the model, how many
         of them Ollama reused instead of reading again, and how many tokens the
@@ -393,7 +398,8 @@ class Meter:
         self.noted = {"prompt_tokens": num(prompt_tokens), "cached_tokens": num(cached_tokens),
                       "completion_tokens": num(completion_tokens),
                       "prompt_rounds": num(rounds),
-                      "conversation": conversation, "tools_used": tools_used}
+                      "conversation": conversation, "tools_used": tools_used,
+                      "prompt_eval_ms": num(prompt_eval_ms), "load_ms": num(load_ms)}
 
     # -- the row -------------------------------------------------------------
 
@@ -465,6 +471,8 @@ class Meter:
             "cached_tokens": (self.cached_tokens if self.cached_tokens is not None
                               else (self.noted or {}).get("cached_tokens")),
             "prompt_rounds": (self.noted or {}).get("prompt_rounds"),
+            "prompt_eval_ms": (self.noted or {}).get("prompt_eval_ms"),
+            "load_ms": (self.noted or {}).get("load_ms"),
             "conversation": (self.noted or {}).get("conversation"),
             "tools_used": (self.noted or {}).get("tools_used"),
             # The model's own count of what it read back, under its own name -
@@ -548,7 +556,7 @@ def start(model: str = "", *, tools: bool = False) -> Optional[Meter]:
 
 def note_prompt(*, prompt_tokens=None, cached_tokens=None,
                 completion_tokens=None, rounds=None, conversation=None,
-                tools_used=None) -> bool:
+                tools_used=None, prompt_eval_ms=None, load_ms=None) -> bool:
     """jarvis_agent's prompt and answer counts for the answer being timed on
     this thread (Meter.note_prompt). False, and nothing kept, when no answer is
     being timed here. Never raises."""
@@ -558,7 +566,8 @@ def note_prompt(*, prompt_tokens=None, cached_tokens=None,
             return False
         m.note_prompt(prompt_tokens=prompt_tokens, cached_tokens=cached_tokens,
                       completion_tokens=completion_tokens, rounds=rounds,
-                      conversation=conversation, tools_used=tools_used)
+                      conversation=conversation, tools_used=tools_used,
+                      prompt_eval_ms=prompt_eval_ms, load_ms=load_ms)
         return True
     except Exception:
         return False
