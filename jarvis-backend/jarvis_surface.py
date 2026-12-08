@@ -356,11 +356,70 @@ def app_words() -> str:
     return ""
 
 
+#: What the model is told to DO with the surface (2026-12-08, the parity and
+#: device review). The bare "the owner is talking from X" line named the fact
+#: and left "here", "this screen" and "my screen" for the model to guess; this
+#: line says what they mean. It is shown only when the surface is known.
+_RULE_PHONE = ("Words like here, this screen, my screen or this device mean the owner's "
+               "phone. The PC's screen, volume and programs are not the phone's: if a "
+               "request is about the PC, say it is the PC, and if something can only "
+               "happen on the PC, say so and offer it there.")
+_RULE_DESKTOP = ("Words like here, this screen, my screen or this device mean this PC. "
+                 "The owner's phone is a different device: if a request is about the "
+                 "phone (its screen, calls, texts, camera, notifications), say it is the "
+                 "phone and use only a phone tool for it.")
+
+#: Which surface each conversation was last used from, in memory only, newest
+#: last and bounded. A chat can be continued from the other app (History's
+#: "Continue this chat" keeps the id), and earlier turns carry no device mark.
+_SEEN: dict = {}
+_SEEN_MAX = 200
+
+
+def rule_sentence() -> str:
+    """The "what here means" line, or "" when the surface is unknown."""
+    surface = current()
+    if surface == PHONE:
+        base = _RULE_PHONE
+    elif surface == DESKTOP:
+        base = _RULE_DESKTOP
+    else:
+        return ""
+    switch = getattr(_LOCAL, "switch", "")
+    return base + (" " + switch if switch else "")
+
+
+def note_turn(conversation_id) -> str:
+    """Record this turn's surface for its conversation and, when the chat was
+    last on the OTHER app, remember one sentence saying so for this request
+    (read by `rule_sentence`). Returns that sentence or "". Never raises."""
+    _LOCAL.switch = ""
+    try:
+        surface = current()
+        cid = conversation_id if isinstance(conversation_id, str) else ""
+        if surface not in _KNOWN or not cid or len(cid) > 80:
+            return ""
+        before = _SEEN.pop(cid, None)
+        _SEEN[cid] = surface
+        while len(_SEEN) > _SEEN_MAX:
+            _SEEN.pop(next(iter(_SEEN)))
+        if before in _KNOWN and before != surface:
+            names = {PHONE: "the phone", DESKTOP: "the PC"}
+            _LOCAL.switch = ("This chat just moved from " + names[before] + " to "
+                             + names[surface] + ": what was said or opened on "
+                             + names[before] + " is not on this device.")
+        return _LOCAL.switch
+    except Exception:
+        return ""
+
+
 def reset() -> None:
     """Forget this thread's surface and phone facts, and the newest report."""
     _LOCAL.value = UNKNOWN
     _LOCAL.device = {}
     _LOCAL.device_at = 0.0
+    _LOCAL.switch = ""
+    _SEEN.clear()
     with _LAST_LOCK:
         _LAST["facts"] = {}
         _LAST["at"] = 0.0
