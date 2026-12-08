@@ -193,3 +193,4 @@ _jarvis-backup-*
 # (pinned PrivateLM commit + sha256 tree listing) when the native code changes.
 # Ignored so a rebuild on a dev PC never turns into a 34 MB commit.
 jarvis-client/native/vendor/
+tools/tutor_eval/tutor_marking_results.json
