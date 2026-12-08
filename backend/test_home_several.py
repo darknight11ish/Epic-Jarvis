@@ -40,6 +40,7 @@ require_shipped("jarvis_home.py", "jarvis_agent.py", "jarvis_local_http.py")
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_home as H  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
+AG.AFTER_OUTSIDE_FILTER = False  # this suite proves the GATE (layer two); layer one has its own suites (test_after_outside_calls.py, test_injection_cases.py)
 from test_agent import NoRealIO, scripted_stream, answer_text  # noqa: E402
 
 FAILED, PASSED = [], []
