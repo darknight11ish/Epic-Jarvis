@@ -13,17 +13,23 @@ import check_no_regression as C  # noqa: E402
 
 base = json.loads((REPO / "docs" / "tool-eval-baseline.json").read_text(encoding="utf-8"))["summary"]
 fails = []
+passed = 0
 
 
 def check(ok, what):
-    if not ok:
+    global passed
+    if ok:
+        passed += 1
+        print(f"ok    {what}")
+    else:
         fails.append(what)
+        print(f"FAIL  {what}")
 
 
 for lst in ("full", "short"):
     for suite in ("pick", "ask", "multi", "injection", "behaviour"):
         d = base.get(lst, {}).get(suite)
-        check(d is not None and 0 <= d["pass"] <= d["of"], f"baseline {lst}/{suite} malformed")
+        check(d is not None and 0 <= d["pass"] <= d["of"], f"baseline {lst}/{suite} is well formed")
 check(C.compare(base, base) == [], "baseline must not regress against itself")
 worse = json.loads(json.dumps(base))
 worse["full"]["pick"]["pass"] -= 5
@@ -35,7 +41,5 @@ check(C.compare(base, base, 1) == [] and not C.compare(
     base, {**base, "full": {**base["full"], "ask": {**base["full"]["ask"], "pass": base["full"]["ask"]["pass"] - 1}}}),
     "a one-case dip is inside the tolerance")
 
-if fails:
-    print("FAIL:\n  " + "\n  ".join(fails))
-    sys.exit(1)
-print("OK: baseline well formed; drops are caught")
+print(f"\n{passed} passed, 0 skipped, {len(fails)} failed")
+sys.exit(1 if fails else 0)
