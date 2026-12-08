@@ -10709,6 +10709,19 @@ _NUDGE_TOOL_WORDS = {
     "browser_control": ("browser", "tab"),
     "run_data_script": ("script", "csv", "data"),
     "my_spending": ("spending", "bank", "bill"),
+    # 2026-12-08 (field test 2026-12-06, checks 46 and 52-57): the tools below
+    # had no words here, so the nudge could never name them, and a model that
+    # wrote "I'll add 'Zebra check'..." ended the turn with no call.
+    "project_create": ("project",),
+    "work_item_add": ("work item", "work list", "to the project"),
+    "work_item_update_status": ("work item", "status", "mark"),
+    "quiz_me": ("quiz", "test you", "questions"),
+    "github_edit_pr": ("pull request", "pr title", "title", "rename"),
+    "github_issue_labels": ("label",),
+    "github_issue_state": ("close the issue", "reopen", "close issue"),
+    "github_open_issue": ("issue",),
+    "github_comment": ("comment",),
+    "goals_list": ("goals", "goal"),
 }
 
 
@@ -10735,6 +10748,35 @@ def announcement_shape(text: str) -> bool:
 FIRST_REPLY_NUDGE_TOOLS = ("github_ci_status", "github_pr_scan", "github_list",
                            "github_read_file", "coming_up")
 
+#: A second, narrower first-reply tier (2026-12-08). The owner's field test found
+#: one failure seven times: the model answers "I'll add ...", "I'll check the work
+#: list ...", "I'll search your notes ..." and the turn ends with NO tool run - and
+#: since the answer after a clarifying question ("a life project", "yes") is also a
+#: first reply, the same hole made those answers look lost. Calling a tool never
+#: does anything the gate would not allow: these either read, or raise their own
+#: card, or write the owner's own words into the owner's own store under the same
+#: rule the model's call would have met. So a FIRM commitment ("I'll ...", "I will
+#: ...", "I'm going to ...", "Let me ...") is turned into the call. A permission
+#: offer or any question ("Would you like me to ...?", "Shall I ...?") is NEVER
+#: nudged here - there, asking first can be the right thing.
+FIRST_REPLY_COMMIT_TOOLS = ("project_create", "work_item_add", "work_item_update_status",
+                            "quiz_me", "github_edit_pr", "github_issue_labels",
+                            "github_issue_state", "github_open_issue", "github_comment",
+                            "goals_list")
+
+#: A firm first-person commitment, as opposed to an offer or a question.
+_COMMITMENT = re.compile(
+    r"\b(?:i(?:'ll| will|'m going to| am going to)|let me)\b", re.I)
+COMMIT_NUDGE = (
+    "You said you would do this but called no tool. Call {tools} now, in this round. "
+    "If a detail it needs is missing, ask the owner for that one detail instead of "
+    "announcing the action. Do not say it is done until the tool has run.")
+
+
+def _is_commitment(text: str) -> bool:
+    body = str(text or "").strip()
+    return bool(body) and not body.endswith("?") and bool(_COMMITMENT.search(body))
+
 
 def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
                        first_reply: bool = False) -> str:
@@ -10747,16 +10789,25 @@ def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
     """
     text = str(answer_text or "").strip()
     ran = {str(n) for n in (ran_tools or ())}
-    if not text or not announcement_shape(text):
+    if not text:
+        return ""
+    # A firm commitment on the FIRST reply is enough even when its verb is not
+    # on announcement_shape's list ("I'll quiz you on it"); an honest refusal in
+    # the same answer still wins.
+    if not announcement_shape(text) and not (
+            first_reply and not ran and _is_commitment(text)
+            and not _REFUSAL_GUARD.search(text)):
         return ""
     if not ran and not first_reply:
         return ""
     lower = text.lower()
     scored = []
+    committed = not ran and _is_commitment(text)
     for order, name in enumerate(shown or ()):
         if name in ran or name == MORE_TOOLS:
             continue
-        if not ran and name not in FIRST_REPLY_NUDGE_TOOLS:
+        if not ran and name not in FIRST_REPLY_NUDGE_TOOLS and not (
+                committed and name in FIRST_REPLY_COMMIT_TOOLS):
             continue
         words = _NUDGE_TOOL_WORDS.get(name, ())
         score = sum(1 for word in words if word in lower)
@@ -10765,8 +10816,11 @@ def continuation_nudge(answer_text: str, shown, ran_tools=(), *,
     if not scored:
         return ""
     scored.sort(key=lambda item: (-item[0], item[1]))
+    names = [item[2] for item in scored[:2]]
+    if not ran and all(n in FIRST_REPLY_COMMIT_TOOLS for n in names):
+        return COMMIT_NUDGE.format(tools=" or ".join(names))
     form = CONTINUATION_NUDGE if ran else FIRST_REPLY_NUDGE
-    return form.format(tools=" or ".join(item[2] for item in scored[:2]))
+    return form.format(tools=" or ".join(names))
 
 
 #: The card-claim nudge (2026-12-04, the owner's PC): "I've proposed opening
