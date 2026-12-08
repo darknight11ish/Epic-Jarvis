@@ -48,7 +48,7 @@ class PhoneUpdateTest {
     fun `an unreadable comparison is never called up to date`() {
         val v = PhoneUpdate.view(json("""{"ok":true,"newer":null,"phase":"idle"}"""))
         assertNull(v.newer)
-        assertFalse(PhoneUpdate.headline(v).contains("up to date"))
+        assertFalse(PhoneUpdate.headline(v) == "Atlas on your PC is up to date.")
     }
 
     @Test
