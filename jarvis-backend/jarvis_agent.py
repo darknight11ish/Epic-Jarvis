@@ -18222,8 +18222,12 @@ def with_rules_first(msgs: list) -> list:
         knowledge_note = jarvis_model_knowledge.prompt_line()
     except Exception:
         knowledge_note = ""
+    try:
+        rule_note = jarvis_surface.rule_sentence() if note else ""
+    except Exception:
+        rule_note = ""
     extra = [{"role": "system", "content": text}
-             for text in (note, knowledge_note) if text]
+             for text in (note, rule_note, knowledge_note) if text]
     if not extra:
         return rules
     return [rules[0]] + extra + rules[1:]
@@ -19983,6 +19987,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     _app_messages = request.get("messages") if isinstance(request, dict) else None
     convo = messages_for_model(messages, _app_messages)
     _seen_id = (request or {}).get("conversation_id")
+    try:
+        import jarvis_surface as _surf
+        _surf.note_turn(None if (private or _looks_temporary(request)) else _seen_id)
+    except Exception:
+        pass
     # A request for a tool that is switched off: tell the model BEFORE it
     # writes, so the answer opens with the switch, not with a refusal.
     if enabled_tools is not None and not private and not watch.crisis:
