@@ -12,7 +12,10 @@
 //! * [`brain_history_search`] - `GET /api/history/search?q=` (section 71):
 //!   the conversations whose words match, each with a snippet. A read,
 //!   refused while the private lists are hidden, like opening one.
-//! * [`brain_history_delete`] - `POST /api/history/delete`, one id. There is
+//! * [`brain_history_delete`] - `POST /api/conversations/clear`, one id: the
+//!   two-phase route that raises ONE `conversation_clear` approval card and
+//!   answers 202 `waiting` (2026-12-08; it used to post the uncarded
+//!   `/api/history/delete`). There is
 //!   no "delete all" here or on the server: irreversible bulk actions stay
 //!   off the API.
 //! * [`brain_history_archive`] - `POST /api/history/archive`, one id and one
@@ -479,7 +482,7 @@ pub(crate) fn hud_act_body(
                 return Err(mixed());
             }
             // ... and the same delete builder.
-            Ok(("/api/history/delete", delete_body(id)?))
+            Ok(("/api/conversations/clear", delete_body(id)?))
         }
         _ => Err(
             "The History sidebar can pin, file, archive or delete one chat - nothing else."
@@ -587,7 +590,10 @@ pub(crate) fn conversation_answer(status: u16, body: &str) -> Result<serde_json:
     Err(commands::backend_refusal(status, body))
 }
 
-/// [`brain_history_delete`]'s reading. A 404 means it is already gone -
+/// [`brain_history_delete`]'s reading. A 202 `{"waiting": true}` is NOT a
+/// delete: the PC raised its approval card and the chat is still there until a
+/// person approves it, so the answer is passed on whole and the page must not
+/// say "deleted" for it. A 404 means it is already gone -
 /// which is what was asked for - so it is `{"ok": true, "gone": true}`, and
 /// the page says it was already deleted rather than that deleting failed.
 pub(crate) fn delete_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
@@ -789,7 +795,7 @@ pub(crate) fn tag_chat_body(id: &str, tag_id: Option<i64>) -> Result<serde_json:
     Ok(serde_json::json!({ "id": id, "tag_id": tag_id }))
 }
 
-/// The body for `POST /api/history/delete`: the id and nothing else.
+/// The body for `POST /api/conversations/clear`: the id and nothing else.
 ///
 /// ONE builder for BOTH surfaces - the Brain's History tab and the HUD's
 /// History sidebar both reach the same route through it (the HUD's own
@@ -1399,7 +1405,7 @@ pub async fn brain_history_tag_suggest(
 pub async fn brain_history_delete(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
     require_link_live(&app)?;
     let body = delete_body(&id)?;
-    let (status, text) = post(&app, "/api/history/delete", body).await?;
+    let (status, text) = post(&app, "/api/conversations/clear", body).await?;
     delete_answer(status, &text)
 }
 
@@ -1886,7 +1892,7 @@ mod tests {
             "/api/history/tags/",
             "/api/history/search?q=hello",
             "/api/history/tags/suggest",
-            "/api/history/delete",
+            "/api/conversations/clear",
             "/api/history?limit=1 0",
         ] {
             assert!(history_read_path(bad).is_none(), "{bad} was passed on");
@@ -1938,7 +1944,7 @@ mod tests {
             serde_json::json!({"id": "conv-aaaa", "archived": false})
         );
         let gone = hud_act_body("delete", "conv-aaaa", None, None, None).unwrap();
-        assert_eq!(gone.0, "/api/history/delete");
+        assert_eq!(gone.0, "/api/conversations/clear");
         assert_eq!(gone.1, serde_json::json!({"id": "conv-aaaa"}));
         // A pin with no direction, an action that is not one of the four,
         // a field the action does not use, a tag that is not a tag id, and an
@@ -2028,10 +2034,25 @@ mod tests {
             }
             assert_eq!(
                 hud_act_body("delete", id, None, None, None).unwrap(),
-                ("/api/history/delete", delete_body(id).unwrap()),
+                ("/api/conversations/clear", delete_body(id).unwrap()),
                 "the HUD's delete body drifted from the Brain's"
             );
         }
+    }
+
+    /// 202 `waiting` is the PC's approval card being raised, not a delete: the
+    /// answer must reach the page whole so it can say "waiting" and keep the row.
+    #[test]
+    fn a_waiting_card_is_passed_on_and_never_read_as_gone() {
+        let body =
+            r#"{"ok": true, "waiting": true, "id": "conv-aaaa", "action": "conversation_clear"}"#;
+        let out = delete_answer(202, body).unwrap();
+        assert_eq!(out["waiting"], serde_json::json!(true));
+        assert!(out.get("gone").is_none());
+        assert_eq!(
+            delete_answer(404, "").unwrap()["gone"],
+            serde_json::json!(true)
+        );
     }
 
     /// One flag and one chat, exactly two keys - the body the PC's archive

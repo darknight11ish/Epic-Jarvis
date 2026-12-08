@@ -60,8 +60,9 @@ def test_off_state():
               and r.intent == "price_radar_lookup", r.intent if r else "model")
         check("... it says the radar is OFF by default", "OFF by default" in r.reply,
               r.reply if r else "")
-        check("... it says how to turn it on (settings file, no chat card)",
-              "[price_radar] enabled = true" in r.reply and "no chat approval card" in r.reply.lower(),
+        check("... it says how to turn it on (the chat phrase and its one card)",
+              "turn on the price radar" in r.reply and "approval card" in r.reply.lower()
+              and "no chat approval card" not in r.reply.lower(),
               r.reply if r else "")
         check("... it says there is no chat route/app screen yet",
               "no chat lookup route" in r.reply or "app screen" in r.reply, r.reply if r else "")
@@ -70,9 +71,10 @@ def test_off_state():
               r is not None and r.intent == "price_radar_state" and "No" in r.reply,
               r.reply if r else "model")
         r = ask("how do I turn on the flight price radar?")
-        check("the enable question names the settings key and no chat card",
+        check("the enable question names the chat phrase and its one approval card",
               r is not None and r.intent == "price_radar_enable"
-              and "[price_radar] enabled = true" in r.reply and "no chat approval card" in r.reply.lower(),
+              and "turn on the price radar" in r.reply and "ONE approval card" in r.reply
+              and "no chat approval card" not in r.reply.lower(),
               r.reply if r else "model")
     finally:
         Q._price_radar_state = _ORIG_STATE

@@ -221,6 +221,13 @@ NOTE_KINDS = ("manner", "privacy")
 #: change, only the internal name.
 CARD_SOURCE_CORRECTION = "feedback_correction"
 CARD_SOURCE_RETIRE = "feedback_retire"
+#: `source` of the card a manner mark ("misunderstood" / "too_long") raises
+#: when the owner typed what they wanted (2026-12-08): an ORDINARY new-fact
+#: card both apps already show, carrying only the owner's own words. Accepting
+#: it saves them as a fact and pins it under "Always keep in mind"
+#: (jarvis_extract._accept); discarding it saves nothing.
+CARD_SOURCE_MANNER = "feedback_manner"
+MANNER_PREFIX = "How I like things done: "
 #: The longest correction this backend stores. Longer is refused, never cut:
 #: silently cutting the owner's own words is the one thing a correction path
 #: must not do.
@@ -574,6 +581,47 @@ def _queue_card(fact_id, correction: str, *, extract=None, memory=None) -> tuple
         return "", None
 
 
+def _queue_manner_card(words: str, *, extract=None, memory=None) -> Optional[int]:
+    """ONE review card asking whether to keep the owner's typed manner words
+    as a standing "how I like things done" line. None when there is nothing
+    to ask (no words, the same words already waiting or already kept, queue
+    full). Stores no question and no answer - only the words the owner typed.
+    Changes nothing until the owner accepts the card."""
+    try:
+        words = " ".join(str(words or "").split())
+        if not words:
+            return None
+        if extract is None:
+            import jarvis_extract as extract  # noqa: F811
+        if memory is None:
+            import jarvis_memory as memory  # noqa: F811
+        store = memory.store()
+        text = MANNER_PREFIX + words
+        with closing(store._connect()) as c:
+            init = getattr(extract, "_init", None)
+            if callable(init):
+                init(c)
+            if c.execute("SELECT 1 FROM proposals WHERE source=? AND text=?"
+                         " AND state IN ('pending','accepted')",
+                         (CARD_SOURCE_MANNER, text)).fetchone():
+                return None
+            cfg = getattr(extract, "_cfg", None)
+            cap = int(cfg("review_queue_max", 200)) if callable(cfg) else 200
+            if c.execute("SELECT COUNT(*) FROM proposals WHERE state='pending'"
+                         ).fetchone()[0] >= cap:
+                return None
+            cur = c.execute(
+                "INSERT INTO proposals (text, replaces, confidence, source, created)"
+                " VALUES (?,?,?,?,?)", (text, None, None, CARD_SOURCE_MANNER, time.time()))
+            try:
+                c.commit()
+            except Exception:
+                pass
+            return int(cur.lastrowid or 0) or None
+    except Exception:
+        return None
+
+
 def _save_note(turn_id: str, kind: str, reason: str, text: str) -> bool:
     """Keep ONE manner or privacy note locally. Never touches memory."""
     try:
@@ -613,6 +661,10 @@ def _said(value: str, tag: str, facts_used: int, card_id, correction: str) -> st
         if tag == "too_sensitive":
             return ("Thanks - I saved that as a privacy note. Your sensitive-topic "
                     "blocks are exactly as they were.")
+        if card_id:
+            return ("Thanks - I saved that as a note about how I should answer. One "
+                    "card is waiting: accept it to keep your words as a standing "
+                    "'how I like things done' line, or discard it to keep nothing.")
         return ("Thanks - I saved that as a note about how I should answer, not "
                 "about what I remember.")
     return ("Thanks - marked wrong. Your marks are counted; nothing was changed "
@@ -703,6 +755,12 @@ def mark(turn_id, value, reason=None, correction=None) -> dict:
             card_action, card_id = _queue_card(first_fid, store_text)
     elif value == "wrong" and store_tag in NOTE_FOR_REASON:
         _save_note(turn_id, NOTE_FOR_REASON[store_tag], store_tag, store_text)
+        if NOTE_FOR_REASON[store_tag] == "manner" and store_text and write:
+            # 2026-12-08: the owner's own words about HOW they like things
+            # done become ONE card; nothing is kept or applied until accepted.
+            card_id = _queue_manner_card(store_text)
+            if card_id:
+                card_action = CARD_SOURCE_MANNER
     elif value == "wrong" and before != "wrong":
         # The old body's backstop: only a WRONG mark can push a fact over the
         # line, so only a wrong mark goes looking. Unchanged.
