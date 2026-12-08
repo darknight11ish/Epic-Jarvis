@@ -6500,6 +6500,25 @@ def habit_phrase_run(kind: str, fields: dict) -> str:
     return fn(kind, fields)
 
 
+def mood_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a mood-log command, else
+    None. Reached here rather than by name for the same reason as the habit
+    phrases: the fast path can learn facts and must not be able to reach the
+    mood log (test_learning_exclusion.py)."""
+    mood = _optional_module("jarvis_mood")
+    fn = getattr(mood, "parse_phrase", None) if mood is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def mood_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed mood sentence says and answer in one short sentence."""
+    mood = _optional_module("jarvis_mood")
+    fn = getattr(mood, "run_phrase", None) if mood is not None else None
+    if not callable(fn):
+        return "The mood log is not set up on this PC yet."
+    return fn(kind, fields)
+
+
 def _write_habit(habit_id: str, line: str, at: float, status: str = "done") -> str:
     """'' when a tick was recorded, else one sentence.
 
