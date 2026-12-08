@@ -631,7 +631,7 @@ CODE_GROUPS, CODE_GROUP_LEN = 4, 5
 #: name to find the file it just put back and test the archive's key against it.
 CHAT_HISTORY_DB = "chat-history.db"
 
-SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "projects.db",
+SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corrections.db", "projects.db",
               "goals.db", "study.db", "arbiter.db", "jobs.db", "ledger.db", "watch.db",
               "tasks.db", "knowledge.db", "traces.db",
               "receipts.db", "voiceprint.db", "price-radar.db", "health.db",
