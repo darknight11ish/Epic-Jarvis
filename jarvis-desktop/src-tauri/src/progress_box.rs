@@ -51,6 +51,16 @@ fn items(task: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+/// The one `now` item that says a focus preset is loading (or waiting on its
+/// card), or null. The command bar draws it as a line; the floating box draws
+/// the whole list. Same item, same words: nothing is rewritten here.
+fn preset_item(work: &[Value]) -> Value {
+    work.iter()
+        .find(|item| item.get("kind").and_then(Value::as_str) == Some("preset"))
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
 #[tauri::command]
 pub fn get_progress_box(app: AppHandle) -> bool {
     is_on(&app)
@@ -132,11 +142,12 @@ fn show(app: &AppHandle) -> Result<(), String> {
 pub fn spawn(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
-            let work = if is_on(&app) {
-                read_now(&app).await.unwrap_or_default()
-            } else {
-                Vec::new()
-            };
+            // Always read: the command bar's preset line needs the list even
+            // when the floating box is switched off. The box's own switch only
+            // decides whether the box is drawn.
+            let all = read_now(&app).await.unwrap_or_default();
+            crate::emit_quickbar(&app, crate::events::PRESET_LOADING, preset_item(&all));
+            let work = if is_on(&app) { all } else { Vec::new() };
             let wait = if work.is_empty() {
                 hide(&app);
                 IDLE_EVERY
@@ -162,6 +173,17 @@ mod tests {
         assert!(read_on(None));
         assert!(read_on(Some("not json")));
         assert!(!read_on(Some(r#"{"on":false}"#)));
+    }
+
+    #[test]
+    fn the_bar_gets_only_the_preset_item() {
+        let list = vec![
+            json!({"kind": "answer", "title": "Thinking about your message"}),
+            json!({"kind": "preset", "title": "Loading the \"General\" preset"}),
+        ];
+        assert_eq!(preset_item(&list)["kind"], "preset");
+        assert!(preset_item(&list[..1]).is_null());
+        assert!(preset_item(&[]).is_null());
     }
 
     #[test]

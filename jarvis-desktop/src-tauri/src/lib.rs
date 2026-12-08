@@ -253,6 +253,13 @@ pub mod events {
     /// when there is no HUD window. Show the approval gate in the quickbar, the
     /// surface that renders the risk line and the `raised` block.
     pub const SHOW_APPROVAL: &str = "show-approval";
+    /// Payload: the PC's own `now` item for a focus preset that is loading
+    /// (`{kind, title, seconds, seconds_left, estimated, ...}`), or null when
+    /// none is. Sent to the quickbar only, on every beat of the progress
+    /// reader (`progress_box.rs`), so the bar's "Loading the ... preset" line
+    /// appears and clears with the PC's own load. It carries a preset's name
+    /// and times and nothing else; nothing that receives it acts on anything.
+    pub const PRESET_LOADING: &str = "preset-loading";
     /// Payload: none. Open the daily brief. Sent by the tray's waiting row and
     /// by the widget — the panel itself lives in the quickbar, because the HUD
     /// window is the backend's own page and not ours to add sections to.

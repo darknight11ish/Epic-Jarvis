@@ -3662,6 +3662,13 @@ class JarvisApi(
     suspend fun focusPresets(): ApiResult<JsonObject> = probe(FocusPresets.PATH)
 
     /**
+     * What the PC is working on right now (`GET /api/task`'s `now` list). Only
+     * the "a preset is loading" line is read from it ([PresetLoading]); a PC
+     * with no such route answers 404 and the phone simply shows nothing.
+     */
+    suspend fun taskNow(): ApiResult<JsonObject> = probe(PresetLoading.PATH)
+
+    /**
      * The ONE apply action the focus-preset contract names: a POST to the
      * route the CONTRACT supplies (never one invented here), with the
      * contract's body. A local preset that is not heavy applies at once (the
