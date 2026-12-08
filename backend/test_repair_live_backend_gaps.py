@@ -1034,6 +1034,66 @@ def t_the_upload_card_rows_repair_a_live_gate_without_them():
     check("... with exactly one backup for the one write",
           len(list(live.glob("jarvis_gate.py.before-repair-*"))) == 1)
 
+def t_an_unlisted_gate_that_already_has_every_probe_is_a_no_op():
+    """2026-12-08: the owner's PC (Atlas 0.2.682) ran the check and ended
+    REFUSED on a gate hash no table listed (0ef0b2c9...), though its content
+    was already past the repaired state. Recognition is now by STRUCTURE too:
+    every probe once + parses = "already"; some probes = refused naming them;
+    none = the unchanged size/hash refusal."""
+    mod = load_tool()
+    target = live_target_gate()
+    carrier = mod.REPAIRS["unknown-risk"]
+    check("the post-image really carries every probe once",
+          all(target.count(p) == 1 for p in carrier.probes))
+    unlisted = target + "\n# a later release added this line\n"
+    check("the edited gate is NOT in any hash table",
+          mod._sha256_text(unlisted) not in mod.LIVE_GATE_ALREADY_REPAIRED
+          and mod._sha256_text(unlisted) != mod.LIVE_GATE_TARGET_SHA256)
+    live = a_live_folder_with_exact_bytes(unlisted)
+    before = (live / "jarvis_gate.py").read_bytes()
+    check("an unlisted gate with every probe is reported already",
+          mod.check_one(live, carrier) == "already")
+    check("... apply writes nothing and keeps no backup",
+          mod.apply_one(live, carrier, stamp="t") == "already"
+          and (live / "jarvis_gate.py").read_bytes() == before
+          and not any(live.glob("jarvis_gate.py.before-repair-*")))
+    # half state: one probe removed
+    half = unlisted.replace(carrier.probes[-1], "gate.removed_for_test", 1)
+    live = a_live_folder_with_exact_bytes(half)
+    msg = ""
+    try:
+        mod.check_one(live, carrier)
+    except mod.Refused as exc:
+        msg = str(exc)
+    check("an unlisted gate with only SOME probes is refused, naming the hash",
+          "only partly present" in msg and mod._sha256_text(half) in msg, msg[:200])
+    # a probe twice
+    twice = unlisted + "\n# " + carrier.probes[-1] + "\n"
+    live = a_live_folder_with_exact_bytes(twice)
+    try:
+        mod.check_one(live, carrier)
+        check("a probe appearing twice is refused", False)
+    except mod.Refused:
+        check("a probe appearing twice is refused", True)
+    # every probe but not valid Python
+    broken = unlisted + "\ndef (:\n"
+    live = a_live_folder_with_exact_bytes(broken)
+    try:
+        mod.check_one(live, carrier)
+        check("a gate that does not parse is refused", False)
+    except mod.Refused as exc:
+        check("a gate that does not parse is refused", "does not parse" in str(exc))
+    # no probes at all, live-sized: still the old refusal
+    synthetic = "x" * (mod.LIVE_LINEAGE_MIN_BYTES + 1)
+    live = a_live_folder_with_exact_bytes(synthetic)
+    try:
+        mod.check_one(live, carrier)
+        check("a live-sized gate with no probe is still refused", False)
+    except mod.Refused as exc:
+        check("a live-sized gate with no probe is still refused",
+              "not recognise" in str(exc))
+
+
 def t_each_carries_on_past_a_refusal():
     """The update runs --each: one refusing repair must not stop the others."""
     import contextlib
