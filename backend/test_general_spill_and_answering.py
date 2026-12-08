@@ -33,11 +33,15 @@ import jarvis_big_coder as big      # noqa: E402
 import jarvis_presets as P          # noqa: E402
 
 fails = []
+passed = 0
 
 
 def check(name, cond, detail=""):
-    print(("PASS  " if cond else "FAIL  ") + name + ("" if cond else f" - {detail}"))
-    if not cond:
+    global passed
+    print(("ok    " if cond else "FAIL  ") + name + ("" if cond else f" - {detail}"))
+    if cond:
+        passed += 1
+    else:
         fails.append(name)
 
 
@@ -146,5 +150,5 @@ check("a reader that blows up never raises", v["matches"] is None and v["why"], 
 check("/api/presets carries the block (jarvis_models lives only in the base, so read the source)",
       '"answering": answering_view(chosen_preset, lane_url)' in Path(P.__file__).read_text(encoding="utf-8"))
 
-print(f"\n{len(fails)} failed" if fails else "\nall checks passed")
+print(f"\n{passed} passed, 0 skipped, {len(fails)} failed")
 sys.exit(1 if fails else 0)
