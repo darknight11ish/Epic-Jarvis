@@ -3630,7 +3630,9 @@ thead .st-cell {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 28rem;
+  max-width: 20rem;
+  margin-left: 6px;
+  min-width: 0;
   height: 26px;
   padding: 0 10px;
   border: 1px solid var(--border-accent);
