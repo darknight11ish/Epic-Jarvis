@@ -681,6 +681,10 @@ SHIPPED = (
     # code) of what a home-screen / desktop widget shows; switched on by
     # jarvis_brain_reads.install(), no patch of its own
     "jarvis_widgets.py",
+    # "Visual cards" (2026-12-08), slice 1: the closed menu and checker for a
+    # flashcards / chart / flowchart description the model writes; no route or
+    # app yet, off behind [visuals] enabled - no patch
+    "jarvis_visuals.py",
     # "Notification styles you describe" (2026-10-30): a CLOSED style spec -
     # colour, figure, animation, speed, which notification kinds - that the
     # owner describes in their own words, checked by plain code, and drawn by

@@ -269,7 +269,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_quick", "jarvis_sayable", "jarvis_reach",
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
-            "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets",
+            "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout",
         ),
         "paths": ("backend/quotes_corpus.json",),
@@ -277,7 +277,7 @@ SUBSYSTEMS = (
                         "jarvis_quotes"),
         "tests": ("backend/test_quick_wins.py", "backend/test_sayable.py",
                   "backend/test_reach.py", "backend/test_settings_registry.py",
-                  "backend/test_quotes.py", "backend/test_widgets.py",
+                  "backend/test_quotes.py", "backend/test_widgets.py", "backend/test_visuals.py",
                   "backend/test_ui_layout.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/JARVIS-API.md"),
     },
