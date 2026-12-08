@@ -20130,7 +20130,13 @@ _ACCOUNTS_LIST = re.compile(
     r"what\s+accounts?\s+(?:do\s+(?:i|you|we)\s+have|are\s+(?:connected|set\s*up|linked)"
     r"|have\s+(?:you|i)\s+got|does\s+jarvis\s+have|can\s+you\s+see)\s*\??"
     r"|which\s+accounts?\s+(?:do\s+(?:i|you)\s+have|are\s+(?:connected|set\s*up|linked))\s*\??"
-    r"|what\s+accounts?\s+are\s+connected\s*\??$")
+    r"|what\s+accounts?\s+are\s+connected\s*\??$"
+    # 2026-12-08: the same question in the other everyday shapes, which used to
+    # fall through to the model ("what accounts do I have connected", "show my
+    # connected accounts", "are my accounts set up").
+    r"|what\s+accounts?\s+do\s+(?:i|you|we)\s+have\s+(?:connected|set\s*up|linked)\s*\??"
+    r"|(?:show|list|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?my\s+(?:connected\s+|linked\s+)?accounts\s*\??"
+    r"|(?:are|is)\s+my\s+accounts?\s+(?:all\s+)?(?:connected|set\s*up|linked)\s*\??")
 _ACCOUNTS_ABILITIES = re.compile(
     r"what\s+(?:abilities|permissions|rights|access)\s+(?:does|do|has|have|can)\s+"
     r"(?:my|the|your)\s+[\w -]{2,40}?(?:\s+(?:connection|account|link|token))?\s+"
