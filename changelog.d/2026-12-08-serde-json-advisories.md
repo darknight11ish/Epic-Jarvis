@@ -1,0 +1,1 @@
+- **A security update to the JSON library the desktop app uses (serde_json 1.0.154 to 1.0.157).** It fixes three published advisories (RUSTSEC-2026-0649, 0650, 0659) that turned the dependency audit red on every pull request.
