@@ -63,6 +63,9 @@
          for no exact-alarm permission. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- Short haptic cues (ui/Haptics.kt). A normal install-time permission. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- §3.1(2). specialUse is uncapped; dataSync is not. See strings.xml. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

@@ -1329,6 +1329,7 @@ class MainActivity : FragmentActivity() {
         val interruptChoice by JarvisRuntime.settings.interrupt.collectAsState()
         val oneMomentOn by JarvisRuntime.settings.oneMoment.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
+        val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Stop speaking when I press the mic" - this phone's own switch, ON by
         // default (the owner's ask of 2026-11-13). Its row is drawn just below
         // "Interrupting Jarvis", which is the other way a reply gets cut short
@@ -1431,6 +1432,11 @@ class MainActivity : FragmentActivity() {
             // And whether the "I heard you" sound plays.
             heardSound = heardSoundOn,
             onHeardSound = { on -> JarvisRuntime.settings.setHeardSound(on) },
+            hapticLevel = hapticLevelNow,
+            onHapticLevel = { lvl ->
+                JarvisRuntime.settings.setHapticLevel(lvl)
+                com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVED)
+            },
             // The owner's 2026-11-13 switch: while Jarvis is speaking, a press
             // of the microphone stops the reply and starts listening. ON by
             // default, and this phone's alone - the words still go to the PC's
@@ -5602,6 +5608,7 @@ class MainActivity : FragmentActivity() {
      */
     override fun onStart() {
         super.onStart()
+        com.jarvis.client.ui.Haptics.appVisible = true
         if (JarvisRuntime.isInitialized) {
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
@@ -5610,6 +5617,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.jarvis.client.ui.Haptics.appVisible = false
         // A rotation stops and restarts the activity. That is not "away".
         if (!isChangingConfigurations) lockSession.left(SystemClock.elapsedRealtime())
     }
