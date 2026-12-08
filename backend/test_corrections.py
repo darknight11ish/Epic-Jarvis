@@ -78,9 +78,29 @@ out = TMP / "out.jsonl"
 n = C.export_jsonl(out)
 check("export writes every row", n == 3 and len(out.read_text(encoding="utf-8").splitlines()) == 3)
 
-# the module never touches a network
-src = (HERE / "jarvis_corrections.py").read_text(encoding="utf-8")
-check("no network import", not any(w in src for w in ("import socket", "import urllib", "import requests", "http.client")))
+# nothing here opens a socket: watch a full round of calls with sockets refused
+import socket
+_real = socket.socket
+
+
+def _refuse(*a, **k):
+    raise AssertionError("a socket was opened")
+
+
+socket.socket = _refuse
+try:
+    ok = True
+    try:
+        C.record("net q", "net a", source="retry", framework=ON)
+        C.examples()
+        C.count()
+        C.export_jsonl(TMP / "net.jsonl")
+        C.forget_all()
+    except AssertionError:
+        ok = False
+finally:
+    socket.socket = _real
+check("no call opens a network socket", ok)
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
