@@ -31,6 +31,7 @@ from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py", "jarvis_scrub.py")
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_agent as AG  # noqa: E402
+AG.AFTER_OUTSIDE_FILTER = False  # this suite proves the GATE (layer two); layer one has its own suites (test_after_outside_calls.py, test_injection_cases.py)
 # The helpers the agent's own suite uses: a scripted model speaking Ollama's
 # real stream format, and a guard that no real request is made. Importing it
 # also swaps the end-of-turn recorder and the step sink for lists.

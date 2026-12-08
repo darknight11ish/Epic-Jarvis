@@ -47,7 +47,7 @@ function check(name, fn) {
 check("a row opens the EXISTING conversation read route - no new route", () => {
   assert.ok(HISTORY.includes('"/api/history/conversation?id=" + encodeURIComponent(row.id)'),
     "the History sidebar no longer reads the PC's own conversation route");
-  assert.ok(!/\/api\/history\/open|\/api\/chat\/resume|\/api\/conversations\//.test(HISTORY),
+  assert.ok(!/\/api\/history\/open|\/api\/chat\/resume|\/api\/conversations\/(?!clear)/.test(HISTORY),
     "a new open/resume route was added instead of reusing the real one");
 });
 
@@ -91,10 +91,14 @@ check("the fallback is honest and only for a page with no host at all", () => {
 });
 
 check("the row's own actions are the real routes", () => {
-  for (const route of ["pin", "tag", "archive", "delete"]) {
+  for (const route of ["pin", "tag", "archive"]) {
     assert.ok(HISTORY.includes(`${route}: "/api/history/${route}"`),
       `the ${route} row action is not the PC's own route`);
   }
+  // Delete is the carded two-phase route since 2026-12-08, the same one the
+  // phone posts (docs/JARVIS-API.md 184.6).
+  assert.ok(HISTORY.includes('delete: "/api/conversations/clear"'),
+    "the delete row action is not the PC's own carded route");
 });
 
 check("the three sidebar copies and the three page copies stay byte-identical", () => {
