@@ -2693,6 +2693,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "scan my storage" / "what can you clean up": a read-only look at what
+    # Jarvis itself uses and which of its own temporary files are safe to clear
+    # (jarvis_storage_health.py, 2026-12-08). Deletes nothing, raises no card.
+    got = _storage_scan(s)
+    if got is not None:
+        return got
+
     # --- "PC help": why is my PC slow, how full is my disk ... (jarvis_pc_help.py) ---
     got = _pc_help(s)
     if got is not None:
@@ -4787,6 +4794,49 @@ def _run_pc_facts(f: dict) -> Result:
     except Exception:                                       # noqa: BLE001
         return Result("I could not read this PC's facts just now, so I will not guess.",
                       "pc_facts")
+
+
+_STORAGE_SCAN = re.compile(
+    r"(?:(?:scan|check|inspect|audit)\s+(?:my\s+|(?:jarvis|atlas)'?s?\s+)?(?:storage|disk\s+usage|temp(?:orary)?\s+files)|"
+    r"(?:what|which)\s+(?:temp(?:orary)?\s+files\s+)?(?:can|could)\s+(?:you|jarvis|atlas)\s+"
+    r"(?:safely\s+)?(?:clean\s*up|clear(?:\s+out)?|delete|remove)|"
+    r"what\s+(?:temp(?:orary)?\s+files|junk)\s+(?:can\s+(?:be|you)\s+)?"
+    r"(?:cleaned\s+up|cleared|deleted|removed)?(?:\s+safely)?|"
+    r"how\s+much\s+(?:space|storage)\s+(?:is|does)\s+(?:jarvis|atlas)\s+(?:using|use|take|taking)|"
+    r"how\s+much\s+(?:temp(?:orary)?\s+)?(?:junk|clutter)\s+(?:can|could)\s+(?:you|jarvis|atlas)\s+"
+    r"(?:safely\s+)?(?:clear|clean\s*up|delete|remove))")
+
+
+def _storage_scan(s: str) -> Optional[Intent]:
+    if _STORAGE_SCAN.fullmatch(s):
+        return Intent("storage_scan", {})
+    return None
+
+
+def _run_storage_scan(intent: Intent) -> Result:
+    """READ-ONLY: the storage self-scan's inventory and its dry-run preview.
+    Nothing is deleted or moved, no card is raised and no model is called.
+    Clearing anything is a separate act that needs its own approval card
+    (POST /api/storage/cleanup); this answer says so instead of offering it."""
+    try:
+        import jarvis_storage_health as SH
+        inv = SH.scan(refresh=True)
+        lines = [SH.summary_line(inv)]
+        for cand in (inv.get("candidates") or {}).values():
+            if not isinstance(cand, dict) or not int(cand.get("count") or 0):
+                continue
+            verb = "can be cleared" if cand.get("action") == "delete" else "can be set aside"
+            lines.append("- {0}: {1} item(s), {2} - {3}".format(
+                cand.get("label") or "items", int(cand["count"]),
+                SH._size(cand.get("bytes") or 0), verb))
+        lines.append("This was a look only: nothing was deleted or moved. Clearing "
+                     "anything needs its own approval card, and I cannot start that "
+                     "from chat yet.")
+        return Result("\n".join(lines), "storage_scan")
+    except Exception as exc:                                    # noqa: BLE001
+        return Result("I could not scan this PC's storage just now "
+                      "({0}), so I will not guess.".format(type(exc).__name__),
+                      "storage_scan")
 
 
 def _pc_help(s: str) -> Optional[Intent]:
@@ -41394,6 +41444,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_help(intent)
     if n == "pc_facts":
         return _run_pc_facts(f)
+    if n == "storage_scan":
+        return _run_storage_scan(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -41999,7 +42051,7 @@ READ_ONLY_INTENTS = frozenset({
     # "what is my disk space" answer routes to, and `models_list` is the
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
-    "models_loaded", "ollama_running", "pc_facts", "models_list",
+    "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
