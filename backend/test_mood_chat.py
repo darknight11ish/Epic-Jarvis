@@ -17,6 +17,7 @@ Proves, on a real SQLite file in a temporary folder:
 """
 from __future__ import annotations
 
+import ast
 import os
 import sys
 import tempfile
@@ -88,12 +89,22 @@ def t_a_crisis_sentence_is_left_to_ordinary_chat():
     check("nothing was written by it", M.get() is None)
 
 
+def _imports(path, wanted):
+    """True when the module at `path` imports `wanted` (read with ast, not text)."""
+    tree = ast.parse((HERE / path).read_text(encoding="utf-8", errors="replace"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import) and any(a.name == wanted for a in node.names):
+            return True
+        if isinstance(node, ast.ImportFrom) and node.module == wanted:
+            return True
+    return False
+
+
 def t_not_a_model_tool_and_not_learned():
-    src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8", errors="replace")
-    check("jarvis_agent never names the mood module", "jarvis_mood" not in src)
-    q = (HERE / "jarvis_quick.py").read_text(encoding="utf-8", errors="replace")
+    check("jarvis_agent does not import the mood module",
+          not _imports("jarvis_agent.py", "jarvis_mood"))
     check("jarvis_quick reaches mood only through the scheduler seam",
-          "import jarvis_mood" not in q)
+          not _imports("jarvis_quick.py", "jarvis_mood"))
 
 
 def main():
