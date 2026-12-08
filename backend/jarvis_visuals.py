@@ -45,7 +45,7 @@ Off by default: `[visuals] enabled = true` in the settings file turns it on
 FLASHCARDS AND THE REVIEW DECKS
 A flashcards visual is a PREVIEW of front and back text and is not a deck:
 it keeps nothing and schedules nothing. Saving its cards into a review deck
-(jarvis_decks.py) will be a separate tap in the app that follows the decks'
+(the decks module) will be a separate tap in the app that follows the decks'
 own route and limits; this module imports nothing from decks or the tutor.
 """
 from __future__ import annotations
