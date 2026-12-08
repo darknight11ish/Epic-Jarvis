@@ -1190,6 +1190,7 @@ object JarvisRuntime {
         val chatSession = ChatSession(
             jarvisApi,
             canTemporary = { can(com.jarvis.client.net.TemporaryChat.CAPABILITY) },
+            canPrivate = { can(com.jarvis.client.net.TemporaryChat.PRIVATE_CAPABILITY) },
             // "A new conversation starts after ..." (Settings, this phone only):
             // read at the moment the decision is made, so a change takes effect
             // with the next question - and a missing or unreadable choice reads

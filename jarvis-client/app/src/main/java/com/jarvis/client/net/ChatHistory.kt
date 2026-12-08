@@ -326,6 +326,12 @@ object ChatHistory {
         interrupted: String? = null,
         temporary: Boolean = false,
         /**
+         * `true` only for a PRIVATE turn ([TemporaryChat.PRIVATE_FIELD], docs/
+         * JARVIS-API.md section 156). It is sent INSTEAD of `temporary`, never
+         * beside it (the PC implies the temporary half), and never as `false`.
+         */
+        private: Boolean = false,
+        /**
          * `true` only when the owner just said yes to [CloudOffer]'s "Try
          * the cloud model" for THIS one question
          * ([ChatSession.tryCloudForLast]) - never sent as `false`, like
@@ -364,7 +370,8 @@ object ChatHistory {
                 put("conversation_id", conversationId)
             }
             put("device", DEVICE)
-            if (temporary) put(TemporaryChat.FIELD, true)
+            if (private) put(TemporaryChat.PRIVATE_FIELD, true)
+            else if (temporary) put(TemporaryChat.FIELD, true)
             if (cloudYes) put("cloud_yes", true)
             if (think) put(Thinking.ONE_SHOT, true)
         }.toString()

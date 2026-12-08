@@ -48,6 +48,14 @@ class ChatSession(
      */
     private val canTemporary: () -> Boolean = { false },
     /**
+     * Whether the PC advertises the stricter private chat
+     * (`capabilities.private_chat`, [TemporaryChat.PRIVATE_CAPABILITY]). When it
+     * does, the phone's Incognito goes as `private: true` - the same mode the
+     * desktop's Incognito chip is - and otherwise it stays the milder temporary
+     * chat with its own words. Asked again before every question.
+     */
+    private val canPrivate: () -> Boolean = { false },
+    /**
      * How long this conversation may sit idle before the next question starts a
      * new one, in milliseconds - the owner's own choice in Settings
      * ("A new conversation starts after ...", [ChatHistory.IDLE_NEW_CHOICES],
@@ -530,7 +538,8 @@ class ChatSession(
         _temporary.value = on
         // Said on Home too (the chat audit, 2026-09-28, phone B5: the phone
         // dropped this sentence, and the chat on screen went without a word).
-        val said = (if (on) TemporaryChat.STARTED else TemporaryChat.ENDED) +
+        val said = (if (on) TemporaryChat.STARTED + (if (canPrivate()) TemporaryChat.PRIVATE_NOTE else "")
+            else TemporaryChat.ENDED) +
             (if (kept) ChatHistory.LAST_IN_HISTORY else "")
         return said.also { _chatNote.value = it }
     }
@@ -697,6 +706,8 @@ class ChatSession(
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
         val asTemporary = _temporary.value
+        // The stricter private mode, when this PC has it (see [canPrivate]).
+        val asPrivate = asTemporary && canPrivate()
         if (asTemporary && !canTemporary()) {
             _problem.value = PlainErrors.shown("pc_said", TemporaryChat.UNAVAILABLE).copy(chat = true)
             _error.value = TemporaryChat.UNAVAILABLE
@@ -739,7 +750,8 @@ class ChatSession(
         _thinkOnce.value = false
         val c = api.chatCall(
             asking, earlier, sentPicture, conversationId,
-            interrupted = interrupted, temporary = asTemporary, cloudYes = cloudYes, live = live,
+            interrupted = interrupted, temporary = asTemporary && !asPrivate, private = asPrivate,
+            cloudYes = cloudYes, live = live,
             screen = screen, think = asThought, file = attachment,
         )
         if (c == null) {
@@ -927,7 +939,7 @@ class ChatSession(
                         _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                     }
-                    val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader)
+                    val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader, sentPrivate = asPrivate)
                     // Decoded as CHARACTERS, not as whatever bytes happened
                     // to be buffered.
                     //
