@@ -1784,8 +1784,8 @@ def t_gtd_a_context_bundle_is_scrubbed_and_never_a_path():
         "source_summary": "We talked about the tax form and the token "
                           "gtd-one-secret-value-98765. " + "x" * 400,
         "linked_entities": ["Sam Fisher", "Mum"],
-        "linked_files": ["C:\\Users\\pcadmin\\Documents\\tax form.pdf",
-                         "/home/pcadmin/notes/secret.txt", "doc-42", "tax-form"],
+        "linked_files": ["C:\\Users\\alex\\Documents\\tax form.pdf",
+                         "/home/alex/notes/secret.txt", "doc-42", "tax-form"],
         "suggested_prompt": "Help me finish the tax form",
     }
     job = _gtd_reminder(w, "Finish the tax form", context_bundle=bundle)
@@ -2405,7 +2405,7 @@ def t_gtd_condition_target_is_a_name():
     check("a path-shaped condition target is refused in words",
           _raises(ValueError, w.s.add_at, "reminder", due, "Reply to Sam",
                   condition_kind="no_email_reply_from",
-                  condition_target="C:\\Users\\pcadmin\\secret.txt"))
+                  condition_target="C:\\Users\\alex\\secret.txt"))
     check("... and a web address too",
           _raises(ValueError, w.s.add_at, "reminder", due, "Reply to Sam",
                   condition_kind="no_email_reply_from",
@@ -2417,7 +2417,7 @@ def t_gtd_condition_target_is_a_name():
           and w.s.job(safe["id"]).get("condition_kind") == "no_email_reply_from")
     con = sqlite3.connect(w.s.path)
     con.execute("UPDATE jobs SET condition_target = ? WHERE id = ?",
-                ("C:\\Users\\pcadmin\\secret.txt", safe["id"]))
+                ("C:\\Users\\alex\\secret.txt", safe["id"]))
     con.commit(); con.close()
     view = w.s.job(safe["id"])
     shown = json.dumps(w.s.status())
@@ -2426,7 +2426,7 @@ def t_gtd_condition_target_is_a_name():
     check("... nor by any listed/status payload", "C:\\\\Users" not in shown, shown)
     con = sqlite3.connect(w.s.path)
     con.execute("UPDATE jobs SET condition_kind = ? WHERE id = ?",
-                ("C:\\Users\\pcadmin\\secret.txt", safe["id"]))
+                ("C:\\Users\\alex\\secret.txt", safe["id"]))
     con.commit(); con.close()
     view2 = w.s.job(safe["id"])
     check("... nor an unknown/raw condition kind",

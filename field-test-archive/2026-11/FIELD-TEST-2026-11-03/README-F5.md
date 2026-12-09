@@ -8,7 +8,7 @@ the F5 deploy.** Nothing in `post-f5-probe.txt` is a claim about F5.
 
 ## Run it
 
-From the repository root (`C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`):
+From the repository root (`C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`):
 
 ```powershell
 python .dsh-scratch\FIELD-TEST-2026-11-03\probe_f5.py

@@ -22,7 +22,7 @@ night - it takes **about 6 to 11 hours**, and Jarvis answers slowly or not
 at all until it ends:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 tools\model_tryout\chat_tryout.py --pull; Write-Host "Results saved in $env:USERPROFILE\jarvis-model-tryout (the newest chat-... folder, file results.txt)"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 tools\model_tryout\chat_tryout.py --pull; Write-Host "Results saved in $env:USERPROFILE\jarvis-model-tryout (the newest chat-... folder, file results.txt)"
 ```
 
 What it does, for each model:
@@ -59,7 +59,7 @@ time), `--models qwen3.5:4b` (only that one), `--jarvis-sampling` (give
 every model Jarvis's own 0.7 / 0.8).
 
 **Send back** `results.txt` from the newest `chat-...` folder in
-`C:\Users\pcadmin\jarvis-model-tryout`. Switching to a "worth trying"
+`C:\Users\alex\jarvis-model-tryout`. Switching to a "worth trying"
 model is a separate decision, made later with an approval card, like any
 model switch.
 
@@ -108,7 +108,7 @@ carries on with the models that do work. **Run
 `jarvis_memory.py`.
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 tools\model_tryout\memory_tryout.py; Write-Host "Results saved in $env:USERPROFILE\jarvis-model-tryout (the newest memory-... folder, file results.txt)"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 tools\model_tryout\memory_tryout.py; Write-Host "Results saved in $env:USERPROFILE\jarvis-model-tryout (the newest memory-... folder, file results.txt)"
 ```
 
 **The verdicts.** A meaning model is "worth trying" if, on the hardest test

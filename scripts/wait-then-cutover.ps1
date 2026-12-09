@@ -24,7 +24,7 @@
 [CmdletBinding()]
 param(
     [int]$Minutes = 30,
-    [string]$Repo = 'C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main'
+    [string]$Repo = "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"
 )
 
 $ErrorActionPreference = 'Continue'

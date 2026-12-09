@@ -307,7 +307,7 @@ proposal.
 **Before.** Run and record, on the owner's PC:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 $env:PYTHONIOENCODING = "utf-8"
 py -3 backend\eval_memory.py --learner-model qwen3:8b
 ```
@@ -435,12 +435,12 @@ conversation."*
 Run while writing this, on this worktree, with the repository's own code:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\jarvis-admem"
+cd "C:\Users\alex\Documents\jarvis-admem"
 py -3 scratchpad\admem\budget_measure.py
 ```
 
 ```
-jarvis_agent: C:\Users\pcadmin\Documents\jarvis-admem\backend\jarvis_agent.py
+jarvis_agent: C:\Users\alex\Documents\jarvis-admem\backend\jarvis_agent.py
 offered_tools(None) = 29 tools
 DEFAULT_MAX_TOKENS = 1024
 DEFAULT_CONTEXT    = 4096

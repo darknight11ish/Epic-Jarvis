@@ -30,7 +30,7 @@ Then, in order:
 ```
 gh pr merge 1218 -R darknight11ish/Epic-Jarvis --merge
 gh pr view 1218 -R darknight11ish/Epic-Jarvis --json state,mergeCommit,mergedAt
-git -C "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-INTEGRATION-2026-11-09\wt" fetch origin main
+git -C "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-INTEGRATION-2026-11-09\wt" fetch origin main
 git -C "...\wt" rev-parse origin/main
 git -C "...\wt" rev-parse "origin/main^{tree}"
 ```

@@ -3605,7 +3605,7 @@ mod tests {
             "0.2.487",
             &detail,
             Some(
-                r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-logs",
+                r"C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\_jarvis-logs",
             ),
         );
         // What is what: the desktop IS installed; the BACKEND half is the one

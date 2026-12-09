@@ -107,7 +107,7 @@ payload to **only the newest `role == "user"` message**, whatever the client sen
 memory; and a cloud lane is never the "local" fallback.
 
 **The settings that gate all of it** (live values, read from
-`C:\Users\pcadmin\.openjarvis\config.toml` and the live backend folder's
+`C:\Users\alex\.openjarvis\config.toml` and the live backend folder's
 `jarvis-framework.toml`):
 
 | setting | live value | effect |
@@ -491,7 +491,7 @@ these are the rows that are not PASS, each with its reason.
 | The audit log | Four `route` lines and the phone's/desktop's lines were appended to `~/.openjarvis/logs/jarvis-2026-10-14.jsonl`. Append-only by design; left alone. |
 
 **Not touched at all:** other `.dsh-scratch` worktrees; `scripts/apply-patches.ps1`
-(never run); `.github/workflows/ci.yml`; `C:\Users\pcadmin\.openjarvis\config.toml`;
+(never run); `.github/workflows/ci.yml`; `C:\Users\alex\.openjarvis\config.toml`;
 the live backend folder (only read, never written — all scripts ran from
 `%TEMP%`); no approval card was approved (none was raised); no privacy setting was
 loosened; the pairing token and the DeepSeek key were never written to any file,

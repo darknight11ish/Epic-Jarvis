@@ -21,7 +21,7 @@ Your PC runs **0.2.129**. The release page now has a signed **0.2.134**.
      certificate, which this installer does not have; it is a *different*
      thing from the update signature described below.
    - There is **no administrator prompt**: this installs for your user only,
-     into `C:\Users\pcadmin\AppData\Local\Jarvis Desktop`.
+     into `C:\Users\alex\AppData\Local\Jarvis Desktop`.
 5. Start Jarvis again from the Start menu. Your settings, chats and saved
    memory stay as they are - the new version is written over the old one.
 

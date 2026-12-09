@@ -70,7 +70,7 @@ does. I made the same copy myself and pointed the script at it.
 
 ```powershell
 # the owner's folder was only READ. This copy is what every run used.
-$src = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+$src = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 $dst = "$env:TEMP\jarvis-deadlock-repro"
 Copy-Item "$src\*" $dst -Recurse -Force
 

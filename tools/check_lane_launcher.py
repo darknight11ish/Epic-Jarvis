@@ -11,7 +11,7 @@ WHY THIS EXISTS, IN ONE PARAGRAPH
 The script that decides which graphics card(s) an Ollama lane may use lives on
 the owner's Windows profile, NOT in this repository:
 
-    C:\\Users\\pcadmin\\AppData\\Local\\JarvisOllama\\start-lane.ps1
+    C:\\Users\\alex\\AppData\\Local\\JarvisOllama\\start-lane.ps1
 
 Two lines in it decide how every model preset behaves on this PC - the
 ``$env:CUDA_VISIBLE_DEVICES = $GpuUuid`` assignment (one card, because the logon

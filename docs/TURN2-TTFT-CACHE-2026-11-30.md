@@ -186,8 +186,8 @@ existing report line still reads the old keys.
 ```
 # paired clean sequential run, live config (from the repository root)
 $env:JARVIS_BACKEND=$null
-py -3 -B tools/eval_tool_routing_ab.py --live --candidate a --config-dir "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --json .dsh-scratch/AB3/ab-live-a2.json
-py -3 -B tools/eval_tool_routing_ab.py --live --candidate b --config-dir "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --json .dsh-scratch/AB3/ab-live-b2.json
+py -3 -B tools/eval_tool_routing_ab.py --live --candidate a --config-dir "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --json .dsh-scratch/AB3/ab-live-a2.json
+py -3 -B tools/eval_tool_routing_ab.py --live --candidate b --config-dir "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --json .dsh-scratch/AB3/ab-live-b2.json
 # the counters and the outlier
 py -3 -B tools/ab_turn2_sequence_probe.py --candidates ab
 py -3 -B tools/ab_r24_probe.py --bust

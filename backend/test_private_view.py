@@ -40,7 +40,7 @@ import jarvis_receipts as R  # noqa: E402
 FAILED, PASSED = [], []
 
 SECRET_NAME = "Priya Secretperson"
-SECRET_PATH = r"C:\Users\pcadmin\Documents\private\salary-2026.docx"
+SECRET_PATH = r"C:\Users\alex\Documents\private\salary-2026.docx"
 SECRET_DIFF = "- old salary\n+ new salary"
 SECRET_SUMMARY = "changed the salary note"
 

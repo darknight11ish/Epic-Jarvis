@@ -3,7 +3,7 @@
 #
 #  The launcher the owner's Windows logon tasks actually run lives outside this
 #  repository, at:
-#      C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1
+#      $env:USERPROFILE\AppData\Local\JarvisOllama\start-lane.ps1
 #
 #  This file is a copy of it, kept in the repository so a pull request can SEE
 #  what that launcher decides. Before this copy existed, two lines no test could
@@ -68,7 +68,7 @@
 #   Run this file again with the same -Port and it does nothing, so a logon
 #   task that fires twice can never start two servers fighting over one port.
 #
-# To see what is running:  C:\Users\pcadmin\AppData\Local\JarvisOllama\health.ps1
+# To see what is running:  $env:USERPROFILE\AppData\Local\JarvisOllama\health.ps1
 
 [CmdletBinding()]
 param(

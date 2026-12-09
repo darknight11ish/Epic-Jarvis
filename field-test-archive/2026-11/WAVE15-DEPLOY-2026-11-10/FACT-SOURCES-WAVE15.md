@@ -1,6 +1,6 @@
 # Fact sources — wave 15 deploy (every claim and where it was measured)
 
-All commands were run from `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main` on
+All commands were run from `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main` on
 2026-11-10 unless a different path is named.
 
 | # | claim | evidence |
@@ -18,7 +18,7 @@ All commands were run from `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis
 | 11 | DEF-063 fixed: `Coding and Medical (they pause both other models first)` and `It pauses both other models first`, old `its coding lane` gone | `docs/defect-register.tsv` row DEF-063; postdeploy DEF-063 PASS; verifier V15-DEF63 PASS (served file) |
 | 12 | DEF-062 arrived with #1220: live `jarvis_vault_organizer.py` 119,353 B sha256 `630687BA247EF53B22BEAFB7174A7C98AD52732CD53086DFD77C5A9759E89D11`, `SWITCH_WAITING_WORDS` on both 202 branches | postdeploy DEF-062 PASS; verifier V15-DEF62 PASS |
 | 13 | live backend VERSION **0.2.445**, desktop installed **0.2.445** (HKCU DisplayVersion), phone **0.2.4054 / 1000004054** | `final-state-wave15.txt`; run folder `4-apply.txt`, `6-toml.txt`; install gates' logs |
-| 14 | listeners: :4719 on 127.0.0.1 AND 100.75.21.228, one process pid 22600 (new after restart; was 36612), HTTP without token 403 | gate `restart` log; `final-state-wave15.txt`; verifier V15-LISTENERS PASS |
+| 14 | listeners: :4719 on 127.0.0.1 AND 100.64.0.7, one process pid 22600 (new after restart; was 36612), HTTP without token 403 | gate `restart` log; `final-state-wave15.txt`; verifier V15-LISTENERS PASS |
 | 15 | owner TOML unchanged: 58,409 B sha256 `9C6CDF7644D67D8CBAF19B71DA574A3ED5DF95DDC09C6C2C2B565AC134C92D97` | gate `toml` log; `baseline-before` and `final-state` |
 | 16 | Q3 cap stayed live and in-repo: live `jarvis_big_coder.py` 53,831 B sha256 `96F52607…`, exactly one `env["LLAMA_ARG_CACHE_RAM"] = "3072"`; `main.log` carries `size limit: 3072 MiB` 4×, `coding.log` 1× | postdeploy Q3-CAP PASS; verifier V15-Q3-CAP PASS; `q7-restoration.txt` |
 | 17 | Q7 restoration: 11436 before = `qwen3-coder-30b-a3b-ud-q3-k-xl:latest` size 14,442,446,190 / vram 10,679,610,244 / ctx 8192; evicted; after = `qwen3.5:9b` size = vram = 9,857,400,830 / ctx 196608 / spill 0 | `q7-restoration.txt`; verifier V15-LANES records the after state |

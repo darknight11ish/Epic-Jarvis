@@ -60,9 +60,8 @@ from pathlib import Path
 #: This file lives in tools/, so the backend is one directory up.
 BACKEND = Path(__file__).resolve().parent.parent / "backend"
 SHIPPED = BACKEND / "rebuilt" / "jarvis-framework.toml"
-DEFAULT_LIVE = Path(
-    r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
-    r"\jarvis-framework.toml")
+DEFAULT_LIVE = Path.home() / r"Documents\Claude\Open jarvis files\Desktop program"
+    r"\jarvis-framework.toml"
 
 TABLE = "[autonomy.tiers]"
 

@@ -971,7 +971,7 @@ PC with the picture model it will use.
 - **The one line to run** (PowerShell, on the PC):
 
   ```
-  cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_live_photo_test.py; Write-Host "The results are in $env:USERPROFILE\.openjarvis\live\photo-test (the newest folder: results.txt)"
+  cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_live_photo_test.py; Write-Host "The results are in $env:USERPROFILE\.openjarvis\live\photo-test (the newest folder: results.txt)"
   ```
 
 - **Proposed pass bar:** at least 24 of 30 right; first word within 3 s in

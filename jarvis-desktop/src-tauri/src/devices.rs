@@ -411,14 +411,14 @@ fn run_briefly(mut command: std::process::Command, limit: Duration) -> Option<St
 // the device (all three measured on the owner's own PC, 2026-10-11). So a PC
 // on Meshnet, logged out of Tailscale, asked the owner to type its name by
 // hand - and the name is not derivable either: the computer is called
-// MARIOSBEASTDESK, and `mariosbeastdesk.nord` does not resolve at all.
+// EXAMPLE-PC, and `example-pc.nord` does not resolve at all.
 //
 // What that machine CAN prove, measured the same day:
 //
-//   * NordLynx carries 100.75.21.228/10, and Tailscale and NordVPN Meshnet
+//   * NordLynx carries 100.64.0.7/10, and Tailscale and NordVPN Meshnet
 //     both hand out addresses from 100.64.0.0/10;
 //   * the local resolver answers the reverse lookup for that address -
-//     `100.75.21.228` -> `marioirelan11-alps.nord` - and the forward lookup
+//     `100.64.0.7` -> `example-pc.nord` - and the forward lookup
 //     gives that same address back.
 //
 // So a name is used only when it is proved BOTH ways: an address this PC
@@ -1366,15 +1366,15 @@ mod tests {
 
     #[test]
     fn a_mesh_name_is_used_only_when_this_pc_proves_it_both_ways() {
-        // The owner's own PC, 2026-10-11: NordLynx holds 100.75.21.228 and the
-        // local resolver answers `marioirelan11-alps.nord` for it, forwards
+        // The owner's own PC, 2026-10-11: NordLynx holds 100.64.0.7 and the
+        // local resolver answers `example-pc.nord` for it, forwards
         // and backwards. That name is what a QR code on that PC carries now,
         // with no typing.
         let address = Ipv4Addr::new(100, 75, 21, 228);
         let real_reverse =
-            |ip: Ipv4Addr| (ip == address).then(|| "MarioIrelan11-Alps.NORD.".to_string());
+            |ip: Ipv4Addr| (ip == address).then(|| "Example-Pc.NORD.".to_string());
         let real_forward = |name: &str| {
-            if name == "marioirelan11-alps.nord" {
+            if name == "example-pc.nord" {
                 vec![IpAddr::V4(address)]
             } else {
                 Vec::new()
@@ -1382,7 +1382,7 @@ mod tests {
         };
         assert_eq!(
             mesh_name_from(&[address], &real_reverse, &real_forward).as_deref(),
-            Some("marioirelan11-alps.nord"),
+            Some("example-pc.nord"),
         );
 
         // A resolver that names this address, but whose name does NOT resolve
@@ -1416,7 +1416,7 @@ mod tests {
     #[test]
     fn only_the_two_meshes_address_ranges_are_probed() {
         // 100.64.0.0/10 is what Tailscale AND NordVPN Meshnet hand a device.
-        for inside in ["100.64.0.0", "100.75.21.228", "100.127.255.255"] {
+        for inside in ["100.64.0.0", "100.64.0.7", "100.127.255.255"] {
             assert!(
                 is_mesh_address(inside.parse().unwrap()),
                 "{inside} is a mesh address"

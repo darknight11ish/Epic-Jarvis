@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "tools"))
 import eval_tool_routing_ab as H  # noqa: E402
 
-LIVE = Path(r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program")
+LIVE = Path.home() / r"Documents\Claude\Open jarvis files\Desktop program"
 TURN2 = ("r01", "r02", "r03", "r12", "r20", "r24", "r27", "r33")
 
 

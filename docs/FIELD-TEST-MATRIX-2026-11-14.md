@@ -4,7 +4,7 @@
 06:07–06:33 PDT, on the owner's real desktop and real phone: what the shipped
 build actually did, not what the code is meant to do.
 
-**Source record:** `C:\Users\pcadmin\Downloads\FIELD-TEST-2026-11-14-wave19.md`,
+**Source record:** `C:\Users\alex\Downloads\FIELD-TEST-2026-11-14-wave19.md`,
 written the same morning from what was measured on this PC and the real phone.
 Every verdict below comes from it: the desktop through Windows UI Automation on
 the real windows, the phone through `adb` against the installed APK, and the

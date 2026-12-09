@@ -1196,7 +1196,7 @@ def _suite_env(use_env_backend: bool = False,
     inside it - and CI sets neither. A `test:` row's suite that reads them
     therefore judges a different tree at the desk than on a runner: measured
     before this fix, a probe suite started by this checker printed
-    `SEEN=C:\\Users\\pcadmin\\Documents\\Jarvis github\\Epic-Jarvis-main` from
+    `SEEN=C:\\Users\\alex\\Documents\\Jarvis github\\Epic-Jarvis-main` from
     inside a worktree whose own tree it was supposed to test. They are removed
     unless `--repo` names the repository to judge, in which case they are set to
     THAT repository (and its `docs/defect-register.tsv`) so a suite reading them

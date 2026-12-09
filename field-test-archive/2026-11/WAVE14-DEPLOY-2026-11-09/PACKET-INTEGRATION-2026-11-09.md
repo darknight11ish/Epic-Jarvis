@@ -18,7 +18,7 @@ re-run. The authority for the frozen ref remains `frozen-ref.txt`.
 - Deploy worktree moved (Lead, 20:33 PT): `.dsh-scratch\WAVE14-DEPLOY-2026-11-09\wt` checked out
   detached at the frozen head, clean, `HEAD^{tree} = ad1de9e1…` (was at the previous head for the
   preparation measurements). `wt-frozen` is also at the frozen head. **Gate 0B moves the deploy
-  tree `C:\Users\pcadmin\Documents\jarvis-install-tree`, never `wt`.**
+  tree `C:\Users\alex\Documents\jarvis-install-tree`, never `wt`.**
 - Merge-commit prediction: `git merge-tree --write-tree 85e9e850 <head>` = `ad1de9e1…`; main is an
   ancestor of the head, so after the merge `origin/main^{tree}` MUST equal `ad1de9e1…`. Gate 0B
   STOPS on any other tree.

@@ -6,8 +6,8 @@
 touched)
 **Scope:** a whole-project review asked for by the owner, run as fourteen
 read-only passes over the repository, the owner's live backend
-(`C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`) and the
-state folder (`C:\Users\pcadmin\.openjarvis`). Nothing was built, fixed, removed
+(`C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`) and the
+state folder (`C:\Users\alex\.openjarvis`). Nothing was built, fixed, removed
 or edited in the product.
 
 ## Why this document exists

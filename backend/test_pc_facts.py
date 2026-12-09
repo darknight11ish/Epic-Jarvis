@@ -31,7 +31,7 @@ import jarvis_agent as AG  # noqa: E402
 
 GIB = 1024 ** 3
 FAILED, PASSED = [], []
-SECRETISH = ("C:\\Users", "pcadmin", "sk-", "token")
+SECRETISH = ("C:\\Users", "alex", "sk-", "token")
 
 
 def check(name, cond, detail=""):
@@ -201,7 +201,7 @@ def test_cpu_name_and_live_gpu():
     normal = facts(
         disks=[{"drive": "C:", "total_bytes": 930 * GIB, "free_bytes": 41 * GIB}],
         memory={"total_bytes": 32 * GIB, "available_bytes": 16 * GIB},
-        cards=[{"name": "NVIDIA RTX 2080 SUPER (GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10) C:\\Users\\pcadmin\\x",
+        cards=[{"name": "NVIDIA RTX 2080 SUPER (GPU-3f2a9c1e-7b1d-4e8a-9c55-0d4b2e6a8f10) C:\\Users\\alex\\x",
                 "total_mib": 8192, "free_mib": 4096, "used_mib": 4096,
                 "load_percent": 23, "temp_c": 41}],
     )
@@ -215,7 +215,7 @@ def test_cpu_name_and_live_gpu():
           and "4.0 GB free" in gpu and "23% busy" in gpu and "41 °C" in gpu, gpu)
     check("a GPU name strips its UUID and user path", "GPU-" not in gpu
           and "3f2a9c1e-7b1d" not in gpu and "C:\\Users" not in gpu
-          and "pcadmin" not in gpu, gpu)
+          and "alex" not in gpu, gpu)
     no_name = facts(cards=normal["cards"])
     no_name["cpu"] = {"cores": 24, "name": ""}
     check("no CPU name still says not recorded, never a guess",

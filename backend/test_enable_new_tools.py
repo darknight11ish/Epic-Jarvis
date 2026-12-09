@@ -60,7 +60,7 @@ enabled = true
 enabled = ["calculator", "change_setting", "notes_search"]
 
 [notes.obsidian]
-vault_directory = 'C:\\Users\\pcadmin\\Documents\\Obsidian Vault'
+vault_directory = 'C:\\Users\\alex\\Documents\\Obsidian Vault'
 """
 
 

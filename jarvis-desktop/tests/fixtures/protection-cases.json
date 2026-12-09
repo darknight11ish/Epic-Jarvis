@@ -10,7 +10,7 @@
           {
             "id": "prot_ab12cd34",
             "kind": "folder",
-            "target": "C:\\Users\\pcadmin\\Documents\\Taxes",
+            "target": "C:\\Users\\alex\\Documents\\Taxes",
             "mode": "blocked",
             "added": "2026-10-31T08:00:00Z",
             "added_by": "owner"
@@ -18,7 +18,7 @@
           {
             "id": "prot_ef56gh78",
             "kind": "file",
-            "target": "C:\\Users\\pcadmin\\notes\\budget.md",
+            "target": "C:\\Users\\alex\\notes\\budget.md",
             "mode": "readonly",
             "added": "2026-10-31T08:01:00Z",
             "added_by": "chat"
@@ -72,12 +72,12 @@
         "item": {
           "id": "prot_zz99yy88",
           "kind": "folder",
-          "target": "C:\\Users\\pcadmin\\Documents\\Taxes",
+          "target": "C:\\Users\\alex\\Documents\\Taxes",
           "mode": "blocked",
           "added": "2026-10-31T08:10:00Z",
           "added_by": "owner"
         },
-        "message": "Protected C:\\Users\\pcadmin\\Documents\\Taxes - Blocked, no access."
+        "message": "Protected C:\\Users\\alex\\Documents\\Taxes - Blocked, no access."
       }
     },
     "add_relative": {
@@ -91,7 +91,7 @@
       "status": 400,
       "body": {
         "ok": false,
-        "error": "there is nothing at C:\\Users\\pcadmin\\Documents\\Gone"
+        "error": "there is nothing at C:\\Users\\alex\\Documents\\Gone"
       }
     },
     "add_no_program": {
@@ -106,8 +106,8 @@
       "body": {
         "ok": false,
         "state": "already",
-        "target": "C:\\Users\\pcadmin\\Documents\\Taxes",
-        "error": "C:\\Users\\pcadmin\\Documents\\Taxes is already protected (Blocked, no access)"
+        "target": "C:\\Users\\alex\\Documents\\Taxes",
+        "error": "C:\\Users\\alex\\Documents\\Taxes is already protected (Blocked, no access)"
       }
     },
     "add_from_phone": {
