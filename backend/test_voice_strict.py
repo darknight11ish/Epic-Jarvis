@@ -1250,6 +1250,54 @@ def t_training_in_rounds():
         held_gate.release.set()
 
 
+def _part(n, clips, append=False, finish=False, gate=None, enroll=None):
+    body = {"mode": "train", "round": n, "mic": "phone", "add": False, "append": append}
+    if clips is not None:
+        body["clips"] = b64(clips)
+    if finish:
+        body["finish"] = True
+    return E.stage(json.dumps(body).encode(), gate=gate or Gate(Verdict(True, outcome="approved")),
+                   tier_of=ask, enroll=enroll or (lambda c, m, conditions=None, add=False: None),
+                   spawn=run_sync, wake_check=lambda c, m: "skipped")
+
+
+def t_a_round_in_parts():
+    """2026-12-09: one 4 MB request stalled on a slow private link, so the phone
+    sends a round in small parts. The parts must add up to ONE round and ONE card."""
+    with Temp():
+        check("status says this PC takes a round in parts", E.state().get("parts") is True)
+        gate, rec = Gate(Verdict(True, outcome="approved")), Rec()
+        code, out = _part(1, [wav(2.0, 180 + i) for i in range(4)], gate=gate, enroll=rec)
+        check("first part: held, no card", code == 200 and out["held"]["clips"] == 4 and not gate.calls,
+              (code, out))
+        code, out = _part(1, [wav(2.0, 190 + i) for i in range(4)], append=True, gate=gate, enroll=rec)
+        check("second part is ADDED to the round, not a replacement",
+              code == 200 and out["held"]["rounds"][0]["clips"] == 8, (code, out))
+        code, out = _part(1, [wav(2.0, 200 + i) for i in range(4)], append=True, gate=gate, enroll=rec)
+        check("third part: 12 clips held in one round",
+              code == 200 and out["held"]["rounds"][0]["clips"] == 12, (code, out))
+        code, out = _part(1, [wav(2.0, 210)], append=True, gate=gate, enroll=rec)
+        check("a part past the 12-clip cap is refused, in words",
+              code == 400 and "more than 12" in out["error"], (code, out))
+        code, out = _part(1, None, finish=True, gate=gate, enroll=rec)
+        check("a finish with no clips raises ONE card for the whole round",
+              code == 202 and len(gate.calls) == 1 and out["clips"] == 12, (code, out))
+        check("approved: enrolled once, with all 12 clips",
+              len(rec.calls) == 1 and rec.calls[0]["n"] == 12, rec.calls)
+    with Temp():
+        code, out = _part(1, [wav(2.0, 180 + i) for i in range(3)], append=True)
+        check("append with nothing held: refused, says to send the first part",
+              code == 400 and "first part" in out["error"], (code, out))
+        _part(1, [wav(2.0, 180 + i) for i in range(4)])
+        code, out = _part(1, [wav(2.0, 190 + i) for i in range(3)])
+        check("a part sent WITHOUT append still replaces the round (a retry starts clean)",
+              code == 200 and out["held"]["rounds"][0]["clips"] == 3, (code, out))
+        code, out = _part(1, [wav(9.5, 150 + i) for i in range(8)], append=True)
+        check("the 80-second total still holds across parts",
+              code == 400 and "80" in out["error"], (code, out))
+        E.cancel_session()
+
+
 def t_rounds_make_subprints_and_add_adds():
     with Temp():
         small, strong = _two()
@@ -1774,7 +1822,7 @@ if __name__ == "__main__":
                t_the_stronger_model_decides, t_cohort_maths,
                t_a_bank_of_the_wrong_width_is_not_used, t_building_a_bank_on_this_pc,
                t_the_shipped_bank,
-               t_training_in_rounds, t_rounds_make_subprints_and_add_adds,
+               t_training_in_rounds, t_a_round_in_parts, t_rounds_make_subprints_and_add_adds,
                t_repeat_counters, t_measure_and_someone_else, t_minimum_command_length,
                t_private_fields_on_the_reply, t_hands_free_on_the_reply,
                t_screen_aloud_on_the_reply, t_hands_free_live_setting, t_no_audio_is_written,
