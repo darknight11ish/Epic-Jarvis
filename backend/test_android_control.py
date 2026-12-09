@@ -163,6 +163,18 @@ def t_shell_metacharacters_in_a_keycode_are_rejected():
     check("a real, named keycode still works", len(p.steps) == 1, repr(p.rejected))
 
 
+def t_media_keys_are_named_and_stay_one_literal_line():
+    want = {"play_pause": "KEYCODE_MEDIA_PLAY_PAUSE", "pause": "KEYCODE_MEDIA_PAUSE",
+            "next_track": "KEYCODE_MEDIA_NEXT", "previous_track": "KEYCODE_MEDIA_PREVIOUS"}
+    for name, code in want.items():
+        with NoRealProcess():
+            p = A.plan("EMULATOR123", "media", [{"action": "key", "key": name, "why": "x"}])
+        check(f"{name} becomes one keyevent line",
+              len(p.steps) == 1 and p.steps[0].argv ==
+              ["adb", "-s", "EMULATOR123", "shell", "input", "keyevent", code],
+              repr(p.rejected))
+
+
 def t_the_card_prints_every_command_in_full():
     with NoRealProcess():
         p = A.plan("EMULATOR123", "tap the button",
@@ -1426,6 +1438,7 @@ RUN = (
     t_a_null_coordinate_is_rejected_not_a_crash,
     t_shell_metacharacters_in_typed_text_are_rejected,
     t_shell_metacharacters_in_a_keycode_are_rejected,
+    t_media_keys_are_named_and_stay_one_literal_line,
     t_the_card_prints_every_command_in_full, t_run_refuses_without_approval,
     t_run_refuses_if_the_device_disconnected,
     t_run_stops_at_the_first_failed_command,
