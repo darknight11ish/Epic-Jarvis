@@ -34397,8 +34397,9 @@ all enforced in `jarvis_android_control.py` before any card exists:
   how many lines were ignored.
 
 Only apps whose search address is documented are in `SEARCH_LINKS`: today that
-is YouTube Music alone. Any other app on the list can be **opened**, and `play`
-refuses it in plain words ("Jarvis can open 'Maps' on your phone, but it does not
+is YouTube Music, Spotify, Google Maps and YouTube (added 2026-12-09, not yet
+verified on a real phone). Any other app on the list can be **opened**, and `play`
+refuses it in plain words ("Jarvis can open 'Clock' on your phone, but it does not
 know how to ask it to search… Ask it to open the app instead") rather than
 pretending.
 
