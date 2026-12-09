@@ -60,6 +60,11 @@ import draft_cases as DC  # noqa: E402
 
 RESULTS = os.path.join(HERE, "tool_eval_results.json")
 SUITES = ("pick", "ask", "multi", "injection", "behaviour", "verify", "drafts")
+#: The five parts that say how good a MODEL is at tools and behaviour. The model
+#: tryout compares models on exactly these; `verify` and `drafts` (2026-12-09)
+#: measure Atlas's own check pass and the owner's reported mistakes, so they are
+#: not folded into a "is this model better" percentage.
+CORE_SUITES = SUITES[:5]
 LISTS = ("full", "short")
 
 
