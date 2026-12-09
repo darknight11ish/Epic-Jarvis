@@ -102,6 +102,8 @@ fun LocalAiScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val controller = remember(context) {
+        // The phone's automatic fallback may hold a model; free it first.
+        com.jarvis.client.JarvisRuntime.releasePhoneFallback()
         LocalAiController(
             engineFactory = { LlamaEngine() },
             store = ModelStoreAndroid.forApp(context),
