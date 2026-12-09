@@ -3762,6 +3762,17 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
             if out.get("ok"):
                 fields["live_say"] = jarvis_live.SAY_EXTENDED.format(n=out.get("minutes"))
             return Heard(True, text="", engine=engine, reason="more time", **common, **fields)
+        if said is not None and said[0] == "hold":
+            # "Hold on" (only when `[live] hold_words = "on"`): the quiet clock
+            # waits; no model turn, nothing learned.
+            try:
+                out = jarvis_live.ENGINE.hold(said[1])
+            except Exception:
+                out = {"ok": False}
+            fields = _live_fields(mic)
+            if out.get("ok"):
+                fields["live_say"] = jarvis_live.SAY_HOLD
+            return Heard(True, text="", engine=engine, reason="holding", **common, **fields)
         if said is not None and said[0] == "start":
             # Already on: nothing to start, and not a question either.
             return Heard(True, text="", engine=engine, reason="Jarvis Live is already on",
