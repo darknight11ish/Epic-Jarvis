@@ -524,7 +524,7 @@ PIN = {
     # backend/test_learning_local_llm_reason.py, which applies the patch to
     # `jarvis-backend/jarvis_extract.py` with `git apply` (no fuzz), reverses
     # it out byte for byte, and drives BOTH texts.
-    "learning-extract-reason.patch":           (3, 25),     # position 157
+    "learning-extract-reason.patch":           (3, 32),     # position 157 (25 until 2026-12-08: the learner now names its window, PR 1831; the 7 added lines are context from the base text itself)
     # 2026-10-28, cloud-honesty.patch (the AI-safety audit's H1 + M1: the
     # honesty lines reach the cloud lane, and a crisis turn is never answered
     # by one). ONE of its three hunks reads text the stack cannot account for,
