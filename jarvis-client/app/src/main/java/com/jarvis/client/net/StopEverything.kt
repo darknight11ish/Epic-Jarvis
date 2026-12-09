@@ -53,7 +53,7 @@ object StopEverything {
         if (error != null) {
             return when (error) {
                 ApiError.NotFound ->
-                    "$SPEECH This PC's Jarvis cannot stop anything else yet - run " +
+                    "$SPEECH This PC's Atlas cannot stop anything else yet - run " +
                         "apply-patches.ps1 on the PC (stop-all.patch). The Stop button on " +
                         "a running task still works."
                 ApiError.BadToken ->

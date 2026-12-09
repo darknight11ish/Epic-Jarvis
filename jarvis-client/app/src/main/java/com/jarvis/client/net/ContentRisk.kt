@@ -82,7 +82,7 @@ object ContentRisk {
     const val READING = "Reading…"
 
     /** 404 or 503: a PC whose Jarvis has no scanner. A fact about the PC, not a fault. */
-    const val NOT_HERE = "Your PC's Jarvis does not have the content-risk scanner yet."
+    const val NOT_HERE = "Your PC's Atlas does not have the content-risk scanner yet."
 
     /** Anything else, in the app's own shape: what failed, and a Retry beside it. */
     fun failed(reason: String): String = "Couldn't read the content risk list: $reason"

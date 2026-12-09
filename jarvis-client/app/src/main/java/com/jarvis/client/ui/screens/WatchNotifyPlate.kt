@@ -78,7 +78,7 @@ internal fun WatchNotifySwitch(canAct: Boolean, refresh: Int) {
 
     if (unsupported) {
         Text(
-            "Your PC's Jarvis does not have the smartwatch notifications setting yet.",
+            "Your PC's Atlas does not have the smartwatch notifications setting yet.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
         )

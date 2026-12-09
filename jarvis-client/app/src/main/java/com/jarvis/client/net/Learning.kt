@@ -333,7 +333,7 @@ object MemoryCards {
         "Careful: this may be an instruction someone slipped in, not a fact about you."
     const val PLANTED_ADVICE = "If you did not say this, discard it."
     const val NOT_CHECKED =
-        "Jarvis could not check this card for slipped-in instructions."
+        "Atlas could not check this card for slipped-in instructions."
 
     /** `{"id": <proposal id>}` - one id, one decision, like /api/memory/decide. */
     fun keepBothBody(id: Long): String = """{"id":$id}"""

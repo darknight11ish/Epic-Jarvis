@@ -94,7 +94,7 @@ object MemoryErase {
         val backups = ChatLog.DELETE_STAYS.removePrefix("Facts Jarvis learned stay. ")
         val stays = if (others > 0) {
             (if (others == 1) "1 other fact" else "$others other facts") +
-                " Jarvis learned in that chat ${if (others == 1) "stays" else "stay"}. $backups"
+                " Atlas learned in that chat ${if (others == 1) "stays" else "stay"}. $backups"
         } else {
             ChatLog.DELETE_STAYS
         }
@@ -111,7 +111,7 @@ object MemoryErase {
 
     /** A PC without the route (404 without the reason, or 501). */
     const val TOO_OLD =
-        "Not erased. Your PC's Jarvis cannot erase words yet - run apply-patches.ps1 on the PC to update it."
+        "Not erased. Your PC's Atlas cannot erase words yet - run apply-patches.ps1 on the PC to update it."
 
     const val NOT_RUNNING = "Not erased. Atlas's memory is not running on your PC right now."
 

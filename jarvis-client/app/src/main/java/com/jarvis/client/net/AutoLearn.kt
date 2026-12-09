@@ -127,7 +127,7 @@ object AutoLearn {
     /** Said under the mark, for a long press or a screen reader. */
     const val REWORDED_NOTE =
         "Jarvis reworded this in its own words, and you turned on \"Save facts even " +
-            "when Jarvis had to reword them\". Forget it if it does not say what you said."
+            "when Atlas had to reword them\". Forget it if it does not say what you said."
 
     fun enabledBody(on: Boolean): String = "{\"enabled\":$on}"
 
@@ -271,7 +271,7 @@ object AutoLearn {
         Which.SENSITIVE -> "Waiting for your approval to remember sensitive topics automatically. " +
             Approvals.WHERE
         Which.PARAPHRASE ->
-            "Waiting for your approval to save facts in Jarvis's own words. ${Approvals.WHERE}"
+            "Waiting for your approval to save facts in Atlas's own words. ${Approvals.WHERE}"
     }
 
     /**
@@ -298,7 +298,7 @@ object AutoLearn {
             Switch.OFF -> when (which) {
                 Which.AUTO -> "Off. Every fact Atlas learns waits for your yes, as a card."
                 Which.SENSITIVE -> "Off. Sensitive facts wait for your yes, as a card."
-                Which.PARAPHRASE -> "Off. A fact in Jarvis's own words waits for your yes, as a card."
+                Which.PARAPHRASE -> "Off. A fact in Atlas's own words waits for your yes, as a card."
             } + " Turning it on asks you first, with an approval card."
         }
         // The background-learning note goes under "Learn automatically" only:
@@ -383,7 +383,7 @@ object AutoLearn {
         is DesktopWrite.Outcome.Waiting -> waitingLine(which)
         is DesktopWrite.Outcome.Refused -> "Not changed. ${outcome.why}"
         is DesktopWrite.Outcome.Done -> outcome.said?.let { DesktopWrite.asSentence(it) } ?: when (which) {
-            Which.AUTO -> if (on) "Jarvis learns automatically." else
+            Which.AUTO -> if (on) "Atlas learns automatically." else
                 "Atlas no longer learns automatically. New facts wait for your yes."
             Which.SENSITIVE -> if (on) "Sensitive topics are remembered automatically." else
                 "Sensitive topics wait for your yes again."
@@ -665,6 +665,6 @@ object AutoLearn {
     fun rememberedLine(count: Int): String? = when {
         count <= 0 -> null
         count == 1 -> "Atlas remembered 1 thing"
-        else -> "Jarvis remembered $count things"
+        else -> "Atlas remembered $count things"
     }
 }

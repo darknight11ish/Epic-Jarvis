@@ -887,7 +887,7 @@ object CustomVoices {
         if (s.active == BUILTIN) {
             "Jarvis speaks in its built-in voice."
         } else {
-            "Jarvis speaks in \"${s.activeName}\", made by ${engineWords(s.speakingWith)}."
+            "Atlas speaks in \"${s.activeName}\", made by ${engineWords(s.speakingWith)}."
         }
 
     /** Why the built-in voice is used instead of the chosen one, or null. */

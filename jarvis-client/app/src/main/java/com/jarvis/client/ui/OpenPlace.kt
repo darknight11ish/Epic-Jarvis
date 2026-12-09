@@ -455,7 +455,7 @@ object OpenPlace {
         "habits" to NOT_HERE_YET.format("habits"),
         "mood" to NOT_HERE_YET.format("mood"),
         "plugins" to
-            "Plugins are turned on and off by asking Jarvis in chat. There is no Plugins screen in this app yet.",
+            "Plugins are turned on and off by asking Atlas in chat. There is no Plugins screen in this app yet.",
     )
 
     /**

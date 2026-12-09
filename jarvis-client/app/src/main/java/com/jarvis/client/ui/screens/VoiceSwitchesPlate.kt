@@ -321,13 +321,13 @@ internal fun WakeWordSwitchesCard(
             Gap(4)
             Text(
                 when (voiceCheck) {
-                    true -> "Jarvis checks your voice when you say " +
+                    true -> "Atlas checks your voice when you say " +
                         "\"${OrtWakeModels.WAKE_PHRASE}\" on a locked phone, and when " +
-                        "Jarvis Live starts on a locked phone. Pressing the mic never checks, " +
+                        "Atlas Live starts on a locked phone. Pressing the mic never checks, " +
                         "and Live started on an unlocked phone does not either. Saying " +
                         "\"${OrtWakeModels.WAKE_PHRASE}\" on an unlocked phone is still " +
                         "checked for now - a later PC update stops that."
-                    false -> "Jarvis checks your voice every time you say " +
+                    false -> "Atlas checks your voice every time you say " +
                         "\"${OrtWakeModels.WAKE_PHRASE}\", and every time Atlas Live starts, " +
                         "locked or not. Pressing the mic never checks."
                     null -> "Your PC has not answered yet, so this is not shown as off. " +

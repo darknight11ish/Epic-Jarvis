@@ -53,7 +53,7 @@ object LocalAiWords {
     /** Where a model comes from. */
     const val BRING_YOUR_OWN =
         "The model is a .gguf file you bring yourself - copy it to this phone over USB, or " +
-            "download it on another device and copy it across. Jarvis never downloads a model."
+            "download it on another device and copy it across. Atlas never downloads a model."
 
     /** The import button. */
     const val IMPORT = "Import a model"

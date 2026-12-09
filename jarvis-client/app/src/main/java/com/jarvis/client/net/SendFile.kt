@@ -168,7 +168,7 @@ object SendFile {
      */
     const val NOT_PIECES =
         "Your PC's Atlas is still sending whole files rather than pieces, so nothing was " +
-            "saved. Update Jarvis on the PC, then ask for the file again."
+            "saved. Update Atlas on the PC, then ask for the file again."
 
     /** A slice that is not the one this phone asked for (or the file changed under it). */
     const val WRONG_SLICE =

@@ -177,7 +177,7 @@ object QuizCloud {
         if (own != null) return own
         return when (reply.code) {
             404, 501 -> MISSING
-            503 -> "$lead Your PC's Jarvis cannot do this right now."
+            503 -> "$lead Your PC's Atlas cannot do this right now."
             else -> "$lead Your PC answered ${reply.code}."
         }
     }
