@@ -1182,6 +1182,7 @@ object JarvisRuntime {
         // Locals make the compiler enforce the order, so the whole class of
         // bug cannot come back the next time something is inserted here.
         val clientSettings = ClientSettings(app)
+        com.jarvis.client.ui.Haptics.init(app) { clientSettings.hapticLevel.value }
         val tokenStore = TokenStore(app)
         val modelsStore = ModelsCacheStore(app)
         val jarvisApi = JarvisApi(clientSettings, tokenStore)
@@ -1190,6 +1191,7 @@ object JarvisRuntime {
         val chatSession = ChatSession(
             jarvisApi,
             canTemporary = { can(com.jarvis.client.net.TemporaryChat.CAPABILITY) },
+            canPrivate = { can(com.jarvis.client.net.TemporaryChat.PRIVATE_CAPABILITY) },
             // "A new conversation starts after ..." (Settings, this phone only):
             // read at the moment the decision is made, so a change takes effect
             // with the next question - and a missing or unreadable choice reads
@@ -1413,6 +1415,38 @@ object JarvisRuntime {
                 // timer.
                 runCatching { refreshModelLane() }
                 delay(com.jarvis.client.ModelWords.POLL_MS)
+            }
+        }
+
+        // Haptic cues (ui/Haptics.kt): listening start/stop, a new approval card
+        // while the app is open, and a spoken-turn notice (the one place a voice
+        // problem is reported). Approve/deny buzz in ApprovalCard itself.
+        scope.launch {
+            var lastPhase = voice.phase.value
+            voice.phase.collect { now ->
+                if (now == VoiceSession.Phase.CAPTURING && lastPhase != VoiceSession.Phase.CAPTURING) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.LISTENING_START)
+                } else if (lastPhase == VoiceSession.Phase.CAPTURING && now != VoiceSession.Phase.CAPTURING) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.LISTENING_STOP)
+                }
+                lastPhase = now
+            }
+        }
+        scope.launch {
+            var seen = _pending.value.map { it.id }.toSet()
+            _pending.collect { items ->
+                val ids = items.map { it.id }.toSet()
+                if (com.jarvis.client.ui.Haptics.appVisible && (ids - seen).isNotEmpty()) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVAL_NEEDED)
+                }
+                seen = ids
+            }
+        }
+        scope.launch {
+            var hadNotice = voice.notice.value != null
+            voice.notice.collect { n ->
+                if (n != null && !hadNotice) com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.ERROR)
+                hadNotice = n != null
             }
         }
 
@@ -7566,6 +7600,18 @@ object JarvisRuntime {
      * the PC says it has one. @return the sentence to show, or null.
      */
     fun setTemporaryChat(on: Boolean): String? = chat.setTemporary(on)
+
+    /**
+     * Starts a new chat INSIDE one project, or leaves the project
+     * ([com.jarvis.client.net.ChatSession.setProject]). No card and no hold: it
+     * only gives the PC's own project notes to the questions that follow, and
+     * a stale link is said in words because nothing could be asked anyway.
+     * @return the sentence to show, or null when nothing changed.
+     */
+    fun setChatProject(pick: com.jarvis.client.net.ChatProject.Pick?): String? {
+        if (pick != null) actionBlocker()?.let { return com.jarvis.client.net.ChatProject.UNAVAILABLE }
+        return chat.setProject(pick)
+    }
 
     /** `GET /api/memory/learning` - the two automatic-learning switches. A read: never held. */
     suspend fun autoLearnSettings(): ApiResult<JsonObject> = api.autoLearnSettings()

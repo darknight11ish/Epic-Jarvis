@@ -39,10 +39,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -377,15 +375,14 @@ fun ApprovalCard(
     // Captured as plain values here (a @Composable read) so the closures
     // below - one of them a suspend lambda inside `pointerInput`, which is
     // not a composable context - can call them without one.
-    val haptics = LocalHapticFeedback.current
     val approve: () -> Unit = {
         decided = true
-        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVED)
         onApprove { decided = false }
     }
     val deny: () -> Unit = {
         decided = true
-        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.DENIED)
         // "No, and tell Jarvis what to do instead" (2026-11-06, the owner's
         // ruling, Hermes borrow #1). A DENY with text in the note field sends
         // that text FIRST, through the note route this card already uses

@@ -724,6 +724,32 @@ def _run_mood_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _changes_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit and mood phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.changes_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("changes_phrase", {"kind": kind, **fields})
+
+
+def _run_changes_phrase(intent: Intent) -> Result:
+    """Turn the briefing's "What changed" part on (one card), off, or forget what
+    it kept. Private; never learned as memory."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.changes_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That briefing step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _run_voice_speed(intent: Intent,
                      conversation: Optional[str] = None) -> Result:
     """The SAME action as POST /api/voice/voices/speed (jarvis_voices.
@@ -1738,6 +1764,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "what cloud lessons have you saved" / "stop saving cloud answers" ----
+    # (jarvis_cloud_lessons.py, 2026-12-08): the lessons Atlas kept from cloud
+    # answers, read from this PC's own file. Off by default; turning it ON raises
+    # the module's one card, OFF and forgetting are instant.
+    got = _cloud_lessons_prompt(s)
+    if got is not None:
+        return got
+
     # --- the data removal tool's LAW lane (2026-11-28) -----------------------
     # How many brokers Atlas knows, what law covers the owner's place, what a
     # broker's reply means, who to complain to, and what the tool can do. Asked
@@ -2137,6 +2171,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the briefing's "What changed" part (2026-12-08): "turn on what changed
+    # in my briefing", "turn it off", "forget what changed notes". Whole-match;
+    # turning on raises ONE card. No model.
+    got = _changes_phrase(s)
+    if got is not None:
+        return got
+
     # --- "what time is it?" / "what's the date?" (D3, 2026-10-25) -------------
     # FIRST among the questions: the words are a whole question and nothing
     # else below wants them, and this is the one answer that is a fact about
@@ -2268,6 +2309,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # (2026-12-06, screens by chat). BEFORE `_undo`, so the layout's own undo
     # sentence is never read as "cancel that" for a reminder.
     got = _ui_layout(s)
+    if got is not None:
+        return got
+
+    # --- "start study mode", "what would travel mode change?", "undo that mode"
+    # (2026-12-08, modes). Same place and for the same reason as the layout
+    # sentences: its undo must not be read as "cancel that" for a reminder.
+    got = _modes(s)
     if got is not None:
         return got
 
@@ -13199,24 +13247,25 @@ def _run_price_radar(name: str, state: dict) -> "Result":
             return Result("Yes - the price and flight radar is ON. It reads Google Flights' public "
                           "search page (unofficial and experimental) and keeps a local price history; "
                           "it never books, holds a seat or buys anything. This chat can run a read-only lookup now; "
-                          "there is no app screen yet.", "price_radar_state")
+                          "say \"turn off the price radar\" to switch it off at once. There is no app screen yet.",
+                          "price_radar_state")
         return Result("No - the price and flight radar is OFF by default. It is read-only (it never "
-                      "books or buys), and it is turned on by setting `[price_radar] enabled = true` in the "
-                      "Jarvis settings file; no chat approval card for that switch exists yet. "
-                      "There is no app screen yet, but this chat can run a read-only lookup once it is on.", "price_radar_state")
+                      "books or buys). Say \"turn on the price radar\" and ONE approval card appears; nothing is "
+                      "read until you approve it. There is no app screen yet, but this chat can run a "
+                      "read-only lookup once it is on.", "price_radar_state")
     if name == "price_radar_about":
         return Result("The price and flight radar is a read-only module on this PC: it reads Google "
                       "Flights' public search page (unofficial, experimental, can change or break at "
                       "any time) and keeps a local SQLite price history with target prices. It never "
                       "books, holds a seat, adds to a cart or checks out; there is no such code path. "
-                      "It is off by default and has no chat route or app screen yet." +
+                      "It is off by default, has no app screen yet, and can be turned on from chat behind one approval card." +
                       ("" if on else " It is off right now."), "price_radar_about")
     if name == "price_radar_enable":
-        return Result("To turn on the price and flight radar, set `[price_radar] enabled = true` in "
-                      "Jarvis's settings file (the same file the other switches live in). No chat approval card "
-                      "for that switch exists yet; turning it off is immediate. There is no app screen "
-                      "yet; this chat can run a read-only lookup once it is on. "
-                      "It stays read-only: prices only, never a booking.", "price_radar_enable")
+        return Result("Say \"turn on the price radar\". That raises ONE approval card on your PC or "
+                      "phone, and nothing is read until you approve it; \"turn off the price radar\" is "
+                      "immediate and never asks. There is no app screen yet; this chat can run a "
+                      "read-only lookup once it is on. It stays read-only: prices only, never a "
+                      "booking.", "price_radar_enable")
     if name == "price_radar_book":
         return Result("No - I cannot book a flight. The price and flight radar is read-only: it only "
                       "reads public prices and keeps a local price history. It has no booking, cart, "
@@ -13225,8 +13274,7 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_lookup":
         base = ("I can read flight prices with the price and flight radar, but only when it is on. " +
                 ("It is ON right now. " if on else
-                 "It is OFF by default - set `[price_radar] enabled = true` in the settings file "
-                 "(no chat approval card for that switch exists yet) - and " ) +
+                 "It is OFF by default - say \"turn on the price radar\" and approve the one approval card - and " ) +
                 "there is no app screen yet. Once it is on, this chat can run a read-only lookup "
                 "from a route and dates. It reads Google Flights' public search page "
                 "(unofficial and experimental, can break), returns prices only, and never books or "
@@ -13235,8 +13283,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_track":
         return Result("Yes - when the radar is on it keeps a local price history with target prices, "
                       "so a price can be watched over time. It is read-only and never buys; it is "
-                      "OFF by default, has no app screen yet, and turning it on is done in the settings file "
-                      "today; no chat card exists for that switch." if not on else
+                      "OFF by default, has no app screen yet, and turning it on is one approval card "
+                      "(say \"turn on the price radar\")." if not on else
                       "Yes - the radar is on and keeps a local price history with target prices for "
                       "the items it reads. It is read-only and never buys, and there is no app "
                       "screen yet.", "price_radar_track")
@@ -13247,9 +13295,9 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 # --------------------------------------------------------------------------
 # The read-only, switch-gated flight lookup chat door (2026-10-31, ruling 3).
 #
-# OFF: say so and name the settings-file switch ("[price_radar] enabled =
-# true"); no chat approval card for that switch exists yet, so no card path is
-# offered or claimed. ON: run the existing engine
+# OFF: say so and point at the chat phrase "turn on the price radar", which
+# raises the ONE `price_radar_enable` approval card (settings registry,
+# 2026-11-27). ON: run the existing engine
 # (jarvis_price_radar.PriceStore + check_route) for one route/dates. The answer
 # ALWAYS ends with the approved disclaimer; a changed/empty page or a network
 # error is a one-line notice, never an invented price. No booking path exists.
@@ -13257,9 +13305,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 
 PRICE_RADAR_DISCLAIMER = "Experimental read-only check; Jarvis cannot book or hold tickets"
 PRICE_RADAR_OFF_SAID = (
-    "The price and flight radar is OFF by default, so I did not search. Turning it on is "
-    "done in the settings file today: set [price_radar] enabled = true; no chat approval card "
-    "for that switch exists yet. Once it is on I can run a read-only price check.")
+    "The price and flight radar is OFF by default, so I did not search. Say \"turn on the price "
+    "radar\" and approve the one approval card that appears. Once it is on I can run a read-only price check.")
 PRICE_RADAR_NOTICE = ("I could not read a price for that route just now - the public page may have "
                       "changed or returned nothing. Nothing was booked or held.")
 
@@ -14974,6 +15021,70 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
         return Result("Nothing was changed.", "cloud_settings_change")
     return Result(CS.change_words(kind, status, body, provider=provider),
                   "cloud_settings_change")
+
+
+# --- cloud lessons in chat (jarvis_cloud_lessons.py, 2026-12-08) -------------
+_CL_THING = (r"(?:cloud\s+lessons|lessons\s+(?:from|learned\s+from)\s+(?:the\s+)?cloud|"
+             r"saved\s+cloud\s+(?:answers|lessons)|cloud\s+answers\s+(?:you(?:'ve|\s+have)\s+)?saved)")
+_CL_SHOW = re.compile(
+    r"(?:(?:what|which|how\s+many|show(?:\s+me)?|list)\s+(?:are\s+|do\s+you\s+have\s+|have\s+you\s+)?"
+    r"(?:my\s+|the\s+|any\s+)?" + _CL_THING + r"(?:\s+(?:do\s+you\s+have|have\s+you\s+(?:saved|kept)|"
+    r"saved|kept))?|(?:do\s+you|have\s+you)\s+(?:keep|save|saved|kept)\s+(?:cloud\s+answers|"
+    r"answers\s+from\s+the\s+cloud)(?:\s+as\s+lessons)?|"
+    r"is\s+(?:saving\s+cloud\s+(?:answers|lessons)|the\s+cloud\s+lessons?\s+(?:switch|setting))\s+on)")
+_CL_ON = re.compile(r"(?:turn\s+on|start|enable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                    r"cloud\s+lessons)|save\s+cloud\s+answers\s+as\s+lessons")
+_CL_OFF = re.compile(r"(?:turn\s+off|stop|disable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                     r"cloud\s+lessons)")
+_CL_FORGET = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+)?(?:my\s+|the\s+)?"
+                        r"(?:saved\s+)?cloud\s+(?:lessons|answers)")
+
+
+def _cloud_lessons_prompt(s: str) -> Optional[Intent]:
+    if _CL_SHOW.fullmatch(s):
+        return Intent("cloud_lessons", {})
+    for kind, rx in (("on", _CL_ON), ("off", _CL_OFF), ("forget", _CL_FORGET)):
+        if rx.fullmatch(s):
+            return Intent("cloud_lessons_change", {"kind": kind})
+    return None
+
+
+def _run_cloud_lessons(f: dict) -> Result:
+    """READ-ONLY: the switch and how many lessons are kept, in plain words."""
+    try:
+        import jarvis_cloud_lessons as CL
+        st = CL.stats()
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so there are "
+                      "no lessons.", "cloud_lessons")
+    if not st["on"]:
+        return Result("Saving cloud answers as lessons is off{0}. Say \"turn on saving "
+                      "cloud answers\" to change that; it asks first.".format(
+                          "" if not st["count"] else
+                          ", but {0} saved lesson(s) are still here".format(st["count"])),
+                      "cloud_lessons")
+    lines = ["Saving cloud answers as lessons is on. {0} lesson(s) kept; used {1} time(s) "
+             "so far.".format(st["count"], st["times_used"])]
+    for it in CL.lessons()[:5]:
+        lines.append("- {0}".format(it["q"][:120]))
+    lines.append("Say \"forget my cloud lessons\" to clear them all.")
+    # The list quotes the owner's own questions, so it is a private reply.
+    return Result("\n".join(lines), "cloud_lessons", private=True)
+
+
+def _run_cloud_lessons_change(f: dict) -> Result:
+    try:
+        import jarvis_cloud_lessons as CL
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so nothing was "
+                      "changed.", "cloud_lessons_change")
+    kind = str(f.get("kind") or "")
+    if kind == "forget":
+        n = CL.forget_all()
+        return Result("Forgot {0} cloud lesson(s).".format(n) if n
+                      else "There were no cloud lessons to forget.", "cloud_lessons_change")
+    status, body = CL.set_switch(kind == "on")
+    return Result(str(body.get("message") or "Nothing was changed."), "cloud_lessons_change")
 
 
 # --- the personal data removal tool (2026-11-26, PR 1 and PR 2 of 3) ---------
@@ -19044,6 +19155,30 @@ def _run_ui_layout(intent: Intent) -> Result:
                   intent.name)
 
 
+def _modes(s: str) -> Optional[Intent]:
+    """A sentence about a MODE (jarvis_modes.py): one name for several wording and
+    look settings, previewed before it is applied and undone in one sentence.
+    Whole sentences only, and only for the built-in names and the owner's own;
+    "focus mode", "dark mode" and the rest return None and carry on."""
+    try:
+        import jarvis_modes as MODES
+        if MODES.parse(s) is not None:
+            return Intent("modes", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_modes(intent: Intent) -> Result:
+    try:
+        import jarvis_modes as MODES
+        said = MODES.handle(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change that mode just now. Nothing was changed.",
+                  intent.name)
+
+
 def _self_answers(s: str) -> Optional[Intent]:
     """The promises docs/SELF-AWARENESS.md made, answered with no model.
 
@@ -20130,7 +20265,13 @@ _ACCOUNTS_LIST = re.compile(
     r"what\s+accounts?\s+(?:do\s+(?:i|you|we)\s+have|are\s+(?:connected|set\s*up|linked)"
     r"|have\s+(?:you|i)\s+got|does\s+jarvis\s+have|can\s+you\s+see)\s*\??"
     r"|which\s+accounts?\s+(?:do\s+(?:i|you)\s+have|are\s+(?:connected|set\s*up|linked))\s*\??"
-    r"|what\s+accounts?\s+are\s+connected\s*\??$")
+    r"|what\s+accounts?\s+are\s+connected\s*\??$"
+    # 2026-12-08: the same question in the other everyday shapes, which used to
+    # fall through to the model ("what accounts do I have connected", "show my
+    # connected accounts", "are my accounts set up").
+    r"|what\s+accounts?\s+do\s+(?:i|you|we)\s+have\s+(?:connected|set\s*up|linked)\s*\??"
+    r"|(?:show|list|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?my\s+(?:connected\s+|linked\s+)?accounts\s*\??"
+    r"|(?:are|is)\s+my\s+accounts?\s+(?:all\s+)?(?:connected|set\s*up|linked)\s*\??")
 _ACCOUNTS_ABILITIES = re.compile(
     r"what\s+(?:abilities|permissions|rights|access)\s+(?:does|do|has|have|can)\s+"
     r"(?:my|the|your)\s+[\w -]{2,40}?(?:\s+(?:connection|account|link|token))?\s+"
@@ -40493,6 +40634,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_settings(f)
     if n == "cloud_settings_change":
         return _run_cloud_settings_change(f, peer=peer, local=local)
+    if n == "cloud_lessons":
+        return _run_cloud_lessons(f)
+    if n == "cloud_lessons_change":
+        return _run_cloud_lessons_change(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -40624,6 +40769,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_habit_phrase(intent)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "changes_phrase":
+        return _run_changes_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -41179,6 +41326,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_token_report(intent, conversation, now)
     if n == "ui_layout":
         return _run_ui_layout(intent)
+    if n == "modes":
+        return _run_modes(intent)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -42052,6 +42201,9 @@ READ_ONLY_INTENTS = frozenset({
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
     "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
+    # The saved-cloud-lessons question reads one file; its change intent
+    # ("cloud_lessons_change") is absent on purpose - it writes.
+    "cloud_lessons",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.

@@ -98,6 +98,9 @@ _NUMBER_FIELDS = {
     # one model switch (SwitchSpeed)
     "old_tokens_per_s", "new_tokens_per_s", "old_first_word_ms",
     "new_first_word_ms", "change_percent",
+    # what a PAID cloud answer cost, in cents (an estimate - see
+    # jarvis_chatbot_api.note_answer_spend); absent on a local answer.
+    "cost_cents",
 }
 # model_was_loaded: was the model already in memory when this answer asked for
 # it? False means the wait included loading it. Absent means not known.
@@ -504,7 +507,9 @@ class Meter:
         # answered turn reports an error.
         try:
             import jarvis_chatbot_api
-            jarvis_chatbot_api.note_answer_spend(row)
+            spent = jarvis_chatbot_api.note_answer_spend(row)
+            if isinstance(spent, (int, float)) and not isinstance(spent, bool) and spent > 0:
+                row["cost_cents"] = round(float(spent) * 100, 2)
         except Exception:
             pass
         if not row.get("words") and not row.get("tokens"):
@@ -919,6 +924,33 @@ def slowdown(rows: list, model: str, *, recent: int = 10, before: int = 20,
     }
 
 
+def last_answer_note(rows: list) -> Optional[str]:
+    """One plain sentence about the newest answer, for the "speed meter".
+
+    Said here so both apps draw the same words. Numbers only; None when no
+    answer has been timed yet. A local answer says "no cloud cost recorded"; a
+    paid cloud answer says the estimated cost, never a bare 0.
+    """
+    for r in reversed(rows or ()):
+        if r.get("kind") != "answer":
+            continue
+        ms = r.get("total_ms")
+        if not isinstance(ms, (int, float)) or isinstance(ms, bool) or ms <= 0:
+            continue
+        parts = [f"Last answer: {ms / 1000:.1f} s"]
+        tps = r.get("tokens_per_s")
+        if isinstance(tps, (int, float)) and not isinstance(tps, bool) and tps > 0:
+            parts.append(f"{tps:.0f} tokens a second")
+        c = r.get("cost_cents")
+        if isinstance(c, (int, float)) and not isinstance(c, bool) and c > 0:
+            parts.append("cloud cost about %s (an estimate)" % (
+                "under 1 cent" if c < 1 else f"{c:.0f} cents"))
+        else:
+            parts.append("no cloud cost recorded")
+        return ", ".join(parts) + "."
+    return None
+
+
 def view(limit: int = 20, log: Optional[SpeedLog] = None,
          current: Optional[str] = None) -> dict:
     """The `speed` block of GET /api/models. Numbers only, never raises."""
@@ -935,6 +967,7 @@ def view(limit: int = 20, log: Optional[SpeedLog] = None,
             # Said here, so no screen has to build its own sentence from the
             # numbers and get it subtly different from the other screen.
             "last_switch_note": None,
+            "last_answer_note": last_answer_note(answers),
             "slowdown": None,
             "note": ("How fast recent answers were. Numbers only - no words "
                      "of any conversation are kept - in a file on this PC."),

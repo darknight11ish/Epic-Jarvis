@@ -6519,6 +6519,26 @@ def mood_phrase_run(kind: str, fields: dict) -> str:
     return fn(kind, fields)
 
 
+def changes_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a "What changed" briefing
+    command ("turn on what changed in my briefing"), else None. Reached here
+    rather than by name, like the habit and mood phrases, so the fast path
+    that can learn facts never reaches the briefing's kept snapshots."""
+    brief = _optional_module("jarvis_briefing")
+    fn = getattr(brief, "parse_changes_phrase", None) if brief is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def changes_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed sentence says (turning it on raises ONE card) and
+    answer in one short sentence."""
+    brief = _optional_module("jarvis_briefing")
+    fn = getattr(brief, "run_changes_phrase", None) if brief is not None else None
+    if not callable(fn):
+        return "The morning briefing is not set up on this PC yet."
+    return fn(kind, fields)
+
+
 def _write_habit(habit_id: str, line: str, at: float, status: str = "done") -> str:
     """'' when a tick was recorded, else one sentence.
 

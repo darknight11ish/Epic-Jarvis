@@ -194,3 +194,6 @@ _jarvis-backup-*
 # Ignored so a rebuild on a dev PC never turns into a 34 MB commit.
 jarvis-client/native/vendor/
 tools/tool_eval/prompt_search_report.json
+
+# a test run can leave this empty habits database in backend/ (2026-12-08)
+backend/habits.db

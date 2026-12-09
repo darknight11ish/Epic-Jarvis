@@ -171,7 +171,10 @@ def t_the_short_list_sends_the_core_and_opens_groups_on_request():
             return ("call", "send_email", {"to": ["alex@example.com"], "subject": "Late",
                                            "body": "I'll be ten minutes late."})
         return ("call", "more_tools", {"group": "send_email"})
-    case = [c for c in TC.CASES if c[1] == "send_email"][:1]
+    # Words that point at no tool, so the short list is exactly the core (words
+    # that do point at one now show it at once: short_list_extras, 2026-12-08).
+    base = [c for c in TC.CASES if c[1] == "send_email"][0]
+    case = [("please deal with that thing now",) + tuple(base[1:])]
     with NoSocket():
         rows = E.run_pick(E.scripted(rule), "short", cases=case)
     core = [n for n in AG.CORE_TOOLS if n in E.NAMES] + [AG.MORE_TOOLS]

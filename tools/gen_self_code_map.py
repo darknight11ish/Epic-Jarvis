@@ -207,7 +207,8 @@ SUBSYSTEMS = (
                         "jarvis_chat_log"),
         "tests": ("backend/test_memory_safety.py", "backend/test_memory_recall.py",
                   "backend/test_memory_entities.py", "backend/test_memory_intake.py",
-                  "backend/test_auto_learn.py", "backend/test_chat_log.py",
+                  "backend/test_auto_learn.py", "backend/test_manner_card.py", "backend/test_learner_window.py",
+                  "backend/test_chat_log.py",
                   "backend/test_decks.py", "backend/test_study_record.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/ADAPTIVE-MEMORY-DESIGN.md",
                  "docs/MEMORY-SCOREBOARD.md"),
@@ -242,6 +243,8 @@ SUBSYSTEMS = (
             # service, the standing switch and the monthly cap, read from this
             # PC's own three files and changed through the doors above.
             "jarvis_cloud_settings",
+            # Cloud answers kept as lessons (2026-12-08): off by default.
+            "jarvis_cloud_lessons",
         ),
         "paths": ("backend/rebuilt/jarvis_compute.py",
                   "backend/jarvis-primary.Modelfile"),
@@ -270,7 +273,7 @@ SUBSYSTEMS = (
             "jarvis_quick", "jarvis_sayable", "jarvis_reach",
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets",
-            "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout",
+            "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
         ),
         "paths": ("backend/quotes_corpus.json",),
         "key_modules": ("jarvis_quick", "jarvis_settings_registry", "jarvis_sayable",
@@ -532,7 +535,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "selftest", "jarvis_self_code",
             "jarvis_recent_changes", "jarvis_homework",
         ),
         "paths": ("VERSION",),

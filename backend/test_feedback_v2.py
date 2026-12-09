@@ -500,21 +500,33 @@ def t_manner_and_privacy_notes_change_no_memory():
                       ("too_sensitive", "privacy")):
         out = F.mark(a_turn(fid), "wrong", reason=tag,
                      correction="be shorter" if tag != "too_sensitive" else "")
-        check(f"{tag}: no card and no memory change",
-              out["ok"] and out["card_raised"] is False
+        check(f"{tag}: no FACT card and no memory change",
+              out["ok"] and out["card_action"] in ("", F.CARD_SOURCE_MANNER)
               and s.status()["facts"] == before
               and s.get(fid)["valid_to"] is None, out)
         notes = F.local_notes()
         check(f"{tag}: ONE local {kind} note is kept",
               notes and notes[-1]["kind"] == kind and notes[-1]["reason"] == tag,
               notes)
-    check("no review card was queued at all", proposals() == [], proposals())
+    # 2026-12-08: a manner mark that carried the owner's typed words raises ONE
+    # ordinary "how I like things done" card (same words are asked only once).
+    # A privacy note, or a manner mark with no words, raises nothing.
+    rows = proposals()
+    check("only the typed manner words became a card, once",
+          len(rows) == 1 and rows[0]["source"] == F.CARD_SOURCE_MANNER
+          and rows[0]["text"] == F.MANNER_PREFIX + "be shorter"
+          and rows[0]["replaces_id"] is None, rows)
+    check("the card is still waiting: nothing is saved or applied yet",
+          rows and rows[0]["state"] == "pending" and s.status()["facts"] == before)
     check("the notes stay in feedback.db, not memory.db",
           any("privacy" in (r["kind"] if isinstance(r, dict) else "")
               for r in [{"kind": n["kind"]} for n in F.local_notes()]))
     out = F.mark(a_turn(fid), "wrong", reason="too_sensitive")
     check("too_sensitive says the sensitive blocks are untouched",
           "sensitive-topic blocks are exactly as they were" in out["said"], out["said"])
+    out = F.mark(a_turn(fid), "wrong", reason="too_long")
+    check("a manner mark with no words raises no card", out["card_raised"] is False
+          and len(proposals()) == 1, out)
 
 
 # ---- 7. out of the model's reach ------------------------------------------
@@ -645,7 +657,8 @@ def t_the_route_carries_reason_and_correction():
                       "conversation_id": "c1", "provenance": "typed"})
     check("a phone-shaped body with extra fields is accepted",
           code == 200 and out.get("reason") == "misunderstood"
-          and out.get("card_raised") is False, (code, out))
+          and out.get("card_raised") is True
+          and out.get("card_action") == F.CARD_SOURCE_MANNER, (code, out))   # 2026-12-08: manner words raise ONE card
     # The old body is still fully valid at the route.
     tid2 = F.record_turn(["mem:%d" % fid])
     code, out = call({"turn_id": tid2, "mark": "wrong"})

@@ -693,6 +693,12 @@ data class HomeState(
      */
     val temporary: Boolean = false,
     /**
+     * The name of the project this chat belongs to
+     * ([com.jarvis.client.net.ChatProject]), or null: the marker above the box.
+     * Never set beside [temporary] - an Incognito chat cannot be about a project.
+     */
+    val projectChat: String? = null,
+    /**
      * The owner asked Jarvis to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
@@ -855,6 +861,25 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
         actionLabel = problem?.button,
         onAction = noticeAction(problem, actions),
     )
+    // An offer, never a substitution: only when the PC cannot be reached and
+    // Local AI is already switched on (localai/LocalAiOffer.kt).
+    val context = LocalContext.current
+    val offerLocalAi = remember(problem?.kind) {
+        com.jarvis.client.localai.LocalAiOffer.shows(
+            problem?.kind,
+            com.jarvis.client.localai.LocalAiSettings(
+                com.jarvis.client.localai.SharedPrefsLocalAiFlags(context),
+            ).enabled,
+        )
+    }
+    if (offerLocalAi) {
+        Quiet(com.jarvis.client.localai.LocalAiOffer.BUTTON, onClick = actions.onOpenLocalAi)
+        Text(
+            com.jarvis.client.localai.LocalAiOffer.LINE,
+            style = MaterialTheme.typography.labelSmall,
+            color = LocalChrome.current.textLo,
+        )
+    }
 }
 
 @Immutable
@@ -5460,6 +5485,8 @@ private fun Composer(
     if (state.temporary) {
         TemporaryChatMarker(empty = state.lastUserText == null && state.conversationTurns == 0)
     }
+    // A project chat says so while it is on (net/ChatProject.kt).
+    state.projectChat?.let { ProjectChatMarker(it) }
     VoiceStrips(state, actions)
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
@@ -6308,6 +6335,39 @@ private fun TemporaryChatMarker(empty: Boolean) {
                     color = chrome.textMid,
                 )
             }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * The marker above the chat box while a chat belongs to a project
+ * ([com.jarvis.client.net.ChatProject]): the project's name and one line. A
+ * status like [TemporaryChatMarker], with no button - "New conversation" ends it.
+ */
+@Composable
+private fun ProjectChatMarker(name: String) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                com.jarvis.client.net.ChatProject.marker(name),
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Text(
+                com.jarvis.client.net.ChatProject.MARKER_LINE,
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
         }
     }
     Spacer(Modifier.height(8.dp))
