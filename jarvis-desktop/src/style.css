@@ -3624,6 +3624,48 @@ thead .st-cell {
   border-color: var(--accent);
   background: var(--accent-faint);
 }
+/* "Loading the ... preset" beside the model pill: one quiet line, the
+   same mono rhythm as the chips, with a pulsing dot while it lasts. */
+.preset-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 20rem;
+  margin-left: 6px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-accent);
+  border-radius: 3px;
+  background: var(--accent-faint);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Not [hidden]: a live region must be in the page before its words change, or
+   a screen reader says nothing. Empty means nothing is drawn. */
+.preset-loading:empty {
+  display: none;
+}
+.preset-loading::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: preset-loading-pulse 1.2s ease-in-out infinite;
+}
+@keyframes preset-loading-pulse {
+  50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preset-loading::before { animation: none; }
+}
 .preset-chip:disabled {
   opacity: 0.55;
   cursor: default;

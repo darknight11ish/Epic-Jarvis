@@ -144,7 +144,13 @@
             <span class="route-sep" id="route-sep" aria-hidden="true" hidden>/</span>
             <span class="route-model" id="route-model" hidden></span>
           </span>
+            <!-- The preset that is loading right now (preset-loading-bar.js,
+                 fed by the PC's own list of what it is working on). Hidden
+                 unless the PC says a preset is loading; gone when it is ready
+                 or failed. Same words as the phone's Home bar. -->
+            <span class="preset-loading" id="preset-loading" role="status" aria-live="polite"></span>
           </div>
+
 
           <!-- ── Zone 2: the modes ──────────────────────────────────────
                Every primary mode is an icon PLUS a one-word label, so none of
@@ -1181,5 +1187,6 @@
 
     <script type="module" src="main.js"></script>
     <script type="module" src="focus-presets-bar.js"></script>
+    <script type="module" src="preset-loading-bar.js"></script>
   </body>
 </html>

@@ -40,6 +40,7 @@ import com.jarvis.client.net.StatusInfo
 import com.jarvis.client.net.Tasks
 import com.jarvis.client.net.VersionInfo
 import com.jarvis.client.net.FocusPresets
+import com.jarvis.client.net.PresetLoading
 import com.jarvis.client.net.WorkSetups
 import com.jarvis.client.net.AttachFile
 import com.jarvis.client.net.NotionImport
@@ -817,6 +818,30 @@ object JarvisRuntime {
     val presetApplying: StateFlow<String?> = _presetApplying.asStateFlow()
 
     /**
+     * The focus preset the PC is loading right now, as the PC itself lists it
+     * (`GET /api/task`'s `now`, [PresetLoading]) - or null. Unlike
+     * [presetApplying], which is only THIS phone's own press, this also sees a
+     * load started from the desktop, by chat, or at start-up, which is most of
+     * the slow first answers. Read on a short beat while the link is up and
+     * cleared at once when the link drops or goes stale, so a line is never
+     * kept up on an old reading.
+     */
+    private val _presetLoading = MutableStateFlow<PresetLoading.Item?>(null)
+    val presetLoading: StateFlow<PresetLoading.Item?> = _presetLoading.asStateFlow()
+
+    /** One read of the PC's `now` list; what is not provable is not shown. */
+    suspend fun refreshPresetLoading() {
+        if (_link.value != LinkState.CONNECTED || _stale.value) {
+            _presetLoading.value = null
+            return
+        }
+        _presetLoading.value = when (val got = api.taskNow()) {
+            is ApiResult.Ok -> PresetLoading.parse(got.value)
+            else -> null
+        }
+    }
+
+    /**
      * What the last preset press said, in the PC's or this app's own words.
      * Held here for the same reason as [presetApplying]: the screen that
      * pressed may be gone when the PC answers, and its sentence must not be
@@ -1415,6 +1440,15 @@ object JarvisRuntime {
                 // timer.
                 runCatching { refreshModelLane() }
                 delay(com.jarvis.client.ModelWords.POLL_MS)
+            }
+        }
+
+        // The "Loading the ... preset" line above Home's chat box: one small
+        // read of the PC's own list of what it is working on.
+        scope.launch {
+            while (true) {
+                runCatching { refreshPresetLoading() }
+                delay(PresetLoading.POLL_MS)
             }
         }
 

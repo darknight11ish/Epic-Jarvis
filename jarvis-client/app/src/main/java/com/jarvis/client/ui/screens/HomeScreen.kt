@@ -15,6 +15,7 @@ import com.jarvis.client.net.AnswerFeedback
 import com.jarvis.client.net.AnswerMark
 import com.jarvis.client.net.FeedbackReason
 import com.jarvis.client.net.MarkReceipt
+import com.jarvis.client.net.PresetLoading
 import com.jarvis.client.net.WrongFeedback
 import com.jarvis.client.ui.parts.liveStatus
 import androidx.compose.foundation.gestures.DraggableState
@@ -1771,6 +1772,7 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
+            PresetLoadingLine()
             HomeBar(
                 layout = hudLayout,
                 menus = hudMenus,
@@ -2616,6 +2618,32 @@ internal fun hudCardPlace(id: String): Pair<Screen, String?>? {
  *
  * The three indicators are not cards, so no layout can move them.
  */
+/**
+ * "Loading the General preset" above the chat box, while the PC loads a focus
+ * preset's model (the owner's field-test note of 2026-12-08: slow first
+ * answers were mostly the model loading, and nothing said so). The words are
+ * the PC's own, built by [PresetLoading.line] exactly as the desktop's command
+ * bar builds them. Nothing is drawn when no preset is loading - it clears when
+ * the PC says ready or failed - and the line only reads: no button, no card.
+ */
+@Composable
+private fun PresetLoadingLine() {
+    val item by com.jarvis.client.JarvisRuntime.presetLoading.collectAsState()
+    val words = item?.let { PresetLoading.line(it) } ?: return
+    val chrome = LocalChrome.current
+    Text(
+        words,
+        style = MaterialTheme.typography.labelMedium,
+        color = chrome.textMid,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
 @Composable
 private fun HomeBar(
     layout: HudLayout.Layout,
