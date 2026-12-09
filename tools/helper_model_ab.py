@@ -32,7 +32,7 @@ def run(model, base, rounds, post=None):
         texts = []
         for p in S.FIXED_PROMPTS:
             reply = call(f"{base}/api/generate", {
-                "model": model, "prompt": p, "stream": False,
+                "model": model, "prompt": p, "stream": False, "think": False,
                 "options": {"num_predict": 64, "temperature": 0, "seed": 7}})
             texts.append(str(reply.get("response", "")))
             t = S.timing_from_reply(reply)
@@ -45,6 +45,8 @@ def compare(base_rates, helper_rates, base_texts, helper_texts):
     if not base_rates or not helper_rates:
         return {"ok": False, "note": "Ollama gave no timing numbers, so nothing was measured."}
     b, h = statistics.median(base_rates), statistics.median(helper_rates)
+    if not any(t.strip() for t in base_texts) or not any(t.strip() for t in helper_texts):
+        return {"ok": False, "note": "An answer came back empty, so the words cannot be compared. Nothing was proven."}
     same = base_texts == helper_texts
     return {"ok": True, "base_tokens_per_s": round(b, 1), "helper_tokens_per_s": round(h, 1),
             "speedup": round(h / b, 2) if b else None, "same_words": same,
