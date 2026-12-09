@@ -186,10 +186,10 @@ def t_not_a_tool_and_not_a_learner():
     check("jarvis_agent does not import the timeline", not _imports("jarvis_agent.py", "jarvis_timeline"))
     check("jarvis_quick reaches it only through the scheduler seam",
           not _imports("jarvis_quick.py", "jarvis_timeline"))
-    src = (HERE / "jarvis_timeline.py").read_text(encoding="utf-8")
     check("it imports no learner", not any(_imports("jarvis_timeline.py", m) for m in
                                            ("jarvis_intake", "jarvis_auto_learn", "jarvis_memory")))
-    check("it opens no socket", "socket" not in src and "urllib" not in src and "requests" not in src)
+    check("it opens no socket", not any(_imports("jarvis_timeline.py", m) for m in
+                                        ("socket", "urllib", "urllib.request", "requests", "http.client")))
 
 
 def main():
