@@ -377,6 +377,9 @@ SHIPPED = (
     # The private corrections notebook (2026-12-08): off unless
     # `[learning] keep_corrections` is "on"; nothing calls it yet - no patch
     "jarvis_corrections.py",
+    # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
+    # calls it yet - no patch
+    "jarvis_tutor.py",
     # --- 2026-10-18: the voice-training redesign (phrases, condition rounds,
     # live adaptation rules, per-condition measured thresholds, held-out
     # EER/FRR). Local numbers only; the apps' training screens read it via

@@ -535,7 +535,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_tutor", "selftest", "jarvis_self_code",
             "jarvis_recent_changes", "jarvis_homework",
         ),
         "paths": ("VERSION",),
