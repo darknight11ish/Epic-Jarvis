@@ -654,7 +654,7 @@ pub async fn open_features(app: AppHandle) -> Result<(), String> {
 /// The 2026-10-05 walkthrough added two screens ON THE END (how to talk to
 /// it, and where the settings are) and left the memory screen at version 2's
 /// number and wording, so this stays 2 on purpose: the walkthrough still
-/// opens BY ITSELF once, and a new owner gets all five screens because they
+/// opens BY ITSELF once, and a new owner gets all six screens because they
 /// have no marker at all.
 ///
 /// "Once by itself" is no longer the whole story (the owner, 2026-10-10). It

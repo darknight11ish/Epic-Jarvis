@@ -284,19 +284,19 @@ check("the last button and Escape cannot finish it twice", () => {
     "a late answer leaves the only button disabled for ever");
 });
 
-check("the capability and the docs say five screens, not three", () => {
+check("the capability and the docs say six screens", () => {
   // The page has drawn five screens since the 2026-10-05 audit's two new ones
   // landed; the capability description and three documents still said three.
-  assert.match(ONBOARDING_CAP, /five static screens/,
-    "capabilities/onboarding.json does not say five static screens");
-  assert.doesNotMatch(ONBOARDING_CAP, /three static screens/);
-  assert.match(ARCHITECTURE, /The five-screen walkthrough/,
+  assert.match(ONBOARDING_CAP, /six static screens/,
+    "capabilities/onboarding.json does not say six static screens");
+  assert.doesNotMatch(ONBOARDING_CAP, /(three|five) static screens/);
+  assert.match(ARCHITECTURE, /The six-screen walkthrough/,
     "ARCHITECTURE.md still calls it a 3-screen walkthrough");
-  assert.match(ARCHITECTURE, /The desktop's five screens are/,
+  assert.match(ARCHITECTURE, /The desktop's six screens are/,
     "ARCHITECTURE.md still lists three screens");
   assert.match(UI_AUDIT_1005, /\*\*five static screens\*\*/,
     "UI-AUDIT-2026-10-05.md still measures three static screens as today's state");
-  assert.match(TUTORIALS, /it is five screens/,
+  assert.match(TUTORIALS, /it is six screens/,
     "TUTORIALS-DESIGN.md still says the walkthrough is three screens");
 });
 
@@ -402,8 +402,31 @@ check("the intro still appears by itself exactly once, and only through the mark
     "the last screen no longer finishes the walkthrough");
 });
 
+/* ── Screen 6: five first things to try (2026-12-08) ───────────────────────── */
+
+check("screen 6 offers five first things to try, none needing setup", () => {
+  const s6 = byN(6);
+  assert.ok(s6, "there is no screen 6");
+  assert.match(s6.text, /first things to try/i);
+  const items = (s6.html.match(/<li>/g) || []).length;
+  assert.equal(items, 5, `screen 6 lists ${items} things, not 5`);
+  for (const phrase of ["What can you do?", "Explain things simply.", "Brief me now.",
+                        "Add milk to the shopping list.", "Focus for 30 minutes."]) {
+    assert.ok(s6.text.includes(phrase), `screen 6 is missing: ${phrase}`);
+  }
+  assert.match(s6.html, /Alt<\/kbd>\+<kbd>Space/, "screen 6 never says how to open the bar");
+  assert.match(s6.text, /phone/i, "screen 6 does not say the phone can wait");
+});
+
+check("screen 6 never repeats the three screen-2 examples", () => {
+  const s6 = byN(6);
+  for (const e of ["Set a timer for 10 minutes.", "What did I miss?", "Remind me to call Mom at 6pm."]) {
+    assert.ok(!s6.text.includes(e), `screen 6 repeats the screen-2 example: ${e}`);
+  }
+});
+
 if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join("; ")}`);
   process.exit(1);
 }
-console.log(`\n${screens.length} screens: what it is, the card, memory, talking to it, the settings.`);
+console.log(`\n${screens.length} screens: what it is, the card, memory, talking to it, the settings, first things to try.`);
