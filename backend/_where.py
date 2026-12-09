@@ -744,6 +744,12 @@ SHIPPED = (
     # jarvis_chatbot_limits.change - the doors that already exist - so this
     # module adds no route, no file writer and no second mechanism.
     "jarvis_cloud_settings.py",
+    # Cloud answers kept as lessons (2026-12-08, shipped whole; jarvis_quick.py's
+    # fast path calls it): OFF by default, its own switch (ON raises one card),
+    # a cleaned copy of a cloud question and answer kept on this PC only, never
+    # from a private or outside-text chat, looked up later as a hint so the
+    # cloud is needed less. Sends nothing anywhere.
+    "jarvis_cloud_lessons.py",
     # "Look at this" and "Watch with me": the session rules, pause rules,
     # caps, the Never look at list and the routes (screen.patch installs
     # them); jarvis_screen_win.py is the Windows half - what is in front,
