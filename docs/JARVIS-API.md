@@ -16990,6 +16990,17 @@ waiting at once:
    If it is wrong, stop using it. If it is right, keep using it." Accepting is
    an ordinary stop-using (a Forget), because the fact was never true. Facts
    without a kept sentence are never sent to the model.
+4. **"Said twice?"** (the duplicate look, added 2026-12-08, **its own switch,
+   off by default**: `[memory] tidy_duplicates = "on"` in
+   `jarvis-framework.toml`, on top of the "Overnight memory tidying" switch).
+   No model: two current facts that share at least 85% of their words, with the
+   same numbers and neither (or both) saying "not", raise ONE card about the
+   OLDER copy, in the same "stop using this fact?" shape: "Said twice? Atlas
+   has "..." and also "...", which say about the same thing. If so, stop using
+   the older one and keep the newer. Nothing is deleted." Accepting ends the
+   older copy as history, replaced by the newer one (it never disappears from
+   "what did I say in March?"); keeping it asks nothing again. It runs even
+   when the local model is away, and shares the nightly five-card budget.
 
 ### 78.4 The cards: the ones both apps already show
 
