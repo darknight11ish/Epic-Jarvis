@@ -33,7 +33,13 @@ import { CHAT_SIZE_WORDS, EDIT_REGIONS } from "./hud-edit.js";
 import { CARD_REGISTRY, PROTECTED_IDS } from "./hud-layout.js";
 
 /** The verbs a command may carry. Anything else is refused. */
-export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo"]);
+export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo", "layout"]);
+
+/** The whole layouts chat may switch to: the built-in ids (`hud-presets.js`'s
+ * LAYOUT_CHOICES, `contract/hud-presets.json`) and the words chat says back. */
+export const CHAT_LAYOUTS = Object.freeze({
+  simple: "Simple", onebox: "One box", cockpit: "Just Talk", studio: "Custom Grid", ambient: "Face Only",
+});
 
 /** How many changes of its own chat remembers for Undo. */
 export const HISTORY_LIMIT = 20;
@@ -64,6 +70,13 @@ export function actionFor(command) {
   const verb = String(cmd.verb || "");
   if (!CHAT_VERBS.includes(verb)) return { said: "I do not know that screen change." };
   if (verb === "undo" || verb === "redo") return { history: verb };
+  if (verb === "layout") {
+    const layoutId = String(cmd.layout || "");
+    if (!Object.prototype.hasOwnProperty.call(CHAT_LAYOUTS, layoutId)) {
+      return { said: "I do not know that layout." };
+    }
+    return { action: { type: "usePreset", id: layoutId }, layoutName: CHAT_LAYOUTS[layoutId] };
+  }
   const id = String(cmd.card || "");
   if (!CARD_IDS.has(id)) return { said: "That is not a card on this screen." };
   const label = LABEL.get(id);
@@ -150,6 +163,7 @@ export function createChatLayout(editor) {
     if (result.refused) return { ok: false, said: cut(result.note || "The screen refused that.") };
     if (!result.changed) return { ok: true, said: cut(result.note || "Nothing needed to change.") };
     remember(before, editor.layout);
+    if (plan.action.type === "usePreset") return { ok: true, said: cut(`Switched to the ${plan.layoutName} layout.`) };
     const label = LABEL.get(plan.action.id);
     if (plan.action.type === "moveCard") return { ok: true, said: cut(`Moved ${label} to ${plan.where}.`) };
     if (plan.action.type === "setVisible") {

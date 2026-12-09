@@ -221,7 +221,8 @@ READS_691 = (
 #: What did NOT get a reflex (see docs/JARVIS-API.md section 154 for why).
 NOT_BUILT = (
     "switch to cockpit mode",
-    "switch to studio layout",
+    # ("switch to studio layout" LEFT this list on 2026-12-08: chat switches whole
+    # layouts now - jarvis_ui_layout.py, test_ui_layout.py - so it IS built.)
     "switch to ambient mode",
     "pin the bar",
     "unpin the bar",

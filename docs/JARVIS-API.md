@@ -42958,8 +42958,9 @@ backend sent.
   yet and that has not expired (a command lives 15 minutes):
   `{"ok": true, "device": "desktop", "commands": [{"id": "uc-3", "verb": "move",
   "card": "calendar", "region": "left_rail", "size": "", "created": ..., "expires": ...}]}`.
-  `verb` is `move`, `size`, `hide`, `show`, `undo` or `redo`; `card` is a catalogue
-  id; `region` is `header`, `left_rail`, `stage_top`, `stage_main` or `right_rail`;
+  `verb` is `move`, `size`, `hide`, `show`, `undo`, `redo` or `layout` (desktop only: `layout`
+  is `simple`, `onebox`, `cockpit`, `studio` or `ambient`, applied through the Edit HUD's own
+  `usePreset`); `card` is a catalogue id; `region` is `header`, `left_rail`, `stage_top`, `stage_main` or `right_rail`;
   `size` is `wider`, `narrower`, `taller`, `shorter`, `bigger`, `smaller`, `full` or
   `half`. A command carries names only, never free text.
 - `POST /api/ui/commands/result {"id", "device", "ok", "said"}` - the screen's answer:
