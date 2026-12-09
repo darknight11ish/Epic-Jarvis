@@ -3530,6 +3530,9 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // answer, so the re-opened menu shows them. Read-only, beside the mark
       // it belongs to.
       "allow-get-feedback-mark",
+      // "Save question as a test" (2026-12-08): the owner's yes on an answer
+      // already marked wrong. One answer; the PC keeps a draft, never memory.
+      "allow-save-test-draft",
       // Two yes/no answers (App lock, "Hide memory lists"): its face never
       // nods at a saved fact while either is on (face-moments.js).
       "allow-get-lock-flags",
