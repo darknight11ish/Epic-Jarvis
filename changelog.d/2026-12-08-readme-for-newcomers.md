@@ -1,0 +1,1 @@
+- **The README is now a short page for a newcomer.** It says what Atlas is, what you need, how to install it, what to try in your first ten minutes, how the approval cards protect you, and how to contribute. The long dated feature description, the full honest-limits list and the comparison with other assistants moved, word for word, to `docs/ATLAS-IN-DETAIL.md`.

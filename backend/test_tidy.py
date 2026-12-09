@@ -533,6 +533,58 @@ def t_which_is_true_now():
     switch(False)
 
 
+def t_check_this_double_check():
+    """The double-check (2026-12-08): a fact is read back against the owner's
+    own sentence; only a plain "no" raises a "Check this?" card."""
+    st = store()
+    now = time.time()
+    bad = at(now - DAY, lambda: st.add("Owner lives in Lisbon", source="t",
+                                       meta={"said": "my sister Marta lives in Lisbon"}))
+    good = at(now - DAY, lambda: st.add("Owner works at Globex", source="t",
+                                        meta={"said": "I started a job at Globex last week"}))
+    unsure = at(now - DAY, lambda: st.add("Owner has a dog", source="t",
+                                          meta={"said": "I walked the dog today"}))
+    nosaid = at(now - DAY, lambda: st.add("Owner likes tea", source="t"))
+    seen = []
+
+    def ask(prompt):
+        seen.append(prompt)
+        if "Lisbon" in prompt.split("WORDS:")[-1]:
+            return '{"supported": false}'
+        if "dog" in prompt.split("WORDS:")[-1]:
+            return "I think so"                # not an answer: nothing
+        if "WORDS:" in prompt:
+            return '{"supported": true}'
+        return '{"contradicted": []}'
+    before = facts_rows(st)
+    switch(True)
+    backoff()
+    with closing(st._connect()) as c:
+        c.execute("DELETE FROM meta WHERE k='tidy_last'")
+    out = T.run_night(now=now, store=st, ask=ask)
+    got = cards(st)
+    check("one card, about the doubted fact only", out["words_cards"] == 1 and len(got) == 1
+          and got[0]["replaces_id"] == bad, (out, got))
+    check("the card is the ordinary stop-using card, and quotes the owner's words",
+          bool(got) and got[0]["text"].startswith("Check this?")
+          and "my sister Marta lives in Lisbon" in got[0]["text"])
+    check("a supported fact, an unreadable answer and a fact with no words raise nothing",
+          not any(c["replaces_id"] in (good, unsure, nosaid) for c in got))
+    check("a fact with no kept sentence is never sent to the model",
+          not any("Owner likes tea" in p for p in seen))
+    check("THE DOUBLE-CHECK CHANGED NO FACT", facts_rows(st) == before)
+    again = T.run_night(now=now, store=st, ask=ask, force=True)
+    check("the same doubt is never raised twice", again["words_cards"] == 0 and len(cards(st)) == 1)
+    check("parse: only a plain false doubts",
+          T.parse_supported('{"supported": false}') is False
+          and T.parse_supported('{"supported": true}') is True
+          and T.parse_supported("maybe") is None and T.parse_supported('{"supported": "no"}') is None)
+    decide(st, got[0]["id"], True)
+    check("accepting is an ordinary stop-using: the fact leaves use",
+          st.get(bad)["valid_to"] is not None or json.loads(st.get(bad)["meta"]).get("forgotten_at"))
+    switch(False)
+
+
 def t_no_model_no_conflict_half():
     st = store()
     now = time.time()

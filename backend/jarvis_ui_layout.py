@@ -182,7 +182,32 @@ MAX_KEPT = 40
 #: How long chat waits for the app to say what it did.
 WAIT_S = 4.0
 
-VERBS = ("move", "size", "hide", "show", "undo", "redo")
+#: THE DESKTOP'S WHOLE LAYOUTS (`LAYOUT_CHOICES` in `hud-presets.js`; the ids are
+#: the contract in `contract/hud-presets.json`, kept equal by `test_ui_layout.py`).
+#: "Switch to the Simple layout" changes the whole screen at once through the
+#: Edit HUD's own `usePreset`, so chat never writes a layout here either.
+#: id -> (name the owner sees, other ways to say it). The phone has no layouts.
+LAYOUTS = {
+    "simple": ("Simple", ("simple", "simple layout")),
+    "onebox": ("One box", ("one box", "onebox", "one box layout")),
+    "cockpit": ("Just Talk", ("just talk", "cockpit", "everyday", "the everyday")),
+    "studio": ("Custom Grid", ("custom grid", "studio", "grid")),
+    "ambient": ("Face Only", ("face only", "ambient", "just the face")),
+}
+
+#: Panels the desktop draws in a fixed place that the layout editor cannot move
+#: or hide (`FIXED_RAIL_PANELS` in `hud-layout.js`, and the main screen's own
+#: Today / Coming up / Right now / Settings cards). Found in the 0.2.682 field
+#: test (D2): "hide the Today card" was answered "your desktop has no card
+#: called Today" although the desktop shows one. It has one; chat just cannot
+#: move it, and the sentence now says THAT, and what does work.
+DESKTOP_FIXED = {
+    "today": "Today", "today and reminders": "Today & Reminders",
+    "today & reminders": "Today & Reminders", "coming up": "Coming up",
+    "right now": "Right now", "settings": "Settings",
+}
+
+VERBS = ("move", "size", "hide", "show", "undo", "redo", "layout")
 SIZES = ("wider", "narrower", "taller", "shorter", "bigger", "smaller", "full", "half")
 
 
@@ -280,6 +305,17 @@ def find_phone_region(phrase: str) -> Optional[str]:
     return None
 
 
+def find_layout(phrase: str) -> Optional[str]:
+    """The layout id for the owner's words ("just talk", "the simple one"), or None."""
+    p = _norm(phrase)
+    p = re.sub(r"^(?:the|my)\s+", "", p)
+    p = re.sub(r"\s+(?:layout|one|screen|view)$", "", p).strip()
+    for lid, (name, aliases) in LAYOUTS.items():
+        if p == lid or p == _norm(name) or p in aliases:
+            return lid
+    return None
+
+
 def find_region(phrase: str) -> Optional[str]:
     p = re.sub(r"^(?:the|my)\s+", "", _norm(phrase))
     for rid, names in REGIONS.items():
@@ -310,6 +346,11 @@ _VERBS = (
         r"^(?:make|set)\s+(?P<card>.+?)\s+(?P<how>wider|narrower|bigger|smaller|taller|shorter|"
         r"full width|half width|full size|half size)$")),
 )
+
+_LAYOUT_SWITCH = re.compile(
+    r"^(?:switch|change|go|swap|flip)(?:\s+(?:over\s+)?(?:to|back\s+to))\s+(?P<name>.+?)\s+layout$"
+    r"|^(?:use|load|open|apply|set)\s+(?:the\s+|my\s+)?(?P<name2>.+?)\s+layout$"
+    r"|^go\s+back\s+to\s+(?P<name3>just talk|simple|one box|custom grid|face only)$")
 
 _UNDO = re.compile(
     r"^(?:undo|take back|reverse)\s+(?:that|the last|my last)\s+(?:layout|screen|card)\s+change$"
@@ -353,6 +394,20 @@ def parse(text: str) -> Optional[dict]:
     if _REDO.match(t):
         out["verb"] = "redo"
         return out
+    lm = _LAYOUT_SWITCH.match(t)
+    if lm:
+        got = find_layout(lm.group("name") or lm.group("name2") or lm.group("name3"))
+        if got is None:
+            return None                 # "switch to the dark layout" is not ours to guess
+        out["verb"] = "layout"
+        out["layout"] = got
+        out["devices"] = ["desktop"]
+        if "phone" in wanted and "desktop" not in wanted:
+            out["devices"] = []
+            out["problem"] = ("The phone has one Home with four groups of cards, not whole "
+                              "layouts. Layouts are on the desktop - say it again without "
+                              "\"on my phone\".")
+        return out
     for verb, rx in _VERBS:
         m = rx.match(t)
         if not m:
@@ -362,6 +417,17 @@ def parse(text: str) -> Optional[dict]:
         phrase = _SCREEN_TAIL.sub("", m.group("card"))
         cid, why = find_card(phrase) if "desktop" in wanted else (None, "")
         pid = find_phone_card(phrase) if "phone" in wanted else None
+        fixed = DESKTOP_FIXED.get(_clean_phrase(phrase)) if "desktop" in wanted else None
+        say = ""
+        if cid is None and fixed:
+            # A panel the desktop really has but chat cannot move (field test D2).
+            say = (f"On the desktop, {fixed} is a fixed panel, so I can't move, resize or hide "
+                   "it by chat. The Simple layout leaves it out - say \"use the Simple "
+                   "layout\" - or open Edit HUD to change the others.")
+            if pid is None:
+                out.update(verb=verb, problem=say)
+                return out
+            out["notes"].append(say.split(" - ")[0] + ".")
         if cid is None and pid is None:
             if why == "ambiguous":
                 out.update(verb=verb, problem="Which one - the Voice controls or the Voice numbers?")
@@ -372,6 +438,8 @@ def parse(text: str) -> Optional[dict]:
         out["card"], out["phone_card"] = cid or "", pid or ""
         label = (CARDS[cid][0] if cid else PHONE_CARDS[pid][0])
         for d, found in (("desktop", cid), ("phone", pid)):
+            if d == "desktop" and fixed:
+                continue                      # already said, more exactly
             if d in wanted and found is None:
                 out["notes"].append(f"Your {d} has no card called {label}, so I left it alone.")
         if verb == "move":
@@ -384,7 +452,10 @@ def parse(text: str) -> Optional[dict]:
                 devices.remove("phone")
                 out["notes"].append("The phone has no place called that, so I left it alone.")
             out["region"], out["phone_region"] = rd or "", rp or ""
-            if not devices:
+            if not devices and say and not (pid and rp):
+                out["notes"] = []
+                out["problem"] = say
+            elif not devices:
                 out["notes"] = []
                 out["problem"] = (
                     "On the phone I can move it to the top, the middle, the bottom or the "
@@ -469,6 +540,12 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
     region = str(cmd.get("region") or "")
     pregion = str(cmd.get("phone_region") or "")
     size = str(cmd.get("size") or "")
+    layout = str(cmd.get("layout") or "")
+    if verb == "layout":
+        if layout not in LAYOUTS:
+            raise ValueError("unknown layout")
+        if "phone" in devices:
+            raise ValueError("the phone has no whole layouts")
     if verb in ("move", "size", "hide", "show"):
         if "desktop" in devices:
             if card not in CARDS:
@@ -493,7 +570,7 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
         data = _load()
         row = {"id": f"uc-{data['next']}", "verb": verb, "card": card, "phone_card": pcard,
                "region": region, "phone_region": pregion,
-               "size": size, "devices": devices, "created": now, "expires": now + LIFETIME_S,
+               "size": size, "layout": layout, "devices": devices, "created": now, "expires": now + LIFETIME_S,
                "results": {}}
         data["next"] += 1
         data["commands"] = (data["commands"] + [row])[-MAX_KEPT:]
@@ -518,7 +595,7 @@ def pending_for(device: str, *, now: Optional[float] = None) -> list:
                     and device not in (c.get("results") or {})
                     and float(c.get("expires") or 0) > now):
                 row = {k: c.get(k) for k in
-                       ("id", "verb", "card", "region", "size", "created", "expires")}
+                       ("id", "verb", "card", "region", "size", "layout", "created", "expires")}
                 if device == "phone":
                     # The phone reads the same keys; they hold ITS words.
                     row["card"] = c.get("phone_card") or ""
@@ -578,6 +655,8 @@ def _what(cmd: dict, device: str = "desktop") -> str:
                 "bigger": f"made {label} bigger", "smaller": f"made {label} smaller",
                 "full": f"made {label} full width",
                 "half": f"made {label} half width"}.get(cmd.get("size"), f"resized {label}")
+    if verb == "layout":
+        return f"switched to the {LAYOUTS.get(cmd.get('layout'), ('that',))[0]} layout"
     if verb == "undo":
         return "put the last layout change back"
     return "redone the layout change"

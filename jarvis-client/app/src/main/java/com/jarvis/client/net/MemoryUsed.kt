@@ -69,6 +69,26 @@ object TemporaryChat {
     const val FIELD = "temporary"
 
     /**
+     * The stricter PRIVATE mode the desktop's one Incognito chip has used since
+     * 2026-10-27 (docs/JARVIS-API.md section 156): nothing written to disk and
+     * no tool run. The phone's Incognito sends it instead of `temporary` when
+     * the PC advertises this capability (`/api/version`), and ONLY it - the PC
+     * implies the temporary half itself. `capabilities.private_chat`.
+     */
+    const val PRIVATE_CAPABILITY = "private_chat"
+
+    /** The body's flag for a private turn: present, and true, only for one. */
+    const val PRIVATE_FIELD = "private"
+
+    /** Added to [STARTED] when this PC makes the chat private (the desktop says the same). */
+    const val PRIVATE_NOTE = " On this PC it also runs no tools and changes nothing."
+
+    /** A private question whose route header does not say `"private": true`. */
+    const val PRIVATE_NOT_CONFIRMED =
+        "Your PC did not confirm this was an incognito chat, so this answer may have used your " +
+            "memory, kept something, or run a tool."
+
+    /**
      * True when the PC made this chat temporary by itself - a game or
      * role-play - although the phone did not ask: the header says
      * `"temporary": true` on a question sent as an ordinary one (the second
@@ -84,8 +104,15 @@ object TemporaryChat {
      * does not say `"temporary": true`, and [REMEMBER_OFF] when it says
      * `"remember_off": true`. Empty for an ordinary question.
      */
-    fun notes(sentTemporary: Boolean, header: String?): List<String> {
+    fun notes(sentTemporary: Boolean, header: String?, sentPrivate: Boolean = false): List<String> {
         val route = MemoryUsed.route(header)
+        if (sentPrivate) {
+            // A private question: the header must say `"private": true`.
+            return listOfNotNull(
+                if (route?.flag("private") == true) null else PRIVATE_NOT_CONFIRMED,
+                if (route?.flag("remember_off") == true) REMEMBER_OFF else null,
+            )
+        }
         if (!sentTemporary) {
             // The PC made it temporary although the phone did not ask: only a
             // detected game or role-play does that.

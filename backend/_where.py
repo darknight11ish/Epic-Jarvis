@@ -374,6 +374,9 @@ SHIPPED = (
     "jarvis_intake.py", "jarvis_feedback.py", "jarvis_skill_discovery.py",
     "jarvis_speed.py", "jarvis_owned_tables.py", "jarvis_agent.py",
     "jarvis_voice_enroll.py",
+    # The private corrections notebook (2026-12-08): off unless
+    # `[learning] keep_corrections` is "on"; nothing calls it yet - no patch
+    "jarvis_corrections.py",
     # --- 2026-10-18: the voice-training redesign (phrases, condition rounds,
     # live adaptation rules, per-condition measured thresholds, held-out
     # EER/FRR). Local numbers only; the apps' training screens read it via
@@ -744,6 +747,12 @@ SHIPPED = (
     # jarvis_chatbot_limits.change - the doors that already exist - so this
     # module adds no route, no file writer and no second mechanism.
     "jarvis_cloud_settings.py",
+    # Cloud answers kept as lessons (2026-12-08, shipped whole; jarvis_quick.py's
+    # fast path calls it): OFF by default, its own switch (ON raises one card),
+    # a cleaned copy of a cloud question and answer kept on this PC only, never
+    # from a private or outside-text chat, looked up later as a hint so the
+    # cloud is needed less. Sends nothing anywhere.
+    "jarvis_cloud_lessons.py",
     # "Look at this" and "Watch with me": the session rules, pause rules,
     # caps, the Never look at list and the routes (screen.patch installs
     # them); jarvis_screen_win.py is the Windows half - what is in front,
@@ -2058,6 +2067,7 @@ SHIPPED = (
     # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
     # which stays LAST.
     "jarvis_ui_layout.py",
+    "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 

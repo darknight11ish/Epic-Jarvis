@@ -509,6 +509,16 @@ class LearningTest {
     }
 
     @Test
+    fun `the speed meter sentence is shown word for word`() {
+        val m = ModelsInfo.from(obj("""{"current": "qwen3:8b", "installed": ["qwen3:8b"],
+            "speed": {"available": true, "last_answer_note": "Last answer: 2.4 s, 31 tokens a second, no cloud cost recorded."}}"""))
+        assertEquals(
+            "Last answer: 2.4 s, 31 tokens a second, no cloud cost recorded.",
+            m.speed!!.lastAnswerNote,
+        )
+    }
+
+    @Test
     fun `the reused share joins the speed line only when the backend has one`() {
         // Milestone 7: jarvis_speed.summary's median_reused_percent - how much of
         // the conversation Ollama had already read and did not read again.

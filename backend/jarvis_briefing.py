@@ -1244,6 +1244,32 @@ def _todo_section(sched, now: float) -> dict:
     return _section("todo", "To-do list", "ok", summary, items)
 
 
+MAX_GOAL_ITEMS = 3
+
+
+def _goals_section(now: float) -> Optional[dict]:
+    """The owner's own active goals, each with its next step, and a plain
+    notice when one has not moved for two weeks (2026-12-08). Reads goals.db
+    only: no model, no network, no card, nothing learned, nothing acted on. No
+    section at all when there are no active goals or the read fails, so a
+    briefing never fails on this."""
+    try:
+        import jarvis_goals
+        rows = jarvis_goals.get().brief_lines(now, MAX_GOAL_ITEMS + 1)
+    except Exception:
+        return None
+    if not rows:
+        return None
+    items = [_clean(r["line"], 240) for r in rows[:MAX_GOAL_ITEMS]]
+    if len(rows) > MAX_GOAL_ITEMS:
+        items.append("... and more on the Goals screen")
+    stalled = sum(1 for r in rows if r.get("stalled_days"))
+    summary = _plural(len(rows), "active goal") + "."
+    if stalled:
+        summary += f" {stalled} with no movement lately."
+    return _section("goals", "Goals", "ok", summary, items)
+
+
 def _approvals_section(deps: Deps) -> dict:
     n = deps.pending_count()
     if n is None:
@@ -1362,7 +1388,11 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
             sections.append(prep)
     else:
         warnings, prep_cards = [], []
-    sections.extend([today, todo, approvals])
+    sections.extend([today, todo])
+    goals_sec = _goals_section(now)
+    if goals_sec is not None:
+        sections.append(goals_sec)
+    sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])
     if "news" in got:
@@ -1387,6 +1417,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     pulse = pulse_from(sections=sections, warnings=warnings,
                        quiet_rows=quiet_rows, approvals=approvals_n,
                        extras=extras, deps=deps)
+    changed = _changes_section(sections, now)
+    if changed is not None:
+        sections.insert(0, changed)
     b = {
         "id": "b" + uuid.uuid4().hex[:10],
         "made": now,
@@ -2060,6 +2093,413 @@ def _senders_reset_for_tests() -> None:
     with _S_LOCK:
         for v in _S_STATE.values():
             v.clear()
+
+
+# --------------------------------------------------------------------------
+#   "What changed" (2026-12-08, owner's choice, narrow v1): only what is
+#   different from the last briefing of an earlier day
+# --------------------------------------------------------------------------
+# OFF by default. Turning it ON raises ONE approval card; turning it off is at
+# once and also forgets what was kept. What is kept is a short list of the
+# briefing's own lines (today's calendar lines, the to-do lines, the unread
+# email NUMBER) from the last two days that had a briefing, sealed on this PC
+# with a key in Credential Manager - never in the clear, never sent anywhere,
+# never shown to a model: the comparison is plain code. Nothing is learned as
+# memory from it (the same exclusion habits and mood have). Sources the
+# briefing could not read are left out of the snapshot, so a failed read is
+# never reported as "everything is gone". Bills have no source of their own
+# here and are NOT covered.
+
+CHANGES_TITLE = "What changed"
+CHANGES_ACTION = "change_own_config"
+CHANGES_CARD = "\n".join([
+    "Add a \"What changed\" part to the morning briefing?",
+    "",
+    "Jarvis would keep a short list of the briefing's own lines (today's calendar "
+    "lines, your to-do lines and how many emails are unread) from the last two days "
+    "a briefing was made, sealed on this PC. The briefing then says only what is "
+    "different since the last day: new, moved or finished items.",
+    "",
+    "Nothing leaves this PC and nothing goes to the AI model. You can turn it off or "
+    "say \"forget what changed notes\" at any time, and turning it off forgets them.",
+    "",
+    "If you did not just do this, say no.",
+    "",
+    "If you say no: nothing changes.",
+])
+CHANGES_LAST_WORDS = {
+    "enabled": "You approved the card, so the briefing now says what changed.",
+    "denied": "The card was turned down, so nothing changed.",
+    "timed_out": "Nobody answered the card in time, so nothing changed.",
+    "refused": "Your PC's settings do not let this be approved, so nothing changed.",
+    "withdrawn": "You turned it off while the card waited, so approving it changed nothing.",
+    "failed": "It was approved, but the setting could not be saved, so nothing changed.",
+}
+CHANGES_KEY_TARGET = "Jarvis brief changes key"
+CHANGES_KEEP_DAYS = 2
+CHANGES_SNAP_FIELDS = ("calendar", "todo")
+
+_TIMED_LINE = re.compile(r"^(\d\d:\d\d) (.+)$")
+_DUE_TAIL = re.compile(r"\s*\(due [^)]*\)\s*$")
+_MORE_LINE = re.compile(r"^\.\.\. and \d+ more$")
+_LIST_LINE = re.compile(r"^.+: \d+ items?$")
+_UNREAD_N = re.compile(r"^(\d+) unread email")
+
+
+def changes_settings_path():
+    return _config_dir() / "brief-changes.json"
+
+
+def changes_snap_path():
+    return _config_dir() / "brief-changes.snap"
+
+
+_C_LOCK = threading.Lock()
+_C_SWITCH = threading.Lock()
+_C_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
+
+
+def changes_on() -> bool:
+    """Off unless the file says true. A damaged or unreadable file is off."""
+    import json
+    try:
+        doc = json.loads(changes_settings_path().read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    return isinstance(doc, dict) and doc.get("on") is True
+
+
+def _write_changes_setting(on: bool) -> dict:
+    import json
+    import os
+    with _SETTINGS_LOCK:
+        p = changes_settings_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"on": bool(on), "changed": time.time()}),
+                       encoding="utf-8")
+        os.replace(tmp, p)
+    return {"ok": True, "on": bool(on)}
+
+
+# ---- the sealed snapshots ----
+
+def _changes_key() -> bytes:
+    from jarvis_chat_log import CredentialKey
+    return CredentialKey(CHANGES_KEY_TARGET)()
+
+
+def _snap_read(key_provider: Optional[Callable[[], bytes]] = None) -> dict:
+    """{"days": [{"day", "snap"}, ...]} oldest first. Unreadable = nothing
+    kept (never an exception: a briefing must not fail on this)."""
+    import json
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        blob = changes_snap_path().read_bytes()
+        key = (key_provider or _changes_key)()
+        doc = json.loads(AESGCM(bytes(key)).decrypt(blob[:12], blob[12:],
+                                                    b"brief-changes").decode("utf-8"))
+        days = [d for d in (doc.get("days") or []) if isinstance(d, dict)
+                and isinstance(d.get("day"), str) and isinstance(d.get("snap"), dict)]
+        return {"days": days[-CHANGES_KEEP_DAYS:]}
+    except Exception:
+        return {"days": []}
+
+
+def _snap_write(doc: dict, key_provider: Optional[Callable[[], bytes]] = None) -> bool:
+    import json
+    import os
+    import secrets
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        key = (key_provider or _changes_key)()
+        if not isinstance(key, (bytes, bytearray)) or len(key) != 32:
+            return False
+        nonce = secrets.token_bytes(12)
+        blob = nonce + AESGCM(bytes(key)).encrypt(
+            nonce, json.dumps(doc).encode("utf-8"), b"brief-changes")
+        p = changes_snap_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_bytes(blob)
+        os.replace(tmp, p)
+        return True
+    except Exception:
+        return False
+
+
+def forget_changes() -> bool:
+    """Delete what was kept. True when nothing is left."""
+    try:
+        changes_snap_path().unlink()
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return False
+    return True
+
+
+def _snapshot_of(sections: list) -> dict:
+    snap: dict = {}
+    for s in sections:
+        key, state = s.get("key"), s.get("state")
+        if key in CHANGES_SNAP_FIELDS and state in ("ok", "empty"):
+            snap[key] = [str(i) for i in (s.get("items") or [])]
+        elif key == "email" and state == "ok":
+            m = _UNREAD_N.match(str(s.get("summary") or ""))
+            snap["email"] = int(m.group(1)) if m else 0
+    return snap
+
+
+def _base_title(line: str) -> str:
+    return _DUE_TAIL.sub("", line).strip()
+
+
+def changes_between(prev: dict, cur: dict) -> list:
+    """Plain lines saying what differs. Only a part present in BOTH
+    snapshots is compared. No model, no scores."""
+    out = []
+    if "calendar" in prev and "calendar" in cur:
+        def split(lines):
+            rows = []
+            for ln in lines:
+                m = _TIMED_LINE.match(ln)
+                rows.append((m.group(1), m.group(2)) if m else ("", ln))
+            return rows
+        gone, new = split(prev["calendar"]), split(cur["calendar"])
+        for row in list(gone):
+            if row in new:
+                gone.remove(row)
+                new.remove(row)
+        for g in list(gone):
+            for n in list(new):
+                if g[0] and n[0] and g[1] == n[1]:
+                    out.append(f"Moved: {g[1]}, {g[0]} to {n[0]}")
+                    gone.remove(g)
+                    new.remove(n)
+                    break
+        out += [f"New: {(t + ' ') if t else ''}{x}" for t, x in new]
+        out += [f"No longer on the calendar: {(t + ' ') if t else ''}{x}" for t, x in gone]
+    if "todo" in prev and "todo" in cur:
+        def titles(lines):
+            return [_base_title(x) for x in lines
+                    if not _MORE_LINE.match(x) and not _LIST_LINE.match(x)]
+        before, now_ = titles(prev["todo"]), titles(cur["todo"])
+        out += [f"New to-do: {x}" for x in now_ if x not in before]
+        out += [f"Off the to-do list: {x}" for x in before if x not in now_]
+    if isinstance(prev.get("email"), int) and isinstance(cur.get("email"), int) \
+            and prev["email"] != cur["email"]:
+        out.append(f"Unread email: {cur['email']} now, {prev['email']} before")
+    return out
+
+
+def _since_word(prev_day: str, today: str) -> str:
+    try:
+        d0 = datetime.strptime(prev_day, "%Y-%m-%d")
+        d1 = datetime.strptime(today, "%Y-%m-%d")
+    except ValueError:
+        return "your last briefing"
+    gap = (d1 - d0).days
+    return "yesterday" if gap == 1 else f"{d0.strftime('%A')} ({prev_day})"
+
+
+def _changes_section(sections: list, now: float,
+                     key_provider: Optional[Callable[[], bytes]] = None) -> Optional[dict]:
+    """The "What changed" section, or None when the part is off. Saves
+    today's snapshot as a side effect (and only then)."""
+    if not changes_on():
+        return None
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    cur = _snapshot_of(sections)
+    days = _snap_read(key_provider)["days"]
+    earlier = [d for d in days if d["day"] < today]
+    prev = earlier[-1] if earlier else None
+    kept = [d for d in days if d["day"] != today] + [{"day": today, "snap": cur}]
+    saved = _snap_write({"days": kept[-CHANGES_KEEP_DAYS:]}, key_provider)
+    if not saved:
+        return _section("changes", CHANGES_TITLE, "failed",
+                        "Not kept: the key to seal it with could not be had, so nothing "
+                        "was saved and nothing can be compared.")
+    if prev is None:
+        return _section("changes", CHANGES_TITLE, "empty",
+                        "Nothing to compare yet. From the next day's briefing, this says "
+                        "what changed.")
+    lines = changes_between(prev["snap"], cur)
+    since = _since_word(prev["day"], today)
+    if not lines:
+        return _section("changes", CHANGES_TITLE, "empty",
+                        f"Nothing changed since {since}.")
+    shown = lines[:MAX_ITEMS]
+    if len(lines) > MAX_ITEMS:
+        shown.append(f"... and {len(lines) - MAX_ITEMS} more")
+    return _section("changes", CHANGES_TITLE, "ok",
+                    f"{_plural(len(lines), 'change')} since {since}.", shown)
+
+
+# ---- turning it on: one card; off: at once ----
+
+def changes_status() -> dict:
+    with _C_LOCK:
+        waiting = bool(_C_STATE["pending"])
+        last = dict(_C_STATE["last"]) or None
+    return {"on": changes_on(), "waiting": waiting, "last": last,
+            "kept_days": len(_snap_read()["days"]) if changes_snap_path().exists() else 0}
+
+
+def _changes_finish(pid: str, outcome: str, why: str = "") -> None:
+    s = _C_STATE
+    with _C_LOCK:
+        if s["pending"].get("id") == pid:
+            s["pending"].clear()
+        s["withdrawn"].discard(pid)
+        if s["latest"].get("id") not in (None, pid):
+            return
+        s["last"].clear()
+        s["last"].update(outcome=outcome, why=why, at=time.time(),
+                         message=CHANGES_LAST_WORDS.get(outcome, ""))
+    _audit("briefing.changes.card", {"outcome": outcome})
+
+
+def _changes_decide(pid: str, apply: Callable[[bool], dict], gate: Callable,
+                    tier_of: Callable[[str], str]) -> None:
+    detail = {"text": CHANGES_CARD, "what": "add a What changed part to the morning "
+                                            "briefing", "setting": "briefing changes",
+              "to": True}
+    try:
+        v = gate(CHANGES_ACTION, detail, CHANGES_CARD)
+    except Exception as exc:
+        return _changes_finish(pid, "refused", f"the approval gate failed "
+                                               f"({type(exc).__name__})")
+    vtier = getattr(v, "tier", "unknown")
+    allowed = getattr(v, "allowed", False) is True
+    outcome = getattr(v, "outcome", None)
+    if outcome is None:
+        outcome = "approved" if (allowed and vtier == "ask") else "refused"
+    if vtier != "ask" or tier_of(CHANGES_ACTION) != "ask":
+        return _changes_finish(pid, "refused", f"the gate answered at tier {vtier!r}, "
+                                               f"which is not a person saying yes")
+    if not (allowed and outcome == "approved"):
+        if outcome in ("denied", "timed_out"):
+            return _changes_finish(pid, outcome)
+        return _changes_finish(pid, "refused", str(getattr(v, "reason", "refused"))[:200])
+    with _C_SWITCH:
+        with _C_LOCK:
+            withdrawn = pid in _C_STATE["withdrawn"]
+        if withdrawn:
+            return _changes_finish(pid, "withdrawn")
+        try:
+            out = apply(True) or {}
+        except Exception as exc:
+            return _changes_finish(pid, "failed", type(exc).__name__)
+        if out.get("ok") is False or out.get("on") is not True:
+            return _changes_finish(pid, "failed")
+        _changes_finish(pid, "enabled")
+
+
+def request_changes(enabled, *, gate: Optional[Callable] = None,
+                    tier_of: Optional[Callable[[str], str]] = None,
+                    spawn: Optional[Callable] = None,
+                    apply: Optional[Callable[[bool], dict]] = None) -> tuple:
+    """Turn the part on (one card) or off (at once; forgets what was kept).
+    Returns (code, body)."""
+    gate = gate or _senders_gate
+    tier_of = tier_of or _senders_tier
+    spawn = spawn or _spawn
+    apply = apply or _write_changes_setting
+    s = _C_STATE
+    if not isinstance(enabled, bool):
+        return 400, {"ok": False, "error": 'need {"enabled": true|false}'}
+    if not enabled:
+        with _C_SWITCH:
+            with _C_LOCK:
+                if s["pending"]:
+                    s["withdrawn"].add(s["pending"]["id"])
+                    s["pending"].clear()
+            try:
+                apply(False)
+            except Exception as exc:
+                return 500, {"ok": False, "error": f"could not save the setting "
+                                                   f"({type(exc).__name__})"}
+            cleared = forget_changes()
+        _audit("briefing.changes.off", {})
+        return 200, dict(ok=True, changes=changes_status(), waiting=False,
+                         message="Done - the briefing no longer says what changed" + (
+                             ", and what was kept is forgotten." if cleared else
+                             ". What was kept could not be deleted; say \"forget what "
+                             "changed notes\" to try again."))
+    with _C_LOCK:
+        waiting = bool(s["pending"])
+    if changes_on() and not waiting:
+        return 200, dict(ok=True, changes=changes_status(), waiting=False,
+                         message="The briefing already says what changed.")
+    tier = tier_of(CHANGES_ACTION)
+    if tier != "ask":
+        return 503, {"ok": False, "error": (
+            f"{CHANGES_ACTION} is tier {tier!r} in jarvis-framework.toml; this needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _C_LOCK:
+        pid = None if s["pending"] else uuid.uuid4().hex
+        if pid is not None:
+            s["pending"].update(id=pid, since=time.time())
+            s["latest"]["id"] = pid
+    if pid is None:
+        return 202, dict(ok=True, changes=changes_status(), waiting=True,
+                         message="A card to turn this on is already waiting for your "
+                                 "approval.")
+    try:
+        spawn(lambda: _changes_decide(pid, apply, gate, tier_of))
+    except Exception:
+        with _C_LOCK:
+            s["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, dict(ok=True, changes=changes_status(), waiting=True,
+                     message="Waiting for your approval on a card, on your PC or phone.")
+
+
+def _changes_reset_for_tests() -> None:
+    with _C_LOCK:
+        for v in _C_STATE.values():
+            v.clear()
+
+
+# ---- chat and voice: reached through the scheduler's seam, never by name ----
+
+_C_ON = re.compile(r"(?:turn|switch)\s+on\s+(?:the\s+)?what\s+changed(?:\s+(?:part|section|line))?"
+                   r"(?:\s+(?:in|of|for|to)\s+(?:my\s+)?(?:morning\s+)?briefing)?"
+                   r"|add\s+(?:the\s+)?what\s+changed\s+to\s+(?:my\s+)?(?:morning\s+)?briefing")
+_C_OFF = re.compile(r"(?:turn|switch)\s+off\s+(?:the\s+)?what\s+changed(?:\s+(?:part|section|line))?"
+                    r"(?:\s+(?:in|of|for|to|from)\s+(?:my\s+)?(?:morning\s+)?briefing)?"
+                    r"|(?:remove|drop)\s+(?:the\s+)?what\s+changed\s+from\s+(?:my\s+)?"
+                    r"(?:morning\s+)?briefing")
+_C_FORGET = re.compile(r"(?:forget|delete|clear|erase)\s+(?:the\s+|my\s+)?what\s+changed\s+"
+                       r"(?:notes|snapshots?|memory|history)")
+_C_STATUS = re.compile(r"is\s+(?:the\s+)?what\s+changed\s+(?:part\s+)?on(?:\s+in\s+my\s+"
+                       r"(?:morning\s+)?briefing)?")
+
+
+def parse_changes_phrase(sentence: str):
+    s = str(sentence or "").strip().lower().rstrip(".!?")
+    if not s or len(s) > 90:
+        return None
+    for rx, kind in ((_C_ON, "on"), (_C_OFF, "off"), (_C_FORGET, "forget"),
+                     (_C_STATUS, "status")):
+        if rx.fullmatch(s):
+            return kind, {}
+    return None
+
+
+def run_changes_phrase(kind: str, fields: dict) -> str:
+    if kind == "status":
+        return ("Yes, the briefing says what changed since the last day."
+                if changes_on() else
+                "No, it is off. Say \"turn on what changed in my briefing\" to add it "
+                "(it asks you to approve a card first).")
+    if kind == "forget":
+        return ("Forgotten: what was kept for \"What changed\" is deleted."
+                if forget_changes() else
+                "I could not delete what was kept. Try again, or turn it off.")
+    code, body = request_changes(kind == "on")
+    return str(body.get("message") or body.get("error") or "That did not work.")
 
 
 # --------------------------------------------------------------------------

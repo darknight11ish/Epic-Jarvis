@@ -4684,6 +4684,8 @@ class JarvisApi(
         conversationId: String? = null,
         interrupted: String? = null,
         temporary: Boolean = false,
+        /** See [ChatHistory.requestBody]'s own doc on `private`. */
+        private: Boolean = false,
         /** See [ChatHistory.requestBody]'s own doc on this same parameter. */
         cloudYes: Boolean = false,
         live: Boolean = false,
@@ -4703,12 +4705,15 @@ class JarvisApi(
          * within this turn only.
          */
         file: AttachFile.Ready? = null,
+        /** The project this chat belongs to ([ChatProject]); its id, or null. */
+        project: String? = null,
     ): Call? {
         val target = url("/api/chat") ?: return null
         val body = ChatHistory.requestBody(
             history, asking, picture, conversationId,
-            interrupted = interrupted, temporary = temporary, cloudYes = cloudYes, live = live,
-            screen = screen, think = think, file = file,
+            interrupted = interrupted, temporary = temporary, private = private,
+            cloudYes = cloudYes, live = live,
+            screen = screen, think = think, file = file, project = project,
         )
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed().build()
