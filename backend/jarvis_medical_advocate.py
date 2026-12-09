@@ -568,6 +568,33 @@ def list_records(kind: str, limit: int = 100) -> list:
     return out
 
 
+def status() -> dict:
+    """Latch, then say whether the record exists and how many rows each kind holds.
+
+    COUNTS ONLY. Nothing is decrypted, no key is asked for, no row's words are
+    read and no file is created: a missing file is `{"exists": False}`. It still
+    latches first, like every other read of this store, and raises
+    MedicalStoreUnavailable when the latch will not set (chat answers that in
+    words and looks at nothing). The counts are `created`-style metadata the
+    module already says stays readable in the clear (limit iii).
+    """
+    _latch_taint()
+    path = store_path()
+    if not path.is_file():
+        return {"exists": False, "counts": {name: 0 for name in KINDS}, "total": 0}
+    conn = _connect(path)
+    try:
+        counts = {}
+        for name in KINDS:
+            try:
+                counts[name] = int(conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0])
+            except sqlite3.Error:
+                counts[name] = 0
+    finally:
+        conn.close()
+    return {"exists": True, "counts": counts, "total": sum(counts.values())}
+
+
 def erase_all() -> dict:
     """Latch, then delete every record row from the medical file, only that file.
 

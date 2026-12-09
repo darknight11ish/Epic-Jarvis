@@ -631,3 +631,111 @@ def speak_plainly(text: str = "") -> bool:
     voice, not an animal's? True inside the serious window, or for the help
     message's own words. Never raises."""
     return serious_now() or help_words(text)
+
+
+# --------------------------------------------------------------------------
+#   Breathing and grounding, on request (2026-12-08)
+# --------------------------------------------------------------------------
+#
+# "help me breathe" / "ground me": a fixed script, written here, never by the
+# model - so it is the same calm words every time, works with the model asleep,
+# and can be read aloud in Atlas Live. Reached ONLY from jarvis_quick's fast
+# path, and jarvis_quick.answer_turn asks crisis_in_turn() BEFORE anything else,
+# so a sentence that is a crisis never reaches this: the help line wins.
+#
+# What it is not: it is not a therapy, a diagnosis or a treatment, it says
+# nothing about how the owner feels, stores nothing and counts nothing (so it
+# cannot become a streak or a score). It is not a jarvis_agent tool or a tool
+# router target (test_learning_exclusion.py): the chat fast path is its only
+# door. Plain text only - no markdown - so the same words read well on screen
+# and spoken.
+
+BREATHING_SAID = (
+    "Let's slow down together. Sit comfortably and let your shoulders drop.\n"
+    "Breathe in slowly through your nose for four... "
+    "hold it gently for four... "
+    "breathe out slowly through your mouth for four... "
+    "and rest for four.\n"
+    "Again. In for four... hold for four... out for four... rest for four.\n"
+    "Once more, and this time make the breath out a little longer than the "
+    "breath in. In... hold... and slowly out.\n"
+    "Take as many rounds as you like. Say \"help me breathe\" again whenever "
+    "you want to go through it once more. If you feel dizzy, go back to "
+    "breathing normally.")
+
+GROUNDING_SAID = (
+    "Let's bring your attention back to the room. Take your time with each "
+    "step.\n"
+    "Look around and name five things you can see.\n"
+    "Now four things you can touch or feel, like your feet on the floor or "
+    "the chair under you.\n"
+    "Three things you can hear.\n"
+    "Two things you can smell, or two smells you like.\n"
+    "One thing you can taste, or one slow breath in.\n"
+    "Well done. Say \"ground me\" again if you want another round. If this "
+    "keeps feeling too big, a person can help in a way I can't - a friend, "
+    "family, or your doctor.")
+
+# The whole sentence must be one of these, after a polite opening and ending
+# are taken off - a longer sentence is ordinary chat, where the one crisis
+# check lives. No word of distress ("panicking", "anxious") is in here on
+# purpose: that is a separate, later decision.
+_CALM_LEAD = re.compile(
+    r"^(?:(?:hey|hi|ok|okay|please|atlas|jarvis|can you|could you|will you|"
+    r"would you|can we|could we|let's|lets|i'd like to|i would like to|"
+    r"i want to|i need to|i need you to)\s+)+")
+_CALM_TRAIL = re.compile(r"(?:\s+(?:please|now|atlas|jarvis|with me|for me|"
+                         r"together|thanks|thank you))+$")
+_CALM_BREATHE = re.compile(
+    r"(?:help me (?:to )?(?:breathe|slow my breathing|slow down my breathing)"
+    r"|guide me (?:through|in) (?:a |some |the )?(?:breathing|breathing exercise|"
+    r"breathing exercises|deep breaths?)"
+    r"|(?:start|do|begin|try|give me|walk me through|lead) "
+    r"(?:a |an |the |some |my )?(?:guided |calm |slow |deep |box )?"
+    r"(?:breathing|breathing exercise|breathing exercises|breathing practice|"
+    r"deep breaths?|breath work)"
+    r"|(?:breathing|breathe|breathing exercise|box breathing|deep breaths?)"
+    r"|(?:teach|show) me (?:how to |a |some )?(?:box )?breath(?:e|ing)"
+    r"(?: exercise| exercises)?"
+    r"|take (?:a |some )?deep breaths?(?: with me)?)")
+_CALM_GROUND = re.compile(
+    r"(?:ground me|help me (?:to )?ground (?:myself)?|help me (?:to )?(?:feel )?grounded"
+    r"|(?:start|do|begin|try|give me|walk me through|lead) "
+    r"(?:a |an |the |some |my )?(?:grounding|grounding exercise|grounding exercises|"
+    r"5 4 3 2 1|five four three two one)(?: exercise| technique)?"
+    r"|(?:grounding|grounding exercise|grounding technique|5 4 3 2 1|"
+    r"5 4 3 2 1 grounding)"
+    r"|(?:teach|show) me (?:how to |a |some )?(?:ground|grounding)"
+    r"(?: exercise| exercises| technique)?)")
+
+
+def calm_parse(sentence) -> "str | None":
+    """"breathing" or "grounding" when the WHOLE sentence asks for that
+    exercise, else None. Never raises; a crisis sentence is refused here too,
+    as a second look beside the one answer_turn makes first."""
+    if not isinstance(sentence, str):
+        return None
+    s = _fold(sentence).strip().rstrip(".!?").strip()
+    s = re.sub(r"[,;:]+", " ", s)
+    s = " ".join(s.split())
+    if not s or len(s) > 70:
+        return None
+    prev = None
+    while prev != s:
+        prev = s
+        s = _CALM_LEAD.sub("", s).strip()
+        s = _CALM_TRAIL.sub("", s).strip()
+    if not s:
+        return None
+    if crisis(sentence):
+        return None
+    if _CALM_BREATHE.fullmatch(s):
+        return "breathing"
+    if _CALM_GROUND.fullmatch(s):
+        return "grounding"
+    return None
+
+
+def calm_answer(kind: str) -> str:
+    """The fixed script for "breathing" or "grounding" ("" for anything else)."""
+    return {"breathing": BREATHING_SAID, "grounding": GROUNDING_SAID}.get(kind, "")

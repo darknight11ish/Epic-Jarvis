@@ -533,6 +533,116 @@ def t_which_is_true_now():
     switch(False)
 
 
+def t_check_this_double_check():
+    """The double-check (2026-12-08): a fact is read back against the owner's
+    own sentence; only a plain "no" raises a "Check this?" card."""
+    st = store()
+    now = time.time()
+    bad = at(now - DAY, lambda: st.add("Owner lives in Lisbon", source="t",
+                                       meta={"said": "my sister Marta lives in Lisbon"}))
+    good = at(now - DAY, lambda: st.add("Owner works at Globex", source="t",
+                                        meta={"said": "I started a job at Globex last week"}))
+    unsure = at(now - DAY, lambda: st.add("Owner has a dog", source="t",
+                                          meta={"said": "I walked the dog today"}))
+    nosaid = at(now - DAY, lambda: st.add("Owner likes tea", source="t"))
+    seen = []
+
+    def ask(prompt):
+        seen.append(prompt)
+        if "Lisbon" in prompt.split("WORDS:")[-1]:
+            return '{"supported": false}'
+        if "dog" in prompt.split("WORDS:")[-1]:
+            return "I think so"                # not an answer: nothing
+        if "WORDS:" in prompt:
+            return '{"supported": true}'
+        return '{"contradicted": []}'
+    before = facts_rows(st)
+    switch(True)
+    backoff()
+    with closing(st._connect()) as c:
+        c.execute("DELETE FROM meta WHERE k='tidy_last'")
+    out = T.run_night(now=now, store=st, ask=ask)
+    got = cards(st)
+    check("one card, about the doubted fact only", out["words_cards"] == 1 and len(got) == 1
+          and got[0]["replaces_id"] == bad, (out, got))
+    check("the card is the ordinary stop-using card, and quotes the owner's words",
+          bool(got) and got[0]["text"].startswith("Check this?")
+          and "my sister Marta lives in Lisbon" in got[0]["text"])
+    check("a supported fact, an unreadable answer and a fact with no words raise nothing",
+          not any(c["replaces_id"] in (good, unsure, nosaid) for c in got))
+    check("a fact with no kept sentence is never sent to the model",
+          not any("Owner likes tea" in p for p in seen))
+    check("THE DOUBLE-CHECK CHANGED NO FACT", facts_rows(st) == before)
+    again = T.run_night(now=now, store=st, ask=ask, force=True)
+    check("the same doubt is never raised twice", again["words_cards"] == 0 and len(cards(st)) == 1)
+    check("parse: only a plain false doubts",
+          T.parse_supported('{"supported": false}') is False
+          and T.parse_supported('{"supported": true}') is True
+          and T.parse_supported("maybe") is None and T.parse_supported('{"supported": "no"}') is None)
+    decide(st, got[0]["id"], True)
+    check("accepting is an ordinary stop-using: the fact leaves use",
+          st.get(bad)["valid_to"] is not None or json.loads(st.get(bad)["meta"]).get("forgotten_at"))
+    switch(False)
+
+
+def t_said_twice():
+    """The duplicate look (2026-12-08): no model, its own switch, cards only."""
+    st = store()
+    now = time.time()
+    old = at(now - 3 * DAY, lambda: st.add("Owner likes oat milk in coffee", source="t"))
+    new = at(now - DAY, lambda: st.add("Owner likes coffee with oat milk", source="t"))
+    n1 = at(now - 2 * DAY, lambda: st.add("Owner has two cats called Mo and Bo", source="t"))
+    n2 = at(now - DAY, lambda: st.add("Owner has three cats called Mo and Bo", source="t"))
+    j1 = at(now - 2 * DAY, lambda: st.add("Owner likes jazz music a lot", source="t"))
+    j2 = at(now - DAY, lambda: st.add("Owner does not like jazz music a lot", source="t"))
+    check("same words in another order are the same fact",
+          T.same_fact("Owner likes oat milk in coffee", "Owner likes coffee with oat milk"))
+    check("a different number is never the same fact",
+          not T.same_fact("Owner has two cats called Mo and Bo", "Owner has three cats called Mo and Bo")
+          and not T.same_fact("Owner has 2 cats called Mo and Bo", "Owner has 3 cats called Mo and Bo"))
+    check("a 'not' on one side is never the same fact",
+          not T.same_fact("Owner likes jazz music a lot", "Owner does not like jazz music a lot"))
+    check("two different jobs are not the same fact",
+          not T.same_fact("Owner works at Initech", "Owner works at Globex"))
+    check("the switch is off unless set",
+          not T.duplicates_enabled({}) and not T.duplicates_enabled({"memory": {"tidy_duplicates": "maybe"}})
+          and T.duplicates_enabled({"memory": {"tidy_duplicates": "on"}}))
+
+    before = facts_rows(st)
+    switch(True)
+    backoff()
+    # switch off: the night raises no duplicate card
+    keep = T.duplicates_enabled
+    T.duplicates_enabled = lambda framework=None: False
+    with closing(st._connect()) as c:
+        c.execute("DELETE FROM meta WHERE k='tidy_last'")
+    off = T.run_night(now=now, store=st, ask=lambda p: '{"contradicted": []}')
+    check("with its switch off no duplicate card is raised",
+          off["duplicate_cards"] == 0 and not cards(st))
+    T.duplicates_enabled = lambda framework=None: True
+    try:
+        with closing(st._connect()) as c:
+            c.execute("DELETE FROM meta WHERE k='tidy_last'")
+        # no model at all: the duplicate look still runs
+        out = T.run_night(now=now, store=st, ask=None, force=True)
+    finally:
+        T.duplicates_enabled = keep
+    got = cards(st)
+    check("one card, about the OLDER copy, and it names the newer",
+          out["duplicate_cards"] == 1 and len(got) == 1 and got[0]["replaces_id"] == old
+          and got[0]["text"].startswith("Said twice?")
+          and "Owner likes coffee with oat milk" in got[0]["text"], (out, got))
+    check("THE LOOK CHANGED NO FACT", facts_rows(st) == before)
+    decide(st, got[0]["id"], True)
+    older = st.get(old)
+    check("accepting ends the older copy as history, replaced by the newer one",
+          older["valid_to"] is not None and older.get("retired_by") == new
+          and st.get(new)["valid_to"] is None, older)
+    check("the other pairs were never touched",
+          all(st.get(i)["valid_to"] is None for i in (n1, n2, j1, j2)))
+    switch(False)
+
+
 def t_no_model_no_conflict_half():
     st = store()
     now = time.time()

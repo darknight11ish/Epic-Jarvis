@@ -148,7 +148,7 @@
   <div class="screens">
 
     <section class="screen" id="screen-1" data-n="1">
-      <p class="eyebrow">1 of 5 — the tray icon</p>
+      <p class="eyebrow">1 of 6 — the tray icon</p>
       <h1>Atlas lives in your tray</h1>
       <p>
         Look in the row of small icons at the bottom-right of your screen,
@@ -165,7 +165,7 @@
     </section>
 
     <section class="screen" id="screen-2" data-n="2" hidden>
-      <p class="eyebrow">2 of 5 — approvals</p>
+      <p class="eyebrow">2 of 6 — approvals</p>
       <h1>Atlas asks before anything risky</h1>
       <p>
         If Atlas wants to do something it isn't sure is safe — like sending
@@ -197,7 +197,7 @@
     </section>
 
     <section class="screen" id="screen-3" data-n="3" hidden>
-      <p class="eyebrow">3 of 5 — memory</p>
+      <p class="eyebrow">3 of 6 — memory</p>
       <h1>Atlas learns from what you tell it</h1>
       <p>
         Atlas saves facts about you and your projects from
@@ -218,7 +218,7 @@
          (tests/sayable.mjs and tests/auto-learn.mjs hold those exact words),
          and so a new owner still meets the approval card early. -->
     <section class="screen" id="screen-4" data-n="4" hidden>
-      <p class="eyebrow">4 of 5 — talking to it</p>
+      <p class="eyebrow">4 of 6 — talking to it</p>
       <h1>Say it, or type it</h1>
       <p>
         Press <kbd>Alt</kbd>+<kbd>Space</kbd> and the Atlas bar comes up over
@@ -244,7 +244,7 @@
     </section>
 
     <section class="screen" id="screen-5" data-n="5" hidden>
-      <p class="eyebrow">5 of 5 — the settings</p>
+      <p class="eyebrow">5 of 6 — the settings</p>
       <h1>Everything else is in Settings</h1>
       <p>
         Right-click the tray icon and choose <strong>Settings</strong>, or ask
@@ -267,6 +267,27 @@
       </p>
     </section>
 
+    <section class="screen" id="screen-6" data-n="6" hidden>
+      <p class="eyebrow">6 of 6 — first things to try</p>
+      <h1>Try these first</h1>
+      <p>
+        Press <kbd>Alt</kbd>+<kbd>Space</kbd>, type one of these, and press
+        <kbd>Enter</kbd>. None of them needs your phone, your email or any
+        setup.
+      </p>
+      <ul class="sayable-examples">
+        <li>“What can you do?” — a short tour of everything Atlas can do.</li>
+        <li>“Explain things simply.” — plain words from now on. Say “stop simplifying” to undo it.</li>
+        <li>“Brief me now.” — a quick summary of your day.</li>
+        <li>“Add milk to the shopping list.” — a list that stays on this PC.</li>
+        <li>“Focus for 30 minutes.” — a quiet timer.</li>
+      </ul>
+      <p>
+        Your phone and your accounts can wait. Atlas will not ask for them
+        until you do.
+      </p>
+    </section>
+
   </div>
 
   <div class="foot">
@@ -277,6 +298,7 @@
       <span data-n="3"></span>
       <span data-n="4"></span>
       <span data-n="5"></span>
+      <span data-n="6"></span>
     </div>
     <button class="btn-next" id="btn-next" type="button">Next</button>
   </div>
@@ -287,7 +309,8 @@
 
   const TAURI = globalThis.__TAURI__;
   const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
-  // Five screens. Screens 1-3 are the walkthrough the earlier version
+  // Six screens. Screen 6 ("Try these first", 2026-12-08) was added on the end,
+  // like 4 and 5, so the earlier screens keep their numbers and words. Screens 1-3 are the walkthrough the earlier version
   // shipped (tray, approvals, memory) and are unchanged apart from the
   // counter; 4 and 5 answer "how do I talk to it" and "where is everything",
   // which the UI audit of 2026-10-05 (section 5) found the old walkthrough
@@ -309,7 +332,7 @@
   // (`commands.rs`'s `replay_onboarding`), and that path never writes the
   // marker, so finishing a replay changes nothing about the next start. The
   // only thing this page itself can do is still `finish_onboarding` below.
-  const STEPS = 5;
+  const STEPS = 6;
   let step = 1;
   // The last button and Escape both finish; while a finish is in flight a
   // second one must be ignored. `clearTimeout` inside the budget stops the

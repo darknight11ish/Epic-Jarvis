@@ -391,7 +391,9 @@ def t_a_heavy_presets_own_measured_spill_is_allowed_by_its_own_measurement():
     allowed = P._default_verify_lane(LANE.url, GENERAL, 32768, allow_spill=allow)
     check("... so General's measured spill does not fail its own lane read-back",
           allowed.get("ok") is True, allowed)
-    LANE.ps_rows = [_row(GENERAL, 32768, spill=int(allow) + 1024 * 1024)]
+    LANE.ps_rows = [_row(GENERAL, 32768, spill=int(allow) + 256 * 1024 * 1024)]
+    # 2026-12-08: a measured allowance has 10 % (at least 64 MiB) of room, so
+    # "worse" is a quarter of a GiB past it, not one MiB.
     worse = P._default_verify_lane(LANE.url, GENERAL, 32768, allow_spill=allow)
     check("... and a load past that measured allowance still fails",
           worse.get("ok") is False and "allows" in str(worse.get("why")), worse)

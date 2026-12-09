@@ -997,16 +997,11 @@ CLASSIFICATION = {
     # to be able to ask for the same update the PC can do, the backend half is
     # complete here - both routes, the ONE `desktop_update` card, the phone's
     # fingerprint approval and the runner (backend/jarvis_update.py, the drop-in
-    # folder plugins/ready/update/) - and the phone's own screen for it is the
-    # next slice (ARCHITECTURE section 8 records that one-sidedness for now;
-    # JARVIS-API section 226 documents both routes). The desktop does NOT call
-    # them: its Settings -> Updates button runs the same updater in Rust
-    # (`update.rs` `update_both`) and needs no route for it. So both are
-    # `planned` and named in PENDING_CLIENTS below, which is what that table is
-    # for - a route that really exists, that neither app names yet, whose client
-    # a later slice owns.
-    "/api/update/status": ("planned", "What the phone's update screen reads (2026-11-18; backend/jarvis_update.py status(), the drop-in folder plugins/ready/update/): the installed desktop version, the newest published release, and the phase of any update in flight or just finished, read from update-state.json so it survives the restart the update causes. `can_request` and `why_not` come from the SAME function that refuses a request, so a greyed button names the same reason the tap would. Read-only: no card, no download, no write. Phone: the screen is the next slice (PENDING_CLIENTS below). Desktop: deliberately not called - its own Settings -> Updates card reads src-tauri/src/update.rs directly. ARCHITECTURE section 8; JARVIS-API section 226."),
-    "/api/update/request": ("planned", "Ask for the update from the phone (2026-11-18; backend/jarvis_update.py request()): raises ONE `desktop_update` card through jarvis_gate.check at tier \"ask\" - the SAME action and card the chat raises - and returns 202. The owner answers it on the PC with Windows Hello or on the phone with that phone's own fingerprint or PIN over a one-use challenge; nothing is downloaded, installed or changed before that yes. The request body is read for nothing: no field can carry a command, a path or a version. Phone: the screen is the next slice (PENDING_CLIENTS below). Desktop: deliberately not called - the chat fast path in jarvis_quick.py raises the same card for the PC. ARCHITECTURE section 8; JARVIS-API section 226."),
+    # folder plugins/ready/update/). The phone's own plate (net/PhoneUpdate.kt,
+    # ui/screens/UpdatePlate.kt, on Platform checks) landed 2026-12-08, so both
+    # are `phone-only` now (see PHONE_ONLY below): the desktop does NOT call them,
+    # because its Settings -> Updates button runs the same updater in Rust
+    # (`update.rs` `update_both`) and needs no route for it.
 
 }
 STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
@@ -1016,6 +1011,8 @@ STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
 # "phone-only"    - kept off the desktop on purpose; the reason is the point
 # "desktop-todo"  - the desktop should have it too, and nobody has built it
 PHONE_ONLY = {
+    "/api/update/status": ("phone-only", "What the phone's Update Atlas plate reads (2026-12-08; docs/JARVIS-API.md section 226; backend/jarvis_update.py status()): the installed desktop version, the newest published release and the phase of any update in flight, with `can_request` and `why_not` from the SAME function that refuses a request. Read-only: no card, no download, no write. Phone: net/PhoneUpdate.kt, ui/screens/UpdatePlate.kt on Platform checks, beside the phone's own app-update card; it updates Atlas on the PC and never this phone's app. Desktop: deliberately not called - its Settings -> Updates card reads src-tauri/src/update.rs directly and runs the same updater. ARCHITECTURE section 8."),
+    "/api/update/request": ("phone-only", "Ask for the update from the phone (2026-12-08; backend/jarvis_update.py request()): raises ONE `desktop_update` card at tier ask, the SAME action and card the chat raises, and answers 202. It is approved on the PC with Windows Hello or on the phone with its own fingerprint or PIN; nothing is downloaded or changed before that yes. The body is a fixed empty object: no field can carry a command, a path or a version. Phone: net/PhoneUpdate.kt, ui/screens/UpdatePlate.kt. Desktop: deliberately not called - the chat fast path in jarvis_quick.py and Settings -> Updates reach the same updater. ARCHITECTURE section 8."),
     "/api/notifications/watch": ("phone-only", "The smartwatch notification setting (the owner's decision, 2026-09-25, reconfirmed 2026-09-27, Q17). A smartwatch pairs with a phone, never a Windows PC; the setting still lives on the PC, like every other approval-card switch, but only the phone ever reads or writes it (docs/ARCHITECTURE.md §8)."),
     # "Solve it here" (the owner's decision of 2026-09-28): a captcha or
     # sign-in page handed to the owner's PHONE. On the PC the browser window
@@ -1736,17 +1733,7 @@ RETIRED = {
 # "Forget a time frame" (2026-11-04), whose line was removed on 2026-11-05 when
 # the apps lane wired BOTH apps: it is `ported` now, exactly as the rule above
 # says, and the mechanism stays empty for the next backend-first route.
-PENDING_CLIENTS = {
-    "/api/update/status": (
-        "the phone's update screen (jarvis-client) is the next slice; the backend "
-        "half is complete and tested here (backend/test_phone_authorized_update.py), "
-        "and docs/ARCHITECTURE.md section 8 records the one-sidedness for now"),
-    "/api/update/request": (
-        "the phone's update screen (jarvis-client) is the next slice; the ONE "
-        "`desktop_update` card, the fingerprint approval and the runner are built "
-        "and tested here, and docs/ARCHITECTURE.md section 8 records the "
-        "one-sidedness for now"),
-}
+PENDING_CLIENTS = {}
 
 
 def _nothing_calls_it(route: str) -> str:

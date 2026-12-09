@@ -234,6 +234,16 @@ def check_egress(caller, target_url, payload, surface,
                                         "address Jarvis can check.", **where)
         if _is_loopback(host):
             return Decision(True, LOOPBACK, "", **where)
+        if local_only is None:
+            # The caller did not say. A private chat's own fence answers
+            # for it (DEF-090); any doubt reading it counts as private.
+            try:
+                import jarvis_private_chat as _pc
+                local_only = bool(_pc.in_private_turn())
+            except ImportError:
+                local_only = False
+            except Exception:
+                local_only = True
         if local_only:
             return _refuse(LOCAL_ONLY, "Nothing was sent: this is something that stays "
                                         "on this PC.", **where)
