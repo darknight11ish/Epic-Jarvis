@@ -2271,6 +2271,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "start study mode", "what would travel mode change?", "undo that mode"
+    # (2026-12-08, modes). Same place and for the same reason as the layout
+    # sentences: its undo must not be read as "cancel that" for a reminder.
+    got = _modes(s)
+    if got is not None:
+        return got
+
     # --- "what did I miss?", snooze and "cancel that" (2026-09-25) -------------
     got = _missed(s) or _snooze(s) or _undo(s)
     if got is not None:
@@ -19040,6 +19047,30 @@ def _run_ui_layout(intent: Intent) -> Result:
     except Exception:                       # noqa: BLE001 - said, not hidden
         said = None
     return Result(said or "I could not change the screen just now. Nothing was changed.",
+                  intent.name)
+
+
+def _modes(s: str) -> Optional[Intent]:
+    """A sentence about a MODE (jarvis_modes.py): one name for several wording and
+    look settings, previewed before it is applied and undone in one sentence.
+    Whole sentences only, and only for the built-in names and the owner's own;
+    "focus mode", "dark mode" and the rest return None and carry on."""
+    try:
+        import jarvis_modes as MODES
+        if MODES.parse(s) is not None:
+            return Intent("modes", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_modes(intent: Intent) -> Result:
+    try:
+        import jarvis_modes as MODES
+        said = MODES.handle(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change that mode just now. Nothing was changed.",
                   intent.name)
 
 
@@ -41184,6 +41215,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_token_report(intent, conversation, now)
     if n == "ui_layout":
         return _run_ui_layout(intent)
+    if n == "modes":
+        return _run_modes(intent)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
