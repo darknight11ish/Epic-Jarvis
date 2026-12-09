@@ -417,7 +417,7 @@ def t_the_short_list():
     # module's own estimate_tokens, against 548 without it. test_short_tool_list.py
     # raised its copy of this pin 560 -> 570 in the same change and carries the
     # measurement; this copy moves with it.
-    check("more_tools itself still fits the budget with every group in (570 since "
+    check("more_tools itself still fits the budget with every group in (590 since 2026-12-09, for the `todoist` group; 570 since "
           "2026-12-02, measured 562; 560 since 2026-11-20, measured 548 - see test_short_tool_list.py's note; 520 since "
           "2026-11-10, measured 511; 482 since 2026-11-10, measured 482; 460 since "
           "2026-11-05, measured 447 with the send_text and github lines; 425 since "
@@ -426,7 +426,7 @@ def t_the_short_list():
           "connect_account's own group; 345 since 2026-10-13: change_setting's own "
           "group; 325 since 2026-10-05 for read_web_page's)",
           AG.estimate_tokens(AG.more_tools_schema(AG.more_tools_groups(every, short=True)))
-          <= 570)
+          <= 590)
     check("the tool is offered only when [tools].enabled names it",
           AG.RETIREMENT_TOOL not in AG.offered_tools({"calculator"}) and AG.RETIREMENT_TOOL in AG.offered_tools(enabled))
 

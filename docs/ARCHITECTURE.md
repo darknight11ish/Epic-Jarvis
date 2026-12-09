@@ -3067,6 +3067,11 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Connecting Todoist is done on the PC only** (2026-12-09). The `todoist` tool
+  (list, add, tick off) works from either app's chat, and each add or tick-off
+  raises its card in both. The token itself is typed on the PC's "connect Todoist"
+  card and kept in Windows Credential Manager, like the GitHub token: the phone has
+  no card that takes a secret. The tool ships switched off (`[tools].enabled`).
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
   `style` action (a few short lines about how Atlas should write, no facts) has a
   field on the desktop's Brain, Memory tab and none on the phone, like the notes'

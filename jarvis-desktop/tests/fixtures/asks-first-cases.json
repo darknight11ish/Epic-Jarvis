@@ -1053,6 +1053,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -2071,7 +2093,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -2361,6 +2384,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -4117,6 +4148,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -5135,7 +5188,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -5425,6 +5479,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -7177,6 +7239,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -8195,7 +8279,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -8485,6 +8570,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -10249,6 +10342,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -11268,7 +11383,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -11558,6 +11674,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -13322,6 +13446,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -14341,7 +14487,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -14631,6 +14778,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -16391,6 +16546,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -17409,7 +17586,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -17699,6 +17877,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -19454,6 +19640,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -20472,7 +20680,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -20762,6 +20971,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -22522,6 +22739,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -23555,7 +23794,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -23845,6 +24085,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -25601,6 +25849,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -26629,7 +26899,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -26919,6 +27190,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -28670,6 +28949,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -29688,7 +29989,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -29978,6 +30280,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -31746,6 +32056,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -32765,7 +33097,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -33055,6 +33388,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -34815,6 +35156,28 @@
        "windows_hello": false
       },
       {
+       "action": "todoist_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read your Todoist tasks",
+       "windows_hello": false
+      },
+      {
+       "action": "todoist_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "todoist_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Change your Todoist tasks",
+       "windows_hello": false
+      },
+      {
        "fixed": true,
        "id": "fixed:handoff",
        "note": "Your own taps and typing, passed to that one browser window on the PC only while Jarvis is paused at the page. Jarvis never solves it, and the picture is never saved. After you solve it, the paused job only carries on after you approve a card.",
@@ -35833,7 +36196,8 @@
        "home_read",
        "home_control",
        "my_spending",
-       "retirement_whatif"
+       "retirement_whatif",
+       "todoist"
       ],
       "title": "Connected accounts & home"
      },
@@ -36123,6 +36487,14 @@
       "last": null,
       "on": false,
       "title": "A retirement what-if from numbers you type (shown on screen only)",
+      "waiting": false
+     },
+     {
+      "group": "Connected accounts & home",
+      "id": "todoist",
+      "last": null,
+      "on": false,
+      "title": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
       "waiting": false
      },
      {
@@ -36890,6 +37262,7 @@
   "home_control",
   "my_spending",
   "retirement_whatif",
+  "todoist",
   "shell_exec",
   "control_computer",
   "control_phone",

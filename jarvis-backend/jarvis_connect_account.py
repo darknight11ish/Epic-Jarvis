@@ -299,6 +299,27 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
         how="Say \"connect GitHub\" and one card appears for a personal access token.",
         verify="github",
     )),
+    ("todoist", Service(
+        id="todoist",
+        name="Todoist (an API token)",
+        words=("todoist", "to do ist", "todoist token", "todoist account"),
+        fields=(Field(
+            name="token",
+            label="Todoist API token",
+            kind="token",
+            hint=("In Todoist on a computer: Settings, Integrations, Developer, "
+                  "then copy the API token. It can read and change your tasks, so "
+                  "treat it like a password."),
+        ),),
+        summary=("When the Todoist tool is switched on, Atlas reads your open task "
+                 "titles, and adds or ticks off ONE task at a time - each add or "
+                 "tick-off on its own card. It never deletes, edits or moves "
+                 "anything. The token is sent to api.todoist.com and nowhere else."),
+        note=("The token is handled like a password: typed here, on this PC, and "
+              "kept in Windows Credential Manager - never in the chat."),
+        how="Say \"connect Todoist\" and one card appears for your Todoist token.",
+        verify="todoist",
+    )),
     ("gmail", Service(
         id="gmail",
         name="Gmail (your address and an app password)",
@@ -378,6 +399,9 @@ def targets(service_id: str) -> Dict[str, str]:
     if service_id == "github":
         import jarvis_research
         return {"token": jarvis_research.TOKEN_TARGET}
+    if service_id == "todoist":
+        import jarvis_todoist
+        return {"token": jarvis_todoist.TOKEN_TARGET}
     if service_id == "gmail":
         # THE SAME TWO ENTRIES THE MAIL TOOLS ALREADY READ (2026-11-25). Not a
         # second store and not a second name: `jarvis_email.imap_user()` and
@@ -400,6 +424,9 @@ def env_names(service_id: str) -> Dict[str, str]:
     if service_id == "github":
         import jarvis_research
         return {"token": jarvis_research.TOKEN_ENV}
+    if service_id == "todoist":
+        import jarvis_todoist
+        return {"token": jarvis_todoist.TOKEN_ENV}
     if service_id == "gmail":
         import jarvis_email
         return {"address": jarvis_email.USER_ENV,
@@ -728,6 +755,8 @@ def verify(service_id: str, values: Dict[str, str]) -> Tuple[bool, str]:
             return _verify_caldav(values)
         if service_id == "github":
             return _verify_github(values)
+        if service_id == "todoist":
+            return _verify_todoist(values)
         if service_id == "gmail":
             return _verify_gmail(values)
         return False, "there is no test for that service yet"
@@ -829,6 +858,25 @@ def _verify_github(values: Dict[str, str]) -> Tuple[bool, str]:
         login = ""
     return True, ("GitHub accepted the token" +
                   (f" (signed in as {login})" if login else ""))
+
+
+def _verify_todoist(values: Dict[str, str]) -> Tuple[bool, str]:
+    """ONE read of the project list: proves the token is a real Todoist token.
+    Only the status is reported - no project or task name."""
+    token = str(values.get("token") or "")
+    if not token:
+        return False, "no Todoist token is saved yet"
+    status, _body = _http(
+        "GET", "https://api.todoist.com/api/v1/projects",
+        headers={"Accept": "application/json", "User-Agent": "jarvis-connect-account",
+                 "Authorization": f"Bearer {token}"})
+    if status == 0:
+        return False, "api.todoist.com could not be reached from this PC"
+    if status in (401, 403):
+        return False, f"Todoist refused that token (HTTP {status})"
+    if status != 200:
+        return False, f"Todoist answered HTTP {status}"
+    return True, "Todoist accepted the token"
 
 
 # --------------------------------------------------------------------------
@@ -1355,6 +1403,9 @@ _AFTER_REMOVAL = {
         "Deleting the saved token does not revoke it: the token on github.com stays "
         "valid until it is deleted there (Settings, Developer settings, Personal "
         "access tokens)."),
+    "todoist": (
+        "Deleting the saved token does not revoke it: the token stays valid until "
+        "you reset it in Todoist (Settings, Integrations, Developer)."),
     # 2026-11-25, DEF-096: an app password is a credential at Google, so removing
     # it from this PC is not revoking it. Saying only "removed" would be a lie
     # about the owner's exposure, the same honesty `github`'s line keeps.

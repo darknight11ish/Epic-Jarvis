@@ -4315,3 +4315,22 @@ _RISK.update({
     "home_control": ("no", "outbound", "changes something in your home exactly as the card lists - a light, plug or fan, or a lock, door, alarm or other device; a door or lock that opens stays open until it is changed back"),
     "send_file_to_phone": ("no", "outbound", "sends the one file named on the card to your own paired phone; a copy then stays on the phone until you delete it there"),
 })
+
+# --------------------------------------------------------------------------
+#   Todoist (jarvis_todoist.py, 2026-12-09)
+# --------------------------------------------------------------------------
+# One tool, `todoist`, resolving to `todoist_read` (list; card-free, "auto") or
+# `todoist_write` (add or tick off ONE task; one card, must stay "ask"). HERE, AT
+# THE END OF THE FILE, and through tools/repair_live_backend_gaps.py to the
+# owner's install - never a patch (the owner's ruling of 2026-11-14).
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "todoist_write",  # jarvis_todoist.py acts only on tier "ask": ONE card per added or ticked-off task; a denial answers that one card and must not become a standing rule
+}
+_RISK.update({
+    "todoist_read": ("yes", "outbound", "reads the titles of your open Todoist tasks through the token saved on this PC; Todoist sees this PC ask, and nothing in Todoist changes"),
+    "todoist_write": ("yes", "outbound", "adds ONE task, or ticks ONE task off, in your own Todoist exactly as the card shows, sending that title to Todoist (api.todoist.com) in your name; it deletes, edits and moves nothing, and you can remove the task or reopen it in the Todoist app"),
+})
+_TOOL_ACTIONS.update({
+    "todoist_read": "todoist_read",
+    "todoist_write": "todoist_write",
+})

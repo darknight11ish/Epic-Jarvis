@@ -1894,6 +1894,54 @@ HOME_SEND_RISK = Repair(
         "unclassified action and still asks Windows Hello",
 )
 
+#: Todoist (jarvis_todoist.py, 2026-12-09): two `_RISK` rows, one
+#: `_NO_RULE_FROM_DENIAL` entry and the two tool-to-action rows, all carried by
+#: the published base's end-of-file blocks; a live install predates them, so
+#: without this the tool would resolve to `unclassified_tool` and its cards would
+#: read "Unclassified action". Row text is copied from the base byte for byte.
+TODOIST_GATE_ROWS = Repair(
+    name="todoist-gate-rows",
+    filename="jarvis_gate.py",
+    probes=('"todoist_read": ("yes", "outbound",',
+            '"todoist_write": ("yes", "outbound",',
+            '"todoist_write",  # jarvis_todoist.py acts only on tier "ask"',
+            '"todoist_write": "todoist_write"'),
+    pieces=(
+        Piece(
+            anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+            replace_with=(
+                "_RISK: dict[str, tuple[str, str, str]] = {\n"
+                "    # tools/repair_live_backend_gaps.py (2026-12-09): Todoist.\n"
+                "    # Copied from jarvis-backend/jarvis_gate.py.\n"
+                "    \"todoist_read\": (\"yes\", \"outbound\", \"reads the titles of your open Todoist tasks through the token saved on this PC; Todoist sees this PC ask, and nothing in Todoist changes\"),\n"
+                "    \"todoist_write\": (\"yes\", \"outbound\", \"adds ONE task, or ticks ONE task off, in your own Todoist exactly as the card shows, sending that title to Todoist (api.todoist.com) in your name; it deletes, edits and moves nothing, and you can remove the task or reopen it in the Todoist app\"),\n"
+            ),
+        ),
+        Piece(
+            anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+            replace_with=(
+                "_NO_RULE_FROM_DENIAL = frozenset({\n"
+                "    # tools/repair_live_backend_gaps.py (2026-12-09): a denial answers\n"
+                "    # that ONE card, never a standing rule.\n"
+                "    \"todoist_write\",  # jarvis_todoist.py acts only on tier \"ask\": ONE card per added or ticked-off task; a denial answers that one card and must not become a standing rule\n"
+            ),
+        ),
+        Piece(
+            anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+            replace_with=(
+                "_TOOL_ACTIONS: dict[str, str] = {\n"
+                "    # tools/repair_live_backend_gaps.py (2026-12-09): the tool's two\n"
+                "    # actions. Copied from jarvis-backend/jarvis_gate.py.\n"
+                "    \"todoist_read\": \"todoist_read\",\n"
+                "    \"todoist_write\": \"todoist_write\",\n"
+            ),
+        ),
+    ),
+    why="without these rows the Todoist cards would read as an unclassified "
+        "action and the tool would lose the tier and words its actions carry",
+)
+
+
 REPAIRS = {r.name: r for r in (HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
@@ -1907,6 +1955,7 @@ REPAIRS = {r.name: r for r in (HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_R
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
+                              TODOIST_GATE_ROWS,
                               HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 

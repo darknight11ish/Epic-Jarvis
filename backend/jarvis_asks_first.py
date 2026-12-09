@@ -519,6 +519,10 @@ GRANT_ASK_TOOLS = ("approve_web_search_for_conversation", "stop_web_search_appro
 TIER_B = (
     "email_check", "send_email", "draft_email", "tidy_inbox", "home_read",
     "home_control", "my_spending", "retirement_whatif",
+    # Todoist (jarvis_todoist.py, 2026-12-09): the owner's own Todoist, through
+    # the token "connect Todoist" saves. It ships OFF; listing asks nothing,
+    # and each add or tick-off raises its ONE card.
+    "todoist",
 )
 TIER_C = (
     "shell_exec", "run_data_script", "control_computer", "control_phone",
@@ -1678,6 +1682,11 @@ GROUPS = (
                       # doing, which is a loosening, so a card can name it on
                       # this page too.
                       "handoff_bring_to_front",
+                      # Todoist (jarvis_todoist.py, 2026-12-09): the read asks
+                      # nothing; each add or tick-off is ONE card. Both leave this
+                      # PC for api.todoist.com with the owner's own token, so the
+                      # page names both.
+                      "todoist_read", "todoist_write",
                       "fixed:handoff"]),
     # Docker (jarvis_docker.py, the owner's request of 2026-10-09,
     # docs/DOCKER-INTEGRATION-DESIGN.md): the containers on Jarvis's OWN list,

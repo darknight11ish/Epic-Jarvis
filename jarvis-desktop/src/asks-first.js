@@ -110,6 +110,8 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // Tier B (8)
   "email_check", "send_email", "draft_email", "tidy_inbox", "home_read",
   "home_control", "my_spending", "retirement_whatif",
+  // Todoist (2026-12-09): off by default; each add or tick-off asks.
+  "todoist",
   // Tier C, the raw and powerful ones (8; run_data_script has its own switch).
   // android_app is the Android builder's entry point (DEF-068, 2026-11-14): a
   // Gradle build runs another program, so it is Tier C and off by default.

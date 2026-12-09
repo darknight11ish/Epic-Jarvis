@@ -167,6 +167,8 @@ TITLES = {
     # jarvis_readpages.py (2026-12-02): ONE card for up to three pages a search
     # found, then each page's words are read.
     "read_web_pages": "read up to three web pages",
+    "todoist_read": "read your Todoist tasks",
+    "todoist_write": "change your Todoist tasks",
     # jarvis_product_check.py (2026-11-04): ONE card per Amazon product page,
     # then that page is read in the owner's own signed-in browser and the
     # reasons report is built. Its own name, not "read_web_page": that one
@@ -513,6 +515,8 @@ SUMMARY = {
     "page_read": "fetch a page you're watching",
     "read_web_page": "read a web page out loud",
     "read_web_pages": "read up to three web pages",
+    "todoist_read": "read your Todoist tasks",
+    "todoist_write": "change your Todoist tasks",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.
     "product_check": "read a product page in your own browser",

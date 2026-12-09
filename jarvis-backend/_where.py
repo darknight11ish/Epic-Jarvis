@@ -837,6 +837,9 @@ SHIPPED = (
     # "Quiz me" in chat and Live (2026-12-02): the door the model will call to start,
     # answer and finish a quiz on notes, a video or a text. Engine only until its tool is wired.
     "jarvis_quiz_tool.py",
+    # Todoist (2026-12-09): list, add and tick off ONE task in the owner's Todoist;
+    # the model's `todoist` tool and the "connect Todoist" card call it.
+    "jarvis_todoist.py",
     # Notes and study (2026-12-02): reads an Obsidian vault as plain files and knows
     # how its notes link. Read-only; the search and the tools that call it come later.
     "jarvis_vault_graph.py",

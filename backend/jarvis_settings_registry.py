@@ -1678,6 +1678,7 @@ _TOOL_TARGETS = {
     'home_control': ('the home control tool', 'home control tool', 'the home control', 'home control'),
     'my_spending': ('the my spending tool', 'my spending tool', 'the my spending', 'my spending', 'spending summary', 'spending'),
     'retirement_whatif': ('the retirement whatif tool', 'retirement whatif tool', 'the retirement whatif', 'retirement whatif'),
+    'todoist': ('the todoist tool', 'todoist tool', 'the todoist', 'todoist'),
     'shell_exec': ('the shell exec tool', 'shell exec tool', 'the shell exec', 'shell exec'),
     'control_computer': ('the control computer tool', 'control computer tool', 'the control computer', 'control computer'),
     'control_phone': ('the control phone tool', 'control phone tool', 'the control phone', 'control phone'),

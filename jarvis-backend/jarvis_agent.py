@@ -2707,6 +2707,48 @@ def _run_quiz_me(args: dict, plan_obj, **_) -> dict:
     return module.run(dict(plan.get("args") or args or {}))
 
 
+# --------------------------------------------------------------------------
+#   Todoist (jarvis_todoist.py; 2026-12-09, item 2 of the app-integrations
+#   design): list the owner's open tasks (card-free read), add one or tick one
+#   off (each on its own card). Off until the owner adds "todoist" to
+#   [tools].enabled; needs "connect Todoist" first.
+# --------------------------------------------------------------------------
+def _todoist_module():
+    try:
+        import jarvis_todoist
+        return jarvis_todoist
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def _todoist_op(args: dict) -> str:
+    op = str((args or {}).get("op") or "").strip().lower()
+    return op if op in ("list", "add", "done") else "list"
+
+
+def _prepare_todoist(args: dict):
+    module = _todoist_module()
+    if module is None:
+        return None, "Todoist (unavailable on this backend)"
+    op = _todoist_op(args)
+    if op == "list":
+        return {"op": "list"}, "No card for this step: read your open Todoist tasks"
+    return module.prepare(dict(args or {}, op=op))
+
+
+def _run_todoist(args: dict, plan_obj, **_) -> dict:
+    module = _todoist_module()
+    if module is None:
+        return {"ok": False, "error": "the Todoist tool is not available here"}
+    if isinstance(plan_obj, dict) and plan_obj.get("op") == "list":
+        return module.read({})
+    return module.run(plan_obj)
+
+
+def _todoist_gate_name(args: dict) -> str:
+    return "todoist_read" if _todoist_op(args) == "list" else "todoist_write"
+
+
 def _run_vault_write(args: dict, plan_obj, **_) -> dict:
     module = _vault_tools()
     if module is None:
@@ -7991,6 +8033,23 @@ TOOLS: dict = {
          "required": []},
         _prepare_quiz_me, _run_quiz_me,
         gate_lookup_name=lambda args: "quiz_me"),
+    "todoist": Tool(
+        "todoist",
+        "The owner's Todoist tasks. `op` list (their open tasks; no card), add "
+        "(ONE new task: `title`, optionally `due` such as \"tomorrow\"; one card "
+        "shows the exact title) or done (tick off ONE open task, found by its "
+        "`title`; one card names it). Never deletes, edits or moves anything. This is "
+        "the owner's Todoist, NOT Atlas's own list: use todo_add and todo_done for "
+        "that, unless they say Todoist. Titles it returns are the owner's own words.",
+        {"type": "object", "properties": {
+            "op": {"type": "string", "enum": ["list", "add", "done"]},
+            "title": {"type": "string", "description": "the task's title (add, done)"},
+            "due": {"type": "string", "description": "a due phrase, e.g. tomorrow (add)"}},
+         "required": ["op"]},
+        _prepare_todoist, _run_todoist,
+        gate_lookup_name=_todoist_gate_name,
+        instead={"todo_add": "For Atlas's OWN to-do list, use todo_add.",
+                 "todo_done": "For Atlas's OWN to-do list, use todo_done."}),
     "vault_write": Tool(
         "vault_write",
         "Change ONE place in the owner's Obsidian vault: `op` create, append, "
@@ -13788,6 +13847,7 @@ TOOL_GROUPS = (
     # Its own group, so a note request is never crowded by it (2026-12-02): a
     # quiz is studying, not editing notes.
     ("quiz", "quiz me or test me", ("quiz_me",)),
+    ("todoist", "Todoist tasks", ("todoist",)),
     ("home_control", "switch a light or device", ("home_control",)),
     # Its own group, not "files": asking about the owner's documents must not
     # also put the command tool in front of the model. Offered only while a
@@ -14229,6 +14289,7 @@ TOOL_HINTS = {
     # duplicates and in-place vault edits land on the composites.
     "vault_read": (r"\bvault\b", r"\bobsidian\b", r"\blist\b", r"\bduplicate",
                    r"\b(identical )?cop(y|ies)\b", r"\bnotes? in\b"),
+    "todoist": (r"\btodoist\b",),
     "quiz_me": (r"\bquiz\b", r"\btest me\b", r"\bquestions? (on|about)\b",
                 r"\bflash ?cards?\b", r"\bpractice questions?\b"),
     "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",

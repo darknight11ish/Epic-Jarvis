@@ -1516,6 +1516,10 @@
      "name": "Quizzing you on your notes, a video or some text"
     },
     {
+     "id": "todoist",
+     "name": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)"
+    },
+    {
      "id": "vault_write",
      "name": "Changing one note in your vault"
     },

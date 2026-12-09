@@ -159,6 +159,7 @@ TOOL_NAMES = {
     "project_read": "Reading one file of code, config or notes in a folder you listed",
     "my_spending": "Adding up spending from your bank files (shown on screen only)",
     "retirement_whatif": "A retirement what-if from numbers you type (shown on screen only)",
+    "todoist": "Reading, adding and ticking off your Todoist tasks (one card for each add or tick-off)",
     "home_read": "Reading Home Assistant",
     "home_control": "Changing things in Home Assistant",
     "append_logseq_journal": "Adding to your Logseq journal",

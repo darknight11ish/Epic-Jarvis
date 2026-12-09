@@ -286,7 +286,9 @@ def t_what_it_saves():
     # precedence, `repeat.every = "month"` and `repeat.day_of_month`. Measured on
     # this tree with this module's own rule: the short list reads 1,768, so
     # 1,810 leaves 42 tokens spare rather than 3.
-    check("the short list stays small (pinned: at most 1,810 tokens)", short <= 1810,
+    # Pinned 1,810 -> 1,830 on 2026-12-09: the `todoist` group's name in
+    # `more_tools` (the Todoist tool, which ships off). Measured 1,818.
+    check("the short list stays small (pinned: at most 1,830 tokens)", short <= 1830,
           str(short))
         # Pinned 1,735 -> 1,760 on 2026-11-20, and this is the whole of the
     # growth: the plan store's eight typed tools (PM2) have their own `projects`
@@ -455,9 +457,9 @@ def t_what_it_saves():
     # name and one line, and the card measures 562 on this tree with this
     # module's own estimate_tokens, against 548 without it. test_agent_retirement_wiring.py
     # carries a copy of this pin and moved with it.
-    check("more_tools itself stays small (at most 570 tokens)",
+    check("more_tools itself stays small (at most 590 tokens)",
           AG.estimate_tokens(AG.more_tools_schema(AG.more_tools_groups(every, short=True)))
-          <= 570)
+          <= 590)
 
 
 if __name__ == "__main__":

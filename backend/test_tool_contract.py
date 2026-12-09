@@ -237,6 +237,7 @@ CATALOGUE = [
     "tidy_inbox",
     "todo_add",
     "todo_done",
+    "todoist",
     "vault_delete",
     "vault_read",
     "vault_write",

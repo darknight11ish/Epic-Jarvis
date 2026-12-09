@@ -157,6 +157,12 @@ read_web_page              = "ask"
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
 read_web_pages             = "ask"
+# Todoist (jarvis_todoist.py, 2026-12-09). The tool ships SWITCHED OFF (add "todoist"
+# to [tools].enabled below) and needs "connect Todoist" first. Reading the open
+# task titles never asks: "auto". Adding ONE task or ticking ONE off is "ask", one
+# card each, showing the exact title; it must stay "ask".
+todoist_read               = "auto"
+todoist_write              = "ask"
 # The product check (jarvis_product_check.py, 2026-11-04; the owner's choice
 # "wire the existing product check"): ONE Amazon product page read in the
 # owner's own signed-in browser window, behind ONE card that names the address

@@ -2010,6 +2010,35 @@ PROFILES: dict = {
         "sources": [AGENT, SPENDING, MONEY_PARSE, ASKS_FIRST],
     },
 
+    "todoist": {
+        "id": "todoist",
+        "title": "Your Todoist tasks",
+        "what": "Lists the open tasks in the owner's own Todoist, adds one new "
+                "task, or ticks one off, through the token saved by \"connect "
+                "Todoist\".",
+        "gives": [
+            "Ask \"what is on my Todoist\" and hear your open tasks",
+            "Add one task by voice or chat, with an optional due phrase",
+            "Tick one task off by its title",
+        ],
+        "touches": "network service",
+        "limits": [
+            "Listing asks nothing; each add or tick-off shows one card with the "
+            "exact title. It never deletes, edits or moves a task",
+            "Needs \"connect Todoist\" first; the token stays in Windows "
+            "Credential Manager and goes only to api.todoist.com",
+            "Not Atlas's own to-do list: that is todo_add and todo_done",
+            "Not in the shipped `[tools].enabled` list",
+        ],
+        "combines": {
+            "todo_add": "Atlas's own list is separate; say Todoist to reach this one.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on Todoist in Settings under \"Connected accounts & home\", "
+                       "then say \"connect Todoist\".",
+        "sources": [AGENT, ASKS_FIRST],
+    },
+
     "retirement_whatif": {
         "id": "retirement_whatif",
         "title": "Retirement what-if (ranges, never one number)",
@@ -3495,7 +3524,7 @@ FAMILIES: dict = {
                 "reminders, one to-do list, one \"Coming up\" view, goals with a "
                 "progress log, and whole projects with milestones, work items, "
                 "typed links and checkpoints.",
-        "tools": ["set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
+        "tools": ["set_timer", "set_reminder", "todo_add", "todo_done", "todoist", "coming_up",
                   "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
                   "goals_list", "goal_add", "goal_progress", "goal_done",
                   # The plan store's typed tools (2026-11-20, PM2): the same
@@ -3679,6 +3708,7 @@ _ALIASES = (
     ("set_timer", ("countdown", "stopwatch", "timer")),
     ("set_reminder", ("remind me", "reminder", "alarm")),
     ("todo_add", ("add a task", "task list", "to do", "todo")),
+    ("todoist", ("todoist",)),
     ("todo_done", ("to do done", "mark done", "finish a task")),
     ("coming_up", ("coming up", "what is pending", "my list")),
     ("cancel_scheduled", ("cancel a reminder", "cancel a timer",
