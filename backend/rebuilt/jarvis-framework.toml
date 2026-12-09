@@ -1059,6 +1059,10 @@ price_radar_enable       = "ask"
 # (product_check, above).
 product_check_enable     = "ask"
 
+# Making a new spreadsheet, document or slide file (jarvis_office.py, 2026-12-09): one card
+# showing the full text, then the write. Off until [office] enabled is "on".
+office_create_file       = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still
