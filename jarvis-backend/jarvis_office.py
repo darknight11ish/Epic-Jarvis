@@ -26,6 +26,8 @@ THE RULES IT KEEPS
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import threading
@@ -307,6 +309,22 @@ def _normalise(kind: str, content):
     return None, "Kind must be spreadsheet, document or slides."
 
 
+PREVIEW_CHARS = 6000
+
+
+def _text_of(kind: str, clean) -> str:
+    """Every word the file will hold, as plain lines - what the card shows."""
+    if kind == "spreadsheet":
+        return "\n".join(" | ".join(r) for r in clean)
+    if kind == "document":
+        return "\n".join(("# " if h else "") + t for h, t in clean)
+    return "\n".join(f"[Slide {i}] {h}" + "".join(f"\n  - {b}" for b in bl) for i, (h, bl) in enumerate(clean, 1))
+
+
+def _digest(kind: str, clean) -> str:
+    return hashlib.sha256(json.dumps([kind, clean], ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def plan(kind: str, title: str, content, framework: Optional[dict] = None) -> dict:
     """Check a request and return the preview for the card. Writes nothing."""
     if not enabled(framework):
@@ -321,10 +339,16 @@ def plan(kind: str, title: str, content, framework: Optional[dict] = None) -> di
     if why:
         return {"ok": False, "message": why}
     path = _free_path(folder, safe_name(title, kind))
+    full = _text_of(kind, clean)
+    shown = full[:PREVIEW_CHARS] + (f"\n... and {len(full) - PREVIEW_CHARS} more characters (hash below covers all of it)"
+                                    if len(full) > PREVIEW_CHARS else "")
+    digest = _digest(kind, clean)
     return {"ok": True, "action": ACTION, "kind": kind, "title": _clean(title, 200) or "Atlas file",
             "path": str(path), "folder": str(folder), "summary": summary,
+            "preview": shown, "sha256": digest,
             "card": f"Make a new {kind} called {path.name} in {folder}: {summary}. "
-                    "Nothing existing is changed or overwritten.",
+                    "Nothing existing is changed or overwritten.\n"
+                    f"Exactly what will be written:\n{shown}\n(content fingerprint {digest[:16]})",
             "_content": clean}
 
 
@@ -337,6 +361,8 @@ def create(plan_: dict, approved: bool = False, framework: Optional[dict] = None
     if not isinstance(plan_, dict) or not plan_.get("ok") or "_content" not in plan_:
         return {"ok": False, "message": "Not written: there is no valid plan."}
     kind, clean = plan_["kind"], plan_["_content"]
+    if plan_.get("sha256") != _digest(kind, clean):
+        return {"ok": False, "message": "Not written: the content is not what the approved card showed."}
     folder = Path(plan_["folder"])
     why = folder_check(folder)
     if why:

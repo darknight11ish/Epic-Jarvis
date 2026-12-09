@@ -42,6 +42,14 @@ check("card text says nothing is overwritten", "overwritten" in p["card"] and p[
 check("create without approval refuses", O.create(p, False, ON)["ok"] is False and not os.path.exists(out))
 check("create with a truthy non-True refuses", O.create(p, "yes", ON)["ok"] is False)
 
+check("the card shows the full text and a fingerprint",
+      "=HYPERLINK" in p["card"] and "Tea | 3" in p["preview"] and p["sha256"][:16] in p["card"], p["card"])
+tam = dict(p, _content=[["changed after approval"]])
+check("content changed after the card is refused", O.create(tam, True, ON)["ok"] is False and not os.path.exists(out))
+lp = O.plan("document", "Long", [{"text": "x" * 9000}], ON)
+check("a long text is cut in the preview but says how much and is fully hashed",
+      "more characters" in lp["preview"] and len(lp["preview"]) < 6200 and len(lp["sha256"]) == 64)
+
 r = O.create(p, True, ON)
 check("approved create writes the file", r["ok"] and os.path.getsize(r["path"]) == r["bytes"], str(r))
 r2 = O.create(p, True, ON)
