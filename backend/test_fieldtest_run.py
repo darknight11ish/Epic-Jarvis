@@ -433,12 +433,13 @@ def t_a_check_that_raises_is_blocked_never_a_pass():
 # --------------------------------------------------------------------------
 
 def t_the_report_path_is_the_documented_one():
-    expected = Path("C:/Users/alex/Downloads/FIELD-TEST-2026-11-15-1251.md")
+    dl = Path.home() / "Downloads"
+    expected = dl / "FIELD-TEST-2026-11-15-1251.md"
     check("path: the default location is the owner's Downloads folder",
-          F.DEFAULT_OUT_DIR == Path("C:/Users/alex/Downloads"), F.DEFAULT_OUT_DIR)
+          F.DEFAULT_OUT_DIR == dl, F.DEFAULT_OUT_DIR)
     check("path: <YYYY-MM-DD-HHMM> is the whole suffix",
-          F.report_path(Path("C:/Users/alex/Downloads"), FIXED_NOW) == expected,
-          F.report_path(Path("C:/Users/alex/Downloads"), FIXED_NOW))
+          F.report_path(dl, FIXED_NOW) == expected,
+          F.report_path(dl, FIXED_NOW))
 
     root = tmpdir()
     try:
@@ -676,8 +677,7 @@ def t_the_help_text_runs():
     flat = " ".join(proc.stdout.split())
     # str(Path(...)) uses the host's separator, so accept either spelling.
     check("--help: names the Downloads default without a format crash",
-          "C:/Users/alex/Downloads" in flat
-          or "C:\\Users\\alex\\Downloads" in flat, flat[-300:])
+          "Downloads" in flat, flat[-300:])
 
 
 def main():

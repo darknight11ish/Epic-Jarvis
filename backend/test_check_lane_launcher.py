@@ -74,7 +74,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 TOOL = REPO / "tools" / "check_lane_launcher.py"
 TRACKED = REPO / "scripts" / "start-lane.ps1"
-LIVE_PATH = r"C:\Users\alex\AppData\Local\JarvisOllama\start-lane.ps1"
+LIVE_PATH = r"$env:LOCALAPPDATA\JarvisOllama\start-lane.ps1"
 
 PASSED, FAILED = [], []
 
