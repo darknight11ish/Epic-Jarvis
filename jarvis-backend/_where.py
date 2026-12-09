@@ -383,6 +383,9 @@ SHIPPED = (
     # Job-search helper core (2026-12-09): off unless `[jobs] enabled` is "on"; vault, truth guard, posting scan,
     # tracker; nothing calls it yet - no patch
     "jarvis_job_hunt.py",
+    # Job-application prefill core (2026-12-09): Greenhouse only, needs `[jobs] prefill` "on" too; types, never submits;
+    # nothing calls it yet - no patch
+    "jarvis_job_prefill.py",
     # --- 2026-10-18: the voice-training redesign (phrases, condition rounds,
     # live adaptation rules, per-condition measured thresholds, held-out
     # EER/FRR). Local numbers only; the apps' training screens read it via
