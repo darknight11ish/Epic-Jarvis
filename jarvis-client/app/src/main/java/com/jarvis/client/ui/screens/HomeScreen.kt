@@ -1168,6 +1168,9 @@ data class HomeActions(
     val onForgetUsed: suspend (Long) -> Pair<Boolean, String> = { false to "" },
     /** Wrong / Not relevant here / Don't bring this up on ONE fact ([com.jarvis.client.JarvisRuntime.memoryFeedback]). */
     val onFeedbackUsed: suspend (Long, String) -> Pair<Boolean, String> = { _, _ -> false to "" },
+    /** "Save question as a test" on a wrong-marked answer ([com.jarvis.client.JarvisRuntime.saveTestDraft]). */
+    val onSaveTestDraft: suspend (turnId: String, question: String?, answer: String?) -> Pair<Boolean, String> =
+        { _, _, _ -> false to "" },
     /**
      * "Where this came from" (feasibility I42/I132): this answer's own
      * reading-tool receipts and its quote check, by turn_id
@@ -2017,6 +2020,7 @@ private fun ConversationList(
                 // nothing is sent over a link that cannot be confirmed live.
                 canMark = state.link == LinkState.CONNECTED && !state.stale,
                 onMark = actions.onMarkAnswer,
+                onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
                 onNewConversation = actions.onNewConversation,
                 // The per-message menu's pin half (the owner's request of
@@ -4047,6 +4051,7 @@ private fun Reply(
     onMenuRequestServed: (Int) -> Unit = {},
     canMark: Boolean = false,
     onMark: (turnId: String, tapped: AnswerMark) -> Unit = { _, _ -> },
+    onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     conversationTurns: Int = 0,
     onNewConversation: () -> Unit = {},
     thread: List<com.jarvis.client.net.ChatHistory.Exchange> = emptyList(),
@@ -4501,6 +4506,7 @@ private fun Reply(
             feedback = feedback,
             canMark = canMark,
             onMark = onMark,
+            onSaveTestDraft = onSaveTestDraft,
             pins = pins,
             text = text,
             question = question,
@@ -4760,6 +4766,7 @@ private fun MessageMenu(
     feedback: AnswerFeedback?,
     canMark: Boolean,
     onMark: (turnId: String, tapped: AnswerMark) -> Unit,
+    onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     pins: PinMenu?,
     text: String,
     question: String?,
@@ -4873,6 +4880,26 @@ private fun MessageMenu(
                         wrongDraft = WrongFeedback.prefill(savedFor)
                         wrongFor = feedback.turnId
                     }
+                }
+                // "Save question as a test" (the owner's choice, 2026-12-08):
+                // only on an answer marked wrong, and only on this tap. The PC
+                // keeps the question as a draft in its own feedback file, never
+                // in memory. A folded answer has no turn id, so it never shows.
+                if (feedback.mark == AnswerMark.WRONG && !question.isNullOrBlank()) {
+                    var saveLine by remember(text) { mutableStateOf<String?>(null) }
+                    val saveScope = rememberCoroutineScope()
+                    Gap(4)
+                    MoreRow(com.jarvis.client.net.TestDraft.SAVE_LABEL) {
+                        saveScope.launch {
+                            saveLine = onSaveTestDraft(feedback.turnId, question, text).second
+                        }
+                    }
+                    Text(
+                        saveLine ?: com.jarvis.client.net.TestDraft.SAVE_HINT,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
+                        modifier = Modifier.padding(start = 16.dp).liveStatus(),
+                    )
                 }
                 Gap(8)
                 Rule()

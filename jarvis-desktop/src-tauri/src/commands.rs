@@ -2986,6 +2986,91 @@ pub async fn mark_answer(
     Ok(serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({ "ok": true })))
 }
 
+/// Longest question, answer or "what I wanted" a test draft may carry; the
+/// PC's own limit (`jarvis_feedback.MAX_DRAFT_TEXT`), checked here first.
+pub(crate) const TEST_DRAFT_MAX: usize = 2000;
+
+/// The body of ONE "save this question as a test" request (2026-12-08): the
+/// answer's id and its question, plus the answer and the owner's own "what I
+/// should have said" only when there are words for them. Refused HERE, before
+/// the PC is asked, for a bad id, an empty question or text that is too long.
+pub(crate) fn test_draft_body(
+    turn_id: &str,
+    question: &str,
+    answer: Option<String>,
+    wanted: Option<String>,
+) -> Result<serde_json::Value, String> {
+    if !valid_turn_id(turn_id) {
+        return Err("that answer has no valid id to save as a test".to_string());
+    }
+    let question = question.trim();
+    if question.is_empty() {
+        return Err("there is no question to save".to_string());
+    }
+    let mut body = serde_json::Map::new();
+    body.insert("turn_id".into(), serde_json::json!(turn_id));
+    body.insert("question".into(), serde_json::json!(question));
+    for (key, value) in [("answer", answer), ("wanted", wanted)] {
+        if let Some(value) = value
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+        {
+            body.insert(key.into(), serde_json::json!(value));
+        }
+    }
+    for value in body.values().filter_map(|v| v.as_str()) {
+        if value.chars().count() > TEST_DRAFT_MAX {
+            return Err(format!(
+                "that is longer than {TEST_DRAFT_MAX} characters, too long to save as a test"
+            ));
+        }
+    }
+    Ok(serde_json::Value::Object(body))
+}
+
+/// The owner's yes to "save this question as a test?" on an answer already
+/// marked wrong: `POST /api/feedback/test-draft`. The PC keeps the question as
+/// a DRAFT test case in its own feedback file, never in memory; nothing is
+/// sent anywhere else. A PC without the route answers 404/501/503, which comes
+/// back as `{"available": false}` so the page says so rather than claiming a
+/// save. A 409 (the answer is not marked wrong) is the PC's own sentence.
+#[tauri::command]
+pub async fn save_test_draft(
+    app: AppHandle,
+    turn_id: String,
+    question: String,
+    answer: Option<String>,
+    wanted: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let body = test_draft_body(&turn_id, &question, answer, wanted)?;
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(APPROVAL_TIMEOUT))?
+        .post(format!("{base}/api/feedback/test-draft"))
+        .headers(jarvis_headers(&app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| {
+            if e.is_connect() {
+                format!("could not reach the Atlas server at {base}")
+            } else {
+                format!("the test could not be saved: {e}")
+            }
+        })?;
+    let status = response.status().as_u16();
+    let text = response.text().await.unwrap_or_default();
+    if matches!(status, 404 | 501 | 503) {
+        return Ok(serde_json::json!({ "available": false, "status": status }));
+    }
+    if !(200..300).contains(&status) {
+        let said = serde_json::from_str::<serde_json::Value>(&text)
+            .ok()
+            .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string));
+        return Err(said.unwrap_or_else(|| format!("the server answered HTTP {status}")));
+    }
+    Ok(serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({ "ok": true })))
+}
+
 /// The URL one saved mark is read from: `/api/feedback/mark?turn_id=<id>`.
 ///
 /// ONE builder so the id is validated in ONE place, exactly as [`mark_answer`]
@@ -9074,5 +9159,34 @@ mod wave10_mark_answer_tests {
         // Characters, not bytes: 300 two-byte characters are 300 characters.
         let unicode = "\u{e9}".repeat(MARK_CORRECTION_MAX);
         assert!(mark_answer_body(TURN, "wrong", None, None, Some(unicode)).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod test_draft_tests {
+    use super::*;
+
+    const TURN: &str = "0123456789abcdef0123456789abcdef";
+
+    #[test]
+    fn a_draft_body_is_the_id_and_the_question_and_only_words_that_exist() {
+        let body = test_draft_body(TURN, "  what is 2+2? ", None, Some("  ".into())).unwrap();
+        assert_eq!(
+            body,
+            serde_json::json!({ "turn_id": TURN, "question": "what is 2+2?" })
+        );
+        let full = test_draft_body(TURN, "q", Some(" 5 ".into()), Some("4".into())).unwrap();
+        assert_eq!(full["answer"], "5");
+        assert_eq!(full["wanted"], "4");
+    }
+
+    #[test]
+    fn a_bad_id_no_question_or_too_many_words_never_leaves_the_app() {
+        assert!(test_draft_body("nope", "q", None, None).is_err());
+        assert!(test_draft_body(TURN, "   ", None, None).is_err());
+        let long = "x".repeat(TEST_DRAFT_MAX + 1);
+        assert!(test_draft_body(TURN, &long, None, None).is_err());
+        assert!(test_draft_body(TURN, "q", Some(long), None).is_err());
+        assert!(test_draft_body(TURN, &"x".repeat(TEST_DRAFT_MAX), None, None).is_ok());
     }
 }
