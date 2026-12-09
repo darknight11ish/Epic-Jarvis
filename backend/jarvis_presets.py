@@ -2643,6 +2643,72 @@ def _active_lane_key(url: str = "") -> Optional[str]:
     return None
 
 
+#: How long a read of "which model is really loaded where chat goes" is reused.
+#: `/api/presets` is polled every 30 s by the desktop and the phone; a lane read
+#: is a few milliseconds but must never be made on every poll of every window.
+_ANSWERING_CACHE: dict = {}
+_ANSWERING_TTL = 10.0
+
+
+def answering_view(chosen_preset, lane_url: str, *, verify=None, now=None) -> dict:
+    """What is REALLY loaded on the lane chat goes to, beside the chosen preset.
+
+    THE OWNER'S FIELD REPORT (2026-12-08, 0.2.682): the screen said General /
+    gemma4:26b while qwen3.5:9b was answering - the three-card lane had been
+    unloaded after a failed start and the everyday model was serving chat. The
+    screen read the NAME of the chosen preset, never the lane, so it could not
+    notice. This reads the lane's own `/api/ps` (the same reader the apply's
+    read-back uses, `_default_verify_lane`) and answers:
+
+      {"checked": bool, "matches": bool|None, "model": str, "loaded": [names],
+       "wanted": str, "why": str}
+
+    `matches` is False ONLY when the lane answered and holds a DIFFERENT model
+    from the chosen preset's (an empty lane is not a mismatch - the next turn
+    loads it). `matches` is None when nothing was read (no preset, a suite, the
+    lane did not answer): that is "not known", never "fine". Never raises.
+    """
+    import time as _t
+    out = {"checked": False, "matches": None, "model": "", "loaded": [],
+           "wanted": "", "why": ""}
+    try:
+        if chosen_preset is None or not lane_url:
+            return out
+        wanted = str(getattr(chosen_preset, "model", "") or "")
+        out["wanted"] = wanted
+        key = (str(lane_url), wanted)
+        stamp = (now or _t.monotonic)()
+        hit = _ANSWERING_CACHE.get(key)
+        if hit and stamp - hit[0] < _ANSWERING_TTL and verify is None:
+            return dict(hit[1])
+        check = verify or _verify_lane_for_this_process()
+        got = check(lane_url, wanted, None,
+                    _preset_spill_allowance(chosen_preset)) or {}
+        if not got.get("checked"):
+            out["why"] = "the lane was not read"
+            return out
+        loaded = [str(n) for n in (got.get("loaded") or ()) if str(n)]
+        out["checked"] = True
+        out["loaded"] = loaded
+        why = str(got.get("why") or "")
+        if loaded and not any(_bare_model(n) == _bare_model(wanted)
+                              for n in loaded):
+            out["matches"] = False
+            out["model"] = loaded[0]
+            out["why"] = (f"{wanted} is not loaded; {loaded[0]} is what is "
+                          "really loaded where chat goes")
+        elif "did not answer" in why:
+            out["why"] = why
+        else:
+            out["matches"] = True
+            out["model"] = wanted
+        if verify is None:
+            _ANSWERING_CACHE[key] = (stamp, dict(out))
+    except Exception as exc:                     # noqa: BLE001 - a read, never a failure
+        out["why"] = f"could not read the lane ({type(exc).__name__})"
+    return out
+
+
 def live_status() -> dict:
     """GET /api/work's and GET /api/presets' answer: the local presets,
     the Cloud row, the cloud provider list and the PC's own escalation switch,
@@ -2701,6 +2767,9 @@ def live_status() -> dict:
         "chosen": chosen,
         "chosen_preset": chosen,
         "chosen_model": chosen_preset.model if chosen_preset else None,
+        # What the lane chat goes to REALLY holds (2026-12-08): `matches` False
+        # means the screen's chosen preset is not what is answering.
+        "answering": answering_view(chosen_preset, lane_url),
         "active_lane": {"key": lane_key, "base_url": lane_url},
         # What the startup reconcile did after the last restart (2026-11-08).
         # A read: it changes nothing and is empty on a PC with no pooled preset.
@@ -3223,7 +3292,7 @@ def _default_verify_lane(url: str, model: str, min_ctx=None,
     ctx = row.get("context_length")
     proof = (f"{where}: {model} ctx={ctx} size={row.get('size')} "
              f"size_vram={row.get('size_vram')} spill={spill}")
-    if spill is None or int(spill) > int(allow_spill or 0):
+    if spill is None or int(spill) > big.spill_ceiling(allow_spill):
         allowed = (f", past the {int(allow_spill)} B this preset's own measurement "
                    f"allows" if allow_spill else "")
         return {"ok": False, "checked": True, "loaded": names,
