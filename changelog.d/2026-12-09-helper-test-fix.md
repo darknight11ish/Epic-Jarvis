@@ -1,0 +1,1 @@
+- **The helper-model speed test now compares real answers.** `tools/helper_model_ab.py` turns thinking off and refuses to say "same words" when an answer is empty. First measured result on this PC: about 1.2x faster with identical words on three short prompts; nothing is switched on.

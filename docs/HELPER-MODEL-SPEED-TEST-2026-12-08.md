@@ -42,3 +42,14 @@ If it is not clearly faster, the answer is written in `decisions.d/` as "not wor
 31 tokens a second, no cloud cost recorded."). It rides `/api/models` `speed.last_answer_note`
 and both apps show it under the model's speed line in Brain, Model. Paid cloud answers
 carry `cost_cents` (an estimate, from the spend record). Numbers only; no conversation text.
+
+## Result of the first run (2026-12-09, owner's PC, Ollama 0.40.21)
+- The helper (0.43 GB `draft-mtp` file from tag `gemma4:26b-a4b-it-mtp-q4_K_M`) loads through a
+  Modelfile `DRAFT <file>` line, and Ollama's log says it is used. Test ran on a temporary
+  three-card Ollama (all cards, q8_0 cache, 32768 context), one model at a time.
+- With thinking off: about 46.6 tok/s without, 55.3 with the helper (median, 6 samples each),
+  about **1.2x**, identical words on the three fixed prompts. The script's first version
+  showed 1.56x but compared EMPTY answers (Gemma spent its 64 tokens thinking); fixed the
+  same day (`think: false`, and an empty answer is "not proven").
+- Not enough to switch on: three short prompts, one run, and the slowest helper sample was
+  no faster than the base. Next: longer, varied prompts before deciding on a switch.
