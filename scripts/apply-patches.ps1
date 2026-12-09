@@ -2978,6 +2978,11 @@ $SHIPPED = @(
 # tokens are in memory only, and every create/change/delete waits on its own
 # approval card.
 'jarvis_google_calendar.py'
+# Google Tasks, stage 1 (2026-12-09, read-only): its own Google sign-in and a
+# card-free read of the open tasks, off until the owner switches it on. Its
+# routes come from its own install(), called by plugins/ready/google-tasks, so
+# no patch of its own.
+'jarvis_google_tasks.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and

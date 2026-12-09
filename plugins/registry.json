@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 32,
-  "ready_count": 61,
+  "folder_count": 33,
+  "ready_count": 62,
   "folders": [
     {
       "name": "skill-hub",
@@ -264,6 +264,14 @@
       "install": "handler",
       "stack_order": 190,
       "summary": "rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "google-tasks",
+      "module": "jarvis_google_tasks",
+      "install": "handler",
+      "stack_order": 191,
+      "summary": "Google Tasks, read-only (stage 1): its own Google sign-in and a card-free read of your open tasks. Off until you switch it on; adding and ticking off tasks comes in stage 2, behind approval cards.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
