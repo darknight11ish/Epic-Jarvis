@@ -3726,7 +3726,9 @@ def plan_scan(args: Optional[dict] = None) -> Request:
         (f"Jarvis will scan {repo}{where} in a bounded way: list at most "
          f"{SCAN_MAX_FOLDERS} folders, walk at most {SCAN_MAX_ENTRIES} entries, "
          f"and read the first {SCAN_FILE_CHARS:,} characters of at most "
-         f"{SCAN_MAX_FILES} text files. It will say what it did NOT read."),
+         f"{SCAN_MAX_FILES} text files. It will say what it did NOT read, and rate "
+         f"the repository from 1 to 10 for safety and privacy, with reasons (one "
+         f"extra read of the repository's public facts)."),
         (step,),
         touches=("Nothing on GitHub changes; this only reads. It is a scan, not a "
                  "copy: no whole repository is downloaded."),
@@ -3920,6 +3922,7 @@ def _run_scan(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
 
     ordered = sorted(files, key=_scan_candidate_key)
     texts = []
+    raw_texts = []              # (path, text) for the ratings; never shown as is
     binaries = unreadable = attempts = chars = 0
     for file_path in ordered:
         if len(texts) >= SCAN_MAX_FILES or attempts >= SCAN_MAX_READS:
@@ -3946,6 +3949,7 @@ def _run_scan(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
             continue
         chars += min(len(text), SCAN_FILE_CHARS)
         texts.append(f"--- {file_path} ---\n{cleaned}")
+        raw_texts.append((file_path, text[:SCAN_FILE_CHARS]))
     unread = max(0, len(ordered) - len(texts) - binaries - unreadable)
     body = "\n\n".join(texts) if texts else "(no text file was read)"
     coverage = _scan_coverage(
@@ -3953,7 +3957,36 @@ def _run_scan(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
         read=len(texts), binaries=binaries, unreadable=unreadable,
         unread=unread, folders_left=folders_left, cut_folders=cut_folders,
         chars=chars, entry_cut=entry_cut)
-    return {"ok": True, "text": body + "\n\n" + coverage}
+    return {"ok": True, "text": body + "\n\n" + coverage
+            + _rating_block(r, fetch, token, headers, files, raw_texts, len(texts),
+                            binaries, entry_cut or bool(folders_left or cut_folders))}
+
+
+def _rating_block(r: Request, fetch: Callable, token: str, headers: dict, files: list,
+                  raw_texts: list, read: int, binaries: int, cut: bool) -> str:
+    """The 1-10 ratings for a scanned repository (2026-12-08), or "" if they fail.
+
+    ONE more fixed read - GET /repos/{owner}/{repo}, the repository's own public
+    facts (licence, archived, last push, stars) - on the same host, with the same
+    headers, and nothing from it is ever used to build an address. The rating
+    itself is `jarvis_repo_rating.rate`: pure, no network, no model. A failure of
+    either part leaves the scan's answer exactly as it was: a rating that could
+    not be made is not guessed.
+    """
+    try:
+        import jarvis_repo_rating as _rr
+        meta = None
+        try:
+            doc, status, err, cut_meta = _read_part(fetch, _repo_path(r.repo), headers, token)
+            if status == 200 and not err and not cut_meta and isinstance(doc, dict):
+                meta = doc
+        except Exception:                                    # noqa: BLE001
+            meta = None
+        res = _rr.rate(meta, files, raw_texts, found=len(files), read=read,
+                       binaries=binaries, cut=cut)
+        return "\n\n" + _rr.sentences(res)
+    except Exception:                                        # noqa: BLE001
+        return ""
 
 
 def plan_ci(args: Optional[dict] = None) -> Request:
