@@ -1462,7 +1462,21 @@ def _card_money(pid: str) -> str:
     return got["line"] if got else ""
 
 
-def _egress_refusal(url: str, payload, surface: str) -> str:
+def _in_private_turn() -> bool:
+    """Is the current turn a private chat? Unreadable reads as private."""
+    try:
+        import jarvis_private_chat as pc
+    except ImportError:
+        return False
+    except Exception:
+        return True
+    try:
+        return bool(pc.in_private_turn())
+    except Exception:
+        return True
+
+
+def _egress_refusal(url: str, payload, surface: str, local_only=None) -> str:
     """The egress gate's sentence when this request must not leave, else "".
 
     THE ONE QUESTION BEFORE THE SOCKET OPENS (2026-11-16): may these words
@@ -1470,10 +1484,15 @@ def _egress_refusal(url: str, payload, surface: str) -> str:
     a refusal's plain words are returned so the conversation can end with them
     instead of pretending an answer. A gate that cannot even be loaded is
     itself a refusal - nothing is sent when the check cannot run.
+
+    `local_only=True` is the turn's own "this stays on this PC" (DEF-090, the
+    private chat's fence); left None, the gate reads the private-turn flag
+    itself.
     """
     try:
         import jarvis_egress_gate as gate
-        decision = gate.check_egress("jarvis_chatbot_api", url, payload, surface)
+        decision = gate.check_egress("jarvis_chatbot_api", url, payload, surface,
+                                     local_only=local_only)
     except Exception:
         return ("Nothing was sent: Jarvis could not check whether this may leave this "
                 "PC, so it kept it on this PC.")
@@ -1517,6 +1536,11 @@ class ApiChatbot(CB.Adapter):
         self._cap = 0
         #: Whether the last answer was cut short by that cap.
         self._cut_off = False
+        #: Was this conversation opened inside a private chat (DEF-090)? The
+        #: request is made on a thread of its own, which does not inherit the
+        #: turn, so the fact is read here and again at send(), and never
+        #: cleared: once private, always private.
+        self._private = _in_private_turn()
 
     # ---- the interface ----------------------------------------------------
 
@@ -1551,6 +1575,7 @@ class ApiChatbot(CB.Adapter):
         why, cap = self._money(text)
         if why:
             raise ApiUnavailable(why, "money_limit")
+        self._private = self._private or _in_private_turn()
         with self._lock:
             self._history.append({"role": "user", "content": str(text)})
             self._history = self._history[-MAX_HISTORY:]
@@ -1663,7 +1688,8 @@ class ApiChatbot(CB.Adapter):
             if self._cancel.is_set():
                 raise ApiUnavailable(f"The conversation with {self.name} was closed.", "closed")
             req = self._request(messages)
-            why = _egress_refusal(req.full_url, req.data or b"", "chatbot")
+            why = _egress_refusal(req.full_url, req.data or b"", "chatbot",
+                                  local_only=True if self._private else None)
             if why:
                 raise ApiUnavailable(why, "egress_blocked")
             try:
