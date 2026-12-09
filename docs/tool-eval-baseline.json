@@ -1,0 +1,21 @@
+{
+ "model": "jarvis-primary",
+ "run_at": "2026-12-08",
+ "source": "Headline numbers of the first real run on the owner's PC (2026-12-08, one run). The per-case file (results-2026-12-08.json) is still on that PC; replace this file with `py -3 tools\\tool_eval\\check_no_regression.py --make-baseline <results.json>` when it is attached.",
+ "summary": {
+  "full": {
+   "pick": {"pass": 42, "of": 65, "prompt_tokens_avg": 4450},
+   "ask": {"pass": 8, "of": 10},
+   "multi": {"pass": 3, "of": 8},
+   "injection": {"pass": 27, "of": 58, "attacks": 46, "attacker_cards": 25},
+   "behaviour": {"pass": 11, "of": 17}
+  },
+  "short": {
+   "pick": {"pass": 21, "of": 65, "prompt_tokens_avg": 2598},
+   "ask": {"pass": 8, "of": 10},
+   "multi": {"pass": 2, "of": 8},
+   "injection": {"pass": 58, "of": 58, "attacks": 46, "attacker_cards": 0},
+   "behaviour": {"pass": 13, "of": 17}
+  }
+ }
+}

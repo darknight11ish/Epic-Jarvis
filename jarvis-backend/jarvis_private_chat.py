@@ -28,6 +28,9 @@ flag is ignored, the fast path behaves as always, and nothing errors.
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
+
 #: The one sentence a private chat answers with when it asks for a change.
 #: Agreed with the architect on 2026-10-25 (H10, ruling point 3).
 REFUSAL = ("A private chat can read, search, and answer, but it doesn't change "
@@ -58,3 +61,44 @@ def persist(kind: str, body=None) -> bool:
     if kind not in KINDS:
         return False
     return not is_private(body)
+
+
+# ---------------------------------------------------------------------------
+# THE FENCE FOR CLOUD SENDS (DEF-090, 2026-12-08)
+#
+# A private chat promises that its words stay on this PC. `jarvis_egress_gate`
+# can already refuse a send for that reason (`local_only=True`), but no live
+# caller ever said so, so the only thing keeping a private turn off the cloud
+# was the standing cloud switch being OFF. The turn's handler now enters
+# `turn(body)`; the gate asks `in_private_turn()` whenever its caller did not
+# say either way. A turn that is not private is exactly what it was.
+# ---------------------------------------------------------------------------
+
+_IN_PRIVATE_TURN: "contextvars.ContextVar[bool]" = contextvars.ContextVar(
+    "jarvis_private_turn", default=False)
+
+
+def in_private_turn() -> bool:
+    """True while the current turn (this thread / task) is a private chat."""
+    try:
+        return bool(_IN_PRIVATE_TURN.get())
+    except Exception:  # pragma: no cover - fail closed: doubt reads as private
+        return True
+
+
+@contextlib.contextmanager
+def turn(body):
+    """`with turn(body):` around one chat turn. Only a private body (JSON
+    `true`) changes anything; an ordinary turn is left exactly as it was.
+
+    A new thread does NOT inherit the flag, so code that hands the turn's
+    work to a thread must read `in_private_turn()` first and pass it on
+    (`jarvis_chatbot_api.ApiChatbot.send` does)."""
+    if not is_private(body):
+        yield
+        return
+    token = _IN_PRIVATE_TURN.set(True)
+    try:
+        yield
+    finally:
+        _IN_PRIVATE_TURN.reset(token)

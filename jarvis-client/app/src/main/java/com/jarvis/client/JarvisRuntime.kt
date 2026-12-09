@@ -6495,6 +6495,30 @@ object JarvisRuntime {
         return ApiResult.Ok(Unit)
     }
 
+    // ------------------------------------------------------------ update ----
+    // "Update Atlas" (docs/JARVIS-API.md section 226; net/PhoneUpdate.kt).
+
+    /** `GET /api/update/status` - what the PC's update state is, in its own words. */
+    suspend fun updateStatus(): ApiResult<JsonObject> = api.updateStatus()
+
+    /**
+     * Ask the PC for the update. ONE approval card is raised there; nothing is
+     * downloaded or changed before the owner approves it. A stale link is held
+     * ([actionBlocker]) so a tap never looks like it worked.
+     */
+    suspend fun requestUpdate(): com.jarvis.client.net.PhoneUpdate.Said {
+        actionBlocker()?.let {
+            return com.jarvis.client.net.PhoneUpdate.Said(it, waiting = false)
+        }
+        return when (val r = api.updateRequest()) {
+            is ApiResult.Failed -> com.jarvis.client.net.PhoneUpdate.Said(
+                com.jarvis.client.net.PhoneUpdate.failure(r.error) ?: describe(r.error),
+                waiting = false,
+            )
+            is ApiResult.Ok -> com.jarvis.client.net.PhoneUpdate.describe(r.value)
+        }
+    }
+
     // --------------------------------------------------------- protection ----
     // "Protected from Jarvis" (2026-10-31, .dsh-scratch/PROTECTED-ITEMS-2026-10-31/
     // CONTRACT.md): the PC's owner-editable list of what Jarvis may not touch.

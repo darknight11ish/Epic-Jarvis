@@ -698,6 +698,79 @@ def _run_habit_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+#: "Move my dentist reminder to 10am" (2026-12-08). Until now the only way to
+#: change a reminder's time by chat was to hope the model picked
+#: `edit_scheduled`; on the owner's PC (field test 2026-12-06, checks 76-77) it
+#: answered "I'm not able to edit reminders" instead. The scheduler already has
+#: the verb (`Scheduler.act(id, "edit", fields={"when": ...})`), so this is the
+#: same door with a sentence the code can read: no model, no card (a time moved
+#: is not a new thing set, the same ruling as `edit_scheduled`). Whole-sentence
+#: match only, a reminder or alarm noun is REQUIRED (so "move the meeting to
+#: 3pm" is left to the model), and a repeat ("every day") is left to the model
+#: because it raises its own card.
+_MOVE_VERB = r"(?:move|change|push|shift|reschedule|postpone|delay|bump)"
+_MOVE_RE = (
+    re.compile(r"(?:can you |could you |please )*change\s+the\s+time\s+(?:of|on|for)\s+"
+               r"(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)?\s+"
+               r"to\s+(?P<when>.+)"),
+    re.compile(r"(?:can you |could you |please )*" + _MOVE_VERB
+               + r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                 r"(?:'s)?(?:\s+time)?\s+(?:to|for|until|till)\s+(?P<when>.+)"),
+)
+
+
+def _reminder_move(s: str, now: float) -> Optional[Intent]:
+    for rx in _MOVE_RE:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        w = parse_when(normalise(m.group("when")), now, "reminder")
+        if w is None or w.rule is not None:
+            return None
+        what = " ".join(m.group("what").split())
+        if what in ("", "it", "that", "this", "one"):
+            what = ""
+        return Intent("reminder_move", {"what": what, "at": w.at,
+                                        "passed": bool(w.passed)})
+    return None
+
+
+def _run_reminder_move(intent: Intent, sched, now: float) -> Result:
+    import jarvis_schedule as S
+    n = intent.name
+    what = str(intent.f.get("what") or "")
+    at = float(intent.f.get("at") or 0)
+    if intent.f.get("passed"):
+        return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
+    pool = [j for j in sched.listed()
+            if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
+    if what:
+        needle = what.lower()
+        hits = [j for j in pool
+                if needle in " ".join(str(j.get("text") or "").split()).lower()]
+    else:
+        hits = pool
+    if not hits:
+        said = f'"{what}"' if what else "any reminder"
+        return Result(f"I could not find {said} on your list, so nothing was changed.", n,
+                      private=True)
+    if len(hits) > 1:
+        names = "; ".join(str(j.get("text") or "") for j in hits[:5])
+        return Result(f"More than one fits ({names}). Say which one, and nothing "
+                      "was changed.", n, private=True)
+    job = hits[0]
+    try:
+        _code, out = sched.act(job["id"], "edit", fields={"when": float(at)})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be moved ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    if not isinstance(out, dict) or out.get("ok") is not True:
+        why = str((out or {}).get("error") or "it could not be changed")
+        return Result(f"That was not moved: {why} Nothing was changed.", n)
+    text = " ".join(str(job.get("text") or "").split())
+    return Result(f"Moved the reminder{' (' + text + ')' if text else ''} to "
+                  f"{S.when_words(at, now)}.", n, [job["id"]], private=True)
+
 def _mood_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit phrases: through the scheduler, never by name.
     try:
@@ -2161,6 +2234,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # grammar lives with the habit lane; a did/didn't sentence only counts when
     # it names exactly one habit the owner tracks. No card, no model.
     got = _habit_phrase(s)
+    if got is not None:
+        return got
+
+    # --- "move my dentist reminder to 10am" (2026-12-08): a named reminder's
+    # time changed in place, by code, so it does not depend on the model
+    # choosing `edit_scheduled`. No card, no model.
+    got = _reminder_move(s, now)
     if got is not None:
         return got
 
@@ -40767,6 +40847,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "reminder_move":
+        return _run_reminder_move(intent, sched, now)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "changes_phrase":

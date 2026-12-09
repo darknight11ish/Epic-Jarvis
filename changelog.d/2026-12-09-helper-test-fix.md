@@ -1,0 +1,1 @@
+- **The helper-model speed test now compares real answers, and its result is in.** `tools/helper_model_ab.py` turns thinking off and refuses to say "same words" for empty answers. Measured on this PC the Gemma 4 helper was only about 1.1x faster, often slower on long answers, and changed their wording, so it stays off and no switch was built.

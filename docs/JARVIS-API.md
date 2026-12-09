@@ -34409,8 +34409,9 @@ all enforced in `jarvis_android_control.py` before any card exists:
   how many lines were ignored.
 
 Only apps whose search address is documented are in `SEARCH_LINKS`: today that
-is YouTube Music alone. Any other app on the list can be **opened**, and `play`
-refuses it in plain words ("Jarvis can open 'Maps' on your phone, but it does not
+is YouTube Music, Spotify, Google Maps and YouTube (added 2026-12-09, not yet
+verified on a real phone). Any other app on the list can be **opened**, and `play`
+refuses it in plain words ("Jarvis can open 'Clock' on your phone, but it does not
 know how to ask it to search… Ask it to open the app instead") rather than
 pretending.
 
@@ -41888,12 +41889,11 @@ running.
 
 ### 226.5 Honest limits
 
-- **The phone's screen is not built.** The two routes exist and are tested; the
-  button, the phase line and the fingerprint prompt on `jarvis-client` are the
-  next slice. `docs/ARCHITECTURE.md` section 8 records that one-sidedness for
-  now, and `tools/check_parity.py` classifies both routes `planned` with the
-  client named in `PENDING_CLIENTS` - the moment the phone calls one of them,
-  that checker fails until the entry is reclassified.
+- **The phone's screen is built (2026-12-08).** `net/PhoneUpdate.kt` and
+  `ui/screens/UpdatePlate.kt` read `/api/update/status` and post a fixed empty
+  body to `/api/update/request`; they sit on Platform checks beside the phone's
+  own app-update card, and say they update Atlas on the PC, never the phone's
+  app. `tools/check_parity.py` classifies both routes `phone-only`.
 - **No real phone-driven update has been run.** The suites prove the card, the
   refusals, the locks and the state file; the field test - a phone raising the
   card, approving it with a fingerprint, and the PC updating - is still owed,

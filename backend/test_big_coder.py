@@ -476,14 +476,21 @@ def t_the_measured_allowance_is_one_window_and_not_a_general_rule():
             check("an allowance accepts spill up to the allowance itself",
                   out["ok"] is True, str(out))
 
+            # 2026-12-08: a measured allowance has room (`spill_ceiling`), so a
+            # load a few bytes over it is the measured load; "over" means past
+            # that room.
             w.spill_bytes = allowance + 1
+            out = B.load_coder(port=11450, num_ctx=32768, allow_spill=allowance)
+            check("one byte over a MEASURED allowance is inside its room and loads",
+                  out["ok"] is True, str(out))
+            w.spill_bytes = B.spill_ceiling(allowance) + 1
             out = B.load_coder(port=11450, num_ctx=32768, allow_spill=allowance)
             why = str(out.get("why") or "")
             check("one byte over the allowance is refused, not accepted",
                   out["ok"] is False, str(out))
             check("... and the reason names the actual spill AND the allowance, "
                   "so it cannot read as the old message",
-                  str(allowance + 1) in why and str(allowance) in why, why)
+                  str(B.spill_ceiling(allowance) + 1) in why and str(allowance) in why, why)
             check("... and the model is unloaded again",
                   not w.ports.get(11450), str(w.ports))
 
