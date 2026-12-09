@@ -26735,6 +26735,7 @@ def _run_note_append(f: dict, conversation=None, now: Optional[float] = None) ->
     sha, why = _note_read_for_write(path)
     if why:
         return Result(why, "note_append_refused")
+    _remember_touched(_title or name)
     # "add to my workout log that ..." carries the day its words belong under
     # (2026-11-16). The module files them under `## YYYY-MM-DD`, newest last,
     # and its own sentence names the file AND the heading.
@@ -27300,6 +27301,10 @@ NOTE_SURGICAL_NO_NOTE = (
 def _surgical_note(name: str):
     """`(path, sha, why)` for a note the owner named in a surgical sentence."""
     path, why, _title = _find_note(str(name or ""))
+    if path is None and why == "not_found" and re.search(r"\s+note$", str(name or ""), re.I):
+        # "... in my Shopping note": the word "note" belongs to the sentence.
+        name = re.sub(r"\s+note$", "", str(name), flags=re.I).strip()
+        path, why, _title = _find_note(name)
     if path is None:
         if why == "not_found":
             return None, "", NOTE_SURGICAL_NO_NOTE.format(name=name)
@@ -27319,6 +27324,7 @@ def _run_note_insert(f: dict) -> Result:
     mode = str(f.get("mode") or "under_heading")
     target = str(f.get("target") or "").strip()
     text = str(f.get("text") or "").strip()
+    _remember_touched(str(f.get("name") or ""))
     if not text or not target:
         return Result('Say what to add and where, like "add stretch under the Warm-up '
                       'heading in my workout log".', "note_insert_refused")
@@ -28004,6 +28010,302 @@ def _split_note_referral(text: str):
     return command, alias
 
 
+# ---------------------------------------------------------------------------
+#   LOOSE NOTE-ADDING WORDS (2026-12-09, "teach Atlas the nuance of adding to
+#   notes"). The grammar above is exact: it wants "my"/"the" before the note's
+#   name and the verb "add". People also say "append eggs to Shopping", "jot
+#   down eggs in Shopping", "add a to-do call mum to Shopping", "log in Ideas
+#   that I tried the app", "add oat milk to the milk line in Shopping" - and
+#   those fell to the model or to the calendar. This reader turns each of them
+#   into the exact shape the rest of the lane already understands (or into the
+#   same intent), and ONLY when the note it names really exists, so "add 5
+#   minutes to the timer" and "add milk to my shopping list" keep their owners.
+#   Nothing here writes: the intents it returns raise the same card, guardian
+#   copy and undo as before.
+# ---------------------------------------------------------------------------
+_NOTE_RECENT: dict = {}
+_NOTE_RECENT_TTL = 30 * 60
+
+
+def _remember_touched(title: str) -> None:
+    """The note this process last changed for the owner, so "that note" means it."""
+    if not title:
+        return
+    try:
+        _NOTE_RECENT.clear()
+        _NOTE_RECENT.update({"name": str(title), "at": time.time()})
+    except Exception:                       # noqa: BLE001 - never a write
+        pass
+
+
+def _recent_note_name() -> str:
+    if not _NOTE_RECENT or time.time() - float(_NOTE_RECENT.get("at") or 0) > _NOTE_RECENT_TTL:
+        return ""
+    return str(_NOTE_RECENT.get("name") or "")
+
+
+_NOTE_LOOSE_START = re.compile(
+    r"(?:please\s+)?(?:add|put|insert|append|write|jot|note|log|record|stick|pop|throw|"
+    r"tack|tag|label|link|change|replace|update|edit|correct|fix|swap|switch|file|save|"
+    r"in|on|under)\b")
+#: Words that are somebody else's destination, never a note's name.
+_NOTE_LOOSE_NOT_NOTES = frozenset({
+    "calendar", "my calendar", "timer", "alarm", "reminder", "reminders", "schedule",
+    "cart", "queue", "playlist", "contacts", "clipboard", "email", "inbox", "chat",
+    "conversation", "memory", "memories", "today", "tomorrow", "it", "this", "that",
+    "them", "list", "lists", "todo", "to-do", "to do"})
+#: "that note", "my last note", "the note I just made": the last note I changed.
+_NOTE_RECENT_WORDS = re.compile(
+    r"\b(?P<prep>to|in|into|on|of|from|under)\s+(?:(?:my|the)\s+)?"
+    r"(?:(?:last|latest|previous)\s+note(?:\s+(?:i|we)\s+(?:made|wrote|edited|changed|"
+    r"touched|used))?|(?:that|this|the\s+same)\s+note|the\s+note\s+(?:i|we)\s+(?:just\s+)?"
+    r"(?:made|created|wrote|edited|changed|updated|touched|opened))\b")
+_NOTE_LOOSE_POSITION = re.compile(
+    r"\b(?:under|underneath|before|after|heading|section|top\s+of|start\s+of|beginning\s+of|"
+    r"bottom\s+of|end\s+of|bullet|checkbox|checklist|quote|number|link|bold|italic|"
+    r"property|tag|line)\b")
+_NOTE_LOOSE_STAMP_TAIL = re.compile(
+    r"\s+(?:with|and)\s+(?:a\s+|the\s+|today'?s\s+)?"
+    r"(?P<stamp>time\s*-?stamp|date\s*-?stamp|timestamp|date|time)\s*$")
+_NOTE_LOOSE_KIND_LEAD = re.compile(
+    r"(?:a\s+|an\s+|another\s+|one\s+)?(?:new\s+)?(?P<kind>time\s*-?stamped|date\s*-?stamped|"
+    r"dated|timed|to-?do|task|check\s*box|checklist\s+item|unchecked\s+box|tick\s*box|"
+    r"bullet(?:\s+point)?|bulleted\s+list|bullet\s+list|numbered\s+list|number\s+list|"
+    r"checklist|check\s+list|quote|one\s+more\s+thing|another\s+thing|something\s+else|"
+    r"one\s+more\s+item|another\s+item|item|entry)\s+(?:entry|line|item|note|log|update|bullet|point)?\s*")
+_NOTE_LOOSE_KIND_AS = re.compile(
+    r"\s+as\s+(?:a\s+|an\s+)(?P<kind>bullet(?:\s+point)?|to-?do(?:\s+item)?|task|check\s*box|"
+    r"checklist\s+item|dated\s+entry|time\s*-?stamped\s+entry)\s*(?=(?:to|in|into|on)\s)")
+_NOTE_LOOSE_SPLIT = re.compile(
+    r"\s*(?::|;)\s*|\s+[-–—]\s+|\s+(?P<sep>saying|says|that|which\s+says)\s+|,\s+")
+_NOTE_LOOSE_VERBS = re.compile(
+    r"(?P<verb>jot\s+down|note\s+down|write\s+down|add|put|insert|append|write|stick|pop|"
+    r"throw|tack|log|record|save|file)\s+(?P<rest>.+)")
+_NOTE_LOOSE_SYN = frozenset({
+    "jot down", "note down", "write down", "stick", "pop", "throw", "tack", "log",
+    "record", "save", "file", "insert"})
+
+
+def _note_loose_exists(name: str, exists) -> bool:
+    name = str(name or "").strip().strip("\"'")
+    name = re.sub(r"\s+note$", "", name).strip()
+    if not name or name in _NOTE_LOOSE_NOT_NOTES:
+        return False
+    try:
+        if _list_owns_name(name):
+            return False
+    except Exception:                       # noqa: BLE001
+        pass
+    return bool(exists(name))
+
+
+def _note_split_dest(s: str, exists, preps=("to", "into", "in", "on", "onto", "inside")):
+    """`(head, prep, name, had_article, name_start)` for the note named at the END.
+
+    Tries each preposition from the left, so "call mum to Shopping" splits at
+    the right "to" and a note called "Trip to Paris" still resolves whole.
+    """
+    rx = re.compile(r"\s(" + "|".join(preps) + r")\s+((?:my|the)\s+)?(?=\S)")
+    for m in list(rx.finditer(s))[:8]:
+        tail = s[m.end():].strip().rstrip(".!?").strip()
+        if _note_loose_exists(tail, exists):
+            return (s[:m.start()].strip(), m.group(1), re.sub(r"\s+note$", "", tail).strip(),
+                    bool(m.group(2)), m.end())
+    return None
+
+
+def _note_dest_first(rest: str, exists):
+    """`(name, sep, text)` for "to Ideas: words" / "in Ideas that words"; else None."""
+    m = re.match(r"(?:to|into|in|on|inside)\s+(?:(?:my|the)\s+)?(?P<tail>.+)$", rest)
+    if not m:
+        return None
+    tail = m.group("tail")
+    for sp in _NOTE_LOOSE_SPLIT.finditer(tail):
+        name = tail[:sp.start()].strip()
+        text = tail[sp.end():].strip()
+        if text and _note_loose_exists(name, exists):
+            sep = (sp.group("sep") or ("," if sp.group(0).strip() == "," else ":")).strip()
+            return re.sub(r"\s+note$", "", name).strip(), sep, text
+    return None
+
+
+def _note_loose_rewrite(s: str, now: float, exists):
+    """A looser note-adding sentence as the exact one the lane reads, an Intent, or `s`."""
+    s0 = str(s or "").strip()
+    if len(s0) > 400 or not _NOTE_LOOSE_START.match(s0):
+        return s
+    s1 = re.sub(r"^please\s+", "", s0).rstrip(" .!?")
+    # "that note" / "my last note" -> the note I last changed (when there is one).
+    recent = _recent_note_name()
+    if recent:
+        s1 = _NOTE_RECENT_WORDS.sub(lambda m: m.group("prep") + " my " + recent + " note", s1)
+    # "in Ideas, add X" -> "add X in my Ideas note"
+    m = re.match(r"(?:in|on|for)\s+(?:(?:my|the)\s+)?(?P<name>[^,:]+?)(?:\s+note)?\s*,\s*"
+                 r"(?P<rest>(?:add|put|jot\s+down|note\s+down|write\s+down|log|record)\s+.+)$", s1)
+    if m and _note_loose_exists(m.group("name"), exists) \
+            and not re.search(r"\s(?:to|in|into|on)\s+(?:my|the)\s", m.group("rest")):
+        s1 = m.group("rest") + " in my " + m.group("name").strip() + " note"
+    stamp = ""
+    mt = _NOTE_LOOSE_STAMP_TAIL.search(s1)
+    if mt and _NOTE_LOOSE_VERBS.fullmatch(s1):
+        stamp = "time" if "time" in mt.group("stamp") else "date"
+        s1 = s1[:mt.start()]
+    # ---- heading / section words, update-as-replace, tag, link ------------------
+    m = re.fullmatch(r"(?:add|put|make)\s+(?:a\s+)?(?:new\s+)?(?:section|heading)\s+"
+                     r"(?:called\s+|named\s+|titled\s+)?(?P<h>.+?)\s+(?:with|containing|that\s+says|saying)\s+"
+                     r"(?P<text>.+?)\s+(?:to|in|into|on)\s+(?P<dest>.+)", s1)
+    if m:
+        hit = _note_split_dest("x to " + m.group("dest"), exists)
+        if hit:
+            return Intent("note_append", {"name": hit[2], "text": "## " + _fmt_raw(m.group("h").strip())
+                                          + "\n\n" + _fmt_raw(m.group("text").strip())})
+    m = re.fullmatch(r"(?:add|put)\s+(?P<mode>before|after)\s+(?:the\s+)?(?P<anchor>.+?)\s+(?:line\s+)?"
+                     r"(?:in|of)\s+(?P<dest>.+?)\s*:\s*(?P<text>.+)", s1)
+    if m:
+        hit = _note_split_dest("x in " + m.group("dest"), exists, preps=("in", "of"))
+        if hit:
+            return (f"add {m.group('text').strip()} {m.group('mode')} {m.group('anchor').strip()} "
+                    f"in my {hit[2]} note")
+    m = re.fullmatch(r"update\s+(?:(?:my|the)\s+)?(?P<name>.+?)(?:\s+note)?\s*[:,]\s*(?P<old>.+?)\s+"
+                     r"(?:is|are|was|=|->)\s+(?:now\s+)?(?P<new>.+)", s1)
+    if m and _note_loose_exists(m.group("name"), exists):
+        return f"replace {m.group('old').strip()} with {m.group('new').strip()} in my {m.group('name').strip()} note"
+    m = re.fullmatch(r"(?:add|put|make)\s+(?:a\s+)?(?:new\s+)?(?:heading|header|subheading)\s+"
+                     r"(?:called\s+|named\s+|titled\s+)?(?P<h>.+?)\s+(?:to|in|into|on)\s+(?P<dest>.+)", s1)
+    if m:
+        hit = _note_split_dest(" " + "x" + " to " + m.group("dest"), exists)
+        if hit:
+            return f"add a new section called {m.group('h')} to my {hit[2]} note"
+    m = re.fullmatch(r"(?:update|edit|correct|fix|swap|switch)\s+(?P<old>.+?)\s+(?:to|with|for)\s+"
+                     r"(?P<new>.+?)\s+in\s+(?P<dest>.+)", s1)
+    if m:
+        hit = _note_split_dest("x in " + m.group("dest"), exists, preps=("in",))
+        if hit:
+            return f"replace {m.group('old')} with {m.group('new')} in my {hit[2]} note"
+    m = re.fullmatch(r"(?:tag|label)\s+(?:(?:my|the)\s+)?(?P<name>.+?)(?:\s+note)?\s+(?:with|as)\s+"
+                     r"(?:the\s+)?(?:tag\s+)?(?P<tag>[#\w/-]+)", s1)
+    if m and _note_loose_exists(m.group("name"), exists):
+        return f"tag my {m.group('name').strip()} note with {m.group('tag')}"
+    m = re.fullmatch(r"link\s+(?:(?:my|the)\s+)?(?P<a>.+?)(?:\s+note)?\s+(?:to|with)\s+"
+                     r"(?:(?:my|the)\s+)?(?P<b>.+?)(?:\s+note)?", s1)
+    if m and _note_loose_exists(m.group("a"), exists) and _note_loose_exists(m.group("b"), exists):
+        return f"add a link to {m.group('b').strip()} in my {m.group('a').strip()} note"
+    # ---- a detail on the END of one existing line --------------------------------
+    m = re.fullmatch(r"(?:add|append|put|write)\s+(?:(?:some|more|a|the)\s+)?(?:details?|info|words|text)?\s*"
+                     r"(?P<text>.+?)\s+(?:to|onto|on)\s+(?:the\s+)?(?:end\s+of\s+)?(?:the\s+)?"
+                     r"(?P<anchor>.+?)\s+(?:line|item|entry|bullet)\s+(?:in|of|on)\s+(?P<dest>.+)", s1)
+    colon_detail = re.fullmatch(
+        r"(?:add|append|put|write)\s+(?:(?:some|more|a)\s+)?(?:details?|info)\s+(?:to|onto|on)\s+"
+        r"(?:the\s+)?(?P<anchor>.+?)\s+(?:line|item|entry|bullet)\s+(?:in|of|on)\s+(?P<dest>.+?)"
+        r"\s*(?::|;|,|\s-\s|\s+(?:saying|that|says)\s+)\s*(?P<text>.+)", s1)
+    upd = re.fullmatch(r"(?:update|extend|expand|amend)\s+(?:the\s+)?(?P<anchor>.+?)\s+"
+                       r"(?:line|item|entry)\s+(?:in|of|on)\s+(?P<dest>.+?)\s*(?::|;|\s+with\s+|\s+to\s+say\s+)"
+                       r"\s*(?:add\s+)?(?P<text>.+)", s1)
+    for got in (colon_detail, upd, m):
+        if not got:
+            continue
+        hit = _note_split_dest("x in " + got.group("dest"), exists, preps=("in", "of", "on"))
+        if hit and got.group("text").strip():
+            return Intent("note_insert", {"name": hit[2], "target": got.group("anchor").strip(),
+                                          "text": _fmt_raw(got.group("text").strip()),
+                                          "mode": "line_end"})
+    # ---- appending: stamps, to-dos, bullets, log, synonym verbs, in/on ------------
+    mv = _NOTE_LOOSE_VERBS.fullmatch(s1)
+    if not mv:
+        return _note_loose_fix_name(s1, exists, s0)
+    verb = re.sub(r"\s+", " ", mv.group("verb"))
+    rest = mv.group("rest").strip()
+    kind = ""
+    mk_filler = bool(re.match(r"(?:one\s+more\s+thing|another\s+thing|something\s+else|"
+                              r"one\s+more\s+item|another\s+item)\b", rest))
+    ma = _NOTE_LOOSE_KIND_AS.search(rest)
+    if ma:
+        kind = re.sub(r"\s+", "", ma.group("kind"))
+        rest = rest[:ma.start()] + " " + rest[ma.end():].lstrip()
+    else:
+        ml = _NOTE_LOOSE_KIND_LEAD.match(rest)
+        if ml:
+            kind = re.sub(r"\s+", "", ml.group("kind"))
+            rest = rest[ml.end():].strip()
+    if verb in ("log", "record") and not kind:
+        kind = "dated"
+    if stamp and not kind:
+        kind = "timestamped" if stamp == "time" else "dated"
+    if kind in ("bulletedlist", "bulletlist"):
+        kind = "bulletlist"
+    elif kind in ("numberedlist", "numberlist"):
+        kind = "numberedlist"
+    elif kind in ("checklist",):
+        kind = "checklist"
+    elif kind in ("onemorething", "anotherthing", "somethingelse", "onemoreitem",
+                  "anotheritem", "item", "entry"):
+        kind = ""
+    elif kind.startswith("bullet"):
+        kind = "bullet"
+    if kind in ("todo", "to-do", "task", "checkbox", "checklistitem", "uncheckedbox", "tickbox", "to-doitem", "todoitem"):
+        kind = "todo"
+    plain_ok = bool(verb in _NOTE_LOOSE_SYN or kind or mk_filler)
+    name = text = sep = ""
+    first = _note_dest_first(rest, exists)
+    if first:
+        name, sep, text = first
+    else:
+        hit = _note_split_dest(rest, exists)
+        if hit:
+            head, prep, name, had_article, _at = hit
+            text = head
+            if not plain_ok and prep in ("to", "into") and not _NOTE_LOOSE_POSITION.search(head):
+                return _note_loose_fix_name(s1, exists, s0)   # the exact shape handles it
+            if not plain_ok and prep not in ("in", "on", "onto", "inside"):
+                return _note_loose_fix_name(s1, exists, s0)
+            if not plain_ok and _NOTE_LOOSE_POSITION.search(head):
+                return _note_loose_fix_name(s1, exists, s0)
+            # "add a to-do call mum to Shopping": a trailing "to" before the name.
+    if not name or not text.strip(" \"'"):
+        return _note_loose_fix_name(s1, exists, s0)
+    text = text.strip().strip("\"“”").strip()
+    if text.lower() in _NOTE_VAGUE_TEXT:
+        return _note_loose_fix_name(s1, exists, s0)
+    name = _note_append_name(name)
+    text = _fmt_raw(text)
+    if kind in ("dated", "timestamped"):
+        if kind == "timestamped":
+            text = time.strftime("%H:%M", time.localtime(now)) + " " + text
+        return Intent("note_append", {"name": name, "text": text, "dated": _note_iso_day(now)})
+    if kind == "todo":
+        return Intent("note_append", {"name": name, "text": "- [ ] " + text})
+    if kind == "bullet":
+        return Intent("note_append", {"name": name, "text": "- " + text})
+    if kind == "quote":
+        return Intent("note_append", {"name": name, "text": "> " + text})
+    if kind in ("bulletlist", "numberedlist", "checklist"):
+        items = _fmt_items(text, True) or [text]
+        marks = {"bulletlist": lambda i, t: "- " + t, "checklist": lambda i, t: "- [ ] " + t,
+                 "numberedlist": lambda i, t: f"{i}. {t}"}[kind]
+        return Intent("note_append", {"name": name,
+                                      "text": "\n".join(marks(n + 1, t) for n, t in enumerate(items))})
+    if sep in ("that", "saying", "says", "which says"):
+        return f"add to my {name} note that {text}"
+    if sep:
+        return f"add to my {name} note: {text}"
+    return f"add {text} to my {name} note"
+
+
+def _note_loose_fix_name(s1: str, exists, original: str):
+    """Put "my" in front of a note named bare at the end ("... in Shopping")."""
+    left, colon, right = s1.partition(":")
+    hit = _note_split_dest(left, exists, preps=("to", "into", "in", "on", "of", "from", "inside"))
+    if not hit or hit[3]:
+        return original if s1 == original.rstrip(" .!?") else s1
+    head, prep, name, _had, _at = hit
+    if prep in ("on", "onto", "inside") and not _NOTE_LOOSE_POSITION.search(head):
+        prep = "to"
+    elif prep == "on":
+        prep = "in"
+    fixed = f"{head} {prep} my {name}" + (colon + right if colon else "")
+    return fixed
+
+
 def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     """The note/vault sentences above, or None (not ours).
 
@@ -28062,6 +28364,13 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     # sentences first ("can you merge two notes" was answered in pull-request
     # words; "add this to the top of my Shopping note" asked what to add to a
     # note called "top of my Shopping").
+    try:
+        loose = _note_loose_rewrite(s, now, _named_note_exists)
+    except Exception:                       # noqa: BLE001 - the exact grammar still runs
+        loose = s
+    if isinstance(loose, Intent):
+        return loose
+    s = loose
     got = _note_control_asking(s)
     if got is not None:
         return got

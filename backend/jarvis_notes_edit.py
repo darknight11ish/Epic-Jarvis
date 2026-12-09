@@ -1199,11 +1199,30 @@ def _append_block(old: bytes, text: str) -> bytes:
         lead = b""
     elif old.endswith(b"\n\n"):
         lead = b""
+    elif _continues_list(old, text):
+        # "add eggs as a bullet to Shopping" joins the list the note already ends
+        # with, instead of starting a second list after a blank line.
+        lead = b"" if old.endswith(b"\n") else b"\n"
     elif old.endswith(b"\n"):
         lead = b"\n"
     else:
         lead = b"\n\n"
     return lead + body + b"\n"
+
+
+_LIST_MARK = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+
+
+def _continues_list(old: bytes, text: str) -> bool:
+    """True when the new words are ONE list item and the note ends on a list item."""
+    first = str(text or "").lstrip()
+    if "\n" in first.strip() or not _LIST_MARK.match(first):
+        return False
+    try:
+        last = old.decode("utf-8").rstrip("\r\n").splitlines()[-1]
+    except (UnicodeDecodeError, IndexError):
+        return False
+    return bool(_LIST_MARK.match(last))
 
 
 #: A date heading a dated append uses - exactly `## YYYY-MM-DD`, which is the
@@ -2228,6 +2247,41 @@ def _insert_at_anchor(text: str, anchor: str, mode: str, new_text: str):
     return new_lines, preview, ""
 
 
+def _append_to_line(text: str, anchor: str, new_text: str):
+    """`(new_text, preview, why)` - the owner's words added to the END of ONE line.
+
+    "add oat milk to the milk line in my Shopping note" is a DETAIL on a fact
+    the note already holds, not a new line. The line is found by the same rule
+    as a before/after anchor (the words must appear on exactly one line), its
+    own bytes stay as they were, and the new words follow them after one space
+    - or directly, when they begin with punctuation the owner chose (, ; : . ) -).
+    """
+    want = str(anchor or "").strip().strip('"').strip("'")
+    if not want:
+        return text, {}, "which line should the words go on the end of?"
+    addition = " ".join(str(new_text or "").split())
+    if not addition:
+        return text, {}, "what should be added to that line?"
+    eol = _eol_of(text)
+    lines = _lines(text)
+    hits = [i for i, line in enumerate(lines) if want.casefold() in _line_body(line).casefold()]
+    if not hits:
+        return text, {}, f'I could not find "{want}" in this note, so nothing was changed.'
+    if len(hits) > 1:
+        return text, {}, (f'"{want}" is on {len(hits)} lines in this note, so nothing '
+                          "was changed - give words that are on one line.")
+    i = hits[0]
+    body = _line_body(lines[i])
+    tail = lines[i][len(body):]
+    glue = "" if addition[0] in ",;:.)-\u2013\u2014" else " "
+    changed = body.rstrip() + glue + addition
+    if not tail and i < len(lines) - 1:
+        tail = eol
+    lines[i] = changed + tail
+    preview = _preview(body, changed, note="on the end of the \"" + _split_clip(want) + "\" line")
+    return "".join(lines), preview, ""
+
+
 def _insert_at_top(text: str, new_text: str):
     """`(new_text, preview, why)` - the line at the TOP of the note's own words.
 
@@ -2435,8 +2489,8 @@ def handle_insert(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
     mode = str(body.get("mode") or "").strip().lower() if isinstance(body, dict) else ""
     target = str((body or {}).get("target") or "").strip() if isinstance(body, dict) else ""
     text = (body or {}).get("text") if isinstance(body, dict) else None
-    if mode not in ("under_heading", "before", "after", "top"):
-        return _error(400, "mode must be under_heading, before, after or top.",
+    if mode not in ("under_heading", "before", "after", "top", "line_end"):
+        return _error(400, "mode must be under_heading, before, after, top or line_end.",
                       state="refused")
     if not isinstance(text, str) or not text.strip():
         return _error(400, "Need the words to add as text.", state="refused")
@@ -2449,6 +2503,21 @@ def handle_insert(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
             return new, said, preview, ""
         words = f'add "{_split_clip(text)}" at the top of'
         action = "add a line at the top of a note"
+        code, out = _start_surgical("insert", body, gate_check, wait_s, by,
+                                    transform, words, action)
+        if isinstance(out, dict) and isinstance(out.get("message"), str):
+            out["message"] = out["message"].replace(
+                "{rel}", str(out.get("path") or "the note"))
+        return code, out
+    if mode == "line_end":
+        def transform(current):
+            new, preview, why = _append_to_line(current, target, text)
+            if why:
+                return current, "", {}, why
+            said = f'Added "{_split_clip(text)}" to the end of the "{_split_clip(target)}" line in {{rel}}.'
+            return new, said, preview, ""
+        words = f'add "{_split_clip(text)}" to the end of the "{_split_clip(target)}" line in'
+        action = "add words to the end of a line"
         code, out = _start_surgical("insert", body, gate_check, wait_s, by,
                                     transform, words, action)
         if isinstance(out, dict) and isinstance(out.get("message"), str):
