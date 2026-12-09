@@ -22,13 +22,19 @@ THE RULES IT KEEPS (each is enforced in code and proved in test_messaging.py)
     text (`tainted`) nothing sends at all.
   * The words sent are the words on the card: a draft is fixed by a hash when it
     is made, and an edit is a NEW draft that needs its own card.
-  * `send()` needs `approved=True` from the approval card's own answer, for that
-    one draft. A draft sends once; a second try is refused.
-  * No broadcast: @channel, @here, @everyone and Slack's <!channel> forms are
-    refused, so one card can never ping a whole workspace.
+  * `send()` takes NO approval or taint flag from its caller. The gate installs
+    two checks with `install_gate()` - "did the card for THIS draft and THIS exact
+    text get approved" and "does the conversation hold outside text" - and
+    `send()` asks them itself. With no gate installed it refuses (fails closed).
+    A draft sends once; a second try is refused.
+  * No broadcast: @channel, @here, @everyone and every Slack `<!...>` special
+    mention (<!channel>, <!here>, <!everyone>, <!subteam^...> user groups) are
+    refused, so one card can never ping a workspace or a group.
   * At most 5 sends per hour, whatever the cards say.
-  * The Slack token is read only when a send is approved, is sent to
-    slack.com and nowhere else, and is never logged, returned or put in an
+  * The Slack token is read only when a send is approved, from a source the
+    connect-account door installs with `install_token_source()` (Windows
+    Credential Manager). It is never read from environment variables, is sent
+    to slack.com and nowhere else, and is never logged, returned or put in an
     error. Reading a channel returns the messages as OUTSIDE TEXT: fenced,
     one-time codes hidden, never to be acted on or saved as a fact.
   * Message content is private (rule 1): it is never offered to cloud escalation
@@ -41,7 +47,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import secrets
 import threading
@@ -75,7 +80,7 @@ _NEVER_REPLY = re.compile(
     r"(bank|banking|finance|paypal|venmo|revolut|wallet|\.mms\b|\.sms\b|messaging\.mms|"
     r"android\.apps\.messaging|samsung\.android\.messaging|android\.mms|dialer|telecom)", re.I)
 _BROADCAST = re.compile(
-    r"(<!(channel|here|everyone)[^>]*>|(?<![\w.])@(channel|here|everyone)\b)", re.I)
+    r"(<![^>]*>|<!subteam|(?<![\w.])@(channel|here|everyone)\b)", re.I)
 _SECRET_TOKEN = re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{8,}\b")
 _ONE_TIME_CODE = re.compile(r"(?<!\d)\d{4,8}(?!\d)")
 _CODE_HINT = re.compile(r"(code|otp|passcode|verification|one[- ]time|pin)", re.I)
@@ -158,12 +163,29 @@ def reply_apps(framework: Optional[dict] = None) -> list:
 _lock = threading.Lock()
 _drafts: dict = {}
 _sent_at: list = []
+#: Installed by the gate / connect-account wiring, never passed by a caller.
+_gate: dict = {"approved": None, "tainted": None}
+_token_source: dict = {"get": None}
+
+
+def install_gate(approved: Callable[[str, str], bool], tainted: Callable[[], bool]) -> None:
+    """The gate's side: `approved(draft_id, sha)` is True only if the approval card
+    for that draft with that exact text was approved; `tainted()` is True while the
+    conversation holds outside text."""
+    _gate["approved"], _gate["tainted"] = approved, tainted
+
+
+def install_token_source(get: Callable[[], str]) -> None:
+    """The connect-account door's Credential Manager reader for the Slack token."""
+    _token_source["get"] = get
 
 
 def reset_for_tests() -> None:
     with _lock:
         _drafts.clear()
         _sent_at.clear()
+    _gate.update(approved=None, tainted=None)
+    _token_source["get"] = None
 
 
 def _sha(channel: str, to: str, text: str) -> str:
@@ -254,10 +276,14 @@ def cancel(draft_id: str) -> bool:
 
 # -------------------------------------------------------------------- send ----
 
-def _default_token() -> str:
-    # The Credential Manager connect card for Slack arrives with the next change;
-    # until then only an environment variable can hold the token.
-    return os.environ.get("JARVIS_SLACK_TOKEN", "").strip()
+def _token() -> str:
+    """The installed source's token, or "" - there is deliberately no environment
+    variable or file fallback."""
+    get = _token_source["get"]
+    try:
+        return str(get() or "").strip() if get else ""
+    except Exception:                                    # noqa: BLE001 - fail closed
+        return ""
 
 
 def _default_post(url: str, headers: dict, body: bytes, timeout: float = 15.0) -> tuple:
@@ -276,18 +302,21 @@ def _host_ok(url: str) -> bool:
     return bool(m) and m.group(1).lower() == SLACK_HOST
 
 
-def send(draft_id: str, *, approved: Any, tainted: bool = False,
-         framework: Optional[dict] = None,
-         token_getter: Callable[[], str] = _default_token,
+def send(draft_id: str, *, framework: Optional[dict] = None,
          post: Callable[..., tuple] = _default_post,
          clock: Callable[[], float] = time.time) -> dict:
-    """Send ONE approved draft. `approved` must be exactly True, the approval
-    card's own answer for this draft."""
+    """Send ONE approved draft. Approval and taint come from the installed gate,
+    never from the caller; with no gate installed this refuses."""
     if not enabled(framework):
         raise MessagingRefused("off")
-    if approved is not True:
+    ask_approved, ask_tainted = _gate["approved"], _gate["tainted"]
+    if ask_approved is None or ask_tainted is None:
         raise MessagingRefused("unapproved")
-    if tainted:
+    try:
+        is_tainted = bool(ask_tainted())
+    except Exception:                                    # noqa: BLE001 - fail closed
+        is_tainted = True
+    if is_tainted:
         raise MessagingRefused("tainted")
     now = clock()
     with _lock:
@@ -298,6 +327,12 @@ def send(draft_id: str, *, approved: Any, tainted: bool = False,
         if d["sent"]:
             raise MessagingRefused("sent")
         if d["sha"] != _sha(d["channel"], d["to"], d["text"]):
+            raise MessagingRefused("unapproved")
+        try:
+            ok_card = ask_approved(d["id"], d["sha"]) is True
+        except Exception:                                # noqa: BLE001 - fail closed
+            ok_card = False
+        if not ok_card:
             raise MessagingRefused("unapproved")
         # The allow-list is checked again at send time: it may have been changed.
         if d["channel"] == CHANNEL_SLACK and d["to"] not in slack_channels(framework):
@@ -313,7 +348,7 @@ def send(draft_id: str, *, approved: Any, tainted: bool = False,
             _sent_at.append(now)
             return {"ok": True, "handoff": "phone", "app": d["to"], "text": d["text"],
                     "words": "Approved. Your phone will open the reply for you to finish in the app."}
-        token = token_getter()
+        token = _token()
         if not token:
             raise MessagingRefused("token")
         d["sent"] = True              # claimed before the call, so a retry cannot double-send
@@ -356,7 +391,6 @@ def _tidy(text: str) -> str:
 
 
 def read_channel(channel: str, limit: int = 10, *, framework: Optional[dict] = None,
-                 token_getter: Callable[[], str] = _default_token,
                  post: Callable[..., tuple] = _default_post) -> dict:
     """Read the latest messages of ONE allow-listed channel, on request.
 
@@ -366,7 +400,7 @@ def read_channel(channel: str, limit: int = 10, *, framework: Optional[dict] = N
         raise MessagingRefused("off")
     if channel not in slack_channels(framework):
         raise MessagingRefused("channel")
-    token = token_getter()
+    token = _token()
     if not token:
         raise MessagingRefused("token")
     n = max(1, min(MAX_READ, int(limit or 10)))
