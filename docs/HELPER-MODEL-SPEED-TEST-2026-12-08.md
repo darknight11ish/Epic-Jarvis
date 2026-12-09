@@ -53,3 +53,18 @@ carry `cost_cents` (an estimate, from the spend record). Numbers only; no conver
   same day (`think: false`, and an empty answer is "not proven").
 - Not enough to switch on: three short prompts, one run, and the slowest helper sample was
   no faster than the base. Next: longer, varied prompts before deciding on a switch.
+
+## Result of the longer run (2026-12-09): NOT worth switching on in this build
+13 varied prompts, temperature 0, thinking off, 5 counted rounds after a warm-up, one model
+loaded at a time, temporary three-card Ollama 0.40.21 (32768 context, q8_0 cache).
+- Overall median 28.2 tok/s without, 31.2 with the helper: about **1.1x**. The helper was
+  slower than the base in 31 of 65 paired runs. Short formulaic answers gained (JSON,
+  Fibonacci code up to 2.1x); long explanations, lists and chats were often slower (0.6-0.9x).
+- **The words changed.** Identical in 30 of 65 pairs: every answer of 200+ tokens differed
+  from the base (for example "inside the fridge" vs "inside the freezer"), the same way each
+  time, while either model alone repeated exactly. So it was not noise, and "same answer,
+  only faster" did not hold here. Cause not found.
+- Memory: the helper adds 666 / 280 / 788 MiB on cards 0 / 1 / 2 (about 1.7 GB total) on top
+  of the base (10321 / 3685 / 4437 MiB). The file itself is 461,766,752 bytes.
+- Decision: leave off, build no switch. Revisit only after a newer Ollama or a fix for the
+  differing long answers.
