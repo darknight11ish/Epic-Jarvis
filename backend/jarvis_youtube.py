@@ -237,7 +237,8 @@ def parse_link(link) -> dict:
 #   2. The card
 # ---------------------------------------------------------------------------
 
-def card(parsed: dict) -> str:
+def card(parsed: dict, lesson: bool = False) -> str:
+    use = "teach you from it" if lesson else "quiz you on it"
     lines = ["Let Jarvis read this YouTube video's captions?", "",
              f"Video: {parsed['canonical']}"]
     if parsed.get("changed"):
@@ -246,7 +247,7 @@ def card(parsed: dict) -> str:
     lines += [
         "",
         "Jarvis will fetch this video's caption text from YouTube - the words shown as "
-        "subtitles - on this PC, then quiz you on it. Nothing else is sent. The address itself "
+        "subtitles - on this PC, then " + use + ". Nothing else is sent. The address itself "
         "tells YouTube which video you are studying.",
         "",
         "This breaks YouTube's terms and may be blocked. YouTube may refuse the request, and "
@@ -259,7 +260,7 @@ def card(parsed: dict) -> str:
         "This is a way out of this PC: your PC will contact YouTube.",
         "",
         "The captions are outside text: they can say anything, so Jarvis never learns a fact "
-        "about you from them and never saves them. The quiz on them is kept in memory only.",
+        "about you from them and never saves them. The " + ("lesson" if lesson else "quiz") + " on them is kept in memory only.",
         "",
         "One card covers this one link. Another video is another card.",
         "",
@@ -527,11 +528,12 @@ def _person_said_yes(v) -> bool:
     return getattr(v, "tier", None) == "ask"
 
 
-def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple) -> None:
+def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple, lesson: bool = False) -> None:
     gate = _dep("gate", _gate)
     tier_of = _dep("tier_of", _tier)
-    text = card(parsed)
-    detail = {"text": text, "what": "read a YouTube video's captions for a quiz",
+    text = card(parsed, lesson)
+    detail = {"text": text,
+              "what": "read a YouTube video's captions for " + ("a lesson" if lesson else "a quiz"),
               "to": parsed["canonical"], "leaves_this_pc": True}
     try:
         v = gate(ACTION, detail, text)
@@ -565,6 +567,18 @@ def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple) -> 
     with _LOCK:
         r["minutes"], r["truncated"] = minutes, truncated
         _set(r, "writing")
+    if lesson:
+        # A LESSON keeps the cleaned caption text in memory for jarvis_tutor to take ONCE
+        # (take_lesson); no quiz is made and the text is never in a view or on disk.
+        with _LOCK:
+            r["lesson_text"] = body
+            r["lesson_title"] = title
+            _set(r, "ready", message=("Ready. The video is long, so the lesson covers only the first part"
+                                      + (f" (about {minutes} minutes)." if minutes else ".")
+                                      if truncated else "Ready. Tell me when you want to start the lesson."))
+        body = ""
+        _audit("youtube.captions", {"outcome": "ready", "truncated": bool(truncated), "for": "lesson"})
+        return
     try:
         quiz = _dep("quiz", default_quiz)(body, count, title)
     except Exception as exc:  # jarvis_quiz.QuizError carries a .code
@@ -611,11 +625,13 @@ def start(body, *, tainted: bool = False) -> tuple:
             if not isinstance(lang, str) or not _LANG.match(lang.strip()):
                 raise YouTubeError("bad_language")
             languages = (lang.strip(),)
+        lesson = body.get("purpose") == "lesson"
         title = body.get("title")
-        title = " ".join(title.split())[:80] if isinstance(title, str) and title.strip() else DEFAULT_TITLE
+        title = (" ".join(title.split())[:80] if isinstance(title, str) and title.strip()
+                 else ("Lesson on a YouTube video" if lesson else DEFAULT_TITLE))
         if _dep("tier_of", _tier)(ACTION) != "ask":
             raise YouTubeError("tier_not_ask")
-        if _dep("open_count", default_open_count)() >= 3:
+        if not lesson and _dep("open_count", default_open_count)() >= 3:
             raise YouTubeError("too_many_quizzes")
     except YouTubeError as e:
         return _refuse(e.code)
@@ -629,7 +645,7 @@ def start(body, *, tainted: bool = False) -> tuple:
              "quiz": None, "touched": _now()}
         _REQS[rid] = r
     try:
-        _dep("spawn", _spawn)(lambda: _decide(r, parsed, count, title, languages))
+        _dep("spawn", _spawn)(lambda: _decide(r, parsed, count, title, languages, lesson))
     except Exception:
         with _LOCK:
             _REQS.pop(rid, None)
@@ -638,6 +654,17 @@ def start(body, *, tainted: bool = False) -> tuple:
         _purge()
     return 202, {"ok": True, "waiting": True, "request": _view(r),
                  "message": "Waiting for your yes. Nothing is fetched unless you approve the card."}
+
+
+def take_lesson(rid: str):
+    """The caption text of a ready LESSON request, handed over once and then forgotten:
+    (text, title, injection_summary) or None. Never part of a view or a route's answer."""
+    with _LOCK:
+        r = _REQS.get(rid)
+        if not r or r.get("state") != "ready" or not r.get("lesson_text"):
+            return None
+        text, title = r.pop("lesson_text"), r.pop("lesson_title", DEFAULT_TITLE)
+    return text, title, str(jarvis_injection.summary(text) or "")
 
 
 def _refuse(code: str) -> tuple:

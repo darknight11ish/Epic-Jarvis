@@ -553,6 +553,31 @@ def t_it_becomes_an_ordinary_outside_quiz():
           "Chlorophyll" not in json.dumps(Y._REQS[res[1]["request"]["id"]]["message"]))
 
 
+def t_a_video_lesson_keeps_the_card_and_hands_the_text_over_once():
+    r = fresh()
+    res = go(purpose="lesson")
+    rid = res[1]["request"]["id"]
+    st = Y.show(rid)[1]["request"]
+    check("a lesson asks the SAME card, worded for a lesson, before any fetch",
+          r.events == ["card", "fetch"] and "teach you from it" in r.cards[0][2]
+          and "quiz you on it" not in r.cards[0][2] and "lesson" in r.cards[0][1]["what"], str(r.cards[0][2])[:300])
+    check("it is ready with no quiz made and no model call", st["state"] == "ready" and st["quiz"] is None
+          and r.model_calls == [])
+    check("no view or route answer carries the caption text",
+          "lesson_text" not in json.dumps(Y.show(rid)[1]) and "lesson_text" not in json.dumps(Y.status()[1]))
+    got = Y.take_lesson(rid)
+    check("the text is handed over once, with a title", got and len(got[0]) > 200 and got[1] == "Lesson on a YouTube video", str(got)[:100])
+    check("a second take gets nothing (it is not kept)", Y.take_lesson(rid) is None)
+    r = fresh(verdict=NO)
+    res = go(purpose="lesson")
+    check("a no fetches nothing and keeps nothing",
+          r.fetches == [] and Y.take_lesson(res[1]["request"]["id"]) is None)
+    r = fresh()
+    Y._REQS.clear()
+    check("a quiz is unaffected by the lesson path (card still says quiz)",
+          "quiz you on it" in Y.card(Y.parse_link(CANON)))
+
+
 def t_a_pasted_text_quiz_is_unchanged():
     fresh()
     code, out = Q.handle_post("/api/quiz", {"text": (SENT + SENT2) * 2, "count": 2})

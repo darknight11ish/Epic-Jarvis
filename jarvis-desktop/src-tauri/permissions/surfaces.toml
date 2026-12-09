@@ -924,6 +924,11 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
+  # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
+  # marking is as strict at every setting. Settings window only.
+  "allow-get-tutor-settings",
+  "allow-set-tutor-settings",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`

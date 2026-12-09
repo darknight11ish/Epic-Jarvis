@@ -216,7 +216,9 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # the owner says as `answer`). Measured 342 on this tree (290
                    # before); 360 keeps the usual headroom. A separate tool would
                    # have cost a switch in four apps instead.
-                   "quiz_me": 360,
+                   # RAISED again 360 -> 380 on 2026-12-09 (later): `transcript` is a
+                   # teach source of its own and `video` can be taught from. Measured 373.
+                   "quiz_me": 380,
                    # The five repo-taking tools the 2026-11-18 REPO_ARG_HINT
                    # sentence pushed over the 300 default, measured on this tree
                    # with this module's own rule: github_pr_review 347,

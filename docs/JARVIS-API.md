@@ -43011,3 +43011,9 @@ request is answered in chat and never reaches it, and the three safety cards (`a
 event link is stale, and keeps chat's own short undo history in memory. A device with no
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
+
+## 237. Teaching settings and teaching from a video or transcript (2026-12-09)
+
+`GET /api/tutor-settings` answers `{"ok", "title", "detail", "chunk", "hints", "depth", "defaults", "settings": [{"key", "title", "value", "choices": [{"id", "label"}]}]}` for the three choices of "teach me": `chunk` (`short`, `normal`, `long` = 2, 4 or 6 sentences a piece), `hints` (0, 1 or 2 before Atlas tells the answer) and `depth` (`beginner`, `normal`, `challenge`). `POST /api/tutor-settings` takes any of them (`{"chunk": "long"}`) and answers the same body plus `said`; a value that is not one of the choices is `400 bad_value` with a sentence, never replaced. Cardless; it paces a lesson and never changes how strictly an answer is marked. It is saved in `tutor-prefs.json` beside the other settings, read by `jarvis_tutor.settings()` (a lesson's own arguments beat it and are not saved). Installed by the ready plug-in `tutor-settings` (`jarvis_tutor_prefs.install`), no patch.
+
+The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
