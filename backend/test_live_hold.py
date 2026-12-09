@@ -16,10 +16,13 @@ require_shipped("jarvis_live.py", "jarvis_speech.py", "jarvis_framework.py")
 import jarvis_live as L  # noqa: E402
 
 FAILED = []
+TOTAL = 0
 
 
 def check(name, ok, detail=""):
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f" :: {detail}"))
+    global TOTAL
+    TOTAL += 1
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"\n        {detail}"))
     if not ok:
         FAILED.append(name)
 
@@ -93,7 +96,7 @@ def main():
     check("think hold 150: still on at 100 s", think({"think_hold_s": 150}) is True)
     check("think hold is capped", with_cfg({"think_hold_s": 99999}, L.think_hold_seconds) == L.THINK_HOLD_MAX_S)
 
-    print("\n%s" % ("ALL PASSED" if not FAILED else f"{len(FAILED)} FAILED"))
+    print(f"\n{TOTAL - len(FAILED)} passed, {len(FAILED)} failed")
     sys.exit(1 if FAILED else 0)
 
 
