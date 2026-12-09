@@ -163,6 +163,7 @@ MAX_NEEDS = 3            # a step may wait on at most 3 other steps
 #: its own read (`GET /api/goals/<id>/progress`); this is what the reminder
 #: area shows under a goal without a second request.
 RECENT_PROGRESS = 3
+STALL_DAYS = 14          # no tick, no progress line, no edit for this long = "stalled" (briefing only)
 STEP_IDS = tuple(f"s{i}" for i in range(1, 10))     # "s1".."s9"
 _BENCH_ID = re.compile(r"[0-9a-f]{32}")
 
@@ -1084,6 +1085,52 @@ class Goals:
         if isinstance(f, dict) and f.get("state") == "range":
             return str(f.get("words") or "")
         return ""
+
+    def brief_lines(self, now: Optional[float] = None, limit: int = 3) -> list:
+        """What the morning briefing says about the owner's own active goals:
+        one dict per goal - {"id", "text", "line", "stalled_days"}. Reads
+        only. Calls no model, raises no card and acts on nothing: the "next
+        step" is the owner's OWN next open step from their own plan, and a
+        goal with no movement for STALL_DAYS is only noticed, never nudged
+        into doing anything. Goals are never learned as memory from here. A
+        health or money number is kept off the line (the pace line already
+        leaves those out)."""
+        now = float(now if now is not None else self.now())
+        out = []
+        for g in self.list():
+            if g["status"] != "active":
+                continue
+            plan = g["plan"]
+            open_steps = [s for s in plan if s["state"] != "done"]
+            last = float(g.get("changed") or g.get("created") or 0.0)
+            for p in g.get("progress") or []:
+                last = max(last, float(p.get("at") or p.get("created") or 0.0))
+            days = int(max(0.0, now - last) // 86400)
+            stalled = days if days >= STALL_DAYS else 0
+            nxt = self.next_open_step(g["id"])
+            name = _short(g["text"], 60)
+            if nxt is None and not open_steps:
+                line = f'{name}: every step is marked done - mark the goal done?'
+            elif nxt is None:
+                wait = self._waiting_on(plan)
+                line = f'{name}: waiting on "{_short(wait["step"])}" first.' if wait else f"{name}."
+            else:
+                by = f" ({nxt['by']})" if nxt.get("by") else ""
+                line = f'{name}: next step "{_short(nxt["step"])}"{by}.'
+                pace = self._pace_line(nxt)
+                if pace:
+                    line += " " + pace
+            if stalled:
+                line += (f" No movement for {stalled} days - pick it up, change the plan, "
+                         f"or pause it?")
+            out.append({"id": g["id"], "text": g["text"], "line": line,
+                        "stalled_days": stalled, "_last": last})
+        # Stalled goals first (they are the ones that need a look), then the
+        # most recently touched.
+        out.sort(key=lambda r: (-r["stalled_days"], -r["_last"]))
+        for r in out:
+            r.pop("_last", None)
+        return out[:max(1, int(limit))]
 
     def on_checkin(self, goal_id: str) -> None:
         """register_kind's on_fire for KIND. Calls no model, no tool, and

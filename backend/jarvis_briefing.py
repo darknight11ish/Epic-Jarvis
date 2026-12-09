@@ -1244,6 +1244,32 @@ def _todo_section(sched, now: float) -> dict:
     return _section("todo", "To-do list", "ok", summary, items)
 
 
+MAX_GOAL_ITEMS = 3
+
+
+def _goals_section(now: float) -> Optional[dict]:
+    """The owner's own active goals, each with its next step, and a plain
+    notice when one has not moved for two weeks (2026-12-08). Reads goals.db
+    only: no model, no network, no card, nothing learned, nothing acted on. No
+    section at all when there are no active goals or the read fails, so a
+    briefing never fails on this."""
+    try:
+        import jarvis_goals
+        rows = jarvis_goals.get().brief_lines(now, MAX_GOAL_ITEMS + 1)
+    except Exception:
+        return None
+    if not rows:
+        return None
+    items = [_clean(r["line"], 240) for r in rows[:MAX_GOAL_ITEMS]]
+    if len(rows) > MAX_GOAL_ITEMS:
+        items.append("... and more on the Goals screen")
+    stalled = sum(1 for r in rows if r.get("stalled_days"))
+    summary = _plural(len(rows), "active goal") + "."
+    if stalled:
+        summary += f" {stalled} with no movement lately."
+    return _section("goals", "Goals", "ok", summary, items)
+
+
 def _approvals_section(deps: Deps) -> dict:
     n = deps.pending_count()
     if n is None:
@@ -1362,7 +1388,11 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
             sections.append(prep)
     else:
         warnings, prep_cards = [], []
-    sections.extend([today, todo, approvals])
+    sections.extend([today, todo])
+    goals_sec = _goals_section(now)
+    if goals_sec is not None:
+        sections.append(goals_sec)
+    sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])
     if "news" in got:
