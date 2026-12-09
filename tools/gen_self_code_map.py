@@ -685,7 +685,7 @@ SUBSYSTEMS = (
                    "chart and the quiz he asked for.",
         "modules": (
             "jarvis_wellbeing", "jarvis_mood", "jarvis_medical_advocate",
-            "jarvis_spending", "jarvis_money_parse", "jarvis_retirement",
+            "jarvis_timeline", "jarvis_spending", "jarvis_money_parse", "jarvis_retirement",
             "jarvis_progress", "jarvis_quiz", "jarvis_quiz_cloud",
             "jarvis_study_notes", "jarvis_quiz_tool",
         ),

@@ -797,6 +797,32 @@ def _run_mood_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _timeline_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit and mood phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.timeline_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("timeline_phrase", {"kind": kind, **fields})
+
+
+def _run_timeline_phrase(intent: Intent) -> Result:
+    """A day's recap from the chat history, habits and mood log - only the ones
+    switched on, nothing kept. Private; never learned as memory."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.timeline_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That timeline step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _calm_exercise(s: str) -> Optional[Intent]:
     """"help me breathe" / "ground me" (2026-12-08): a fixed script from
     jarvis_wellbeing, never the model's words. answer_turn has already refused
@@ -2290,6 +2316,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # in my briefing", "turn it off", "forget what changed notes". Whole-match;
     # turning on raises ONE card. No model.
     got = _changes_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the timeline (2026-12-08): "what was I doing on Tuesday", "turn on
+    # chats in my timeline". Whole-match; each source asks ONE card; nothing kept.
+    got = _timeline_phrase(s)
     if got is not None:
         return got
 
@@ -40941,6 +40973,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_calm_exercise(intent)
     if n == "changes_phrase":
         return _run_changes_phrase(intent)
+    if n == "timeline_phrase":
+        return _run_timeline_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
