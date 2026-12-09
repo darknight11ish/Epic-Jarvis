@@ -182,7 +182,7 @@ def main() -> int:
           "phone_listener_down" not in answer().get("degraded", []))
 
     # ---- 3. configured non-loopback, nothing listening: FAIL, named ---------
-    state_file("100.75.21.228")
+    state_file("100.64.0.7")
     real_create = mod.socket.create_connection
     probes = []
 
@@ -200,11 +200,11 @@ def main() -> int:
           field.get("configured") is True, field)
     check("... listening false", field.get("listening") is False, field)
     check("... bind_address names the address AND port",
-          field.get("bind_address") == "100.75.21.228:4719", field)
+          field.get("bind_address") == "100.64.0.7:4719", field)
     check("... and degraded names phone_listener_down",
           body.get("degraded") == ["phone_listener_down"], body.get("degraded"))
     check("... the probe went to that exact address and port, with the ~0.5 s cap",
-          probes and probes[0][0] == ("100.75.21.228", 4719)
+          probes and probes[0][0] == ("100.64.0.7", 4719)
           and probes[0][1] == mod._PHONE_PROBE_TIMEOUT, probes)
 
     # ---- 4. a listener that answers -> listening true, NOT degraded ---------
@@ -227,10 +227,10 @@ def main() -> int:
     check("a configured listener that answers -> listening true",
           field.get("configured") is True and field.get("listening") is True, field)
     check("... bind_address is unchanged", field.get("bind_address")
-          == "100.75.21.228:4719", field)
+          == "100.64.0.7:4719", field)
     check("... and nothing is degraded", body.get("degraded") == [], body.get("degraded"))
     check("... the probe asked exactly the configured socket",
-          seen and seen[0][0] == ("100.75.21.228", 4719), seen)
+          seen and seen[0][0] == ("100.64.0.7", 4719), seen)
 
     # ---- the hole case: a malformed file is absent, never a crash -----------
     mod.PHONE_LISTENER_FILE.write_text("{not json", encoding="utf-8")
@@ -291,7 +291,7 @@ def main() -> int:
           not mod.PHONE_LISTENER_FILE.exists())
     mod.HUD_TOKEN = "s3cret-token-that-must-never-reach-disk"
     try:
-        mod._phone_listener_write("100.75.21.228")
+        mod._phone_listener_write("100.64.0.7")
     finally:
         raw = (mod.PHONE_LISTENER_FILE.read_text(encoding="utf-8")
                if mod.PHONE_LISTENER_FILE.exists() else "")
@@ -303,7 +303,7 @@ def main() -> int:
           isinstance(data, dict) and set(data) == {"bind_address", "pid", "written"},
           data)
     check("... its bind_address is the address THIS process bound",
-          data.get("bind_address") == "100.75.21.228", data)
+          data.get("bind_address") == "100.64.0.7", data)
     check("... its pid is this process's own", data.get("pid") == os.getpid(), data)
     check("... and the token is not in it, by name or by value",
           "token" not in raw.lower()
@@ -312,9 +312,9 @@ def main() -> int:
           "HUD_TOKEN" not in inspect.getsource(mod._phone_listener_write))
     check("... the clean-exit remover deletes this process's own record",
           (mod._phone_listener_clear(), not mod.PHONE_LISTENER_FILE.exists())[1])
-    mod._phone_listener_write("100.75.21.228")
+    mod._phone_listener_write("100.64.0.7")
     mod.PHONE_LISTENER_FILE.write_text(json.dumps(
-        {"bind_address": "100.75.21.228", "pid": os.getpid() + 1,
+        {"bind_address": "100.64.0.7", "pid": os.getpid() + 1,
          "written": "2026-11-20T15:00:00-08:00"}), encoding="utf-8")
     mod._phone_listener_clear()
     check("... but never another process's record",
@@ -323,7 +323,7 @@ def main() -> int:
 
     # ---- the payload never leaks the token into /api/status -----------------
     mod.HUD_TOKEN = "s3cret-token-that-must-never-reach-disk"
-    state_file("100.75.21.228")
+    state_file("100.64.0.7")
     mod.socket.create_connection = answering
     try:
         body = answer()

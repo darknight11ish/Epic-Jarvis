@@ -1370,9 +1370,8 @@ mod tests {
         // local resolver answers `example-pc.nord` for it, forwards
         // and backwards. That name is what a QR code on that PC carries now,
         // with no typing.
-        let address = Ipv4Addr::new(100, 75, 21, 228);
-        let real_reverse =
-            |ip: Ipv4Addr| (ip == address).then(|| "Example-Pc.NORD.".to_string());
+        let address = Ipv4Addr::new(100, 64, 0, 7);
+        let real_reverse = |ip: Ipv4Addr| (ip == address).then(|| "Example-Pc.NORD.".to_string());
         let real_forward = |name: &str| {
             if name == "example-pc.nord" {
                 vec![IpAddr::V4(address)]
