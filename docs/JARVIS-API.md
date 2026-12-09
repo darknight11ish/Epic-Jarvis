@@ -2125,7 +2125,10 @@ asked, and neither app asks for the counts). Show one
 line for `by_model[current]`, ending with "N% of the conversation reused,
 not read again" when `median_reused_percent` is a number; show `note` as a warning line only when
 `slowdown.slower` is true; show `last_switch_note` word for word beside the
-rollback button when `last_switch` is set. Numbers only - nothing in it is
+rollback button when `last_switch` is set. Since 2026-12-08 the block also carries
+`last_answer_note` (null or one sentence about the newest answer, the "speed meter";
+both apps show it word for word under the speed line) and answer rows may carry
+`cost_cents` (estimated cloud cost). Numbers only - nothing in it is
 conversation text. **Android** does exactly those three things in the Brain's Model
 section (`ModelSpeed.from` in `ApiModels.kt`, drawn by `BrainScreen.kt`'s
 `ModelsPlate`); `by_model` is matched to the running model by name, treating
@@ -16978,6 +16981,15 @@ waiting at once:
    **On this PC's model only** (`jarvis_auto_learn.check_local_model`:
    address AND name). No such model: this half does not run, and nothing
    is sent anywhere. Between questions, the owner starting to chat stops it.
+3. **"Check this?"** (the double-check, added 2026-12-08) - for each fact
+   learned since the last look that kept the owner's exact sentence
+   (`meta.said`), the same local model is asked whether those words say the
+   fact. Only a plain "no" raises a card, in the same "stop using this fact?"
+   shape (so no new card kind in either app): "Check this? Atlas saved "..."
+   from your words "...", and a second look says your words may not say that.
+   If it is wrong, stop using it. If it is right, keep using it." Accepting is
+   an ordinary stop-using (a Forget), because the fact was never true. Facts
+   without a kept sentence are never sent to the model.
 
 ### 78.4 The cards: the ones both apps already show
 
@@ -41876,12 +41888,11 @@ running.
 
 ### 226.5 Honest limits
 
-- **The phone's screen is not built.** The two routes exist and are tested; the
-  button, the phase line and the fingerprint prompt on `jarvis-client` are the
-  next slice. `docs/ARCHITECTURE.md` section 8 records that one-sidedness for
-  now, and `tools/check_parity.py` classifies both routes `planned` with the
-  client named in `PENDING_CLIENTS` - the moment the phone calls one of them,
-  that checker fails until the entry is reclassified.
+- **The phone's screen is built (2026-12-08).** `net/PhoneUpdate.kt` and
+  `ui/screens/UpdatePlate.kt` read `/api/update/status` and post a fixed empty
+  body to `/api/update/request`; they sit on Platform checks beside the phone's
+  own app-update card, and say they update Atlas on the PC, never the phone's
+  app. `tools/check_parity.py` classifies both routes `phone-only`.
 - **No real phone-driven update has been run.** The suites prove the card, the
   refusals, the locks and the state file; the field test - a phone raising the
   card, approving it with a fingerprint, and the PC updating - is still owed,
@@ -42958,8 +42969,9 @@ backend sent.
   yet and that has not expired (a command lives 15 minutes):
   `{"ok": true, "device": "desktop", "commands": [{"id": "uc-3", "verb": "move",
   "card": "calendar", "region": "left_rail", "size": "", "created": ..., "expires": ...}]}`.
-  `verb` is `move`, `size`, `hide`, `show`, `undo` or `redo`; `card` is a catalogue
-  id; `region` is `header`, `left_rail`, `stage_top`, `stage_main` or `right_rail`;
+  `verb` is `move`, `size`, `hide`, `show`, `undo`, `redo` or `layout` (desktop only: `layout`
+  is `simple`, `onebox`, `cockpit`, `studio` or `ambient`, applied through the Edit HUD's own
+  `usePreset`); `card` is a catalogue id; `region` is `header`, `left_rail`, `stage_top`, `stage_main` or `right_rail`;
   `size` is `wider`, `narrower`, `taller`, `shorter`, `bigger`, `smaller`, `full` or
   `half`. A command carries names only, never free text.
 - `POST /api/ui/commands/result {"id", "device", "ok", "said"}` - the screen's answer:

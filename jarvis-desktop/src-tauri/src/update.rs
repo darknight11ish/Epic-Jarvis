@@ -2933,7 +2933,10 @@ pub fn spawn_startup_check(app: &AppHandle) {
         let status = look(&handle).await;
         handle.state::<UpdateState>().put(status.clone());
         if let Some(version) = status.available.as_deref() {
-            println!("[jarvis] update available: {version}");
+            // Logged, not just printed (DEF-104): the startup check's answer
+            // lands in jarvis-desktop.log, so "did it look?" can be answered
+            // after the fact.
+            crate::logfile::log(&format!("[jarvis] update available: {version}"));
             // Told, not acted upon. The notification names the version and
             // says where to go; it cannot install anything and neither can the
             // tray row it points at. It also says, BEFORE anyone presses that

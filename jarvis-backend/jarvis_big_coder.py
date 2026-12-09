@@ -482,6 +482,35 @@ def _spill(row: dict) -> Optional[int]:
         return None
 
 
+#: How much past a MEASURED spill figure a load may land and still count as the
+#: measured load (2026-12-08). The slider's figures are one reading, rounded to
+#: three decimals of a GiB (0.743 GiB = 797,790,175 B), and two loads of the same
+#: model never spill the identical byte count: the live General apply spilled
+#: 798,301,879 B, 511,704 B (0.06 %) over, and the old exact rule unloaded a
+#: working model and left a 9B answering. The room is 10 % of the allowance, and
+#: never less than 64 MiB - a rounding error and run-to-run drift, not a way to
+#: let a worse load through (the next rung up, 128K, spills 1.674 GiB against
+#: 0.743 GiB, and still fails). A ZERO allowance stays exactly zero: it was
+#: measured as zero and means "all of it fits in video memory".
+SPILL_TOLERANCE_FRACTION = 0.10
+SPILL_TOLERANCE_MIN = 64 * 1024 * 1024
+
+
+def spill_ceiling(allowed) -> int:
+    """The most spill that still passes for a measured `allowed` figure.
+
+    0 stays 0. A positive allowance gets `SPILL_TOLERANCE_FRACTION` of itself,
+    or `SPILL_TOLERANCE_MIN`, whichever is larger. Never raises.
+    """
+    try:
+        n = int(allowed or 0)
+    except (TypeError, ValueError):
+        return 0
+    if n <= 0:
+        return 0
+    return n + max(int(n * SPILL_TOLERANCE_FRACTION), SPILL_TOLERANCE_MIN)
+
+
 def loaded_row(rows, model):
     """That model's row in a `/api/ps` list, or None. Never raises.
 
@@ -969,7 +998,7 @@ def load_coder(*, url_for: Callable[[int], str] = _url, port: int = BIG_PORT,
     # allow_spill=0 (the pooled lane since 2026-11-07) mean the same thing:
     # NO spill is accepted; a positive number is a measured allowance.
     allowed = int(m.spill_allowance if allow_spill is None else allow_spill)
-    if spill is None or spill > allowed:
+    if spill is None or spill > spill_ceiling(allowed):
         unload(url, m.model)
         if spill is None:
             why = (f"{m.model} loaded and the server did not say how much of it was in "

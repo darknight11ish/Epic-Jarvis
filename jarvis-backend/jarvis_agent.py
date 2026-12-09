@@ -8692,6 +8692,19 @@ SCHEDULE_NOT_DONE_END = " Nothing was changed."
 #: When the tool gave no reason at all, the same sentence without one.
 SCHEDULE_NOT_DONE_PLAIN = "That was not set, and nothing was changed."
 
+#: The two scheduler verbs that can only make something QUIETER and cannot put
+#: anything new on the list: cancelling ONE existing job and snoozing ONE that
+#: already went off. A conversation that once looked up chat history or a web
+#: page carries a conversation-wide "outside text" latch, and until 2026-12-08
+#: that latch alone made every later cancel in the chat refuse - the owner
+#: typed "cancel the cactus reminder" himself and was told to type it directly
+#: (field test 2026-12-06, checks 75 and 77; a new chat worked). For these two
+#: only, an EARLIER turn's reading no longer blocks: this turn's own reading
+#: (a page read in the same turn as the cancel), and a newest message that was
+#: not typed or said by the owner, still refuse. Setting and editing a time keep
+#: the full guard, because those can plant words or a time.
+SCHEDULE_QUIETING = frozenset({"cancel_scheduled", "snooze_scheduled"})
+
 SCHEDULE_AFTER_OUTSIDE = ("refused: outside text shaped this turn, so Jarvis does not set or "
                           "change timers, reminders or the to-do list from it. Nothing was "
                           "changed. Tell the owner they can type or say it themselves.")
@@ -9066,8 +9079,10 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     steps.append(step)
-    if name != "coming_up" and watch is not None and watch.note_needs_a_person(
-            ignore_read=("coming_up",)):
+    if name != "coming_up" and watch is not None and (
+            watch.quieting_needs_a_person(ignore_read=("coming_up",))
+            if name in SCHEDULE_QUIETING
+            else watch.note_needs_a_person(ignore_read=("coming_up",))):
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
@@ -11465,20 +11480,24 @@ def dropped_prompt_note(sent_tokens: Optional[int],
 
 def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
                      completion_tokens: Optional[int], rounds: int,
-                     conversation=None, tools_used=None) -> None:
+                     conversation=None, tools_used=None,
+                     prompt_eval_ms: Optional[int] = None,
+                     load_ms: Optional[int] = None) -> None:
     """Hand one turn's prompt and answer totals to the speed record. Never
     raises: it is bookkeeping and must never cost an answer.
 
     `completion_tokens` is the model's own count of what it read back for this
     turn, summed over the rounds - None when no round carried one, which is
     recorded as unknown rather than as 0 (R7, 2026-11-16)."""
-    if prompt_tokens is None and cached_tokens is None and completion_tokens is None:
+    if (prompt_tokens is None and cached_tokens is None and completion_tokens is None
+            and prompt_eval_ms is None and load_ms is None):
         return
     try:
         import jarvis_speed
         jarvis_speed.note_prompt(prompt_tokens=prompt_tokens, cached_tokens=cached_tokens,
                                  completion_tokens=completion_tokens, rounds=rounds,
-                                 conversation=conversation, tools_used=tools_used)
+                                 conversation=conversation, tools_used=tools_used,
+                                 prompt_eval_ms=prompt_eval_ms, load_ms=load_ms)
     except Exception:
         pass
 
@@ -13476,6 +13495,23 @@ class _TurnWatch:
         ignored = set(ignore_read or ())
         reads = [n for n in self.read if n not in ignored]
         if self.tainted or any(n not in NOTE_WRITES for n in reads):
+            return NOTE_AFTER_READING
+        if self.provenance:
+            return NOTE_AFTER_NOT_TYPED.format(how=_NOT_OWN_WORDS[self.provenance])
+        if self.app_context:
+            return NOTE_AFTER_APP_CONTEXT
+        return ""
+
+    def quieting_needs_a_person(self, ignore_read=()) -> str:
+        """The same question as `note_needs_a_person`, for the scheduler's two
+        QUIETING verbs only (SCHEDULE_QUIETING, 2026-12-08): "" when this turn
+        read nothing from outside (other than `ignore_read`) and the newest
+        message was typed or said by the owner. The conversation-wide `tainted`
+        latch is deliberately NOT looked at - an earlier turn's lookup must not
+        stop the owner cancelling a reminder. A separate method, so the note
+        rule above is untouched."""
+        ignored = set(ignore_read or ())
+        if any(n not in NOTE_WRITES for n in self.read if n not in ignored):
             return NOTE_AFTER_READING
         if self.provenance:
             return NOTE_AFTER_NOT_TYPED.format(how=_NOT_OWN_WORDS[self.provenance])
@@ -17277,6 +17313,13 @@ class _Round:
         # as `eval_count` (R7, 2026-11-16). Numbers only; None when the answer
         # carried no count, which stays an unknown and never becomes a 0.
         self.completion_tokens: Optional[int] = None
+        # How long Ollama spent reading this request's prompt, and loading the
+        # model first (milliseconds). Only the NATIVE wire reports them, and it
+        # is the only wire that says anything about prompt reuse for the pooled
+        # (26B) lane, because it carries no `cached_tokens`. A reused prompt
+        # reads in tens of ms; a fresh one in seconds. None = not said.
+        self.prompt_eval_ms: Optional[int] = None
+        self.load_ms: Optional[int] = None
 
     def add_calls(self, deltas) -> None:
         """Tool calls as they arrive. Ollama sends each call whole in one
@@ -17363,6 +17406,13 @@ def _native_as_chunk(obj: dict) -> dict:
         value = obj.get(src)
         if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
             usage[dst] = value
+    # Timings (nanoseconds on the native wire) -> whole milliseconds, so the
+    # speed record can tell a reused prompt from a re-read one on this wire.
+    for src, dst in (("prompt_eval_duration", "prompt_eval_ms"),
+                     ("load_duration", "load_ms")):
+        value = obj.get(src)
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+            usage[dst] = int(round(value / 1_000_000))
     if usage:
         chunk["usage"] = usage
     return chunk
@@ -17396,6 +17446,10 @@ def _read_chunk(obj: dict, rnd: _Round, on_text: Callable[[str], None]) -> None:
             rnd.cached_tokens = ct
         if isinstance(done, int) and not isinstance(done, bool) and done >= 0:
             rnd.completion_tokens = done
+        for key in ("prompt_eval_ms", "load_ms"):
+            val = usage.get(key)
+            if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+                setattr(rnd, key, val)
     choice = (obj.get("choices") or [{}])[0] or {}
     delta = choice.get("delta") or choice.get("message") or {}
     text = delta.get("content")
@@ -20306,7 +20360,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # turn's rounds (PROMPT_USAGE). `completion` is the model's own count of
     # what it read back - None when no round carried one, and then it is said
     # as unknown, never as 0 (R7, 2026-11-16).
-    prompt_use: dict = {"prompt": None, "cached": None, "completion": None}
+    prompt_use: dict = {"prompt": None, "cached": None, "completion": None,
+                        "prompt_eval_ms": None, "load_ms": None}
     # This turn's biggest prompt and what the model said it read of it - see
     # dropped_prompt_note. `tokens` is Jarvis's own estimate of what it sent.
     sent_use: dict = {"tokens": 0, "read": None}
@@ -20723,7 +20778,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if before.strip() and not _spending_words_problem(before, watch.newest_raw):
                 emit(before)
         for key, got in (("prompt", rnd.prompt_tokens), ("cached", rnd.cached_tokens),
-                         ("completion", rnd.completion_tokens)):
+                         ("completion", rnd.completion_tokens),
+                         ("prompt_eval_ms", rnd.prompt_eval_ms),
+                         ("load_ms", rnd.load_ms)):
             if got is not None:
                 prompt_use[key] = (prompt_use[key] or 0) + got
         # What this round SENT, against what the model said it read (see
@@ -21497,7 +21554,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                              prompt_use["completion"], rounds,
                              conversation=conv_id if isinstance(conv_id, str) else None,
                              tools_used=[str(st.get("tool")) for st in steps
-                                         if isinstance(st, dict) and st.get("ran")])
+                                         if isinstance(st, dict) and st.get("ran")],
+                             prompt_eval_ms=prompt_use["prompt_eval_ms"],
+                             load_ms=prompt_use["load_ms"])
         # Struggle signal (a) continued: every broken tool call this turn
         # (check_call, counted in watch.bad by _one_call's `watch.broken`) -
         # "the model's own output came out malformed". Then, whatever this

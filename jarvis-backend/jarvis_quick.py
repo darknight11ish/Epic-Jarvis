@@ -698,6 +698,79 @@ def _run_habit_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+#: "Move my dentist reminder to 10am" (2026-12-08). Until now the only way to
+#: change a reminder's time by chat was to hope the model picked
+#: `edit_scheduled`; on the owner's PC (field test 2026-12-06, checks 76-77) it
+#: answered "I'm not able to edit reminders" instead. The scheduler already has
+#: the verb (`Scheduler.act(id, "edit", fields={"when": ...})`), so this is the
+#: same door with a sentence the code can read: no model, no card (a time moved
+#: is not a new thing set, the same ruling as `edit_scheduled`). Whole-sentence
+#: match only, a reminder or alarm noun is REQUIRED (so "move the meeting to
+#: 3pm" is left to the model), and a repeat ("every day") is left to the model
+#: because it raises its own card.
+_MOVE_VERB = r"(?:move|change|push|shift|reschedule|postpone|delay|bump)"
+_MOVE_RE = (
+    re.compile(r"(?:can you |could you |please )*change\s+the\s+time\s+(?:of|on|for)\s+"
+               r"(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)?\s+"
+               r"to\s+(?P<when>.+)"),
+    re.compile(r"(?:can you |could you |please )*" + _MOVE_VERB
+               + r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                 r"(?:'s)?(?:\s+time)?\s+(?:to|for|until|till)\s+(?P<when>.+)"),
+)
+
+
+def _reminder_move(s: str, now: float) -> Optional[Intent]:
+    for rx in _MOVE_RE:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        w = parse_when(normalise(m.group("when")), now, "reminder")
+        if w is None or w.rule is not None:
+            return None
+        what = " ".join(m.group("what").split())
+        if what in ("", "it", "that", "this", "one"):
+            what = ""
+        return Intent("reminder_move", {"what": what, "at": w.at,
+                                        "passed": bool(w.passed)})
+    return None
+
+
+def _run_reminder_move(intent: Intent, sched, now: float) -> Result:
+    import jarvis_schedule as S
+    n = intent.name
+    what = str(intent.f.get("what") or "")
+    at = float(intent.f.get("at") or 0)
+    if intent.f.get("passed"):
+        return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
+    pool = [j for j in sched.listed()
+            if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
+    if what:
+        needle = what.lower()
+        hits = [j for j in pool
+                if needle in " ".join(str(j.get("text") or "").split()).lower()]
+    else:
+        hits = pool
+    if not hits:
+        said = f'"{what}"' if what else "any reminder"
+        return Result(f"I could not find {said} on your list, so nothing was changed.", n,
+                      private=True)
+    if len(hits) > 1:
+        names = "; ".join(str(j.get("text") or "") for j in hits[:5])
+        return Result(f"More than one fits ({names}). Say which one, and nothing "
+                      "was changed.", n, private=True)
+    job = hits[0]
+    try:
+        _code, out = sched.act(job["id"], "edit", fields={"when": float(at)})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be moved ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    if not isinstance(out, dict) or out.get("ok") is not True:
+        why = str((out or {}).get("error") or "it could not be changed")
+        return Result(f"That was not moved: {why} Nothing was changed.", n)
+    text = " ".join(str(job.get("text") or "").split())
+    return Result(f"Moved the reminder{' (' + text + ')' if text else ''} to "
+                  f"{S.when_words(at, now)}.", n, [job["id"]], private=True)
+
 def _mood_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit phrases: through the scheduler, never by name.
     try:
@@ -721,6 +794,32 @@ def _run_mood_phrase(intent: Intent) -> Result:
         return Result(S.mood_phrase_run(kind, f), intent.name, private=True)
     except Exception as exc:                                    # noqa: BLE001
         return Result(f"That mood step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
+def _changes_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit and mood phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.changes_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("changes_phrase", {"kind": kind, **fields})
+
+
+def _run_changes_phrase(intent: Intent) -> Result:
+    """Turn the briefing's "What changed" part on (one card), off, or forget what
+    it kept. Private; never learned as memory."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.changes_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That briefing step could not be done ({type(exc).__name__}).",
                       intent.name)
 
 
@@ -1738,6 +1837,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "what cloud lessons have you saved" / "stop saving cloud answers" ----
+    # (jarvis_cloud_lessons.py, 2026-12-08): the lessons Atlas kept from cloud
+    # answers, read from this PC's own file. Off by default; turning it ON raises
+    # the module's one card, OFF and forgetting are instant.
+    got = _cloud_lessons_prompt(s)
+    if got is not None:
+        return got
+
     # --- the data removal tool's LAW lane (2026-11-28) -----------------------
     # How many brokers Atlas knows, what law covers the owner's place, what a
     # broker's reply means, who to complain to, and what the tool can do. Asked
@@ -2130,10 +2237,24 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "move my dentist reminder to 10am" (2026-12-08): a named reminder's
+    # time changed in place, by code, so it does not depend on the model
+    # choosing `edit_scheduled`. No card, no model.
+    got = _reminder_move(s, now)
+    if got is not None:
+        return got
+
     # --- mood by chat (2026-12-08): "log my mood as 4", "show my mood",
     # "clear today's mood". A number only - no words, no verdict. No card, no
     # model; the sentence is whole-match so anything longer is ordinary chat.
     got = _mood_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the briefing's "What changed" part (2026-12-08): "turn on what changed
+    # in my briefing", "turn it off", "forget what changed notes". Whole-match;
+    # turning on raises ONE card. No model.
+    got = _changes_phrase(s)
     if got is not None:
         return got
 
@@ -2268,6 +2389,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # (2026-12-06, screens by chat). BEFORE `_undo`, so the layout's own undo
     # sentence is never read as "cancel that" for a reminder.
     got = _ui_layout(s)
+    if got is not None:
+        return got
+
+    # --- "start study mode", "what would travel mode change?", "undo that mode"
+    # (2026-12-08, modes). Same place and for the same reason as the layout
+    # sentences: its undo must not be read as "cancel that" for a reminder.
+    got = _modes(s)
     if got is not None:
         return got
 
@@ -14975,6 +15103,70 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
                   "cloud_settings_change")
 
 
+# --- cloud lessons in chat (jarvis_cloud_lessons.py, 2026-12-08) -------------
+_CL_THING = (r"(?:cloud\s+lessons|lessons\s+(?:from|learned\s+from)\s+(?:the\s+)?cloud|"
+             r"saved\s+cloud\s+(?:answers|lessons)|cloud\s+answers\s+(?:you(?:'ve|\s+have)\s+)?saved)")
+_CL_SHOW = re.compile(
+    r"(?:(?:what|which|how\s+many|show(?:\s+me)?|list)\s+(?:are\s+|do\s+you\s+have\s+|have\s+you\s+)?"
+    r"(?:my\s+|the\s+|any\s+)?" + _CL_THING + r"(?:\s+(?:do\s+you\s+have|have\s+you\s+(?:saved|kept)|"
+    r"saved|kept))?|(?:do\s+you|have\s+you)\s+(?:keep|save|saved|kept)\s+(?:cloud\s+answers|"
+    r"answers\s+from\s+the\s+cloud)(?:\s+as\s+lessons)?|"
+    r"is\s+(?:saving\s+cloud\s+(?:answers|lessons)|the\s+cloud\s+lessons?\s+(?:switch|setting))\s+on)")
+_CL_ON = re.compile(r"(?:turn\s+on|start|enable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                    r"cloud\s+lessons)|save\s+cloud\s+answers\s+as\s+lessons")
+_CL_OFF = re.compile(r"(?:turn\s+off|stop|disable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                     r"cloud\s+lessons)")
+_CL_FORGET = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+)?(?:my\s+|the\s+)?"
+                        r"(?:saved\s+)?cloud\s+(?:lessons|answers)")
+
+
+def _cloud_lessons_prompt(s: str) -> Optional[Intent]:
+    if _CL_SHOW.fullmatch(s):
+        return Intent("cloud_lessons", {})
+    for kind, rx in (("on", _CL_ON), ("off", _CL_OFF), ("forget", _CL_FORGET)):
+        if rx.fullmatch(s):
+            return Intent("cloud_lessons_change", {"kind": kind})
+    return None
+
+
+def _run_cloud_lessons(f: dict) -> Result:
+    """READ-ONLY: the switch and how many lessons are kept, in plain words."""
+    try:
+        import jarvis_cloud_lessons as CL
+        st = CL.stats()
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so there are "
+                      "no lessons.", "cloud_lessons")
+    if not st["on"]:
+        return Result("Saving cloud answers as lessons is off{0}. Say \"turn on saving "
+                      "cloud answers\" to change that; it asks first.".format(
+                          "" if not st["count"] else
+                          ", but {0} saved lesson(s) are still here".format(st["count"])),
+                      "cloud_lessons")
+    lines = ["Saving cloud answers as lessons is on. {0} lesson(s) kept; used {1} time(s) "
+             "so far.".format(st["count"], st["times_used"])]
+    for it in CL.lessons()[:5]:
+        lines.append("- {0}".format(it["q"][:120]))
+    lines.append("Say \"forget my cloud lessons\" to clear them all.")
+    # The list quotes the owner's own questions, so it is a private reply.
+    return Result("\n".join(lines), "cloud_lessons", private=True)
+
+
+def _run_cloud_lessons_change(f: dict) -> Result:
+    try:
+        import jarvis_cloud_lessons as CL
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so nothing was "
+                      "changed.", "cloud_lessons_change")
+    kind = str(f.get("kind") or "")
+    if kind == "forget":
+        n = CL.forget_all()
+        return Result("Forgot {0} cloud lesson(s).".format(n) if n
+                      else "There were no cloud lessons to forget.", "cloud_lessons_change")
+    status, body = CL.set_switch(kind == "on")
+    return Result(str(body.get("message") or "Nothing was changed."), "cloud_lessons_change")
+
+
 # --- the personal data removal tool (2026-11-26, PR 1 and PR 2 of 3) ---------
 # ONE block for every job, and `jarvis_privacy_removal` is where the words and
 # the rules live:
@@ -19040,6 +19232,30 @@ def _run_ui_layout(intent: Intent) -> Result:
     except Exception:                       # noqa: BLE001 - said, not hidden
         said = None
     return Result(said or "I could not change the screen just now. Nothing was changed.",
+                  intent.name)
+
+
+def _modes(s: str) -> Optional[Intent]:
+    """A sentence about a MODE (jarvis_modes.py): one name for several wording and
+    look settings, previewed before it is applied and undone in one sentence.
+    Whole sentences only, and only for the built-in names and the owner's own;
+    "focus mode", "dark mode" and the rest return None and carry on."""
+    try:
+        import jarvis_modes as MODES
+        if MODES.parse(s) is not None:
+            return Intent("modes", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_modes(intent: Intent) -> Result:
+    try:
+        import jarvis_modes as MODES
+        said = MODES.handle(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change that mode just now. Nothing was changed.",
                   intent.name)
 
 
@@ -40498,6 +40714,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_settings(f)
     if n == "cloud_settings_change":
         return _run_cloud_settings_change(f, peer=peer, local=local)
+    if n == "cloud_lessons":
+        return _run_cloud_lessons(f)
+    if n == "cloud_lessons_change":
+        return _run_cloud_lessons_change(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -40627,8 +40847,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "reminder_move":
+        return _run_reminder_move(intent, sched, now)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "changes_phrase":
+        return _run_changes_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -41184,6 +41408,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_token_report(intent, conversation, now)
     if n == "ui_layout":
         return _run_ui_layout(intent)
+    if n == "modes":
+        return _run_modes(intent)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -42057,6 +42283,9 @@ READ_ONLY_INTENTS = frozenset({
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
     "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
+    # The saved-cloud-lessons question reads one file; its change intent
+    # ("cloud_lessons_change") is absent on purpose - it writes.
+    "cloud_lessons",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.

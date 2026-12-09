@@ -1207,6 +1207,7 @@ object JarvisRuntime {
         // Locals make the compiler enforce the order, so the whole class of
         // bug cannot come back the next time something is inserted here.
         val clientSettings = ClientSettings(app)
+        com.jarvis.client.ui.Haptics.init(app) { clientSettings.hapticLevel.value }
         val tokenStore = TokenStore(app)
         val modelsStore = ModelsCacheStore(app)
         val jarvisApi = JarvisApi(clientSettings, tokenStore)
@@ -1215,6 +1216,7 @@ object JarvisRuntime {
         val chatSession = ChatSession(
             jarvisApi,
             canTemporary = { can(com.jarvis.client.net.TemporaryChat.CAPABILITY) },
+            canPrivate = { can(com.jarvis.client.net.TemporaryChat.PRIVATE_CAPABILITY) },
             // "A new conversation starts after ..." (Settings, this phone only):
             // read at the moment the decision is made, so a change takes effect
             // with the next question - and a missing or unreadable choice reads
@@ -1447,6 +1449,38 @@ object JarvisRuntime {
             while (true) {
                 runCatching { refreshPresetLoading() }
                 delay(PresetLoading.POLL_MS)
+            }
+        }
+
+        // Haptic cues (ui/Haptics.kt): listening start/stop, a new approval card
+        // while the app is open, and a spoken-turn notice (the one place a voice
+        // problem is reported). Approve/deny buzz in ApprovalCard itself.
+        scope.launch {
+            var lastPhase = voice.phase.value
+            voice.phase.collect { now ->
+                if (now == VoiceSession.Phase.CAPTURING && lastPhase != VoiceSession.Phase.CAPTURING) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.LISTENING_START)
+                } else if (lastPhase == VoiceSession.Phase.CAPTURING && now != VoiceSession.Phase.CAPTURING) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.LISTENING_STOP)
+                }
+                lastPhase = now
+            }
+        }
+        scope.launch {
+            var seen = _pending.value.map { it.id }.toSet()
+            _pending.collect { items ->
+                val ids = items.map { it.id }.toSet()
+                if (com.jarvis.client.ui.Haptics.appVisible && (ids - seen).isNotEmpty()) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVAL_NEEDED)
+                }
+                seen = ids
+            }
+        }
+        scope.launch {
+            var hadNotice = voice.notice.value != null
+            voice.notice.collect { n ->
+                if (n != null && !hadNotice) com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.ERROR)
+                hadNotice = n != null
             }
         }
 
@@ -6493,6 +6527,30 @@ object JarvisRuntime {
             }
         }
         return ApiResult.Ok(Unit)
+    }
+
+    // ------------------------------------------------------------ update ----
+    // "Update Atlas" (docs/JARVIS-API.md section 226; net/PhoneUpdate.kt).
+
+    /** `GET /api/update/status` - what the PC's update state is, in its own words. */
+    suspend fun updateStatus(): ApiResult<JsonObject> = api.updateStatus()
+
+    /**
+     * Ask the PC for the update. ONE approval card is raised there; nothing is
+     * downloaded or changed before the owner approves it. A stale link is held
+     * ([actionBlocker]) so a tap never looks like it worked.
+     */
+    suspend fun requestUpdate(): com.jarvis.client.net.PhoneUpdate.Said {
+        actionBlocker()?.let {
+            return com.jarvis.client.net.PhoneUpdate.Said(it, waiting = false)
+        }
+        return when (val r = api.updateRequest()) {
+            is ApiResult.Failed -> com.jarvis.client.net.PhoneUpdate.Said(
+                com.jarvis.client.net.PhoneUpdate.failure(r.error) ?: describe(r.error),
+                waiting = false,
+            )
+            is ApiResult.Ok -> com.jarvis.client.net.PhoneUpdate.describe(r.value)
+        }
     }
 
     // --------------------------------------------------------- protection ----
