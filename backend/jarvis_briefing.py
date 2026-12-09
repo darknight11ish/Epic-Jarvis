@@ -1340,6 +1340,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
         reads["weather"] = _in_thread(_read_weather, now, deps)
     if src["news"]["state"] == "on":
         reads["news"] = _in_thread(_read_news, deps)
+    if _signals_wanted():
+        reads["signals"] = _in_thread(_read_signals, deps)
     sections = []
     not_included = []
     if src["calendar"]["state"] != "on":
@@ -1359,7 +1361,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     got = {}
     for key, (thread, box) in reads.items():
         thread.join(max(0.0, deps.deadline - (time.time() - started)))
-        title = {"calendar": "Calendar", "weather": WEATHER_TITLE, "news": "News feeds"}.get(
+        title = {"calendar": "Calendar", "weather": WEATHER_TITLE, "news": "News feeds",
+                 "signals": SIGNALS_TITLE}.get(
             key, "Email")
         if thread.is_alive():
             got[key] = _section(key, title, "slow", "Not read: it did not answer in time.")
@@ -1370,6 +1373,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
                                                       f"({box.get('error', 'unknown')}).")
     if "weather" in got:
         sections.append(got["weather"])
+    if "signals" in got:
+        sections.append(got["signals"])
     if "calendar" in got:
         sections.append(got["calendar"])
         # The People line (Pillar 16): today's events that name someone
@@ -1442,7 +1447,7 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
         + ([EMAIL_TOOL] if any(s["key"] == "email" and s["items"] for s in sections) else [])
         # The forecast is outside text too (the feasibility audit's I75
         # guardrail): Home Assistant says whatever its weather device says.
-        + ([WEATHER_TOOL] if any(s["key"] == "weather" and s["state"] == "ok"
+        + ([WEATHER_TOOL] if any(s["key"] in ("weather", "signals") and s["state"] == "ok"
                                  for s in sections) else [])
         # A headline is outside text too (I49, 2026-09-27): a feed can say
         # anything, exactly like a calendar title.
@@ -2479,16 +2484,21 @@ _C_STATUS = re.compile(r"is\s+(?:the\s+)?what\s+changed\s+(?:part\s+)?on(?:\s+in
 
 def parse_changes_phrase(sentence: str):
     s = str(sentence or "").strip().lower().rstrip(".!?")
-    if not s or len(s) > 90:
+    if not s or len(s) > 130:
         return None
     for rx, kind in ((_C_ON, "on"), (_C_OFF, "off"), (_C_FORGET, "forget"),
                      (_C_STATUS, "status")):
         if rx.fullmatch(s):
             return kind, {}
+    sig = parse_signal_phrase(s)
+    if sig is not None:
+        return "signal_" + sig[0], sig[1]
     return None
 
 
 def run_changes_phrase(kind: str, fields: dict) -> str:
+    if kind.startswith("signal_"):
+        return run_signal_phrase(kind[len("signal_"):], fields)
     if kind == "status":
         return ("Yes, the briefing says what changed since the last day."
                 if changes_on() else
@@ -2499,6 +2509,309 @@ def run_changes_phrase(kind: str, fields: dict) -> str:
                 if forget_changes() else
                 "I could not delete what was kept. Try again, or turn it off.")
     code, body = request_changes(kind == "on")
+    return str(body.get("message") or body.get("error") or "That did not work.")
+
+
+# --------------------------------------------------------------------------
+#   Sleep and steps from the owner's OWN Home Assistant (2026-12-08, owner's
+#   choice, narrow v1): read-only context in the briefing, one switch each
+# --------------------------------------------------------------------------
+# Each source (sleep, steps) is OFF until the owner names ONE Home Assistant
+# sensor for it and approves ONE card; the two switches are separate. The
+# briefing then shows that sensor's current value as it is - "Sleep: 7.2 h" -
+# with no score, no verdict, no advice and no comparison. Nothing is kept: the
+# value is read when the briefing is made and lives in the briefing's memory
+# only; only the sensor's NAME and the switch are saved (home-signals.json).
+# Read through the same `home_read` gate action as the weather (so a PC that
+# asks for a yes on every Home Assistant read leaves it out and says so),
+# sensors only (a lock or a door is refused), outside text, never learned as
+# memory, never sent to a model. The phone's own health data is NOT used.
+
+SIGNALS_TITLE = "Sleep and steps"
+SIGNAL_SOURCES = {"sleep": "Sleep", "steps": "Steps"}
+SIGNAL_CARD_FMT = "\n".join([
+    "Show your {label} in the morning briefing?",
+    "",
+    "Each time the briefing is made, Jarvis would read ONE sensor from your own Home "
+    "Assistant, {entity}, and show its value as it is. Nothing is kept except the "
+    "sensor's name, nothing leaves your PC and nothing goes to the AI model. Jarvis "
+    "never scores it or gives advice about it.",
+    "",
+    "If you did not just do this, say no.",
+    "",
+    "If you say no: nothing changes.",
+])
+SIGNAL_LAST_WORDS = {
+    "enabled": "You approved the card, so the briefing shows it.",
+    "denied": "The card was turned down, so nothing changed.",
+    "timed_out": "Nobody answered the card in time, so nothing changed.",
+    "refused": "Your PC's settings do not let this be approved, so nothing changed.",
+    "withdrawn": "You turned it off while the card waited, so approving it changed nothing.",
+    "failed": "It was approved, but the setting could not be saved, so nothing changed.",
+}
+_SENSOR_ID = re.compile(r"^sensor\.[a-z0-9_]{1,80}$")
+
+
+def signals_path():
+    return _config_dir() / "home-signals.json"
+
+
+_SIG_LOCK = threading.Lock()
+_SIG_SWITCH = threading.Lock()
+_SIG_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
+
+
+def signals_setting() -> dict:
+    """{"sleep": {"on", "entity"}, "steps": {...}}. A missing, unreadable or
+    damaged file is everything off."""
+    import json
+    out = {k: {"on": False, "entity": ""} for k in SIGNAL_SOURCES}
+    try:
+        doc = json.loads(signals_path().read_text(encoding="utf-8"))
+    except Exception:
+        return out
+    if not isinstance(doc, dict):
+        return out
+    for k in SIGNAL_SOURCES:
+        d = doc.get(k)
+        if isinstance(d, dict) and isinstance(d.get("entity"), str) \
+                and _SENSOR_ID.match(d["entity"]):
+            out[k] = {"on": d.get("on") is True, "entity": d["entity"]}
+    return out
+
+
+def _write_signal(source: str, on: bool, entity: str) -> dict:
+    import json
+    import os
+    with _SETTINGS_LOCK:
+        cur = signals_setting()
+        cur[source] = {"on": bool(on), "entity": entity}
+        p = signals_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(cur), encoding="utf-8")
+        os.replace(tmp, p)
+    return {"ok": True, "on": bool(on)}
+
+
+def _signals_wanted() -> dict:
+    return {k: v for k, v in signals_setting().items() if v["on"] and v["entity"]}
+
+
+def _signals_ready(deps: Deps) -> str:
+    """"" when Home Assistant is set up and its reads need no person, else
+    one plain reason."""
+    if WEATHER_TOOL not in deps.tools_enabled() or not _env(deps, "JARVIS_HOME_URL"):
+        return "Home Assistant is not set up for Jarvis on this PC."
+    if deps.tier_of(WEATHER_ACTION) not in ("auto", "notify"):
+        return "your settings ask for a yes each time Jarvis reads Home Assistant."
+    return ""
+
+
+def _signal_line(label: str, entity: str, st: Optional[dict]) -> str:
+    import json
+    if not st:
+        return f"{label}: not read ({entity} gave no answer)."
+    value = _clean(st.get("state"), 40)
+    if not value or value.lower() in ("unknown", "unavailable", "none"):
+        return f"{label}: not available right now ({entity})."
+    unit = ""
+    try:
+        attrs = json.loads(st.get("attributes") or "{}")
+        unit = _clean(attrs.get("unit_of_measurement"), 12) if isinstance(attrs, dict) else ""
+    except Exception:
+        unit = ""
+    return f"{label}: {value}{(' ' + unit) if unit else ''}"
+
+
+def _read_signals(deps: Deps, purpose: str = "the morning briefing") -> dict:
+    """One read of the named sensors, through the gate as `home_read`."""
+    wanted = _signals_wanted()
+    if not wanted:
+        return _section("signals", SIGNALS_TITLE, "empty", "")
+    why = _signals_ready(deps)
+    if why:
+        return _section("signals", SIGNALS_TITLE, "refused", f"Not read: {why}")
+    import jarvis_home as HOME
+    p = HOME.plan_states([v["entity"] for v in wanted.values()])
+    if p.reason_empty:
+        return _section("signals", SIGNALS_TITLE, "failed",
+                        f"Not read: {_clean(p.reason_empty, 200).rstrip('.')}.")
+    text = HOME.describe(p)
+    try:
+        v = deps.gate(WEATHER_ACTION, {"text": text, "for": purpose}, text)
+    except Exception:
+        v = None
+    if getattr(v, "allowed", False) is not True:
+        return _section("signals", SIGNALS_TITLE, "refused",
+                        "Not read: the approval gate did not let this read run.")
+    out = HOME.run(p, fetch=deps.home_fetch, approved=True)
+    if not out.get("ok"):
+        return _section("signals", SIGNALS_TITLE, "failed",
+                        f"Not read: {_clean(str(out.get('reason') or 'Home Assistant did not answer'), 200).rstrip('.')}.")
+    by_id = {s.get("entity_id"): s for s in out.get("states") or [] if isinstance(s, dict)}
+    items = [_signal_line(SIGNAL_SOURCES[k], v["entity"], by_id.get(v["entity"]))
+             for k, v in wanted.items()]
+    return _section("signals", SIGNALS_TITLE, "ok", "From your own Home Assistant.", items)
+
+
+def signals_status() -> dict:
+    with _SIG_LOCK:
+        waiting = dict(_SIG_STATE["pending"])
+        last = dict(_SIG_STATE["last"]) or None
+    return {"sources": signals_setting(), "waiting": bool(waiting), "last": last}
+
+
+def _signal_finish(pid: str, source: str, outcome: str, why: str = "") -> None:
+    s = _SIG_STATE
+    with _SIG_LOCK:
+        if s["pending"].get("id") == pid:
+            s["pending"].clear()
+        s["withdrawn"].discard(pid)
+        if s["latest"].get("id") not in (None, pid):
+            return
+        s["last"].clear()
+        s["last"].update(source=source, outcome=outcome, why=why, at=time.time(),
+                         message=SIGNAL_LAST_WORDS.get(outcome, ""))
+    _audit("briefing.signals.card", {"source": source, "outcome": outcome})
+
+
+def _signal_decide(pid: str, source: str, entity: str, apply: Callable, gate: Callable,
+                   tier_of: Callable[[str], str]) -> None:
+    card = SIGNAL_CARD_FMT.format(label=SIGNAL_SOURCES[source].lower(), entity=entity)
+    detail = {"text": card, "what": f"show {SIGNAL_SOURCES[source].lower()} from Home "
+                                    f"Assistant in the morning briefing",
+              "setting": "briefing signals", "to": True}
+    try:
+        v = gate(CHANGES_ACTION, detail, card)
+    except Exception as exc:
+        return _signal_finish(pid, source, "refused",
+                              f"the approval gate failed ({type(exc).__name__})")
+    vtier = getattr(v, "tier", "unknown")
+    allowed = getattr(v, "allowed", False) is True
+    outcome = getattr(v, "outcome", None)
+    if outcome is None:
+        outcome = "approved" if (allowed and vtier == "ask") else "refused"
+    if vtier != "ask" or tier_of(CHANGES_ACTION) != "ask":
+        return _signal_finish(pid, source, "refused",
+                              f"the gate answered at tier {vtier!r}, not a person saying yes")
+    if not (allowed and outcome == "approved"):
+        if outcome in ("denied", "timed_out"):
+            return _signal_finish(pid, source, outcome)
+        return _signal_finish(pid, source, "refused", str(getattr(v, "reason", "refused"))[:200])
+    with _SIG_SWITCH:
+        with _SIG_LOCK:
+            withdrawn = pid in _SIG_STATE["withdrawn"]
+        if withdrawn:
+            return _signal_finish(pid, source, "withdrawn")
+        try:
+            out = apply(source, True, entity) or {}
+        except Exception as exc:
+            return _signal_finish(pid, source, "failed", type(exc).__name__)
+        if out.get("ok") is False or out.get("on") is not True:
+            return _signal_finish(pid, source, "failed")
+        _signal_finish(pid, source, "enabled")
+
+
+def request_signal(source, enabled, entity: str = "", *, gate: Optional[Callable] = None,
+                   tier_of: Optional[Callable[[str], str]] = None,
+                   spawn: Optional[Callable] = None,
+                   apply: Optional[Callable] = None) -> tuple:
+    """Turn one source on (names its sensor; ONE card) or off (at once).
+    Returns (code, body)."""
+    gate = gate or _senders_gate
+    tier_of = tier_of or _senders_tier
+    spawn = spawn or _spawn
+    apply = apply or _write_signal
+    s = _SIG_STATE
+    if source not in SIGNAL_SOURCES or not isinstance(enabled, bool):
+        return 400, {"ok": False, "error": 'need a source ("sleep" or "steps") and '
+                                           '{"enabled": true|false}'}
+    cur = signals_setting()[source]
+    if not enabled:
+        with _SIG_SWITCH:
+            with _SIG_LOCK:
+                if s["pending"]:
+                    s["withdrawn"].add(s["pending"]["id"])
+                    s["pending"].clear()
+            try:
+                apply(source, False, cur["entity"])
+            except Exception as exc:
+                return 500, {"ok": False, "error": f"could not save the setting "
+                                                   f"({type(exc).__name__})"}
+        _audit("briefing.signals.off", {"source": source})
+        return 200, dict(ok=True, signals=signals_status(), waiting=False,
+                         message=f"Done - the briefing no longer shows "
+                                 f"{SIGNAL_SOURCES[source].lower()}.")
+    entity = str(entity or cur["entity"] or "").strip().lower()
+    if not _SENSOR_ID.match(entity):
+        return 400, {"ok": False, "error": (
+            f"say which Home Assistant sensor holds your {SIGNAL_SOURCES[source].lower()}, "
+            f"for example \"use sensor.my_sleep for sleep in my briefing\". Only sensors "
+            f"(sensor.something) can be used.")}
+    if cur["on"] and cur["entity"] == entity:
+        return 200, dict(ok=True, signals=signals_status(), waiting=False,
+                         message=f"The briefing already shows {SIGNAL_SOURCES[source].lower()}.")
+    tier = tier_of(CHANGES_ACTION)
+    if tier != "ask":
+        return 503, {"ok": False, "error": (
+            f"{CHANGES_ACTION} is tier {tier!r} in jarvis-framework.toml; this needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _SIG_LOCK:
+        pid = None if s["pending"] else uuid.uuid4().hex
+        if pid is not None:
+            s["pending"].update(id=pid, since=time.time())
+            s["latest"]["id"] = pid
+    if pid is None:
+        return 202, dict(ok=True, signals=signals_status(), waiting=True,
+                         message="A card to turn this on is already waiting for your approval.")
+    try:
+        spawn(lambda: _signal_decide(pid, source, entity, apply, gate, tier_of))
+    except Exception:
+        with _SIG_LOCK:
+            s["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, dict(ok=True, signals=signals_status(), waiting=True,
+                     message="Waiting for your approval on a card, on your PC or phone.")
+
+
+def _signals_reset_for_tests() -> None:
+    with _SIG_LOCK:
+        for v in _SIG_STATE.values():
+            v.clear()
+
+
+_SIG_WORD = r"(?P<src>sleep|steps)"
+_SIG_BRIEF = r"(?:in|to|on)\s+(?:my\s+)?(?:morning\s+)?briefing"
+_SIG_ON = re.compile(r"(?:use|show|add)\s+(?P<ent>sensor\.[a-z0-9_]{1,80})\s+(?:for|as)\s+(?:my\s+)?"
+                     + _SIG_WORD + r"\s+" + _SIG_BRIEF
+                     + r"|(?:turn|switch)\s+on\s+(?:my\s+)?"
+                     + _SIG_WORD.replace("src", "src2") + r"\s+" + _SIG_BRIEF)
+_SIG_OFF = re.compile(r"(?:turn|switch)\s+off\s+(?:my\s+)?" + _SIG_WORD + r"\s+" + _SIG_BRIEF)
+_SIG_STATUS = re.compile(r"is\s+(?:my\s+)?" + _SIG_WORD + r"\s+" + _SIG_BRIEF)
+
+
+def parse_signal_phrase(sentence: str):
+    s = str(sentence or "").strip().lower().rstrip(".!?")
+    if not s or len(s) > 120:
+        return None
+    for rx, kind in ((_SIG_ON, "on"), (_SIG_OFF, "off"), (_SIG_STATUS, "status")):
+        m = rx.fullmatch(s)
+        if m:
+            g = m.groupdict()
+            return kind, {"source": g.get("src") or g.get("src2"), "entity": g.get("ent") or ""}
+    return None
+
+
+def run_signal_phrase(kind: str, fields: dict) -> str:
+    source = str(fields.get("source") or "")
+    if kind == "status":
+        cur = signals_setting().get(source)
+        if cur and cur["on"]:
+            return f"Yes, the briefing shows {source} from {cur['entity']}."
+        return (f"No, {source} is not in the briefing. Say \"use sensor.your_{source}_sensor "
+                f"for {source} in my briefing\" to add it (it asks you to approve a card).")
+    code, body = request_signal(source, kind == "on", str(fields.get("entity") or ""))
     return str(body.get("message") or body.get("error") or "That did not work.")
 
 
