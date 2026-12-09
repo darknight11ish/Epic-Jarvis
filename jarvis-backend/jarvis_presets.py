@@ -3897,6 +3897,27 @@ def apply_from_body(body) -> tuple:
     return _apply_body(body, owner_ui=False)
 
 
+def _warm_after_apply(got) -> None:
+    """After a preset loaded a model on the pooled lane, read the rules and tool
+    list into it in the background (jarvis_agent.warm_after_preset), so the
+    first question does not wait to read them. Best effort: never raises, never
+    loads anything, never delays the apply's answer."""
+    try:
+        code, body = got
+        if code not in (200, 202) or not isinstance(body, dict) or body.get("ok") is not True:
+            return
+        model, url = str(body.get("model") or ""), str(body.get("base_url") or "")
+        if not model or not url:
+            return
+        import os as _os
+        if _os.environ.get("JARVIS_SUITE_RUNNING"):
+            return
+        import jarvis_agent
+        jarvis_agent.warm_after_preset(model, url)
+    except Exception:                            # noqa: BLE001 - a speed-up, never a failure
+        return
+
+
 def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
     """`apply_from_body` with the road named; private on purpose.
 
@@ -3926,11 +3947,11 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
         if keep_alive is None:
             got = apply_preset(body.get("preset"), provider=provider,
                                owner_ui=owner_ui)
-            mark.result(got)
-            return got
-        got = apply_preset(body.get("preset"), provider=provider,
-                        owner_ui=owner_ui, keep_alive=keep_alive)
+        else:
+            got = apply_preset(body.get("preset"), provider=provider,
+                            owner_ui=owner_ui, keep_alive=keep_alive)
         mark.result(got)
+        _warm_after_apply(got)
         return got
 
 
