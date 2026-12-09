@@ -604,3 +604,13 @@ The cloud grader, built on the backend (2026-09-30); the apps build from this. T
 **What is refused, said plainly (so the apps expect it).** A quiz with a crisis answer; a quiz marked private; anything whose questions, passages or answers look like money, health, a password, an account or ID number or a secret (also a possible false alarm on a study text about medicine or finance - it then simply stays on this PC); Spanish practice; a quiz made from outside text other than YouTube captions. For a YouTube-caption quiz the card says the passages are caption text. The service is the cheapest one the owner has set up with a key AND a monthly limit; there is none until the owner sets one up on the PC.
 
 **What is not in this slice.** Any UI; a chat door; choosing the service in the app; Spanish practice; the second-card "Study helper" bigger local grader (section 9, the answer to a noisy local grader that should be tried first); measuring the cloud grader's marks against `quiz_grader_cases.json` (until then cloud marks are not "verified").
+
+## Teaching mode ("teach me"), 2026-12-09
+
+The quiz tool (`quiz_me`) has a second mode, `mode: "teach"`, handled by `jarvis_tutor.py`. It is not a new tool: it shares `quiz_me`'s card-free permission (`notes_search`) and its Tools-page switch, which is off until the owner turns it on. `[tutor] enabled = "off"` in the settings file is an extra kill switch.
+
+- **Sources:** the owner's notes, pasted text, or a topic (taught from the model's own knowledge, every mark labelled unchecked). A video cannot be taught from yet.
+- **Loop:** a small spoken chunk, one explain-it-back question, a strict mark, up to two hints, then the answer logged as "told". The wrap-up lists what landed and what to revisit, and only offers flashcards (each needs a tap).
+- **Marking:** two differently worded passes on the everyday model; got_it needs both plus a quote code finds in the passage; disagreement is "partly"; a garbled spoken answer is "unclear" (not a mark). Measured by `tools/tutor_eval/` (48 cases, 11 gates) - **not yet run on the real model**.
+- **Voice:** the words hint, skip, repeat, slower, pause, tell me, ready and stop work as whole utterances. "Take your time" holds Live's quiet clock for up to 5 minutes (`jarvis_live.tick` reads `jarvis_tutor.hold_remaining()`); without it Live ends after 90 seconds of quiet.
+- **Both apps:** the lesson is backend-only, so the phone's chat and Live get it with no app change. The Live hold is backend-only on purpose: both apps already show Live's state from the backend. A Settings line for teaching (chunk size, hints, depth) is not built; today those come from `[tutor]` keys or the tool's arguments.

@@ -1720,6 +1720,7 @@ PROFILES: dict = {
             "Start a quiz on what your notes say about a topic, on a YouTube video, or on text you paste",
             "Ask the questions one at a time and mark each answer against its passage",
             "Skip a question, ask where the quiz is, or finish for a plain summary of what to look at again",
+            "Teach you something instead (\"teach me about...\"): a small piece at a time, you say it back, a hint before any answer, marked strictly",
         ],
         "touches": "files",
         "limits": [

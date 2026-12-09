@@ -36,12 +36,14 @@ THE RULES IT KEEPS
   * "general" (no source) is allowed, and every mark in it says it is unchecked.
   * Follow-ups (keep the missed ones as flashcards) are only OFFERED in the
     wrap-up (`offers`, each `needs_tap`); nothing here creates a card or a deck.
-  * Off by default: `[tutor] enabled` in jarvis-framework.toml must say "on".
+  * Off by default through the quiz tool's switch (teaching is `quiz_me` with
+    `mode: "teach"`, same card-free permission, same Tools-page switch, off until
+    the owner turns it on). `[tutor] enabled = "off"` is an extra kill switch.
 
-NOT WIRED YET, ON PURPOSE. No tool, route or Live hook calls this yet - the
-`teach_me` tool door, its gate row, the Tools-page switch and the Live "take
-your time" hold come in the next change. This module is the tested core, and
-`mark_for_eval` is the door tools/tutor_eval/tutor_marking_eval.py uses.
+THE DOORS. `jarvis_quiz_tool.run` routes `mode: "teach"` here (and every step of
+an open lesson), and `jarvis_live.tick` asks `hold_remaining()` so a "take your
+time" pause is not cut off by Live's quiet rule. `mark_for_eval` is the door
+tools/tutor_eval/tutor_marking_eval.py uses.
 
 Standard library plus jarvis_quiz (the fence, the model call, the crisis check).
 """
@@ -70,7 +72,7 @@ MAX_CHUNKS = 12
 DEFAULTS = {"source": "text", "chunk": "short", "hints": MAX_HINTS, "depth": "normal", "voice": True}
 
 WORDS = {
-    "off": "Teaching mode is switched off. You can turn it on in Settings, then ask me again.",
+    "off": "Teaching mode is switched off in the settings file, so I cannot start a lesson.",
     "no_text": "Give me something to teach you from: your notes, a text, or say a topic and I will teach it from my own knowledge.",
     "too_short": "That is too short to teach from. Give me a longer text.",
     "no_session": "There is no lesson open. Ask me to teach you something.",
@@ -102,9 +104,11 @@ def _framework(framework: Optional[dict]) -> dict:
 
 
 def enabled(framework: Optional[dict] = None) -> bool:
-    """`[tutor] enabled` is "on". A missing file, key or odd value is off."""
+    """On unless `[tutor] enabled` says "off". The real on/off switch is the quiz
+    tool's own Tools-page switch (teaching is its `mode: "teach"`), which is off
+    until the owner turns it on; this line is only an extra kill switch."""
     raw = (_framework(framework).get("tutor") or {}).get("enabled")
-    return str(raw if raw is not None else "").strip().lower() == "on"
+    return str(raw if raw is not None else "").strip().lower() != "off"
 
 
 def settings(framework: Optional[dict] = None, **override: Any) -> dict:
@@ -620,3 +624,14 @@ def status() -> dict:
         return {"ok": True, "open": False}
     return {"ok": True, "open": True, "phase": s.phase, "n": s.idx + 1, "chunks": len(s.chunks) or None,
             "hold_until": s.paused_until if s.phase == "paused" else None}
+
+
+def hold_remaining() -> float:
+    """Seconds Live should NOT count as quiet because the learner said "take your
+    time" (0 when no lesson is paused). Capped by the pause itself (5 minutes), so
+    a forgotten pause cannot hold a microphone open."""
+    with _LOCK:
+        s = _live()
+        if s is None or s.phase != "paused":
+            return 0.0
+        return max(0.0, s.paused_until - _CLOCK["now"]())

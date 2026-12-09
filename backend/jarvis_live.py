@@ -482,6 +482,16 @@ def live_tool_limit() -> int:
     return max(LIVE_TOOL_FLOOR, _live_int("tool_limit", LIVE_TOOL_FLOOR, 3, 12))
 
 
+def _tutor_hold() -> bool:
+    """True while a lesson is paused by the learner ("take your time"). Any
+    trouble reading it means no hold: the quiet rule then runs as it always did."""
+    try:
+        import jarvis_tutor
+        return jarvis_tutor.hold_remaining() > 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def quiet_seconds() -> int:
     """How long a quiet Live session waits before it turns itself off.
 
@@ -1842,6 +1852,10 @@ class Live:
                     if self.muted:
                         # A closed microphone cannot be forgotten open: the
                         # quiet clock waits for Unmute.
+                        self.active_at = now
+                    if _tutor_hold():
+                        # "Take your time" in a lesson (jarvis_tutor, 5 minutes at
+                        # most): the quiet clock waits, so thinking is not "quiet".
                         self.active_at = now
                     if (self._on() and self.pause not in CARD_PAUSES
                             and not self.crisis

@@ -218,6 +218,71 @@ def t_the_model_being_down_is_a_plain_sentence():
     check("no model: a plain sentence, no crash, no quiz", r["ok"] is False and r["say"] == T.WORDS["unavailable"], r)
 
 
+class FakeTutor:
+    def __init__(self):
+        self.calls, self.is_open = [], False
+
+    def start(self, lesson):
+        self.calls.append(("start", lesson))
+        self.is_open = True
+        return {"ok": True, "say": "Okay, let's go.", "phase": "asking"}
+
+    def turn(self, text):
+        self.calls.append(("turn", text))
+        return {"ok": True, "say": "Marked."}
+
+    def status(self):
+        return {"ok": True, "open": self.is_open}
+
+
+def t_teach_mode_hands_the_lesson_to_the_tutor():
+    fresh()
+    ft = FakeTutor()
+    T.TUTOR = ft
+    try:
+        T.VAULT = Vault()
+        r = T.run({"mode": "teach", "notes": "plants"})
+        check("teach from notes: the notes' text reaches the lesson, with its title",
+              r["ok"] and ft.calls[0][0] == "start" and "Photosynthesis" in ft.calls[0][1]["text"]
+              and ft.calls[0][1]["title"] == "Plants" and ft.calls[0][1]["tainted"] is False, r)
+        r = T.run({"answer": "it releases oxygen"})
+        check("with a lesson open, an answer is the lesson's, said word for word",
+              ft.calls[-1] == ("turn", "it releases oxygen"), ft.calls)
+        r = T.run({"op": "skip"})
+        check("skip and finish are the lesson's too", ft.calls[-1] == ("turn", "skip"))
+        T.run({"op": "finish"})
+        check("finish ends the lesson (the tutor's stop)", ft.calls[-1] == ("turn", "stop"))
+        r = T.run({"text": "Some words to quiz on."})
+        check("a quiz cannot start over an open lesson", r["ok"] is False and "lesson is open" in r["say"], r)
+        ft.is_open = False
+        T.VAULT = None
+        r = T.run({"mode": "teach", "topic": "tides"})
+        check("a topic needs no source and is passed on", r["ok"] and ft.calls[-1][1]["topic"] == "tides", r)
+        r = T.run({"mode": "teach", "notes": "a", "text": "b"})
+        check("exactly one source is needed", r["ok"] is False and "Say what to teach you" in r["say"], r)
+        r = T.run({"mode": "teach", "video": "https://youtu.be/x"})
+        check("a video cannot be taught from yet, said plainly", r["ok"] is False and "video" in r["say"], r)
+        ft.is_open = False
+        r = T.run({"mode": "teach", "op": "status"})
+        check("status says there is no lesson", r["say"] == "There is no lesson open.", r)
+    finally:
+        T.TUTOR = None
+        T.VAULT = None
+        fresh()
+
+
+def t_a_quiz_without_a_lesson_is_unchanged():
+    fresh()
+    ft = FakeTutor()
+    T.TUTOR = ft
+    try:
+        Q.configure(call=Model())
+        r = T.run({"text": TEXT})
+        check("quiz start never touches the tutor when no lesson is open", r["ok"] and ft.calls == [], r)
+    finally:
+        T.TUTOR = None
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn) and fn.__module__ == "__main__":
