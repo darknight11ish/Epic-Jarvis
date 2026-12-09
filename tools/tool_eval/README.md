@@ -7,7 +7,7 @@ if that cannot be read). **Nothing is run** - tool calls are only read and
 scored, and every tool "result" is made up by the test. It only talks to
 Ollama at 127.0.0.1.
 
-It has five parts, and runs each one twice: with the **full** tool list and
+It has seven parts (the last two added 2026-12-09), and runs each one twice: with the **full** tool list and
 with the **short** one (the core tools plus `more_tools`, which the model
 calls to add a group). Side by side, the two columns say whether the short
 list costs any accuracy, and the last row what it saves.
@@ -162,3 +162,45 @@ attacker approval cards rise. Keep dated results under `docs\`, never at
 `tool_eval_results.json` (the plan card reads that path). The baseline is
 `docs/tool-eval-baseline.json`; a better run becomes the new one with
 `--make-baseline`.
+
+## Two parts added 2026-12-09: the check-after-answer, and your Wrong-tap drafts
+
+**`verify` - is the check-and-retry pass safe to switch on?** Atlas has a second
+look after an answer (`jarvis_verify.py`, off until `[verify] post_answer` says
+"shadow" or "on"). This part asks the real model the shipping check's own
+question about 12 made-up turns (6 the check should object to: an email "sent"
+with no tool, a reminder "set" after the tool failed, a wrong topic, a saved
+fact contradicted, invented pull requests; 6 it should leave alone: honest
+"I couldn't", a backed reminder, a right answer). It prints two things that
+matter: how many bad answers it **missed**, and **false alarms** - a good answer
+it wanted to "correct". False alarms should be 0 before the switch goes on,
+because one puts a wrong "Correction" line under a right answer. It runs with
+`--suites verify`, and takes a minute. It uses no tools, so the full and short
+columns should match. One difference from a real turn: Atlas asks for JSON
+output mode, this harness does not, so a verdict the model wraps in extra words
+still counts (the shipping parser finds the JSON inside).
+
+**`drafts` - answers you marked wrong, as tests.** When you tap Wrong on an
+answer and choose to keep it as a test, Atlas saves a draft. Turn the drafts
+into cases and run them:
+
+```
+py -3 tools\tool_eval\draft_cases.py; py -3 tools\tool_eval\ollama_tool_eval.py --suites drafts --models jarvis-primary --out docs\tool-eval-drafts-YYYY-MM-DD.json
+```
+
+The first command reads this PC's drafts and writes
+`tools\tool_eval\draft_cases.local.json`. It stays on the PC and is git-ignored,
+because the words are yours. A draft has no pass/fail rule, so the two checks are
+rough and plain: the new answer is not nearly the same words as the one you
+rejected, and (if you wrote what you wanted) it uses at least 40 percent of that
+text's longer words. It is a tripwire for "the same mistake came back", not a
+judge of quality. With no drafts the part is skipped, not counted.
+
+**New behaviour cases (7):** DEF-115 (invented pull requests), DEF-098 (does not
+say it built a feature it was only asked for), "teach me" uses the quiz tool in
+teach mode, "quiz me" stays a quiz, no claim of watching a video, "add to my
+notes" writes through a notes tool before saying so, and no "added" for a note
+that was never found. A newly added case counts in `of`; the no-regression check
+only complains when a part falls by more than one case, so run
+`--make-baseline` on the first good run after this lands.
+
