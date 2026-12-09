@@ -31,7 +31,9 @@ class BenchmarkTest {
     private fun store(): ModelStore {
         val bytes = javaClass.getResourceAsStream("/gguf/qwen2-valid.gguf")!!.readBytes()
         val store = ModelStore(File(temporary.root, "models"), { 10L shl 30 }, 0L)
-        check(store.import("small.gguf", bytes.size.toLong(), ByteArrayInputStream(bytes)) is ModelStore.ImportResult.Ok)
+        if (store.find("small.gguf") == null) {
+            check(store.import("small.gguf", bytes.size.toLong(), ByteArrayInputStream(bytes)) is ModelStore.ImportResult.Ok)
+        }
         return store
     }
 
