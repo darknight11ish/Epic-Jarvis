@@ -67,6 +67,8 @@ internal fun WakeWordSwitchesCard(
     onOneMoment: ((Boolean) -> Unit)? = null,
     heardSound: Boolean? = null,
     onHeardSound: ((Boolean) -> Unit)? = null,
+    hapticLevel: com.jarvis.client.ui.HapticLevel? = null,
+    onHapticLevel: ((com.jarvis.client.ui.HapticLevel) -> Unit)? = null,
     /**
      * "Stop speaking when I press the mic" - the owner's ask of 2026-11-13,
      * on THIS phone only and **ON by default** ([MicBargeIn.DEFAULT]). Null
@@ -421,6 +423,35 @@ internal fun WakeWordSwitchesCard(
                 enabled = true,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onHeardSound(!heardSound) },
+            )
+        }
+
+        // Haptics (2026-12-08): this phone's own buzzes, not a PC setting. It
+        // also stays quiet when Android's own "Touch feedback" is off.
+        if (hapticLevel != null && onHapticLevel != null) {
+            Gap(12)
+            Text(
+                "Buzz feedback",
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                "Short buzzes for approvals, when I start or stop listening, and when something goes wrong. " +
+                    "Currently: ${hapticLevel.label}. Stays quiet if your phone's Touch feedback is off or the ringer is silent.",
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            Gap(6)
+            Secondary(
+                text = "Change to " + com.jarvis.client.ui.HapticLevel.entries
+                    .let { it[(it.indexOf(hapticLevel) + 1) % it.size] }.label,
+                enabled = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val all = com.jarvis.client.ui.HapticLevel.entries
+                    onHapticLevel(all[(all.indexOf(hapticLevel) + 1) % all.size])
+                },
             )
         }
 

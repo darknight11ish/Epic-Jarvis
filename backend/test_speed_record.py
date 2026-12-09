@@ -405,6 +405,29 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
           rnd.completion_tokens == 11 and rnd.prompt_tokens == 3100,
           (rnd.prompt_tokens, rnd.cached_tokens, rnd.completion_tokens))
 
+    # THE NATIVE WIRE HAS NO cached_tokens (2026-12-08). The pooled 26B lane is
+    # answered through it, so its rows could never say whether the prompt was
+    # reused. What it does send is how long the prompt took to read and the
+    # model to load (nanoseconds); those become milliseconds and reach the row.
+    rnd2 = AG._Round()
+    AG._read_chunk(AG._native_as_chunk({
+        "message": {"role": "assistant", "content": "ok"}, "done": True,
+        "prompt_eval_count": 8100, "eval_count": 5,
+        "prompt_eval_duration": 84_300_000, "load_duration": 12_700_000}),
+        rnd2, lambda _t: None)
+    check("native prompt_eval_duration and load_duration become whole milliseconds",
+          rnd2.prompt_eval_ms == 84 and rnd2.load_ms == 13
+          and rnd2.cached_tokens is None, (rnd2.prompt_eval_ms, rnd2.load_ms))
+    with NoNetwork():
+        mm = S.start("gemma4:26b")
+        S.note_prompt(prompt_tokens=8100, completion_tokens=5, rounds=1,
+                      prompt_eval_ms=84, load_ms=13)
+        mm.feed(sse(["Four", "."]))
+        nrow = mm.finish(log=log, gpu=lambda n: None, background=False)
+    check("... and the speed row carries them, with no invented cached count",
+          nrow and nrow.get("prompt_eval_ms") == 84 and nrow.get("load_ms") == 13
+          and "cached_tokens" not in nrow, nrow)
+
 
 def t_reuse_share_on_the_screens():
     """Milestone 7 (2026-09-28): the share of the prompt Ollama reused, from a
@@ -825,12 +848,27 @@ def t_the_real_file():
     check("a stream cut off mid-answer is never recorded", not bad)
 
 
+def t_the_speed_meter_sentence():
+    check("no answers, no sentence", S.last_answer_note([]) is None)
+    rows = [{"kind": "answer", "total_ms": 2400, "tokens_per_s": 31.4}]
+    n = S.last_answer_note(rows)
+    check("a local answer says seconds and speed, and does not claim a cost",
+          n == "Last answer: 2.4 s, 31 tokens a second, no cloud cost recorded.", n)
+    rows.append({"kind": "answer", "total_ms": 1000, "cost_cents": 0.4})
+    check("a cloud answer says its estimated cost",
+          "under 1 cent" in S.last_answer_note(rows), S.last_answer_note(rows))
+    rows.append({"kind": "answer", "total_ms": 1000, "cost_cents": 12.0})
+    check("cents are shown whole", "about 12 cents (an estimate)" in S.last_answer_note(rows))
+    check("cost is a number field, text is dropped",
+          S._clean({"cost_cents": "5"}) == {} and S._clean({"cost_cents": 5}) == {"cost_cents": 5})
+
+
 if __name__ == "__main__":
     for fn in (t_timing_an_answer, t_no_words_ever_reach_the_file,
                t_was_the_model_loaded, t_prompt_reuse_is_recorded, t_the_tool_loop_asks_for_and_hands_over_prompt_reuse,
                t_reuse_share_on_the_screens,
                t_the_other_stream_shapes, t_tools_and_summaries,
-               t_latency_statistics,
+               t_latency_statistics, t_the_speed_meter_sentence,
                t_the_file_never_breaks_an_answer, t_the_switch_speed_check,
                t_measure_stays_on_this_pc, t_the_patch_context, t_the_real_file):
         print(f"\n--- {fn.__name__} ---")

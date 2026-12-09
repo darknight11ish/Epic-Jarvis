@@ -86,6 +86,11 @@ _NUMBER_FIELDS = {
     # 2026-09-26): summed over the answer's requests to the model, and how
     # many requests that was (note_prompt)
     "cached_tokens", "prompt_rounds",
+    # Ollama's own milliseconds reading the prompt and loading the model,
+    # summed over the answer's requests (native /api/chat only - that wire
+    # sends no cached_tokens, so this is how prompt reuse shows on the pooled
+    # lane: a re-read 8,000-token prompt costs seconds, a reused one tens of ms).
+    "prompt_eval_ms", "load_ms",
     # the MODEL'S OWN count of what it read back, from
     # `usage.completion_tokens` (which is Ollama's `eval_count`), summed over
     # the answer's requests to the model (note_prompt). The same figure
@@ -98,6 +103,9 @@ _NUMBER_FIELDS = {
     # one model switch (SwitchSpeed)
     "old_tokens_per_s", "new_tokens_per_s", "old_first_word_ms",
     "new_first_word_ms", "change_percent",
+    # what a PAID cloud answer cost, in cents (an estimate - see
+    # jarvis_chatbot_api.note_answer_spend); absent on a local answer.
+    "cost_cents",
 }
 # model_was_loaded: was the model already in memory when this answer asked for
 # it? False means the wait included loading it. Absent means not known.
@@ -381,7 +389,7 @@ class Meter:
 
     def note_prompt(self, *, prompt_tokens=None, cached_tokens=None,
                     completion_tokens=None, rounds=None, conversation=None,
-                    tools_used=None) -> None:
+                    tools_used=None, prompt_eval_ms=None, load_ms=None) -> None:
         """The chat tool loop's own count (jarvis_agent.PROMPT_USAGE): the
         prompt tokens of every request this answer made to the model, how many
         of them Ollama reused instead of reading again, and how many tokens the
@@ -393,7 +401,8 @@ class Meter:
         self.noted = {"prompt_tokens": num(prompt_tokens), "cached_tokens": num(cached_tokens),
                       "completion_tokens": num(completion_tokens),
                       "prompt_rounds": num(rounds),
-                      "conversation": conversation, "tools_used": tools_used}
+                      "conversation": conversation, "tools_used": tools_used,
+                      "prompt_eval_ms": num(prompt_eval_ms), "load_ms": num(load_ms)}
 
     # -- the row -------------------------------------------------------------
 
@@ -465,6 +474,8 @@ class Meter:
             "cached_tokens": (self.cached_tokens if self.cached_tokens is not None
                               else (self.noted or {}).get("cached_tokens")),
             "prompt_rounds": (self.noted or {}).get("prompt_rounds"),
+            "prompt_eval_ms": (self.noted or {}).get("prompt_eval_ms"),
+            "load_ms": (self.noted or {}).get("load_ms"),
             "conversation": (self.noted or {}).get("conversation"),
             "tools_used": (self.noted or {}).get("tools_used"),
             # The model's own count of what it read back, under its own name -
@@ -504,7 +515,9 @@ class Meter:
         # answered turn reports an error.
         try:
             import jarvis_chatbot_api
-            jarvis_chatbot_api.note_answer_spend(row)
+            spent = jarvis_chatbot_api.note_answer_spend(row)
+            if isinstance(spent, (int, float)) and not isinstance(spent, bool) and spent > 0:
+                row["cost_cents"] = round(float(spent) * 100, 2)
         except Exception:
             pass
         if not row.get("words") and not row.get("tokens"):
@@ -548,7 +561,7 @@ def start(model: str = "", *, tools: bool = False) -> Optional[Meter]:
 
 def note_prompt(*, prompt_tokens=None, cached_tokens=None,
                 completion_tokens=None, rounds=None, conversation=None,
-                tools_used=None) -> bool:
+                tools_used=None, prompt_eval_ms=None, load_ms=None) -> bool:
     """jarvis_agent's prompt and answer counts for the answer being timed on
     this thread (Meter.note_prompt). False, and nothing kept, when no answer is
     being timed here. Never raises."""
@@ -558,7 +571,8 @@ def note_prompt(*, prompt_tokens=None, cached_tokens=None,
             return False
         m.note_prompt(prompt_tokens=prompt_tokens, cached_tokens=cached_tokens,
                       completion_tokens=completion_tokens, rounds=rounds,
-                      conversation=conversation, tools_used=tools_used)
+                      conversation=conversation, tools_used=tools_used,
+                      prompt_eval_ms=prompt_eval_ms, load_ms=load_ms)
         return True
     except Exception:
         return False
@@ -919,6 +933,33 @@ def slowdown(rows: list, model: str, *, recent: int = 10, before: int = 20,
     }
 
 
+def last_answer_note(rows: list) -> Optional[str]:
+    """One plain sentence about the newest answer, for the "speed meter".
+
+    Said here so both apps draw the same words. Numbers only; None when no
+    answer has been timed yet. A local answer says "no cloud cost recorded"; a
+    paid cloud answer says the estimated cost, never a bare 0.
+    """
+    for r in reversed(rows or ()):
+        if r.get("kind") != "answer":
+            continue
+        ms = r.get("total_ms")
+        if not isinstance(ms, (int, float)) or isinstance(ms, bool) or ms <= 0:
+            continue
+        parts = [f"Last answer: {ms / 1000:.1f} s"]
+        tps = r.get("tokens_per_s")
+        if isinstance(tps, (int, float)) and not isinstance(tps, bool) and tps > 0:
+            parts.append(f"{tps:.0f} tokens a second")
+        c = r.get("cost_cents")
+        if isinstance(c, (int, float)) and not isinstance(c, bool) and c > 0:
+            parts.append("cloud cost about %s (an estimate)" % (
+                "under 1 cent" if c < 1 else f"{c:.0f} cents"))
+        else:
+            parts.append("no cloud cost recorded")
+        return ", ".join(parts) + "."
+    return None
+
+
 def view(limit: int = 20, log: Optional[SpeedLog] = None,
          current: Optional[str] = None) -> dict:
     """The `speed` block of GET /api/models. Numbers only, never raises."""
@@ -935,6 +976,7 @@ def view(limit: int = 20, log: Optional[SpeedLog] = None,
             # Said here, so no screen has to build its own sentence from the
             # numbers and get it subtly different from the other screen.
             "last_switch_note": None,
+            "last_answer_note": last_answer_note(answers),
             "slowdown": None,
             "note": ("How fast recent answers were. Numbers only - no words "
                      "of any conversation are kept - in a file on this PC."),

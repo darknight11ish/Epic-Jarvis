@@ -93,6 +93,18 @@ class ClientSettings(context: Context) : HostSource {
         _oneMoment.value = value
     }
 
+    private val _hapticLevel = MutableStateFlow(
+        com.jarvis.client.ui.HapticLevel.from(prefs.getString(KEY_HAPTIC_LEVEL, null)),
+    )
+
+    /** How strongly the phone buzzes for approvals, listening and errors (ui/Haptics.kt). Normal by default. */
+    val hapticLevel: StateFlow<com.jarvis.client.ui.HapticLevel> = _hapticLevel.asStateFlow()
+
+    fun setHapticLevel(value: com.jarvis.client.ui.HapticLevel) {
+        prefs.edit { putString(KEY_HAPTIC_LEVEL, value.key) }
+        _hapticLevel.value = value
+    }
+
     private val _heardSound = MutableStateFlow(prefs.getBoolean(KEY_HEARD_SOUND, false))
 
     /**
@@ -464,6 +476,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_BARGE_IN = "barge_in"
         const val KEY_ONE_MOMENT = "one_moment"
         const val KEY_HEARD_SOUND = "heard_sound"
+        const val KEY_HAPTIC_LEVEL = "haptic_level"
 
         /** "Stop speaking when I press the mic" - NOT the retired `barge_in` key above. */
         const val KEY_MIC_BARGE_IN = "mic_barge_in"

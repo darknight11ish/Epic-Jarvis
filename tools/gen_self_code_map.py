@@ -243,6 +243,8 @@ SUBSYSTEMS = (
             # service, the standing switch and the monthly cap, read from this
             # PC's own three files and changed through the doors above.
             "jarvis_cloud_settings",
+            # Cloud answers kept as lessons (2026-12-08): off by default.
+            "jarvis_cloud_lessons",
         ),
         "paths": ("backend/rebuilt/jarvis_compute.py",
                   "backend/jarvis-primary.Modelfile"),
@@ -533,7 +535,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "selftest", "jarvis_self_code",
             "jarvis_recent_changes", "jarvis_homework",
         ),
         "paths": ("VERSION",),

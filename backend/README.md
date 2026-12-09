@@ -20861,7 +20861,7 @@ the intent - no browser can quietly answer it instead.
 
 There is no platform API for "play this song in that app". `SEARCH_LINKS` holds
 the search addresses whose own app documents them, and today that is YouTube
-Music alone (`music.youtube.com` is the app's own domain and `/search?q=` is the
+Music, Spotify, Google Maps and YouTube (the last three added 2026-12-09, unverified on a phone; `music.youtube.com` is the app's own domain and `/search?q=` is the
 address its site uses). An app that is not in there can be **opened** and not
 asked to search, and `play` says exactly that in words - "Jarvis can open 'Maps'
 on your phone, but it does not know how to ask it to search ... Ask it to open

@@ -1,0 +1,1 @@
+- **Your goals in the morning briefing** - the briefing now has a "Goals" part: each active goal with its next step from your own plan, and a plain note when a goal has had no movement for two weeks ("pick it up, change the plan, or pause it?"). It only reads your goals; it never acts, never asks a card, and never learns anything from them.

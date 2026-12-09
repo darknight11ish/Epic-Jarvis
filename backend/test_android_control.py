@@ -848,8 +848,8 @@ def t_play_is_one_literal_intent_with_the_words_url_encoded():
           p.steps == [] and "too long" in p.rejected[0]["reason"], repr(p.rejected))
     with NoRealProcess():
         p = A.plan("EMULATOR123", "play",
-                   [{"action": "play", "app": "Maps", "query": "home"}],
-                   apps={"Maps": "com.google.android.apps.maps"})
+                   [{"action": "play", "app": "Clock", "query": "home"}],
+                   apps={"Clock": "com.google.android.deskclock"})
     check("an app with no known search address is refused, not pretended",
           p.steps == [] and "does not know how to ask it to search"
           in p.rejected[0]["reason"], repr(p.rejected))
@@ -867,12 +867,12 @@ def t_play_is_one_literal_intent_with_the_words_url_encoded():
 
 def t_list_apps_names_only_what_the_owner_wrote():
     made = A.list_apps(apps={"YouTube Music": "com.google.android.apps.youtube.music",
-                             "Maps": "com.google.android.apps.maps"})
+                             "Clock": "com.google.android.deskclock"})
     check("it lists the friendly names the owner wrote",
-          [a["name"] for a in made["apps"]] == ["Maps", "YouTube Music"], made)
+          [a["name"] for a in made["apps"]] == ["Clock", "YouTube Music"], made)
     check("... and says which ones can also search",
           {a["name"]: a["can_play"] for a in made["apps"]}
-          == {"Maps": False, "YouTube Music": True}, made)
+          == {"Clock": False, "YouTube Music": True}, made)
     check("... and NEVER a package name", "com.google" not in json.dumps(made), made)
     empty = A.list_apps(apps={})
     check("an empty list is 0 apps, not an error",
@@ -1384,6 +1384,42 @@ def t_annotate_does_nothing_without_a_picture_library():
 #: EVERY test in this file, by hand. A `t_` function that is not in here is
 #: dead code that reports nothing, so the runner checks this tuple against the
 #: module's own `t_` names below and fails if they differ.
+
+def t_spotify_maps_and_youtube_search_as_one_safe_https_intent():
+    """2026-12-09: three more apps know their own search address. Each must
+    become one literal `am start` pinned to that package, with the words
+    percent-encoded, an ordinary https address, and no `&`."""
+    cases = {
+        "Spotify": ("com.spotify.music",
+                    "https://open.spotify.com/search/"),
+        "Maps": ("com.google.android.apps.maps",
+                 "https://www.google.com/maps/search/"),
+        "YouTube": ("com.google.android.youtube",
+                    "https://www.youtube.com/results?search_query="),
+    }
+    allow = {n: pkg for n, (pkg, _) in cases.items()}
+    for name, (pkg, prefix) in cases.items():
+        with NoRealProcess():
+            p = A.plan("EMULATOR123", "search",
+                       [{"action": "play", "app": name, "query": "a b; c&d"}],
+                       apps=allow)
+        ok = len(p.steps) == 1 and not p.rejected
+        check(f"{name}: one step, nothing rejected", ok, repr(p.rejected))
+        if not ok:
+            continue
+        argv = p.steps[0].argv
+        url = argv[argv.index("-d") + 1]
+        check(f"{name}: the address is that app's own search address",
+              url == prefix + quote("a b; c&d", safe=""), url)
+        check(f"{name}: pinned to its package, so no browser can answer",
+              argv[-2:] == ["-p", pkg], repr(argv))
+        check(f"{name}: no raw shell character reaches the phone",
+              not any(c in url for c in " ;&'\""), url)
+    check("every shipped template passes the safe-address check",
+          all(A._SAFE_URL.fullmatch(t.replace("{query}", "x"))
+              for t in A.SEARCH_LINKS.values()))
+
+
 RUN = (
     t_planning_runs_nothing, t_unknown_action_is_rejected_not_guessed,
     t_missing_fields_are_rejected_not_guessed,
@@ -1441,6 +1477,7 @@ RUN = (
     t_annotate_is_off_until_it_is_switched_on,
     t_annotate_hands_back_anything_it_cannot_draw_on,
     t_annotate_does_nothing_without_a_picture_library,
+    t_spotify_maps_and_youtube_search_as_one_safe_https_intent,
 )
 
 
