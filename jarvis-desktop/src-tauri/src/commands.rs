@@ -3066,7 +3066,8 @@ pub async fn save_test_draft(
         let said = serde_json::from_str::<serde_json::Value>(&text)
             .ok()
             .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string));
-        return Err(said.unwrap_or_else(|| format!("the server answered HTTP {status}")));
+        return Err(said
+            .unwrap_or_else(|| format!("Atlas on your PC said no, without a reason ({status})")));
     }
     Ok(serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({ "ok": true })))
 }
