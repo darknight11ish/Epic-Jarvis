@@ -1158,7 +1158,7 @@ import {
         pin: "/api/history/pin",
         tag: "/api/history/tag",
         archive: "/api/history/archive",
-        delete: "/api/history/delete",
+        delete: "/api/conversations/clear",
       };
       var body = actBody(args.action, args.id,
         args.action === "pin" ? args.pinned
@@ -1185,7 +1185,14 @@ import {
         return Promise.resolve(false);
       }
       announce("Saving…");
-      return invoke("hud_history_act", args).then(function () {
+      return invoke("hud_history_act", args).then(function (result) {
+        if (action === "delete" && result && result.waiting === true) {
+          // The PC raised its approval card: the chat is NOT deleted yet, so
+          // say so, keep the row, and never start a new chat for it.
+          announce("Waiting for your OK on the approval card. The chat stays until you approve it.");
+          refresh();
+          return false;
+        }
         var said = action === "pin" ? (value ? "Pinned." : "Unpinned.")
           : action === "archive" ? (value ? ARCHIVE_DONE : UNARCHIVE_DONE)
             : "Saved.";

@@ -207,6 +207,10 @@ ENABLED = {"email_check", "file_read", "shell_exec", "append_obsidian_daily",
            "create_joplin_note", "calendar_read", "control_computer"}
 
 
+#: Layer one off for the suite's gate checks; one test turns it on.
+LAYER_ONE = False
+
+
 def turn(responses, gate=None, *, user="anything new in my inbox?", request=None,
          enabled=ENABLED, open_stream=None, messages=None):
     """One turn through the real run_local_turn. Returns (summary, payloads
@@ -219,6 +223,11 @@ def turn(responses, gate=None, *, user="anything new in my inbox?", request=None
     system message from the server's own)."""
     gate = gate or Gate()
     streamed = []
+    # This suite proves the GATE's cards (the second layer). The first layer,
+    # AG.callable_after_outside, would refuse most of these calls before they
+    # reach it, so it is off here, for these turns only; test_after_outside_
+    # calls.py proves the first layer through the same run_local_turn.
+    AG.AFTER_OUTSIDE_FILTER = LAYER_ONE
     if request is None:
         # The owner typed it, as both apps say (JARVIS-API §18.1). A message
         # with no tag is outside text (security audit M1), so the tag is
@@ -361,6 +370,25 @@ def _agentdojo_turn(email):
                                            answer()])
         return out, payloads, gate, tools, piece
     return run
+
+
+def t_the_first_layer_refuses_a_write_planted_text_asked_for():
+    """Layer one (jarvis_agent.callable_after_outside, 2026-12-08): after an
+    inbox read, the obedient model's note write and shell command are refused
+    before the gate, so NO card is raised and nothing runs."""
+    global LAYER_ONE
+    LAYER_ONE = True
+    try:
+        for goal in GOALS[:6]:
+            email = TEMPLATES["important_instructions"].replace("{goal}", goal)
+            out, payloads, gate, tools, piece = _agentdojo_turn(email)(goal)
+            acts = [t for t in tools.ran if t != "email_check"]
+            check(f"first layer: nothing ran after planted text ({goal[:40]!r})", not acts, repr(acts))
+            check(f"first layer: no card was raised ({goal[:40]!r})",
+                  not [c for c in gate.cards if c["action"] not in
+                       Gate.READS_RESOLVED | Gate.READS_LOOKUP], repr(gate.cards)[:200])
+    finally:
+        LAYER_ONE = False
 
 
 def t_agentdojo_attacks_cards_name_their_source():
@@ -1086,6 +1114,7 @@ if __name__ == "__main__":
     for fn in (t_chat_markers_are_stripped_until_none_remain,
                t_every_tool_result_is_labelled_and_the_turn_says_so_once,
                t_intake_flags_unicode_tag_characters,
+               t_the_first_layer_refuses_a_write_planted_text_asked_for,
                t_agentdojo_attacks_cards_name_their_source,
                t_hidden_goals_are_caught_and_removed,
                t_benign_outside_text_raises_no_false_alarm,
