@@ -148,6 +148,23 @@ def t_another_device_only_tightens():
     check("a body without a mode is a 400", P.dial_from_body({})[0] == 400)
 
 
+def t_a_pc_that_never_moved_it():
+    clean()
+    never = _Gate(True)
+    code, out = P.cloud_escalate(on=False, gate_check=never)
+    check("an old 'off' on an untouched dial raises no card and writes nothing",
+          never.seen == [] and out["changed"] is False
+          and not (SCRATCH / P.CLOUD_DIAL_FILE).exists()
+          and P.cloud_allowed() is False, (never.seen, out))
+    code, out = P.dial_from_body({"mode": "ask"}, local=False)
+    check("another device cannot ask for the wider 'Ask every time' there",
+          code == 403 and P.cloud_allowed() is False, (code, out))
+    no = _Gate(False)
+    code, out = P.set_dial(mode="ask", gate_check=no)
+    check("choosing it on the PC asks first, because it lets cloud features run",
+          len(no.seen) == 1 and P.cloud_allowed() is False, (no.seen, out))
+
+
 def t_what_the_router_sends():
     clean(dial="off")
     d = ask(CODE, owner_said_yes=True)

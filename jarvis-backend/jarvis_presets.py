@@ -1797,6 +1797,19 @@ def _dial_card_text(mode: str) -> str:
             f"private check only knows a list of words.")
 
 
+def _loosens(want: str, state: dict) -> bool:
+    """Would choosing `want` allow more than this PC allows now?
+
+    A dial never moved shows "Ask every time" on a PC where the other cloud
+    features are still off. Choosing it then turns them on, so it counts too.
+    """
+    now = state["mode"]
+    if DIAL_MODES.index(want) > DIAL_MODES.index(now):
+        return True
+    return (want == now == DIAL_DEFAULT and not state["chosen"]
+            and not _old_switch_on())
+
+
 def set_dial(*, mode, gate_check=None) -> tuple:
     """Move the cloud dial: looser raises ONE card, tighter is instant.
 
@@ -1811,11 +1824,7 @@ def set_dial(*, mode, gate_check=None) -> tuple:
                      "error": f"the cloud dial's positions are {', '.join(DIAL_MODES)}"}
     before = dial_state()
     now = before["mode"]
-    looser = DIAL_MODES.index(want) > DIAL_MODES.index(now)
-    # A dial never moved shows "Ask every time" on a PC where the other cloud
-    # features are still off. Choosing it then turns them on, so it asks too.
-    if want == now == DIAL_DEFAULT and not before["chosen"] and not _old_switch_on():
-        looser = True
+    looser = _loosens(want, before)
     if want == now and not looser:
         return 200, {"ok": True, "changed": False, "card": False, "mode": now,
                      "message": f"The cloud dial is already at \"{DIAL_NAMES[now]}\".",
@@ -1872,8 +1881,7 @@ def dial_from_body(body, *, local: bool = False) -> tuple:
     if not isinstance(body, dict) or not isinstance(body.get("mode"), str):
         return 400, {"ok": False, "error": 'expected {"mode": "off"|"ask"|"task"|"github"}'}
     want = body["mode"].strip().lower()
-    if (not local and want in DIAL_MODES
-            and DIAL_MODES.index(want) > DIAL_MODES.index(dial_mode())):
+    if not local and want in DIAL_MODES and _loosens(want, dial_state()):
         return 403, {"ok": False, "changed": False, "card": False,
                      "error": "Make the cloud dial looser on your PC.",
                      "dial": dial_view()}
@@ -1948,13 +1956,16 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
     """The old "on"/"off" words, now said to the dial.
 
     "on" is the most the old switch can still mean, "Automatic for GitHub code"
-    (one card). "off" is "Ask every time", instantly - and a dial already at Off
-    stays there, so an old "off" can never loosen anything.
+    (one card). "off" is "Ask every time", instantly. A dial already there, or at
+    Off, is left alone: an old "off" never raises a card or loosens anything.
     """
     if bool(on):
         status, body = set_dial(mode="github", gate_check=gate_check)
-    elif dial_mode() == "off":
-        status, body = set_dial(mode="off", gate_check=gate_check)
+    elif dial_mode() in ("off", "ask"):
+        status, body = 200, {
+            "ok": True, "changed": False, "card": False, "mode": dial_mode(),
+            "message": f"The cloud dial is already at \"{DIAL_NAMES[dial_mode()]}\".",
+            "dial": dial_view()}
     else:
         status, body = set_dial(mode="ask", gate_check=gate_check)
     return status, dict(body, on=dial_mode() in ("task", "github"))
