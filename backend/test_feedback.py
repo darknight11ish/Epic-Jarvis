@@ -179,13 +179,20 @@ def t_only_ids_are_kept():
                # Right/Wrong v2 (2026-11-08): the owner's own why tag and
                # correction words, kept with the mark; and the two note kinds.
                "reason", "correction", "kind", "text"}
-    extra = {t: [x for x in v if x not in allowed] for t, v in cols.items()}
+    # Test drafts (2026-12-08, owner chose "owner-approved draft cases"): the
+    # ONE table allowed a question/answer, written only after a yes on a
+    # wrong-marked answer (jarvis_feedback.save_test_draft).
+    draft_cols = {"question", "answer", "wanted"}
+    extra = {t: [x for x in v if x not in allowed
+                 and not (t == "test_drafts" and x in draft_cols)]
+             for t, v in cols.items()}
     check("every column is an id, a number, a mark, or the OWNER'S own words "
           "typed on the mark - no column for a question, an answer or model output",
           not any(extra.values()), repr(extra))
     text_cols = sorted((t, c) for t, v in cols.items() for c in v
-                       if c in ("reason", "correction", "kind", "text",
-                                "question", "answer", "prompt", "reply"))
+                       if t != "test_drafts"
+                       and c in ("reason", "correction", "kind", "text",
+                                 "question", "answer", "prompt", "reply"))
     check("the only free-text columns are the v2 mark's why/correction and the "
           "note's kind/text", text_cols == [("marks", "correction"),
                                             ("marks", "reason"),
@@ -400,7 +407,8 @@ def t_nothing_leaves_and_the_model_cannot_mark():
     # (`_accept` / `_accept_retire`), so a mark still cannot change memory by
     # itself: no retire, no supersede, no delete in this file.
     check("a mark queues a card but never retires, deletes or corrects a fact itself",
-          ".retire(" not in src and "DELETE" not in src
+          ".retire(" not in src
+          and "DELETE" not in src.replace("DELETE FROM test_drafts", "")
           and "supersedes=" not in src and "store.add(" not in src)
 
 

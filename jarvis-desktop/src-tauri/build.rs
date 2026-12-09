@@ -427,6 +427,9 @@ fn main() {
             // mark is already saved, so it never shows a stale or invented one.
             // Read-only.
             "get_feedback_mark",
+            // The owner's yes to "save this question as a test?" on a wrong-marked
+            // answer (2026-12-08). The PC keeps a draft, never memory.
+            "save_test_draft",
             // The first-run walkthrough — one command, closes itself.
             "finish_onboarding",
             // Re-opening that same walkthrough on demand (the owner's request

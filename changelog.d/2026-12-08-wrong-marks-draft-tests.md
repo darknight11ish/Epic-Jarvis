@@ -1,0 +1,1 @@
+- **A wrong-marked answer can be kept as a draft test.** `jarvis_feedback.save_test_draft` keeps the question (and optionally the answer and what you wanted) only after you say yes, in its own table, never in memory. Four new behaviour checks come from your 2026-11-24 reports (reminder, clearing chats, deleting duplicate notes, connecting Gmail). No button or route uses it yet.

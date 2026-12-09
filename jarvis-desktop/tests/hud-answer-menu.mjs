@@ -428,4 +428,15 @@ check("the sheet's styles use the HUD's own tokens, and the real page drives it"
   assert.match(BROWSER_TEST, /said:/, "the browser suite's mark stub returns no receipt sentence");
 });
 
+check("Save question as a test: only after a wrong mark, only on a tap, through the shell", () => {
+  assert.match(SECTION, /item\("Save question as a test"/, "the menu item is missing");
+  assert.match(SECTION, /testItem\.hidden = !\(answer && current === "wrong"\)/,
+    "the item must be hidden unless the answer is marked wrong");
+  assert.match(SECTION, /shellInvoke\("save_test_draft", \{ turnId: turnId, question: question/,
+    "the save must go through the shell's save_test_draft with the answer's id and question");
+  assert.match(SECTION, /reply\.available === false[\s\S]{0,80}Update your PC/,
+    "a PC without the route must be told so, not shown a save");
+  assert.match(COMMANDS, /pub async fn save_test_draft/, "the Rust command is missing");
+});
+
 console.log(`\n${passed} passed, 0 skipped, 0 failed`);
