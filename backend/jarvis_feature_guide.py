@@ -1500,7 +1500,11 @@ _CLOUD_SYNC_TOPICS = (
 CLOUD_SYNC_WORDS = (
     "Jarvis does not use cloud sync. Your PC and phone talk directly over your "
     "private Tailscale or NordVPN Meshnet link, and backups are saved as encrypted "
-    ".jbak files. Nothing is uploaded to OneDrive, Google Drive, Dropbox or iCloud."
+    ".jbak files. Nothing is uploaded to OneDrive, Google Drive, Dropbox or iCloud. "
+    "If OneDrive, Google Drive or Dropbox already keeps a folder on this PC in sync, "
+    "you can add that folder to \"Folders Jarvis may look in\" and I will read the "
+    "files in it, on this PC only. I never log in to those services, and what I read "
+    "stays on the local model."
 )
 
 
