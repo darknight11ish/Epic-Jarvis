@@ -422,6 +422,7 @@ import {
   deleteAndForgetQuestion,
   deleteChatButton,
   deleteDoneWords,
+  deleteWaitingWords,
   deleteQuestion,
   readChatFacts,
   DENIED_REPLY,
@@ -6120,6 +6121,15 @@ function deletingNode(c) {
 async function finishDelete(c, factIds) {
   try {
     const out = await invoke("brain_history_delete", { id: c.id });
+    if (out && out.waiting === true) {
+      // The PC raised its approval card; nothing is deleted until a person
+      // approves it. Keep the row, forget no fact, and read the list again.
+      toast(deleteWaitingWords(), "ok");
+      chats.deleting = null;
+      paintHistory();
+      setTimeout(() => loadHistory({ background: true }), 4000);
+      return;
+    }
     let forgot = 0;
     let failed = 0;
     for (const id of factIds) {

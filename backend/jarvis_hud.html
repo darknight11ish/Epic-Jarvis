@@ -15698,6 +15698,14 @@ mountHudEditor({
   const shell = window.__TAURI__ && window.__TAURI__.core;
   if (shell && typeof window.jfetch === "function") {
     import("./jarvis-link.js").then((link) => {
+      /* `onEvent` only hears frames once the link module's `start()` has
+       * registered the shell's event listeners - every other window calls it,
+       * and this page never did, so the `ui` doorbell never reached the layout
+       * mount and a command said in chat waited for the next page load
+       * (found in the 0.2.682 field test, 2026-12-08). It is idempotent. The
+       * two state reads it also makes are not granted to this window and fail
+       * quietly; the listeners are the part this page needs. */
+      if (typeof link.start === "function") link.start();
       const chatLayout = mountChatLayout({
         getEditor: () => window.__jarvisHudEdit || null,
         readCommands: async () => {

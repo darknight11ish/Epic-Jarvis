@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
+import com.jarvis.client.net.ChatProject
 import com.jarvis.client.net.ProjectPlan
 import com.jarvis.client.net.Projects
 import com.jarvis.client.ui.parts.Gap
@@ -537,6 +538,23 @@ private fun ProjectView(
         change("update", Projects.writePath("update", p.id), Projects.textBody(instructions, notes),
             "Saved.", false, null) {}
     })
+
+    // "Chat about this project" (2026-12-08; docs/JARVIS-API.md section 88.7):
+    // the next chat on Home is scoped to this project on the PC. One tap
+    // starts it (or leaves it); the PC's own words say what is used.
+    val inProject by JarvisRuntime.chat.project.collectAsState()
+    var projectSaid by remember(p.id) { mutableStateOf<String?>(null) }
+    Gap(8)
+    if (inProject?.id == p.id) {
+        Quiet(ChatProject.LEAVE, onClick = { projectSaid = JarvisRuntime.setChatProject(null) })
+    } else {
+        Quiet(ChatProject.BUTTON, enabled = canAct, onClick = {
+            projectSaid = JarvisRuntime.setChatProject(ChatProject.Pick(p.id, p.name))
+        })
+    }
+    projectSaid?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
 
     val app = p.app
     if (app != null) {
