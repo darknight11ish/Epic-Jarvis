@@ -10772,7 +10772,6 @@ _NUDGE_TOOL_WORDS = {
     "memory_search": ("remember", "memory", "what i said"),
     "coming_up": ("timers", "reminders", "coming up"),
     "cancel_scheduled": ("cancel", "delete", "remove", "stop"),
-    "goals_list": ("goals", "goal", "progress"),
     "goal_add": ("goal", "aim", "target"),
     "goal_progress": ("progress", "so far", "how i am doing"),
     "goal_done": ("goal", "finished", "done"),

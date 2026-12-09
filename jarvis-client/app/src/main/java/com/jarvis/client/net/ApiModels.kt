@@ -259,8 +259,11 @@ data class ModelSpeed(
     val slowdownNote: String?,
     /** The backend's own old-vs-new sentence from the last model switch, or null. */
     val lastSwitchNote: String?,
+    /** The speed meter: "Last answer: 2.4 s, 31 tokens a second, ..." - the backend's own sentence. */
+    val lastAnswerNote: String? = null,
 ) {
-    val isEmpty: Boolean get() = currentLine == null && slowdownNote == null && lastSwitchNote == null
+    val isEmpty: Boolean get() = currentLine == null && slowdownNote == null &&
+        lastSwitchNote == null && lastAnswerNote == null
 
     companion object {
         fun from(speed: JsonObject?, current: String?): ModelSpeed? {
@@ -278,6 +281,7 @@ data class ModelSpeed(
                 currentLine = mine?.let { line(it) },
                 slowdownNote = if (slower) speed.text("note") else null,
                 lastSwitchNote = if (switched) speed.text("last_switch_note") else null,
+                lastAnswerNote = speed.text("last_answer_note"),
             )
             return out.takeUnless { it.isEmpty }
         }

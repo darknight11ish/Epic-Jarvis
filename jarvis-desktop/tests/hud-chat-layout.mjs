@@ -27,12 +27,13 @@ import { fileURLToPath } from "node:url";
 import { CARD_REGISTRY, PROTECTED_IDS, normalizeLayout, presetLayout } from "../src/hud-layout.js";
 import { CHAT_SIZE_WORDS, EDIT_REGIONS, MOVABLE_IDS, applyAction } from "../src/hud-edit.js";
 import {
-  CHAT_VERBS, HISTORY_LIMIT, SAID_MAX, actionFor, createChatLayout, mountChatLayout,
+  CHAT_LAYOUTS, CHAT_VERBS, HISTORY_LIMIT, SAID_MAX, actionFor, createChatLayout, mountChatLayout,
 } from "../src/hud-chat-layout.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..", "src");
 const PAGE = readFileSync(join(SRC, "jarvis_hud.html"), "utf8");
+const PRESETS_JS = readFileSync(join(SRC, "hud-presets.js"), "utf8");
 const MODULE = readFileSync(join(SRC, "hud-chat-layout.js"), "utf8");
 const PROXY = readFileSync(join(HERE, "..", "src-tauri", "src", "hud_proxy.rs"), "utf8");
 
@@ -116,7 +117,7 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
 
 /* ------------------------ 2. a command is ONE editor action --------------- */
 {
-  check("the verbs are the backend's six", CHAT_VERBS.join() === "move,size,hide,show,undo,redo");
+  check("the verbs are the backend's seven", CHAT_VERBS.join() === "move,size,hide,show,undo,redo,layout");
   const m = actionFor(move("calendar", "right_rail"));
   check("move becomes moveCard with the id and region",
     m.action && m.action.type === "moveCard" && m.action.id === "calendar" && m.action.region === "right_rail");
@@ -252,10 +253,43 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
   ok("mount");
 }
 
+/* ------------------------ 5b. whole layouts by chat ----------------------- */
+{
+  check("layout is a verb chat may use", CHAT_VERBS.includes("layout"));
+  const plan = actionFor({ verb: "layout", layout: "simple" });
+  check("a layout command becomes the editor's own usePreset",
+    plan.action && plan.action.type === "usePreset" && plan.action.id === "simple");
+  check("an unknown layout is refused in words",
+    /do not know that layout/.test(actionFor({ verb: "layout", layout: "neon" }).said)
+    && /do not know that layout/.test(actionFor({ verb: "layout" }).said));
+  check("chat's layout words are the menu's own names",
+    Object.entries(CHAT_LAYOUTS).every(([id, name]) => PRESETS_JS.includes(`id: "${id}", name: "${name}"`)));
+  const editor = fakeEditor(presetLayout("cockpit"));
+  const chat = createChatLayout(editor);
+  const first = chat.handle({ verb: "layout", layout: "simple" });
+  check("switching changes the layout and says so", first.ok && /Switched to the Simple layout/.test(first.said)
+    && editor.layout.id === "simple");
+  const again = chat.handle({ verb: "layout", layout: "simple" });
+  check("switching to the layout already on changes nothing", again.ok && editor.layout.id === "simple");
+  const back = chat.handle({ verb: "undo" });
+  check("undo puts the old layout back", back.ok && editor.layout.id === "cockpit");
+  const forward = chat.handle({ verb: "redo" });
+  check("redo switches again", forward.ok && editor.layout.id === "simple");
+  ok("layouts");
+}
+
 /* ------------------------ 6. the wiring, in words that matter ------------- */
 {
   check("the page mounts the applier only with the desktop shell",
     /window\.__TAURI__ && window\.__TAURI__\.core/.test(PAGE) && /mountChatLayout\(\{/.test(PAGE));
+  {
+    // The 0.2.682 field test: `onEvent` hears nothing until jarvis-link.js
+    // `start()` registers the shell's listeners, and this page never called it.
+    const startAt = PAGE.search(/\blink\.start\(\)/);
+    const mountAt = PAGE.search(/mountChatLayout\(\{/);
+    check("the page starts the link before it hands onEvent to the layout mount",
+      startAt > 0 && mountAt > startAt && /onEvent:\s*link\.onEvent/.test(PAGE));
+  }
   check("the page reads only the desktop's own list",
     PAGE.includes("/api/ui/commands?device=desktop") && !PAGE.includes("/api/ui/commands?device=phone"));
   check("the page answers through the one Rust command",
