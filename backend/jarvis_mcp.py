@@ -2056,6 +2056,45 @@ def _shutdown_all() -> None:
 #   Owner-run inspection: `python jarvis_mcp.py inspect <config> <server>`
 # --------------------------------------------------------------------------
 
+def propose_entry(name: str, command: str, args: Optional[list] = None, *,
+                  cwd: Optional[str] = None) -> dict:
+    """Check one plug-in program BEFORE the owner pastes it into the settings.
+
+    It is the easy way to PROPOSE an entry: give a name, the program's full path
+    and its arguments, and get back either the plain reason it would be refused
+    (the same rules `parse_config` enforces at start-up, run on the same code) or
+    the exact block to paste under `[mcp]` and the card the owner will be shown
+    when it first starts. Starts nothing, writes nothing, changes no setting;
+    adding it stays the owner's own edit (deep config editing stays on the PC),
+    and every call to one of its tools still asks, every time, as before.
+
+    Returns {"ok": bool, "error": str, "toml": str, "card": str}.
+    """
+    entry = {"command": command, "args": list(args or [])}
+    if cwd:
+        entry["cwd"] = cwd
+    try:
+        servers = parse_config({"enabled": True, "servers": {name: entry}})
+        cfg = servers[name]
+        plan = plan_start(cfg)
+    except ConfigError as exc:
+        return {"ok": False, "error": str(exc), "toml": "", "card": ""}
+    except Exception as exc:                                    # noqa: BLE001
+        return {"ok": False, "error": "could not check it ({0})".format(type(exc).__name__),
+                "toml": "", "card": ""}
+    lines = ["[mcp]", "enabled = true", "", "[mcp.servers.{0}]".format(name),
+             "command = '{0}'".format(command)]
+    if cfg.args:
+        lines.append("args = [{0}]".format(", ".join("'{0}'".format(a) for a in cfg.args)))
+    if cwd:
+        lines.append("cwd = '{0}'".format(cwd))
+    lines += ["",
+              "# Then run:  py -3 jarvis_mcp.py inspect jarvis-framework.toml {0}".format(name),
+              "# It lists the tools and the lines to allow each one. Nothing is offered",
+              "# until you paste a tool's lines, and every use of a tool asks you first."]
+    return {"ok": True, "error": "", "toml": "\n".join(lines), "card": describe_start(plan)}
+
+
 def _inspect(config_path: str, name: str) -> int:
     """Run BY THE OWNER at their own terminal - that is the decision, so this
     path does not go through jarvis_gate. Prints each tool, its pin, and why
@@ -2111,7 +2150,14 @@ def _inspect(config_path: str, name: str) -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) >= 4 and sys.argv[1] == "propose":
+        res = propose_entry(sys.argv[2], sys.argv[3], sys.argv[4:])
+        print(res["toml"] if res["ok"] else "Refused: " + res["error"])
+        if res["ok"]:
+            print("\n--- the card you will be shown when it first starts ---\n" + res["card"])
+        sys.exit(0 if res["ok"] else 2)
     if len(sys.argv) == 4 and sys.argv[1] == "inspect":
         sys.exit(_inspect(sys.argv[2], sys.argv[3]))
-    print("usage: python jarvis_mcp.py inspect <path to jarvis-framework.toml> <server name>")
+    print("usage: python jarvis_mcp.py inspect <path to jarvis-framework.toml> <server name>\n"
+          "       python jarvis_mcp.py propose <server name> <full path to the program> [args...]")
     sys.exit(2)
