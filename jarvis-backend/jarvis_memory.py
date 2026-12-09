@@ -2311,7 +2311,7 @@ class MemoryStore:
             c.execute(f"""
                 CREATE TABLE IF NOT EXISTS {TIDY_TABLE} (
                     proposal_id INTEGER PRIMARY KEY,
-                    kind        TEXT NOT NULL,     -- 'until' | 'conflict'
+                    kind        TEXT NOT NULL,     -- 'until' | 'conflict' | 'words'
                     fact_id     INTEGER NOT NULL,  -- the fact the card would stop using
                     other_id    INTEGER,           -- 'conflict': the newer fact
                     ends        REAL,              -- 'until': the end its words gave

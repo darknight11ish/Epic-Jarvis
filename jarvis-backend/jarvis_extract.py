@@ -128,6 +128,35 @@ def _init(c):
             pass                      # already there
 
 
+#: How long the learner waits for a model that is NOT loaded right now. A
+#: cold load of the 26B everyday model across three cards takes well over the
+#: 60 s a loaded model is given (2026-12-08: 22 "took too long" passes in two
+#: days, nothing saved since about 2026-11-29).
+COLD_LOAD_TIMEOUT = 240.0
+
+
+def _lane_window(model: str):
+    """(window, loaded): the context `model` is loaded at on this Ollama, and
+    whether it is loaded right now. (None, False) when nothing can say.
+
+    WHY (2026-12-08). A /api/generate that names no `options.num_ctx` makes
+    Ollama size the runner from its own default (8,192 here), NOT from the
+    lane's window. With the everyday model now a 26B spread over three cards at
+    a long window, every learning pass therefore asked Ollama to reload the
+    model smaller - a load that outlasts a 60 s wait, and one that pushes the
+    chat's own model out. Naming the window the model already runs at keeps the
+    resident runner. Read only, loopback only, never raises."""
+    try:
+        import jarvis_power_switch as _ps
+        lane = _ps.EverydayOllama(OLLAMA)
+        names = lane.ps()
+        loaded = any(_ps._same(n, model) for n in (names or []))
+        win = lane.context_for(model)
+        return (int(win) if win else None), loaded
+    except Exception:
+        return None, False
+
+
 def _local_llm(prompt: str, model: Optional[str] = None, timeout: float = 60) -> Optional[str]:
     """One call to the LOCAL model. Returns None if it is not there."""
     # format="json" used to be here. It promises that the reply parses and
@@ -143,6 +172,13 @@ def _local_llm(prompt: str, model: Optional[str] = None, timeout: float = 60) ->
             "prompt": prompt, "stream": False,
             "think": False,
             "options": {"temperature": 0.1}}
+    # Name the window the model already runs at (no reload), and give a model
+    # that is not loaded the time a cold load needs. See _lane_window.
+    _win, _loaded = _lane_window(body["model"])
+    if _win:
+        body["options"]["num_ctx"] = _win
+    if not _loaded and timeout < COLD_LOAD_TIMEOUT:
+        timeout = COLD_LOAD_TIMEOUT
     try:
         import jarvis_structured
         body["format"] = jarvis_structured.FACTS_SCHEMA
@@ -500,6 +536,15 @@ def _accept(c, store, row) -> int:
                          meta=_fact_meta(row, c))
     c.execute("UPDATE proposals SET state='accepted', decided=?, fact_id=? WHERE id=?",
               (time.time(), fid, row["id"]))
+    if row.get("source") == "feedback_manner":
+        # 2026-12-08: the owner accepted "How I like things done: ..." - their
+        # own typed words from a Wrong tap. Pin it so it goes with every
+        # question ("Always keep in mind"). A refused pin (list full) leaves it
+        # an ordinary saved fact; the accept never fails because of it.
+        try:
+            store.pin(int(fid), how="card")
+        except Exception:
+            pass
     return fid
 
 

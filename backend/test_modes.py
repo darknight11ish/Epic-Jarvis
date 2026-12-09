@@ -1,0 +1,162 @@
+"""test_modes.py - "study mode": one sentence, several settings, a preview, one undo.
+
+    python3 -B test_modes.py
+
+Proves, with a throw-away settings folder and no model:
+  * the guardrail - a mode can hold ONLY the six wording and look keys, and
+    anything else (a tool switch, an approval, a key) is dropped, not kept;
+  * a name alone PREVIEWS and changes nothing; only "start ... mode" applies;
+  * apply sets each value through the real setter and remembers what it was,
+    and "undo that mode" puts every one back (also across two modes in a row);
+  * names that belong to other features (focus, dark, power) are left alone;
+  * the owner's own modes: save, list, forget, limits;
+  * the layout part goes through the layout queue and says what the desktop said;
+  * the quick matcher takes these sentences and keeps the old meanings.
+"""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _where import require_shipped  # noqa: E402
+
+require_shipped("jarvis_modes.py")
+tmp = tempfile.mkdtemp(prefix="modes-")
+os.environ["OPENJARVIS_CONFIG_DIR"] = tmp
+
+import jarvis_answer_style as A  # noqa: E402
+import jarvis_manner as M  # noqa: E402
+import jarvis_modes as X  # noqa: E402
+
+PASSED, FAILS = [], []
+
+
+def check(label, ok):
+    print(("ok    " if ok else "      FAIL ") + label)
+    (PASSED if ok else FAILS).append(label)
+
+
+def reset():
+    for f in Path(tmp).glob("*"):
+        if f.is_file():
+            f.unlink()
+
+
+LAYOUTS = []
+X._layout_handle = lambda text: (LAYOUTS.append(text) or
+                                 ("Done - I've switched to the Simple layout on your desktop."
+                                  if text.startswith("switch") else "Done - put it back."))
+
+# --- 1. the guardrail --------------------------------------------------------
+check("a mode can hold exactly six keys",
+      X.KEYS == ("style", "words", "brevity", "formality", "humor", "layout"))
+dirty = {"style": "bullets", "web_search": True, "approvals": "never", "api_key": "x",
+         "asks_first": "off", "brevity": "enormous", "humor": 9, "layout": "simple", "words": "simple"}
+check("anything that is not one of the six, or has a bad value, is dropped",
+      X.clean(dirty) == {"style": "bullets", "layout": "simple", "words": "simple"})
+check("no built-in mode holds anything outside the six",
+      all(set(m["values"]) <= set(X.KEYS) and X.clean(m["values"]) == m["values"]
+          for m in X.BUILTIN.values()))
+words = set(sum(([k.lower() for k in m["values"]] for m in X.BUILTIN.values()), []))
+check("no key could loosen anything: none names a tool, approval, key, memory or limit",
+      not any(w in ("tool", "approval", "approvals", "key", "memory", "spending", "search", "tier")
+              for w in words))
+reset()
+Path(tmp, "modes.json").write_text(json.dumps({"custom": {"sneaky": {
+    "web_search": True, "asks_first": "off", "style": "prose"}}}), encoding="utf-8")
+check("a hand-edited file cannot smuggle a setting in",
+      X.all_modes()["sneaky"]["values"] == {"style": "prose"})
+reset()
+
+# --- 2. the sentences --------------------------------------------------------
+P = X.parse
+check("a name alone is a preview", P("study mode") == {"act": "preview", "name": "study"})
+check("'what would travel mode change' is a preview",
+      P("what would travel mode change?") == {"act": "preview", "name": "travel"})
+check("'start study mode' applies", P("start study mode") == {"act": "apply", "name": "study"})
+check("'switch to evening mode' applies", P("Switch to evening mode") == {"act": "apply", "name": "evening"})
+check("'undo that mode' turns it off", P("undo that mode")["act"] == "off")
+check("'turn off study mode' turns it off", P("turn off study mode")["act"] == "off")
+for other in ("focus mode", "start focus mode", "dark mode", "turn off dark mode", "stop focus mode",
+              "power mode", "enter private mode", "what is dark mode", "back to normal",
+              "start gaming mode", "undo that layout change", "what time is it"):
+    check(f"'{other}' is not ours", P(other) is None)
+
+# --- 3. a preview changes nothing -------------------------------------------
+before = (A.current(), A.current_words(), M.dials())
+said = X.handle("study mode")
+check("the preview lists each change and says nothing has changed yet",
+      "It would change" in said and "Nothing has changed yet" in said and 'start study mode' in said)
+check("the preview wrote nothing", (A.current(), A.current_words(), M.dials()) == before
+      and not Path(tmp, "modes.json").exists())
+
+# --- 4. apply, then undo ------------------------------------------------------
+said = X.handle("start study mode")
+check("apply sets the real settings",
+      A.current() == "bullets" and A.current_words() == "simple" and M.dials()["brevity"] == "thorough")
+check("apply says what changed and how to undo", "Study mode is on" in said and "undo that mode" in said)
+check("which mode is on is remembered", json.loads(Path(tmp, "modes.json").read_text())["active"]["name"] == "study")
+said = X.handle("undo that mode")
+check("undo puts every setting back",
+      (A.current(), A.current_words(), M.dials()["brevity"]) == (before[0], before[1], before[2]["brevity"]))
+check("undo says it and clears the mode", "Study mode is off" in said and X.handle("undo that mode").startswith("No mode is on"))
+
+# a second mode keeps the ORIGINAL settings to go back to
+X.handle("start study mode")
+X.handle("start brief mode")
+X.handle("undo that mode")
+check("two modes in a row still go back to how it was before either",
+      (A.current(), A.current_words(), M.dials()["brevity"]) == (before[0], before[1], before[2]["brevity"]))
+
+# --- 5. the layout part -----------------------------------------------------
+LAYOUTS.clear()
+said = X.handle("start travel mode")
+check("a layout in a mode goes through the layout queue by its own sentence",
+      LAYOUTS == ["switch to the Simple layout"] and "switched to the Simple layout" in said)
+X.handle("undo that mode")
+check("undo asks the desktop to undo its layout change", LAYOUTS[-1] == "undo that layout change")
+LAYOUTS.clear()
+X._layout_handle = lambda text: "Your desktop did not answer yet."
+X.handle("start travel mode")
+X.handle("undo that mode")
+check("a layout the desktop never applied is not 'undone'", LAYOUTS == [])
+reset()
+
+# --- 6. the owner's own modes -----------------------------------------------
+A.set_style("prose")
+M.set_dial("brevity", "concise")
+said = X.handle("save this as my reading mode")
+check("save keeps today's wording settings under a name", "Saved Reading mode" in said
+      and X.all_modes()["reading"]["values"]["style"] == "prose"
+      and "layout" not in X.all_modes()["reading"]["values"])
+check("the saved mode is then a real mode", P("start reading mode") == {"act": "apply", "name": "reading"})
+check("it shows in the list", "Reading" in X.handle("what modes do I have"))
+for bad in ("save this as focus mode", "save this as power mode"):
+    check(f"'{bad}' is refused (a name another feature owns)", "plain name" in X.handle(bad))
+check("a built-in cannot be overwritten", "one of mine" in X.handle("save this as study mode"))
+check("forget removes one of the owner's", X.handle("forget my reading mode") == "Forgot Reading mode."
+      and "reading" not in X.all_modes())
+check("forget keeps a built-in", "one of mine" in X.handle("forget my study mode"))
+for i in range(X.MAX_CUSTOM):
+    X.save_current(f"mode {chr(97 + i)}x")
+check("the owner's own are capped", "already have" in X.save_current("one more"))
+reset()
+
+# --- 7. the quick path ------------------------------------------------------
+import jarvis_quick as Q  # noqa: E402
+
+names = {t: getattr(Q.match(t, 1_000_000.0), "name", None) for t in (
+    "start study mode", "study mode", "undo that mode", "what modes do I have", "undo that layout change")}
+check("the quick path takes the mode sentences", names["start study mode"] == "modes"
+      and names["study mode"] == "modes" and names["undo that mode"] == "modes"
+      and names["what modes do I have"] == "modes")
+check("the layout undo keeps its own meaning", names["undo that layout change"] == "ui_layout")
+check("'focus mode' and 'dark mode' are not taken", all(
+    getattr(Q.match(t, 1_000_000.0), "name", None) != "modes" for t in ("start focus mode", "turn on dark mode")))
+check("a mode is not read-only, so it cannot be 'cancelled that' as a reminder",
+      "modes" not in Q.READ_ONLY_INTENTS)
+
+print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
+sys.exit(1 if FAILS else 0)
