@@ -167,6 +167,16 @@ GATE = "check_egress"
 #: fixtures and its transport is replaced; a production sender the audit found
 #: is listed only with the honest reason that it is not wired yet.
 ALLOWED = {
+    # THE PHONE'S SEARCH ADDRESSES (2026-12-09). SEARCH_LINKS holds https templates
+    # that `am start -d <url> -p <package>` hands to ONE app on the owner's own
+    # phone over adb. This PC never opens them: the phone's own app does, and
+    # only after the owner's control_phone card.
+    "backend/jarvis_android_control.py":
+        "search-address templates handed to one app on the owner's phone over adb; this PC never opens them",
+    "jarvis-backend/jarvis_android_control.py":
+        "the published base's copy of backend/jarvis_android_control.py (same templates, same reason)",
+    "backend/test_android_control.py":
+        "a suite; its addresses are expected strings compared with a built command and nothing is opened",
     # A SUITE (2026-12-05): its addresses are strings handed to the redirect
     # rule to accept or refuse; no request is ever opened.
     "backend/test_watch_redirect.py":
