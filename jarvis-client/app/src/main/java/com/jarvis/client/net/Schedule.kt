@@ -125,7 +125,7 @@ object Schedule {
     const val MODE_DETAIL =
         "Whether yesterday's unfinished items join today's list, each one saying how old it " +
             "is, or each day keeps its own list. Nothing is moved or lost by changing it."
-    const val MODE_SAVED_ON_PC = "Saved on your PC, so both apps and anything you say to Atlas agree."
+    const val MODE_SAVED_ON_PC = "Saved on your PC, so both apps and anything you say to Jarvis agree."
 
     /**
      * Nothing on a list. It names only what the surfaces that draw it can do:
@@ -1543,7 +1543,7 @@ object Schedule {
      * approval envelope keeps for Approve, without pretending an answer is an
      * approval.
      */
-    const val ASK_ON_LOCK_SCREEN = "Atlas: something you asked yourself about is due."
+    const val ASK_ON_LOCK_SCREEN = "Jarvis: something you asked yourself about is due."
 
     /**
      * How late (seconds after it went off) the phone may still ring for a job

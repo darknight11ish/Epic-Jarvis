@@ -54,7 +54,7 @@ object AppControl {
     const val ASK_AGAIN_LABEL = "Ask Atlas for the next step"
     const val ASK_OLDER_PC =
         "Your PC's Atlas is older than this screen, so it cannot plan a step yet. " +
-            "Update Atlas on the PC, then come back."
+            "Update Jarvis on the PC, then come back."
 
     /** At most this many apps on the owner's list (the PC refuses more). */
     const val MAX_APPS = 64
@@ -126,7 +126,7 @@ object AppControl {
 
     const val NO_ROUTE =
         "Your PC's Atlas does not have app control yet (its backend is older). " +
-            "Update Atlas on the PC, then come back to this screen."
+            "Update Jarvis on the PC, then come back to this screen."
 
     const val ROUTE_READY = "Your PC has app control. It still asks you before every step."
 

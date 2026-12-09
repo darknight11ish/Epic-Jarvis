@@ -45,7 +45,7 @@ object PcMedia {
 
     /** The PC without jarvis_media.py - jarvis_quick.MEDIA_MISSING, word for word. */
     const val MISSING =
-        "Your PC's Atlas cannot control music or video yet - run apply-patches.ps1 on the PC."
+        "Your PC's Jarvis cannot control music or video yet - run apply-patches.ps1 on the PC."
 
     const val PREVIOUS = "previous"
     const val PLAY = "play"

@@ -419,10 +419,10 @@ object Backup {
             "missing" -> "Jarvis cannot find that backup file in the folder any more."
             "too_small" -> "That backup file is smaller than a real backup can be, so it is " +
                 "not usable - make a new one on your PC."
-            "unreadable" -> "Atlas could not read that backup file just now - another " +
+            "unreadable" -> "Jarvis could not read that backup file just now - another " +
                 "program may be holding it."
             "not_a_backup" -> "That file is not one of Jarvis's own backup files."
-            else -> "Atlas could not check the newest backup."
+            else -> "Jarvis could not check the newest backup."
         }
     }
 

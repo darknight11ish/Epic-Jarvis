@@ -140,7 +140,7 @@ fun LocalAiScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         val picked = queryPicked(context.contentResolver, uri)
         if (picked == null) {
-            pickerNotice = "Atlas could not read that file's name. Tap Import a model and pick it again."
+            pickerNotice = "Jarvis could not read that file's name. Tap Import a model and pick it again."
         } else {
             pickerNotice = null
             scope.launch {
