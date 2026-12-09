@@ -1863,7 +1863,7 @@
   "type": "function",
   "function": {
    "name": "quiz_me",
-   "description": "Quiz the owner one question at a time and mark each answer against its own passage. `op` start (with exactly ONE of `notes` = words saying what their notes are about, `video` = a YouTube link, `text` = pasted words), answer (the owner's answer), skip, status or finish. Say each result's `say` as it stands.",
+   "description": "Quiz the owner one question at a time, marking each answer against its own passage. `op` start (ONE of `notes` = what their notes are about, `video` = a YouTube link, `text` = pasted words), answer, skip, status or finish. Say each `say` as it stands. \"Teach me\": `mode` teach (notes, text or `topic`); then pass every word the owner says as `answer`.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1889,13 +1889,24 @@
       "type": "string",
       "description": "the words to quiz on"
      },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "quiz",
+       "teach"
+      ]
+     },
+     "topic": {
+      "type": "string",
+      "description": "teach: a topic"
+     },
      "answer": {
       "type": "string",
       "description": "the owner's answer"
      },
      "count": {
       "type": "integer",
-      "description": "questions to ask, 1 to 10"
+      "description": "questions, 1 to 10"
      }
     },
     "required": []

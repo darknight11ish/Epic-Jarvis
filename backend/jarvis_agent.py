@@ -8007,24 +8007,20 @@ TOOLS: dict = {
                                  "notes_search; this is for reading or listing."}),
     "quiz_me": Tool(
         "quiz_me",
-        "Quiz the owner one question at a time and mark each answer against its own "
-        "passage. `op` start (with exactly ONE of `notes` = words saying what their "
-        "notes are about, `video` = a YouTube link, `text` = pasted words), answer "
-        "(the owner's answer), skip, status or finish. Say each result's `say` as it "
-        "stands. For \"teach me X\" / \"help me learn X\" use `mode` teach (source: notes, "
-        "text or `topic`): it explains a small piece, asks the owner to say it back, "
-        "and marks strictly; pass everything the owner says in answer to it as "
-        "`answer` (hint, skip, repeat, slower, pause and stop included, word for word).",
+        "Quiz the owner one question at a time, marking each answer against its own "
+        "passage. `op` start (ONE of `notes` = what their notes are about, `video` = "
+        "a YouTube link, `text` = pasted words), answer, skip, status or finish. Say "
+        "each `say` as it stands. \"Teach me\": `mode` teach (notes, text or `topic`); "
+        "then pass every word the owner says as `answer`.",
         {"type": "object", "properties": {
             "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish"]},
             "notes": {"type": "string", "description": "what the notes are about"},
             "video": {"type": "string", "description": "a YouTube link"},
             "text": {"type": "string", "description": "the words to quiz on"},
-            "mode": {"type": "string", "enum": ["quiz", "teach"],
-                     "description": "teach = a lesson (explain, ask, mark, hint); default quiz"},
-            "topic": {"type": "string", "description": "teach mode only: a topic to teach from your own knowledge (marks are unchecked)"},
+            "mode": {"type": "string", "enum": ["quiz", "teach"]},
+            "topic": {"type": "string", "description": "teach: a topic"},
             "answer": {"type": "string", "description": "the owner's answer"},
-            "count": {"type": "integer", "description": "questions to ask, 1 to 10"}},
+            "count": {"type": "integer", "description": "questions, 1 to 10"}},
          "required": []},
         _prepare_quiz_me, _run_quiz_me,
         gate_lookup_name=lambda args: "quiz_me"),
