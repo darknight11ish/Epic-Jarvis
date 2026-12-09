@@ -477,7 +477,8 @@ def _escalation_words() -> str:
         head += (" No cloud service is chosen, so there is nothing for it to send to "
                  "until one is picked in the Presets menu.")
     elif esc.get("on"):
-        head += f" What goes is that message's own words, to {_company(st['provider'])}."
+        head += (f" What goes is that message's own words, to {_company(st['provider'])}."
+                 ' Say "set the cloud dial to ask every time" to stop that.')
     return f"{head} {_dial_source(esc)} {_NEVER_SENT}"
 
 

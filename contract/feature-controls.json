@@ -7093,7 +7093,7 @@
       "name": "Cloud (an API service you choose)",
       "group": "The PC itself",
       "surface": "both",
-      "where": "HUD, the Presets button in the left column, then the Cloud row: pick a provider whose key is saved, and the standing \"Escalate to the cloud when the work is too complex\" switch is in that same row. The per-question Try the cloud model button is under an offered answer in either app. On the phone the Cloud state is readable, but choosing and switching are the PC's.",
+      "where": "PC: Settings, Cloud dial, or say \"set the cloud dial to ask every time\". The service is picked in the HUD, the Presets button in the left column, then the Cloud row. The per-question Try the cloud model button is under an offered answer in either app. On the phone, Settings, Cloud dial shows it and can make it tighter; making it looser is done on the PC.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7104,7 +7104,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "PC: Settings, Presets, the Cloud row, then pick a provider whose key is saved. The per-question Try the cloud model button is under an offered answer in either app; the standing switch is in the same Cloud row. On the phone the Cloud state is readable but choosing and switching are the PC's.",
+        "location": "PC: Settings, Cloud dial. Phone: Settings, Cloud dial, which can only make it tighter. The service is picked in the HUD's Presets, the Cloud row.",
         "search": [
           "Cloud (an API service you choose)"
         ],
@@ -7112,7 +7112,7 @@
       },
       "phone": {
         "section": null,
-        "location": "PC: Settings, Presets, the Cloud row, then pick a provider whose key is saved. The per-question Try the cloud model button is under an offered answer in either app; the standing switch is in the same Cloud row. On the phone the Cloud state is readable but choosing and switching are the PC's.",
+        "location": "PC: Settings, Cloud dial. Phone: Settings, Cloud dial, which can only make it tighter. The service is picked in the HUD's Presets, the Cloud row.",
         "search": [
           "cloud (an api service you choose)"
         ],
@@ -7120,7 +7120,7 @@
       },
       "status": "not-a-setting",
       "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: the Cloud row is a preset choice and the standing switch is on its own card; the cards and the fixed chat answers carry the rule, so there is no separate stored setting.",
+      "reason": "The cloud dial is a choice of four positions with its own chat sentences, card and Settings section, not an on/off switch; the Cloud row is a preset choice.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
         "example_phrase": "what is the cloud",
@@ -7130,7 +7130,7 @@
         "status": "not-a-setting",
         "reason_code": "not-a-setting",
         "owner": "none-needed",
-        "reason": "An action, a read or a behaviour rather than a stored setting: the Cloud row is a preset choice and the standing switch is on its own card; the cards and the fixed chat answers carry the rule, so there is no separate stored setting.",
+        "reason": "The cloud dial is a choice of four positions with its own chat sentences, card and Settings section, not an on/off switch; the Cloud row is a preset choice.",
         "settings_gap": null,
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
@@ -11445,6 +11445,19 @@
       "where": "settings",
       "in_desktop_settings": true,
       "in_phone_settings": false
+    },
+    {
+      "id": "cloud-dial",
+      "names": [
+        "cloud dial",
+        "the cloud dial",
+        "cloud dial settings",
+        "cloud settings"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
     },
     {
       "id": "second-card",

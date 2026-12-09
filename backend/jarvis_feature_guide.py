@@ -3042,7 +3042,7 @@ NO_COMMAND_REASON = {
     # Jarvis are abilities/read-write actions, not stored settings with a switch
     # of their own. Their cards and Settings row carry the real rules.
     "notes-editor": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
-    "cloud-escalation": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: the Cloud row is a preset choice and the standing switch is on its own card; the cards and the fixed chat answers carry the rule, so there is no separate stored setting.', 'none-needed'),
+    "cloud-escalation": ('not-a-setting', 'The cloud dial is a choice of four positions with its own chat sentences, card and Settings section, not an on/off switch; the Cloud row is a preset choice.', 'none-needed'),
     "protected-items": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     # Joined 2026-10-31 with the send-file row: a chat action plus a phone-side
     # listing, not a stored setting - its own Settings row carries the rule.
@@ -3559,7 +3559,10 @@ def _quick_intent(phrase: str) -> Optional[str]:
 SETTINGS_ROW_IDS = {"protected-items": "protection",
                     # 2026-10-31: the same shape for the send-file feature - the
                     # section is the surface its Settings row IS, not a setting inside it.
-                    "file-from-pc": "files"}
+                    "file-from-pc": "files",
+                    # 2026-12-08: the cloud dial's section is where that row opens;
+                    # the dial moves by its own chat sentences, so Command-Only stays.
+                    "cloud-escalation": "cloud-dial"}
 
 
 def _sections_in(row: dict) -> list:

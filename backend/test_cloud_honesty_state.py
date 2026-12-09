@@ -63,8 +63,8 @@ def state(*, provider="deepseek_api", key=True, ready="", escalate=False,
     API.ready_for = lambda pid: ready
     API.model_for = lambda pid: (API.PRESETS[pid].model, "")
     P.cloud_chosen = lambda: provider
-    P.escalate_on = lambda: bool(escalate)
-    P.escalate_why = lambda: "" if escalate else "not turned on"
+    P.dial_state = lambda: {"mode": "github" if escalate else "ask",
+                            "chosen": bool(escalate), "since": 0.0, "why": ""}
 
 
 def reply(sentence):
@@ -131,7 +131,7 @@ def main():
           and "Try the cloud model" in replies[sentences[3]], replies[sentences[3]])
     check("how: names all three real doors",
           "Try the cloud model" in replies[sentences[4]]
-          and "escalate to the cloud" in replies[sentences[4]]
+          and "move the cloud dial" in replies[sentences[4]]
           and "send this to the cloud" in replies[sentences[4]], replies[sentences[4]])
     check("sent: the newest words only, and the never-sent list",
           "newest" in replies[sentences[5]] and "Never sent" in replies[sentences[5]]
@@ -142,9 +142,9 @@ def main():
     check("call: allowed only through an allowed cloud turn",
           "only through a cloud turn" in replies[sentences[7]]
           and "never call its API silently" in replies[sentences[7]], replies[sentences[7]])
-    check("on/off: reports the preset and the standing switch",
+    check("on/off: reports the preset and the dial",
           "Cloud preset is chosen" in replies[sentences[8]]
-          and "standing escalation switch is OFF" in replies[sentences[8]], replies[sentences[8]])
+          and '"Ask every time"' in replies[sentences[8]], replies[sentences[8]])
     check("provider: names DeepSeek (API)",
           "DeepSeek" in replies[sentences[9]] and "deepseek" in replies[sentences[9]].lower(),
           replies[sentences[9]])
@@ -170,8 +170,8 @@ def main():
           "No." in r and KEY not in r, r)
     state(provider="deepseek_api", key=True, ready="", escalate=True)
     r = reply("are you using the cloud right now?")
-    check("standing switch on is reported as on",
-          "standing escalation switch is ON" in r, r)
+    check("the dial at Automatic is reported, and never as needing a yes",
+          '"Automatic for GitHub code"' in r and "needs your yes" not in r, r)
 
     # ---- 4. no over-capture and no model call -----------------------------
     state(provider="deepseek_api", key=True, ready="", escalate=False)
