@@ -158,5 +158,93 @@ check("'focus mode' and 'dark mode' are not taken", all(
 check("a mode is not read-only, so it cannot be 'cancelled that' as a reminder",
       "modes" not in Q.READ_ONLY_INTENTS)
 
+# --- 8. rules by situation ---------------------------------------------------
+reset()
+import time as _t  # noqa: E402
+
+PR = X.parse
+check("a time rule", PR("from 11pm to 7am use evening mode") == {
+    "act": "rule", "name": "evening",
+    "rule": {"kind": "time", "mode": "evening", "from": "23:00", "to": "07:00"}})
+check("a device rule, both word orders",
+      PR("when I am on my phone use brief mode")["rule"] == {"kind": "surface", "mode": "brief", "surface": "phone"}
+      and PR("use brief mode on my phone")["rule"]["surface"] == "phone")
+check("half a time is asked about, never guessed",
+      PR("after 11pm use evening mode")["act"] == "rule_problem" and PR("from 7 to 9 use brief mode")["act"] == "rule_problem")
+check("a rule for a mode that is not one of ours is not ours",
+      PR("when I am on my phone use focus mode") is None and PR("from 11pm to 7am use dark mode") is None)
+check("a rule can only name a mode (no setting, no tool)",
+      PR("when I am on my phone turn off the web search") is None)
+check("times", X.parse_time("11pm") == "23:00" and X.parse_time("7 am") == "07:00"
+      and X.parse_time("10:30 pm") == "22:30" and X.parse_time("23:00") == "23:00" and X.parse_time("7") is None)
+D = 86400.0
+base = _t.mktime((2026, 12, 8, 12, 0, 0, 0, 0, -1))       # noon, local
+night = _t.mktime((2026, 12, 8, 23, 30, 0, 0, 0, -1))
+morning = _t.mktime((2026, 12, 9, 7, 30, 0, 0, 0, -1))
+check("a window that crosses midnight is right at 23:30, 03:00 and not at noon or 07:30",
+      X.rule_matches({"kind": "time", "from": "23:00", "to": "07:00"}, night, "x")
+      and X.rule_matches({"kind": "time", "from": "23:00", "to": "07:00"}, night + 3.5 * 3600, "x")
+      and not X.rule_matches({"kind": "time", "from": "23:00", "to": "07:00"}, base, "x")
+      and not X.rule_matches({"kind": "time", "from": "23:00", "to": "07:00"}, morning, "x"))
+check("no rules, no line, and nothing written", X.tick(night, "phone") == "" and not Path(tmp, "modes.json").exists())
+X._layout_handle = lambda text: ""
+X.handle("from 11pm to 7am use evening mode")
+check("a rule is saved and listed", "Evening" in X.handle("what rules do I have"))
+reset_state = X._clock
+X._clock = lambda: night
+line = X.tick(night, "desktop")
+check("inside the window the rule turns the mode on and says which rule did it",
+      "Evening mode is on because of your rule" in line and A.current_words() is not None
+      and M.dials()["brevity"] == "concise")
+check("the same turn again says nothing more", X.tick(night + 60, "desktop") == "")
+X._clock = lambda: morning
+line = X.tick(morning, "desktop")
+check("when the window ends the mode turns itself off and says so",
+      "turned itself off" in line and json.loads(Path(tmp, "modes.json").read_text())["active"] is None)
+X._clock = lambda: night
+X.tick(night, "desktop")
+X.handle("undo that mode")
+check("the owner turning it off wins for the rest of that window", X.tick(night + 600, "desktop") == "")
+X._clock = lambda: morning + D
+X._clock = lambda: night + D
+check("next night it fires again", "because of your rule" in X.tick(night + D, "desktop"))
+X.handle("undo that mode")
+X.handle("start study mode")
+X._clock = lambda: night + 2 * D
+check("a mode the owner started is never replaced by a rule", X.tick(night + 2 * D, "desktop") == "")
+X.handle("undo that mode")
+reset()
+X._clock = _t.time
+X.handle("when I am on my phone use brief mode")
+check("a device rule needs that device", X.tick(base, "desktop") == "" and "because of your rule" in X.tick(base, "phone"))
+check("leaving the device ends it", "turned itself off" in X.tick(base + 5, "desktop"))
+check("removing a rule by its mode", X.handle("remove the rule for brief mode") == "Removed 1 rule."
+      and "no mode rules" in X.handle("what rules do I have"))
+for i in range(X.MAX_RULES):
+    X.add_rule({"kind": "time", "mode": "brief", "from": f"{i:02d}:00", "to": f"{i:02d}:30"})
+check("six rules at most", "already have" in X.add_rule({"kind": "surface", "mode": "brief", "surface": "phone"}))
+X.handle("remove all my mode rules")
+check("remove all", "no mode rules" in X.handle("what rules do I have"))
+Path(tmp, "modes.json").write_text(json.dumps({"rules": [
+    {"id": "a", "kind": "time", "mode": "brief", "from": "09:00", "to": "09:00"},
+    {"id": "b", "kind": "surface", "mode": "focus", "surface": "phone"},
+    {"id": "c", "kind": "surface", "mode": "brief", "surface": "tv"}]}), encoding="utf-8")
+check("a hand-edited bad rule is ignored, never obeyed", X._load()["rules"] == [] and X.tick(base, "phone") == "")
+reset()
+
+# the wrapper: rules ride the quick path's reply, and nowhere else
+X.handle("when I am on my phone use brief mode")
+res = Q.answer_turn({"messages": [{"role": "user", "content": "what modes do I have", "provenance": "typed"}]},
+                    now=base, client_surface="phone")
+check("a modes reply never gets a rule line stacked on it", res is not None and "because of your rule" not in res.reply)
+res = Q.answer_turn({"messages": [{"role": "user", "content": "what time is it", "provenance": "typed"}]}, now=base, client_surface="phone")
+check("a quick answer on the phone carries the rule line in front",
+      res is not None and res.reply.startswith("Brief mode is on because of your rule"))
+X.handle("undo that mode")
+res = Q.answer_turn({"messages": [{"role": "user", "content": "what time is it", "provenance": "typed"}], "private": True},
+                    now=base + 9000, client_surface="phone")
+check("a private chat never checks rules", res is None or "because of your rule" not in res.reply)
+reset()
+
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
