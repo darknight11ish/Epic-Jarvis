@@ -1,0 +1,1 @@
+- **Deleting a chat on the desktop now asks for the same approval card the phone does.** The desktop's History Delete used to remove the chat right after its own "are you sure". It now raises the PC's one `conversation_clear` card, keeps the chat in the list while the card waits, forgets no ticked fact until you approve, and says it is waiting instead of claiming it was deleted.

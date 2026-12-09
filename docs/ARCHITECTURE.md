@@ -3150,6 +3150,22 @@ backend routes, in both directions; the rest are listed here only.
   before it is written a second time in Kotlin. No new route, so
   `tools/check_parity.py` has nothing to classify.
 
+- **The phone's chat can now be scoped to a project; the desktop's cannot yet**
+  (2026-12-08; `net/ChatProject.kt`, the "Chat about this project" button in
+  Brain -> Projects, the marker above the phone's chat box). One tap starts a NEW
+  conversation inside that project and sends `"project": "<id>"` with each
+  question, only then. It is one conversation's and memory only: "New
+  conversation" ends it, choosing or leaving a project starts a new conversation,
+  it is never sent in Live or beside Incognito (Incognito refuses it), and the
+  phone says "Answered inside the project ..." under an answer only when the
+  PC's own `X-Jarvis-Route` header names the same project - a PC that ignores
+  the field never gets the claim. **Not run on a real phone**, and not checked
+  which answers carry the header (the quick path does; whether a model answer
+  does is unmeasured), so that line may be missing on some scoped answers. **The
+  desktop still has no picker** (the HUD page and the Alt+Space bar), so this
+  half is one-sided for now. The sentence below is the 2026-11-19 record and was
+  true until today.
+
 - **No chat box offers a project yet** (2026-11-19, projects build step 4's
   first slice). `POST /api/chat` accepts an optional `project` (the project's
   id or its own name, resolved by the projects store; a reference that names
