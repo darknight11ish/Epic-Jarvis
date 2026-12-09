@@ -318,3 +318,7 @@ medical key before the restore, where the archive's key replaces it and a stale
 
 Nothing on this page is a claim about a live portal export, a real phone, or a
 medical review. Those remain NOT-TESTABLE until someone runs them.
+
+## Chat status (2026-12-08)
+
+The owner chose "read-only status only" for chat. `jarvis_medical_advocate.status()` answers "do I have a medical record stored" with whether the file exists and how many rows each kind holds - counts only. It latches the privacy switch first, asks for no key, decrypts nothing and creates nothing, and chat never reads or says a record's words. There is still no chat route to add, read or erase entries, and still no screen.
