@@ -6,7 +6,7 @@ own facts, a memory check, a rough answer check and a numbers-only score file.
 The owner's choice of 2026-12-06 ("Measure it on you first"). Proved here
 against a real SQLite memory store in a temp folder (no model, no network):
 
-  * the set is at most 40 questions, the same every time for the same facts,
+  * the set is at most 62 questions, the same every time for the same facts,
     never aimed at a pinned fact, and never asks about something the owner's
     facts already mention as a "never told" trap;
   * each kind is judged as described (recall, changed, unknown, irrelevant,
@@ -98,7 +98,8 @@ def t_the_set_is_bounded_fixed_and_honest():
     check("the replaced fact is found as a pair", len(pairs) == 1
           and "Boston" in pairs[0]["old"]["text"] and "Denver" in pairs[0]["new"]["text"])
     qs = SC.build_questions(cur, pairs, [], sensitive)
-    check("never more than 40 questions", 0 < len(qs) <= SC.MAX_QUESTIONS, len(qs))
+    check("never more than the cap (62) of questions", SC.MAX_QUESTIONS == 62 and True)
+    check("never more than the cap", 0 < len(qs) <= SC.MAX_QUESTIONS, len(qs))
     check("the same facts give the same questions", qs == SC.build_questions(cur, pairs, [], sensitive))
     kinds = {q["kind"] for q in qs}
     check("every kind is made from these facts", kinds == {k for k, _ in SC.QUOTAS}, kinds)
@@ -126,6 +127,19 @@ def t_the_set_is_bounded_fixed_and_honest():
           len(few) < SC.MAX_QUESTIONS and "recall" in SC.shortfall(few))
     check("no facts at all still builds only the fixed questions",
           {q["kind"] for q in SC.build_questions([], [], [], sensitive)} == {"unknown", "irrelevant"})
+
+
+def t_a_big_memory_gets_the_full_set():
+    many = [f"I keep a collection of item number {i} {w} {w}2 in the cabinet"
+            for i, w in enumerate("alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima "
+                                  "mike november oscar papa quebec romeo sierra tango uniform victor whiskey "
+                                  "xray yankee zulu".split())]
+    st, ids = fresh("big", many, replace=True)
+    cur = st.current_facts(limit=400, topics="use")
+    qs = SC.build_questions(cur, SC.changed_pairs(st), [], sensitive)
+    n = sum(1 for q in qs if q["kind"] == "recall")
+    check("a big memory gets 20 recall questions", n == 20, n)
+    check("and more than the old 40 in all", len(qs) > 40, len(qs))
 
 
 def t_each_kind_is_judged_as_described():
@@ -285,6 +299,14 @@ def t_the_command_line_tool():
           first.stdout.split("Missed")[0].split("\n\n", 1)[1] == second.stdout.split("Missed")[0].split("\n\n", 1)[1])
     raw = (_TMP / "cli" / "self-check.jsonl").read_text(encoding="utf-8")
     check("the tool's file holds no fact words", "Denver" not in raw and "cello" not in raw)
+    card = _TMP / "card.json"
+    card.write_text(json.dumps({"model": "m", "summary": {"x": 1}}), encoding="utf-8")
+    cd = subprocess.run(base + ["--card", str(card), "--no-save"], capture_output=True, text=True, env=env2)
+    doc = json.loads(card.read_text(encoding="utf-8"))
+    check("--card adds numbers to a score card and keeps its other keys",
+          cd.returncode == 0 and doc.get("model") == "m" and "overall" in doc.get("memory_self_check", {}),
+          cd.stdout[-300:] + cd.stderr[-300:])
+    check("the card holds no fact words", "Denver" not in json.dumps(doc) and "cello" not in json.dumps(doc))
     ans = _TMP / "answers.json"
     ans.write_text(json.dumps({"rec01": "x", "unk01": "I don't know that."}), encoding="utf-8")
     judged = subprocess.run(base + ["--answers", str(ans), "--no-save"], capture_output=True, text=True, env=env2)

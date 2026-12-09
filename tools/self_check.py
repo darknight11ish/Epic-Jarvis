@@ -6,7 +6,7 @@
     py -3 tools/self_check.py --answers my-answers.json   # also judge answers you already have
 
 Runs on the PC that holds Atlas's memory. It reads your saved facts, makes up
-to 40 questions from them (jarvis_self_check.py says which kinds), asks the
+to 62 questions from them (jarvis_self_check.py says which kinds), asks the
 MEMORY what it would hand the model for each one, and prints how many it got
 right. It does NOT ask the chat, calls no model, and writes nothing to memory
 or chat history. The only thing it saves is a line of NUMBERS (from the memory check, not from `--answers`) (no questions,
@@ -60,6 +60,9 @@ def main(argv=None) -> int:
     ap.add_argument("--answers", default="", help="a JSON file of answers to judge as well")
     ap.add_argument("--show-ids", action="store_true",
                     help="print each question with its id (your own facts appear in them)")
+    ap.add_argument("--card", default="",
+                    help="add these numbers to an eval score-card JSON file under "
+                         "'memory_self_check' (numbers only; other keys are kept)")
     ap.add_argument("--no-save", action="store_true", help="print only; save no numbers")
     args = ap.parse_args(argv)
 
@@ -136,6 +139,24 @@ def main(argv=None) -> int:
             for r in judged:
                 if not r["passed"]:
                     print(f"  {r['id']} [{r['kind']}] {r['why']}")
+    if args.card:
+        card = Path(args.card)
+        try:
+            doc = json.loads(card.read_text(encoding="utf-8")) if card.is_file() else {}
+            assert isinstance(doc, dict)
+        except Exception:  # noqa: BLE001
+            print(f"\nCould not read {card} as a JSON score card, so it was left alone.")
+            return 2
+        import time as _t
+        doc["memory_self_check"] = {
+            "label": args.label, "at": _t.strftime("%Y-%m-%d"),
+            "questions": len(qs),
+            "kinds": {k: {"pass": v["passed"], "of": v["total"]}
+                      for k, v in summary.items() if k != "overall"},
+            "overall": {"pass": summary["overall"]["passed"], "of": summary["overall"]["total"]},
+        }
+        card.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+        print(f"\nAdded the memory numbers (no words) to {card}")
     if not args.no_save:
         sc.record(summary, args.label)
         print(f"\nSaved the numbers (no words) to {sc.history_path()}")

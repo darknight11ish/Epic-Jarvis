@@ -2099,6 +2099,8 @@ class MainActivity : FragmentActivity() {
         // A temporary chat, and the facts the answer on screen used (ids
         // only) - docs/JARVIS-API.md sections 18.1 and 4, 2026-09-25.
         val temporaryChat by chat.temporary.collectAsState()
+        // A project chat (net/ChatProject.kt): the marker above the box names it.
+        val projectChat by chat.project.collectAsState()
         // "Think about this one" (the owner's decision of 2026-10-11): the
         // owner asked Jarvis to think about the NEXT question. Collected here
         // so the key beside the chat box lights while it is on, and goes out
@@ -4511,6 +4513,7 @@ class MainActivity : FragmentActivity() {
                             keepAliveOffer = PlatformReadiness.BACKGROUND_RESTART_NOT_ALLOWED
                                 .takeIf { keepAliveOfferShown },
                             temporary = temporaryChat,
+                            projectChat = projectChat?.name,
                             // "Think about this one" (the owner's decision of
                             // 2026-10-11): the key beside the chat box asks
                             // Jarvis to think about the next question, and
