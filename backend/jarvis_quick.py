@@ -27331,7 +27331,8 @@ def _run_note_insert(f: dict) -> Result:
     try:
         import jarvis_notes_edit as E
         code, body = E.handle_insert({"path": path, "text": text, "mode": mode,
-                                      "target": target, "expected_sha256": sha},
+                                      "target": target, "expected_sha256": sha,
+                                      "create_missing": mode == "under_heading"},
                                      by="chat", wait_s=1.5)
     except Exception as exc:                # noqa: BLE001
         return Result(f"The line could not be added ({type(exc).__name__}), so nothing was changed.",
@@ -28038,14 +28039,27 @@ def _remember_touched(title: str) -> None:
         pass
 
 
-def _recent_note_name() -> str:
-    if not _NOTE_RECENT or time.time() - float(_NOTE_RECENT.get("at") or 0) > _NOTE_RECENT_TTL:
+#: "add eggs to it" means the note only while that note is FRESH (10 minutes) and
+#: the sentence has nothing a timer, a list or the calendar would own.
+_NOTE_PRONOUN_TTL = 10 * 60
+_NOTE_PRONOUN_BLOCK = re.compile(
+    r"\b(?:minutes?|mins?|seconds?|secs?|hours?|hrs?|days?|weeks?|timer|alarm|reminders?|"
+    r"remind|calendar|meeting|event|appointment|list|cart|playlist|queue|volume|brightness|"
+    r"degrees?|percent)\b|%|^\s*(?:add|put)\s+\d+\s+\w+\s+(?:to|on)\s")
+_NOTE_PRONOUN_TAIL = re.compile(r"\s+(?P<prep>to|in|into|on)\s+(?:it|that|this)\s*$")
+_NOTE_PRONOUN_COLON = re.compile(
+    r"^(?P<verb>add|append|write|put|jot\s+down|note\s+down)\s+(?:to|in)\s+(?:it|that)\s*"
+    r"(?P<sep>:|,|\s-\s|\s+that\s+)\s*(?P<text>.+)$")
+
+
+def _recent_note_name(ttl: float = _NOTE_RECENT_TTL) -> str:
+    if not _NOTE_RECENT or time.time() - float(_NOTE_RECENT.get("at") or 0) > ttl:
         return ""
     return str(_NOTE_RECENT.get("name") or "")
 
 
 _NOTE_LOOSE_START = re.compile(
-    r"(?:please\s+)?(?:add|put|insert|append|write|jot|note|log|record|stick|pop|throw|"
+    r"(?:please\s+)?(?:also\s+)?(?:add|put|insert|append|write|jot|note|log|record|stick|pop|throw|"
     r"tack|tag|label|link|change|replace|update|edit|correct|fix|swap|switch|file|save|"
     r"in|on|under)\b")
 #: Words that are somebody else's destination, never a note's name.
@@ -28078,6 +28092,12 @@ _NOTE_LOOSE_KIND_AS = re.compile(
     r"checklist\s+item|dated\s+entry|time\s*-?stamped\s+entry)\s*(?=(?:to|in|into|on)\s)")
 _NOTE_LOOSE_SPLIT = re.compile(
     r"\s*(?::|;)\s*|\s+[-–—]\s+|\s+(?P<sep>saying|says|that|which\s+says)\s+|,\s+")
+#: "add today's date and eggs to Shopping": the words ask for the DATE (or the
+#: time) to be written in front of the entry - not for the letters "today's date".
+_NOTE_LOOSE_STAMP_LEAD = re.compile(
+    r"(?:(?P<rel>today|yesterday|tomorrow)(?:'s|s)?\s+|(?:the|a)\s+|)"
+    r"(?P<w>date\s+and\s+time|date|time\s*-?stamp|timestamp|time)\s*"
+    r"(?:,|:|-|and\s+then|and|then|followed\s+by)\s+(?P<x>.+)$")
 _NOTE_LOOSE_VERBS = re.compile(
     r"(?P<verb>jot\s+down|note\s+down|write\s+down|add|put|insert|append|write|stick|pop|"
     r"throw|tack|log|record|save|file)\s+(?P<rest>.+)")
@@ -28139,6 +28159,18 @@ def _note_loose_rewrite(s: str, now: float, exists):
     recent = _recent_note_name()
     if recent:
         s1 = _NOTE_RECENT_WORDS.sub(lambda m: m.group("prep") + " my " + recent + " note", s1)
+    # "also add eggs to it" / "add to it: eggs": only while the last note is fresh.
+    fresh = _recent_note_name(_NOTE_PRONOUN_TTL)
+    if fresh and not _NOTE_PRONOUN_BLOCK.search(s1):
+        mp = _NOTE_PRONOUN_COLON.match(s1)
+        if mp:
+            glue = ":" if mp.group("sep") == ":" else (" that" if "that" in mp.group("sep") else ":")
+            s1 = f"{mp.group('verb')} to my {fresh}{glue} {mp.group('text')}" if glue == ":" \
+                else f"{mp.group('verb')} to my {fresh} that {mp.group('text')}"
+        elif re.match(r"(?:add|append|write|put|jot\s+down|note\s+down)\s+(?:also\s+)?\S", s1) \
+                or re.match(r"also\s+(?:add|append|write|put)\s+\S", s1):
+            s1 = re.sub(r"^also\s+", "", s1)
+            s1 = _NOTE_PRONOUN_TAIL.sub(lambda m: f" {m.group('prep')} my {fresh}", s1)
     # "in Ideas, add X" -> "add X in my Ideas note"
     m = re.match(r"(?:in|on|for)\s+(?:(?:my|the)\s+)?(?P<name>[^,:]+?)(?:\s+note)?\s*,\s*"
                  r"(?P<rest>(?:add|put|jot\s+down|note\s+down|write\s+down|log|record)\s+.+)$", s1)
@@ -28244,7 +28276,17 @@ def _note_loose_rewrite(s: str, now: float, exists):
         kind = "bullet"
     if kind in ("todo", "to-do", "task", "checkbox", "checklistitem", "uncheckedbox", "tickbox", "to-doitem", "todoitem"):
         kind = "todo"
-    plain_ok = bool(verb in _NOTE_LOOSE_SYN or kind or mk_filler)
+    lead_stamp = ""
+    mls = _NOTE_LOOSE_STAMP_LEAD.match(rest)
+    if mls and not kind:
+        w = re.sub(r"[\s-]+", "", mls.group("w"))
+        day = _note_iso_day(now, {"yesterday": -1, "tomorrow": 1}.get(mls.group("rel") or "", 0))
+        clock = time.strftime("%H:%M", time.localtime(now))
+        lead_stamp = {"date": day, "time": clock, "timestamp": day + " " + clock,
+                      "dateandtime": day + " " + clock}.get(w, "")
+        if lead_stamp:
+            rest = mls.group("x").strip()
+    plain_ok = bool(verb in _NOTE_LOOSE_SYN or kind or mk_filler or lead_stamp)
     name = text = sep = ""
     first = _note_dest_first(rest, exists)
     if first:
@@ -28284,6 +28326,8 @@ def _note_loose_rewrite(s: str, now: float, exists):
                  "numberedlist": lambda i, t: f"{i}. {t}"}[kind]
         return Intent("note_append", {"name": name,
                                       "text": "\n".join(marks(n + 1, t) for n, t in enumerate(items))})
+    if lead_stamp:
+        return Intent("note_append", {"name": name, "text": lead_stamp + " " + text})
     if sep in ("that", "saying", "says", "which says"):
         return f"add to my {name} note that {text}"
     if sep:

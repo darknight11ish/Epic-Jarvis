@@ -2524,9 +2524,20 @@ def handle_insert(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
             out["message"] = out["message"].replace(
                 "{rel}", str(out.get("path") or "the note"))
         return code, out
+    create_missing = bool(body.get("create_missing")) if isinstance(body, dict) else False
     if mode == "under_heading":
         def transform(current):
             new, title, preview, why = _insert_under_heading(current, target, text)
+            if why and create_missing and why.startswith("There is no "):
+                # "add X under the Later heading" when the note has no Later: the
+                # owner's words name the heading, so it is made (at the end, one
+                # card shows the new section) and the line goes under it.
+                made, said_new, prev_new, why_new = _new_section(current, target, text)
+                if why_new:
+                    return current, "", {}, why_new
+                said_new = (f'There was no "{_split_clip(target)}" heading, so I added it at '
+                            "the end of {rel} with your line under it.")
+                return made, said_new, prev_new, ""
             if why:
                 return current, "", {}, why
             said = f'Added under the "{title}" heading in {{rel}}.'

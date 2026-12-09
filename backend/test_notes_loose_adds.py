@@ -329,6 +329,49 @@ def main():
     check("'that note' is the note I just changed",
           intent_of(res) == "note_appended" and "remember the milk" in read("Ideas.md"),
           f"{intent_of(res)} {said(res)[:120]}")
+    # --- a missing heading is made, with the line under it ------------------------
+    row("add tea under the Drinks heading in Shopping", "note_inserted", "Shopping.md",
+        has=("## Drinks\n\ntea", "milk"))
+    row("add buy a boat to the Later section of my Ideas note", "note_inserted", "Ideas.md",
+        has=("## Later\n\nbuy a boat",))
+    seed()
+    res = ask("add oars under the Nope heading in Ideas")
+    check("chat's reply says the heading was added", "added it" in said(res), said(res)[:160])
+    # --- today's date / the time in front of the words -------------------------------
+    row("add today's date and eggs to Shopping", "note_appended", "Shopping.md",
+        has=("2026-11-24 eggs",), lacks=("today's date",))
+    row("add yesterday's date and eggs to my Shopping note", "note_appended", "Shopping.md",
+        has=("2026-11-23 eggs",))
+    row("add the time and call Sam to Shopping", "note_appended", "Shopping.md",
+        has=("21:30 call Sam",))
+    row("add a timestamp and met Sam to Ideas", "note_appended", "Ideas.md",
+        has=("2026-11-24 21:30 met Sam",))
+    # --- "it" / "that": only the note just changed, only while fresh ------------------
+    seed()
+    ask("add milk to Ideas")
+    GATE["calls"] = []
+    res = ask("also add eggs to it")
+    check("'add eggs to it' means the note I just changed",
+          intent_of(res) == "note_appended" and "eggs" in read("Ideas.md"),
+          f"{intent_of(res)} {said(res)[:100]}")
+    res = ask("add to it: tea")
+    check("'add to it: tea'", intent_of(res) == "note_appended" and "tea" in read("Ideas.md"),
+          f"{intent_of(res)} {said(res)[:100]}")
+    before = snapshot()
+    GATE["calls"] = []
+    try:
+        res = ask("add 5 minutes to it")
+    except Exception:                       # noqa: BLE001
+        res = None
+    check("'add 5 minutes to it' is never a note", snapshot() == before and not GATE["calls"])
+    Q._NOTE_RECENT["at"] = time.time() - 3600
+    before = snapshot()
+    GATE["calls"] = []
+    try:
+        res = ask("add eggs to it")
+    except Exception:                       # noqa: BLE001
+        res = None
+    check("a stale note is not 'it'", snapshot() == before and not GATE["calls"])
     # --- what must NOT be claimed ---------------------------------------------
     untouched("add 5 minutes to the timer")
     untouched("add a meeting to calendar Tuesday 3pm")
