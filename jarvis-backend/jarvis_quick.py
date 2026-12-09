@@ -13206,24 +13206,25 @@ def _run_price_radar(name: str, state: dict) -> "Result":
             return Result("Yes - the price and flight radar is ON. It reads Google Flights' public "
                           "search page (unofficial and experimental) and keeps a local price history; "
                           "it never books, holds a seat or buys anything. This chat can run a read-only lookup now; "
-                          "there is no app screen yet.", "price_radar_state")
+                          "say \"turn off the price radar\" to switch it off at once. There is no app screen yet.",
+                          "price_radar_state")
         return Result("No - the price and flight radar is OFF by default. It is read-only (it never "
-                      "books or buys), and it is turned on by setting `[price_radar] enabled = true` in the "
-                      "Jarvis settings file; no chat approval card for that switch exists yet. "
-                      "There is no app screen yet, but this chat can run a read-only lookup once it is on.", "price_radar_state")
+                      "books or buys). Say \"turn on the price radar\" and ONE approval card appears; nothing is "
+                      "read until you approve it. There is no app screen yet, but this chat can run a "
+                      "read-only lookup once it is on.", "price_radar_state")
     if name == "price_radar_about":
         return Result("The price and flight radar is a read-only module on this PC: it reads Google "
                       "Flights' public search page (unofficial, experimental, can change or break at "
                       "any time) and keeps a local SQLite price history with target prices. It never "
                       "books, holds a seat, adds to a cart or checks out; there is no such code path. "
-                      "It is off by default and has no chat route or app screen yet." +
+                      "It is off by default, has no app screen yet, and can be turned on from chat behind one approval card." +
                       ("" if on else " It is off right now."), "price_radar_about")
     if name == "price_radar_enable":
-        return Result("To turn on the price and flight radar, set `[price_radar] enabled = true` in "
-                      "Jarvis's settings file (the same file the other switches live in). No chat approval card "
-                      "for that switch exists yet; turning it off is immediate. There is no app screen "
-                      "yet; this chat can run a read-only lookup once it is on. "
-                      "It stays read-only: prices only, never a booking.", "price_radar_enable")
+        return Result("Say \"turn on the price radar\". That raises ONE approval card on your PC or "
+                      "phone, and nothing is read until you approve it; \"turn off the price radar\" is "
+                      "immediate and never asks. There is no app screen yet; this chat can run a "
+                      "read-only lookup once it is on. It stays read-only: prices only, never a "
+                      "booking.", "price_radar_enable")
     if name == "price_radar_book":
         return Result("No - I cannot book a flight. The price and flight radar is read-only: it only "
                       "reads public prices and keeps a local price history. It has no booking, cart, "
@@ -13232,8 +13233,7 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_lookup":
         base = ("I can read flight prices with the price and flight radar, but only when it is on. " +
                 ("It is ON right now. " if on else
-                 "It is OFF by default - set `[price_radar] enabled = true` in the settings file "
-                 "(no chat approval card for that switch exists yet) - and " ) +
+                 "It is OFF by default - say \"turn on the price radar\" and approve the one approval card - and " ) +
                 "there is no app screen yet. Once it is on, this chat can run a read-only lookup "
                 "from a route and dates. It reads Google Flights' public search page "
                 "(unofficial and experimental, can break), returns prices only, and never books or "
@@ -13242,8 +13242,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_track":
         return Result("Yes - when the radar is on it keeps a local price history with target prices, "
                       "so a price can be watched over time. It is read-only and never buys; it is "
-                      "OFF by default, has no app screen yet, and turning it on is done in the settings file "
-                      "today; no chat card exists for that switch." if not on else
+                      "OFF by default, has no app screen yet, and turning it on is one approval card "
+                      "(say \"turn on the price radar\")." if not on else
                       "Yes - the radar is on and keeps a local price history with target prices for "
                       "the items it reads. It is read-only and never buys, and there is no app "
                       "screen yet.", "price_radar_track")
@@ -13254,9 +13254,9 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 # --------------------------------------------------------------------------
 # The read-only, switch-gated flight lookup chat door (2026-10-31, ruling 3).
 #
-# OFF: say so and name the settings-file switch ("[price_radar] enabled =
-# true"); no chat approval card for that switch exists yet, so no card path is
-# offered or claimed. ON: run the existing engine
+# OFF: say so and point at the chat phrase "turn on the price radar", which
+# raises the ONE `price_radar_enable` approval card (settings registry,
+# 2026-11-27). ON: run the existing engine
 # (jarvis_price_radar.PriceStore + check_route) for one route/dates. The answer
 # ALWAYS ends with the approved disclaimer; a changed/empty page or a network
 # error is a one-line notice, never an invented price. No booking path exists.
@@ -13264,9 +13264,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 
 PRICE_RADAR_DISCLAIMER = "Experimental read-only check; Jarvis cannot book or hold tickets"
 PRICE_RADAR_OFF_SAID = (
-    "The price and flight radar is OFF by default, so I did not search. Turning it on is "
-    "done in the settings file today: set [price_radar] enabled = true; no chat approval card "
-    "for that switch exists yet. Once it is on I can run a read-only price check.")
+    "The price and flight radar is OFF by default, so I did not search. Say \"turn on the price "
+    "radar\" and approve the one approval card that appears. Once it is on I can run a read-only price check.")
 PRICE_RADAR_NOTICE = ("I could not read a price for that route just now - the public page may have "
                       "changed or returned nothing. Nothing was booked or held.")
 
@@ -20161,7 +20160,13 @@ _ACCOUNTS_LIST = re.compile(
     r"what\s+accounts?\s+(?:do\s+(?:i|you|we)\s+have|are\s+(?:connected|set\s*up|linked)"
     r"|have\s+(?:you|i)\s+got|does\s+jarvis\s+have|can\s+you\s+see)\s*\??"
     r"|which\s+accounts?\s+(?:do\s+(?:i|you)\s+have|are\s+(?:connected|set\s*up|linked))\s*\??"
-    r"|what\s+accounts?\s+are\s+connected\s*\??$")
+    r"|what\s+accounts?\s+are\s+connected\s*\??$"
+    # 2026-12-08: the same question in the other everyday shapes, which used to
+    # fall through to the model ("what accounts do I have connected", "show my
+    # connected accounts", "are my accounts set up").
+    r"|what\s+accounts?\s+do\s+(?:i|you|we)\s+have\s+(?:connected|set\s*up|linked)\s*\??"
+    r"|(?:show|list|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?my\s+(?:connected\s+|linked\s+)?accounts\s*\??"
+    r"|(?:are|is)\s+my\s+accounts?\s+(?:all\s+)?(?:connected|set\s*up|linked)\s*\??")
 _ACCOUNTS_ABILITIES = re.compile(
     r"what\s+(?:abilities|permissions|rights|access)\s+(?:does|do|has|have|can)\s+"
     r"(?:my|the|your)\s+[\w -]{2,40}?(?:\s+(?:connection|account|link|token))?\s+"

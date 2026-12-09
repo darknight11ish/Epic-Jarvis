@@ -207,7 +207,7 @@ SUBSYSTEMS = (
                         "jarvis_chat_log"),
         "tests": ("backend/test_memory_safety.py", "backend/test_memory_recall.py",
                   "backend/test_memory_entities.py", "backend/test_memory_intake.py",
-                  "backend/test_auto_learn.py", "backend/test_chat_log.py",
+                  "backend/test_auto_learn.py", "backend/test_manner_card.py", "backend/test_chat_log.py",
                   "backend/test_decks.py", "backend/test_study_record.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/ADAPTIVE-MEMORY-DESIGN.md",
                  "docs/MEMORY-SCOREBOARD.md"),
