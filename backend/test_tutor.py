@@ -66,9 +66,12 @@ Q.configure(call=M)
 T.reset()
 
 # ---- the switch and the settings
-check("off by default", T.enabled({}) is False and T.enabled({"tutor": {"enabled": "yes"}}) is False)
-check("start refuses while off", T.start({"text": TEXT}, {})["off"] is True)
+OFF = {"tutor": {"enabled": "off"}}
+check("on unless the settings file says off (the quiz tool's own switch is the real one)",
+      T.enabled({}) is True and T.enabled(OFF) is False and T.enabled({"tutor": {"enabled": " OFF "}}) is False)
+check("start refuses while switched off in the settings file", T.start({"text": TEXT}, OFF)["off"] is True)
 check("on is read", T.enabled(ON) is True)
+check("no hold when no lesson is paused", T.hold_remaining() == 0.0)
 st = T.settings(ON, chunk="long", hints=9, depth="bogus", voice="off")
 check("settings clamp bad values", st["chunk"] == "long" and st["hints"] == 2 and st["depth"] == "normal" and st["voice"] is False, str(st))
 
@@ -132,7 +135,9 @@ r = T.turn("repeat that", ON)
 check("repeat says the last words again, no model call", r["say"] == s.last_say)
 r = T.turn("pause", ON)
 check("pause holds the lesson and says for how long", r["phase"] == "paused" and r["hold_seconds"] == T.PAUSE_SECONDS)
+check("a paused lesson holds Live's quiet clock, for at most 5 minutes", 0 < T.hold_remaining() <= T.PAUSE_SECONDS)
 r = T.turn("ready", ON)
+check("ready releases the hold", T.hold_remaining() == 0.0)
 check("ready resumes with the question again", r["phase"] == "asking" and "Why does the balance" in r["say"], str(r))
 r = T.turn("slower", ON)
 check("slower shrinks the chunk size and says one idea then the question",

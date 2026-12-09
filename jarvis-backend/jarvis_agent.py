@@ -2679,18 +2679,34 @@ def _prepare_quiz_me(args: dict):
     op = str(arg.get("op") or "").strip().lower()
     if not op:
         op = "start" if any(str(arg.get(k) or "").strip()
-                            for k in ("notes", "video", "text")) else "status"
+                            for k in ("notes", "video", "text", "topic")) else "status"
     if op not in ("start", "answer", "skip", "status", "finish"):
         return None, ("Quiz: op must be start, answer, skip, status or finish "
                       f"(got {op!r}).")
     arg["op"] = op
-    if op == "start":
+    mode = str(arg.get("mode") or "").strip().lower()
+    if mode not in ("", "quiz", "teach"):
+        return None, f"Quiz: mode must be quiz or teach (got {mode!r})."
+    if mode == "teach":
+        arg["mode"] = "teach"
+    if op == "start" and mode == "teach":
+        given = [k for k in ("notes", "text", "topic") if str(arg.get(k) or "").strip()]
+        if len(given) != 1:
+            return None, ("Teach: start needs exactly one of notes (what the notes are "
+                          "about), text (the words themselves) or topic (teach it from "
+                          "my own knowledge).")
+    elif op == "start":
         given = [k for k in ("notes", "video", "text") if str(arg.get(k) or "").strip()]
         if len(given) != 1:
             return None, ("Quiz: start needs exactly one of notes (what the notes are "
                           "about), video (a YouTube link) or text (the words themselves).")
     if op == "answer" and not str(arg.get("answer") or "").strip():
         return None, "Quiz: answer needs the owner's answer to the question being asked."
+    if mode == "teach":
+        return {"op": op, "args": arg}, "No card for this step: " + {
+            "start": "start a lesson", "answer": "mark the owner's answer in the lesson",
+            "skip": "skip this lesson step", "status": "check where the lesson is",
+            "finish": "end the lesson and sum it up"}[op]
     words = {"start": "start a quiz",
              "answer": "mark the owner's answer to the quiz question",
              "skip": "skip this quiz question",
@@ -7991,18 +8007,20 @@ TOOLS: dict = {
                                  "notes_search; this is for reading or listing."}),
     "quiz_me": Tool(
         "quiz_me",
-        "Quiz the owner one question at a time and mark each answer against its own "
-        "passage. `op` start (with exactly ONE of `notes` = words saying what their "
-        "notes are about, `video` = a YouTube link, `text` = pasted words), answer "
-        "(the owner's answer), skip, status or finish. Say each result's `say` as it "
-        "stands.",
+        "Quiz the owner one question at a time, marking each answer against its own "
+        "passage. `op` start (ONE of `notes` = what their notes are about, `video` = "
+        "a YouTube link, `text` = pasted words), answer, skip, status or finish. Say "
+        "each `say` as it stands. \"Teach me\": `mode` teach (notes, text or `topic`); "
+        "then pass every word the owner says as `answer`.",
         {"type": "object", "properties": {
             "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish"]},
             "notes": {"type": "string", "description": "what the notes are about"},
             "video": {"type": "string", "description": "a YouTube link"},
             "text": {"type": "string", "description": "the words to quiz on"},
+            "mode": {"type": "string", "enum": ["quiz", "teach"]},
+            "topic": {"type": "string", "description": "teach: a topic"},
             "answer": {"type": "string", "description": "the owner's answer"},
-            "count": {"type": "integer", "description": "questions to ask, 1 to 10"}},
+            "count": {"type": "integer", "description": "questions, 1 to 10"}},
          "required": []},
         _prepare_quiz_me, _run_quiz_me,
         gate_lookup_name=lambda args: "quiz_me"),
@@ -10821,7 +10839,7 @@ _NUDGE_TOOL_WORDS = {
     "project_create": ("project",),
     "work_item_add": ("work item", "work list", "to the project"),
     "work_item_update_status": ("work item", "status", "mark"),
-    "quiz_me": ("quiz", "test you", "questions"),
+    "quiz_me": ("quiz", "test you", "questions", "teach me", "lesson"),
     "github_edit_pr": ("pull request", "pr title", "title", "rename"),
     "github_issue_labels": ("label",),
     "github_issue_state": ("close the issue", "reopen", "close issue"),
@@ -14411,6 +14429,7 @@ TOOL_HINTS = {
     "vault_read": (r"\bvault\b", r"\bobsidian\b", r"\blist\b", r"\bduplicate",
                    r"\b(identical )?cop(y|ies)\b", r"\bnotes? in\b"),
     "quiz_me": (r"\bquiz\b", r"\btest me\b", r"\bquestions? (on|about)\b",
+                r"\bteach me\b", r"\bhelp me (learn|understand|study)\b",
                 r"\bflash ?cards?\b", r"\bpractice questions?\b"),
     "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
                     r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
