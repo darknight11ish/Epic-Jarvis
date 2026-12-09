@@ -1,0 +1,1 @@
+- **Atlas can read your Drive, OneDrive or Dropbox files, on this PC only:** if one of those programs already keeps a folder on the PC in sync, add that folder to "Folders Jarvis may look in" and ask about the files in it. Atlas never logs in to those services, and what it reads stays on the local model. Asking about cloud sync now says this instead of only "no".
