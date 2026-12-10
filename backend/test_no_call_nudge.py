@@ -70,5 +70,11 @@ check("at most two tools are named", 1 <= len(named) <= 2, two)
 check("the line says to call it and not to say it cannot see it",
       "Call it now" in A.no_call_nudge("is the garage open", "I can't tell.", SHOWN))
 
+for owner in ("Forget this fact: my dog is called Rex.", "Delete my note called Welcome.",
+              "Turn on reading remembered-fact answers aloud on my phone.",
+              "Please turn on your ability to search my notes."):
+    check(f"a change request is not nudged as a lookup: {owner!r}",
+          A.no_call_nudge(owner, "That is done in Settings.", SHOWN) == "")
+
 print(f"\n{len(PASSED)} passed, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

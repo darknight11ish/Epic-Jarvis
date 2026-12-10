@@ -11126,6 +11126,17 @@ NO_CALL_NUDGE = (
     "one detail instead.")
 
 
+#: Requests that begin with a change, not a lookup ("Forget this fact", "Delete my
+#: note", "Turn on search my notes"): their words match a lookup tool's hints, but
+#: the honest answer is often in words (no tool forgets one fact; a switch is a
+#: setting), so the no-call nudge leaves them alone.
+_NOT_A_LOOKUP = re.compile(
+    r"^\W*(?:(?:please|kindly|can you|could you|would you|will you)\s+)*"
+    r"(?:forget|delete|remove|erase|clear|wipe|turn|switch|enable|disable|change|set|"
+    r"cancel|stop|add|save|put|create|update|rename|move|stop|start|install|open)\b",
+    re.I)
+
+
 def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """The one system line when the model answered a request that one of the
     SHOWN lookup tools plainly covers without calling anything, or "".
@@ -11138,7 +11149,7 @@ def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """
     said = str(answer_text or "").strip()
     words = str(owner_words or "")
-    if not said or not words.strip() or said.endswith("?"):
+    if not said or not words.strip() or said.endswith("?") or _NOT_A_LOOKUP.search(words):
         return ""
     refusal = bool(_REFUSAL_GUARD.search(said))
     scored = []
