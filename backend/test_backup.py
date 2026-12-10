@@ -976,6 +976,10 @@ def t_the_credentials_folder_is_not_swept_into_a_backup():
     check("a subfolder of the settings folder is never recursed into - not even for a "
           "*.json the top level would have taken",
           "settings/registry.json" not in names and "settings/api-money.json" not in names)
+    check("...but the spending limits ride under their ONE exact name (2026-12-10), "
+          "and nothing else from chatbot/ does",
+          B.MONEY_ARCHIVE_NAME in names
+          and [n for n in names if "chatbot" in n] == [B.MONEY_ARCHIVE_NAME], sorted(names))
     check("...so no token hash can be read out of a backup file's bytes",
           b"deadbeef" not in zip_bytes)
 
@@ -4433,6 +4437,49 @@ def t_an_attached_files_body_is_never_in_a_backup():
     check("... and the manifest names it, with the reason",
           any("leaky-settings.json" in e and B.ATTACHMENT_BODY_REFUSED in e
               for e in man2.get("excluded_settings", [])), man2.get("excluded_settings"))
+
+
+def t_the_spending_limits_travel_and_restore_and_nothing_else_from_chatbot():
+    """2026-12-10 (privacy review, PR 1896): `chatbot/api-money.json` was not
+    in a .jbak, so a restore on a new PC came back with no spending limits."""
+    conf, _backups = fresh_conf()
+    money = conf / "chatbot" / "api-money.json"
+    other = conf / "chatbot" / "api-other.json"
+    money.parent.mkdir()
+    money.write_text('{"limits": {"openai_api": 5.0}}', encoding="utf-8")
+    other.write_text('{"not": "carried"}', encoding="utf-8")
+    zip_bytes, manifest = B.build_archive()
+    names = zf_names(zip_bytes)
+    check("the limits are in the archive under the one exact name",
+          B.MONEY_ARCHIVE_NAME in names
+          and zf_read(zip_bytes, B.MONEY_ARCHIVE_NAME) == money.read_bytes(), sorted(names))
+    check("no other chatbot/ file rides along", not any("api-other" in n for n in names))
+    check("the manifest counts it", manifest["settings_files"] >= 1, manifest)
+    # Lose the file, then restore: it comes back in the same place.
+    money.unlink()
+    applied = B._apply_restore(zip_bytes)
+    check("a restore puts the limits back at chatbot/api-money.json",
+          money.is_file() and json.loads(money.read_text(encoding="utf-8"))
+          == {"limits": {"openai_api": 5.0}}, applied)
+    check("...and counts it as restored, not skipped", applied["skipped"] == 0, applied)
+    # A file that is not a JSON object is left out of a backup, and named.
+    money.write_text("not json", encoding="utf-8")
+    z2, m2 = B.build_archive()
+    check("an unreadable limits file is left out and named, never its content",
+          B.MONEY_ARCHIVE_NAME not in zf_names(z2)
+          and any("api-money.json" in e for e in m2.get("excluded_settings", [])), m2)
+    # A crafted archive: a bad money entry is skipped, and a sibling name never lands.
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("manifest.json", "{}")
+        zf.writestr(B.MONEY_ARCHIVE_NAME, "[1, 2]")
+        zf.writestr("settings/chatbot/evil.json", "{}")
+    money.write_text('{"limits": {"x": 1}}', encoding="utf-8")
+    ap = B._apply_restore(buf.getvalue())
+    check("a limits entry that is not an object is skipped, the live file untouched",
+          json.loads(money.read_text(encoding="utf-8")) == {"limits": {"x": 1}}, ap)
+    check("a sibling nested name is skipped and never written",
+          not (conf / "chatbot" / "evil.json").exists() and not (conf / "evil.json").exists(), ap)
 
 
 if __name__ == "__main__":
