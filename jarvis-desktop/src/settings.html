@@ -3457,6 +3457,17 @@
           <input id="update-auto" type="checkbox" />
         </label>
 
+        <label class="row">
+          <span class="label">Install checked updates by themselves when Atlas starts</span>
+          <input id="update-quiet" type="checkbox" />
+        </label>
+        <p class="hint">
+          Off by default. When on, an update from Atlas's own releases, whose
+          signature matches the key built into this copy, installs at startup
+          without the Windows Hello card. Anything else, and any update while
+          App lock is on, still asks. Turning this on asks Windows Hello once.
+        </p>
+
         <p class="state" id="update-state">—</p>
 
         <!-- The version handshake (2026-11-03). This executable's version and

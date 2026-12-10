@@ -75,6 +75,22 @@ object Today {
     /** The briefing parts shown here, in this order - never news. */
     val BRIEFING_PARTS = listOf("weather", "calendar", "email", "today")
 
+    /**
+     * The briefing's goals part ("each goal's next step", and with the PC's
+     * "goals and my day" on, where today's calendar or to-do list mentions it).
+     * Shown on the phone's Today card ONLY when the owner turns on
+     * [GOALS_LABEL] on this phone - off by default (2026-12-10).
+     */
+    const val GOALS_PART = "goals"
+    const val GOALS_LABEL = "Show my goals here"
+    const val GOALS_DETAIL =
+        "Adds your goals and their next steps from today's briefing to this card. It only reads " +
+            "the briefing already on your PC; nothing new is asked for and nothing is changed. " +
+            "Whether each step is on today's calendar or to-do list is a separate PC setting - " +
+            "say \"turn on goals and my day in my briefing\"."
+    const val GOALS_ON_LABEL = "Show goals"
+    const val GOALS_OFF_LABEL = "Hide goals"
+
     data class Card(
         val id: String,
         val text: String,
@@ -121,10 +137,12 @@ object Today {
      * already gone while hidden ([Briefing.hide]).
      */
     fun briefingCards(v: Briefing.View?, nowMs: Long = System.currentTimeMillis(),
-                      zone: ZoneId = ZoneId.systemDefault()): List<Briefing.Section>? {
+                      zone: ZoneId = ZoneId.systemDefault(),
+                      withGoals: Boolean = false): List<Briefing.Section>? {
         val b = v?.briefing ?: return null
         if (b.source == "missed" || !madeToday(b.made, nowMs, zone)) return null
-        return BRIEFING_PARTS.mapNotNull { key -> b.sections.firstOrNull { it.key == key } }
+        val keys = if (withGoals) BRIEFING_PARTS + GOALS_PART else BRIEFING_PARTS
+        return keys.mapNotNull { key -> b.sections.firstOrNull { it.key == key } }
             .map { if (b.hidden) it.copy(items = emptyList()) else it }
     }
 

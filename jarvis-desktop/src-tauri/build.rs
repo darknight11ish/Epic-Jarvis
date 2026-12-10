@@ -852,6 +852,7 @@ fn main() {
             "update_status",
             "check_for_update",
             "set_update_check_on_start",
+            "set_update_auto_install",
             "install_update",
             // The other half of installing an update. It was in lib.rs's
             // generate_handler! and invoked by settings.js, but never here -

@@ -604,6 +604,7 @@ permissions = [
   "allow-update-status",
   "allow-check-for-update",
   "allow-set-update-check-on-start",
+  "allow-set-update-auto-install",
   "allow-install-update",
   # Restart is the second half of installing one: without it the new binary
   # is on disk and the running process is still the old one.

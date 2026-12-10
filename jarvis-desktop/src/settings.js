@@ -178,6 +178,7 @@ const dom = {
   backendLog: $("backend-log"),
 
   updateAuto: $("update-auto"),
+  updateQuiet: $("update-quiet"),
   updateState: $("update-state"),
   updateCheck: $("update-check"),
   updateInstall: $("update-install"),
@@ -2226,6 +2227,8 @@ function paintUpdate(status) {
   dom.aboutVersion.textContent = status.current || "—";
   dom.updateAuto.checked = Boolean(status.check_on_start);
   dom.updateAuto.disabled = !status.supported;
+  dom.updateQuiet.checked = Boolean(status.auto_install);
+  dom.updateQuiet.disabled = !status.supported;
   // "Not set up yet" until this build carries the update key, and not a
   // moment longer: the same `supported` that greys the buttons.
   const setUp = Boolean(status.supported);
@@ -2470,6 +2473,22 @@ dom.updateRestart.addEventListener("click", () => {
     dom.updateRestart.disabled = false;
     report(dom.updateStatus, String(error.message || error), "bad");
   });
+});
+
+dom.updateQuiet.addEventListener("change", async () => {
+  try {
+    await invoke("set_update_auto_install", { enabled: dom.updateQuiet.checked });
+    report(
+      dom.updateStatus,
+      dom.updateQuiet.checked
+        ? "Checked updates will install by themselves at startup."
+        : "Updates will ask first again.",
+      "ok"
+    );
+  } catch (error) {
+    report(dom.updateStatus, String(error.message || error), "bad");
+    dom.updateQuiet.checked = !dom.updateQuiet.checked;
+  }
 });
 
 dom.updateAuto.addEventListener("change", async () => {

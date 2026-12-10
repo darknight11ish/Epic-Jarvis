@@ -548,6 +548,17 @@
        "windows_hello": false
       },
       {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
+       "windows_hello": false
+      },
+      {
        "action": "connect_mail",
        "confirmations": 1,
        "fixed": false,
@@ -3612,6 +3623,17 @@
        "windows_hello": false
       },
       {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
+       "windows_hello": false
+      },
+      {
        "action": "connect_mail",
        "confirmations": 1,
        "fixed": false,
@@ -6669,6 +6691,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Add, change or delete an event in your Google Calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
        "windows_hello": false
       },
       {
@@ -9740,6 +9773,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Add, change or delete an event in your Google Calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
        "windows_hello": false
       },
       {
@@ -12816,6 +12860,17 @@
        "windows_hello": false
       },
       {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
+       "windows_hello": false
+      },
+      {
        "action": "connect_mail",
        "confirmations": 1,
        "fixed": false,
@@ -15886,6 +15941,17 @@
        "windows_hello": false
       },
       {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
+       "windows_hello": false
+      },
+      {
        "action": "connect_mail",
        "confirmations": 1,
        "fixed": false,
@@ -18946,6 +19012,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Add, change or delete an event in your Google Calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
        "windows_hello": false
       },
       {
@@ -22014,6 +22091,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Add, change or delete an event in your Google Calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
        "windows_hello": false
       },
       {
@@ -25096,6 +25184,17 @@
        "windows_hello": false
       },
       {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
+       "windows_hello": false
+      },
+      {
        "action": "connect_mail",
        "confirmations": 1,
        "fixed": false,
@@ -28162,6 +28261,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Add, change or delete an event in your Google Calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
        "windows_hello": false
       },
       {
@@ -31240,6 +31350,17 @@
        "windows_hello": false
       },
       {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
+       "windows_hello": false
+      },
+      {
        "action": "connect_mail",
        "confirmations": 1,
        "fixed": false,
@@ -34307,6 +34428,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Add, change or delete an event in your Google Calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "google_tasks_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "google_tasks_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a task to your Google Tasks, or tick one off",
        "windows_hello": false
       },
       {
