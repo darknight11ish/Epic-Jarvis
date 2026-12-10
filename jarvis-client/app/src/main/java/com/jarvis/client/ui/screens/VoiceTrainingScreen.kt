@@ -627,7 +627,7 @@ fun VoiceTrainingScreen(
                     Gap(6)
                     Text(
                         if (VoiceRounds.isLast(current, roundIndex)) {
-                            "Sending raises an approval card. Jarvis only learns your voice once " +
+                            "Sending raises an approval card. Atlas only learns your voice once " +
                                 "you approve it."
                         } else {
                             "This round is kept in your PC's memory until the last one is sent. " +

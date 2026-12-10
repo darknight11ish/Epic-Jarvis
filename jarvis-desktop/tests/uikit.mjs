@@ -1202,6 +1202,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
                 ? window.__found.checked_at : "2026-11-09 02:14",
             };
             return window.__update;
+          case "set_update_auto_install":
+            window.__update = { ...window.__update, auto_install: args.enabled };
+            return args.enabled;
           case "set_update_check_on_start":
             window.__update = { ...window.__update, check_on_start: args.enabled };
             return args.enabled;

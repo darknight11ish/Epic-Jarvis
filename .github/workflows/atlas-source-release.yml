@@ -1,0 +1,25 @@
+# Publishes the source zip that scripts/install-atlas.ps1 installs, with its
+# SHA-256 beside it. Starts only when the owner pushes a tag named atlas-v*.
+name: Atlas source release
+on:
+  push:
+    tags: ['atlas-v*']
+permissions:
+  contents: write
+jobs:
+  source-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the zip and its fingerprint
+        run: |
+          name="atlas-source-${GITHUB_REF_NAME}.zip"
+          git archive --format=zip --prefix="Epic-Jarvis-${GITHUB_REF_NAME}/" -o "$name" "$GITHUB_SHA"
+          sha256sum "$name" > "$name.sha256"
+          cat "$name.sha256"
+      - name: Publish both files on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "atlas-source-${GITHUB_REF_NAME}.zip" "atlas-source-${GITHUB_REF_NAME}.zip.sha256" \
+            --title "Atlas source ${GITHUB_REF_NAME}" --notes "Source zip for scripts/install-atlas.ps1. Its SHA-256 is in the .sha256 file." --verify-tag

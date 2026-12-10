@@ -1680,6 +1680,7 @@ pub fn run() {
             update::update_status,
             update::check_for_update,
             update::set_update_check_on_start,
+            update::set_update_auto_install,
             update::install_update,
             update::update_both,
             update::restart_app,
