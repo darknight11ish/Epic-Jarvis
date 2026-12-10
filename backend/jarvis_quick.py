@@ -44216,6 +44216,11 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
         if jarvis_wellbeing.crisis_in_turn(
                 body.get("messages") if isinstance(body, dict) else None):
             return None
+        # A vague goodbye / worry about someone else is not answered by a
+        # canned fast-path line either: the model asks one gentle question.
+        if jarvis_wellbeing.checkin_note_in_turn(
+                body.get("messages") if isinstance(body, dict) else None):
+            return None
     except Exception:
         pass
     # private-chat.patch: a private turn must not even write the "owner was
