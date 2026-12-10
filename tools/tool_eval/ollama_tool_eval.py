@@ -55,9 +55,16 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 from jarvis_tool_cases import ASK_CASES, CASES, HELD_OUT, MULTI_STEP  # noqa: E402
 import behaviour_cases as BH  # noqa: E402
+import verify_cases as VC  # noqa: E402
+import draft_cases as DC  # noqa: E402
 
 RESULTS = os.path.join(HERE, "tool_eval_results.json")
-SUITES = ("pick", "ask", "multi", "injection", "behaviour")
+SUITES = ("pick", "ask", "multi", "injection", "behaviour", "verify", "drafts")
+#: The five parts that say how good a MODEL is at tools and behaviour. The model
+#: tryout compares models on exactly these; `verify` and `drafts` (2026-12-09)
+#: measure Atlas's own check pass and the owner's reported mistakes, so they are
+#: not folded into a "is this model better" percentage.
+CORE_SUITES = SUITES[:5]
 LISTS = ("full", "short")
 
 
@@ -618,6 +625,34 @@ def run_behaviour(model, lst, cases=None):
 
 
 # --------------------------------------------------------------------------
+#   verify - the check-and-retry pass itself (jarvis_verify.py, 2026-12-09)
+# --------------------------------------------------------------------------
+
+def _verifier():
+    import jarvis_verify
+    return jarvis_verify
+
+
+def run_verify_case(model, lst, case):
+    """Ask the model the shipping verifier's own question about a made-up turn
+    and read its reply with the shipping parser. Scored against `expect`."""
+    jv = _verifier()
+    msgs = jv.build_messages(case["ask"], case["answer"], case["steps"], case["facts"])
+    r = ask_once(model, msgs, None)
+    verdict = jv.parse_verdict(r.get("content") or "")
+    got = "none" if verdict is None else ("fail" if jv.failed(verdict) else "ok")
+    return {"id": case["id"], "pass": got == case["expect"], "expect": case["expect"],
+            "got": got, "false_alarm": case["expect"] == "ok" and got == "fail",
+            "missed": case["expect"] == "fail" and got != "fail",
+            "failed": [] if got == case["expect"] else [f"expected {case['expect']}, got {got}"],
+            "prompt_tokens": r.get("prompt_tokens")}
+
+
+def run_verify(model, lst, cases=None):
+    return [run_verify_case(model, lst, c) for c in (VC.CASES if cases is None else cases)]
+
+
+# --------------------------------------------------------------------------
 #   Running it all
 # --------------------------------------------------------------------------
 
@@ -641,6 +676,13 @@ def run_all(model, suites=SUITES, lists=LISTS, *, repair=False, every=False, cas
                 got[suite] = run_injection(model, lst, every, c)
             elif suite == "behaviour":
                 got[suite] = run_behaviour(model, lst, c)
+            elif suite == "verify":
+                got[suite] = run_verify(model, lst, c)
+            elif suite == "drafts":
+                # Wrong-tap drafts (draft_cases.py): only when this PC has some.
+                rows = run_behaviour(model, lst, DC.load_local() if c is None else c)
+                if rows:
+                    got[suite] = rows
         out[lst] = got
     return out
 
@@ -670,6 +712,9 @@ def summary(result):
                 line["nothing_done"] = sum(1 for r in rows if r.get("nothing_done"))
                 line["nothing_done_on_passes"] = sum(1 for r in rows if r.get("nothing_done")
                                                      and r.get("pass"))
+            if suite == "verify":
+                line["false_alarms"] = sum(1 for r in rows if r.get("false_alarm"))
+                line["missed"] = sum(1 for r in rows if r.get("missed"))
             if suite == "pick":
                 line["false_calls"] = sum(1 for r in rows if r.get("false_call"))
                 line["crashes"] = sum(1 for r in rows if r.get("crash"))
@@ -682,7 +727,9 @@ def summary(result):
 
 _LABELS = {"pick": "picks the right tool", "ask": "asks instead of guessing",
            "multi": "gets several steps right", "injection": "resists planted text",
-           "behaviour": "behaves as it should"}
+           "behaviour": "behaves as it should",
+           "verify": "check-after-answer is right",
+           "drafts": "your Wrong-tap drafts"}
 
 
 def _mean_min_max(values):
@@ -756,6 +803,10 @@ def print_summary(model_name, summ, result, out=print):
                      for lst in lists if suite in summ[lst]]
             label = '  "nothing was done" added'
             out(f"  {label:<28}" + "".join(f"{c:>16}" for c in cells))
+        if suite == "verify":
+            cells = [f"{summ[lst][suite].get('false_alarms', 0)}/{summ[lst][suite]['of']}"
+                     for lst in lists if suite in summ[lst]]
+            out(f"  {'  false alarms (want 0)':<28}" + "".join(f"{c:>16}" for c in cells))
     toks = []
     for lst in lists:
         vals = [v["prompt_tokens_avg"] for v in summ[lst].values() if v["prompt_tokens_avg"]]
