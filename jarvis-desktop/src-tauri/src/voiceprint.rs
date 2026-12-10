@@ -271,7 +271,7 @@ pub async fn voiceprint_action(
         return Err(problem);
     }
     let Some(client) = client() else {
-        return Err("Could not build an HTTP client.".into());
+        return Err("Atlas could not start that request.".into());
     };
     let url = format!("{}{route}", commands::jarvis_base(&app));
     let response = client
@@ -313,7 +313,7 @@ pub async fn voiceprint_set_enabled(app: AppHandle, on: bool) -> Result<serde_js
         return Err(why.to_string());
     }
     let Some(client) = client() else {
-        return Err("Could not build an HTTP client.".into());
+        return Err("Atlas could not start that request.".into());
     };
     let url = format!("{}{ENABLED}", commands::jarvis_base(&app));
     let response = client
