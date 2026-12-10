@@ -2229,6 +2229,7 @@ mod capture_probe {
             include_str!("brain/history.rs"),
             include_str!("brain/history_import.rs"),
             include_str!("brain/inbox_tidy.rs"),
+            include_str!("brain/life_log.rs"),
             include_str!("brain/photo_reminder.rs"),
             include_str!("brain/pictures.rs"),
             include_str!("brain/profile.rs"),

@@ -35335,9 +35335,16 @@ therapy record.
 
 ### 180.5 What is deliberately not built here
 
-- **No screen on either app yet** - a Habits/Mood section on the Reminders
-  screen and the chart are the next lane, so `features/features.json` says so
-  in its `where`.
+- **Screens (added 2026-12-10)** - both apps now have a Habits card and a Mood
+  card: the PC under Brain, Work (`brain/life_log.rs`, `life-log.js`) and the
+  phone under Brain, Money and time (`net/LifeLog.kt`, `HabitsMoodPlate.kt`).
+  They call the list, tick, untick, stop and mood routes above and nothing
+  else: no score, streak, percentage or average is drawn, no approval card is
+  raised, every change is held on a stale link, and the owner's own words come
+  back blank while the private lists are hidden. Not wired to any screen: reading
+  one habit by id (the list already carries every habit) and the week-in-review
+  routes, which still have their chat words. The chart of judgement stays unbuilt
+  on purpose; the mood card shows the last days as plain rows.
 - **No intervention, no unprompted "how are you feeling?"**, no sentiment
   model, no diagnosis, no therapy record, no advice - the module counts and
   stores, and the Reflective Coach's own wording rules govern the talking.
