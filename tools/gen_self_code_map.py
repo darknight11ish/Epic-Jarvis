@@ -395,7 +395,8 @@ SUBSYSTEMS = (
                    "accounts it can connect to and the one GitHub integration with its "
                    "four small actions.",
         "modules": (
-            "jarvis_calendar", "jarvis_google_calendar", "jarvis_local_calendar",
+            "jarvis_calendar", "jarvis_google_calendar", "jarvis_google_tasks",
+            "jarvis_local_calendar",
             "jarvis_accounts", "jarvis_connect_account",
             "jarvis_connect_account_wiring", "jarvis_github",
             # The two read-only pre-push gates (2026-11-10, wave 16E): the
@@ -409,7 +410,8 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
                         "jarvis_review", "jarvis_connect_account"),
         "tests": ("backend/test_calendar.py", "backend/test_local_calendar.py",
-                  "backend/test_google_calendar.py", "backend/test_github_tools.py",
+                  "backend/test_google_calendar.py", "backend/test_google_tasks.py",
+                  "backend/test_github_tools.py",
                   "backend/test_github_review.py", "backend/test_github_record.py",
                   "backend/test_connect_account.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/ACCOUNT-KEYS-DESIGN.md",
@@ -535,7 +537,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_tutor", "jarvis_job_hunt", "jarvis_job_shortlist", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_tutor", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_messaging", "selftest", "jarvis_self_code",
             "jarvis_recent_changes", "jarvis_homework",
         ),
         "paths": ("VERSION",),

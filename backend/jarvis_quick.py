@@ -11733,6 +11733,7 @@ PLUGIN_CATALOGUE = (
     ('documents', '"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part...'),
     ('goals', '"Goals with one card per step".'),
     ('google-calendar', 'Google Calendar, both ways: the private iCal link (read-only) or a real Google sign-in over a loopback redirect (read/write), one active at a time...'),
+    ('google-tasks', 'Google Tasks, read-only: your open tasks by list, through a Google sign-in of its own; off until you switch it on...'),
     ('habits', 'habit check-ins: a repeating thing the owner wants to do - walk, stretch, practise - with one tap recording that it happened that day, and no score...'),
     ('handsfree', 'hands-free mode: approval cards read out to the phone, one card answered from one spoken yes or no inside 60 seconds after your voice print, and one approved text message handed to the phone - off by default.'),
     ('history-import', '"Bring in chats from ChatGPT, Claude, Gemini or DeepSeek".'),
