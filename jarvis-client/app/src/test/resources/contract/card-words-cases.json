@@ -291,6 +291,10 @@
       "title": "Atlas wants to add, change or delete an event in your Google Calendar"
     },
     {
+      "action": "google_tasks_write",
+      "title": "Atlas wants to add a task to your Google Tasks, or tick one off"
+    },
+    {
       "action": "grant_web_search_conversation",
       "title": "Atlas wants to let web searches in this chat stop asking"
     },
@@ -1469,6 +1473,18 @@
       "notice": {
         "title": "Atlas wants to add, change or delete an event in your Google Calendar",
         "summary": "Atlas wants to add, change or delete a calendar event.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "google_tasks_write",
+      "notice": {
+        "title": "Atlas wants to add a task to your Google Tasks, or tick one off",
+        "summary": "Atlas wants to add or tick off a Google task.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

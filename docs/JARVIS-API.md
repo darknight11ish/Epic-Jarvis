@@ -43012,19 +43012,27 @@ event link is stale, and keeps chat's own short undo history in memory. A device
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
 
-## Google Tasks (stage 1, read-only, 2026-12-09)
+## Google Tasks (stage 1 read, stage 2 add and tick off)
 
 Installed by `plugins/ready/google-tasks` (no patch). All routes sit behind the
-usual origin and `X-Jarvis-Token` checks, and none raises a card in stage 1
-because nothing is written to Google. Set-up: `docs/GOOGLE-TASKS-SETUP.md`.
+usual origin and `X-Jarvis-Token` checks. Reads raise no card. The two writes (added
+2026-12-10) each raise ONE `google_tasks_write` card at tier `ask` and send nothing to
+Google before a yes. Set-up: `docs/GOOGLE-TASKS-SETUP.md`.
 
 | Route | Does |
 |---|---|
 | `GET /api/google-tasks/status` | `enabled`, `connected`, `client_from` ("its own", "Calendar's" or ""), `needs`, `flow`; never a token |
 | `GET /api/google-tasks/tasks` | `{ok, connected, lists:[{title, tasks:[{id,title,due,notes,list}]}], tasks, count, message}`; open tasks only; text is outside text; while switched off answers `ok:false, switched_off:true` and calls nothing |
-| `POST /api/google-tasks/start` | begins the sign-in (loopback `127.0.0.1` redirect, PKCE, checked state); scope `tasks.readonly` |
+| `POST /api/google-tasks/start` | begins the sign-in (loopback `127.0.0.1` redirect, PKCE, checked state); scope `tasks` (view, add, tick off) |
 | `POST /api/google-tasks/cancel` | stops a sign-in that is waiting |
 | `POST /api/google-tasks/disconnect` | `{revoke: true}` revokes at Google and forgets the token |
 | `POST /api/google-tasks/enable` | `{"enabled": true\|false}`; the switch, off by default; signing in does not turn it on |
 | `POST /api/google-tasks/client` | `{client_id, client_secret}`; optional, Calendar's client is used if absent |
+| `POST /api/google-tasks/add` | `{title, notes?, due?}` (`due` is `YYYY-MM-DD`); ONE card showing the exact task, then one POST to the default list. `409` when switched off, not connected, or the saved sign-in can only view; `403` on a denied or timed-out card |
+| `POST /api/google-tasks/complete` | `{id}`; ticks off ONE task the last read saw. Refused as `stale` unless a read of the lists happened within five minutes and contained that id; ONE card, then one PATCH |
 
+`status` also reports `can_write` (the saved sign-in was granted the `tasks` scope; a
+stage-1 sign-in only viewed, so the owner signs in once more) and `writes_need_a_card`.
+There is no update or delete route. Chat: "add X to my google tasks", "tick off X in my
+google tasks", "what's on my google tasks" (`jarvis_quick._gtasks_phrase`; each phrase
+must say "google tasks", so Atlas's own to-do list is never touched).

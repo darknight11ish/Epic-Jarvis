@@ -76,6 +76,8 @@ TITLES = {
     # event, each on its own card. Added at the 2026-10-28 integration merge -
     # the module shipped without a phrase here, and test_card_words.py caught it.
     "google_calendar_write": "add, change or delete an event in your Google Calendar",
+    # Google Tasks' one write action (2026-12-10, jarvis_google_tasks.ACTION_WRITE).
+    "google_tasks_write": "add a task to your Google Tasks, or tick one off",
     # --- files, commands, the computer and the phone
     "read_files_readonly": "read files on this PC",
     # M7 (2026-10-18): a sandbox run that reads the files the caller listed is
@@ -458,6 +460,7 @@ SUMMARY = {
     # The Google Calendar sign-in's one write action (2026-10-28); added at the
     # 2026-10-28 integration merge, with the TITLES row above.
     "google_calendar_write": "add, change or delete a calendar event",
+    "google_tasks_write": "add or tick off a Google task",
     # --- files, commands, the computer and the phone
     "read_files_readonly": "read files on this PC",
     "sandbox_file_run": "run a script that reads your files",
