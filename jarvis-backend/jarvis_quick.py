@@ -26970,6 +26970,7 @@ def _note_control_asking(s: str) -> Optional[Intent]:
         return Intent("note_empty_trash", {"ask": False})
     # --- tidying a pile of notes (2026-12-10): no names, so scan and PROPOSE ----
     if _NOTE_CONSOLIDATE.fullmatch(s) and not _NOTE_CONSOLIDATE_NOT.search(s) \
+            and not re.fullmatch(r"merge\s+(?:my\s+|the\s+)?notes?\s*[.!?]?", s, re.I) \
             and not _GITHUB_MERGE_NOUN.search(s):
         return Intent("note_consolidate")
     # --- merging notes (never a pull request) ------------------------------
