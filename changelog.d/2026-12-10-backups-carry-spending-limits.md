@@ -1,0 +1,1 @@
+- **Atlas backups now carry your spending limits.** The monthly caps you set for cloud services (`chatbot/api-money.json`, numbers only) used to be left out of a `.jbak` backup, so restoring on a new PC silently came back with no limits. They are now saved and put back; no other file from that folder is.

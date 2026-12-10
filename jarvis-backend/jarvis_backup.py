@@ -248,10 +248,13 @@ EXPLICITLY NOT BACKED UP (CLAUDE.md rule 3; the owner's own words)
     one that can be dug out of a backup years later.) The `*.json` glob cannot
     reach a subfolder, so this was already true; it is written down because it
     was checked rather than assumed. `chatbot/api-money.json` - the spending
-    limits the owner set - is in that same subfolder and is therefore also not
-    carried, which is a genuine, stated gap rather than a decision: it is
-    three numbers, and adding subfolder support is a change to what the archive
-    layout may hold, not a name added to a list.
+    limits the owner set - is in that same subfolder, and it WAS a stated gap
+    here; since 2026-12-10 it is carried (and ONLY it - no other `chatbot/`
+    file), by an exact name, `MONEY_ARCHIVE_NAME`, never by walking the
+    subfolder. The file is numbers only (the monthly caps and the month's
+    spending ledger, no key and no token), so carrying it breaks no rule; the
+    privacy review of 2026-12-10 (PR 1896) found that a restore on a new PC
+    silently came back with no spending limits at all.
 
 WHAT `config.toml` ACTUALLY HOLDS (read on 2026-10-13, before it was added)
 
@@ -824,6 +827,13 @@ NOT_BACKED_UP_PATHS = {
 #:              it is carried rather than excused; `backend/test_backup.py`
 #:              fails if a `.jsonl` a backend module names is in neither list.
 SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl")
+
+#: The spending limits (2026-12-10). `chatbot/api-money.json` lives in a
+#: SUBFOLDER the settings walk never enters, so it rides under this one exact
+#: archive name and restore puts it back at `MONEY_LIVE_PARTS`. Matched exactly
+#: both ways: no other `chatbot/` file, and no other nested name, can use it.
+MONEY_ARCHIVE_NAME = "settings/chatbot/api-money.json"
+MONEY_LIVE_PARTS = ("chatbot", "api-money.json")
 
 STUDY_DB = "study.db"
 
@@ -1503,6 +1513,30 @@ def _archive_settings_names(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> 
             continue
 
 
+def _archive_money_limits(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> None:
+    """Carry the spending limits (`chatbot/api-money.json`, 2026-12-10).
+
+    Only when the file is a JSON object (numbers only, by its own module's
+    contract); a file that is not is left out and the manifest names it, never
+    its content. Missing or unreadable is skipped like any settings file."""
+    src = conf.joinpath(*MONEY_LIVE_PARTS)
+    if not src.is_file():
+        return
+    try:
+        raw = src.read_bytes()
+        ok = isinstance(json.loads(raw.decode("utf-8")), dict)
+    except (OSError, ValueError):
+        ok = False
+        raw = b""
+    if not ok:
+        manifest.setdefault("excluded_settings", []).append(
+            f"{MONEY_LIVE_PARTS[-1]} (could not be read as the spending limits)")
+        return
+    zf.writestr(MONEY_ARCHIVE_NAME, raw)
+    manifest["settings_files"] += 1
+    manifest["named_settings"][MONEY_LIVE_PARTS[-1]] = True
+
+
 def _named_settings_entries(names) -> list:
     """The archive entries that belong in the settings folder: the JSON files
     (`settings/*.json`, the long-standing rule) and `SETTINGS_NAMES`
@@ -1524,6 +1558,9 @@ def _named_settings_entries(names) -> list:
         if not name.startswith("settings/"):
             continue
         rest = name[len("settings/"):]
+        if name == MONEY_ARCHIVE_NAME:
+            out.append(name)
+            continue
         if rest.casefold() in own:
             continue
         if rest.endswith(".json") or rest in SETTINGS_NAMES:
@@ -1737,6 +1774,7 @@ def build_archive() -> tuple:
             # The settings files whose extension the glob above cannot match
             # (2026-10-13). See SETTINGS_NAMES.
             _archive_settings_names(zf, conf, manifest)
+            _archive_money_limits(zf, conf, manifest)
             toml_src = _toml_source()
             if toml_src is not None and toml_src.is_file():
                 try:
@@ -3387,7 +3425,20 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                     applied["skipped"] += 1
                     continue
                 shown = name[len("settings/"):]
-                where = ("settings_files", _inside(conf, shown, flat=True))
+                if name == MONEY_ARCHIVE_NAME:
+                    # The one nested settings name (2026-12-10): fixed
+                    # destination, never joined from the archive. It must
+                    # still be a JSON object, or it is skipped, not written.
+                    try:
+                        good = isinstance(json.loads(zf.read(info).decode("utf-8")), dict)
+                    except (OSError, ValueError):
+                        good = False
+                    if not good:
+                        applied["skipped"] += 1
+                        continue
+                    where = ("settings_files", conf.joinpath(*MONEY_LIVE_PARTS))
+                else:
+                    where = ("settings_files", _inside(conf, shown, flat=True))
             elif name.startswith("notes/"):
                 shown = name[len("notes/"):]
                 where = ("notes_files", _inside(conf / "notes", shown))
