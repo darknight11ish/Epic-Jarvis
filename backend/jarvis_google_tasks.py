@@ -276,8 +276,8 @@ def access_token(*, transport: Optional[Callable] = None,
                   .format(status))[:60]
         if err == "invalid_grant":
             raise NotConnected("the saved Google permission has expired ("
-                               + _DAYS_NOTE + ") - run `py -3 jarvis_google_tasks.py "
-                               "connect` in the backend folder again")
+                               + _DAYS_NOTE + ") - connect again, the steps are in "
+                               + SETUP_DOC)
         raise NotConnected("Google would not renew the connection ({})".format(err))
     if not isinstance(body.get("access_token"), str) or not body.get("access_token"):
         raise NotConnected("Google answered without a token")

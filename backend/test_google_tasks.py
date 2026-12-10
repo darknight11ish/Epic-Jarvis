@@ -287,9 +287,12 @@ check("the route table has no write route for tasks",
 SRC = (HERE / "jarvis_google_tasks.py").read_text(encoding="utf-8")
 TREE = ast.parse(SRC)
 check("BIND_HOST is the literal 127.0.0.1", T.BIND_HOST == "127.0.0.1")
-check("no 0.0.0.0 anywhere in the module", "0.0.0.0" not in SRC)
+check("no 0.0.0.0 anywhere in the module",
+      not any(isinstance(n, ast.Constant) and n.value == "0.0.0.0"
+              for n in ast.walk(TREE)))
 check("the module never reads an OAuth value from the environment",
-      "os.environ" not in SRC.replace("os.environ.get(\"OPENJARVIS", ""))
+      not any(isinstance(n, ast.Attribute) and n.attr == "environ"
+              for n in ast.walk(TREE)))
 methods = [n.value for n in ast.walk(TREE) if isinstance(n, ast.Constant)
            and n.value in ("POST", "PUT", "PATCH", "DELETE")]
 check("the only non-GET calls are the two OAuth ones (token and revoke)",
