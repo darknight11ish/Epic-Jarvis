@@ -5,12 +5,12 @@ package com.jarvis.client.localai
  * 2026-12-08 on how the offline fallback should work): a way into the Local AI
  * screen, and nothing more.
  *
- * It is an OFFER, never a substitution. Nothing is answered on this phone by
- * itself, no question is carried across, and the Local AI chat stays the
- * separate chat it is (no link to the PC, no memory, files or tools, and it
- * says so on its own screen). It appears only when the PC cannot be reached
- * and the owner has already turned Local AI on; it never turns the switch on,
- * loads a model or starts the engine - the Load tap on that screen still does.
+ * Since 2026-12-09 the typed chat also answers on this phone by itself in that
+ * situation ([PhoneFallback], the owner's choice of "Answer on the phone
+ * automatically"); this button is still the way into the full Local AI screen.
+ * It appears only when the PC cannot be reached and the owner has already
+ * turned Local AI on; it never turns the switch on. The Local AI chat stays the
+ * separate chat it is (no link to the PC, no memory, files or tools).
  */
 object LocalAiOffer {
     const val BUTTON = "Use the model on this phone instead"
