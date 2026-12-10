@@ -21424,6 +21424,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # an intermediate tool result gets one system line; a second promise
         # ends the turn, exactly as before.
         continuation_used = False
+        # True once the model has asked for ANY tool this turn (even one that was
+        # refused and left no step): the no-call nudge is only for a turn where
+        # it never asked for one.
+        any_call_made = False
         for _round in range(max_rounds + 1):
             final = _round == max_rounds
             if final:
@@ -21460,6 +21464,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 calls = text_tool_calls("".join(last.text), [
                     str(((sc or {}).get("function") or {}).get("name") or "")
                     for sc in offer["schemas"]])
+            if calls:
+                any_call_made = True
             if final or not calls:
                 first_reply = not steps
                 if (not final and not calls and not continuation_used
@@ -21478,7 +21484,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     if not nudge and first_reply:
                         nudge = owner_ask_nudge(_newest_user_text(messages),
                                                 "".join(last.text), offer["shown"])
-                    if not nudge and first_reply:
+                    if not nudge and first_reply and not any_call_made:
                         nudge = no_call_nudge(_newest_user_text(messages),
                                               "".join(last.text), offer["shown"])
                     if nudge:
