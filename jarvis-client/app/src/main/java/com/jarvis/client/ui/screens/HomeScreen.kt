@@ -290,6 +290,12 @@ data class HomeState(
     val link: LinkState,
     val linkDetail: String?,
     /**
+     * Local AI is switched on, so Send stays usable while the PC cannot be
+     * reached and the question can be answered by the phone's own model
+     * ([com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink]).
+     */
+    val phoneFallbackReady: Boolean = false,
+    /**
      * "Tailscale (or Meshnet) is off on this phone", or null - shown under
      * a link that is down ([com.jarvis.client.LinkWords.vpnOffLine]).
      */
@@ -5440,7 +5446,9 @@ private fun Composer(
     // window; Send and the keyboard's Send action did not. A document being
     // read is the same window, and the same rule (2026-10-29).
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        state.link == LinkState.CONNECTED && !state.pictureBusy && !state.attachBusy
+        (state.link == LinkState.CONNECTED ||
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+        !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
     // PC's sentence - when the words asked for the answer's menu and there
     // was no finished answer to open one for. Nothing was sent, so the PC has
@@ -5795,7 +5803,11 @@ private fun Composer(
     // while the link is down: an empty box on a live link is not a fault.
     com.jarvis.client.LinkWords.composerHeldLine(state.link)?.let { waiting ->
         Text(
-            waiting,
+            if (state.phoneFallbackReady) {
+                com.jarvis.client.localai.PhoneFallbackWords.HELD_LINE
+            } else {
+                waiting
+            },
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
             modifier = Modifier.padding(top = 6.dp).liveStatus(),
@@ -5910,7 +5922,9 @@ private fun VoiceBar(
     // (The composer's Send button BECOMES Stop there; here Stop is its own
     // control, so the typing box has to refuse by itself.)
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        state.link == LinkState.CONNECTED && !state.pictureBusy && !state.attachBusy &&
+        (state.link == LinkState.CONNECTED ||
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+        !state.pictureBusy && !state.attachBusy &&
         !state.streaming
     // The line [AnswerMenuLine] shows when the words asked for the answer's
     // menu and there is no finished answer to open one for. This bar has no

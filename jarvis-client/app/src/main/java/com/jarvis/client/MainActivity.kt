@@ -4400,6 +4400,9 @@ class MainActivity : FragmentActivity() {
                         state = HomeState(
                             link = link,
                             linkDetail = linkDetail,
+                            phoneFallbackReady = com.jarvis.client.localai.LocalAiSettings(
+                                com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
+                            ).enabled,
                             vpnLine = vpnLine,
                             stale = stale,
                             activity = activity,

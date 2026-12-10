@@ -38,3 +38,32 @@ class LocalAiOfferTest {
         assertEquals("Use the model on this phone instead", LocalAiOffer.BUTTON)
     }
 }
+
+/** Field test 2026-12-10: Send was greyed while the PC was down, so the phone fallback never ran. */
+class PhoneFallbackSendTest {
+    @Test
+    fun `send is allowed without a link only when Local AI is on`() {
+        assertTrue(com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(linkUp = false, localAiOn = true))
+        assertFalse(com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(linkUp = false, localAiOn = false))
+        assertFalse(com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(linkUp = true, localAiOn = true))
+    }
+
+    @Test
+    fun `both send boxes use the fallback rule and the held line says the phone will try`() {
+        val home = java.io.File("src/main/java/com/jarvis/client/ui/screens/HomeScreen.kt").readText()
+        assertEquals(2, Regex("PhoneFallbackPolicy\\.sendsWithoutLink").findAll(home).count())
+        assertTrue(home.contains("PhoneFallbackWords.HELD_LINE"))
+        assertTrue(com.jarvis.client.localai.PhoneFallbackWords.HELD_LINE.contains("this phone"))
+    }
+
+    @Test
+    fun `the local AI list follows new chat words`() {
+        val s = com.jarvis.client.localai.LocalAiScroll
+        assertFalse(s.shouldFollow(false, 2, "", false))
+        assertFalse(s.shouldFollow(true, 0, "", false))
+        assertTrue(s.shouldFollow(true, 2, "", false))
+        assertTrue(s.shouldFollow(true, 0, "", true))
+        assertTrue(s.followKey(2, 0, false) != s.followKey(3, 0, false))
+        assertTrue(s.followKey(2, 5, true) != s.followKey(2, 9, true))
+    }
+}
