@@ -196,6 +196,7 @@ CLASSIFICATION = {
     # points", "bullet points when it helps"), through the existing chat route.
     # A phone-side picker is the remaining screen slice; the reason the route is
     # the desktop's own is recorded in ARCHITECTURE section 8.
+    "/api/tutor-settings": ("deliberate", "The teaching choices (piece size, hints before the answer, depth) are one PC-wide setting with a picker in the desktop's Settings (tutor_settings.rs get_tutor_settings/set_tutor_settings, tutor-settings.js). The phone has no picker yet; a lesson on the phone still takes its own per-lesson words (\"slower\", \"hint\") through chat, and uses the PC's saved choices. A phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on

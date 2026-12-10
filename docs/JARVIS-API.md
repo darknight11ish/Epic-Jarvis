@@ -24283,7 +24283,7 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Fifteen of them (`jarvis_limits.LIMITS` holds these
+the owner's own words for it. Nineteen of them (`jarvis_limits.LIMITS` holds these
 fifteen written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
@@ -24296,6 +24296,10 @@ no-second-copy reason as the numbers below):
 | `undo_window` | how long an Undo stays possible | a BIGGER number (it keeps more of the owner's files recoverable on disk) | both |
 | `approval_wait` | how long an approval card waits before it refuses | a BIGGER number (the owner gets longer to decide before the card gives up) | both |
 | `live_idle_seconds` | how long Jarvis Live waits after it last hears the owner before it turns itself off (`[live].quiet_s`, 123.2.1) | neither direction asks - Live is already running and the microphone is already open | both |
+| `live_hold_words` | whether saying "hold on" pauses Live's quiet timer (`[live].hold_words`, off by default) | neither direction asks - Live is already running | both |
+| `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
+| `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |
+| `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`, spoken by the phone; the desktop does not speak it yet) | neither direction asks | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -43056,3 +43060,9 @@ stage-1 sign-in only viewed, so the owner signs in once more) and `writes_need_a
 There is no update or delete route. Chat: "add X to my google tasks", "tick off X in my
 google tasks", "what's on my google tasks" (`jarvis_quick._gtasks_phrase`; each phrase
 must say "google tasks", so Atlas's own to-do list is never touched).
+
+## 238. Teaching settings and teaching from a video or transcript (2026-12-09)
+
+`GET /api/tutor-settings` answers `{"ok", "title", "detail", "chunk", "hints", "depth", "defaults", "settings": [{"key", "title", "value", "choices": [{"id", "label"}]}]}` for the three choices of "teach me": `chunk` (`short`, `normal`, `long` = 2, 4 or 6 sentences a piece), `hints` (0, 1 or 2 before Atlas tells the answer) and `depth` (`beginner`, `normal`, `challenge`). `POST /api/tutor-settings` takes any of them (`{"chunk": "long"}`) and answers the same body plus `said`; a value that is not one of the choices is `400 bad_value` with a sentence, never replaced. Cardless; it paces a lesson and never changes how strictly an answer is marked. It is saved in `tutor-prefs.json` beside the other settings, read by `jarvis_tutor.settings()` (a lesson's own arguments beat it and are not saved). Installed by the ready plug-in `tutor-settings` (`jarvis_tutor_prefs.install`), no patch.
+
+The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.

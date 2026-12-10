@@ -2341,6 +2341,10 @@ class Heard:
     #: ("phone" / "desktop"): the app offers "Live is on your phone - move it
     #: here?" instead of answering. `other_device` is true with it.
     live_elsewhere: str = ""
+    #: The FIXED line to say if Live's answer to THIS clip cannot be had
+    #: (2026-12-10; "" while `[live] say_failures` is off, the default).
+    #: Never anything heard. An older app ignores it.
+    live_fail_say: str = ""
     #: Talk-to-type, polished only (2026-12-02): the words were tidied by the
     #: model (False: the plainly cleaned words, because there was no usable
     #: model answer). `rewrite`: these words REPLACE the last `replaces_chars`
@@ -2551,10 +2555,17 @@ def _live_fields(mic: str) -> dict:
     except Exception:
         return {"live": "off"}
     on = bool(st.get("on")) and st.get("device") == _norm_mic(mic)
+    fail = ""
+    try:
+        if on and jarvis_live.fail_line_enabled():
+            fail = jarvis_live.SAY_FAILED
+    except Exception:
+        fail = ""
     return {"live": (str(st.get("state") or "off") if on else
                      ("ended" if st.get("state") == "ended" else "off")),
             "live_pause": str(st.get("paused") or "") if on else "",
-            "live_hint": str(st.get("hint") or "") if on else ""}
+            "live_hint": str(st.get("hint") or "") if on else "",
+            "live_fail_say": fail}
 
 
 def _owner_cosine(samples, sample_rate, mic: str):

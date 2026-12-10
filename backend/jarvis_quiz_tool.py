@@ -36,7 +36,8 @@ TEACHING (2026-12-09). The same tool with `mode: "teach"` hands the lesson to
 two-pass marking, hints before answers). It shares this tool's card-free
 permission and Tools-page switch; `topic` (no source, marks labelled unchecked)
 is an extra source. While a lesson is open, answer / skip / status / finish are
-the lesson's. A video cannot be taught from yet.
+the lesson's. A YouTube link (`video`, its own card first) or a pasted `transcript` can be
+taught from too.
 
 Every result carries `say`: one short, plain, speech-ready sentence or two, with
 no Markdown, because in Atlas Live it is read aloud as it stands.
@@ -117,6 +118,8 @@ def reset() -> None:
     """Forget the quiz being asked (tests, and a restart does this anyway)."""
     _STATE["qid"] = None
     _STATE["rid"] = None
+    _STATE["lrid"] = None
+    _STATE["lesson_args"] = None
 
 
 def _fail(why: str, **more: Any) -> dict:
@@ -370,29 +373,75 @@ def finish(args: Optional[dict] = None) -> dict:
             "again": look, "say": (lead + " " + said).strip()}
 
 
+def _lesson_args(args: dict) -> dict:
+    return {k: args.get(k) for k in ("chunk", "hints", "depth", "voice") if args.get(k) is not None}
+
+
+def _pickup_video_lesson(T) -> Optional[dict]:
+    """A video lesson waiting on its card: start it when the captions are ready.
+    None when no video lesson is pending."""
+    rid = _STATE.get("lrid")
+    if not rid:
+        return None
+    code, body = _youtube().show(rid)
+    req = (body or {}).get("request") or {}
+    state = str(req.get("state") or "")
+    if state in ("waiting", "fetching", "writing"):
+        return {"ok": True, "waiting": True, "state": state,
+                "say": str(req.get("message") or "Still working on the video.")}
+    got = _youtube().take_lesson(rid) if state == "ready" else None
+    lesson = dict(_STATE.get("lesson_args") or {})
+    _STATE["lrid"], _STATE["lesson_args"] = None, None
+    if not got:
+        return _fail(str(req.get("message") or "That video lesson did not happen."), state=state)
+    text, title, warning = got
+    lesson.update(text=text, title=title, tainted=True, video=True, kind="transcript")
+    out = T.start(lesson)
+    if warning and out.get("ok"):
+        out["warning"] = warning
+    return out
+
+
 def _teach(args: dict, op: str) -> dict:
     """`mode: "teach"`, and every step of a lesson that is open: jarvis_tutor's."""
     T = _tutor()
     try:
         if op == "start":
-            given = [k for k in ("notes", "text", "topic") if str(args.get(k) or "").strip()]
-            if str(args.get("video") or "").strip():
-                return _fail("I cannot teach from a video yet. Ask me to quiz you on it, or "
-                             "teach from your notes, some text, or a topic.")
+            given = [k for k in ("notes", "text", "topic", "video", "transcript")
+                     if str(args.get(k) or "").strip()]
             if len(given) != 1:
-                return _fail("Say what to teach you: your notes about something, some "
-                             "text, or a topic.")
-            lesson = {k: args.get(k) for k in ("chunk", "hints", "depth", "voice") if args.get(k) is not None}
+                return _fail("Say what to teach you: your notes about something, a YouTube "
+                             "link, a transcript, some text, or a topic.")
+            lesson = _lesson_args(args)
+            if given[0] == "video":
+                # The YouTube module raises its OWN card; nothing is fetched before a yes.
+                code, body = _youtube().start({"url": str(args["video"]).strip(),
+                                               "purpose": "lesson"})
+                if not isinstance(body, dict) or not body.get("ok"):
+                    return _fail(str((body or {}).get("message") or "That video could not be started."),
+                                 error=str((body or {}).get("error") or ""))
+                _STATE["lrid"], _STATE["lesson_args"] = str(
+                    (body.get("request") or {}).get("id") or ""), lesson
+                return {"ok": True, "waiting": True, "request_id": _STATE["lrid"],
+                        "say": "I need your tap on the approval card before I read that video's "
+                               "captions. Tell me when you have tapped it."}
             if given[0] == "notes":
                 title, text, tainted = _notes_text(str(args["notes"]).strip())
                 if not text:
                     return _fail(WORDS["no_notes"])
                 lesson.update(text=text, title=title, tainted=tainted)
-            elif given[0] == "text":
-                lesson["text"] = str(args["text"])
+            elif given[0] in ("text", "transcript"):
+                lesson["text"] = str(args[given[0]])
+                if given[0] == "transcript":
+                    lesson.update(kind="transcript", tainted=True)
             else:
                 lesson["topic"] = str(args["topic"])
             return T.start(lesson)
+        if op in ("status", "answer", "skip", "finish") and _STATE.get("lrid"):
+            if not T.status().get("open"):
+                picked = _pickup_video_lesson(T)
+                if picked is not None:
+                    return picked
         if op == "answer":
             if not str(args.get("answer") or "").strip():
                 return _fail(WORDS["no_answer"])
@@ -431,7 +480,7 @@ def run(args: dict) -> dict:
         lesson_open = bool(_tutor().status().get("open"))
     except Exception:  # noqa: BLE001 - no tutor module: quizzes work as before
         pass
-    if mode == "teach" or (lesson_open and op != "start"):
+    if mode == "teach" or (lesson_open and op != "start") or (_STATE.get("lrid") and not _STATE.get("qid") and op != "start"):
         return _teach(args, op)
     if lesson_open and op == "start":
         return _fail("A lesson is open. Say stop to end it, then I can start a quiz.")
