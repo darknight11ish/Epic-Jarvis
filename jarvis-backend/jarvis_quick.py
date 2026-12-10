@@ -3155,6 +3155,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # returns None for anything it does not own, and its absence (an older PC,
     # or this branch before the lane merges) falls straight through to the model
     # exactly as before - see `_model_recommender_question`.
+    # --- the preset advisor's chat door (2026-12-10, the owner's ask) ------------
+    # "should I switch presets?", "is this the right preset for this?" and the two
+    # sentences that turn the suggestions off and on. Just before the hardware
+    # recommender, after every older door, so it only claims a sentence nothing
+    # else owns. See `_preset_advice_door`.
+    got = _preset_advice_door(text)
+    if got is not None:
+        return got
     got = _model_recommender_question(text)
     if got is not None:
         return got
@@ -3907,6 +3915,104 @@ def _run_model_lab_bench(f: dict, name: str) -> Result:
                  'benchmark" for the five suites - both already exist and ask for '
                  "the eviction they need. This door only reports what is stored.")
     return Result("\n".join(lines), name)
+
+
+def _preset_advice_door(raw: str) -> Optional[Intent]:
+    """The preset advisor's chat door (`jarvis_preset_advisor.py`), or None.
+
+    Lazy and wrapped like `_model_recommender_question`: a PC without the
+    module, or a failure inside it, answers None and the sentence reaches the
+    model exactly as before.
+    """
+    try:
+        import jarvis_preset_advisor as PA
+        kind = PA.door(raw)
+    except Exception:                         # noqa: BLE001 - older PC: no module
+        return None
+    if kind is None:
+        return None
+    if kind in ("off", "on"):
+        return Intent("preset_advice_setting", {"kind": kind})
+    return Intent("preset_advice", {"kind": kind, "text": raw})
+
+
+def _newest_owner_words(body, skip: str = "") -> str:
+    """The newest plain words the OWNER wrote before `skip` (the question being
+    answered), or "" - the task "is this the right preset for this?" points at."""
+    msgs = body.get("messages") if isinstance(body, dict) else None
+    if not isinstance(msgs, list):
+        return ""
+    skip = " ".join(str(skip or "").split()).lower()
+    for m in reversed(msgs):
+        if not isinstance(m, dict) or m.get("role") != "user":
+            continue
+        content = m.get("content")
+        if isinstance(content, list):
+            content = " ".join(str(p.get("text") or "") for p in content
+                               if isinstance(p, dict) and p.get("type") in (None, "text"))
+        if not isinstance(content, str) or not content.strip():
+            continue
+        if " ".join(content.split()).lower() == skip:
+            continue
+        return content
+    return ""
+
+
+def _run_preset_advice(intent: Intent, now: float, conversation, messages,
+                       text: str = "") -> Result:
+    """Answer the door: say the one suggestion (with tappable choices), or say
+    there is none. The Switch choice is the ordinary preset change - its own
+    approval card - and nothing is switched here."""
+    import jarvis_preset_advisor as PA
+    task = _newest_owner_words(messages, text)
+    if not task.strip():
+        return Result("Tell me what you are about to do, then ask again, and I will say "
+                      "whether another preset would suit it better. Nothing was changed.",
+                      "preset_advice")
+    got = PA.advise(task, conversation=conversation, now=now, respect_spacing=False)
+    if not got.get("offered"):
+        return Result(PA.nothing_to_say(str(got.get("why") or "")), "preset_advice")
+    target, reason = got["target"], got["reason"]
+    options = [
+        (got["choices"][0]["label"], got["choices"][0]["description"],
+         Intent("settings_choice", {"key": "focus_preset", "value": target})),
+        (got["choices"][1]["label"], got["choices"][1]["description"],
+         Intent("preset_advice_answer", {"act": "not_now", "target": target,
+                                          "reason": reason})),
+        (got["choices"][2]["label"], got["choices"][2]["description"],
+         Intent("preset_advice_answer", {"act": "never", "target": target,
+                                          "reason": reason})),
+    ]
+    res = _ask_choice(conversation, got["line"] + "\n" + got["why"], options, now,
+                      intent="preset_advice")
+    return res
+
+
+def _run_preset_advice_setting(intent: Intent) -> Result:
+    import jarvis_preset_advisor as PA
+    off = str((intent.f or {}).get("kind")) == "off"
+    if not PA.set_on(not off):
+        return Result("I could not save that choice just now, so nothing changed.",
+                      "preset_advice_setting")
+    return Result('Okay, I will stop suggesting presets. Say "suggest presets again" '
+                  "any time." if off else
+                  "Okay, I will suggest a preset again when one would suit the task better.",
+                  "preset_advice_setting")
+
+
+def _run_preset_advice_answer(intent: Intent, now: float, conversation) -> Result:
+    import jarvis_preset_advisor as PA
+    f = intent.f or {}
+    target, reason = str(f.get("target") or ""), str(f.get("reason") or "")
+    if f.get("act") == "never":
+        if not PA.never_again(target, reason):
+            return Result("I could not save that just now, so I may suggest it again.",
+                          "preset_advice_answer")
+        return Result("Okay, I will not suggest that preset for that kind of task again. "
+                      "Nothing was switched.", "preset_advice_answer")
+    PA.not_now(conversation, target, reason, now)
+    return Result("Okay, staying on this preset. Nothing was switched.",
+                  "preset_advice_answer")
 
 
 def _model_recommender_question(raw: str) -> Optional[Intent]:
@@ -42103,6 +42209,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "how long does it take to clear old chats if i batched a lot of them
         # together?" - answered from this PC's measured state, never the model.
         return _run_history_purge()
+    if n == "preset_advice":
+        return _run_preset_advice(intent, now, conversation, messages, text=str(intent.f.get("text") or ""))
+    if n == "preset_advice_answer":
+        return _run_preset_advice_answer(intent, now, conversation)
+    if n == "preset_advice_setting":
+        return _run_preset_advice_setting(intent)
     if n == "preset_models":
         return _run_preset_models()
     if n == "preset_best":
@@ -42802,6 +42914,9 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # The preset advisor's question (2026-12-10): reads the task and the preset
+    # rows, says one suggestion; the choices it offers are their own intents.
+    "preset_advice",
     # The model lab's three READS (2026-11-29, ruling Q4): "find me a model
     # for ..." reads the public Hugging Face catalogue, "does X fit" reads the
     # repository's own listing and this PC's measured cards, and "benchmark X"
