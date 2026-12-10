@@ -553,6 +553,9 @@ send_file_to_phone       = "ask"
 # (see [handsfree] at the end of this file), and it refuses before any card when
 # the mode is off or no phone is paired. Keep this line at "ask".
 send_text_message        = "ask"
+# Writing ONE message in a listed Slack channel or phone app (jarvis_messaging.py,
+# 2026-12-10): ONE card shows where it goes and the whole text. Keep at "ask".
+send_message             = "ask"
 # The one card that turns hands-free mode on (jarvis_handsfree.py;
 # handsfree.patch). A loosening setting: while it is on a spoken yes may
 # answer a card, including one that would otherwise wait for Windows Hello,
@@ -2741,6 +2744,19 @@ enabled = false
 # config folder, and Jarvis never sees or types the password.
 [product_check]
 enabled = false
+
+# ------------------------------------------------------------------------
+# MESSAGING - write ONE message in Slack or a phone app (2026-12-10)
+#
+# OFF by default. When "on", the model may draft ONE message to a Slack channel
+# id in slack_channels, or hand ONE reply to a phone app package in reply_apps;
+# each needs the owner's approval card, which shows the whole text. Empty lists
+# send nowhere. The Slack token lives only in Windows Credential Manager.
+# ------------------------------------------------------------------------
+[messaging]
+enabled = "off"
+slack_channels = []
+reply_apps = []
 
 # ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)
