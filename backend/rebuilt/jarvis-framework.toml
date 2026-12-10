@@ -2526,6 +2526,13 @@ max_pause_ms = 1500
 # jarvis_live.quiet_seconds() reads THIS key - so the number written here is the
 # number the engine acts on. 90 is what Live has always used (30 to 600 allowed).
 quiet_s = 90
+# "Hold on" and the spoken failure line (2026-12-10). Both switches are OFF by
+# default; the two numbers are SECONDS. Settings rows: live_hold_words,
+# live_hold_seconds, live_think_hold_seconds, live_say_failures.
+hold_words = "off"
+hold_s = 120
+think_hold_s = 0
+say_failures = "off"
 # The persistent-stream switch (Slice G design, docs/DESIGN-PHONE-LIVE-STREAM.md,
 # 2026-10-21). OFF by default, and a missing key or a missing [live] table is
 # also OFF - never read as permission. This slice freezes the contract only:

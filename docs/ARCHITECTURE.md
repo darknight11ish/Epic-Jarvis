@@ -3067,6 +3067,12 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The "Teaching" picker is desktop-only for now** (2026-12-09). Piece size, hints
+  before the answer and depth for "teach me" are one PC-wide setting
+  (`GET/POST /api/tutor-settings`, `jarvis_tutor_prefs.py`) with a picker in the
+  desktop's Settings. The phone has no picker yet, but a lesson started from the
+  phone uses the same saved choices and takes the same per-lesson words ("slower",
+  "hint"); a phone picker is the remaining slice, not a decision against one.
 - **Goals on the phone's Today card are a phone-only switch** (2026-12-10). "Show goals" (off by default, one flag on the phone, `TodayGoalsPrefs`) adds the briefing's goals section to the Today card's "From your briefing" parts. The desktop already shows that section in its briefing and lists each goal's next step on its Today board, so it gets no second switch.
 
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's

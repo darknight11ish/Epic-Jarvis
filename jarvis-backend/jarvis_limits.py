@@ -702,6 +702,30 @@ LIMITS: tuple = (
                "turns itself off. From 30 seconds to 10 minutes; it never "
                "starts Live and never opens the microphone.",
           says=_live_idle_says),
+    # Atlas Live's "hold on" and failure line (2026-12-10). All four are the
+    # keys `jarvis_live.py` already reads from `[live]`; the two switches are OFF
+    # by default and, like `live_idle_seconds`, loosen nothing: Live must already
+    # be running, and none of them opens a microphone, reads or sends anything.
+    Limit("live_hold_words", "live", "hold_words",
+          "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
+          app="both", on_text="on", off_text="off",
+          note="Off by default. When on, saying \"hold on\" or \"give me a minute\" "
+               "keeps Live listening a little longer while you think."),
+    Limit("live_hold_seconds", "live", "hold_s",
+          "How long a plain \"hold on\" waits",
+          "int", 120, low=30, high=300, step=30, app="both", unit="seconds",
+          note="Only used when \"hold on\" is on. From 30 seconds to 5 minutes; "
+               "\"give me five minutes\" still sets its own time."),
+    Limit("live_think_hold_seconds", "live", "think_hold_s",
+          "Keep Live open while Atlas is thinking",
+          "int", 0, low=0, high=300, step=30, app="both", unit="seconds",
+          note="0 means off (the default). Otherwise Live's quiet timer waits up to "
+               "this long after you ask something. Never longer than 5 minutes."),
+    Limit("live_say_failures", "live", "say_failures",
+          "Say it out loud when Live cannot answer", "bool", False,
+          app="both", on_text="on", off_text="off",
+          note="Off by default. When on, Live says a short fixed sentence if it "
+               "could not get an answer, instead of staying silent."),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",

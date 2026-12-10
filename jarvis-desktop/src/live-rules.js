@@ -85,6 +85,7 @@ export const LINES = Object.freeze({
   extended: "Okay, {n} more minutes.",
   warn: "Two minutes left. To keep going, say: give me twenty more minutes.",
   quiet: "Live ended - it was quiet.",
+  failed: "Sorry, I couldn't get an answer. Try again in a moment.",
 });
 /** Said on the device Live left when it moved (jarvis_live.END_SAID). */
 export const MOVED_SAID = "Live moved to your other device.";
