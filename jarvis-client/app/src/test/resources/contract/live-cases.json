@@ -21,7 +21,8 @@
     "bye": "Okay. Live ended.",
     "extended": "Okay, {n} more minutes.",
     "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-    "quiet": "Live ended - it was quiet."
+    "quiet": "Live ended - it was quiet.",
+    "failed": "Sorry, I couldn't get an answer. Try again in a moment."
   },
   "seen": {
     "short": "Didn't catch that - say a bit more",
@@ -216,7 +217,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -308,7 +310,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -400,7 +403,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -492,7 +496,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -584,7 +589,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -676,7 +682,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -768,7 +775,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -860,7 +868,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -952,7 +961,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1044,7 +1054,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1136,7 +1147,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1228,7 +1240,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1320,7 +1333,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1412,7 +1426,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1504,7 +1519,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1596,7 +1612,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1688,7 +1705,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1780,7 +1798,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1872,7 +1891,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -1964,7 +1984,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2056,7 +2077,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2148,7 +2170,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2240,7 +2263,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2332,7 +2356,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2424,7 +2449,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2516,7 +2542,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2608,7 +2635,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",
@@ -2700,7 +2728,8 @@
         "bye": "Okay. Live ended.",
         "extended": "Okay, {n} more minutes.",
         "warn": "Two minutes left. To keep going, say: give me twenty more minutes.",
-        "quiet": "Live ended - it was quiet."
+        "quiet": "Live ended - it was quiet.",
+        "failed": "Sorry, I couldn't get an answer. Try again in a moment."
       },
       "seen": {
         "short": "Didn't catch that - say a bit more",

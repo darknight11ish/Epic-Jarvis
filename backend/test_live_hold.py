@@ -96,6 +96,24 @@ def main():
     check("think hold 150: still on at 100 s", think({"think_hold_s": 150}) is True)
     check("think hold is capped", with_cfg({"think_hold_s": 99999}, L.think_hold_seconds) == L.THINK_HOLD_MAX_S)
 
+    # 2026-12-10: the hold length is a setting, and the failure line is a switch.
+    check("hold length defaults to 120 s", with_cfg({}, L.hold_default_seconds) == 120)
+    check("hold_s 45 changes a bare 'hold on'", with_cfg({"hold_words": "on", "hold_s": 45}, lambda: L.phrase("hold on")) == ("hold", 45))
+    check("hold_s is bounded both ways", (with_cfg({"hold_s": 5}, L.hold_default_seconds), with_cfg({"hold_s": 9999}, L.hold_default_seconds)) == (L.HOLD_MIN_S, L.HOLD_MAX_S))
+    check("failure line is OFF by default", with_cfg({}, L.fail_line_enabled) is False)
+    check("failure line switches on", with_cfg({"say_failures": "on"}, L.fail_line_enabled) is True)
+    check("the failure line is fixed words and is in the shared LINES", L.LINES.get("failed") == L.SAY_FAILED and "heard" not in L.SAY_FAILED.lower())
+    import jarvis_speech as S
+    def fields(cfg):
+        real = L.ENGINE.status
+        L.ENGINE.status = lambda: {"on": True, "device": "phone", "state": "listening"}
+        try:
+            return with_cfg(cfg, lambda: S._live_fields("phone"))
+        finally:
+            L.ENGINE.status = real
+    check("a clip's reply carries no failure line while the switch is off", fields({}).get("live_fail_say") == "")
+    check("...and carries it once the switch is on", fields({"say_failures": "on"}).get("live_fail_say") == L.SAY_FAILED)
+
     print(f"\n{TOTAL - len(FAILED)} passed, {len(FAILED)} failed")
     sys.exit(1 if FAILED else 0)
 
