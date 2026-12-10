@@ -109,6 +109,8 @@ fun LocalAiScreen(
             store = ModelStoreAndroid.forApp(context),
             tier = DeviceTiersAndroid.read(context),
             settings = LocalAiSettings(SharedPrefsLocalAiFlags(context)),
+            history = BenchmarkAndroid.history(context),
+            memory = BenchmarkAndroid.memory(),
         )
     }
     val state by controller.state.collectAsState()
@@ -337,6 +339,14 @@ fun LocalAiScreen(
                     }
                 }
 
+                item(key = "benchmark") {
+                    BenchmarkPlate(
+                        state = state,
+                        onRun = { scope.launch { controller.runBenchmark() } },
+                        onClear = { scope.launch { controller.clearBenchmarks() } },
+                    )
+                }
+
                 if (chatVisible) {
                     item(key = "chat") {
                         ChatHistoryPlate(state)
@@ -461,6 +471,71 @@ private fun ModelRow(
 }
 
 /** The conversation so far: a scrolling list item above the pinned composer. */
+@Composable
+private fun BenchmarkPlate(state: LocalAiState, onRun: () -> Unit, onClear: () -> Unit) {
+    val chrome = LocalChrome.current
+    val ready = state.engine == EngineState.READY && state.loadedModel != null
+    Plate {
+        Text(
+            BenchmarkWords.HEADING,
+            style = MaterialTheme.typography.bodyLarge,
+            color = chrome.textHi,
+        )
+        Gap(4)
+        Text(
+            BenchmarkWords.INTRO,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textMid,
+        )
+        Gap(8)
+        Primary(
+            BenchmarkWords.RUN,
+            enabled = ready && !state.busy && !state.generating,
+            busy = state.benchmarking,
+            onClick = onRun,
+        )
+        if (state.benchmarking) {
+            Gap(6)
+            Text(
+                BenchmarkWords.RUNNING,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+            )
+        } else if (!ready) {
+            Gap(6)
+            Text(
+                BenchmarkWords.LOAD_FIRST,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+            )
+        }
+        Gap(10)
+        Text(
+            BenchmarkWords.HISTORY,
+            style = MaterialTheme.typography.labelMedium,
+            color = chrome.textHi,
+        )
+        if (state.benchmarks.isEmpty()) {
+            Text(
+                BenchmarkWords.NONE_YET,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+            )
+        } else {
+            state.benchmarks.forEach { result ->
+                Gap(4)
+                Text(
+                    BenchmarkWords.summary(result),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textMid,
+                )
+            }
+            Gap(6)
+            Quiet(BenchmarkWords.CLEAR, color = chrome.textMid, onClick = onClear)
+        }
+    }
+}
+
 @Composable
 private fun ChatHistoryPlate(state: LocalAiState) {
     val chrome = LocalChrome.current

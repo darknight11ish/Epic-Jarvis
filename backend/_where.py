@@ -13,7 +13,7 @@ That is true in the development container, where the modules are symlinked
 into this folder. It is false on the machine that actually runs Jarvis, where
 the backend lives somewhere like
 
-    C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program
+    C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program
 
 and this repository is cloned somewhere else entirely. So the suites could be
 run by one person in one place, which is the opposite of what a test is for —
@@ -384,6 +384,9 @@ SHIPPED = (
     # in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(),
     # called by plugins/ready/tutor-settings - no patch. Cardless; changes no marking.
     "jarvis_tutor_prefs.py",
+    # Draft-only messaging core (2026-12-09): off unless `[messaging] enabled` is "on"; nothing
+    # calls it yet - no patch
+    "jarvis_messaging.py",
     # Job-search helper core (2026-12-09): off unless `[jobs] enabled` is "on"; vault, truth guard, posting scan,
     # tracker; nothing calls it yet - no patch
     "jarvis_job_hunt.py",
@@ -1540,6 +1543,12 @@ SHIPPED = (
     # Windows Credential Manager, access tokens are in memory only, and
     # every create/change/delete waits on its own approval card.
     "jarvis_google_calendar.py",
+    # Google Tasks, stage 1 (2026-12-09, read-only): its own Google sign-in
+    # (Calendar's token has no Tasks scope) and a card-free read of the open
+    # tasks. OFF until the owner switches it on. Routes come from its own
+    # install(), called by plugins/ready/google-tasks - no patch. Same
+    # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_google_tasks.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card

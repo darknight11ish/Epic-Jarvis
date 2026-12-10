@@ -76,7 +76,7 @@ THE FOUR VERDICTS AND THE EXIT CODE
     a report row may not claim a pass it cannot show.
 
 THE REPORT
-    `C:\\Users\\pcadmin\\Downloads\\FIELD-TEST-<YYYY-MM-DD-HHMM>.md`
+    `C:\\Users\\alex\\Downloads\\FIELD-TEST-<YYYY-MM-DD-HHMM>.md`
     (`--out-dir` moves it). It always has SIX rows - a check that was not
     requested in this run says `not requested` and is never counted - then an
     evidence index with one numbered entry per command and per conclusion. If a
@@ -108,12 +108,11 @@ from typing import Callable, Optional, Sequence
 
 #: The owner's live backend folder: the one holding `jarvis_hud.py` and the
 #: `_jarvis-state.json` record this runner reads. `--backend-path` overrides it.
-DEFAULT_BACKEND_PATH = Path(
-    "C:/Users/pcadmin/Documents/Claude/Open jarvis files/Desktop program")
+DEFAULT_BACKEND_PATH = Path.home() / "Documents/Claude/Open jarvis files/Desktop program"
 
 #: Where the report lands: the owner reads Downloads, and the earlier field-test
 #: records live there too. `--out-dir` overrides it.
-DEFAULT_OUT_DIR = Path("C:/Users/pcadmin/Downloads")
+DEFAULT_OUT_DIR = Path.home() / "Downloads"
 
 #: The ref the live commit is compared with. `--main-ref` overrides it.
 DEFAULT_MAIN_REF = "origin/main"

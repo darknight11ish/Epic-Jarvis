@@ -7,7 +7,7 @@ WHY THIS SUITE EXISTS
 The script that decides which graphics card(s) an Ollama lane may use lives on
 the owner's Windows profile, outside this repository:
 
-    C:\\Users\\pcadmin\\AppData\\Local\\JarvisOllama\\start-lane.ps1
+    C:\\Users\\alex\\AppData\\Local\\JarvisOllama\\start-lane.ps1
 
 Two lines in it decide how every model preset behaves - the
 ``$env:CUDA_VISIBLE_DEVICES = $GpuUuid`` assignment (one card, because the logon
@@ -74,7 +74,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 TOOL = REPO / "tools" / "check_lane_launcher.py"
 TRACKED = REPO / "scripts" / "start-lane.ps1"
-LIVE_PATH = r"C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1"
+LIVE_PATH = r"$env:LOCALAPPDATA\JarvisOllama\start-lane.ps1"
 
 PASSED, FAILED = [], []
 

@@ -264,7 +264,7 @@ def t_the_module_is_shipped_twinned_and_catalogued():
     # drop-in (29 with a patch + 32 without). 2026-12-09: tutor-settings is the 62nd
     # ready folder and the 33rd no-patch drop-in (29 + 33).
     check("the registry is not stale (the folder count rose, and more ready modules)",
-          registry.get("folder_count") == 33 and registry.get("ready_count") == 62,
+          registry.get("folder_count") == 34 and registry.get("ready_count") == 63,
           {registry.get("folder_count"), registry.get("ready_count")})
     docs = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("the docs have the section", "## 170. The Obsidian notes editor" in docs)

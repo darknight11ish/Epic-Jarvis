@@ -56,7 +56,7 @@ commits behind. Nothing on the machine can tell him either - that part of the pa
 
 ### What he is actually running
 
-* the folder: `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`
+* the folder: `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`
 * **right now:** `jarvis_hud.py` from that folder, process 69344, **started 2026-10-11 20:33:54**
 * his `jarvis_hud.py`: 364,227 bytes, last written **2026-10-11 11:48:10**
 * his installer's own record, `_jarvis-state.json`, written **2026-10-11T11:48:25**:
@@ -135,7 +135,7 @@ should have nothing to skip; whatever stopped those five last time is not a miss
 
 ### What he is running, and how it was dated
 
-* `C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe`, file dated **2026-10-11 11:23:02**
+* `C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe`, file dated **2026-10-11 11:23:02**
 * the app's own Settings screen reads **Version 0.2.140 - the newest published** (recorded during the
   field test, `settings-desktop.txt:1738`)
 

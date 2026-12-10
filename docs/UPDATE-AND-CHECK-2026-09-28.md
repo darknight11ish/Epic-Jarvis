@@ -34,7 +34,7 @@ after it). So:
 Every PowerShell command below is **one line**: copy the whole line, paste,
 press Enter. Each was checked for PowerShell 5.1 (the one Windows comes
 with) by reading, and parsed by PowerShell 7 here; none was run on a real
-Windows PC. Where a path says `pcadmin` or `Desktop program`, it is your
+Windows PC. Where a path says `alex` or `Desktop program`, it is your
 backend folder as written in INSTALL.md; change it if yours moved.
 
 ---
@@ -50,7 +50,7 @@ backend folder as written in INSTALL.md; change it if yours moved.
    CHANGED**, if anything would not fit:
 
    ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis"; git checkout main; git pull; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+   cd "$env:USERPROFILE\Epic-Jarvis"; git checkout main; git pull; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
    ```
 
    **If nearly every patch says "not onto the files as they are"** and near
@@ -139,7 +139,7 @@ for the page to name the newest `main` commit (see "After it is merged").
    `preflight.txt`):
 
    ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
+   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
    ```
 
    **Worked if:** the last line reads "N pass, 0 fail". A `warn` is fine if
@@ -412,13 +412,13 @@ happen, write down which line and what you saw instead.
    results open in a folder):
 
    ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --learner-model qwen3:8b; explorer "$env:USERPROFILE\jarvis-memory-eval"
+   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --learner-model qwen3:8b; explorer "$env:USERPROFILE\jarvis-memory-eval"
    ```
 
    Then the long-conversation test (after Round 2; it prints "Found all @5"):
 
    ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --locomo | Tee-Object -FilePath "$env:USERPROFILE\Desktop\locomo.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\locomo.txt"
+   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --locomo | Tee-Object -FilePath "$env:USERPROFILE\Desktop\locomo.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\locomo.txt"
    ```
 
    Send both results back. If the entity layer still loses, this turns it
@@ -440,7 +440,7 @@ happen, write down which line and what you saw instead.
    an `on` folder inside). It takes a while:
 
    ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; Remove-Item Env:JARVIS_MEMORY_ENTITY_COMMON_CUT -ErrorAction SilentlyContinue; $o = "$env:USERPROFILE\jarvis-memory-eval\common-cut"; py -3 backend\eval_memory.py --out "$o\off"; py -3 backend\eval_memory.py --common-cut --out "$o\on"; py -3 backend\eval_memory.py --locomo --out "$o\off"; py -3 backend\eval_memory.py --locomo --common-cut --out "$o\on"; Write-Host "Done. The results are in $o (off and on)"; explorer $o
+   cd "$env:USERPROFILE\Epic-Jarvis"; $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; Remove-Item Env:JARVIS_MEMORY_ENTITY_COMMON_CUT -ErrorAction SilentlyContinue; $o = "$env:USERPROFILE\jarvis-memory-eval\common-cut"; py -3 backend\eval_memory.py --out "$o\off"; py -3 backend\eval_memory.py --common-cut --out "$o\on"; py -3 backend\eval_memory.py --locomo --out "$o\off"; py -3 backend\eval_memory.py --locomo --common-cut --out "$o\on"; Write-Host "Done. The results are in $o (off and on)"; explorer $o
    ```
 
    Each result file says near the top whether the cut was on. Send the

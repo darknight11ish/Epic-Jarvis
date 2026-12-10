@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO / "tools"))
 import eval_tool_routing_ab as H  # noqa: E402
 import ab_turn2_sequence_probe as P  # noqa: E402
 
-LIVE = Path(r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program")
+LIVE = Path.home() / r"Documents\Claude\Open jarvis files\Desktop program"
 ID = "r24"
 
 

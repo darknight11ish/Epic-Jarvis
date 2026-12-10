@@ -211,7 +211,7 @@ Written as prohibitions, because a list of good intentions is not checkable.
   it work". A privileged container is the owner's PC with the door taken off.
 - **Never mount the owner's home directory, or the backend folder, into a
   container** without his explicit approval **for that one mount**. Not
-  `%USERPROFILE%`, not `C:\Users\pcadmin`, not the folder the backend lives in
+  `%USERPROFILE%`, not `C:\Users\alex`, not the folder the backend lives in
   (`docs/ARCHITECTURE.md` section 9 — it holds the owner's `.py` files, and
   `backend/test_security_pc.py:619` already treats `.docker/config.json` as a
   secret worth listing). SearXNG today mounts exactly two things, and both are

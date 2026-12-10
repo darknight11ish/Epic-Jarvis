@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "eafce2b32a1fe8ee2b62968e83bad84aba627f016d9e23ccd593f7e3d9456ed8",
+  "source_sha256": "26a7f500c19bde49b08f48fd2caca9e17f580b855cc098103649b0c51fec1369",
   "feature_count": 184,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",

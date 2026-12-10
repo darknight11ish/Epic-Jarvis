@@ -65,13 +65,13 @@ def t_the_two_address_verdict_is_real():
     ok, probs = F.two_address_verdict("", 403, 0)
     check("remote access off -> the row is off, not broken", ok == "off" and probs == [],
           (ok, probs))
-    ok, probs = F.two_address_verdict("100.75.21.228", 403, 403)
+    ok, probs = F.two_address_verdict("100.64.0.7", 403, 403)
     check("both addresses answering -> ok", ok == "ok" and probs == [], (ok, probs))
-    ok, probs = F.two_address_verdict("100.75.21.228", 403, 0)
+    ok, probs = F.two_address_verdict("100.64.0.7", 403, 0)
     check("a configured address that answers nothing -> broken", ok == "broken", (ok, probs))
     check("... and the problem names the phone-facing address",
-          any("100.75.21.228" in p and "offline" in p for p in probs), probs)
-    ok, probs = F.two_address_verdict("100.75.21.228", 0, 403)
+          any("100.64.0.7" in p and "offline" in p for p in probs), probs)
+    ok, probs = F.two_address_verdict("100.64.0.7", 0, 403)
     check("localhost answering nothing is also a problem", ok == "broken"
           and any("127.0.0.1" in p for p in probs), (ok, probs))
 
@@ -86,8 +86,8 @@ def t_remote_bind_reads_the_environment_and_never_loopback():
         os.environ["JARVIS_HUD_BIND"] = "127.0.0.1"
         check("a loopback environment bind is not a phone-facing address",
               F.remote_bind() == "", repr(F.remote_bind()))
-        os.environ["JARVIS_HUD_BIND"] = "100.75.21.228"
-        check("a mesh environment bind is read", F.remote_bind() == "100.75.21.228",
+        os.environ["JARVIS_HUD_BIND"] = "100.64.0.7"
+        check("a mesh environment bind is read", F.remote_bind() == "100.64.0.7",
               repr(F.remote_bind()))
     finally:
         if old is None:
@@ -194,16 +194,16 @@ def t_phone_listener_field_is_the_preflight_s_authority():
 
     ok, probs = F.phone_listener_verdict(
         {"configured": True, "listening": True,
-         "bind_address": "100.75.21.228:4719"})
+         "bind_address": "100.64.0.7:4719"})
     check("configured and listening -> ok", ok == "ok" and probs == [], (ok, probs))
 
     broken, probs = F.phone_listener_verdict(
         {"configured": True, "listening": False,
-         "bind_address": "100.75.21.228:4719"})
+         "bind_address": "100.64.0.7:4719"})
     check("configured but not listening -> broken, never ok",
           broken == "broken", (broken, probs))
     check("... and the problem NAMES the address the phone cannot reach",
-          probs and "100.75.21.228:4719" in probs[0]
+          probs and "100.64.0.7:4719" in probs[0]
           and "offline" in probs[0], probs)
     broken, probs = F.phone_listener_verdict(
         {"configured": True, "listening": False, "bind_address": None})

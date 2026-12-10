@@ -29,7 +29,7 @@ import java.net.UnknownHostException
  *    platform's own text. An OkHttp connect failure's message carries the
  *    address it tried and both ports, and the owner's Home screen showed it
  *    word for word - "failed to connect to
- *    marioirelan11-alps.nord/100.75.21.228 (port 4719) from
+ *    example-pc.nord/100.64.0.7 (port 4719) from
  *    /100.124.30.77 (port 42892) after 10000ms": a mesh address, a port and
  *    this phone's own address, on the line the owner reads at a glance.
  *    Every transport failure now says the app's own plain sentence
@@ -83,7 +83,7 @@ class HomeLinkWordingTest {
 
     /** The failure the owner's Home screen printed, exactly as OkHttp writes it. */
     private val connectTimeout = SocketTimeoutException(
-        "failed to connect to marioirelan11-alps.nord/100.75.21.228 (port 4719) from " +
+        "failed to connect to example-pc.nord/100.64.0.7 (port 4719) from " +
             "/100.124.30.77 (port 42892) after 10000ms",
     )
 
@@ -93,7 +93,7 @@ class HomeLinkWordingTest {
         NoRouteToHostException("No route to host") to "no_route",
         SocketTimeoutException("timeout") to "read_timeout",
         UnknownHostException(
-            "Unable to resolve host \"marioirelan11-alps.nord\": No address associated with hostname",
+            "Unable to resolve host \"example-pc.nord\": No address associated with hostname",
         ) to "unknown_host",
         ConnectException(
             "failed to connect to /100.64.1.2 (port 8765) from /100.64.1.9 (port 40000) after 10000ms: " +
@@ -109,7 +109,7 @@ class HomeLinkWordingTest {
         assertEquals("Your PC isn't answering.", said)
         assertFalse("no address: $said", Regex("""\d+\.\d+\.\d+\.\d+""").containsMatchIn(said))
         assertFalse("no :port: $said", Regex(""":\d""").containsMatchIn(said))
-        assertFalse("no mesh name: $said", said.contains("marioirelan11-alps.nord"))
+        assertFalse("no mesh name: $said", said.contains("example-pc.nord"))
         assertFalse("not one digit in it: $said", said.any { it.isDigit() })
         assertFalse("not one slash in it: $said", said.contains("/"))
     }

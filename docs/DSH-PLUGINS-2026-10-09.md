@@ -11,7 +11,7 @@ Every line below is **read from the catalogue, from the plug-ins' own READMEs,
 and - for the four plug-ins already installed on this PC - from their shipped
 files and one read-only local diagnostic (`modlens doctor`)**. No plug-in's
 source was audited line by line, no plug-in was downloaded into any profile, and
-no file under `C:\Users\pcadmin\.dsh` was written. Where a claim comes only from
+no file under `C:\Users\alex\.dsh` was written. Where a claim comes only from
 the catalogue's one-line description rather than the plug-in's own README, the
 table says `catalogue only`. **Nothing was installed.** Section 7 records where
 each plug-in sends data and how well that is known.
@@ -30,10 +30,10 @@ DSH at it (one MCP server on the PC, two hosts). That design is still
   Messages (292), Tools & Capabilities (583), Memory (207), Git & Code Review
   (110), Docs & Rendering (66) and Remote & Mobile (137).
 - **This PC can already install them.** The `desktop` profile
-  (`C:\Users\pcadmin\.dsh\profiles\desktop`) has the market plug-in
+  (`C:\Users\alex\.dsh\profiles\desktop`) has the market plug-in
   (`dshmarket`) installed, which adds a **Plugins** page to the app. The CLI that
   ships inside the app can do the same thing:
-  `& "C:\Users\pcadmin\AppData\Local\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add <name>`.
+  `& "C:\Users\alex\AppData\Local\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add <name>`.
 - **A plug-in is one npm package** that declares a `dsh.bundle` manifest. It can
   add a model tool, a sidebar panel, a settings page, or a whole replacement for
   part of the Harness.
@@ -50,7 +50,7 @@ DSH at it (one MCP server on the PC, two hosts). That design is still
 
 ## 2. What this profile already has
 
-Read from `C:\Users\pcadmin\.dsh\profiles\desktop\package.json` on 2026-10-09.
+Read from `C:\Users\alex\.dsh\profiles\desktop\package.json` on 2026-10-09.
 The same file lists the bundles the profile is composed from, which include the
 official `@deepseek-ai/dsh-base`, `@deepseek-ai/dsh-web-app`,
 `@deepseek-ai/dsh-experimental-agent-team-profile` and
@@ -134,7 +134,7 @@ example `dsh-test-runner`) or a GitHub spec (`github:owner/repo`). Through the
 CLI that ships with the app:
 
 ```powershell
-$dsh = "C:\Users\pcadmin\AppData\Local\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
+$dsh = "C:\Users\alex\AppData\Local\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
 & $dsh plugin --profile desktop add dsh-test-runner
 & $dsh plugin --profile desktop add "github:hh719509125/deepseek_harness_plugin#path:/github-connector"
 ```

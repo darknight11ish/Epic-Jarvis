@@ -19,17 +19,17 @@ nothing on C: has been deleted.**
 
 | Store | Size | On C: | On D: | Verified |
 |---|---|---|---|---|
-| Ollama — `C:\Users\pcadmin\.lmstudio\models`, shared with LM Studio | 45.70 GB | still there | `D:\Jarvis Models\Ollama\store` | **83 files / 45.70 GB — match** |
-| `C:\Users\pcadmin\Documents\AI Models` | 36.78 GB | still there | `D:\Jarvis Models\AI-Models` | **17 files / 36.78 GB — match** |
-| `C:\Users\pcadmin\.cache\huggingface` | 0.18 GB | still there | `D:\Jarvis Models\HuggingFace\cache` | **1263 files / 0.18 GB — match** |
-| `C:\Users\pcadmin\.openjarvis\voice-models` | 1.12 GB | still there | `D:\Jarvis Models\Jarvis-Voice\voice-models` | **388 files / 1.12 GB — match** |
-| `C:\Users\pcadmin\.openjarvis\models` | 0.06 GB | still there | `D:\Jarvis Models\Jarvis-Memory-Search\models` | **9 files / 0.06 GB — match** |
+| Ollama — `C:\Users\alex\.lmstudio\models`, shared with LM Studio | 45.70 GB | still there | `D:\Jarvis Models\Ollama\store` | **83 files / 45.70 GB — match** |
+| `C:\Users\alex\Documents\AI Models` | 36.78 GB | still there | `D:\Jarvis Models\AI-Models` | **17 files / 36.78 GB — match** |
+| `C:\Users\alex\.cache\huggingface` | 0.18 GB | still there | `D:\Jarvis Models\HuggingFace\cache` | **1263 files / 0.18 GB — match** |
+| `C:\Users\alex\.openjarvis\voice-models` | 1.12 GB | still there | `D:\Jarvis Models\Jarvis-Voice\voice-models` | **388 files / 1.12 GB — match** |
+| `C:\Users\alex\.openjarvis\models` | 0.06 GB | still there | `D:\Jarvis Models\Jarvis-Memory-Search\models` | **9 files / 0.06 GB — match** |
 
 **Total staged: 83.84 GB.** Moving it frees roughly **55–60 GB on C:**, which had
 **27 GB free** when this ran — C: being nearly full is why builds keep breaking.
 
 Baseline recorded before anything moved, so the move can be proved afterwards:
-Ollama listed **8 models, 28.26 GB** (`/api/tags`). `C:\Users\pcadmin\.ollama\models`
+Ollama listed **8 models, 28.26 GB** (`/api/tags`). `C:\Users\alex\.ollama\models`
 really is empty; the live store has always been the `.lmstudio` one.
 
 Two things that are easy to get wrong, both handled: the `.lmstudio` folder is
@@ -63,7 +63,7 @@ no `-partial` file in the store, no `ollama pull` in flight, **and with the othe
 conversation's agreement**, because it restarts Ollama and both lanes:
 
 ```powershell
-cd 'C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main'
+cd 'C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main'
 powershell -NoProfile -File scripts\move-models-to-d.ps1 -CutOver
 ```
 
@@ -110,11 +110,11 @@ In this order:
 1. Stop the lanes:
    `Get-Process 'ollama app','ollama','llama-server' -ErrorAction SilentlyContinue | Stop-Process -Force`
 2. Copy the models back, then remove the D: copy:
-   `robocopy 'D:\Jarvis Models\Ollama\store' 'C:\Users\pcadmin\.lmstudio\models' /E /COPY:DAT /DCOPY:DAT`
+   `robocopy 'D:\Jarvis Models\Ollama\store' 'C:\Users\alex\.lmstudio\models' /E /COPY:DAT /DCOPY:DAT`
 3. Restore the two settings files from
    `%LOCALAPPDATA%\JarvisOllama\move-backup-2026-10-10\`.
 4. Remove the two junctions with
-   `cmd /c rmdir "C:\Users\pcadmin\.openjarvis\voice-models"` — **`rmdir`, never
+   `cmd /c rmdir "C:\Users\alex\.openjarvis\voice-models"` — **`rmdir`, never
    `Remove-Item -Recurse`**, because a recursive delete follows the link and
    would delete the real models on D: — then copy those two folders back.
 

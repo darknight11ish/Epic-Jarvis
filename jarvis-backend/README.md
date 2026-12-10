@@ -202,7 +202,7 @@ numbers that mean nothing once the file has moved.
   it to `~/.openjarvis/token` - not to the backend folder. A scan of all 487
   files in the live folder found no real key, token, private key, personal
   email address, tailnet address, chat record, approval record, voice print
-  or face image; the only hits were test literals and the name `pcadmin`,
+  or face image; the only hits were test literals and the name `alex`,
   which this repository already publishes.
 * **The owner's live settings file.** The `jarvis-framework.toml` here is the
   template from `backend/rebuilt/`. His live one is smaller and is **missing
@@ -305,7 +305,7 @@ both are in this folder's `.gitignore`, which is why they are.)
 1. **Three files hardcode the owner's working folder** - `jarvis_kokoro.py:576`
    (`MAKE_LINE`), `jarvis_mouth.py:267` (`PREPARE_LINE`) and
    `jarvis_live_photo_test.py:13` (a docstring) all name
-   `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`. It is
+   `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`. It is
    not a credential and not a secret filename, but it is new structural
    exposure, it is broken for a stranger, and it contradicts `jarvis_scrub.py`,
    which exists in the same folder to redact exactly that string. **The fix has

@@ -1431,7 +1431,7 @@ def t_run_steps_stops_at_a_step_up_ask_and_refuses_a_whole_bad_batch():
 def t_run_steps_refuses_a_non_http_navigate_for_the_whole_batch():
     B._reset_for_tests()
     live = snap_page(elements=[("button", "Send", "", None)])
-    for bad, scheme in (("file:///C:/Users/pcadmin/secrets.txt", "file"),
+    for bad, scheme in (("file:///C:/Users/alex/secrets.txt", "file"),
                         ("javascript:alert(1)", "javascript"),
                         ("data:text/html,<h1>x</h1>", "data"),
                         ("chrome://settings", "chrome"),

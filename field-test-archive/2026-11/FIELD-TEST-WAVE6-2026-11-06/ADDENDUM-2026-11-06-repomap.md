@@ -16,13 +16,13 @@ Created one coding project on the PC through the real route
 ```
 POST /api/projects
 {"name": "Epic Jarvis (repo map field test)", "kind": "coding",
- "folder": "C:\\Users\\pcadmin\\Documents\\Jarvis github\\Epic-Jarvis-main"}
+ "folder": "C:\\Users\\alex\\Documents\\Jarvis github\\Epic-Jarvis-main"}
 -> 200 {"ok": true, "project": {"id": "65c6e3a9e00d4f4389842c7f45623c91",
         "kind": "coding", "folder": {"path": "...\\Epic-Jarvis-main",
         "name": "Epic-Jarvis-main", "listed": true}, ...}}
 ```
 
-The folder is inside `C:\Users\pcadmin\Documents`, which is already on "Folders
+The folder is inside `C:\Users\alex\Documents`, which is already on "Folders
 Jarvis may look in" (`GET /api/folders` → one folder, listed), so no folder-list
 change and no extra card were needed.
 
@@ -68,5 +68,5 @@ tests; keep `65c6e3a9e00d4f4389842c7f45623c91` or re-create it).
 
 - `.dsh-scratch/NV-UNLOCK-2026-11-06/repomap-field-test.json` — the request and the
   full returned map (saved by the session).
-- `GET /api/folders` at 13:5x PT — one allowed folder, `C:\Users\pcadmin\Documents`.
+- `GET /api/folders` at 13:5x PT — one allowed folder, `C:\Users\alex\Documents`.
 - `GET /api/projects` at 13:5x PT — the project with `folder.name = "Epic-Jarvis-main"`.

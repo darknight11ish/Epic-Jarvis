@@ -39,7 +39,7 @@ plugins, and none of your real notes. If you delete it later, you lose only
 test notes.
 
 Note the folder path - Obsidian shows it under the vault's name on the vault
-picker, for example `C:\Users\pcadmin\Documents\Obsidian Test Vault`.
+picker, for example `C:\Users\alex\Documents\Obsidian Test Vault`.
 
 ## Step 2 - Copy three files into it
 
@@ -65,7 +65,7 @@ paste the whole line. It makes the folders, copies the three files and ends by
 telling you where they landed:
 
 ```powershell
-$vault = "C:\Users\pcadmin\Documents\Obsidian Test Vault"; $src = "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\obsidian-plugin"; New-Item -ItemType Directory -Force "$vault\.obsidian\plugins\jarvis-notes-bridge" | Out-Null; Copy-Item "$src\manifest.json","$src\main.js","$src\styles.css" -Destination "$vault\.obsidian\plugins\jarvis-notes-bridge\" -Force; "Files copied to $vault\.obsidian\plugins\jarvis-notes-bridge"
+$vault = "C:\Users\alex\Documents\Obsidian Test Vault"; $src = "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\obsidian-plugin"; New-Item -ItemType Directory -Force "$vault\.obsidian\plugins\jarvis-notes-bridge" | Out-Null; Copy-Item "$src\manifest.json","$src\main.js","$src\styles.css" -Destination "$vault\.obsidian\plugins\jarvis-notes-bridge\" -Force; "Files copied to $vault\.obsidian\plugins\jarvis-notes-bridge"
 ```
 
 Change `$src` if your copy of this repository lives somewhere else. If

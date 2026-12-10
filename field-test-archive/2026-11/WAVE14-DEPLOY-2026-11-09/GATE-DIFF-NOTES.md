@@ -1,6 +1,6 @@
 # WAVE-14 GATE DIFF NOTES — wave-13 packet -> wave-14 packet
 
-Packet: `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE14-DEPLOY-2026-11-09\deploy-gates-wave14.ps1`
+Packet: `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE14-DEPLOY-2026-11-09\deploy-gates-wave14.ps1`
 Base: wave-13 packet, 976 lines, 63,321 bytes, SHA256 `3F50191C565CE5117666AB0434497C0FC0773BB19C26590BAE65081DFEA35983`
 New: **1,116 lines, 74,012 bytes, SHA256 `C98BA1BA69BAB67FE31189835DB1AC400C98AF3FBF93D508E2AEEFF562C19D9C`**, 36 `# W14:` markers
 PS 5.1 parse: **PARSE OK, 0 errors, exit 0** (`check-parse.ps1`, log `parse-check-5.1.txt`, `powershell.exe 5.1.26100.9711`)

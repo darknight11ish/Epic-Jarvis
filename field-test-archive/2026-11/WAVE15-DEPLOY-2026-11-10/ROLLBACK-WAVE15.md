@@ -7,7 +7,7 @@ follow it in order. Only the anchor folder and the wave-15-specific pointers bel
 ## The wave-15 backend anchor (printed by the apply gate)
 
 - Backup folder (the 29th `_jarvis-deploy-backup-tool-*`):
-  `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261110-104447`
+  `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261110-104447`
 - Its journal: `_journal.json` inside that folder.
 - The apply wrote `wrote 8` (`PLANNED CHANGES: 244 = add 0 + update 7 + VERSION 1 + pycache 236`),
   `VERSION: wrote 0.2.445`, `RESULT: FAIL (3 expected)`, `applyExit=1`.
@@ -21,7 +21,7 @@ follow it in order. Only the anchor folder and the wave-15-specific pointers bel
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File ".dsh-scratch\WAVE15-DEPLOY-2026-11-10\deploy-gates-wave15.ps1" -Gate stopped
-py -3 -B C:\Users\pcadmin\Documents\jarvis-install-tree\tools\reconcile_live_backend.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --rollback "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261110-104447"
+py -3 -B C:\Users\alex\Documents\jarvis-install-tree\tools\reconcile_live_backend.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --rollback "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261110-104447"
 ```
 
 Then start the app again (`.dsh-scratch\WAVE15-DEPLOY-2026-11-10\deploy-gates-wave15.ps1 -Gate restart`)
@@ -50,7 +50,7 @@ and re-check VERSION/phone identity. Do not start a different server; do not tou
 
 - The 3 GB prompt-cache cap is in the REPOSITORY now (`backend/jarvis_big_coder.py` + twin,
   53,831 B, sha256 `96F52607…`), byte-identical to the live file; the live-only
-  `C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1` (sha256 `2D3C761C…`) carries the
+  `C:\Users\alex\AppData\Local\JarvisOllama\start-lane.ps1` (sha256 `2D3C761C…`) carries the
   other two lanes' cap. This deploy did NOT edit either file for Q3. To undo Q3 (owner's call),
   restore the `.pre-q3` backups in `D:\jarvis-scratch\WAVE14-CACHE-CAP-2026-11-09\pre-q3\` and
   restart the two lane tasks once plus the app once.

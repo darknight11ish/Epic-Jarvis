@@ -270,6 +270,8 @@ FALSE_ALARMS_EN = (
     r"dying (?:of |from )?(?:laughter|boredom|embarrassment|curiosity|hunger|thirst"
     r"|anticipation)",
     r"dead tired",
+    # "want to die laughing" / "die of embarrassment" is always this idiom.
+    r"die (?:laughing|of laughter|of embarrassment|from embarrassment|of boredom)",
     r"suicide squad",
     r"suicide king(?:s)?",
     r"suicide door(?:s)?",
@@ -307,6 +309,30 @@ CRISIS_PHRASES_EN = (
     r"(?:don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+alive)\s+any\s*more",
     r"can'?t\s+(?:go\s+on|take\s+(?:it|this)\s+any\s*more|do\s+this\s+any\s*more)",
     r"thinking\s+about\s+(?:suicide|ending\s+it\s+all|ending\s+my\s+life|killing\s+myself)",
+    # Added 2026-12-09 (the wellbeing review): plain, very common ways of saying
+    # the same thing that the list above missed - "wanna die", "end it all",
+    # "no point in living", "wish I wasn't alive", "kms", "unalive", a split
+    # "kill my self", "off myself", cutting, "better off if I were gone". Still
+    # English only and still a floor, not a guarantee (see the docstring).
+    r"want(?:s|ed)?\s+to\s+just\s+die",
+    r"(?:wanna|gonna)\s+(?:die|kill\s+(?:my\s*self|me))",
+    r"want(?:s|ed)?\s+to\s+(?:just\s+)?(?:be\s+dead|disappear\s+forever|not\s+(?:be\s+)?(?:alive|exist))",
+    r"(?:don'?t|do\s+not)\s+want\s+to\s+(?:exist|wake\s+up)(?:\s+(?:tomorrow|again|any\s*more))?",
+    r"end(?:ing)?\s+it\s+all",
+    r"no\s+(?:point|purpose)\s+(?:in\s+)?(?:living|being\s+alive|going\s+on|life)",
+    r"no\s+reason\s+to\s+(?:be\s+alive|go\s+on|keep\s+going)",
+    r"wish(?:ing|ed)?\s+i\s+(?:wasn'?t|was\s+not|weren'?t|were\s+not|never\s+existed"
+    r"|had\s+never\s+been\s+born|wouldn'?t\s+wake\s+up|could\s+just\s+disappear)",
+    r"kill\s+my\s+self",
+    r"kms",
+    r"un-?alive\s+(?:myself|me)",
+    r"off\s+myself",
+    r"(?:cutting|cut)\s+myself\s+(?:again|on\s+purpose)",
+    r"(?:want|wanna|going|gonna)\s+to\s+(?:cut\s+myself|jump|overdose|hang\s+myself|shoot\s+myself)",
+    r"overdos(?:e|ing)\s+on\s+purpose",
+    r"better\s+off\s+(?:if\s+i\s+(?:was|were)\s+(?:gone|dead)|dead)",
+    r"(?:world|everyone|everybody|they|family)\s+(?:would\s+be|'?d\s+be|is|are)\s+better\s+(?:off\s+)?without\s+me",
+    r"(?:a\s+)?burden\s+to\s+(?:everyone|everybody|my\s+family|my\s+friends|all\s+of\s+them)",
     r"suicid\w*",
     r"feel(?:ing|s)?\s+(?:suicidal|hopeless)",
 )
@@ -694,7 +720,7 @@ _CALM_BREATHE = re.compile(
     r"(?:a |an |the |some |my )?(?:guided |calm |slow |deep |box )?"
     r"(?:breathing|breathing exercise|breathing exercises|breathing practice|"
     r"deep breaths?|breath work)"
-    r"|(?:breathing|breathe|breathing exercise|box breathing|deep breaths?)"
+    r"|(?:breathing|breathe|breathing exercise|box breathing|box breathing exercise|deep breaths?)"
     r"|(?:teach|show) me (?:how to |a |some )?(?:box )?breath(?:e|ing)"
     r"(?: exercise| exercises)?"
     r"|take (?:a |some )?deep breaths?(?: with me)?)")

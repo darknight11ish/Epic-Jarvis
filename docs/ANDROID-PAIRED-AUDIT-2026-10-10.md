@@ -297,9 +297,9 @@ Run against the live system with `JARVIS_BACKEND` set, `py -3 backend/selftest.p
 
 ```
 Can your phone reach Jarvis?
-  PASS  the phone address is 100.75.21.228
-  PASS  Tailscale or Meshnet is on: this PC has 100.75.21.228
-  PASS  Jarvis answers on 100.75.21.228:4719, where the phone looks for it
+  PASS  the phone address is 100.64.0.7
+  PASS  Tailscale or Meshnet is on: this PC has 100.64.0.7
+  PASS  Jarvis answers on 100.64.0.7:4719, where the phone looks for it
   WARN  the Windows Firewall rules could not be read
 ```
 
@@ -368,7 +368,7 @@ kept on your PC, encrypted."*, Tags, *Forget a time frame…*.
 
 **Platform checks** (tap `Connected`) — the pairing seen from the app:
 `Connection: Connected, and updates are arriving`, `Desktop:
-marioirelan11-alps.nord:4719`, `Reconnect`, `Change desktop or token`,
+example-pc.nord:4719`, `Reconnect`, `Change desktop or token`,
 `Background restart: Not allowed yet`, `Your voice: Not trained`.
 
 **Settings, every section jumped to and read**: Voice, Security, Show or hide

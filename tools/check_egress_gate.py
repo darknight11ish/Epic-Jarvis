@@ -212,6 +212,9 @@ ALLOWED = {
     "backend/jarvis_google_calendar.py":
         "the Google Calendar sender (OAuth token and the owner's calendar data) -"
         " rule 1 territory, NOT wired by this round",
+    "backend/jarvis_google_tasks.py":
+        "the Google Tasks sender, stage 1 (read-only: OAuth token and the owner's"
+        " task lists) - rule 1 territory, NOT wired by this round",
     "backend/jarvis_hf_inspect.py":
         "the Hugging Face listing reader - NOT wired by this round; listed for the"
         " next egress lane",
@@ -372,6 +375,9 @@ ALLOWED = {
     "backend/test_github_tools.py":
         "a suite; the host is fixture data and this file opens no socket",
     "backend/test_google_calendar.py":
+        "a suite; the host is an expected value and every request goes to a fake"
+        " server on 127.0.0.1",
+    "backend/test_google_tasks.py":
         "a suite; the host is an expected value and every request goes to a fake"
         " server on 127.0.0.1",
     "backend/test_handoff.py":

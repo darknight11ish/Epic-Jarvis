@@ -4,12 +4,12 @@ owner's personal Jarvis data, and a weekly timer that takes it.
 
 WHY THIS EXISTS (measured on the owner's PC, 2026-10-13)
 
-His personal data lives in `C:\\Users\\pcadmin\\.openjarvis\\`: 19 SQLite
+His personal data lives in `C:\\Users\\alex\\.openjarvis\\`: 19 SQLite
 databases plus a settings file and a few small folders - **1.26 MB of
 irreplaceable data** beside 1.14 GB of re-downloadable `voice-models`. Until
 now the only copy of several of those databases was the one Jarvis itself
 keeps open, and the only attempt at a copy was a plain `Copy-Item` of the
-folder (`C:\\Users\\pcadmin\\jarvis-data-backups\\jarvis-data-2026-10-13-223631`).
+folder (`C:\\Users\\alex\\jarvis-data-backups\\jarvis-data-2026-10-13-223631`).
 A plain copy is not a snapshot, and this was measured rather than assumed -
 comparing that copy with a real SQLite snapshot of the same minute:
 
@@ -35,7 +35,7 @@ WHAT ALREADY EXISTS, AND WHY THIS IS NOT A SECOND COPY OF IT
 repository's base, sha256 4DA65FBC...) already takes a consistent snapshot with
 SQLite's online backup API and seals it with Argon2id + AES-256-GCM. The owner
 has used it: four real `.jbak` files sit in
-`C:\\Users\\pcadmin\\Documents\\Jarvis Backups`, newest 2026-10-10 09:49. That
+`C:\\Users\\alex\\Documents\\Jarvis Backups`, newest 2026-10-10 09:49. That
 is not nothing, and this tool does not replace it.
 
 It cannot, however, be put on a timer, and that is the whole reason this tool
@@ -272,7 +272,7 @@ measured rather than assumed:
     absence of a *named* NordLocker driver rather than of any driver at all;
     `fltmc` needs administrator and was refused). What it does ship is
     `NordLocker.CloudFilter.dll`, and its vault folder
-    (`C:\\Users\\pcadmin\\NordLocker_9019064`) is a **Windows Cloud Files
+    (`C:\\Users\\alex\\NordLocker_9019064`) is a **Windows Cloud Files
     placeholder** - `fsutil reparsepoint query` reports tag `0x9000201a`
     (hydrate-on-open) and `0x9000301a` (hydrate-on-close), the same reparse
     machinery OneDrive uses. The vault is *file names plus placeholders*, not a

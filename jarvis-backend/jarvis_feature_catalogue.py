@@ -3,7 +3,7 @@
 The owner's feature list, as data: 184 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 c31df8229e6a0bd2867de47fb3672ef926c9eab783c65e79852aae42927947b7); the apps' Features pages read their own
+`features/features.json` (sha256 bf7671d0463c3e276be7c1de6574910f621af07713183b42e16e8a3276c05a88); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "c31df8229e6a0bd2867de47fb3672ef926c9eab783c65e79852aae42927947b7"
+SOURCE_SHA256 = "bf7671d0463c3e276be7c1de6574910f621af07713183b42e16e8a3276c05a88"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1031,7 +1031,7 @@ FEATURES = (
         "group": "Money and health",
         "title": "Habit check-ins",
         "what": "A repeating thing you want to do - walk, stretch, practise - with a nudge at the time you picked and one tap that records it happened that day.",
-        "where": "Backend only today: GET/POST /api/habits and POST /api/habits/<id>/tick, .../untick and .../stop in backend/jarvis_habits.py, installed by the drop-in folder plugins/ready/habits. Neither app has a screen for it yet - the Habits section on the Reminders screen is the next lane.",
+        "where": "In chat, on the PC or the phone: say \"start tracking a habit of stretching\", \"I did stretching\", \"show my habits\" or \"stop tracking stretching\" and it answers at once, with no model. The same routes are GET/POST /api/habits and POST /api/habits/<id>/tick, .../untick and .../stop in backend/jarvis_habits.py, installed by the drop-in folder plugins/ready/habits. Neither app has a screen for it yet - the Habits section on the Reminders screen is the next lane. It is a chat phrase only: the model is never given a habit tool.",
         "asks": "No card for logging: a new habit and a tick are the cardless plain_repeat class, and stopping is immediate.",
         "limit": "No score, streak, percentage or chart of judgement anywhere in it - the record is one row per habit per day, and stopping keeps every row.",
         "surface": "both",
@@ -1043,7 +1043,7 @@ FEATURES = (
         "group": "Money and health",
         "title": "Mood log",
         "what": "Your own log of how the day felt: one 1-5 tap and optional words, kept on this PC, with a history you can look at.",
-        "where": "Backend only today: GET/POST /api/mood in backend/jarvis_mood.py, installed by the drop-in folder plugins/ready/mood. The chart is a display concern and no app draws it yet - the Mood section on the Reminders screen is the next lane.",
+        "where": "In chat, on the PC or the phone: say \"log my mood as 4\", \"show my mood\" or \"clear today's mood\" and it answers at once, with no model (chat takes the 1-5 number only; the optional words stay on the app's own field). The same routes are GET/POST /api/mood in backend/jarvis_mood.py, installed by the drop-in folder plugins/ready/mood. The chart is a display concern and no app draws it yet - the Mood section on the Reminders screen is the next lane. It is a chat phrase only: the model is never given a mood tool.",
         "asks": "No card for logging: a mood entry is personal logging, like ticking a to-do.",
         "limit": "One row per day, and a second entry that day replaces the first. It is excluded from learning entirely - mood data never becomes a fact, by construction rather than by a card - and it is never the crisis path.",
         "surface": "both",

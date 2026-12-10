@@ -16,7 +16,7 @@ unchanged and was applied without exception: **BLOCKED and NOT-TESTABLE are neve
 
 | | |
 |---|---|
-| **desktop app** | the running `C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe`. Its own log opens `===== Jarvis Desktop 0.2.0 starting =====` and `tauri.conf.json` at `origin/main` carries `"version": "0.2.0"`, so `0.2.0` is the app's own version string. The executable on disk was last written **2026-10-13 09:25:43** |
+| **desktop app** | the running `C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe`. Its own log opens `===== Jarvis Desktop 0.2.0 starting =====` and `tauri.conf.json` at `origin/main` carries `"version": "0.2.0"`, so `0.2.0` is the app's own version string. The executable on disk was last written **2026-10-13 09:25:43** |
 | **an update it could not install** | the Settings page's own Updates card read **`Version 0.2.162 — the newest published.`**, and Windows' own event log records the attempt: `16:34:55 MsiInstaller 1033` = *"Product Version: 0.2.0 ... Installation success or error status: 0"* (a local re-install), then `16:36:12` = *"Product Version: 0.2.162 ... error status: **1603**"* and `11730` = *"Error 1730. You must be an Administrator to remove this application."* **So the build tested is the older one, and the reason is measured, not guessed.** The app itself never installs anything by itself, which is its own stated rule and is why nothing here is a defect |
 | **the backend** | the live one the app is configured for (`jarvis-desktop.json` → `"base": "http://127.0.0.1:4719"`), started by the app as `pid 62184` at `23:36:58` |
 | **model** | `qwen3.5:9b` on Ollama 0.40.3, read live: `/api/models?recommend=1` → `"current": "qwen3.5:9b"`, `"installed": 17`, `"offload": {"status": "gpu", "note": "The model is on the graphics card. This is what you want."}` |
@@ -149,7 +149,7 @@ At 16:45 the whole conversation path was dead, and the cause was **not Jarvis**:
 
 - `GET http://localhost:11434/api/tags` → `{"models":[]}` (13 bytes). `ollama list` → a header and no
   rows. `POST /api/show` → `404`.
-- Ollama's own `server.log` states the reason in its first line: `"server config" env="map[... OLLAMA_MODELS:C:\Users\pcadmin\.ollama\models ...]"`, then `source=images.go:989 msg="total blobs: 0"`. That default store is empty.
+- Ollama's own `server.log` states the reason in its first line: `"server config" env="map[... OLLAMA_MODELS:C:\Users\alex\.ollama\models ...]"`, then `source=images.go:989 msg="total blobs: 0"`. That default store is empty.
 - The real store was never damaged: `D:\Jarvis Models\Ollama\store` held **11 manifests** (including
   `qwen3.5/9b`, `qwen3/8b`) and **74 blobs, 92.7 GB**, and `OLLAMA_MODELS` **is** set for the owner's
   account to that path.

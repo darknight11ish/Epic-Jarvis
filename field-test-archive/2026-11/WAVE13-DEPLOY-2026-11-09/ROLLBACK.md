@@ -11,11 +11,11 @@ from an older wave.
 Paths used below — run these first, in the same PowerShell window:
 
 ```powershell
-$root = 'C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main'
-$run  = (Get-Content 'C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-DEPLOY-2026-11-09\CURRENT-RUN.txt' -Raw).Trim()
+$root = 'C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main'
+$run  = (Get-Content 'C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-DEPLOY-2026-11-09\CURRENT-RUN.txt' -Raw).Trim()
 "run=$run files=$(@(Get-ChildItem $run -File).Count)"
-$tree = 'C:\Users\pcadmin\Documents\jarvis-install-tree'
-$live = 'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'
+$tree = 'C:\Users\alex\Documents\jarvis-install-tree'
+$live = 'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'
 $w12run = "$root\.dsh-scratch\WAVE9-DEPLOY-2026-11-08\run-20261109-092148"
 $w12    = "$w12run\artifacts"
 ```
@@ -144,7 +144,7 @@ owner's TOML is never overwritten blindly** — if the restore changed it, put t
 back from the copy you just proved is Wave-12. A changed hash after that means the owner edited
 his own TOML: record it, never revert it.
 
-**The data folder is NOT restored.** `C:\Users\pcadmin\.openjarvis` is snapshotted by Gate
+**The data folder is NOT restored.** `C:\Users\alex\.openjarvis` is snapshotted by Gate
 `insurance` into `<bak>\data` only as insurance against a catastrophic mistake, never as a
 rollback step. **17 files there have changed since the 09:22 snapshot** — `chat-history.db`,
 `memory.db`, `receipts.db`, `approvals.db` and `schedule.db` among them — so restoring that copy
@@ -175,7 +175,7 @@ Copy-Item $old $launch -Force
 $p = Start-Process -FilePath $launch -ArgumentList '/S' -PassThru
 "exitedIn180s=$($p.WaitForExit(180000)) exitCode=$($p.ExitCode)"
 Start-Sleep -Seconds 5
-"after=$((Get-Item 'C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe').VersionInfo.FileVersion)"
+"after=$((Get-Item 'C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe').VersionInfo.FileVersion)"
 Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Jarvis Desktop' | Select-Object DisplayVersion
 ```
 
@@ -197,7 +197,7 @@ sha256.
 ```powershell
 $old = "$w12\jarvis-client-d6df402.apk"
 "bytes=$((Get-Item $old).Length) sha=$((Get-FileHash $old -Algorithm SHA256).Hash)"
-$adb = 'C:\Users\pcadmin\AppData\Local\Android\Sdk\platform-tools\adb.exe'
+$adb = 'C:\Users\alex\AppData\Local\Android\Sdk\platform-tools\adb.exe'
 & $adb install -r $old
 & $adb shell dumpsys package com.jarvis.client | Select-String -Pattern 'versionName|versionCode'
 ```
@@ -211,7 +211,7 @@ Steps 0–5 leave Jarvis stopped. Bring it back with the packet's own restart ga
 **proves** a new listener pid and an `HTTP 403` instead of claiming them:
 
 ```powershell
-pwsh -NoProfile -File 'C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-DEPLOY-2026-11-09\deploy-gates-wave13.ps1' -Gate restart
+pwsh -NoProfile -File 'C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-DEPLOY-2026-11-09\deploy-gates-wave13.ps1' -Gate restart
 ```
 
 **GO:** `GO: NEW pid(s) ... listening on 127.0.0.1:4719 AND the tailnet address; HTTP 403.` — a
@@ -235,7 +235,7 @@ holds `qwen3.5:9b` (context 196,608) instead of the Huihui GGUF tag in the snaps
 (`qwen3:8b`, context 16,384) and 11450 (empty) still match. So read first:
 
 ```powershell
-$data = 'C:\Users\pcadmin\.openjarvis'
+$data = 'C:\Users\alex\.openjarvis'
 foreach ($lane in 11436,11435,11450) {
   "== lane $lane"
   Invoke-RestMethod "http://127.0.0.1:$lane/api/ps" | ConvertTo-Json -Depth 6

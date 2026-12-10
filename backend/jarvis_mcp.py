@@ -2070,6 +2070,15 @@ def propose_entry(name: str, command: str, args: Optional[list] = None, *,
 
     Returns {"ok": bool, "error": str, "toml": str, "card": str}.
     """
+    # The block below is written with TOML single-quoted strings, so a quote or a
+    # line break inside any value could end the string and add settings of its own
+    # to the text the owner pastes (found in the 2026-12-09 security re-audit).
+    # None of these values has a reason to hold either, so refuse them whole.
+    for value in [command, cwd] + list(args or []):
+        if value is not None and (not isinstance(value, str)
+                                  or any(ch in value for ch in "'\"\r\n\x00")):
+            return {"ok": False, "toml": "", "card": "",
+                    "error": "a name, path or argument may not contain a quote or a line break"}
     entry = {"command": command, "args": list(args or [])}
     if cwd:
         entry["cwd"] = cwd

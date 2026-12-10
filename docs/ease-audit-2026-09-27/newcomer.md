@@ -80,7 +80,7 @@ Numbered as they would live it. "Sees / thinks / stops or guesses."
    experience it, still following only the written steps.*
 
 7. **Step 1.4:** a check script, with the owner's own folder in the command
-   (`C:\Users\pcadmin\...`, `INSTALL.md:109`). Thinks: "Is `pcadmin` me?"
+   (`C:\Users\alex\...`, `INSTALL.md:109`). Thinks: "Is `alex` me?"
    The text says "change it if yours is elsewhere" (`INSTALL.md:39-41`), once,
    40 lines earlier. The same path is also the script's built-in default
    (`scripts/apply-patches.ps1:73`, `scripts/check-backend.ps1:34`). The
