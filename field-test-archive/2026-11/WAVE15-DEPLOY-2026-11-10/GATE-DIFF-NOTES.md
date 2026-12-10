@@ -1,6 +1,6 @@
 # WAVE-15 GATE DIFF NOTES — wave-14 packet -> wave-15 packet
 
-Packet: `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE15-DEPLOY-2026-11-10\deploy-gates-wave15.ps1`
+Packet: `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE15-DEPLOY-2026-11-10\deploy-gates-wave15.ps1`
 
 - New: **71,978 bytes, 1,103 lines, sha256 `8280412734FDFB4B50BB7AB7FCFC7270C3A7A79C299179000711054AA7BB4A1D`**, 34 `# W15:` markers.
 - Base: the wave-14 packet, 74,012 bytes, 1,116 lines, sha256 `C98BA1BA69BAB67FE31189835DB1AC400C98AF3FBF93D508E2AEEFF562C19D9C`. The wave-14 ledger is kept verbatim below the wave-15 block as history (that is why the file is long; the W15 markers are the diff).

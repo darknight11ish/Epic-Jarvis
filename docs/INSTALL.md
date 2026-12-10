@@ -200,7 +200,7 @@ Two folders, and they are different:
   scripts, the apps. Step 1.2 puts it at `C:\Users\<you>\Epic-Jarvis`.
 - **Your backend folder** - where `jarvis_hud.py` lives, on your PC only.
   The owner's is
-  `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`.
+  `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`.
   The commands below use that path; change it if yours is elsewhere.
 
 ---
@@ -573,7 +573,7 @@ until you have. The phone can do the training too, for this PC's microphone.
 One line (change the path if your backend folder is elsewhere):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
 ```
 
 The three `$env:` settings in the middle tell the libraries Jarvis uses (the
@@ -641,7 +641,7 @@ the first quotes. It checks the running Jarvis end to end and ends with
 your Desktop:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
 ```
 
 It changes nothing. Each FAIL says what to do. If it says `jarvis_hud.py is
@@ -1088,7 +1088,7 @@ hand instead. One line (put in your own `100.x` address, and change the path
 if your backend folder is elsewhere):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:JARVIS_HUD_BIND = "<your 100.x address>"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:JARVIS_HUD_BIND = "<your 100.x address>"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
 ```
 
 **Do not set `HUD_TOKEN` here.** This page used to tell you to invent one,
@@ -1124,7 +1124,7 @@ the desktop app's **Settings → Connection → Show the token for my phone** an
 type what it shows into the phone's Token box (it hides itself again after a
 minute). Without the desktop app, this one line in PowerShell prints it (change
 the path if your backend folder is elsewhere):
-`cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_token_store.py show`
+`cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_token_store.py show`
 
 If an older backend left the token in the plain file
 `%USERPROFILE%\.openjarvis\token`, the first start after `apply-patches.ps1`
@@ -1369,7 +1369,7 @@ as you set them.
    replaces; its log lands in `_jarvis-logs` inside your backend folder:
 
    ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis"; git pull; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+   cd "$env:USERPROFILE\Epic-Jarvis"; git pull; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
    ```
 
    Then start Jarvis again (step 1.9).

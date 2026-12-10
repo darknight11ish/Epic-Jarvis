@@ -181,9 +181,9 @@ def t_the_router_table_is_the_one_used():
 def t_identifiers():
     out = S.scrub_text("mail from dr.okafor@clinic.example failed")
     check("an e-mail address is removed", "okafor" not in out, out)
-    out = S.scrub_text(r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\x.py")
+    out = S.scrub_text(r"C:\Users\alex\Documents\Claude\Open jarvis files\x.py")
     check("the Windows user name is removed from a path",
-          "pcadmin" not in out and r"\Documents\Claude" in out, out)
+          "alex" not in out and r"\Documents\Claude" in out, out)
     out = S.scrub_text("/home/mario/.env and C:/Users/Mario Rossi/AppData")
     check("POSIX home and forward-slash Windows paths too",
           "mario" not in out and "Rossi" not in out and "AppData" in out, out)

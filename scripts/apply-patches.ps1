@@ -134,7 +134,7 @@
 
 [CmdletBinding()]
 param(
-    [string] $BackendPath = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program",
+    [string] $BackendPath = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program",
     [switch] $Revert,
     [switch] $SkipTests,
     [switch] $SkipMissing,

@@ -20479,7 +20479,7 @@ the PC's QR code and proving it holds the session secret; a browser cannot
 run that exchange. So the owner creates the browser's key at the PC:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_devices.py --add-device "iPad Safari" --kind tablet
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_devices.py --add-device "iPad Safari" --kind tablet
 ```
 
 It prints a new `jdk1...` key **once** and stores only its SHA-256; paste it
@@ -42173,7 +42173,7 @@ have it write a tiny runtime state file `~/.openjarvis/phone-listener.json` with
 and then probes the socket."*
 
 **The problem it fixes, measured.** The phone reaches this PC through a SECOND
-`jarvis_hud.py` process started with `JARVIS_HUD_BIND=100.75.21.228`. That
+`jarvis_hud.py` process started with `JARVIS_HUD_BIND=100.64.0.7`. That
 process is unsupervised, and it vanished twice on 2026-11-20. `/api/status`
 reported healthy both times: its keys were activity, budget, business,
 default_model, jarvis, lanes, models, ollama, proxy, routing, tools, … and
@@ -42184,7 +42184,7 @@ healthy PC while both phones were offline.
 
 ```json
 "phone_listener": {"configured": true, "listening": false,
-                   "bind_address": "100.75.21.228:4719"},
+                   "bind_address": "100.64.0.7:4719"},
 "degraded": ["phone_listener_down"]
 ```
 
@@ -42208,7 +42208,7 @@ healthy PC while both phones were offline.
 before, so it never claims a listener that failed to start:
 
 ```json
-{"bind_address": "100.75.21.228", "pid": 12345, "written": "2026-11-20T15:00:00-08:00"}
+{"bind_address": "100.64.0.7", "pid": 12345, "written": "2026-11-20T15:00:00-08:00"}
 ```
 
 Those three fields are the whole file. It is removed on a clean exit (and only

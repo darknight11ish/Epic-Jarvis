@@ -567,7 +567,7 @@ one this way, `LLAMA_ARG_FIT_TARGET`, in the Hardware presets.
 Measure before and after with the speed record's quick mode - it times
 `jarvis-primary` alone (1st, 2nd and 3rd request after loading, words per
 second, a note-tidying job, and how much is on the card) and adds one line
-to `C:\Users\pcadmin\jarvis-model-tryout\speed-only.jsonl`, so before and
+to `C:\Users\alex\jarvis-model-tryout\speed-only.jsonl`, so before and
 after sit next to each other. About 2 minutes; run it when Jarvis is idle,
 from this repository's folder:
 
@@ -700,7 +700,7 @@ which is the tool's own end state. GPU 0 (the 2060) went from 7,731 MiB to
 11,917 MiB of 12,288. The everyday lane's own copy on 11436 was not disturbed,
 and no setting and no model choice was changed. The result file landed in
 `%TEMP%\jarvis-model-tryout\speed-only.jsonl` rather than the usual
-`C:\Users\pcadmin\jarvis-model-tryout\`: that folder is outside the writable
+`C:\Users\alex\jarvis-model-tryout\`: that folder is outside the writable
 area of the session that ran it, so `chat_tryout.run(..., out_root=...)` was
 called instead of the command line. The same tool, the same measurement, a
 different place for the line - and the command line to add it to the owner's
@@ -1381,7 +1381,7 @@ the model is fully resident.
    command line; ASCII, no repository file):
 
    ```powershell
-   Set-Content -Path "$env:LOCALAPPDATA\JarvisOllama\start-ollama-app.cmd" -Encoding ascii -Value '@echo off','set "CUDA_VISIBLE_DEVICES=GPU-1f7e38f5-3447-97fc-0c13-c8c7eaf83313"','set "OLLAMA_VULKAN=0"','start "" "C:\Users\pcadmin\AppData\Local\Programs\Ollama\ollama app.exe"'
+   Set-Content -Path "$env:LOCALAPPDATA\JarvisOllama\start-ollama-app.cmd" -Encoding ascii -Value '@echo off','set "CUDA_VISIBLE_DEVICES=GPU-1f7e38f5-3447-97fc-0c13-c8c7eaf83313"','set "OLLAMA_VULKAN=0"','start "" "C:\Users\alex\AppData\Local\Programs\Ollama\ollama app.exe"'
    ```
 
    `OLLAMA_VULKAN=0` is not optional: without it CUDA hides the card and Ollama
@@ -1401,15 +1401,15 @@ the model is fully resident.
 
 3. Create the logon task, mirroring the principal, logon trigger and settings of
    the two lane tasks this PC already runs (`InteractiveToken` for the owner, a
-   logon trigger for `MARIOSBEASTDESK\pcadmin`), with the wrapper as its only
+   logon trigger for `EXAMPLE-PC\alex`), with the wrapper as its only
    action:
 
    ```powershell
-   $src=Get-ScheduledTask -TaskName 'Jarvis Ollama - Everyday model (RTX 2060)'; Register-ScheduledTask -TaskName 'Jarvis Ollama - App pinned to the headless card (RTX 2080 Super)' -Action (New-ScheduledTaskAction -Execute 'C:\WINDOWS\System32\cmd.exe' -Argument '/c "C:\Users\pcadmin\AppData\Local\JarvisOllama\start-ollama-app.cmd"') -Trigger $src.Triggers -Principal $src.Principal -Settings $src.Settings -Description 'Starts the Ollama tray app with CUDA_VISIBLE_DEVICES and OLLAMA_VULKAN set for that process tree only, so port 11434 runs on the headless RTX 2080 SUPER. Nothing is written to the user environment; the 11436 and 11435 lane tasks are untouched.' -Force
+   $src=Get-ScheduledTask -TaskName 'Jarvis Ollama - Everyday model (RTX 2060)'; Register-ScheduledTask -TaskName 'Jarvis Ollama - App pinned to the headless card (RTX 2080 Super)' -Action (New-ScheduledTaskAction -Execute 'C:\WINDOWS\System32\cmd.exe' -Argument '/c "C:\Users\alex\AppData\Local\JarvisOllama\start-ollama-app.cmd"') -Trigger $src.Triggers -Principal $src.Principal -Settings $src.Settings -Description 'Starts the Ollama tray app with CUDA_VISIBLE_DEVICES and OLLAMA_VULKAN set for that process tree only, so port 11434 runs on the headless RTX 2080 SUPER. Nothing is written to the user environment; the 11436 and 11435 lane tasks are untouched.' -Force
    ```
 
    The equivalent XML action is exactly
-   `<Command>C:\WINDOWS\System32\cmd.exe</Command><Arguments>/c "C:\Users\pcadmin\AppData\Local\JarvisOllama\start-ollama-app.cmd"</Arguments>`,
+   `<Command>C:\WINDOWS\System32\cmd.exe</Command><Arguments>/c "C:\Users\alex\AppData\Local\JarvisOllama\start-ollama-app.cmd"</Arguments>`,
    with `<Principals>`, `<Triggers>` and `<Settings>` copied from
    `Jarvis Ollama - Everyday model (RTX 2060)`'s own exported XML. The two lane
    tasks are **not** edited.
@@ -1473,7 +1473,7 @@ uses (`cmd.exe` sets the two variables, then launches):
 **Rollback** is three commands and no registry edit to undo:
 
 ```powershell
-Unregister-ScheduledTask -TaskName 'Jarvis Ollama - App pinned to the headless card (RTX 2080 Super)' -Confirm:$false; Rename-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Ollama.lnk.disabled-2026-11-07" "Ollama.lnk"; taskkill /IM "ollama app.exe" /T /F; Start-Sleep 2; Start-Process "C:\Users\pcadmin\AppData\Local\Programs\Ollama\ollama app.exe"
+Unregister-ScheduledTask -TaskName 'Jarvis Ollama - App pinned to the headless card (RTX 2080 Super)' -Confirm:$false; Rename-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Ollama.lnk.disabled-2026-11-07" "Ollama.lnk"; taskkill /IM "ollama app.exe" /T /F; Start-Sleep 2; Start-Process "C:\Users\alex\AppData\Local\Programs\Ollama\ollama app.exe"
 ```
 
 Leaving the wrapper file behind is harmless; delete it after the rollback if
@@ -1506,7 +1506,7 @@ The A steps as they were measured (kept for reproduction only, not for deploy):
    The whole step, including the relaunch, is one command line:
 
    ```powershell
-   $o='C:\Users\pcadmin\AppData\Local\Programs\Ollama'; [Environment]::SetEnvironmentVariable('CUDA_VISIBLE_DEVICES','GPU-1f7e38f5-3447-97fc-0c13-c8c7eaf83313','User'); [Environment]::SetEnvironmentVariable('OLLAMA_VULKAN','0','User'); $env:CUDA_VISIBLE_DEVICES='GPU-1f7e38f5-3447-97fc-0c13-c8c7eaf83313'; $env:OLLAMA_VULKAN='0'; taskkill /IM "ollama app.exe" /T /F; Start-Sleep 2; $env:PATH="$o;$env:PATH"; Start-Process "$o\ollama app.exe"; Start-Sleep 8; nvidia-smi --query-gpu=index,uuid,memory.used --format=csv
+   $o='C:\Users\alex\AppData\Local\Programs\Ollama'; [Environment]::SetEnvironmentVariable('CUDA_VISIBLE_DEVICES','GPU-1f7e38f5-3447-97fc-0c13-c8c7eaf83313','User'); [Environment]::SetEnvironmentVariable('OLLAMA_VULKAN','0','User'); $env:CUDA_VISIBLE_DEVICES='GPU-1f7e38f5-3447-97fc-0c13-c8c7eaf83313'; $env:OLLAMA_VULKAN='0'; taskkill /IM "ollama app.exe" /T /F; Start-Sleep 2; $env:PATH="$o;$env:PATH"; Start-Process "$o\ollama app.exe"; Start-Sleep 8; nvidia-smi --query-gpu=index,uuid,memory.used --format=csv
    ```
 
 3. Verify. The 11434 server only holds a model after something asks it to load
@@ -1535,7 +1535,7 @@ first step is "if the port already answers, exit leaving it alone", so the
 **Ollama tray app must not run at all** (autostart off, quit), which removes the
 owner's Ollama app UI. The task action would be `powershell.exe -WindowStyle
 Hidden -NoProfile -NoLogo -NonInteractive -ExecutionPolicy Bypass -File
-"C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1" -Lane fast -Port
+"C:\Users\alex\AppData\Local\JarvisOllama\start-lane.ps1" -Lane fast -Port
 11434 -GpuUuid GPU-1f7e38f5-3447-97fc-0c13-c8c7eaf83313 -ContextLength 16384`
 with an at-logon trigger; this page records it as the available alternative, not
 as the recommended step.

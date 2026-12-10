@@ -31,7 +31,7 @@ USAGE (from the repository root, with JARVIS_BACKEND cleared):
 
     py -3 -B tools/measure_tool_routing_baseline.py --selftest
     py -3 -B tools/measure_tool_routing_baseline.py \\
-        --config-dir "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program"
+        --config-dir "$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program"
     py -3 -B tools/measure_tool_routing_baseline.py --json .dsh-scratch/tool-routing-ab/baseline.json
 
 DETERMINISTIC. No clock, network or randomness enters the numbers; the same tree

@@ -363,8 +363,7 @@ PATCHED_FILES = ("jarvis_hud.py", "jarvis_gate.py", "jarvis_extract.py",
 #: root's own `VERSION` is a different thing (a 0.2.0 project-format marker) and
 #: is NEVER the value deployed. `JARVIS_DESKTOP_EXE` overrides the path for a
 #: test or a non-default install; a missing file is reported, never guessed at.
-DEFAULT_DESKTOP_EXE = Path(
-    r"C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe")
+DEFAULT_DESKTOP_EXE = Path.home() / r"AppData\Local\Jarvis Desktop\jarvis-desktop.exe"
 DESKTOP_EXE_ENV = "JARVIS_DESKTOP_EXE"
 
 #: The one canonical beside-file table lives in `backend/_where.py`, beside the

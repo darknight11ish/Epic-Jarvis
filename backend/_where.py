@@ -13,7 +13,7 @@ That is true in the development container, where the modules are symlinked
 into this folder. It is false on the machine that actually runs Jarvis, where
 the backend lives somewhere like
 
-    C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program
+    C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program
 
 and this repository is cloned somewhere else entirely. So the suites could be
 run by one person in one place, which is the opposite of what a test is for —

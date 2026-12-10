@@ -48,9 +48,7 @@ from pathlib import Path
 DEFAULT_BASE_URL = "http://127.0.0.1:4719"
 
 #: Where the live install lives when nothing names it. Last resort only.
-FALLBACK_LIVE = Path(
-    r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
-)
+FALLBACK_LIVE = Path.home() / r"Documents\Claude\Open jarvis files\Desktop program"
 
 #: The typed provenance the HUD sends for a question the owner typed.
 PROVENANCE = "typed"

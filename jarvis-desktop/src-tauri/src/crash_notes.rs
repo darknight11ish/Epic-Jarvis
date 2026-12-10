@@ -565,12 +565,12 @@ mod tests {
 
     #[test]
     fn redacts_the_windows_user_folder_segment_both_slash_styles() {
-        let a = scrub(r"failed to read C:\Users\pcadmin\Documents\jarvis-framework.toml");
-        assert!(!a.contains("pcadmin"), "{a}");
+        let a = scrub(r"failed to read C:\Users\alex\Documents\jarvis-framework.toml");
+        assert!(!a.contains("alex"), "{a}");
         assert!(a.contains("jarvis-framework.toml"), "{a}");
         assert!(a.contains(r"C:\Users\"), "{a}");
-        let b = scrub("failed to read C:/Users/pcadmin/Documents/jarvis-framework.toml");
-        assert!(!b.contains("pcadmin"), "{b}");
+        let b = scrub("failed to read C:/Users/alex/Documents/jarvis-framework.toml");
+        assert!(!b.contains("alex"), "{b}");
     }
 
     #[test]

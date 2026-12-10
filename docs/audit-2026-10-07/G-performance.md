@@ -383,8 +383,8 @@ background cost.
 ## Reproduce
 
 ```powershell
-$py = "C:\Users\pcadmin\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch"
+$py = "C:\Users\alex\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch"
 & $py g-kv-measure.py      # prompt assembly twice + per-turn prefix reuse, both client windows
 & $py g-cpu-measure.py     # Logseq read loop, whole-brain rank, chat-log connect, index contrast
 ```

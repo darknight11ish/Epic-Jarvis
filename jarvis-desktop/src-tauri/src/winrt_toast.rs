@@ -1386,7 +1386,7 @@ mod tests {
             "jarvis-openjob:",
             "jarvis-snooze:s0123456789",
             "https://example.com",
-            "C:\\Users\\pcadmin\\Pictures\\taxes.png",
+            "C:\\Users\\alex\\Pictures\\taxes.png",
         ] {
             let argv = vec!["jarvis-desktop.exe".to_string(), bad.to_string()];
             assert_eq!(open_id_from_argv(&argv), None, "{bad}");

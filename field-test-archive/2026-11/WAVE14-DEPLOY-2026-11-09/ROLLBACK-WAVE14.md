@@ -8,7 +8,7 @@ anchor folder and the Q3 extra step below are wave-14-specific.
 ## The wave-14 backend anchor (printed by the apply gate)
 
 - Backup folder (28th `_jarvis-deploy-backup-tool-*`):
-  `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261109-213922`
+  `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261109-213922`
 - Its journal: `_journal.json` inside that folder.
 - The apply wrote `wrote 25` (`PLANNED CHANGES: 257`, `VERSION: wrote 0.2.444`) and printed
   `BACKUP: … -20261109-213922`.
@@ -17,7 +17,7 @@ anchor folder and the Q3 extra step below are wave-14-specific.
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File ".dsh-scratch\WAVE14-DEPLOY-2026-11-09\deploy-gates-wave14.ps1" -Gate stopped
-py -3 -B C:\Users\pcadmin\Documents\jarvis-install-tree\tools\reconcile_live_backend.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --rollback "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261109-213922"
+py -3 -B C:\Users\alex\Documents\jarvis-install-tree\tools\reconcile_live_backend.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --rollback "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-20261109-213922"
 ```
 
 Then start the app again (`.dsh-scratch\WAVE14-DEPLOY-2026-11-09\deploy-gates-wave14.ps1 -Gate restart`)
@@ -32,7 +32,7 @@ The deploy itself did NOT write these; they were applied AFTER all gates/accepta
 
 | live file | pre-Q3 sha256 | post-Q3 sha256 | backup |
 |---|---|---|---|
-| `C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1` (live-only, not in git) | `684B14FC70D18DFDE44FE1D0C8A525859D38E0B6CA626117F575A6D438D32502` | `2D3C761CD6490895052F83D20A41B0793AF38241746C6C4DFF38C86BF9A22E94` | `D:\jarvis-scratch\WAVE14-CACHE-CAP-2026-11-09\pre-q3\start-lane.ps1.pre-q3` |
+| `C:\Users\alex\AppData\Local\JarvisOllama\start-lane.ps1` (live-only, not in git) | `684B14FC70D18DFDE44FE1D0C8A525859D38E0B6CA626117F575A6D438D32502` | `2D3C761CD6490895052F83D20A41B0793AF38241746C6C4DFF38C86BF9A22E94` | `D:\jarvis-scratch\WAVE14-CACHE-CAP-2026-11-09\pre-q3\start-lane.ps1.pre-q3` |
 | `…\Desktop program\jarvis_big_coder.py` | `A21C0D847587FA963C725529BEAF0E052493D97A88DFB268808B9C54C26F81BC` | `96F526077BF42A2C0EBA64C00A0F36B4A577106FB110E5FA112276DEEA80B547` | `D:\jarvis-scratch\WAVE14-CACHE-CAP-2026-11-09\pre-q3\jarvis_big_coder.py.pre-q3` |
 
 To undo Q3 only: copy the two `.pre-q3` files back over those live paths, restart the two lane tasks

@@ -14,8 +14,8 @@ That distinction matters most in §D, where the obvious-looking check would chan
 
 | What | Path | On disk? |
 |---|---|---|
-| **Backend folder** (the installed Python) | `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program` | yes — this is `apply-patches.ps1`'s own `-BackendPath` default (`scripts/apply-patches.ps1:137`) |
-| **Desktop app** (Tauri exe) | `C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe` (running, PID 9468 during this pass) | yes, but **only the .exe** |
+| **Backend folder** (the installed Python) | `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program` | yes — this is `apply-patches.ps1`'s own `-BackendPath` default (`scripts/apply-patches.ps1:137`) |
+| **Desktop app** (Tauri exe) | `C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe` (running, PID 9468 during this pass) | yes, but **only the .exe** |
 | **HUD page** (served by the backend) | `<backend folder>\jarvis_hud.html`, served at `GET http://127.0.0.1:4719/` | **yes — greppable** |
 | **Brain window frontend** (`brain.js`, `model-resources.js`, `model-results.js`, `index.html`) | bundled **inside the .exe** | **NO — not greppable after install** |
 
@@ -45,7 +45,7 @@ owner's eyes for the pixels.
 `(value, source, notes)`; `scrub()` at `:163`). Load that module rather than retyping the lookup:
 
 ```powershell
-py -3 -B -c "import importlib.util,argparse; s=importlib.util.spec_from_file_location('w11',r'.dsh-scratch\WAVE11-VERIFY-2026-11-08\verify_wave11_live.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); a=argparse.Namespace(base_url='http://127.0.0.1:4719', backend_path=r'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program', timeout=25.0); tok,src,notes=m.discover_token(a); print('token source:', src if tok else 'NONE'); c,b,e=m.http_get(a.base_url+'/api/models/resources',token=tok); print('HTTP',c); print(b[:3000])"
+py -3 -B -c "import importlib.util,argparse; s=importlib.util.spec_from_file_location('w11',r'.dsh-scratch\WAVE11-VERIFY-2026-11-08\verify_wave11_live.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); a=argparse.Namespace(base_url='http://127.0.0.1:4719', backend_path=r'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program', timeout=25.0); tok,src,notes=m.discover_token(a); print('token source:', src if tok else 'NONE'); c,b,e=m.http_get(a.base_url+'/api/models/resources',token=tok); print('HTTP',c); print(b[:3000])"
 ```
 
 Run it **from the repository root**. It prints the *source label*, never the token.
@@ -66,7 +66,7 @@ Run it **from the repository root**. It prints the *source label*, never the tok
 **Command (automatable, no token):**
 
 ```powershell
-$d="C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; foreach($f in @("jarvis_skill_hub.py","jarvis_skills.py")){ "--- $f"; Select-String -Path (Join-Path $d $f) -Pattern "extra_findings|LOCK_NAME =|skills.lock" | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" } }
+$d="$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; foreach($f in @("jarvis_skill_hub.py","jarvis_skills.py")){ "--- $f"; Select-String -Path (Join-Path $d $f) -Pattern "extra_findings|LOCK_NAME =|skills.lock" | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" } }
 ```
 
 **Expected:** `jarvis_skills.py` carries an `extra_findings(` **call** (the fix is the call, not a copy)
@@ -139,7 +139,7 @@ Honest-limit expectations, so a truthful answer is not misread as a failure:
 **Command:** same one-liner as §0 with the path swapped:
 
 ```powershell
-py -3 -B -c "import importlib.util,argparse; s=importlib.util.spec_from_file_location('w11',r'.dsh-scratch\WAVE11-VERIFY-2026-11-08\verify_wave11_live.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); a=argparse.Namespace(base_url='http://127.0.0.1:4719', backend_path=r'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program', timeout=25.0); tok,src,notes=m.discover_token(a); print('token source:', src if tok else 'NONE'); c,b,e=m.http_get(a.base_url+'/api/models/measured',token=tok); print('HTTP',c); print(b[:3000])"
+py -3 -B -c "import importlib.util,argparse; s=importlib.util.spec_from_file_location('w11',r'.dsh-scratch\WAVE11-VERIFY-2026-11-08\verify_wave11_live.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); a=argparse.Namespace(base_url='http://127.0.0.1:4719', backend_path=r'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program', timeout=25.0); tok,src,notes=m.discover_token(a); print('token source:', src if tok else 'NONE'); c,b,e=m.http_get(a.base_url+'/api/models/measured',token=tok); print('HTTP',c); print(b[:3000])"
 ```
 
 **Expected keys** (`jarvis_model_resources.py:946-957`):
@@ -179,7 +179,7 @@ would be the failure.
 **Command (automatable, no token, no request):**
 
 ```powershell
-$d="C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; Select-String -Path (Join-Path $d "jarvis_reversible_ui.py") -Pattern "REVERSIBLE_UI_CHOICES|SWITCH_ROUTE =|\"apply_preset\"|\"switch_model\"" | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
+$d="$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; Select-String -Path (Join-Path $d "jarvis_reversible_ui.py") -Pattern "REVERSIBLE_UI_CHOICES|SWITCH_ROUTE =|\"apply_preset\"|\"switch_model\"" | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
 ```
 
 **Expected:** `SWITCH_ROUTE = "/api/models/switch"`, `REVERSIBLE_UI_CHOICES` defined at ~`:157` with
@@ -210,7 +210,7 @@ HUD page — so this one **is** greppable, unlike §B.
 **Command (automatable, no token — reads the page the backend actually serves):**
 
 ```powershell
-$d="C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; Select-String -Path (Join-Path $d "jarvis_hud.html") -Pattern "function attachTake|function attachOthers|function attachNone|function attachShow|function attachClear" | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
+$d="$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; Select-String -Path (Join-Path $d "jarvis_hud.html") -Pattern "function attachTake|function attachOthers|function attachNone|function attachShow|function attachClear" | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
 ```
 
 Confirmed present in the repo tree at head (`backend/jarvis_hud.html:7664`, `:7677`, `:7640`, `:7647`,
@@ -240,7 +240,7 @@ capability `hud-speech = allow-speak-reply` (`jarvis-desktop/src-tauri/capabilit
 **Command (automatable, no token):**
 
 ```powershell
-$d="C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; foreach($m in @("pauseSpeechPlayback","resumeSpeechPlayback","stopSpeechPlayback","speechSynthesis","getVoices","data:audio/wav")){ $c=(Select-String -Path (Join-Path $d "jarvis_hud.html") -Pattern ([regex]::Escape($m)) -AllMatches -ErrorAction SilentlyContinue | Measure-Object).Count; "{0,-24} {1}" -f $m,$c }
+$d="$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; foreach($m in @("pauseSpeechPlayback","resumeSpeechPlayback","stopSpeechPlayback","speechSynthesis","getVoices","data:audio/wav")){ $c=(Select-String -Path (Join-Path $d "jarvis_hud.html") -Pattern ([regex]::Escape($m)) -AllMatches -ErrorAction SilentlyContinue | Measure-Object).Count; "{0,-24} {1}" -f $m,$c }
 ```
 
 **Expected after deploy:**
@@ -275,7 +275,7 @@ that these are **two different numbers** deliberately made equal.
 **Command (automatable, no token):**
 
 ```powershell
-$d="C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; foreach($f in @("jarvis_notion_obsidian.py","jarvis_upload.py")){ "--- $f"; Select-String -Path (Join-Path $d $f) -Pattern "4 GB|4 GiB|MAX_NOTION_BYTES|EXPORT_UNCOMPRESSED_MAX|STAGING_MAX" | Select-Object -First 8 | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" } }
+$d="$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; foreach($f in @("jarvis_notion_obsidian.py","jarvis_upload.py")){ "--- $f"; Select-String -Path (Join-Path $d $f) -Pattern "4 GB|4 GiB|MAX_NOTION_BYTES|EXPORT_UNCOMPRESSED_MAX|STAGING_MAX" | Select-Object -First 8 | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" } }
 ```
 
 **Expected:** `jarvis_upload.py` shows `MAX_NOTION_BYTES  4 GiB` and `STAGING_MAX  4 GiB`
@@ -333,7 +333,7 @@ guard compared exact names, so Ollama's own `:latest` tag walked it past and the
 **Command (automatable, no token, no request, no state change):**
 
 ```powershell
-py -3 -B -c "import importlib.util,sys; p=r'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_presets.py'; s=importlib.util.spec_from_file_location('jp',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print('tagged  :', m.is_pooled_model('qwen3-coder-30b-a3b-ud-q3-k-xl:latest')); print('bare    :', m.is_pooled_model('qwen3-coder-30b-a3b-ud-q3-k-xl'))"
+py -3 -B -c "import importlib.util,sys; p=r'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\jarvis_presets.py'; s=importlib.util.spec_from_file_location('jp',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print('tagged  :', m.is_pooled_model('qwen3-coder-30b-a3b-ud-q3-k-xl:latest')); print('bare    :', m.is_pooled_model('qwen3-coder-30b-a3b-ud-q3-k-xl'))"
 ```
 
 **Expected:** `tagged : True` and `bare : True`. A `tagged : False` means the fix did not install.
@@ -427,7 +427,7 @@ will cost someone an hour:
 | repo path | installed path | greppable? |
 |---|---|---|
 | `jarvis-desktop/src/jarvis_hud.html` / `jarvis-backend/jarvis_hud.html` | `<backend folder>\jarvis_hud.html` | **yes** |
-| `jarvis-desktop/src/brain.js`, `model-resources.js`, `model-results.js`, `index.html` | inside `C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe` | **NO** |
+| `jarvis-desktop/src/brain.js`, `model-resources.js`, `model-results.js`, `index.html` | inside `C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe` | **NO** |
 
 So a `grep brain.js` against the backend folder finds **nothing** and looks like a failed install. It
 isn't — the file was never meant to be there. Measure the Brain by its **route** (§B, §C) and the

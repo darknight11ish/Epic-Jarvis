@@ -473,7 +473,7 @@ def t_the_golden_set_is_made_up_and_complete():
     # Not the owner's data: nothing from the real setup the repo describes.
     blob = " ".join(f["text"] for f in facts).lower()
     check("nothing about the owner's real machine or project",
-          not any(w in blob for w in ("2080", "2060", "jarvis", "kotlin", "tauri", "pcadmin")))
+          not any(w in blob for w in ("2080", "2060", "jarvis", "kotlin", "tauri", "alex")))
 
 
 def t_the_self_test_runs_on_a_scratch_store_only():

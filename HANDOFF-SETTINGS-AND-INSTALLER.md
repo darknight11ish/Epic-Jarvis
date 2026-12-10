@@ -1,7 +1,7 @@
 # HANDOFF — settings generator (+ the installer thread)
 
 Written 2026-10-09 for the next session. Working dir:
-`C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`
+`C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`
 Repo conventions live in `CLAUDE.md` (read the version at repo root, not an old
 copy on a branch). This file is a working handoff, **not a feature doc — do not
 commit it as-is.**
@@ -281,7 +281,7 @@ All enable/approve/stale-link logic stays untouched.
 ## 4. THE TOOLCHAIN — what works on this machine now (2026-10-09)
 
 **Java 17** (`openjdk 17.0.20.1`) ✓ · **Android SDK** at
-`C:\Users\pcadmin\AppData\Local\Android\Sdk` with **platforms: android-36**,
+`C:\Users\alex\AppData\Local\Android\Sdk` with **platforms: android-36**,
 **build-tools: 36.0.0** ✓ · `gradlew` present in `jarvis-client` (Gradle 9.6.0)
 ✓ · **node v22.23.2** ✓ · **python 3.12.10** via `py -3` ✓.
 
@@ -294,7 +294,7 @@ are **not on PATH**; `pnpm` is not on PATH (the harness bundles it —
 ```powershell
 $sdk = "$env:LOCALAPPDATA\Android\Sdk"
 $env:ANDROID_HOME = $sdk; $env:ANDROID_SDK_ROOT = $sdk
-cd 'C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\jarvis-client'
+cd 'C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\jarvis-client'
 .\gradlew.bat :app:compileDebugKotlin --rerun-tasks --console=plain --no-daemon
 ```
 
