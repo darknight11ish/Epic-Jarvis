@@ -2043,6 +2043,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_check_question(text)
     if got is not None:
         return got
+    # The job helper's tracker and resume vault (2026-12-09): strict phrases only,
+    # fixed local words, no model. Off until `[jobs] enabled` is "on".
+    got = _job_hunt_phrase(text)
+    if got is not None:
+        return got
 
     # The capability questions (2026-10-31, the pass-9 field test) are read
     # BEFORE the tidied sentence, because "can you add something to my
@@ -41565,6 +41570,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ondevice_model()
     if n == "job_check":
         return _run_job_check(intent.f)
+    if n == "job_hunt":
+        return _run_job_hunt(intent.f)
     if n == "voicestudio_state":
         return _run_voicestudio_state()
     if n == "voicestudio_set":
@@ -42988,6 +42995,9 @@ READ_ONLY_INTENTS = frozenset({
     # "Is this job real?" (2026-12-06): reads ONLY the words pasted into the
     # message, opens nothing, stores nothing, raises no card.
     "job_check",
+    # The job helper's tracker and vault by chat (2026-12-09): a local file the
+    # owner asked for in words, no card, nothing for "cancel that" to take back.
+    "job_hunt",
     "voicestudio_state",
     # GitHub's own makeup and the accounts list (2026-11-07): each only reads a
     # module that owns the fact (jarvis_github, jarvis_accounts, the asks-first
@@ -46524,6 +46534,97 @@ def _job_check_question(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+_JH_APPLIED = re.compile(
+    r"^\W*i(?:'ve|\s+have)?\s+applied\s+(?:for|to)\s+(?:the\s+|a\s+|an\s+)?(.{2,80}?)\s+"
+    r"(?:role|job|position|post|vacancy)?\s*(?:at|with)\s+(.{2,80}?)[\s.!]*$", re.I)
+_JH_TRACK = re.compile(
+    r"^\W*(?:track|add)\s+(?:this\s+|the\s+)?job(?:\s+application)?\s*[:\-]?\s*(.{2,80}?)\s+(?:at|with)\s+(.{2,80}?)[\s.!]*$",
+    re.I)
+_JH_LIST = re.compile(
+    r"^\W*(?:show|list|open|what(?:'s| is| are))\s+(?:me\s+)?(?:my\s+|the\s+)?"
+    r"(?:job\s+(?:applications?|tracker|hunt)|jobs?\s+i(?:'ve|\s+have)?\s+applied\s+(?:for|to)|"
+    r"job\s+follow[\s-]?ups?)\W*$", re.I)
+_JH_MARK = re.compile(
+    r"^\W*mark\s+(?:my\s+)?(.{2,80}?)\s+(?:job\s+)?(?:application\s+)?as\s+"
+    r"(replied|interview|offer|rejected|dropped|applied)[\s.!]*$", re.I)
+_JH_SAVE = re.compile(r"^\W*(?:save|store|keep)\s+(?:this\s+as\s+)?my\s+(?:master\s+)?(?:resume|cv)\s*[:\-]\s*(.{20,})$",
+                      re.I | re.S)
+_JH_FORGET = re.compile(r"^\W*(?:forget|delete|remove)\s+my\s+(?:saved\s+|master\s+)?(?:resume|cv)\W*$", re.I)
+
+
+def _job_hunt_phrase(text) -> Optional[Intent]:
+    """Strict phrases for the job tracker and resume vault. Anything else is not ours."""
+    try:
+        raw = str(text or "")
+        if not raw.strip() or len(raw) > 32000:
+            return None
+        head = raw.strip()
+        m = _JH_SAVE.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "save", "resume": m.group(1).strip()})
+        if _JH_FORGET.match(head):
+            return Intent("job_hunt", {"do": "forget"})
+        if len(head) > 300:
+            return None
+        m = _JH_APPLIED.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "add", "role": m.group(1).strip(), "company": m.group(2).strip(),
+                                       "status": "applied"})
+        m = _JH_TRACK.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "add", "role": m.group(1).strip(), "company": m.group(2).strip(),
+                                       "status": "found"})
+        m = _JH_MARK.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "mark", "who": m.group(1).strip(), "status": m.group(2).lower()})
+        if _JH_LIST.match(head):
+            return Intent("job_hunt", {"do": "list"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_job_hunt(f: dict) -> Result:
+    """Run one tracker/vault step through jarvis_job_hunt. Local file only; nothing is sent or opened."""
+    try:
+        import jarvis_job_hunt as JH
+        f = f or {}
+        do = f.get("do")
+        if do == "forget":
+            said = ("Deleted your saved resume from this PC." if JH.vault_forget()
+                    else "I had no saved resume to delete.")
+            return Result(said, "job_hunt", private=True)
+        if not JH.enabled():
+            return Result(JH.OFF_MESSAGE, "job_hunt", private=True)
+        if do == "save":
+            r = JH.vault_set(resume=f.get("resume"))
+            return Result(r["message"] + (" Say \"forget my resume\" to delete it." if r.get("ok") else ""),
+                          "job_hunt", private=True)
+        if do == "add":
+            return Result(JH.track_add(f.get("company"), f.get("role"), f.get("status") or "found")["message"],
+                          "job_hunt", private=True)
+        if do == "mark":
+            who = str(f.get("who") or "").lower()
+            hits = [a for a in JH.track_list() if who in (a["company"] + " " + a["role"]).lower()]
+            if len(hits) != 1:
+                return Result("I could not tell which job you mean. Say the company name as you gave it to me."
+                              if hits else "I do not have that one in your job tracker.", "job_hunt", private=True)
+            return Result(JH.track_set(hits[0]["id"], f.get("status"))["message"], "job_hunt", private=True)
+        apps = JH.track_list()
+        if not apps:
+            return Result("Your job tracker is empty. Say \"I applied to <role> at <company>\" to add one.",
+                          "job_hunt", private=True)
+        lines = [f"- {a['role']} at {a['company']}: {a['status']}" for a in apps[-20:]]
+        due = JH.due_followups()
+        if due:
+            lines.append("")
+            lines += [f"Time to follow up ({d['day']} days): {d['role']} at {d['company']}." for d in due]
+        return Result("Your job tracker:\n" + "\n".join(lines), "job_hunt", private=True)
+    except Exception as exc:                                 # noqa: BLE001 - said, never swallowed
+        return Result(f"That job step could not be done ({type(exc).__name__}). Nothing was sent or opened.",
+                      "job_hunt", private=True)
 
 
 def _run_job_check(f: dict) -> Result:
