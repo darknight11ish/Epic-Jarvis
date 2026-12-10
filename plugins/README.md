@@ -99,7 +99,7 @@ it is one `apply-patches.ps1` copies in.
 | 189 | `answer-style` | how a TYPED answer is laid out: GET/POST /api/answer-style, so the Settings picker and chat read and change the one value - bullet points when an answer has several parts, always bullets, or plain paragraphs. Never a spoken answer, and no card either way. |
 | 190 | `ui-layout` | rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened. |
 | 191 | `google-tasks` | Google Tasks, read-only (stage 1): its own Google sign-in and a card-free read of your open tasks. Off until you switch it on; adding and ticking off tasks comes in stage 2, behind approval cards. |
-| 191 | `tutor-settings` | the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting. |
+| 192 | `tutor-settings` | the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting. |
 
 ## What stays in the core
 

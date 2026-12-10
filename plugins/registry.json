@@ -278,7 +278,7 @@
       "name": "tutor-settings",
       "module": "jarvis_tutor_prefs",
       "install": "handler",
-      "stack_order": 191,
+      "stack_order": 192,
       "summary": "the teaching choices for \"teach me\": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting.",
       "why": "born as a folder: it replaces no patch"
     }
