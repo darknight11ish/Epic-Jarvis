@@ -1918,7 +1918,7 @@ SEND_MESSAGE_RISK = Repair(
     replace_with=(
         "_RISK: dict[str, tuple[str, str, str]] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-10): writing a message.\n"
-        '    "send_message": ("no", "outbound", "sends one message in your name to the Slack channel or phone app named on the card, word for word as the card shows it; a sent message cannot be unsent or edited from here, and other people will read it"),\\n',
+        '    "send_message": ("no", "outbound", "sends one message in your name to the Slack channel or phone app named on the card, word for word as the card shows it; a sent message cannot be unsent or edited from here, and other people will read it"),\n'
     ),
     why="without this row a message card is classified as an unclassified action",
 )
@@ -1932,7 +1932,7 @@ SEND_MESSAGE_NO_RULE = Repair(
         "_NO_RULE_FROM_DENIAL = frozenset({\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-10): a denied message\n"
         "    # answers that ONE card, never a standing rule.\n"
-        '    "send_message",  # jarvis_messaging.py acts only on tier "ask": ONE card per message, naming where it goes and the whole text; a denial answers that one card and must not become a standing rule (2026-12-10)\\n',
+        '    "send_message",  # jarvis_messaging.py acts only on tier "ask": ONE card per message, naming where it goes and the whole text; a denial answers that one card and must not become a standing rule (2026-12-10)\n'
     ),
     why="without this entry a denial would offer to remember 'no' as a standing rule",
 )
@@ -1946,7 +1946,7 @@ SEND_MESSAGE_TOOL_ACTION = Repair(
         "_TOOL_ACTIONS: dict[str, str] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-10): the message tool maps\n"
         "    # to itself, the shape send_text_message uses.\n"
-        '    "send_message": "send_message",\\n',
+        '    "send_message": "send_message",\n'
     ),
     why="without this entry the gate would call the message tool unclassified",
 )

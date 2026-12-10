@@ -14476,6 +14476,11 @@ TOOL_HINTS = {
     # word and this tool SENDS.
     "send_text_message": (r"\btext\b", r"\btexts?\b.*\b(her|him|them|mum|mom|dad|"
                           r"wife|husband|friend|contact)\b", r"\bsms\b"),
+    # Writing a message in Slack or a phone app (2026-12-10). "slack" is the
+    # word the owner uses; a bare "message" is not matched (email and notes
+    # own it, and this tool sends).
+    "send_message": (r"\bslack\b", r"\bsend\b.*\b(message|reply)\b.*\b(app|channel)\b",
+                     r"\breply\b.*\b(telegram|signal|whatsapp)\b"),
 
     # Changing what needs a card, a second yes or Windows Hello by talking to
     # Jarvis (2026-11-05, jarvis_approval_policy.py). Narrow on purpose: a bare

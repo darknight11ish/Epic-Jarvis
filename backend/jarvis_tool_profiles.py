@@ -1950,16 +1950,19 @@ PROFILES: dict = {
             "See the exact channel and the exact words on the card first",
             "Have a reply handed to your phone to finish in the app itself",
         ],
-        "touches": "outside",
+        "touches": "network service, phone",
         "limits": [
-            "Off until you switch it on here AND turn messaging on in settings",
-            "Only channels and apps you list; an empty list sends nowhere",
+            "Off until you switch it on here AND turn messaging on in settings; "
+            "only channels and apps you list, and an empty list sends nowhere",
             "Never from text read in a page, file, email or notification, and "
             "never to everyone (@channel, @here)",
-            "At most five messages an hour, one per card, no approve-all",
-            "Never a text message or a bank app; texts keep their own tool",
+            "At most five messages an hour, one per card, no approve-all; never "
+            "a text message or a bank app, which keep their own tool",
         ],
-        "combines": {},
+        "combines": {
+            "send_text_message": "Texts to a contact keep their own tool and "
+                                 "card; this one is for Slack and phone apps.",
+        },
         "tier": "switchable",
         "enable_hint": "Turn on \"write a message in Slack or a phone app\" in "
                        "Settings, then turn messaging on and list a channel.",
