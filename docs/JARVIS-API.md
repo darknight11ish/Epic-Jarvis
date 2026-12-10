@@ -25976,9 +25976,14 @@ routes, all on the existing plugin install:
 
 The draft route asks the local model through `jarvis_polish._ask` (loopback
 only). No approval card on any of these: nothing leaves the PC and nothing is
-sent anywhere. **Open question for the owner:** the three "this PC only" write
-routes still refuse the paired phone (audit 2C, 2026-10-20), so the phone can
-read, switch, test and score but not yet add samples or kinds.
+sent anywhere. **Both apps now draw the guided flow** (desktop `src/voiceprint-training.js`
+via the Tauri commands `voiceprint_training` and `voiceprint_action`, whose
+route comes from a closed list in `voiceprint.rs`; phone
+`VoiceprintTrainingPlate.kt` over `WriteLikeMe.kt`, same words on both).
+**Open question for the owner:** the "this PC only" write routes (sample, edit,
+kinds, forget) still refuse the paired phone (audit 2C, 2026-10-20), so on the
+phone those taps come back as the PC's own sentence; reading, switching,
+testing and scoring work from the phone.
 
 **V2 UI slice (2026-10-20; PR #665, wired).** The desktop page
 (`jarvis-desktop/src/voiceprint-settings.js`) and its Rust bridge

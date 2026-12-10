@@ -1523,7 +1523,7 @@ def training_plan(slug: str = "") -> dict:
             {"id": "baseline", "title": "Write a few in your own words",
              "text": "Write the first three in the way you normally would. Names and numbers are removed before anything is kept."},
             {"id": "paste", "title": "Add real ones (optional)",
-             "text": "Paste messages you really wrote. You see what will be kept before you keep it."},
+             "text": "Paste messages you really wrote. Names and numbers are removed, and you can see and forget anything kept."},
             {"id": "test", "title": "Which sounds more like you?",
              "text": "Atlas writes two versions of the same message. Pick the one that sounds more like you."},
             {"id": "fix", "title": "Fix one",
