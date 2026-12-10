@@ -9382,6 +9382,9 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # (2026-10-29, the HUD field test): it names two different things with two
     # different real paths, and one card cannot be the answer to both. Nothing
     # else moves - "connect my calendar" still raises the iCal card.
+    got = _google_signin(s)
+    if got is not None:
+        return got
     got = _accounts_connect(s)
     if got is not None:
         return got
@@ -20506,6 +20509,16 @@ _ACCOUNT_DISCONNECT = re.compile(
     r"|(?:disconnect|remove|unlink|revoke|delete|forget)\s+(?:my|the)\s+[\w -]{2,40}$")
 
 
+#: "disconnect my slack", "forget my github token", "can you remove my google
+#: tasks login" - the ASK to remove, as against "how do I disconnect it?" which
+#: keeps its explanation. A sentence that names a saved account raises ONE
+#: Remove / Keep card (2026-12-10); one that names none keeps the old answer.
+_ACCOUNT_REMOVE_ASK = re.compile(
+    r"(?:(?:can|could|will|would)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?"
+    r"(?:disconnect|remove|unlink|revoke|delete|forget|take\s+away|sign\s+out\s+of|"
+    r"log\s+out\s+of)\s+(?:my|the|your)?\s*[\w -]{2,40}")
+
+
 def _accounts_module():
     try:
         import jarvis_accounts as ACC
@@ -20763,6 +20776,14 @@ def _self_accounts(s: str) -> Optional[Intent]:
         return None
     if _ACCOUNTS_LIST.fullmatch(s):
         return Intent("accounts_answer", {"shape": "list"})
+    if _ACCOUNT_REMOVE_ASK.fullmatch(s):
+        try:
+            import jarvis_connect_account as C
+            target = C.removal_target_from_words(s)
+        except Exception:                   # noqa: BLE001 - module absent
+            target = None
+        if target:
+            return Intent("connect_account", {"ask": "remove", "service": target})
     if _ACCOUNT_DISCONNECT.fullmatch(s):
         account = ACC.account_from_words(s)
         if account:
@@ -23511,6 +23532,40 @@ def _connect(s: str) -> Optional[Intent]:
     return None
 
 
+#: "connect my google tasks", "can you sign in to google calendar", "is my google
+#: tasks connected?" (2026-12-10). Whole sentences only.
+_GOOGLE_SIGNIN = re.compile(
+    r"(?:(?:can|could|would)\s+you\s+|please\s+|i\s+(?:want|need|would\s+like)\s+(?:you\s+)?to\s+)*"
+    r"(?:connect|set\s*up|link|hook\s+up|sign\s+(?:me\s+)?in(?:to)?|log\s+(?:me\s+)?in(?:to)?)\s+"
+    r"(?:to\s+)?(?:my|the)?\s*google\s+(?P<which>tasks?|calendar)(?:\s+(?:account|login|sign-?in))?")
+_GOOGLE_SIGNIN_STATUS = re.compile(
+    r"(?:is|are)\s+(?:my|the)\s+google\s+(?P<which>tasks?|calendar)\s+"
+    r"(?:account\s+)?(?:connected|linked|set\s*up|signed\s+in|working)")
+
+
+def _google_signin(s: str) -> Optional[Intent]:
+    """The Google sign-in card. Google Tasks always; Google Calendar only once
+    the Google client is saved, because before that the older four-way answer
+    (private iCal link or the one-time setup) is the more useful one."""
+    text = " ".join(str(s or "").lower().replace("?", " ").split())
+    m = _GOOGLE_SIGNIN_STATUS.fullmatch(text)
+    ask = "signin_status"
+    if m is None:
+        m = _GOOGLE_SIGNIN.fullmatch(text)
+        ask = "signin"
+    if m is None:
+        return None
+    sid = "google_tasks" if m.group("which").startswith("task") else "google_calendar"
+    if sid == "google_calendar":
+        try:
+            import jarvis_connect_account as C
+            if not C.signin_ready(sid):
+                return None
+        except Exception:                   # noqa: BLE001 - module absent
+            return None
+    return Intent("connect_account", {"ask": ask, "service": sid})
+
+
 def _run_connect(f: dict) -> Result:
     """"connect my calendar" / "set up github" / "is my calendar connected?".
 
@@ -23534,6 +23589,27 @@ def _run_connect(f: dict) -> Result:
             "works. A password or a token is never typed into the chat, there or anywhere "
             "else.",
             "connect_account")
+    if ask == "signin_status":
+        return Result(C.signin_words(sid), "connect_account")
+    if ask == "signin":
+        try:
+            card = C.raise_signin_card(sid)
+        except C.ConnectAccountError as exc:
+            return Result(str(exc), "connect_account")
+        return Result(
+            f"{card['service_label']}: one Sign in card is waiting in the HUD window on "
+            "this PC. Press Sign in there and Google's own page opens in your browser. "
+            "Your Google password is never typed here, and I never see it.",
+            "connect_account")
+    if ask == "remove":
+        try:
+            card = C.raise_remove_card(sid)
+        except C.ConnectAccountError as exc:
+            return Result(str(exc), "connect_account")
+        return Result(
+            f"{card['service_label']}: one Remove / Keep card is waiting in the HUD "
+            "window on this PC. Nothing is removed until you press Remove there. "
+            + card.get("note", ""), "connect_account")
     if ask == "status":
         said = C.status_words(sid)
         # "Not connected yet" must lead somewhere. `_run_calendar_setup` (main,
