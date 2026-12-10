@@ -31145,6 +31145,7 @@ so it filled the gap with a generic limitation.
 | `calendar_caldav` | username + password | `Jarvis Backend/CalDAV username`, `Jarvis Backend/CalDAV password` (**new**) | one `PROPFIND` with Basic auth on the CalDAV address already saved in Settings, Accounts: 200 or 207 |
 | `github` | a personal access token | `Jarvis Backend/GitHub token` (**new**) | `GET https://api.github.com/user`: 200, and the login name GitHub answers with |
 | `gmail` (**added 2026-11-25, DEF-096**) | the mail address + an App Password (NOT the Google password) | `Jarvis Backend/IMAP username`, `Jarvis Backend/IMAP password` (the mail tools' own entries since 2026-10-06) | one IMAP connection to the mail server already saved in Settings (else `imap.gmail.com:993` for a Gmail address): LOGIN, open the mailbox **read-only**, ask how many messages there are, disconnect. No `FETCH` at all - no sender, subject, date or body - and nothing is marked as read |
+| `slack` (**added 2026-12-10**) | a Slack bot token (`xoxb-`) | `Jarvis Backend/slack-bot-token` (the messaging module's own entry; **no environment variable can supply it**) | `POST https://slack.com/api/auth.test`: HTTP 200 and `ok: true`, with the workspace name |
 
 **The Gmail row, and why it is an App Password and not Google OAuth (2026-11-25,
 DEF-096).** The owner said *"i would like to connect you to my gmail"* and the

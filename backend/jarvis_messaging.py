@@ -69,6 +69,9 @@ MAX_OPEN_DRAFTS = 20
 MAX_SENDS_PER_HOUR = 5
 MAX_READ = 20
 
+#: The Credential Manager entry the Slack connect card writes and `send()` reads.
+TOKEN_TARGET = "Jarvis Backend/slack-bot-token"
+
 SLACK_HOST = "slack.com"
 SLACK_POST_URL = "https://slack.com/api/chat.postMessage"
 SLACK_HISTORY_URL = "https://slack.com/api/conversations.history"
@@ -277,11 +280,15 @@ def cancel(draft_id: str) -> bool:
 # -------------------------------------------------------------------- send ----
 
 def _token() -> str:
-    """The installed source's token, or "" - there is deliberately no environment
-    variable or file fallback."""
+    """The Slack token: the installed source's, else Windows Credential Manager's
+    entry the connect card wrote. There is deliberately no environment variable
+    and no file fallback."""
     get = _token_source["get"]
     try:
-        return str(get() or "").strip() if get else ""
+        if get:
+            return str(get() or "").strip()
+        import jarvis_token_store                        # type: ignore
+        return str(jarvis_token_store.default_store(TOKEN_TARGET).read() or "").strip()
     except Exception:                                    # noqa: BLE001 - fail closed
         return ""
 
