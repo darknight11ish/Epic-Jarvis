@@ -3988,6 +3988,18 @@ as it is.
 ```
 {"mode": "train", "round": 1 | 2 | 3 | 4, "mic": "phone" | "desktop", "clips": [<base64 WAV>, ...],
  "free_speech": [null | "<prompt id>", ...], "add": false, "finish": false}
+
+A round may be sent in several small requests (since 2026-12-09, only when
+`gate.training.parts` is `true`): the first part as above (it replaces any
+earlier take of the round, so a retry starts clean), each later part with
+`"append": true` (its clips go after the ones held; any size from one clip; the
+round still holds at most 12 clips and 80 seconds), and, to raise the card, a
+last `{"mode": "train", "round": n, "mic", "add", "finish": true}` with no
+`clips`. A PC that does not say `parts` would REPLACE the round with every
+part, so a client sends such a PC the whole round in one request. The phone
+sends parts of at most three clips (about 1 MB) when a round has more than
+four, because one 12-clip request (about 4 MB) never finished arriving over a
+slow private link.
 ```
 
 `free_speech` (added 2026-10-19) is optional; when it is there it has exactly
@@ -31133,6 +31145,7 @@ so it filled the gap with a generic limitation.
 | `calendar_caldav` | username + password | `Jarvis Backend/CalDAV username`, `Jarvis Backend/CalDAV password` (**new**) | one `PROPFIND` with Basic auth on the CalDAV address already saved in Settings, Accounts: 200 or 207 |
 | `github` | a personal access token | `Jarvis Backend/GitHub token` (**new**) | `GET https://api.github.com/user`: 200, and the login name GitHub answers with |
 | `gmail` (**added 2026-11-25, DEF-096**) | the mail address + an App Password (NOT the Google password) | `Jarvis Backend/IMAP username`, `Jarvis Backend/IMAP password` (the mail tools' own entries since 2026-10-06) | one IMAP connection to the mail server already saved in Settings (else `imap.gmail.com:993` for a Gmail address): LOGIN, open the mailbox **read-only**, ask how many messages there are, disconnect. No `FETCH` at all - no sender, subject, date or body - and nothing is marked as read |
+| `slack` (**added 2026-12-10**) | a Slack bot token (`xoxb-`) | `Jarvis Backend/slack-bot-token` (the messaging module's own entry; **no environment variable can supply it**) | `POST https://slack.com/api/auth.test`: HTTP 200 and `ok: true`, with the workspace name |
 
 **The Gmail row, and why it is an App Password and not Google OAuth (2026-11-25,
 DEF-096).** The owner said *"i would like to connect you to my gmail"* and the
@@ -35335,9 +35348,16 @@ therapy record.
 
 ### 180.5 What is deliberately not built here
 
-- **No screen on either app yet** - a Habits/Mood section on the Reminders
-  screen and the chart are the next lane, so `features/features.json` says so
-  in its `where`.
+- **Screens (added 2026-12-10)** - both apps now have a Habits card and a Mood
+  card: the PC under Brain, Work (`brain/life_log.rs`, `life-log.js`) and the
+  phone under Brain, Money and time (`net/LifeLog.kt`, `HabitsMoodPlate.kt`).
+  They call the list, tick, untick, stop and mood routes above and nothing
+  else: no score, streak, percentage or average is drawn, no approval card is
+  raised, every change is held on a stale link, and the owner's own words come
+  back blank while the private lists are hidden. Not wired to any screen: reading
+  one habit by id (the list already carries every habit) and the week-in-review
+  routes, which still have their chat words. The chart of judgement stays unbuilt
+  on purpose; the mood card shows the last days as plain rows.
 - **No intervention, no unprompted "how are you feeling?"**, no sentiment
   model, no diagnosis, no therapy record, no advice - the module counts and
   stores, and the Reflective Coach's own wording rules govern the talking.
@@ -43012,19 +43032,27 @@ event link is stale, and keeps chat's own short undo history in memory. A device
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
 
-## Google Tasks (stage 1, read-only, 2026-12-09)
+## Google Tasks (stage 1 read, stage 2 add and tick off)
 
 Installed by `plugins/ready/google-tasks` (no patch). All routes sit behind the
-usual origin and `X-Jarvis-Token` checks, and none raises a card in stage 1
-because nothing is written to Google. Set-up: `docs/GOOGLE-TASKS-SETUP.md`.
+usual origin and `X-Jarvis-Token` checks. Reads raise no card. The two writes (added
+2026-12-10) each raise ONE `google_tasks_write` card at tier `ask` and send nothing to
+Google before a yes. Set-up: `docs/GOOGLE-TASKS-SETUP.md`.
 
 | Route | Does |
 |---|---|
 | `GET /api/google-tasks/status` | `enabled`, `connected`, `client_from` ("its own", "Calendar's" or ""), `needs`, `flow`; never a token |
 | `GET /api/google-tasks/tasks` | `{ok, connected, lists:[{title, tasks:[{id,title,due,notes,list}]}], tasks, count, message}`; open tasks only; text is outside text; while switched off answers `ok:false, switched_off:true` and calls nothing |
-| `POST /api/google-tasks/start` | begins the sign-in (loopback `127.0.0.1` redirect, PKCE, checked state); scope `tasks.readonly` |
+| `POST /api/google-tasks/start` | begins the sign-in (loopback `127.0.0.1` redirect, PKCE, checked state); scope `tasks` (view, add, tick off) |
 | `POST /api/google-tasks/cancel` | stops a sign-in that is waiting |
 | `POST /api/google-tasks/disconnect` | `{revoke: true}` revokes at Google and forgets the token |
 | `POST /api/google-tasks/enable` | `{"enabled": true\|false}`; the switch, off by default; signing in does not turn it on |
 | `POST /api/google-tasks/client` | `{client_id, client_secret}`; optional, Calendar's client is used if absent |
+| `POST /api/google-tasks/add` | `{title, notes?, due?}` (`due` is `YYYY-MM-DD`); ONE card showing the exact task, then one POST to the default list. `409` when switched off, not connected, or the saved sign-in can only view; `403` on a denied or timed-out card |
+| `POST /api/google-tasks/complete` | `{id}`; ticks off ONE task the last read saw. Refused as `stale` unless a read of the lists happened within five minutes and contained that id; ONE card, then one PATCH |
 
+`status` also reports `can_write` (the saved sign-in was granted the `tasks` scope; a
+stage-1 sign-in only viewed, so the owner signs in once more) and `writes_need_a_card`.
+There is no update or delete route. Chat: "add X to my google tasks", "tick off X in my
+google tasks", "what's on my google tasks" (`jarvis_quick._gtasks_phrase`; each phrase
+must say "google tasks", so Atlas's own to-do list is never touched).

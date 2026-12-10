@@ -386,6 +386,9 @@ SHIPPED = (
     # Job-search helper core (2026-12-09): off unless `[jobs] enabled` is "on"; vault, truth guard, posting scan,
     # tracker; nothing calls it yet - no patch
     "jarvis_job_hunt.py",
+    # Job shortlist (2026-12-10): paste mode ranks pasted postings, feeds mode has parsers only;
+    # off unless `[jobs] shortlist` is set
+    "jarvis_job_shortlist.py",
     # Office helpers core (2026-12-09): new .xlsx/.docx/.pptx from text, preview then approved write; off
     # unless `[office] enabled` is "on"; nothing calls it yet - no patch
     "jarvis_office.py",

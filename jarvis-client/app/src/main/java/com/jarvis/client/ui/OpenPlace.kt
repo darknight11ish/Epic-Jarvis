@@ -31,7 +31,7 @@ package com.jarvis.client.ui
  *     "brain.memory.waiting") - the same ids `backend/jarvis_menus.py`
  *     exports, so "open the web-search menu" can name the row directly;
  *  4. [PHONE_MISSING] - a real place this build of the app has no screen for
- *     yet: the honest refusal, never a wrong screen (habits, mood, plugins);
+ *     yet: the honest refusal, never a wrong screen (plugins);
  *  5. [PC_ONLY] - a place only the desktop app has at all;
  *  6. anything newer: the old, harmless behaviour - open Settings, which
  *     scrolls nowhere for an id it has no row for.
@@ -365,7 +365,8 @@ object OpenPlace {
      * `item(key = ...)` on the screen it names - so a plate renamed on the
      * Brain fails the test rather than landing at the top of it.
      *
-     * `habits` and `mood` are deliberately NOT here: see [PHONE_MISSING].
+     * `habits` and `mood` are here since 2026-12-10, when the phone got
+     * their Brain plates (HabitsMoodPlate.kt).
      */
     private val AREAS: Map<String, Where.Go> = mapOf(
         // ---------------------------------------------------------- screens ---
@@ -411,6 +412,9 @@ object OpenPlace {
         "jobs" to Where.Go(Screen.BRAIN, "jobs"),
         "tasks" to Where.Go(Screen.BRAIN, "tasks"),
         "goals" to Where.Go(Screen.BRAIN, "goals"),
+        // Habits and Mood (2026-12-10, HabitsMoodPlate.kt): two Brain plates now.
+        "habits" to Where.Go(Screen.BRAIN, "habits"),
+        "mood" to Where.Go(Screen.BRAIN, "mood"),
         "progress" to Where.Go(Screen.BRAIN, "progress"),
         "today" to Where.Go(Screen.BRAIN, "today"),
         "briefing" to Where.Go(Screen.BRAIN, "briefing"),
@@ -444,27 +448,16 @@ object OpenPlace {
      * yet - the honest refusal rather than opening a screen that does not
      * draw them.
      *
-     * The words come from `jarvis-client/app/src/main/assets/features.json`:
-     * the Habits and Mood records say "Neither app has a screen for it yet -
-     * the Habits/Mood section on the Reminders screen is the next lane", and
-     * plugins are chat-only on the phone (the drop-in modules are listed and
-     * switched on by asking Jarvis). When a later slice builds those screens,
-     * the id moves to [AREAS] and this entry goes.
+     * Plugins are chat-only on the phone (the drop-in modules are listed and
+     * switched on by asking Jarvis). Habits and Mood used to be here too and
+     * moved to [AREAS] on 2026-12-10, when the phone got their screens. When a
+     * later slice builds a Plugins screen, the id moves to [AREAS] and this
+     * entry goes.
      */
     private val PHONE_MISSING: Map<String, String> = mapOf(
-        "habits" to NOT_HERE_YET.format("habits"),
-        "mood" to NOT_HERE_YET.format("mood"),
         "plugins" to
             "Plugins are turned on and off by asking Jarvis in chat. There is no Plugins screen in this app yet.",
     )
-
-    /**
-     * The one sentence for a place the owner can reach only by another door on
-     * the phone. `%s` is the place's name, said the way the owner says it.
-     */
-    private const val NOT_HERE_YET =
-        "There is no %s screen in this app yet, so there is nothing to open. " +
-            "Atlas on your PC keeps it until there is."
 
     /**
      * The MENU a place id names, from [MenuPlaces]' own tables - the ids

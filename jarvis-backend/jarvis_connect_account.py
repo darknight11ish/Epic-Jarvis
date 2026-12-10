@@ -342,6 +342,32 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
              "password."),
         verify="gmail",
     )),
+    ("slack", Service(
+        id="slack",
+        name="Slack (a bot token)",
+        words=("slack", "slack token", "slack bot", "slack account", "slack workspace"),
+        fields=(Field(
+            name="token",
+            label="Slack bot token (starts with xoxb-)",
+            kind="token",
+            hint=("At api.slack.com/apps: create an app for your own workspace, give "
+                  "its bot ONLY the scopes chat:write and channels:history (add "
+                  "groups:history only for a private channel you list), install it, "
+                  "then copy the Bot User OAuth Token. Invite the bot to the one "
+                  "channel you want to use. Atlas can only write to channels you "
+                  "list in its settings."),
+        ),),
+        summary=("Atlas uses this bot token to write ONE message at a time to a channel "
+                 "you have listed, and only after you approve a card that shows the whole "
+                 "message and the channel. It can also read the latest messages of a "
+                 "listed channel when you ask. Messaging stays off until you turn it on. "
+                 "The token is sent to slack.com and nowhere else."),
+        note=("The token is handled like a password: typed here, on this PC, and kept in "
+              "Windows Credential Manager - never in the chat, and never read from an "
+              "environment variable."),
+        how="Say \"connect Slack\" and one card appears for a bot token.",
+        verify="slack",
+    )),
 ])
 
 #: The ONE action this card adds of its own (2026-11-25, DEF-096). The calendar
@@ -386,6 +412,9 @@ def targets(service_id: str) -> Dict[str, str]:
         import jarvis_email
         return {"address": jarvis_email.IMAP_USER_TARGET,
                 "app_password": jarvis_email.IMAP_PASSWORD_TARGET}
+    if service_id == "slack":
+        import jarvis_messaging
+        return {"token": jarvis_messaging.TOKEN_TARGET}
     raise ConnectAccountError("there is no such service to connect")
 
 
@@ -404,6 +433,10 @@ def env_names(service_id: str) -> Dict[str, str]:
         import jarvis_email
         return {"address": jarvis_email.USER_ENV,
                 "app_password": jarvis_email.PASSWORD_ENV}
+    if service_id == "slack":
+        # No environment variable can supply the Slack token (security audit,
+        # 2026-12-09): Credential Manager is the only source.
+        return {}
     raise ConnectAccountError("there is no such service to connect")
 
 
@@ -730,6 +763,8 @@ def verify(service_id: str, values: Dict[str, str]) -> Tuple[bool, str]:
             return _verify_github(values)
         if service_id == "gmail":
             return _verify_gmail(values)
+        if service_id == "slack":
+            return _verify_slack(values)
         return False, "there is no test for that service yet"
     except ConnectAccountError as exc:
         return False, str(exc)
@@ -829,6 +864,29 @@ def _verify_github(values: Dict[str, str]) -> Tuple[bool, str]:
         login = ""
     return True, ("GitHub accepted the token" +
                   (f" (signed in as {login})" if login else ""))
+
+
+def _verify_slack(values: Dict[str, str]) -> Tuple[bool, str]:
+    token = str(values.get("token") or "")
+    if not token:
+        return False, "no Slack token is saved yet"
+    status, body = _http(
+        "POST", "https://slack.com/api/auth.test",
+        headers={"Authorization": f"Bearer {token}",
+                 "Content-Type": "application/x-www-form-urlencoded"},
+        data=b"")
+    if status == 0:
+        return False, "slack.com could not be reached from this PC"
+    if status != 200:
+        return False, f"Slack answered HTTP {status}"
+    try:
+        doc = json.loads(body) or {}
+    except Exception:                       # noqa: BLE001
+        return False, "Slack's answer could not be read"
+    if doc.get("ok") is not True:
+        return False, "Slack refused that token (" + str(doc.get("error") or "no reason given")[:40] + ")"
+    team = str(doc.get("team") or "")
+    return True, "Slack accepted the token" + (f" (workspace {team})" if team else "")
 
 
 # --------------------------------------------------------------------------
@@ -970,21 +1028,28 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
 
 def _resolved(service_id: str) -> Dict[str, str]:
     """The values the FEATURE will use right now, by field name - the
-    environment variable first, then the store (resolve_secret's own order)."""
+    environment variable first, then the store (resolve_secret's own order).
+    A field with no environment variable (Slack's token) reads the store only."""
     out = {}
-    for name, env in env_names(service_id).items():
-        target = targets(service_id)[name]
-        import jarvis_token_store
-        out[name] = jarvis_token_store.resolve_secret(env, target)
+    envs = env_names(service_id)
+    import jarvis_token_store
+    for name, target in targets(service_id).items():
+        if name in envs:
+            out[name] = jarvis_token_store.resolve_secret(envs[name], target)
+        else:
+            try:
+                out[name] = str(jarvis_token_store.default_store(target).read() or "").strip()
+            except Exception:                   # noqa: BLE001 - nothing saved
+                out[name] = ""
     return out
 
 
 def _winning_source(service_id: str) -> Dict[str, str]:
     import os
-    out = {}
-    for name, env in env_names(service_id).items():
-        out[name] = "environment" if os.environ.get(env, "").strip() else "credential-manager"
-    return out
+    envs = env_names(service_id)
+    return {name: ("environment" if name in envs and os.environ.get(envs[name], "").strip()
+                   else "credential-manager")
+            for name in targets(service_id)}
 
 
 # --------------------------------------------------------------------------

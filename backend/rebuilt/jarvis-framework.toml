@@ -425,6 +425,10 @@ delete_calendar_event     = "ask"
 # what test_gate_names.py refuses to leave unstated - the line makes the tier a
 # decision on the record instead of an accident.
 google_calendar_write     = "ask"
+# Google Tasks' ONE write action (2026-12-10, jarvis_google_tasks.ACTION_WRITE):
+# one card per added task or per task ticked off. Stated here for the same
+# reason as the calendar line above.
+google_tasks_write        = "ask"
 delete_file               = "ask"
 run_shell_on_host         = "ask"
 spend_money               = "ask"

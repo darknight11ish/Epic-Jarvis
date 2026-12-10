@@ -604,6 +604,7 @@ permissions = [
   "allow-update-status",
   "allow-check-for-update",
   "allow-set-update-check-on-start",
+  "allow-set-update-auto-install",
   "allow-install-update",
   # Restart is the second half of installing one: without it the new binary
   # is on disk and the running process is still the old one.
@@ -1410,6 +1411,26 @@ permissions = [
   "allow-brain-goals-accept",
   "allow-brain-goals-step",
   "allow-brain-goals-stop",
+]
+
+# Habits and Mood (2026-12-10; brain/life_log.rs, backend jarvis_habits.py and
+# jarvis_mood.py; JARVIS-API.md section 180). Two small cards on Brain -> Work:
+# read each list, add or tick or untick or stop a habit, log today's mood or
+# clear it. No approval card (personal logging, like ticking a to-do), nothing
+# learned from either, every change held on a stale link, the owner's words
+# blanked while the private lists are hidden.
+[[set]]
+identifier = "brain-life-log"
+description = "Read the habit list and the mood log, add, tick, untick or stop a habit, and log or clear today's mood - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+permissions = [
+  "allow-brain-habits",
+  "allow-brain-habits-create",
+  "allow-brain-habits-tick",
+  "allow-brain-habits-untick",
+  "allow-brain-habits-stop",
+  "allow-brain-mood",
+  "allow-brain-mood-set",
+  "allow-brain-mood-clear",
 ]
 
 # Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md part C;

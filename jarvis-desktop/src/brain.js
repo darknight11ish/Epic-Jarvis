@@ -234,6 +234,24 @@ import {
 } from "./goals.js";
 import { fill as goalFill } from "./projects.js";
 import {
+  activeCount as habitsActive,
+  HABIT_PLACEHOLDER,
+  HABITS_DETAIL,
+  HABITS_EMPTY,
+  HABITS_HIDDEN,
+  isoDay,
+  lastDays,
+  MOOD_DETAIL,
+  MOOD_EMPTY,
+  MOOD_PLACEHOLDER,
+  MOOD_SCALE,
+  moodLine,
+  moodOn,
+  readHabits,
+  readMood,
+  tickedOn,
+} from "./life-log.js";
+import {
   AGAIN_EMPTY as QUIZ_AGAIN_EMPTY,
   AGAIN_HEADING as QUIZ_AGAIN_HEADING,
   ANSWER_LABEL as QUIZ_ANSWER_LABEL,
@@ -929,6 +947,12 @@ const dom = {
   goalsNewForm: $("goals-new-form"),
   goalsNewText: $("goals-new-text"),
   goalsNewAdd: $("goals-new-add"),
+  habitsNote: $("habits-note"),
+  habitsList: $("habits-list"),
+  habitsNewForm: $("habits-new-form"),
+  habitsNewText: $("habits-new-text"),
+  moodNote: $("mood-note"),
+  moodBody: $("mood-body"),
   quizStartForm: $("quiz-start-form"),
   quizText: $("quiz-text"),
   quizTextCount: $("quiz-text-count"),
@@ -1447,6 +1471,7 @@ function render(name) {
       renderChatbot();
       renderSupport();
       renderComingUp();
+      renderLifeLog();
       renderQuiz();
       renderDecks();
       retirementCard.enter();
@@ -11202,6 +11227,253 @@ if (dom.standbyAdd) {
 }
 
 /* ==========================================================================
+   Habits and Mood (2026-12-10; JARVIS-API.md section 180; life-log.js;
+   brain/life_log.rs). Two small cards on Work, drawn from the same stores chat
+   writes. Rows only: no score, streak, percentage or average, no approval card,
+   nothing learned. Every write is held on a stale link, and the owner's words
+   come back blank while the private lists are hidden (the numbers and ticks
+   stay, so the cards still work).
+   ========================================================================== */
+
+const hb = { view: null, error: "", loading: false, again: false, at: 0 };
+const md = { view: null, error: "", loading: false, again: false, at: 0, words: "" };
+const LIFE_LOG_READ_MS = 20000;
+
+async function loadHabits() {
+  if (!IS_TAURI) return;
+  if (hb.loading) {
+    hb.again = true;
+    return;
+  }
+  hb.loading = true;
+  try {
+    hb.view = readHabits(await invoke("brain_habits"));
+    hb.error = "";
+  } catch (error) {
+    hb.error = errorText(error);
+  } finally {
+    hb.loading = false;
+    hb.at = Date.now();
+  }
+  if (hb.again) {
+    hb.again = false;
+    await loadHabits();
+    return;
+  }
+  if (state.view === "work") paintHabits();
+}
+
+async function loadMood() {
+  if (!IS_TAURI) return;
+  if (md.loading) {
+    md.again = true;
+    return;
+  }
+  md.loading = true;
+  try {
+    md.view = readMood(await invoke("brain_mood"));
+    md.error = "";
+  } catch (error) {
+    md.error = errorText(error);
+  } finally {
+    md.loading = false;
+    md.at = Date.now();
+  }
+  if (md.again) {
+    md.again = false;
+    await loadMood();
+    return;
+  }
+  if (state.view === "work") paintMood();
+}
+
+/** One write: held on a stale link, the PC's own sentence on a refusal. */
+async function lifeLogWrite(command, args, okText) {
+  if (!linkWords(currentLink()).canAct) {
+    toast(STALE_TITLE, "bad");
+    return false;
+  }
+  try {
+    const out = await invoke(command, args);
+    if (out && out.ok === false) {
+      toast(String(out.error || "Refused."), "bad");
+      return false;
+    }
+    if (okText) toast(okText, "ok");
+    return true;
+  } catch (error) {
+    toast(errorText(error), "bad");
+    return false;
+  }
+}
+
+function habitDots(habit) {
+  const today = isoDay(new Date());
+  const box = el("div", "habit-dots");
+  box.setAttribute("role", "img");
+  const days = lastDays();
+  const done = days.filter((d) => habit.days.get(d) === "done").length;
+  box.setAttribute("aria-label", `Ticked on ${done} of the last ${days.length} days.`);
+  for (const day of days) {
+    const mark = habit.days.get(day) === "done" ? "done" : "none";
+    const dot = el("span", "habit-dot", mark === "done" ? "\u25CF" : "\u25CB");
+    dot.dataset.state = mark;
+    dot.title = `${day}${day === today ? " (today)" : ""}: ${mark === "done" ? "ticked" : "not ticked"}`;
+    box.append(dot);
+  }
+  return box;
+}
+
+function habitBlock(habit, hidden) {
+  const today = isoDay(new Date());
+  const block = el("div", "habit-block");
+  block.dataset.habit = habit.id;
+  const head = el("div", "habit-head");
+  head.append(el("span", "habit-title", hidden ? "A habit" : habit.text));
+  if (!habit.active) head.append(el("span", "tag", "stopped"));
+  block.append(head, habitDots(habit));
+  if (habit.active) {
+    const actions = el("div", "habit-actions");
+    const done = tickedOn(habit, today);
+    if (done) {
+      actions.append(el("span", "note", "Ticked today."));
+      actions.append(button("Undo", async () => {
+        if (await lifeLogWrite("brain_habits_untick", { id: habit.id }, "Tick taken back.")) await loadHabits();
+      }, { live: true, title: "Takes back today's tick." }));
+    } else {
+      actions.append(button("Done today", async () => {
+        if (await lifeLogWrite("brain_habits_tick", { id: habit.id }, "Ticked.")) await loadHabits();
+      }, { live: true, title: "Ticks this habit for today. No approval card." }));
+    }
+    actions.append(button("Stop tracking", async () => {
+      if (await lifeLogWrite("brain_habits_stop", { id: habit.id },
+        "Stopped. Every tick stays on your list.")) await loadHabits();
+    }, { danger: true, live: true, title: "Stops asking. Every tick stays." }));
+    block.append(actions);
+  }
+  return block;
+}
+
+function paintHabits() {
+  const box = dom.habitsList;
+  if (!box) return;
+  if (dom.habitsNote) dom.habitsNote.textContent = HABITS_DETAIL;
+  const v = hb.view;
+  if (!v) {
+    const line = el("p", "empty", hb.error ? `Could not read Habits: ${hb.error}` : "Reading\u2026");
+    if (hb.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadHabits));
+    }
+    box.replaceChildren(line);
+    return;
+  }
+  if (!v.available) {
+    box.replaceChildren(el("p", "empty", v.why));
+    if (dom.habitsNewForm) dom.habitsNewForm.hidden = true;
+    return;
+  }
+  const full = habitsActive(v) >= v.limits.habits;
+  if (dom.habitsNewForm) dom.habitsNewForm.hidden = full || v.hidden === true;
+  // Stopped habits stay listed (every tick stays), after the active ones.
+  const ordered = [...v.habits.filter((h) => h.active), ...v.habits.filter((h) => !h.active)];
+  if (!ordered.length) box.replaceChildren(el("p", "empty", HABITS_EMPTY));
+  else box.replaceChildren(...ordered.map((h) => habitBlock(h, v.hidden === true)));
+  if (v.hidden) box.append(el("p", "empty", HABITS_HIDDEN));
+  if (full) {
+    box.append(el("p", "empty",
+      `${v.limits.habits} habits are already being tracked - stop one before adding another.`));
+  }
+}
+
+function paintMood() {
+  const box = dom.moodBody;
+  if (!box) return;
+  if (dom.moodNote) dom.moodNote.textContent = MOOD_DETAIL;
+  const v = md.view;
+  if (!v) {
+    const line = el("p", "empty", md.error ? `Could not read Mood: ${md.error}` : "Reading\u2026");
+    if (md.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadMood));
+    }
+    box.replaceChildren(line);
+    return;
+  }
+  if (!v.available) {
+    box.replaceChildren(el("p", "empty", v.why));
+    return;
+  }
+  const today = isoDay(new Date());
+  const entry = moodOn(v, today);
+  const kids = [el("p", "note", moodLine(entry, v.limits))];
+  const scale = el("div", "mood-scale");
+  scale.setAttribute("role", "group");
+  scale.setAttribute("aria-label", `Today's mood, ${v.limits.min} to ${v.limits.max}`);
+  for (const n of MOOD_SCALE.filter((x) => x >= v.limits.min && x <= v.limits.max)) {
+    const b = button(String(n), async () => {
+      if (await lifeLogWrite("brain_mood_set", { value: n, words: md.words || null }, "Saved for today.")) {
+        md.words = "";
+        await loadMood();
+      }
+    }, { live: true, title: `Log today as ${n} of ${v.limits.max}. No approval card.` });
+    b.setAttribute("aria-pressed", entry && entry.value === n ? "true" : "false");
+    scale.append(b);
+  }
+  kids.push(scale);
+  if (!v.hidden) {
+    const words = el("input", "field todo-text");
+    words.type = "text";
+    words.maxLength = v.limits.words;
+    words.placeholder = MOOD_PLACEHOLDER;
+    words.value = md.words;
+    words.setAttribute("aria-label", "A few words about today (optional)");
+    words.addEventListener("input", () => { md.words = words.value; });
+    kids.push(words);
+  }
+  if (entry) {
+    kids.push(button("Clear today", async () => {
+      if (await lifeLogWrite("brain_mood_clear", {}, "Removed.")) await loadMood();
+    }, { live: true, title: "Removes today's entry." }));
+  }
+  const rows = v.history.filter((r) => r.day !== today).slice(0, 7);
+  if (rows.length) {
+    const list = el("ul", "mood-days");
+    for (const r of rows) {
+      list.append(el("li", "", r.words && !v.hidden
+        ? `${r.day}: ${r.value} of ${v.limits.max} - ${r.words}`
+        : `${r.day}: ${r.value} of ${v.limits.max}`));
+    }
+    kids.push(list);
+  } else if (!entry) {
+    kids.push(el("p", "empty", MOOD_EMPTY));
+  }
+  if (v.hidden) kids.push(el("p", "empty", HABITS_HIDDEN));
+  box.replaceChildren(...kids);
+}
+
+function renderLifeLog() {
+  paintHabits();
+  paintMood();
+  if (!IS_TAURI) return;
+  if (!hb.loading && Date.now() - hb.at > LIFE_LOG_READ_MS) loadHabits();
+  if (!md.loading && Date.now() - md.at > LIFE_LOG_READ_MS) loadMood();
+}
+
+if (dom.habitsNewText) dom.habitsNewText.placeholder = HABIT_PLACEHOLDER;
+if (dom.habitsNewForm) {
+  dom.habitsNewForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const words = dom.habitsNewText ? dom.habitsNewText.value.trim() : "";
+    if (!words) return;
+    if (await lifeLogWrite("brain_habits_create", { text: words }, "Added.")) {
+      dom.habitsNewText.value = "";
+      await loadHabits();
+    }
+  });
+}
+
+/* ==========================================================================
    Goals - a plan the owner edits, one card per acting step (the owner's
    "build it now", 2026-09-27; JARVIS-API.md section 59; goals.js).
 
@@ -13438,6 +13710,16 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     gl.at = 0;
     if (state.view === "projects") loadGoals();
   };
+  const rereadLifeLog = () => {
+    hb.at = 0;
+    md.at = 0;
+    if (state.view === "work") {
+      loadHabits();
+      loadMood();
+    }
+  };
+  TAURI.event.listen("security-changed", rereadLifeLog);
+  TAURI.event.listen("private-hidden", rereadLifeLog);
   TAURI.event.listen("security-changed", rereadGoals);
   TAURI.event.listen("private-hidden", rereadGoals);
   // A quiz's questions and marks are hidden the same way (brain/quiz.rs).

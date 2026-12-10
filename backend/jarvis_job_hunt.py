@@ -44,6 +44,9 @@ MAX_ANSWERS = 40
 MAX_ANSWER = 2000
 MAX_SKILLS = 200
 MAX_APPS = 500
+MAX_TERMS = 30
+MAX_FEEDS = 30
+PROFILE_KEYS = ("roles", "keywords", "avoid")
 FOLLOW_UP_DAYS = (7, 14)
 STATUSES = ("found", "drafted", "applied", "replied", "interview", "offer", "rejected", "dropped")
 
@@ -110,8 +113,11 @@ def _write(path: Path, data) -> None:
 def vault_get() -> dict:
     with _LOCK:
         v = _read(vault_path(), {})
+    prof = v.get("profile") if isinstance(v.get("profile"), dict) else {}
     return {"resume": str(v.get("resume") or ""), "skills": list(v.get("skills") or []),
-            "answers": dict(v.get("answers") or {})}
+            "answers": dict(v.get("answers") or {}),
+            "profile": {k: [str(x) for x in (prof.get(k) or [])][:MAX_TERMS] for k in PROFILE_KEYS},
+            "feeds": [str(x) for x in (v.get("feeds") or [])][:MAX_FEEDS]}
 
 
 def vault_set(resume=None, skills=None, answers=None, framework: Optional[dict] = None) -> dict:
@@ -137,9 +143,34 @@ def vault_set(resume=None, skills=None, answers=None, framework: Optional[dict] 
             clean = {str(k).strip()[:80]: str(a).strip()[:MAX_ANSWER]
                      for k, a in answers.items() if str(k).strip() and str(a).strip()}
             v["answers"] = dict(list(clean.items())[:MAX_ANSWERS])
+        raw = _read(vault_path(), {})
+        v["profile"] = raw.get("profile") if isinstance(raw.get("profile"), dict) else {}
+        v["feeds"] = raw.get("feeds") or []
         _write(vault_path(), v)
     return {"ok": True, "message": "Saved on this PC only.", "has_resume": bool(v["resume"]),
             "skills": len(v["skills"]), "answers": len(v["answers"])}
+
+
+def profile_set(key: str, terms, framework: Optional[dict] = None) -> dict:
+    """Save what to look for: `roles`, `keywords` or `avoid` (a comma-separated string or a list)."""
+    if not enabled(framework):
+        return {"ok": False, "message": OFF_MESSAGE}
+    if key not in PROFILE_KEYS:
+        return {"ok": False, "message": "I can keep roles, keywords and things to avoid."}
+    items = terms if isinstance(terms, (list, tuple)) else re.split(r"[,;\n]", str(terms or ""))
+    seen, out = set(), []
+    for t in items:
+        t = str(t).strip()[:60]
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            out.append(t)
+    with _LOCK:
+        v = _read(vault_path(), {})
+        prof = v.get("profile") if isinstance(v.get("profile"), dict) else {}
+        prof[key] = out[:MAX_TERMS]
+        v["profile"] = prof
+        _write(vault_path(), v)
+    return {"ok": True, "message": f"Saved your job {key}: " + (", ".join(out[:MAX_TERMS]) or "none") + "."}
 
 
 def vault_forget() -> bool:

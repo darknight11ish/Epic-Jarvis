@@ -102,6 +102,7 @@ sys.path.insert(0, str(HERE))
 import jarvis_calendar as CAL  # noqa: E402
 import jarvis_connect_account as C  # noqa: E402
 import jarvis_email as EMAIL  # noqa: E402
+import jarvis_messaging as MSG  # noqa: E402
 import jarvis_research as RES  # noqa: E402
 import jarvis_scrub as SCRUB  # noqa: E402
 import jarvis_token_store as TS  # noqa: E402
@@ -245,8 +246,10 @@ def t_every_service_field_maps_to_a_real_store_entry():
         # is no second store.
         "gmail": {"address": EMAIL.IMAP_USER_TARGET,
                   "app_password": EMAIL.IMAP_PASSWORD_TARGET},
+        # Slack (2026-12-10): the messaging module's own constant; no env var.
+        "slack": {"token": MSG.TOKEN_TARGET},
     }
-    check("there are exactly the four Phase-1 services",
+    check("there are exactly the five services",
           set(C.SERVICES) == set(want), f"{sorted(C.SERVICES)}")
     for sid, svc in C.SERVICES.items():
         got = C.targets(sid)
@@ -655,6 +658,9 @@ def t_the_module_cannot_write_a_file_or_reach_a_clipboard():
            # constants (DEF-096, 2026-11-25): same rule as the calendar's and
            # GitHub's - every caller passes its OWN target.
            "jarvis_email",
+           # Slack's one entry name is the messaging module's own constant
+           # (2026-12-10), same rule: every caller passes its OWN target.
+           "jarvis_messaging",
            # A settings-folder PATH only (the receipt file, 2026-11-08): it
            # stores nothing; Credential Manager is still the only value store.
            "jarvis_framework"},
@@ -910,7 +916,7 @@ def t_status_is_built_from_the_store_and_the_test():
               "not tested just now" in C.status_words("calendar_ics", probe=False),
               C.status_words("calendar_ics", probe=False))
         rows = {r["service"]: r for r in C.status()}
-        check("the status read covers all four services", len(rows) == 4, f"{sorted(rows)}")
+        check("the status read covers all five services", len(rows) == 5, f"{sorted(rows)}")
         check("the GitHub row is honestly not configured",
               rows["github"]["configured"] is False and rows["github"]["connected"] is False)
 
