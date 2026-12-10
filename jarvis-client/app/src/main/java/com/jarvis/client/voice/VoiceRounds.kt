@@ -178,6 +178,54 @@ object VoiceRounds {
         }
     }
 
+    /**
+     * The most clips in one request when a round goes in parts (2026-12-09).
+     * Twelve clips in ONE request is about 4 MB, and that is the request a
+     * phone's field test saw stall until "took too long to answer" while the
+     * PC never saw a byte of it (nothing logged, no card). Three clips is
+     * about 1 MB, which crosses the same link.
+     */
+    const val MAX_PART_CLIPS = 3
+
+    /** A round of this many clips or fewer goes in one request, as it always did. */
+    const val ONE_REQUEST_CLIPS = 4
+
+    /**
+     * [clips] cut into the parts to send one after another: a round of
+     * [ONE_REQUEST_CLIPS] or fewer is one part. Sizes are as even as they
+     * can be, larger first, so the FIRST part - which the PC accepts only
+     * with at least three clips - always has three or more.
+     */
+    fun split(clips: List<ByteArray>): List<List<ByteArray>> {
+        val n = clips.size
+        if (n <= ONE_REQUEST_CLIPS) return listOf(clips)
+        val k = (n + MAX_PART_CLIPS - 1) / MAX_PART_CLIPS
+        var at = 0
+        return (0 until k).map { i ->
+            val size = n / k + if (i < n % k) 1 else 0
+            clips.subList(at, at + size).also { at += size }
+        }
+    }
+
+    /**
+     * Every request that sends round [index] of [plan], in order. One body
+     * (as before) for an older PC, for a PC that does not say `parts`, and
+     * for a short round. Otherwise the clips in [split] parts - the first
+     * replaces any earlier take of the round, so a retry starts clean; the
+     * rest `append` - and, when this round raises the card, a last request
+     * with no clips at all that just says `finish`.
+     */
+    fun bodies(plan: Plan, index: Int, clips: List<ByteArray>, mic: String, parts: Boolean): List<String> {
+        if (plan.kind == Kind.SINGLE_OLD || !parts || clips.size <= ONE_REQUEST_CLIPS) {
+            return listOf(body(plan, index, clips, mic))
+        }
+        val round = plan.rounds[index].number
+        val out = split(clips).mapIndexed { i, part ->
+            VoiceStrict.trainBody(round, part, mic, add = plan.add, finish = false, append = i > 0)
+        }
+        return if (isLast(plan, index)) out + VoiceStrict.finishBody(round, mic, plan.add) else out
+    }
+
     fun isLast(plan: Plan, index: Int): Boolean = index == plan.rounds.lastIndex
 
     /**

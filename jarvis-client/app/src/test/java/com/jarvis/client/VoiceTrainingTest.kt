@@ -86,7 +86,7 @@ class VoiceTrainingTest {
     @Test
     fun `the intro is the plain one`() {
         assertEquals(
-            "Jarvis only listens to your voice. Read these 12 short sentences so it learns what " +
+            "Atlas only listens to your voice. Read these 12 short sentences so it learns what " +
                 "you sound like, and how you say \"Hey Atlas\". It takes about two minutes.",
             VoiceTraining.INTRO,
         )
@@ -183,7 +183,7 @@ class VoiceTrainingTest {
     @Test
     fun `not trained, trained with N samples, and unknown are three different lines`() {
         assertEquals(
-            "Not trained yet. Until it is, Jarvis will not act on anyone's voice.",
+            "Not trained yet. Until it is, Atlas will not act on anyone's voice.",
             VoiceTraining.stateLine(untrained, answered = true),
         )
         assertEquals("Trained, from 5 samples.", VoiceTraining.stateLine(trained, answered = true))

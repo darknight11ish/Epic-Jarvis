@@ -1627,6 +1627,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -2485,6 +2486,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -3578,6 +3580,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -4631,6 +4634,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -5689,6 +5693,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -6727,6 +6732,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -7785,6 +7791,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -8843,6 +8850,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -9901,6 +9909,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -10959,6 +10968,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -12017,6 +12027,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -12882,6 +12893,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -13790,6 +13802,7 @@
                 "too_short": 3
               }
             },
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -14624,6 +14637,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -15465,6 +15479,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -16532,6 +16547,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -17590,6 +17606,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -18648,6 +18665,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -19646,6 +19664,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -20549,6 +20568,7 @@
                 "too_short": 3
               }
             },
+            "parts": true,
             "pending": true,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -21413,6 +21433,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -22259,6 +22280,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -23126,6 +23148,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -24011,6 +24034,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -25089,6 +25113,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": true,
             "round_asks": {
               "1": "normal, close to the microphone",
@@ -25949,6 +25974,7 @@
               "session_seconds": 900.0
             },
             "measure": true,
+            "parts": true,
             "pending": false,
             "round_asks": {
               "1": "normal, close to the microphone",

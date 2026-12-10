@@ -3988,6 +3988,18 @@ as it is.
 ```
 {"mode": "train", "round": 1 | 2 | 3 | 4, "mic": "phone" | "desktop", "clips": [<base64 WAV>, ...],
  "free_speech": [null | "<prompt id>", ...], "add": false, "finish": false}
+
+A round may be sent in several small requests (since 2026-12-09, only when
+`gate.training.parts` is `true`): the first part as above (it replaces any
+earlier take of the round, so a retry starts clean), each later part with
+`"append": true` (its clips go after the ones held; any size from one clip; the
+round still holds at most 12 clips and 80 seconds), and, to raise the card, a
+last `{"mode": "train", "round": n, "mic", "add", "finish": true}` with no
+`clips`. A PC that does not say `parts` would REPLACE the round with every
+part, so a client sends such a PC the whole round in one request. The phone
+sends parts of at most three clips (about 1 MB) when a round has more than
+four, because one 12-clip request (about 4 MB) never finished arriving over a
+slow private link.
 ```
 
 `free_speech` (added 2026-10-19) is optional; when it is there it has exactly
@@ -43015,3 +43027,20 @@ request is answered in chat and never reaches it, and the three safety cards (`a
 event link is stale, and keeps chat's own short undo history in memory. A device with no
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
+
+## Google Tasks (stage 1, read-only, 2026-12-09)
+
+Installed by `plugins/ready/google-tasks` (no patch). All routes sit behind the
+usual origin and `X-Jarvis-Token` checks, and none raises a card in stage 1
+because nothing is written to Google. Set-up: `docs/GOOGLE-TASKS-SETUP.md`.
+
+| Route | Does |
+|---|---|
+| `GET /api/google-tasks/status` | `enabled`, `connected`, `client_from` ("its own", "Calendar's" or ""), `needs`, `flow`; never a token |
+| `GET /api/google-tasks/tasks` | `{ok, connected, lists:[{title, tasks:[{id,title,due,notes,list}]}], tasks, count, message}`; open tasks only; text is outside text; while switched off answers `ok:false, switched_off:true` and calls nothing |
+| `POST /api/google-tasks/start` | begins the sign-in (loopback `127.0.0.1` redirect, PKCE, checked state); scope `tasks.readonly` |
+| `POST /api/google-tasks/cancel` | stops a sign-in that is waiting |
+| `POST /api/google-tasks/disconnect` | `{revoke: true}` revokes at Google and forgets the token |
+| `POST /api/google-tasks/enable` | `{"enabled": true\|false}`; the switch, off by default; signing in does not turn it on |
+| `POST /api/google-tasks/client` | `{client_id, client_secret}`; optional, Calendar's client is used if absent |
+

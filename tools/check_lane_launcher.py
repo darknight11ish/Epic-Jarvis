@@ -380,6 +380,17 @@ def parse_header(header_lines) -> tuple:
     return tuple(tasks), tuple(gpus)
 
 
+#: The live file spells this PC's profile folder out (C:\\Users\\<name>\\AppData\\Local);
+#: the public tracked copy has the personal path scrubbed to the variable (#1875).
+_LOCAL_APPDATA = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s]+[\\/]+AppData[\\/]+Local",
+                            re.IGNORECASE)
+
+
+def _scrub_profile(line: str) -> str:
+    """Read a profile-folder path as the variable the tracked copy uses."""
+    return _LOCAL_APPDATA.sub(lambda _m: "$env:LOCALAPPDATA", line)
+
+
 def compare_body(tracked_body, live_lines) -> tuple:
     """(diffs, note) where diffs is [(body_index, tracked_line, live_line)].
 
@@ -389,11 +400,15 @@ def compare_body(tracked_body, live_lines) -> tuple:
     """
     body = list(tracked_body)
     live = list(live_lines)
+    # A live line that only spells out the profile folder equals the tracked
+    # line that names it as $env:LOCALAPPDATA; the original live line is shown.
+    live_scrubbed = [_scrub_profile(line) for line in live]
     diffs = []
     for index in range(max(len(body), len(live))):
         tracked_line = body[index] if index < len(body) else ""
         live_line = live[index] if index < len(live) else ""
-        if tracked_line != live_line:
+        compared = live_scrubbed[index] if index < len(live) else ""
+        if tracked_line != compared:
             diffs.append((index, tracked_line, live_line))
     note = ""
     if len(body) != len(live):

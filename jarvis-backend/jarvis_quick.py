@@ -1842,6 +1842,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
             got = _privacy_law_prompt(s, text)
             if got is not None and got.f.get("shape") == "reply":
                 return got
+        # A saved resume and a pasted job posting are long and many-lined by nature
+        # (2026-12-10): the job helper's two long phrases are read here, on the RAW
+        # text, and only by their fixed opening words.
+        if text and (len(str(text)) > 400 or "\n" in str(text)):
+            got = _job_hunt_phrase(text)
+            if got is not None:
+                return got
         return None
 
     # --- the six hard safety sentences (2026-11-06) -----------------------------
@@ -2040,12 +2047,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
     # "Is this job real?" with a link or the post's words pasted in (2026-12-06):
     # a fixed local check, so a private chat gets the same honest answer.
-    got = _job_check_question(text)
+    # The job helper's tracker and resume vault (2026-12-09): strict phrases only,
+    # fixed local words; read BEFORE the "is this job real" check, because a pasted posting often says "legit" or "scam". Off until `[jobs] enabled` is "on".
+    got = _job_hunt_phrase(text)
     if got is not None:
         return got
-    # The job helper's tracker and resume vault (2026-12-09): strict phrases only,
-    # fixed local words, no model. Off until `[jobs] enabled` is "on".
-    got = _job_hunt_phrase(text)
+    got = _job_check_question(text)
     if got is not None:
         return got
 
@@ -11726,6 +11733,7 @@ PLUGIN_CATALOGUE = (
     ('documents', '"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part...'),
     ('goals', '"Goals with one card per step".'),
     ('google-calendar', 'Google Calendar, both ways: the private iCal link (read-only) or a real Google sign-in over a loopback redirect (read/write), one active at a time...'),
+    ('google-tasks', 'Google Tasks, read-only: your open tasks by list, through a Google sign-in of its own; off until you switch it on...'),
     ('habits', 'habit check-ins: a repeating thing the owner wants to do - walk, stretch, practise - with one tap recording that it happened that day, and no score...'),
     ('handsfree', 'hands-free mode: approval cards read out to the phone, one card answered from one spoken yes or no inside 60 seconds after your voice print, and one approved text message handed to the phone - off by default.'),
     ('history-import', '"Bring in chats from ChatGPT, Claude, Gemini or DeepSeek".'),
@@ -46551,6 +46559,9 @@ _JH_MARK = re.compile(
     r"(replied|interview|offer|rejected|dropped|applied)[\s.!]*$", re.I)
 _JH_SAVE = re.compile(r"^\W*(?:save|store|keep)\s+(?:this\s+as\s+)?my\s+(?:master\s+)?(?:resume|cv)\s*[:\-]\s*(.{20,})$",
                       re.I | re.S)
+_JH_TAILOR = re.compile(
+    r"^\W*(?:tailor|adapt|tweak|rewrite)\s+my\s+(?:master\s+)?(?:resume|cv)\s+(?:to|for)\s+(?:this|the)\s+"
+    r"(?:job|role|posting|post|vacancy|ad)\s*[:\-]\s*(.{40,})$", re.I | re.S)
 _JH_FORGET = re.compile(r"^\W*(?:forget|delete|remove)\s+my\s+(?:saved\s+|master\s+)?(?:resume|cv)\W*$", re.I)
 
 
@@ -46566,6 +46577,9 @@ def _job_hunt_phrase(text) -> Optional[Intent]:
             return Intent("job_hunt", {"do": "save", "resume": m.group(1).strip()})
         if _JH_FORGET.match(head):
             return Intent("job_hunt", {"do": "forget"})
+        m = _JH_TAILOR.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "tailor", "posting": m.group(1).strip()})
         if len(head) > 300:
             return None
         m = _JH_APPLIED.match(head)
@@ -46601,6 +46615,9 @@ def _run_job_hunt(f: dict) -> Result:
         if do == "save":
             r = JH.vault_set(resume=f.get("resume"))
             return Result(r["message"] + (" Say \"forget my resume\" to delete it." if r.get("ok") else ""),
+                          "job_hunt", private=True)
+        if do == "tailor":
+            return Result(JH.render_tailored(JH.tailor(f.get("posting"), JH.local_model)),
                           "job_hunt", private=True)
         if do == "add":
             return Result(JH.track_add(f.get("company"), f.get("role"), f.get("status") or "found")["message"],

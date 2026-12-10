@@ -67,5 +67,41 @@ check("forget deletes it", "Deleted" in run("forget my resume").reply and J.vaul
 check("intent is read-only for 'cancel that' and the file names no sender",
       "job_hunt" in Q.READ_ONLY_INTENTS)
 
+# tailoring by chat
+POST = "Support analyst wanted. Answer tickets, train new staff, use Excel. " * 2
+J.vault_set(resume="Sam Lee\nSupport Analyst at Brightwater Ltd, 2019-2022. Cut backlog by 30% using Excel.")
+i = Q._job_hunt_phrase("tailor my resume to this job: " + POST)
+check("tailor phrase recognised", i is not None and i.f["do"] == "tailor" and i.f["posting"].startswith("Support"))
+_it = Q._match("tailor my resume to this job: " + POST + " This is a legit job, not a scam.", 1_800_000_000.0)
+check("a posting that says legit/scam still reaches tailoring, not the job check",
+      _it is not None and _it.name == "job_hunt", repr(_it))
+check("a short or empty posting is not ours", Q._job_hunt_phrase("tailor my resume to this job: hi") is None)
+_orig_tailor = J.tailor
+J.tailor = lambda posting, model, framework=None: _orig_tailor(posting, model, {"jobs": {"enabled": "on"}})
+J.local_model = lambda prompt: "Support Analyst at Brightwater Ltd (2019-2022). Cut backlog by 30% using Excel."
+r = Q._run_job_hunt(i.f)
+check("honest draft comes back, says it is a draft, private", "Brightwater" in r.reply and "I have not sent or saved" in r.reply and r.private)
+J.local_model = lambda prompt: "Support Analyst at Brightwater Ltd. Cut backlog by 90% using Python at Globex Corp."
+r = Q._run_job_hunt(i.f)
+check("an inflated draft lists what to check", "Check: 90%" in r.reply and "Check: Python" in r.reply and "Check: Globex" in r.reply, r.reply)
+
+
+def _down(prompt):
+    raise RuntimeError("no model")
+
+
+J.local_model = _down
+r = Q._run_job_hunt(i.f)
+check("a dead model gives a plain message and no draft", "could not write a draft" in r.reply and "Brightwater" not in r.reply, r.reply)
+STATE["on"] = False
+check("off: tailoring is refused", "switched off" in Q._run_job_hunt(i.f).reply)
+import inspect
+
+LONG_RESUME = "save my resume: Sam Lee\nSupport Analyst at Brightwater Ltd 2019-2022\n" + "Cut backlog by 30% using Excel. " * 30
+_it = Q._match(LONG_RESUME, 1_800_000_000.0)
+check("a long, many-lined resume reaches the door", _it is not None and _it.name == "job_hunt" and _it.f["do"] == "save", repr(_it))
+_it = Q._match("tailor my resume to this job:\nSupport analyst wanted.\n" + "Train staff and use Excel. " * 30, 1_800_000_000.0)
+check("a long, many-lined posting reaches tailoring", _it is not None and _it.f["do"] == "tailor")
+check("other long text is still left to the model", Q._match("Dear team, " + "hello there friend. " * 40, 1_800_000_000.0) is None)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
