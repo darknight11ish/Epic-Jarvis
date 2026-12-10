@@ -1063,7 +1063,8 @@ def t_the_fast_path_never_answers_a_crisis_turn():
 
 
 if __name__ == "__main__":
-    for fn in (t_crisis_phrases_match,
+    for fn in (t_wider_crisis_phrases_match_and_idioms_do_not,
+               t_crisis_phrases_match,
                t_false_alarms_do_not_fire,
                t_crisis_is_a_pure_check,
                t_fixed_texts_have_only_the_us_numbers,
