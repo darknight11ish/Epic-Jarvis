@@ -28166,6 +28166,13 @@ def _note_dest_first(rest: str, exists):
         if text and _note_loose_exists(name, exists):
             sep = (sp.group("sep") or ("," if sp.group(0).strip() == "," else ":")).strip()
             return re.sub(r"\s+note$", "", name).strip(), sep, text
+    # "add a task to zz two to call mum": the note's name, then "to", then the words
+    # (2026-12-10 field test: this was read as a calendar event).
+    for sp in re.finditer(r"\s+to\s+(?=\S)", tail):
+        name = tail[:sp.start()].strip()
+        text = tail[sp.end():].strip()
+        if text and _note_loose_exists(name, exists):
+            return re.sub(r"\s+note$", "", name).strip(), "", text
     return None
 
 

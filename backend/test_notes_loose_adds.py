@@ -254,6 +254,10 @@ def main():
         has=("- [ ] call mum",))
     row("add a checkbox call mum to Shopping", "note_appended", "Shopping.md",
         has=("- [ ] call mum",))
+    row("add a task to Shopping to call mum", "note_appended", "Shopping.md",
+        has=("- [ ] call mum",))
+    row("add a to-do to my Shopping note to buy stamps", "note_appended", "Shopping.md",
+        has=("- [ ] buy stamps",))
     row("add a task buy stamps to my Shopping note", "note_appended", "Shopping.md",
         has=("- [ ] buy stamps",))
     row("add eggs as a bullet to Shopping", "note_appended", "Shopping.md", has=("- eggs",))
