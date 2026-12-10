@@ -19888,6 +19888,24 @@ def warm_prefix(model: str, *, ollama_url: str, enabled_tools, why: str = "",
         body = chat_body(model, head + [{"role": "user", "content": WARM_WORD}],
                          {"max_tokens": WARM_MAX_TOKENS}, tools, spoken=True,
                          ollama_url=ollama_url)
+        # THE POOLED LANE IS WARMED THE WAY ITS TURNS ARE SENT (2026-12-09).
+        # A pooled turn goes to Ollama's native /api/chat naming the window
+        # (native_chat_body), because /v1 ignores `options.num_ctx` and was
+        # measured re-creating a resident 49,152 runner at 8,192 (2026-11-15).
+        # This warm-up used to go to /v1 on every lane, so on the pooled lane it
+        # risked exactly that reload - and the next real question then paid a
+        # full load. Now it is sent as a turn is: same address, same window.
+        # When the lane is pooled and nothing can say its window, nothing is
+        # sent: a warm-up that might reload the model is worse than none.
+        warm_url = f"{str(ollama_url).rstrip('/')}/v1/chat/completions"
+        warm_body = body
+        _is_pooled, _win = _pooled_turn_window(ollama_url)
+        if _is_pooled:
+            if not _win:
+                return done("skipped", "the pooled lane's window is unknown, "
+                                       "so a warm-up could reload it")
+            warm_url = f"{str(ollama_url).rstrip('/')}/api/chat"
+            warm_body = native_chat_body(body, int(_win))
         with _LIVE_LOCK:
             if _LIVE["turns"]:
                 return done("skipped", "a question is being answered")
@@ -19895,8 +19913,7 @@ def warm_prefix(model: str, *, ollama_url: str, enabled_tools, why: str = "",
                 return done("skipped", "another warm-up is running")
             _LIVE["warm"] = call
         try:
-            (send or _send_warm)(f"{str(ollama_url).rstrip('/')}/v1/chat/completions",
-                                 body, call)
+            (send or _send_warm)(warm_url, warm_body, call)
         finally:
             with _LIVE_LOCK:
                 if _LIVE["warm"] is call:
@@ -19930,6 +19947,29 @@ def warm_after_waking(model: str, ollama_url: str, **kw) -> dict:
         return {"state": "skipped", "why": "the last question used another model or address"}
     return warm_prefix(last["model"], ollama_url=last["url"], enabled_tools=last.get("tools"),
                        why="waking", **kw)
+
+
+def warm_after_preset(model: str, ollama_url: str, *,
+                      spawn: Optional[Callable[[Callable[[], object]], None]] = None,
+                      **kw) -> dict:
+    """A preset has just loaded `model` on the pooled lane (2026-12-09): read
+    the rules and tool list into it now, on its own thread, so the first
+    question does not. Only the pooled lane (the everyday lane has its own
+    warm-ups) and only a model on this PC; warm_prefix still refuses on standby,
+    during a task or a question, and never loads a model. Returns what it
+    decided; never raises."""
+    try:
+        if not model or not ollama_url:
+            return {"state": "skipped", "why": "no model or address"}
+        if not _pooled_turn_window(ollama_url)[0]:
+            return {"state": "skipped", "why": "not the pooled lane"}
+        tools = enabled_tools_for_turn()
+        (spawn or _spawn)(lambda: warm_prefix(model, ollama_url=ollama_url,
+                                              enabled_tools=tools,
+                                              why="preset", **kw))
+        return {"state": "started"}
+    except Exception as exc:
+        return {"state": "failed", "why": type(exc).__name__}
 
 
 def _learner_place() -> tuple:
