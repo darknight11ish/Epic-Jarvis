@@ -1355,6 +1355,9 @@ HARD_LIMITS = frozenset({
     # The product check's ONE switch (2026-12-03): the module refuses to raise
     # the card at any tier but "ask", so the page never offers to loosen it.
     "product_check_enable",
+    # Making a new office file (jarvis_office.py, 2026-12-09): ONE card showing the full
+    # text; a looser line would hide the only consent for a file write, so never loosened.
+    "office_create_file",
     # Updating Jarvis itself (2026-10-26): the module refuses anything but a
     # person's yes, and the card replaces this PC's executable and patches the
     # folder Jarvis runs from. It must never become a standing yes.
@@ -1610,6 +1613,8 @@ GROUPS = (
                       # The product check's ONE switch (jarvis_product_check.py,
                       # 2026-12-03). A card can name it, so the page names it.
                       "product_check_enable",
+                      # Making a new office file (jarvis_office.py, 2026-12-09): a card can name it.
+                      "office_create_file",
                       "control_browser", "browser_form_submit", "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
