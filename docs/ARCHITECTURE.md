@@ -3067,6 +3067,8 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Goals on the phone's Today card are a phone-only switch** (2026-12-10). "Show goals" (off by default, one flag on the phone, `TodayGoalsPrefs`) adds the briefing's goals section to the Today card's "From your briefing" parts. The desktop already shows that section in its briefing and lists each goal's next step on its Today board, so it gets no second switch.
+
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
   `style` action (a few short lines about how Atlas should write, no facts) has a
   field on the desktop's Brain, Memory tab and none on the phone, like the notes'
