@@ -420,6 +420,8 @@ TITLES = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    # Making a new spreadsheet, document or slide file (2026-12-09).
+    "office_create_file": "make a new spreadsheet, document or slide file",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -685,6 +687,8 @@ SUMMARY = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    # Making a new spreadsheet, document or slide file (2026-12-09).
+    "office_create_file": "make a new spreadsheet, document or slide file",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above
