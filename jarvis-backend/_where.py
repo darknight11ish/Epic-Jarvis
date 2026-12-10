@@ -380,6 +380,9 @@ SHIPPED = (
     # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_tutor.py",
+    # Draft-only messaging core (2026-12-09): off unless `[messaging] enabled` is "on"; nothing
+    # calls it yet - no patch
+    "jarvis_messaging.py",
     # Job-search helper core (2026-12-09): off unless `[jobs] enabled` is "on"; vault, truth guard, posting scan,
     # tracker; nothing calls it yet - no patch
     "jarvis_job_hunt.py",
