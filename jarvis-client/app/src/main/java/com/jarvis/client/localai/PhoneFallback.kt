@@ -21,6 +21,11 @@ object PhoneFallbackWords {
     /** First thing in every answer given this way. */
     const val PREFIX = "(Answered on this phone - your PC isn't answering, so no memory, files or tools.) "
 
+    /** Said under the box while the link is down and Send is still allowed. */
+    const val HELD_LINE =
+        "Your PC isn't connected. You can still ask: the small model on this phone will try " +
+            "(no memory, files or tools)."
+
     /** Shown while the phone's model loads and thinks. */
     const val WORKING = "Your PC isn't answering. Trying the model on this phone..."
 
@@ -48,6 +53,19 @@ object PhoneFallbackPolicy {
      */
     fun eligible(kind: String?, localAiOn: Boolean, hasPicture: Boolean, hasFile: Boolean): Boolean =
         localAiOn && !hasPicture && !hasFile && pcUnreachable(kind)
+
+    /**
+     * Whether Send may be pressed while the link to the PC is NOT up.
+     *
+     * Field test 2026-12-10 (app 0.2.5847): with the PC down the link reads
+     * Offline, Send was greyed on `link == CONNECTED`, so no question was ever
+     * sent, no failure was ever recorded, and neither the phone's own answer
+     * nor the "Use the model on this phone instead" button could appear.
+     * With Local AI already on, Send is allowed: the question really goes to
+     * the PC first, and only a real "cannot be reached" failure
+     * ([eligible]) hands it to the phone. A link that is up is never touched.
+     */
+    fun sendsWithoutLink(linkUp: Boolean, localAiOn: Boolean): Boolean = !linkUp && localAiOn
 
     /** The biggest model the phone's tier says it can hold, or null when none fits. */
     fun pick(models: List<LocalAiModel>): LocalAiModel? =

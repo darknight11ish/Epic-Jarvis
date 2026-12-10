@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
+import com.jarvis.client.data.TodayGoalsPrefs
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Briefing
 import com.jarvis.client.net.Schedule
@@ -64,6 +65,8 @@ internal fun TodaySection(
     val briefTick by JarvisRuntime.briefingTick.collectAsState()
     val switchSaid by JarvisRuntime.todaySwitch.collectAsState()
     var reads by remember { mutableIntStateOf(0) }
+    val goalsPrefs = remember { TodayGoalsPrefs(context) }
+    var showGoals by remember { mutableStateOf(goalsPrefs.on()) }
     var schedule by remember { mutableStateOf<Schedule.View?>(null) }
     var missing by remember { mutableStateOf(false) }
     var readError by remember { mutableStateOf<String?>(null) }
@@ -328,7 +331,7 @@ internal fun TodaySection(
                 Gap(12)
                 Text(Today.FROM_BRIEFING, style = MaterialTheme.typography.labelMedium,
                     color = chrome.textMid)
-                val parts = Today.briefingCards(bv)
+                val parts = Today.briefingCards(bv, withGoals = showGoals)
                 if (parts == null) {
                     Text(Today.NO_BRIEFING_TODAY, style = MaterialTheme.typography.bodySmall,
                         color = chrome.textMid)
@@ -341,6 +344,17 @@ internal fun TodaySection(
                             Text("- $it", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                         }
                     }
+                }
+            }
+
+            // ---- Goals on this card: a switch kept on this phone, off by default ----
+            if (bv != null) {
+                Gap(8)
+                Text(Today.GOALS_LABEL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                Text(Today.GOALS_DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                Quiet(if (showGoals) Today.GOALS_OFF_LABEL else Today.GOALS_ON_LABEL) {
+                    showGoals = !showGoals
+                    goalsPrefs.save(showGoals)
                 }
             }
 

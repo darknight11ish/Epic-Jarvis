@@ -1124,6 +1124,7 @@ class Goals:
                 line += (f" No movement for {stalled} days - pick it up, change the plan, "
                          f"or pause it?")
             out.append({"id": g["id"], "text": g["text"], "line": line,
+                        "step": str(nxt["step"]) if nxt else "",
                         "stalled_days": stalled, "_last": last})
         # Stalled goals first (they are the ones that need a look), then the
         # most recently touched.

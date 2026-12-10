@@ -4950,7 +4950,16 @@ object JarvisRuntime {
                 return VoiceRounds.Result(false, it)
             }
         }
-        return when (val result = api.voiceEnroll(VoiceRounds.body(plan, index, clips, VoiceTraining.MIC))) {
+        // A long round goes in small parts (VoiceRounds.bodies): one 4 MB
+        // request stalled on the owner's private link while the PC saw nothing.
+        // The first request that fails or is refused ends the send.
+        var sent: ApiResult<VoiceStrict.Answer>? = null
+        for (b in VoiceRounds.bodies(plan, index, clips, VoiceTraining.MIC, voice.strict.value.parts)) {
+            val r = api.voiceEnroll(b)
+            sent = r
+            if (r is ApiResult.Failed || (r is ApiResult.Ok && !r.value.accepted)) break
+        }
+        return when (val result = sent!!) {
             is ApiResult.Ok -> {
                 val a = result.value
                 if (a.accepted && last) {
@@ -8625,6 +8634,93 @@ object JarvisRuntime {
         if (result.first) _goalsTick.update { n -> n + 1 }
         return result
     }
+
+    // ------------------------------------------------- Habits and Mood ----
+    // See [com.jarvis.client.net.LifeLog] and ui/screens/HabitsMoodPlate.kt.
+    // Cardless: a tick and a mood number are personal logging, and neither
+    // store is ever learned from. Every change is held on a stale link.
+
+    private val _lifeLogTick = MutableStateFlow(0)
+
+    /** Goes up by one after every change made from this phone, so both plates read themselves again. */
+    val lifeLogTick: StateFlow<Int> = _lifeLogTick.asStateFlow()
+
+    /** `GET /api/habits`. A read: never held. */
+    suspend fun habits(): ApiResult<JsonObject> = api.habits()
+
+    /** `GET /api/mood`. A read: never held. */
+    suspend fun mood(): ApiResult<JsonObject> = api.mood()
+
+    /**
+     * One habit or mood change: held on a stale link (rule 4), then sent as
+     * [path] and [json]. @return whether it worked and the sentence to show -
+     * the PC's own refusal sentence as sent.
+     */
+    private suspend fun lifeLogChange(path: String, json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(path, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.LifeLog.said(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _lifeLogTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** A new habit, in the owner's own words. No card. */
+    suspend fun addHabit(text: String): Pair<Boolean, String> =
+        lifeLogChange(
+            com.jarvis.client.net.LifeLog.HABITS_PATH,
+            com.jarvis.client.net.LifeLog.createBody(text),
+            "Added.",
+        )
+
+    /** Today's tick for one habit. The PC chooses the day. No card. */
+    suspend fun tickHabit(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.tickPath(id),
+            com.jarvis.client.net.LifeLog.TICK_BODY,
+            "Ticked.",
+        )
+    }
+
+    /** Takes back today's tick (a mistaken tap). No card. */
+    suspend fun untickHabit(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.untickPath(id),
+            com.jarvis.client.net.LifeLog.EMPTY_BODY,
+            "Tick taken back.",
+        )
+    }
+
+    /** Stops tracking a habit; every tick stays. No card, immediate, no confirm dialog. */
+    suspend fun stopHabit(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.stopPath(id),
+            com.jarvis.client.net.LifeLog.EMPTY_BODY,
+            "Stopped. Every tick stays on your list.",
+        )
+    }
+
+    /** Today's mood, a whole number from 1 to 5, with optional words. A second entry that day replaces the first. */
+    suspend fun logMood(value: Int, words: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validMood(value)) return false to "A mood entry is a whole number from 1 to 5."
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.MOOD_PATH,
+            com.jarvis.client.net.LifeLog.moodBody(value, words),
+            "Saved for today.",
+        )
+    }
+
+    /** Removes today's mood entry. No card, immediate. */
+    suspend fun clearMood(): Pair<Boolean, String> =
+        lifeLogChange(
+            com.jarvis.client.net.LifeLog.MOOD_PATH,
+            com.jarvis.client.net.LifeLog.CLEAR_MOOD_BODY,
+            "Removed.",
+        )
 
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -

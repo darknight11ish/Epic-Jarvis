@@ -1577,6 +1577,9 @@ GROUPS = (
                             # test_asks_first.py requires every action a card can
                             # name to have a row on this page.
                             "google_calendar_write",
+                            # Google Tasks' one write action (2026-12-10,
+                            # jarvis_google_tasks.ACTION_WRITE): one card per task.
+                            "google_tasks_write",
                             # Connecting a MAILBOX (jarvis_connect_account.py's
                             # Gmail row, DEF-096, 2026-11-25). A GATE ACTION
                             # rather than a tool, and a card can name it

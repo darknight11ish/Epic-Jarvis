@@ -98,7 +98,7 @@ it is one `apply-patches.ps1` copies in.
 | 188 | `update` | ask for a desktop update from the phone, and ONE card decides: the same `desktop_update` card the chat already raises, the phone's own fingerprint or PIN to approve it, and the PC's own updater runs only after that yes. |
 | 189 | `answer-style` | how a TYPED answer is laid out: GET/POST /api/answer-style, so the Settings picker and chat read and change the one value - bullet points when an answer has several parts, always bullets, or plain paragraphs. Never a spoken answer, and no card either way. |
 | 190 | `ui-layout` | rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened. |
-| 191 | `google-tasks` | Google Tasks, read-only (stage 1): its own Google sign-in and a card-free read of your open tasks. Off until you switch it on; adding and ticking off tasks comes in stage 2, behind approval cards. |
+| 191 | `google-tasks` | Google Tasks: its own Google sign-in, a card-free read of your open tasks, and adding or ticking off one task at a time behind an approval card. Off until you switch it on. |
 
 ## What stays in the core
 

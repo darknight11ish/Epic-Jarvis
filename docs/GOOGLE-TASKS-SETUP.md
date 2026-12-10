@@ -38,5 +38,6 @@ py -3 jarvis_google_tasks.py list
 
 ## Good to know
 - While the project is in **Testing**, Google ends the permission after about **7 days**. Atlas will say so and you run `connect` again.
-- Stage 1 asks only to **view** tasks. When adding and ticking off arrive (stage 2), you will sign in once more to give the wider permission.
+- Atlas asks Google for permission to view, add and tick off tasks (never to edit or delete them). **If you already ran `connect` before 2026-12-10** your sign-in can only view: run `py -3 jarvis_google_tasks.py connect` once more, and Atlas will say so if you ask it to add a task before then.
+- Adding or ticking off a task always raises one approval card showing the exact task. Say "add buy milk to my google tasks" or "tick off buy milk in my google tasks".
 - Your token is kept in Windows Credential Manager, never in a file and never on the phone. `py -3 jarvis_google_tasks.py disconnect` removes it and asks Google to forget it.

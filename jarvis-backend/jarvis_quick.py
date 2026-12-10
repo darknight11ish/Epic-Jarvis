@@ -2052,6 +2052,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_hunt_phrase(text)
     if got is not None:
         return got
+    # Google Tasks by chat (2026-12-10): strict phrases that NAME "google tasks",
+    # so they can never be read as Atlas's own to-do list. Reads are card-free;
+    # an add or a tick-off raises ONE approval card inside jarvis_google_tasks.
+    got = _gtasks_phrase(text)
+    if got is not None:
+        return got
     got = _job_check_question(text)
     if got is not None:
         return got
@@ -41580,6 +41586,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_check(intent.f)
     if n == "job_hunt":
         return _run_job_hunt(intent.f)
+    if n == "gtasks":
+        return _run_gtasks(intent.f)
     if n == "voicestudio_state":
         return _run_voicestudio_state()
     if n == "voicestudio_set":
@@ -43006,6 +43014,10 @@ READ_ONLY_INTENTS = frozenset({
     # The job helper's tracker and vault by chat (2026-12-09): a local file the
     # owner asked for in words, no card, nothing for "cancel that" to take back.
     "job_hunt",
+    # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
+    # approval card inside jarvis_google_tasks - nothing here for "cancel that"
+    # to take back, because an approved write is already at Google.
+    "gtasks",
     "voicestudio_state",
     # GitHub's own makeup and the accounts list (2026-11-07): each only reads a
     # module that owns the fact (jarvis_github, jarvis_accounts, the asks-first
@@ -46562,6 +46574,10 @@ _JH_SAVE = re.compile(r"^\W*(?:save|store|keep)\s+(?:this\s+as\s+)?my\s+(?:maste
 _JH_TAILOR = re.compile(
     r"^\W*(?:tailor|adapt|tweak|rewrite)\s+my\s+(?:master\s+)?(?:resume|cv)\s+(?:to|for)\s+(?:this|the)\s+"
     r"(?:job|role|posting|post|vacancy|ad)\s*[:\-]\s*(.{40,})$", re.I | re.S)
+_JH_PROFILE = re.compile(
+    r"^\W*set\s+my\s+job\s+(roles|keywords|avoid(?:\s+(?:list|words))?)\s*(?:to|as|:)\s*:?\s*(.{1,400})$", re.I)
+_JH_RANK = re.compile(r"^\W*(?:rank|shortlist|sort)\s+these\s+(?:jobs|postings|posts)\s*[:\-]\s*(.{20,})$", re.I | re.S)
+_JH_FIND = re.compile(r"^\W*(?:find|search\s+for|look\s+for)\s+(?:me\s+)?(?:some\s+|new\s+)?jobs(?:\s+for\s+me)?\W*$", re.I)
 _JH_FORGET = re.compile(r"^\W*(?:forget|delete|remove)\s+my\s+(?:saved\s+|master\s+)?(?:resume|cv)\W*$", re.I)
 
 
@@ -46577,11 +46593,27 @@ def _job_hunt_phrase(text) -> Optional[Intent]:
             return Intent("job_hunt", {"do": "save", "resume": m.group(1).strip()})
         if _JH_FORGET.match(head):
             return Intent("job_hunt", {"do": "forget"})
+        m = _JH_RANK.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "rank", "text": m.group(1)})
         m = _JH_TAILOR.match(head)
+        if m:        m = _JH_TAILOR.match(head)
         if m:
             return Intent("job_hunt", {"do": "tailor", "posting": m.group(1).strip()})
         if len(head) > 300:
             return None
+        m = _JH_PROFILE.match(head)
+        if m:
+            key = m.group(1).lower().split()[0]
+            return Intent("job_hunt", {"do": "profile", "key": key, "terms": m.group(2).strip()})
+        if _JH_FIND.match(head):
+            try:
+                import jarvis_job_shortlist as _JS
+                if _JS.mode() == "off":
+                    return None          # not switched on: leave "find me jobs" to the normal paths
+            except Exception:                                # noqa: BLE001
+                return None
+            return Intent("job_hunt", {"do": "find"})
         m = _JH_APPLIED.match(head)
         if m:
             return Intent("job_hunt", {"do": "add", "role": m.group(1).strip(), "company": m.group(2).strip(),
@@ -46600,6 +46632,76 @@ def _job_hunt_phrase(text) -> Optional[Intent]:
     return None
 
 
+_GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"
+_GT_LIST = re.compile(r"^\W*(?:what(?:'s|\s+is)\s+(?:on|in)|show|list|read|open)(?:\s+me)?\s+(?:my\s+)?google\s+tasks\W*$", re.I)
+_GT_ADD = re.compile(r"^\W*(?:add|put|create)\s+(.{1,200}?)\s+" + _GT_TAIL +
+                     r"(?:\s+(?:due|for|by)\s+(\d{4}-\d{2}-\d{2}))?\W*$", re.I)
+_GT_DONE = re.compile(r"^\W*(?:(?:tick|check|cross)\s+off|complete|finish)\s+(.{1,200}?)\s+" + _GT_TAIL + r"\W*$", re.I)
+_GT_DONE2 = re.compile(r"^\W*mark\s+(.{1,200}?)\s+(?:as\s+)?done\s+" + _GT_TAIL + r"\W*$", re.I)
+
+
+def _sentence(text) -> str:
+    t = str(text or "").strip()
+    return (t[:1].upper() + t[1:] + ".") if t else ""
+
+
+def _gtasks_phrase(text) -> Optional[Intent]:
+    """Strict phrases for Google Tasks. Each one must say "google tasks"."""
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 300 or "google" not in head.lower():
+            return None
+        if _GT_LIST.match(head):
+            return Intent("gtasks", {"do": "list"})
+        m = _GT_ADD.match(head)
+        if m:
+            return Intent("gtasks", {"do": "add", "title": m.group(1).strip(), "due": m.group(2) or ""})
+        m = _GT_DONE.match(head) or _GT_DONE2.match(head)
+        if m:
+            return Intent("gtasks", {"do": "done", "words": m.group(1).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_gtasks(f: dict) -> Result:
+    """Run one Google Tasks step. A read raises no card; a write raises ONE,
+    inside jarvis_google_tasks, and sends nothing to Google before a yes."""
+    try:
+        import jarvis_google_tasks as GT
+        f = f or {}
+        do = f.get("do")
+        if do == "add":
+            code, out = GT.add_task({"title": f.get("title"), "due": f.get("due") or ""})
+            said = out.get("message") if out.get("ok") else (
+                _sentence(out.get("error")) + " " + str(out.get("message") or "")).strip()
+            return Result(said, "gtasks", private=True)
+        got = GT.list_tasks()
+        if not got.get("ok"):
+            return Result(got.get("message") or "Google Tasks could not be read.", "gtasks", private=True)
+        if do == "done":
+            hits = GT.find_open_task(f.get("words"))
+            if not hits:
+                return Result("I do not see an open task like that in your Google Tasks. Nothing was changed.",
+                              "gtasks", private=True)
+            if len(hits) > 1:
+                names = "; ".join(h["title"] for h in hits[:5])
+                return Result("More than one open task matches (" + names + "). Say more of the title. "
+                              "Nothing was changed.", "gtasks", private=True)
+            code, out = GT.complete_task({"id": hits[0]["id"]})
+            said = out.get("message") if out.get("ok") else (
+                _sentence(out.get("error")) + " " + str(out.get("message") or "")).strip()
+            return Result(said, "gtasks", private=True)
+        if not got.get("tasks"):
+            return Result(got.get("message") or "Google Tasks has no open tasks.", "gtasks", private=True)
+        lines = [f"- {t['title']}" + (f" (due {t['due'][:10]})" if t.get("due") else "") + f" [{t['list']}]"
+                 for t in got["tasks"][:20]]
+        return Result(got["message"] + "\n" + "\n".join(lines), "gtasks", private=True)
+    except Exception as exc:                                 # noqa: BLE001 - said, never swallowed
+        return Result(f"That Google Tasks step could not be done ({type(exc).__name__}). Nothing was changed.",
+                      "gtasks", private=True)
+
+
 def _run_job_hunt(f: dict) -> Result:
     """Run one tracker/vault step through jarvis_job_hunt. Local file only; nothing is sent or opened."""
     try:
@@ -46616,6 +46718,24 @@ def _run_job_hunt(f: dict) -> Result:
             r = JH.vault_set(resume=f.get("resume"))
             return Result(r["message"] + (" Say \"forget my resume\" to delete it." if r.get("ok") else ""),
                           "job_hunt", private=True)
+        if do == "profile":
+            return Result(JH.profile_set(f.get("key"), f.get("terms"))["message"], "job_hunt", private=True)
+        if do in ("rank", "find"):
+            import jarvis_job_shortlist as JS
+            m = JS.mode()
+            if m == "off":
+                return Result(JS.OFF_MESSAGE, "job_hunt", private=True)
+            if do == "find":
+                if m == "search":
+                    qs = JS.search_queries(JH.vault_get()["profile"])
+                    tail = (" I would search for: " + "; ".join(qs[:3])) if qs else \
+                        " Tell me what to look for first: \"set my job roles to ...\"."
+                    return Result(JS.SEARCH_NOT_CONNECTED + tail, "job_hunt", private=True)
+                return Result(JS.NOT_CONNECTED if m == "feeds" else
+                              "In paste mode I rank what you paste: \"rank these jobs: ...\", with --- between postings.",
+                              "job_hunt", private=True)
+            posts = [{"text": t} for t in JS.split_postings(f.get("text"))]
+            return Result(JS.render(JS.rank(posts, JH.vault_get()["profile"])), "job_hunt", private=True)
         if do == "tailor":
             return Result(JH.render_tailored(JH.tailor(f.get("posting"), JH.local_model)),
                           "job_hunt", private=True)

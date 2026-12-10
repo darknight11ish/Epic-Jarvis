@@ -103,5 +103,31 @@ check("a long, many-lined resume reaches the door", _it is not None and _it.name
 _it = Q._match("tailor my resume to this job:\nSupport analyst wanted.\n" + "Train staff and use Excel. " * 30, 1_800_000_000.0)
 check("a long, many-lined posting reaches tailoring", _it is not None and _it.f["do"] == "tailor")
 check("other long text is still left to the model", Q._match("Dear team, " + "hello there friend. " * 40, 1_800_000_000.0) is None)
+# shortlist doors
+import jarvis_job_shortlist as JS  # noqa: E402
+STATE["on"] = True
+_rp = J.profile_set
+J.profile_set = lambda key, terms, framework=None: _rp(key, terms, {"jobs": {"enabled": "on"}})
+SM = {"m": "off"}
+JS.mode = lambda framework=None: SM["m"]
+check("find me jobs is NOT claimed while the shortlist is off", Q._job_hunt_phrase("find me jobs") is None)
+check("set my job roles is ours", Q._job_hunt_phrase("set my job roles to Support Analyst, Helpdesk").f["do"] == "profile")
+check("roles are saved", "Support Analyst, Helpdesk" in run("set my job roles to Support Analyst, Helpdesk").reply)
+run("set my job avoid to night shift")
+BLOCK = "rank these jobs: Support Analyst at Acme\nUse Excel daily.\n---\nWarehouse Operative\nNight shift, lifting.\n---\nGift card packer\nBuy gift cards and send the codes."
+check("rank while off says off, with the setting named", "[jobs] shortlist" in run(BLOCK).reply)
+SM["m"] = "paste"
+r = run(BLOCK).reply
+check("paste mode ranks, skips the avoided and the scam", r.index("Support Analyst at Acme") < r.index("SKIP") and r.count("SKIP") == 2, r)
+check("find me jobs in paste mode points at pasting", "rank these jobs" in run("find me jobs").reply)
+SM["m"] = "feeds"
+check("feeds mode says plainly it is not connected", "not connected" in run("search for jobs for me").reply)
+SM["m"] = "search"
+r = run("find me jobs for me").reply
+check("search mode says it is not connected and shows what it would search",
+      "not connected" in r and "Support Analyst" in r and "-site:linkedin.com" in r, r)
+_it = Q._match("rank these jobs:\nSupport Analyst\nbody text here\n---\nOther\n" + "more words " * 60, 1_800_000_000.0)
+check("a long many-lined list reaches the door", _it is not None and _it.f["do"] == "rank")
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

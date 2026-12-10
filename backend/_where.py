@@ -386,6 +386,9 @@ SHIPPED = (
     # Job-search helper core (2026-12-09): off unless `[jobs] enabled` is "on"; vault, truth guard, posting scan,
     # tracker; nothing calls it yet - no patch
     "jarvis_job_hunt.py",
+    # Job shortlist (2026-12-10): paste mode ranks pasted postings, feeds mode has parsers only;
+    # off unless `[jobs] shortlist` is set
+    "jarvis_job_shortlist.py",
     # Job-application prefill core (2026-12-09): Greenhouse only, needs `[jobs] prefill` "on" too; types, never submits;
     # nothing calls it yet - no patch
     "jarvis_job_prefill.py",

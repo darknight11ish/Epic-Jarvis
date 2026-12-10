@@ -105,17 +105,16 @@ class OpenPlaceAreasTest {
     }
 
     @Test
+    fun `habits and mood open their own Brain plates`() {
+        assertEquals(OpenPlace.Where.Go(Screen.BRAIN, "habits"), OpenPlace.whereFor("habits"))
+        assertEquals(OpenPlace.Where.Go(Screen.BRAIN, "mood"), OpenPlace.whereFor("mood"))
+        assertEquals(OpenPlace.Where.Go(Screen.BRAIN, "habits"), OpenPlace.whereFor("brain.work.habits"))
+        assertEquals(OpenPlace.Where.Go(Screen.BRAIN, "mood"), OpenPlace.whereFor("brain.work.mood"))
+    }
+
+    @Test
     fun `a place with no screen in this build is said in one sentence`() {
-        // features.json: "Neither app has a screen for it yet - the
-        // Habits/Mood section on the Reminders screen is the next lane";
-        // plugins are chat-only on the phone. None may open another screen.
-        for (id in listOf("habits", "mood")) {
-            val where = OpenPlace.whereFor(id)
-            assertTrue("$id must not open a screen: $where", where is OpenPlace.Where.OnPc)
-            val notice = (where as OpenPlace.Where.OnPc).notice
-            assertTrue("$id: notice does not name it: $notice", notice.contains("no $id screen"))
-            assertTrue("$id: notice does not say where it lives: $notice", notice.contains("PC"))
-        }
+        // Plugins are chat-only on the phone; they may not open another screen.
         val plugins = OpenPlace.whereFor("plugins") as? OpenPlace.Where.OnPc
         assertTrue("plugins must be refused in words", plugins != null)
         assertTrue(plugins!!.notice.contains("asking Jarvis in chat"))
