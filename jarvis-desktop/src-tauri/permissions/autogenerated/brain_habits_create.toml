@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-habits-create"
+description = "Enables the brain_habits_create command without any pre-configured scope."
+commands.allow = ["brain_habits_create"]
+
+[[permission]]
+identifier = "deny-brain-habits-create"
+description = "Denies the brain_habits_create command without any pre-configured scope."
+commands.deny = ["brain_habits_create"]

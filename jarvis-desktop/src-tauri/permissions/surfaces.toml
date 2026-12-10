@@ -925,6 +925,11 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
+  # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
+  # marking is as strict at every setting. Settings window only.
+  "allow-get-tutor-settings",
+  "allow-set-tutor-settings",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`
@@ -1411,6 +1416,26 @@ permissions = [
   "allow-brain-goals-accept",
   "allow-brain-goals-step",
   "allow-brain-goals-stop",
+]
+
+# Habits and Mood (2026-12-10; brain/life_log.rs, backend jarvis_habits.py and
+# jarvis_mood.py; JARVIS-API.md section 180). Two small cards on Brain -> Work:
+# read each list, add or tick or untick or stop a habit, log today's mood or
+# clear it. No approval card (personal logging, like ticking a to-do), nothing
+# learned from either, every change held on a stale link, the owner's words
+# blanked while the private lists are hidden.
+[[set]]
+identifier = "brain-life-log"
+description = "Read the habit list and the mood log, add, tick, untick or stop a habit, and log or clear today's mood - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+permissions = [
+  "allow-brain-habits",
+  "allow-brain-habits-create",
+  "allow-brain-habits-tick",
+  "allow-brain-habits-untick",
+  "allow-brain-habits-stop",
+  "allow-brain-mood",
+  "allow-brain-mood-set",
+  "allow-brain-mood-clear",
 ]
 
 # Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md part C;

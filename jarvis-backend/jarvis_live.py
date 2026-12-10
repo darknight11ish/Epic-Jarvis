@@ -520,6 +520,23 @@ def think_hold_seconds() -> int:
     return _live_int("think_hold_s", 0, 0, THINK_HOLD_MAX_S)
 
 
+def hold_default_seconds() -> int:
+    """How long a bare "hold on" waits: `[live] hold_s`, HOLD_MIN_S..HOLD_MAX_S
+    (Settings -> "How long a plain "hold on" waits"). HOLD_DEFAULT_S when unset."""
+    return _live_int("hold_s", HOLD_DEFAULT_S, HOLD_MIN_S, HOLD_MAX_S)
+
+
+#: The spoken failure line (2026-12-10, switched OFF): when Live cannot get an
+#: answer (the model is busy or not reachable) it says so out loud instead of
+#: going silent, so a hands-free owner is not left wondering. A FIXED line: it
+#: never carries anything heard or remembered. `[live] say_failures = "on"`.
+SAY_FAILED = "Sorry, I couldn't get an answer. Try again in a moment."
+
+
+def fail_line_enabled() -> bool:
+    return str(_live_cfg("say_failures", "off")).strip().lower() in ("on", "true", "yes", "1")
+
+
 def quiet_seconds() -> int:
     """How long a quiet Live session waits before it turns itself off.
 
@@ -736,7 +753,8 @@ END_SAID = {
 START_WORDS = "Starting microphone & voice..."
 #: Every fixed line, for the apps' shared fixture (tools/gen_live_cases.py).
 LINES = {"started": SAY_STARTED, "waking": SAY_WAKING, "short": SAY_SHORT, "bye": SAY_BYE,
-         "extended": SAY_EXTENDED, "warn": SAY_WARN, "quiet": SAY_QUIET}
+         "extended": SAY_EXTENDED, "warn": SAY_WARN, "quiet": SAY_QUIET,
+         "failed": SAY_FAILED}
 #: Lines that must NOT restart the quiet clock when Jarvis says them: asking
 #: for more words is not a conversation going on.
 QUIET_KEEPS = frozenset({SAY_SHORT})
@@ -960,7 +978,7 @@ def phrase(text) -> Optional[tuple]:
         return ("extend", minutes)
     if hold_words_enabled():
         if t in HOLD_PHRASES:
-            return ("hold", HOLD_DEFAULT_S)
+            return ("hold", hold_default_seconds())
         m = _HOLD_RX.match(t)
         if m:
             n = m.group("n")
@@ -1747,9 +1765,9 @@ class Live:
         (HOLD_MIN_S..HOLD_MAX_S, default HOLD_DEFAULT_S), then runs as ever.
         Only a Live that is on; never the time limit."""
         try:
-            n = int(seconds) if seconds is not None else HOLD_DEFAULT_S
+            n = int(seconds) if seconds is not None else hold_default_seconds()
         except (TypeError, ValueError):
-            n = HOLD_DEFAULT_S
+            n = hold_default_seconds()
         n = max(HOLD_MIN_S, min(HOLD_MAX_S, n))
         with self._lock:
             if not self._on():

@@ -2687,7 +2687,7 @@ def _prepare_quiz_me(args: dict):
     op = str(arg.get("op") or "").strip().lower()
     if not op:
         op = "start" if any(str(arg.get(k) or "").strip()
-                            for k in ("notes", "video", "text", "topic")) else "status"
+                            for k in ("notes", "video", "text", "topic", "transcript")) else "status"
     if op not in ("start", "answer", "skip", "status", "finish"):
         return None, ("Quiz: op must be start, answer, skip, status or finish "
                       f"(got {op!r}).")
@@ -2698,11 +2698,12 @@ def _prepare_quiz_me(args: dict):
     if mode == "teach":
         arg["mode"] = "teach"
     if op == "start" and mode == "teach":
-        given = [k for k in ("notes", "text", "topic") if str(arg.get(k) or "").strip()]
+        given = [k for k in ("notes", "text", "topic", "video", "transcript")
+                 if str(arg.get(k) or "").strip()]
         if len(given) != 1:
             return None, ("Teach: start needs exactly one of notes (what the notes are "
-                          "about), text (the words themselves) or topic (teach it from "
-                          "my own knowledge).")
+                          "about), text, transcript (the words themselves), video (a "
+                          "YouTube link) or topic (teach it from my own knowledge).")
     elif op == "start":
         given = [k for k in ("notes", "video", "text") if str(arg.get(k) or "").strip()]
         if len(given) != 1:
@@ -8092,8 +8093,8 @@ TOOLS: dict = {
         "Quiz the owner one question at a time, marking each answer against its own "
         "passage. `op` start (ONE of `notes` = what their notes are about, `video` = "
         "a YouTube link, `text` = pasted words), answer, skip, status or finish. Say "
-        "each `say` as it stands. \"Teach me\": `mode` teach (notes, text or `topic`); "
-        "then pass every word the owner says as `answer`.",
+        "each `say` as it stands. \"Teach me\": `mode` teach (one of those, or "
+        "`transcript`, `topic`); then pass every word the owner says as `answer`.",
         {"type": "object", "properties": {
             "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish"]},
             "notes": {"type": "string", "description": "what the notes are about"},
@@ -8101,6 +8102,7 @@ TOOLS: dict = {
             "text": {"type": "string", "description": "the words to quiz on"},
             "mode": {"type": "string", "enum": ["quiz", "teach"]},
             "topic": {"type": "string", "description": "teach: a topic"},
+            "transcript": {"type": "string", "description": "teach: a pasted transcript"},
             "answer": {"type": "string", "description": "the owner's answer"},
             "count": {"type": "integer", "description": "questions, 1 to 10"}},
          "required": []},
@@ -18384,6 +18386,27 @@ def with_crisis_note(msgs: list, active: bool) -> list:
     return list(msgs[:at]) + [note] + list(msgs[at:])
 
 
+def with_distress_note(msgs: list) -> list:
+    """A new list: `msgs` with jarvis_wellbeing.DISTRESS_NOTE just before the
+    newest user message, when that message names ordinary distress (and is
+    not a crisis - the crisis note covers that). Never first; `msgs` itself
+    is not changed; anything odd returns a plain copy. Never raises."""
+    try:
+        import jarvis_wellbeing
+        if not jarvis_wellbeing.distress_in_turn(msgs):
+            return list(msgs)
+        note = {"role": "system", "content": jarvis_wellbeing.DISTRESS_NOTE}
+    except Exception:
+        return list(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users:
+        return list(msgs)
+    at = users[-1]
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, note] + list(msgs)
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
 def crisis_reply(*, repeat: bool = False, spoken: bool = False) -> str:
     """The words Jarvis appends after its own answer on a crisis turn (the
     full help message, or the short repeat line - jarvis_wellbeing.reply()),
@@ -19274,6 +19297,10 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # The crisis help line (jarvis_wellbeing.py): nearest the question
         # of every note here, never first.
         out = with_crisis_note(out, True)
+    else:
+        # Ordinary distress (jarvis_wellbeing.distress): a gentler note,
+        # no help line, no calm panel, tools untouched.
+        out = with_distress_note(out)
     # The runtime identity (surface, model, preset, cloud, vault, phone), only
     # when the request context knows the surface. Nothing known -> no line.
     out = with_runtime_identity_note(out)

@@ -380,12 +380,19 @@ SHIPPED = (
     # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_tutor.py",
+    # The three "teach me" choices the owner sets once (chunk size, hints, depth), kept
+    # in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(),
+    # called by plugins/ready/tutor-settings - no patch. Cardless; changes no marking.
+    "jarvis_tutor_prefs.py",
     # Draft-only messaging core (2026-12-09): off unless `[messaging] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_messaging.py",
     # Job-search helper core (2026-12-09): off unless `[jobs] enabled` is "on"; vault, truth guard, posting scan,
     # tracker; nothing calls it yet - no patch
     "jarvis_job_hunt.py",
+    # Job shortlist (2026-12-10): paste mode ranks pasted postings, feeds mode has parsers only;
+    # off unless `[jobs] shortlist` is set
+    "jarvis_job_shortlist.py",
     # --- 2026-10-18: the voice-training redesign (phrases, condition rounds,
     # live adaptation rules, per-condition measured thresholds, held-out
     # EER/FRR). Local numbers only; the apps' training screens read it via

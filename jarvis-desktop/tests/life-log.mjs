@@ -1,0 +1,220 @@
+/**
+ * Habits and Mood on the Brain's Work tab (2026-12-10; JARVIS-API.md section
+ * 180; src/life-log.js, brain.js paintHabits / paintMood, src-tauri/src/brain/
+ * life_log.rs).
+ *
+ * What must hold:
+ * - the two cards are in the Work view, each with its own menu id;
+ * - the pure reading keeps rows and invents nothing: no score, streak,
+ *   percentage or average anywhere in the module or the cards;
+ * - a habit's tick, undo and stop, a new habit, today's mood and clearing it
+ *   each send exactly one command, and none raises a card;
+ * - every write is held on a stale link (greyed here, refused in Rust);
+ * - a PC without either says so in its own words;
+ * - CONTROL: the Rust/JS/permissions wiring agrees, on the Brain window only.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import {
+  activeCount, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
+  moodLine, moodOn, readHabits, readMood, tickedOn,
+} from "../src/life-log.js";
+import * as K from "./uikit.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const read = (p) => readFileSync(join(HERE, "..", p), "utf8");
+
+const fails = [];
+const check = async (name, fn) => {
+  try { await fn(); console.log(`ok    ${name}`); }
+  catch (e) { fails.push(name); console.log(`FAIL  ${name}\n      ${e.message}`); }
+};
+
+const TODAY = isoDay(new Date());
+const HABIT = { id: "h0123456789", text: "stretch for ten minutes", active: true, stopped: null,
+  last_tick: "", history: [] };
+const TICKED = { ...HABIT, id: "habcdef0123", text: "walk", last_tick: TODAY,
+  history: [{ day: TODAY, status: "done", words: "" }] };
+
+/* ── The words and the pure reading ───────────────────────────────────── */
+
+await check("both cards are in the Work view with their own menu ids, and say what they are", async () => {
+  const html = read("src/brain.html");
+  const work = html.slice(html.indexOf('id="view-work"'), html.indexOf("<!-- ── Projects"));
+  assert.match(work, /id="habits-card"[^>]*data-menu-id="brain\.work\.habits"/);
+  assert.match(work, /id="mood-card"[^>]*data-menu-id="brain\.work\.mood"/);
+  assert.match(work, /<h2>Habits<\/h2>/);
+  assert.match(work, /<h2>Mood<\/h2>/);
+  assert.match(HABITS_DETAIL, /no score or streak/i);
+});
+
+await check("reading habits: ids, ticks as rows, limits, and a PC without the feature", async () => {
+  const v = readHabits({ ok: true, habits: [HABIT, TICKED, { id: 5 }, null] });
+  assert.equal(v.available, true);
+  assert.equal(v.habits.length, 2, "a row without a real id was kept");
+  assert.equal(tickedOn(v.habits[1], TODAY), true);
+  assert.equal(tickedOn(v.habits[0], TODAY), false);
+  assert.equal(activeCount(v), 2);
+  assert.equal(v.limits.habits, 20);
+  for (const nothing of [null, {}, "x"]) {
+    const n = readHabits(nothing);
+    assert.equal(n.available, false);
+    assert.equal(n.why, HABITS_MISSING);
+  }
+  assert.equal(readHabits({ available: false, why: "old" }).why, "old");
+  assert.equal(activeCount(readHabits({ habits: [{ ...HABIT, active: false }] })), 0);
+});
+
+await check("reading mood: whole numbers inside the scale only, rows as sent", async () => {
+  const v = readMood({ ok: true, history: [
+    { day: TODAY, value: 4, words: "ok" }, { day: "2026-01-01", value: 9 }, { day: "bad", value: 3 },
+  ] });
+  assert.equal(v.history.length, 1);
+  assert.equal(moodOn(v, TODAY).value, 4);
+  assert.equal(moodOn(v, "2020-01-01"), null);
+  assert.equal(moodLine(moodOn(v, TODAY)), "Today: 4 of 5.");
+  assert.equal(readMood(null).why, MOOD_MISSING);
+  assert.match(MOOD_DETAIL, /never learned from/);
+});
+
+await check("the last days end today and run oldest first", async () => {
+  const days = lastDays(14, new Date(2026, 11, 10));
+  assert.equal(days.length, 14);
+  assert.equal(days[13], "2026-12-10");
+  assert.equal(days[0], "2026-11-27");
+});
+
+await check("nothing computes a score, streak, percentage or average", async () => {
+  for (const src of [read("src/life-log.js"), read("src-tauri/src/brain/life_log.rs")]) {
+    const code = src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+    assert.doesNotMatch(code, /(const|let|function|fn)\s+\w*(streak|percent|average|score)/i);
+    assert.doesNotMatch(code, /\*\s*100\b/);
+  }
+});
+
+/* ── The Brain window ─────────────────────────────────────────────────── */
+
+const { base, close } = await K.serve();
+const browser = await K.launch();
+const SIZE = { width: 1180, height: 900 };
+
+async function workTab(data = {}) {
+  const page = await K.open(browser, base, "brain.html", data, SIZE);
+  await page.locator("#tab-work").click();
+  await page.waitForTimeout(500);
+  return page;
+}
+const calls = (page) => page.evaluate(() => window.__life.calls);
+
+await check("a PC without either says so, and offers no new-habit form", async () => {
+  const page = await workTab({});
+  const habits = await page.locator("#habits-list").innerText();
+  const mood = await page.locator("#mood-body").innerText();
+  const formHidden = await page.locator("#habits-new-form").isHidden();
+  await page.close();
+  assert.equal(habits, HABITS_MISSING);
+  assert.equal(mood, MOOD_MISSING);
+  assert.ok(formHidden);
+});
+
+await check("habits: a row of days, Done today, Undo and Stop tracking each send one command", async () => {
+  const page = await workTab({ life: { habits: [HABIT, TICKED] } });
+  assert.equal(await page.locator("#habits-list .habit-block").count(), 2);
+  assert.equal(await page.locator("#habits-list .habit-dot").count(), 28);
+  const first = page.locator('#habits-list [data-habit="h0123456789"]');
+  await first.getByRole("button", { name: "Done today" }).click();
+  await page.waitForTimeout(400);
+  const second = page.locator('#habits-list [data-habit="habcdef0123"]');
+  await second.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(400);
+  await second.getByRole("button", { name: "Stop tracking" }).click();
+  await page.waitForTimeout(400);
+  const sent = await calls(page);
+  const text = await page.locator("#habits-list").innerText();
+  await page.close();
+  assert.deepEqual(sent.map((c) => [c.cmd, c.id]), [
+    ["brain_habits_tick", "h0123456789"], ["brain_habits_untick", "habcdef0123"],
+    ["brain_habits_stop", "habcdef0123"]]);
+  assert.match(text, /stopped/);
+  assert.doesNotMatch(text, /streak|%|score/i);
+});
+
+await check("a new habit is sent in the owner's own words, with no card", async () => {
+  const page = await workTab({ life: { habits: [] } });
+  await page.locator("#habits-new-text").fill("read before bed");
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.waitForTimeout(400);
+  const sent = await calls(page);
+  await page.close();
+  assert.deepEqual(sent.map((c) => [c.cmd, c.text]), [["brain_habits_create", "read before bed"]]);
+});
+
+await check("mood: tapping a number logs today, tapping again replaces it, Clear removes it", async () => {
+  const page = await workTab({ life: { mood: [] } });
+  await page.locator("#mood-body").getByRole("button", { name: "4", exact: true }).click();
+  await page.waitForTimeout(400);
+  const line = await page.locator("#mood-body").innerText();
+  await page.locator("#mood-body").getByRole("button", { name: "2", exact: true }).click();
+  await page.waitForTimeout(400);
+  await page.locator("#mood-body").getByRole("button", { name: "Clear today" }).click();
+  await page.waitForTimeout(400);
+  const sent = await calls(page);
+  await page.close();
+  assert.match(line, /Today: 4 of 5\./);
+  assert.deepEqual(sent.map((c) => [c.cmd, c.value]), [
+    ["brain_mood_set", 4], ["brain_mood_set", 2], ["brain_mood_clear", undefined]]);
+});
+
+await check("hidden private lists: the numbers stay, the words and the new-habit form do not", async () => {
+  const page = await workTab({ life: { hidden: true, habits: [{ ...HABIT, text: "" }],
+    mood: [{ day: TODAY, value: 3, words: "" }] } });
+  const habits = await page.locator("#habits-list").innerText();
+  const mood = await page.locator("#mood-body").innerText();
+  const form = await page.locator("#habits-new-form").isHidden();
+  const wordsField = await page.locator("#mood-body input").count();
+  await page.close();
+  assert.match(habits, /A habit/);
+  assert.match(habits, /Windows Hello/);
+  assert.match(mood, /Today: 3 of 5\./);
+  assert.ok(form);
+  assert.equal(wordsField, 0);
+});
+
+await check("CONTROL: every write is held on a stale link, the reads are redacted, and the wiring agrees", async () => {
+  const rs = read("src-tauri/src/brain/life_log.rs");
+  const writes = ["brain_habits_create", "brain_habits_tick", "brain_habits_untick", "brain_habits_stop",
+    "brain_mood_set", "brain_mood_clear"];
+  for (const cmd of writes) {
+    const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
+    const body = f.slice(0, f.indexOf("\n}\n"));
+    assert.ok(body.indexOf("require_link_live") >= 0
+      && body.indexOf("require_link_live") < body.indexOf("post("),
+      `${cmd} is not held on a stale link`);
+  }
+  for (const cmd of ["brain_habits", "brain_mood"]) {
+    const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
+    assert.match(f.slice(0, f.indexOf("\n}\n")), /private_hidden/, `${cmd} is not redacted`);
+  }
+  const caps = JSON.parse(read("src-tauri/capabilities/brain.json")).permissions;
+  assert.ok(caps.includes("brain-life-log"));
+  for (const cmd of [...writes, "brain_habits", "brain_mood"]) {
+    assert.match(read("src-tauri/build.rs"), new RegExp(`"${cmd}"`));
+    assert.match(read("src-tauri/src/lib.rs"), new RegExp(`brain::life_log::${cmd},`));
+    const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+    const holders = sets.filter((s) => s.includes(`"allow-${cmd.replace(/_/g, "-")}"`))
+      .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
+    assert.deepEqual(holders, ["brain-life-log"], cmd);
+  }
+  for (const other of ["quickbar", "widget", "hud", "settings", "faces", "floating", "onboarding"]) {
+    assert.ok(!read(`src-tauri/capabilities/${other}.json`).includes("brain-life-log"),
+      `${other} holds brain-life-log`);
+  }
+});
+
+await browser.close();
+close();
+console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`
+  : "\nHabits and Mood: rows only, no score, no card, held on a stale link, hidden with the private lists");
+process.exit(fails.length ? 1 : 0);

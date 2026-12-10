@@ -1483,6 +1483,16 @@ class JarvisApi(
         }
 
     /**
+     * `GET /api/habits` and `GET /api/mood` ([LifeLog.parseHabits] /
+     * [LifeLog.parseMood]). A 404 or 501 is a PC without them ([LifeLog.missing]).
+     * Reads. Their writes go through [goalsWrite]: it only POSTs a path and a JSON
+     * body and hands back the status and body whole, which is all they need.
+     */
+    suspend fun habits(): ApiResult<JsonObject> = probe(LifeLog.HABITS_PATH)
+
+    suspend fun mood(): ApiResult<JsonObject> = probe(LifeLog.MOOD_PATH)
+
+    /**
      * The quiz calls wait for the PC's local model (writing questions,
      * marking an answer), so they get the long client's time. Lazy, like the
      * other longer clients here.

@@ -284,7 +284,8 @@ class BrainListTest {
         // of itself.
         assertEquals(
             "Money and time's plates changed; the count must still be measured, not declared",
-            8, BrainSections.platesOf("money-time").size,
+            // 8 -> 10 (2026-12-10): the Habits and Mood plates, beside Coming up.
+            10, BrainSections.platesOf("money-time").size,
         )
         // The count is worked out whether the heading is OPEN or SHUT, and this
         // is the second half of the rule - it was added because the PHONE caught

@@ -231,6 +231,7 @@ object LiveRules {
         "extended" to "Okay, {n} more minutes.",
         "warn" to "Two minutes left. To keep going, say: give me twenty more minutes.",
         "quiet" to "Live ended - it was quiet.",
+        "failed" to "Sorry, I couldn't get an answer. Try again in a moment.",
     )
 
     /** Said on the device Live left when it moved (jarvis_live.END_SAID). */
