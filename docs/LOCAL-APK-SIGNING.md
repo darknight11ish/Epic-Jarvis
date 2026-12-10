@@ -67,11 +67,11 @@ still open.
 <repository root>\keystore\debug.keystore
 ```
 
-Say the repository is at `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`.
+Say the repository is at `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`.
 Then the file goes at:
 
 ```
-C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\keystore\debug.keystore
+C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\keystore\debug.keystore
 ```
 
 **Not** `jarvis-client\keystore\debug.keystore`. There is no `keystore` folder

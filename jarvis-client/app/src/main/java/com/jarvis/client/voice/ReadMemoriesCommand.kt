@@ -37,10 +37,10 @@ object ReadMemoriesCommand {
     /** The line said after a real change; the switch is the phone's own. */
     const val SAID_ON =
         "Reading remembered answers out loud is on now. A voice answer that uses what " +
-            "Jarvis remembers is read aloud, including in Jarvis Live and after \"Hey " +
+            "Atlas remembers is read aloud, including in Atlas Live and after \"Hey " +
             "Atlas\". An extremely sensitive saved fact still stays on your screen."
     const val SAID_OFF =
-        "Reading remembered answers out loud is off now. An answer that uses what Jarvis " +
+        "Reading remembered answers out loud is off now. An answer that uses what Atlas " +
             "remembers stays on your screen; tap Read aloud on an answer to hear that one."
 
     /** The state answer, in the switch's own words. */

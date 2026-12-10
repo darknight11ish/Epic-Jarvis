@@ -1,7 +1,7 @@
 # Field test — Group A results (automatable rows), 2026-11-03 21:55–22:00 PT
 
-Live install: `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`.
-Backend PID **56520**, started **21:51:47**, listeners 2 (127.0.0.1 + 100.75.21.228), `GET /` -> 401.
+Live install: `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`.
+Backend PID **56520**, started **21:51:47**, listeners 2 (127.0.0.1 + 100.64.0.7), `GET /` -> 401.
 Deployed ref proven: `/api/self/version` -> `resealed.ref = commit = 9cf55df68…` (F7).
 Gate 0.3: process start 21:51:47 is later than the newest increment module mtime (21:48:43) -> the running process loaded the new bytes.
 The four increment modules are byte-identical to `9cf55df68:backend/<file>` (git hash-object, all MATCH).

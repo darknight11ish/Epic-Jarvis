@@ -57,7 +57,7 @@ object Tutorials {
     const val SKIPPED = "Skipped"
     const val NOTHING_FOUND = "Nothing matched that. Try a word from the question."
 
-    const val UPDATE = "This PC's Jarvis does not have the tutorials yet. Update the backend " +
+    const val UPDATE = "This PC's Atlas does not have the tutorials yet. Update the backend " +
         "by running apply-patches.ps1, then try again."
 
     /** The sections, in the order the PC sends them. */

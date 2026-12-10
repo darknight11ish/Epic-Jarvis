@@ -4,7 +4,7 @@ One page: how to run it, what each probe proves, and what it deliberately does n
 
 ## Run it
 
-From the repository root (`C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`):
+From the repository root (`C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`):
 
 ```powershell
 python .dsh-scratch\FIELD-TEST-2026-11-03\probe.py

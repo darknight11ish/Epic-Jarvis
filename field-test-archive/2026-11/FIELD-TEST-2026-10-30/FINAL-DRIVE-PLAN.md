@@ -5,7 +5,7 @@ writing this). Purpose: make the last field-test pass fast, complete and honest.
 says **precondition → exact steps → evidence → PASS criteria → honest fallback → who can do it**.
 
 **Authority.** Gemini's F1–F6 rulings
-(`C:\Users\pcadmin\Downloads\gemini_rulings_f1_to_f6_field_test_gaps_2026_10_30.md`) authorize
+(`C:\Users\alex\Downloads\gemini_rulings_f1_to_f6_field_test_gaps_2026_10_30.md`) authorize
 agent-driven, state-restoring UI work (widget re-pick, reversible archive, To-Do add/delete, the 93
 SCREEN rows) and owner-gated work (Show/fingerprint, F1 app-control approvals, F2 card Deny, F6
 update run). This plan only arranges that work.
@@ -27,7 +27,7 @@ push/merge. **The live audit log is UTC-dated** — `jarvis_framework.py:650-658
 | Desktop installed | **0.2.368** (`FileVersion`/registry), exe mtime 10/30 11:42:52 — **owner must launch it; this agent session cannot host a GUI app** (pass5 evidence) |
 | `desktop-latest` | 0.2.368, targetCommitish `bd302311…` (expected next: **0.2.≥369**, exact number from the release title — never assume) |
 | `client-latest` | 0.2.3285 / main `263ea0d` (expected next: the Final-1 build, **≥0.2.3286**) |
-| Live backend | running, python pid 48324, listening `127.0.0.1:4719` + `100.75.21.228:4719`; live `jarvis_gate.py` repair state read-only via `tools/repair_live_backend_gaps.py` (dry run) |
+| Live backend | running, python pid 48324, listening `127.0.0.1:4719` + `100.64.0.7:4719`; live `jarvis_gate.py` repair state read-only via `tools/repair_live_backend_gaps.py` (dry run) |
 | Phone | `f0a5b32b` connected, `com.jarvis.client` 0.2.3261 / versionCode 1000003261, paired 10 Oct |
 | Launcher card now | `Jarvis widget 2` reads **"No widget chosen"** |
 
@@ -74,7 +74,7 @@ JSON snippet and hash; then append a dated section to
 **Precondition.** Final-1 merged; `client-latest` APK built from it (contains
 `b3bf81530 fix(widgets): keep the seven home-screen widget classes distinct in the release APK`,
 merged at Final-1 head); APK installed on `f0a5b32b`; the saved widget `w7dbe0ba0ae` ("Next
-Reminders") still on the PC (`C:\Users\pcadmin\.openjarvis\widgets.json`).
+Reminders") still on the PC (`C:\Users\alex\.openjarvis\widgets.json`).
 
 **Why it should work now.** R8 had merged the seven `GlanceAppWidget` subclasses into two classes
 (`Ljd2;` for the three board slots, `Lvo;` for approval/quick-link/calendar) in the released APK;
@@ -145,7 +145,7 @@ cannot host GUI); phone on the new APK; the live check (`/api/version`) answers.
 6. DENY it: `POST /api/deny` `{"id":"<id>","by":"hud"}` with `$h` headers, or tap **Deny** on the
    phone (then the body carries `"by":"phone"`). Quote the response (`{"ok":true,...}`) and the next
    `GET /api/pending` (card gone).
-7. Audit: read the UTC-dated `C:\Users\pcadmin\.openjarvis\logs\jarvis-<UTC-date>.jsonl` for the
+7. Audit: read the UTC-dated `C:\Users\alex\.openjarvis\logs\jarvis-<UTC-date>.jsonl` for the
    decision event (`gate.decided` / `gate.denied`) and quote it.
 
 **Evidence.** `pass6/card-pending-1.json`, `card-pending-2.json`, `card-deny.json`,
@@ -412,7 +412,7 @@ this session, the owner can read the same labels aloud and the agent records the
 
 | what | where |
 |---|---|
-| Gemini F1–F6 rulings | `C:\Users\pcadmin\Downloads\gemini_rulings_f1_to_f6_field_test_gaps_2026_10_30.md` |
+| Gemini F1–F6 rulings | `C:\Users\alex\Downloads\gemini_rulings_f1_to_f6_field_test_gaps_2026_10_30.md` |
 | Final-1 PR body (all change-sets) | `.dsh-scratch/FINAL-1-2026-10-30/PR-BODY.md` |
 | Update runbook (§3D/§4/§5) | `.dsh-scratch/RELEASE-READY-2026-10-30/UPDATE-RUNBOOK.md` |
 | Jobs backend contract | `.dsh-scratch/JOBS-2026-10-30/REPORT.md` |

@@ -6,12 +6,12 @@ number here was read off the owner's own PC, not estimated.
 This page is about **`backend/jarvis_backup.py`** - the backup feature Jarvis
 already had, the one behind the Backups panel and the **Back up now** button.
 It writes one locked `.jbak` file into a folder you choose, under a recovery
-code shown once. Four of them sat in `C:\Users\pcadmin\Documents\Jarvis
+code shown once. Four of them sat in `C:\Users\alex\Documents\Jarvis
 Backups`, the newest from **2026-10-10 09:49**.
 
 ## The gap, measured
 
-Your personal data lives in `C:\Users\pcadmin\.openjarvis\`, and **19 SQLite
+Your personal data lives in `C:\Users\alex\.openjarvis\`, and **19 SQLite
 databases** are in it. The feature named **12** of them:
 
 ```
@@ -160,7 +160,7 @@ on the owner's PC, not estimated.
 
 ## What was at stake
 
-Your personal data lives in `C:\Users\pcadmin\.openjarvis\`: **19 SQLite
+Your personal data lives in `C:\Users\alex\.openjarvis\`: **19 SQLite
 databases, your settings file, and your voice-print**, 1.26 MB of things that
 cannot be re-made. Beside it sit 1.14 GB of `voice-models`, which can be
 downloaded again, and a 64 MB model cache, which also can - those are not the
@@ -175,7 +175,7 @@ have never run. And the code backups (`_jarvis-backup-*`,
 ## What a plain file copy loses - measured
 
 There was one attempt at a copy:
-`C:\Users\pcadmin\jarvis-data-backups\jarvis-data-2026-10-13-223631`. It was
+`C:\Users\alex\jarvis-data-backups\jarvis-data-2026-10-13-223631`. It was
 made with a plain file copy, and comparing it with a real SQLite snapshot of
 the same minute shows what that costs:
 
@@ -207,7 +207,7 @@ existed at all, and that is not quite true.
 
 `backend/jarvis_backup.py` is a real, working, encrypted backup feature and you
 have used it: **four `.jbak` files** sit in
-`C:\Users\pcadmin\Documents\Jarvis Backups`, the newest from **2026-10-10
+`C:\Users\alex\Documents\Jarvis Backups`, the newest from **2026-10-10
 09:49**. Three of the four were made within twenty seconds of each other, and
 nothing has run since.
 
@@ -303,8 +303,8 @@ python "$env:LOCALAPPDATA\JarvisDataBackup\jarvis_data_backup.py"
 ```
 
 The last line it prints says where the snapshot landed - the folder you chose in
-Settings, Backups (`C:\Users\pcadmin\Documents\Jarvis Backups` on this PC), or
-`C:\Users\pcadmin\jarvis-data-snapshots` if you have never chosen one.
+Settings, Backups (`C:\Users\alex\Documents\Jarvis Backups` on this PC), or
+`C:\Users\alex\jarvis-data-snapshots` if you have never chosen one.
 
 | what you want | one line |
 |---|---|
@@ -323,7 +323,7 @@ One Windows task, named **`Jarvis Personal Data Backup`**:
 * it runs **`pythonw.exe`**, which has no console - **no window ever flashes on
   your screen**. The record of each run is written to `last-run.txt` in the
   backup folder instead;
-* **per-user and no administrator**: it runs as `pcadmin`, registering it
+* **per-user and no administrator**: it runs as `alex`, registering it
   needed no elevation, and no password is stored anywhere. The cost of that,
   said plainly: it runs while you are signed in. It is the same shape as the
   two `Jarvis Ollama` tasks already on your PC;
@@ -427,13 +427,13 @@ not change the copy the timer runs:
 
 ```powershell
 # 1. replace the installed copy with the fixed one and re-register the task
-& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\tools\jarvis_data_backup.py" install --register-task
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\tools\jarvis_data_backup.py" install --register-task
 
 # 2. remove the half-built folder the failed run left (this one, by name)
-Remove-Item -LiteralPath 'C:\Users\pcadmin\Documents\Jarvis Backups\.partial-msiqbffm.partial' -Recurse -Force
+Remove-Item -LiteralPath 'C:\Users\alex\Documents\Jarvis Backups\.partial-msiqbffm.partial' -Recurse -Force
 
 # 3. make sure the next run really happened, after 2026-11-08 02:00
-Get-Content 'C:\Users\pcadmin\Documents\Jarvis Backups\last-run.txt'
+Get-Content 'C:\Users\alex\Documents\Jarvis Backups\last-run.txt'
 Get-ScheduledTaskInfo -TaskName 'Jarvis Personal Data Backup' | Select-Object LastRunTime,LastTaskResult
 ```
 
@@ -475,7 +475,7 @@ real. Each snapshot was restored **into a spare folder** - never over
 
 ```
 $ ... restore --to-temp
-Restored into C:\Users\pcadmin\AppData\Local\Temp\jarvis-restore-...
+Restored into C:\Users\alex\AppData\Local\Temp\jarvis-restore-...
   agents.db                  0 rows in 6 tables
   approvals.db              51 rows in 4 tables
   arbiter.db                 1 rows in 2 tables
@@ -505,7 +505,7 @@ whoever needs that file will be reading it at the worst possible moment.
 
 ## Where it lands - one destination, and you pick it (2026-10-14)
 
-**`folder` in `C:\Users\pcadmin\.openjarvis\backup.json` is the one setting.**
+**`folder` in `C:\Users\alex\.openjarvis\backup.json` is the one setting.**
 It is the key the locked `.jbak` backups have used since 2026-09-27, and this
 tool now reads the same key, at run time, so both halves of Jarvis put their
 backups in the same place - the folder **you** chose, not two folders that
@@ -515,13 +515,13 @@ disagree.
 folder…"**. That opens Windows' own "Select folder" dialog (the same one
 "Folders Jarvis may look in" uses), shows the folder's full path back to you,
 and raises one approval card on the PC. Until this change this tool ignored that
-setting and wrote to `C:\Users\pcadmin\jarvis-data-snapshots` instead.
+setting and wrote to `C:\Users\alex\jarvis-data-snapshots` instead.
 
 **Read fresh every run.** The weekly task is registered once and runs for years,
 and its command line names no folder at all: it asks `backup.json` each time, so
 changing the folder changes where the *next* snapshot lands. `--dest <folder>`
 overrides it for a single hand-run. If you have never chosen one, you get
-`C:\Users\pcadmin\jarvis-data-snapshots`, which is where the first snapshots
+`C:\Users\alex\jarvis-data-snapshots`, which is where the first snapshots
 went - a default, not a decision.
 
 **What is checked before a folder is accepted.** The app refuses, in the panel
@@ -531,7 +531,7 @@ and before any card is raised:
 |---|---|
 | it must be a folder that is there | "…is not there any more. Choose the folder again." |
 | Jarvis must be able to write into it | one empty probe file, created and deleted at once; "Jarvis cannot write into…" if it is refused |
-| never inside `C:\Users\pcadmin\.openjarvis` | "…is inside Jarvis's own data folder - the very thing being backed up. A backup kept inside what it is backing up is not a backup…" |
+| never inside `C:\Users\alex\.openjarvis` | "…is inside Jarvis's own data folder - the very thing being backed up. A backup kept inside what it is backing up is not a backup…" |
 | never inside a program folder | "…is inside <folder>, where Jarvis's own program lives. A backup kept there is lost with the program…" |
 | another drive | not a refusal: a question naming the drive, asked before anything is sent |
 
@@ -556,13 +556,13 @@ below has the numbers.
 Nothing is moved, nothing is deleted and nothing is silently ignored.
 
 - **Your four `.jbak` files** (`jarvis-backup-20261010-*.jbak`) are already in
-  `C:\Users\pcadmin\Documents\Jarvis Backups`, which is the folder you chose.
+  `C:\Users\alex\Documents\Jarvis Backups`, which is the folder you chose.
   They stay exactly where they are, and the weekly run now writes beside them.
   The two retentions cannot eat each other: this tool only ever deletes entries
   named `jarvis-snap-*`, and the app's own retention only ever deletes files
   named `jarvis-backup-*`. Whichever folder holds both, each leaves the other
   alone.
-- **The snapshots already in `C:\Users\pcadmin\jarvis-data-snapshots`** stay
+- **The snapshots already in `C:\Users\alex\jarvis-data-snapshots`** stay
   there too. Retention only ever looks in the folder the run itself is writing
   to, so a destination change cannot delete them - and to make sure they are not
   simply forgotten, every run and `status` now print a line naming that folder
@@ -625,7 +625,7 @@ on 2026-10-13. A small probe file was written and then deleted; nothing else
 was changed.
 
 **How NordLocker holds your files.** Its vault,
-`C:\Users\pcadmin\NordLocker_9019064`, is **not** a locked disk. It is a folder
+`C:\Users\alex\NordLocker_9019064`, is **not** a locked disk. It is a folder
 of placeholders - the file names are visible, and the contents are fetched on
 demand. The proof is the filesystem's own record: `fsutil reparsepoint query`
 on that folder reports reparse tag `0x9000201a` (fetch the contents when the
@@ -678,9 +678,9 @@ transparent: the weekly task needs no password and was not changed at all.
 `tools/check_snapshots_encrypted.py` reads the EFS attribute of the folder and of
 every file beneath it, fails naming the plain ones, and proves its own reader
 with `--self-test`; it currently reports **230 paths encrypted, 0 plain** in
-`C:\Users\pcadmin\jarvis-data-snapshots` and **177 paths encrypted, 0 plain** in
-`C:\Users\pcadmin\Documents\Jarvis Backups`. **The catch is that the key is the
-backup:** the files are tied to your Windows account (a self-signed `CN=pcadmin`
+`C:\Users\alex\jarvis-data-snapshots` and **177 paths encrypted, 0 plain** in
+`C:\Users\alex\Documents\Jarvis Backups`. **The catch is that the key is the
+backup:** the files are tied to your Windows account (a self-signed `CN=alex`
 certificate, valid to 2126, private key present), so **export that certificate
 and keep the file somewhere else**, or a lost Windows profile means the snapshots
 can never be read again. What it does **not** protect against: anyone using your
@@ -714,7 +714,7 @@ of them is this tool deciding for you.
   test suite reads the tool's own source and refuses those names, so a later
   "send it to the cloud" option cannot be added without a test going red. Rule 1
   is why, and it is also why chat history stays encrypted on this PC.
-* **It never writes into `C:\Users\pcadmin\.openjarvis`.** The source is opened
+* **It never writes into `C:\Users\alex\.openjarvis`.** The source is opened
   read-only, and the destination *and* any restore target are refused if they
   resolve inside it - so a typo cannot turn a backup into a write over the live
   data. The suite asks for both, expects both to be refused, and checks that

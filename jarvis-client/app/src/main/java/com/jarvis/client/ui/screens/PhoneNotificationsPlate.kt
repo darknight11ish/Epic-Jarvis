@@ -99,7 +99,7 @@ internal fun PhoneNotificationsSwitch(canAct: Boolean, refresh: Int) {
 
     if (unsupported) {
         Text(
-            "Your PC's Jarvis does not have the phone notifications setting yet.",
+            "Your PC's Atlas does not have the phone notifications setting yet.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
         )

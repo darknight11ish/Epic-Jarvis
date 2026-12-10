@@ -526,7 +526,7 @@ await check("a name proved on this PC's own mesh address is offered, not asked f
   // it exactly like the Tailscale name: shown, still editable, and the name
   // it sends is the one that was proved.
   const page = await open({ devices: {
-    list: list(), address: { address: "marioirelan11-alps.nord", source: "mesh" }, start: START,
+    list: list(), address: { address: "example-pc.nord", source: "mesh" }, start: START,
   } });
   await page.waitForTimeout(400);
   const prefilled = await page.locator("#dv-address").inputValue();
@@ -535,9 +535,9 @@ await check("a name proved on this PC's own mesh address is offered, not asked f
   await page.waitForTimeout(300);
   const sent = await calls(page, "pair_start");
   await page.close();
-  assert.equal(prefilled, "marioirelan11-alps.nord", "the proved mesh name is offered");
+  assert.equal(prefilled, "example-pc.nord", "the proved mesh name is offered");
   assert.equal(asked, "", "nothing is asked for when a name was proved");
-  assert.deepEqual(sent, [{ address: "marioirelan11-alps.nord" }]);
+  assert.deepEqual(sent, [{ address: "example-pc.nord" }]);
 });
 
 await check("Cancel ends it on the PC and takes the code away", async () => {

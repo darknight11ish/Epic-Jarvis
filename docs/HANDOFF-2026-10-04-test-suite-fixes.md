@@ -35,16 +35,16 @@ Two handoffs are in play:
 
 | Thing | Value |
 |---|---|
-| Repository | `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main` (a downloaded ZIP — **not** a git clone) |
-| Live backend | `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program` |
+| Repository | `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main` (a downloaded ZIP — **not** a git clone) |
+| Live backend | `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program` |
 | Owner's shell | **PowerShell 5.1** (`pwsh` 7 is not installed). `git 2.55.0` is on PATH. |
-| Python | `py -3` → `C:\Users\pcadmin\AppData\Local\Programs\Python\Python312\python.exe` |
+| Python | `py -3` → `C:\Users\alex\AppData\Local\Programs\Python\Python312\python.exe` |
 
 ### Running the suites
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 $env:PYTHONIOENCODING = "utf-8"          # the console is cp1252; suites print non-ASCII
 py -3 backend\run_suites.py               # or: py -3 backend\test_<name>.py
 ```
@@ -103,7 +103,7 @@ folder, and never overwrites `jarvis-framework.toml`.
   `_rmtree_forced()`.
 - **`backend/jarvis_mcp.py` — the plug-in approval card printed a fake command.**
   It rendered each argument with `json.dumps`, so on Windows the card showed
-  `"C:\\Users\\pcadmin\\..."`. That is not the command that would run, and the
+  `"C:\\Users\\alex\\..."`. That is not the command that would run, and the
   command is exactly what the owner is asked to check. Added `_shown()`.
 
 ### Fixtures and generators
@@ -270,7 +270,7 @@ pass with `test_schedule.py` green.
 ## 6. How to verify where things stand
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"
 powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -FixLineEndings
 ```
 

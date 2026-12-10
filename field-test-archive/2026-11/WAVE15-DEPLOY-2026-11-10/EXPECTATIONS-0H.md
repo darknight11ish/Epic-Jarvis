@@ -10,7 +10,7 @@ Read-only Gate 0H dry run, in the deploy tree at the frozen ref, against the rea
 ```
 cd .dsh-scratch\WAVE15-DEPLOY-2026-11-10\wt
 $env:JARVIS_BACKEND = $null
-py -3 -B tools\reconcile_live_backend.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --ref fd9cb5762c021a4b16508a7c0c75c7073db17fa4 --dry-run
+py -3 -B tools\reconcile_live_backend.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --ref fd9cb5762c021a4b16508a7c0c75c7073db17fa4 --dry-run
 ```
 
 Evidence: `0H-preview-wave15.txt` (pre-run) and run folder `run-20261110-102051\0H-dryrun.txt`
@@ -48,7 +48,7 @@ counted by PLANNED, never by `wrote`.
 ## Live state at 0H time (recorded, not a gate input)
 
 Backend + desktop 0.2.444, phone 0.2.4047, 28 `_jarvis-deploy-backup-tool-*` folders,
-backend listener pid 36612 on 127.0.0.1:4719 and 100.75.21.228:4719, HTTP 403 without a
+backend listener pid 36612 on 127.0.0.1:4719 and 100.64.0.7:4719, HTTP 403 without a
 token, owner TOML 58,409 B / `9C6CDF76...C92D97`, jarvis_gate.py 220,771 B /
 `B410327D...` (both unchanged by the wave-15 apply, which does not ship either).
 

@@ -1213,18 +1213,18 @@ def t_plaintext_is_written_only_when_explicitly_asked():
 
 def t_the_acl_check_names_other_user_aces():
     print("\n--- t_the_acl_check_names_other_user_aces ---")
-    owner = "MARIOSBEASTDESK\\pcadmin"
+    owner = "EXAMPLE-PC\\alex"
     clean = (f"{owner}:(F)\nNT AUTHORITY\\SYSTEM:(F)\n"
              f"BUILTIN\\Administrators:(F)\n")
     check("the owner, SYSTEM and Administrators are the allowed set",
-          jdb.acl_problems_from_icacls(clean, user="pcadmin") == [],
-          jdb.acl_problems_from_icacls(clean, user="pcadmin"))
+          jdb.acl_problems_from_icacls(clean, user="alex") == [],
+          jdb.acl_problems_from_icacls(clean, user="alex"))
     for bad in ("Everyone:(R)", "BUILTIN\\Users:(RX)", "NT AUTHORITY\\Authenticated Users:(R)",
                 "MACHINE\\someone-else:(F)"):
-        got = jdb.acl_problems_from_icacls(bad + "\n", user="pcadmin")
+        got = jdb.acl_problems_from_icacls(bad + "\n", user="alex")
         check(f"an ACE for {bad.split('(')[0].strip()} is NAMED as a problem", bool(got), got)
     check("a deny ACE for another user is also named (it still means the folder is shared)",
-          bool(jdb.acl_problems_from_icacls("Everyone:(DENY)(R)\n", user="pcadmin")))
+          bool(jdb.acl_problems_from_icacls("Everyone:(DENY)(R)\n", user="alex")))
 
 
 def t_a_sealed_run_warns_when_the_data_folder_is_readable_by_others():
@@ -1266,10 +1266,10 @@ def t_a_sealed_run_warns_when_the_data_folder_is_readable_by_others():
 def t_a_file_deeper_than_windows_allows_is_backed_up():
     print("\n--- t_a_file_deeper_than_windows_allows_is_backed_up ---")
     # The mechanism first, so it is readable even where the limit does not bite.
-    short = "C:\\Users\\pcadmin\\.openjarvis\\appearance.json"
+    short = "C:\\Users\\alex\\.openjarvis\\appearance.json"
     check("a path that already fits is handed on untouched",
           jdb._long_path(short) == short, jdb._long_path(short))
-    over = ("C:\\Users\\pcadmin\\Documents\\Jarvis Backups\\.partial-msiqbffm.partial\\"
+    over = ("C:\\Users\\alex\\Documents\\Jarvis Backups\\.partial-msiqbffm.partial\\"
             "apps\\.tasks\\field-test-app-45744cbe8f9e\\app\\build\\intermediates\\"
             "desugar_graph\\debug\\dexBuilderDebug\\out\\currentProject\\"
             + "j" * 64 + "_bucket_0\\graph.bin")

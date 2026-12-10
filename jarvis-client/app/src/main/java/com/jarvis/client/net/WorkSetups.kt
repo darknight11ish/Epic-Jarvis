@@ -97,7 +97,7 @@ object WorkSetups {
 
     /** The PC's backend predates work.patch. */
     const val UPDATE =
-        "This PC's Jarvis does not have the work setups yet. Update the backend by " +
+        "This PC's Atlas does not have the work setups yet. Update the backend by " +
             "running apply-patches.ps1, then open this again."
 
     /** While a step's card waits. The same line as every other card on the phone. */

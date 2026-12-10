@@ -33,9 +33,9 @@ timestamp or a source read rather than a measurement, it says so in the row.
 | what | the build, and where it was read |
 |---|---|
 | **Phone** | **0.2.1443.** Read from the device itself: `dumpsys package com.jarvis.client` → `versionName=0.2.1443`, `versionCode=1000001443`, `lastUpdateTime=2026-10-14 08:24:58`. The app's own Help → About page reads **`Version 0.2.1443`**. Device `f0a5b32b` (OnePlus `CPH2419`). |
-| **The upgrade kept the pairing** | `firstInstallTime=2026-10-09 22:14:29` is unchanged from the earlier pass: the app was **installed over** the old one, not uninstalled first, so the token the phone already held survived. The phone's own Settings → Platform checks reads **Connected**, desktop **`marioirelan11-alps.nord:4719`**, "Connected, and updates are arriving." |
+| **The upgrade kept the pairing** | `firstInstallTime=2026-10-09 22:14:29` is unchanged from the earlier pass: the app was **installed over** the old one, not uninstalled first, so the token the phone already held survived. The phone's own Settings → Platform checks reads **Connected**, desktop **`example-pc.nord:4719`**, "Connected, and updates are arriving." |
 | **The build behind the APK** | The APK is `jarvis-client-c2f0dc3.apk`; `c2f0dc3` is `c2f0dc3f968977f45eb4bdbb02e4ce70bbde8ef9`, *"Merge pull request #416"*, **2026-10-14 02:23:53 -0700**, and it **is** an ancestor of `origin/main` (`git merge-base --is-ancestor c2f0dc3 origin/main` → true). |
-| **Backend** | Read from `127.0.0.1:4719` and from `100.75.21.228:4719` (see §6 — this pass had to start it): `{"routing": true, "jarvis": false, "ollama": false, "proxy": false, "models": [], "default_model": "qwen3.5:9b", "tools": 28}`. |
+| **Backend** | Read from `127.0.0.1:4719` and from `100.64.0.7:4719` (see §6 — this pass had to start it): `{"routing": true, "jarvis": false, "ollama": false, "proxy": false, "models": [], "default_model": "qwen3.5:9b", "tools": 28}`. |
 | **Desktop app** | **Not running.** The same status says `"jarvis": false`, and no `Jarvis` process exists. Stated because two of #419's five rows needed the desktop half of the same feature. |
 
 **The five fixes, each checked as an ancestor of *this* build** — the same instrument #419 used,
@@ -392,7 +392,7 @@ deleted, and every change is named with its restore and its proof.
 
 | what was changed | why it was necessary | restore / proof it is back |
 |---|---|---|
-| **The backend was started** — it was **not running** when this pass began (§6) | four of the five rows need it; the phone read *"Your PC isn't answering."* | Started from the live backend folder with `JARVIS_HUD_BIND=100.75.21.228` and `HUD_TOKEN` set from `jarvis_token_store.py show` **inside the same process, so the token was never on a command line, in a file, or in this record**. **Left running**, and said plainly here: the brief's own premise was that the backend was up, and the owner's phone works again with it. The desktop app's own store (`%APPDATA%\com.jarvis.desktop\jarvis-desktop.json`) reads `"bind_address": "100.75.21.228"` and `"pair_phone_address": "marioirelan11-alps.nord"`, so this reproduces the address its own supervisor would use. **`127.0.0.1:4719` is answered too** — the `loopback-too` behaviour — so nothing that used loopback lost it. |
+| **The backend was started** — it was **not running** when this pass began (§6) | four of the five rows need it; the phone read *"Your PC isn't answering."* | Started from the live backend folder with `JARVIS_HUD_BIND=100.64.0.7` and `HUD_TOKEN` set from `jarvis_token_store.py show` **inside the same process, so the token was never on a command line, in a file, or in this record**. **Left running**, and said plainly here: the brief's own premise was that the backend was up, and the owner's phone works again with it. The desktop app's own store (`%APPDATA%\com.jarvis.desktop\jarvis-desktop.json`) reads `"bind_address": "100.64.0.7"` and `"pair_phone_address": "example-pc.nord"`, so this reproduces the address its own supervisor would use. **`127.0.0.1:4719` is answered too** — the `loopback-too` behaviour — so nothing that used loopback lost it. |
 | **One timer, this pass's own** (`sbde22f6d7d`, labelled `dsh field test timer - delete me`) | it is N5's test subject | **Deleted by the test itself, on the phone**, which is the row. `GET /api/schedule` reads `"jobs": [], "todo": [], "went_off": [], "lists": []`, and the single-job read is 404 `no_such_job`. **None of his reminders was touched**; none was listed before this pass began. |
 | **One backup recovery code, minted** | N11's button is the row | **Never used, never written down, left to lapse** (`prepared` at `1791992092.7379`, expires `1791992992.7379` — 15 minutes). **No commit was sent at all**, and the folder is byte-identical by count, by top-level SHA-256 and by its own mtime (§2.3). |
 | **A device label attempted, and refused** | N14's collision is the row | A refused label leaves nothing behind: `/api/devices` is **byte-identical** across the attempt and both rows read `"label": null`. |
@@ -428,9 +428,9 @@ The standing instruction is to say this rather than route around it.
    on its defaults is **invisible to the phone**. The live `jarvis-framework.toml` reads
    `[security] bind_address = "127.0.0.1"`, and `jarvis_hud.py` refuses a non-loopback bind unless
    `HUD_TOKEN` is set. The phone reaches this PC at the **NordVPN Meshnet** name
-   `marioirelan11-alps.nord:4719` (= `100.75.21.228`), which is the address the desktop app's own
+   `example-pc.nord:4719` (= `100.64.0.7`), which is the address the desktop app's own
    store and the phone's own Settings → Platform checks both name. **The phone did not connect
-   until the backend was bound to `100.75.21.228` with the token set**; until then it read
+   until the backend was bound to `100.64.0.7` with the token set**; until then it read
    *"Your PC isn't answering."* while `curl http://127.0.0.1:4719/api/status` answered 200.
 2. **"the phone's tutorial tab should now show 35 tutorials" is not reachable on this machine, and
    the reason is the PC, not the phone.** The phone draws *"You have met 0 of the 23 lessons

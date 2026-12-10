@@ -49,7 +49,7 @@ class NotesContractTest {
     fun `the list answer is read as the contract sends it, and carries no text`() {
         val v = Notes.view(
             json(
-                """{"ok": true, "root": "C:\\Users\\pcadmin\\Vault", "count": 2,
+                """{"ok": true, "root": "C:\\Users\\alex\\Vault", "count": 2,
                     "notes": [
                       {"path": "Inbox/idea.md", "title": "idea", "size": 812, "mtime": 1761900000.0},
                       {"path": "Journal/today.txt", "title": "today", "size": 20, "mtime": 1761900100.5}
@@ -57,7 +57,7 @@ class NotesContractTest {
                     "truncated": false}""",
             ),
         )
-        assertEquals("C:\\Users\\pcadmin\\Vault", v.root)
+        assertEquals("C:\\Users\\alex\\Vault", v.root)
         assertEquals(2, v.count)
         assertFalse(v.truncated)
         assertEquals(listOf("Inbox/idea.md", "Journal/today.txt"), v.notes.map { it.path })

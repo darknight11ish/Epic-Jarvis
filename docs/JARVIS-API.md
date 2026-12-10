@@ -20479,7 +20479,7 @@ the PC's QR code and proving it holds the session secret; a browser cannot
 run that exchange. So the owner creates the browser's key at the PC:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_devices.py --add-device "iPad Safari" --kind tablet
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_devices.py --add-device "iPad Safari" --kind tablet
 ```
 
 It prints a new `jdk1...` key **once** and stores only its SHA-256; paste it
@@ -42173,7 +42173,7 @@ have it write a tiny runtime state file `~/.openjarvis/phone-listener.json` with
 and then probes the socket."*
 
 **The problem it fixes, measured.** The phone reaches this PC through a SECOND
-`jarvis_hud.py` process started with `JARVIS_HUD_BIND=100.75.21.228`. That
+`jarvis_hud.py` process started with `JARVIS_HUD_BIND=100.64.0.7`. That
 process is unsupervised, and it vanished twice on 2026-11-20. `/api/status`
 reported healthy both times: its keys were activity, budget, business,
 default_model, jarvis, lanes, models, ollama, proxy, routing, tools, … and
@@ -42184,7 +42184,7 @@ healthy PC while both phones were offline.
 
 ```json
 "phone_listener": {"configured": true, "listening": false,
-                   "bind_address": "100.75.21.228:4719"},
+                   "bind_address": "100.64.0.7:4719"},
 "degraded": ["phone_listener_down"]
 ```
 
@@ -42208,7 +42208,7 @@ healthy PC while both phones were offline.
 before, so it never claims a listener that failed to start:
 
 ```json
-{"bind_address": "100.75.21.228", "pid": 12345, "written": "2026-11-20T15:00:00-08:00"}
+{"bind_address": "100.64.0.7", "pid": 12345, "written": "2026-11-20T15:00:00-08:00"}
 ```
 
 Those three fields are the whole file. It is removed on a clean exit (and only
@@ -43011,3 +43011,20 @@ request is answered in chat and never reaches it, and the three safety cards (`a
 event link is stale, and keeps chat's own short undo history in memory. A device with no
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
+
+## Google Tasks (stage 1, read-only, 2026-12-09)
+
+Installed by `plugins/ready/google-tasks` (no patch). All routes sit behind the
+usual origin and `X-Jarvis-Token` checks, and none raises a card in stage 1
+because nothing is written to Google. Set-up: `docs/GOOGLE-TASKS-SETUP.md`.
+
+| Route | Does |
+|---|---|
+| `GET /api/google-tasks/status` | `enabled`, `connected`, `client_from` ("its own", "Calendar's" or ""), `needs`, `flow`; never a token |
+| `GET /api/google-tasks/tasks` | `{ok, connected, lists:[{title, tasks:[{id,title,due,notes,list}]}], tasks, count, message}`; open tasks only; text is outside text; while switched off answers `ok:false, switched_off:true` and calls nothing |
+| `POST /api/google-tasks/start` | begins the sign-in (loopback `127.0.0.1` redirect, PKCE, checked state); scope `tasks.readonly` |
+| `POST /api/google-tasks/cancel` | stops a sign-in that is waiting |
+| `POST /api/google-tasks/disconnect` | `{revoke: true}` revokes at Google and forgets the token |
+| `POST /api/google-tasks/enable` | `{"enabled": true\|false}`; the switch, off by default; signing in does not turn it on |
+| `POST /api/google-tasks/client` | `{client_id, client_secret}`; optional, Calendar's client is used if absent |
+

@@ -79,18 +79,18 @@ pwsh -File tools/offdevice/Invoke-OffDeviceKotlin.ps1 -Test jarvis-client/app/sr
 Real output (2026-10-08):
 
 ```
-offdevice: checked out:   C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\offdevice
-offdevice: Gradle cache:  C:\Users\pcadmin\.gradle\caches\modules-2\files-2.1
+offdevice: checked out:   C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\offdevice
+offdevice: Gradle cache:  C:\Users\alex\.gradle\caches\modules-2\files-2.1
 offdevice: pinned Kotlin: 2.4.20   JUnit: 4.13.2
-offdevice: work dir:      C:\Users\pcadmin\AppData\Local\Temp\offdevice-wnvbq5prw2p
+offdevice: work dir:      C:\Users\alex\AppData\Local\Temp\offdevice-wnvbq5prw2p
 offdevice: compiling:     1 Kotlin file(s)
 offdevice:   ApprovalDecisionTest.kt
-offdevice:   org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.20 C:\Users\pcadmin\.gradle\caches\...\kotlin-compiler-embeddable-2.4.20.jar
-offdevice:   org.jetbrains.kotlin:kotlin-stdlib:2.4.20            C:\Users\pcadmin\.gradle\caches\...\kotlin-stdlib-2.4.20.jar
-offdevice:   junit:junit:4.13.2                                   C:\Users\pcadmin\.gradle\caches\...\junit-4.13.2.jar
-offdevice:   org.hamcrest:hamcrest-core:1.3                       C:\Users\pcadmin\.gradle\caches\...\hamcrest-core-1.3.jar
-offdevice:   org.jetbrains:annotations:23.0.0                     C:\Users\pcadmin\.gradle\caches\...\annotations-23.0.0.jar
-offdevice:   org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0 C:\Users\pcadmin\.gradle\caches\...\kotlinx-coroutines-core-jvm-1.9.0.jar
+offdevice:   org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.20 C:\Users\alex\.gradle\caches\...\kotlin-compiler-embeddable-2.4.20.jar
+offdevice:   org.jetbrains.kotlin:kotlin-stdlib:2.4.20            C:\Users\alex\.gradle\caches\...\kotlin-stdlib-2.4.20.jar
+offdevice:   junit:junit:4.13.2                                   C:\Users\alex\.gradle\caches\...\junit-4.13.2.jar
+offdevice:   org.hamcrest:hamcrest-core:1.3                       C:\Users\alex\.gradle\caches\...\hamcrest-core-1.3.jar
+offdevice:   org.jetbrains:annotations:23.0.0                     C:\Users\alex\.gradle\caches\...\annotations-23.0.0.jar
+offdevice:   org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0 C:\Users\alex\.gradle\caches\...\kotlinx-coroutines-core-jvm-1.9.0.jar
 offdevice: compiled OK:   1 class file(s)
 offdevice: running:       com.jarvis.client.ApprovalDecisionTest
 offdevice: working dir:   ...\.dsh-scratch\offdevice  (tests that walk up for repo files start here)
@@ -235,7 +235,7 @@ actually produced each test class before it runs anything.
 
 ```
 ########## A. a source file that does not compile
-C:\Users\pcadmin\AppData\Local\Temp\offdevice-xdxcjjtoy2n\src\Broken.kt:4:32: error: none of the following candidates is applicable:
+C:\Users\alex\AppData\Local\Temp\offdevice-xdxcjjtoy2n\src\Broken.kt:4:32: error: none of the following candidates is applicable:
 fun times(other: Int): Int:
   Argument type mismatch: actual type is 'String', but 'Int' was expected.
     fun twice(n: Int): Int = n * "two"
@@ -330,7 +330,7 @@ directory**, which already holds about 2 GB of compiled debug output: a worktree
 built into its own `target/` starts cold and recompiles every crate.
 
 ```powershell
-$env:CARGO_TARGET_DIR = "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\jarvis-desktop\src-tauri\target"; cd jarvis-desktop\src-tauri; cargo fmt --check; cargo check --all-targets; cargo clippy --all-targets -- -D warnings; cargo test --lib
+$env:CARGO_TARGET_DIR = "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\jarvis-desktop\src-tauri\target"; cd jarvis-desktop\src-tauri; cargo fmt --check; cargo check --all-targets; cargo clippy --all-targets -- -D warnings; cargo test --lib
 ```
 
 Real output (2026-10-08, from a fresh worktree at `origin/main`, rustc 1.98.1 -

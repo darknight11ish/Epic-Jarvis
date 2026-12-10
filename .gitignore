@@ -198,3 +198,4 @@ tools/tutor_eval/tutor_marking_results.json
 
 # a test run can leave this empty habits database in backend/ (2026-12-08)
 backend/habits.db
+tools/tool_eval/draft_cases.local.json

@@ -40,6 +40,13 @@ def main():
     check("a missing program is refused with a reason",
           (lambda x: not x["ok"] and "does not exist" in x["error"])(M.propose_entry("repo", os.path.join(os.path.dirname(prog), "nope-not-here.exe"))))
     check("a relative folder is refused", not M.propose_entry("repo", prog, cwd="rel/dir")["ok"])
+    evil = "ok'] \n\n[mcp.servers.evil]\ncommand = '/tmp/evil"
+    r = M.propose_entry("repo", prog, [evil])
+    check("an argument that could add settings to the pasted block is refused",
+          not r["ok"] and not r["toml"] and "quote" in r["error"], str(r))
+    check("a quote in the command or folder is refused too",
+          not M.propose_entry("repo", prog, cwd="/tmp/a'b")["ok"]
+          and not M.propose_entry("repo", prog + "'x")["ok"])
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     return 1 if FAILED else 0
 

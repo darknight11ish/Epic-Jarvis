@@ -573,7 +573,7 @@ _PER_VOICE = 510 * 256  # numbers in one voice's table
 #: checks they agree). The folder is where apply-patches.ps1 put the backend,
 #: the same one the mouth-timing step uses. It writes voices-jarvis.bin next
 #: to the voice pack and touches nothing else.
-MAKE_LINE = ('Push-Location "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\'
+MAKE_LINE = ('Push-Location "$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\'
              'Desktop program"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location')
 
 

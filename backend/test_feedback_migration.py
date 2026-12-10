@@ -13,7 +13,7 @@ described below, because the owner's file has since migrated to v2.
 
 WHY A FIXTURE, AND NOT THE LIVE FILE (owner ruling Q9, 2026-11-09). This suite
 used to copy the owner's live `feedback.db`
-(`C:\\Users\\pcadmin\\.openjarvis\\feedback.db`) and assert the copy was still
+(`C:\\Users\\alex\\.openjarvis\\feedback.db`) and assert the copy was still
 pre-v2. On the owner's PC that file has since migrated to v2, so the copy half
 failed at the desk every time, while CI - which has no live file - skipped it.
 Q9's ruling: run the migration against an EXPLICIT pre-v2 FIXTURE COPY in

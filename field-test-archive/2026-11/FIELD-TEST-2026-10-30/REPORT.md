@@ -17,7 +17,7 @@ NOT-TESTABLE are never counted as passes.**
 `b0aabefcd`, 45 modified entries) and was **never written to**. Every claim about the repository in
 this report was read with `git show origin/main:<path>` / `git grep origin/main` at
 **`origin/main = 57c14136c`**. Every claim about the live install was read from
-`C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program` (read-only).
+`C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program` (read-only).
 
 ---
 
@@ -108,7 +108,7 @@ Hosts:
   [0] hostId=... pkg:com.android.launcher  widgets.size=8 zombie=false
 ```
 
-**The saved widget is still on the PC (measured).** `C:\Users\pcadmin\.openjarvis\widgets.json`
+**The saved widget is still on the PC (measured).** `C:\Users\alex\.openjarvis\widgets.json`
 (360 B, written 2026-10-30 06:26:15) holds:
 
 ```json
@@ -213,7 +213,7 @@ The routes exist, on the live install, now. Measured in the live install's own f
   the tests name the route: `origin/main:backend/test_chat_log.py:998` calls
   `H.handle_post("/api/history/archive", …)` — a suite check, not field evidence.
 * **The route has never been exercised on this install.** The live audit log
-  `C:\Users\pcadmin\.openjarvis\logs\jarvis-2026-10-30.jsonl` (written through
+  `C:\Users\alex\.openjarvis\logs\jarvis-2026-10-30.jsonl` (written through
   `jarvis_framework.audit_log`, required by `jarvis_chat_log.py:3812-3817`) contains **no**
   `history.pin` and **no** `history.archive` event. (`_audit("history.pin", …)` is
   `jarvis_chat_log.py:4136`, `_audit("history.archive", …)` is `:4156`.)
@@ -358,7 +358,7 @@ published build (`0.2.3272` / `d72735a`, asset 15:22 PDT) — see §1.
 
 For the Lead's own follow-up: the cheapest confirmation of (2) after the owner taps is the live
 audit log line `"event": "history.archive"` in
-`C:\Users\pcadmin\.openjarvis\logs\jarvis-2026-10-30.jsonl` (or `GET /api/history?archived=1` with
+`C:\Users\alex\.openjarvis\logs\jarvis-2026-10-30.jsonl` (or `GET /api/history?archived=1` with
 the token, by whoever is permitted to call the live API).
 
 ---
@@ -536,7 +536,7 @@ not opened, because this batch is for rows reachable **without** the biometric S
 | 23 | What Jarvis is doing right now (`now`) | **PASS** | Home → Brain → `What Jarvis is doing` section → DOING plate. Read `Link live · board read just now`, `Activity — Idle`, `Power — Active`, `Route — Not reported`, and the plate `WHAT JARVIS IS DOING / Nothing yet. Steps appear here while Jarvis answers with its tools.` The feature is the read-only state readout; it was operated and observed. |
 | 24 | How much Jarvis may interrupt you (`attention-budget`) | **PARTIAL** | Brain: `ATTENTION BUDGET`, `3 of 3 spoken interruptions left today`, `Speak up`, and *"Turning the count down applies at once. Turning it up asks you on the PC first, and nothing changes until you answer there."* Value read; changing it is a write (not done). |
 | 25 | Focus session (`focus`) | **PARTIAL** | Brain → `Your projects and goals` region: `Last session`, `Focus session stopped early.`, `On target: 0 of 1 minute (10 planned).`, `No drifts.`, `100% focused.` Read the last-session report; starting a session is a state change (not done). |
-| 51 | Folders Jarvis may look in (`folders`) | **PASS** | Settings → `Folders Jarvis may look in`. Read the folder list `Documents — C:\Users\pcadmin\Documents — Remove`, `Folders are added on the PC: Settings, Folders Jarvis may look in.`, `PDF, Word, Excel and PowerPoint files can be read.` Read-only list; opened and read. |
+| 51 | Folders Jarvis may look in (`folders`) | **PASS** | Settings → `Folders Jarvis may look in`. Read the folder list `Documents — C:\Users\alex\Documents — Remove`, `Folders are added on the PC: Settings, Folders Jarvis may look in.`, `PDF, Word, Excel and PowerPoint files can be read.` Read-only list; opened and read. |
 | 53 | Tutorials and the FAQ (`tutorials`) | **PARTIAL** | Help tab: FAQ index read (`Do I need Tailscale for this to work?`, `Does this app run any AI on my phone?`, `How do I teach Jarvis my voice? …`, `Why can't I approve everything waiting for me in one tap?`, …); opened `How do I update Jarvis?` and read its full answer (*"Most of it in one command… scripts/update-jarvis.ps1… This app: install the newest file from the release page over the old one; it stays paired."*). The FAQ half was driven; the tutorials catalogue half was not reached on this screen. |
 | 56 | A browser without a window (`browser-engine`) | **PARTIAL** | Settings → `Browser without a window (Obscura)`. Read `Off. Jarvis uses the visible browser only.`, `Obscura is not installed on this PC yet.`, plus the full explanation. State read; the behaviour needs Obscura installed on the PC (a PC-side install, not done). |
 | 58 | Talk to a chatbot for me (`chatbot`) | **NOT-REACHABLE** | Brain → `TALK TO A CHATBOT FOR ME` (explanation read: *"Jarvis asks an AI chatbot about something for you, and writes its own follow-up questions on this PC, within limits you set. One approval card covers the whole conversation…"*), and the per-site state: `Gemini — Jarvis's Gemini window has never been signed in…`, `ChatGPT — …never been signed in…`, `Claude` listed. Blocked by the owner's accounts: nothing can be operated without a sign-in on the PC. |
@@ -594,7 +594,7 @@ here; that was the earlier pass's question and this batch does not re-answer it.
 
 ## Gemini-authorized agent pass 2026-10-30 18:17–18:27 PDT (widget re-pick, to-do round trip, archive)
 
-**Authority / scope.** Gemini's F1–F6 rulings (`C:\Users\pcadmin\Downloads\gemini_rulings_f1_to_f6_field_test_gaps_2026_10_30.md`,
+**Authority / scope.** Gemini's F1–F6 rulings (`C:\Users\alex\Downloads\gemini_rulings_f1_to_f6_field_test_gaps_2026_10_30.md`,
 §2 F3/F5) authorize an agent to drive the widget re-pick, the reversible archive, and the 93 SCREEN
 rows, with every state restored. This pass therefore made **three reversible drives only**: the
 slot-2 widget re-pick, one scratch To-Do add+delete, and an attempt at one archive round trip. No
@@ -650,7 +650,7 @@ commands, (d) post-action dumps, (e) restoration dump / audit-log lines — all 
   show, and the item's real name is proven by the PC audit line below.
 * **Delete**: tapped `Delete` (`345,1467`) → `p4-t2-deleted.xml` shows `Nothing on your to-do list.`
   again. **Pre-test state restored.**
-* **PC-side proof** (read-only, `C:\Users\pcadmin\.openjarvis\logs\jarvis-2026-10-31.jsonl`):
+* **PC-side proof** (read-only, `C:\Users\alex\.openjarvis\logs\jarvis-2026-10-31.jsonl`):
   ```
   L1: {"t": 1793409917.669, "iso": "2026-10-31T01:25:17Z", "event": "schedule.add", "detail": {"id": "sb4346b7243", "kind": "todo", "repeats": false}}
   L2: {"t": 1793409929.603, "iso": "2026-10-31T01:25:29Z", "event": "schedule.act", "detail": {"id": "sb4346b7243", "kind": "todo", "do": "delete"}}
@@ -697,7 +697,7 @@ Phone: `f0a5b32b  device`, `topResumedActivity=com.android.launcher/.Launcher`, 
 to close row 71's remaining desktop half to PASS. **It could not be reached, and the reason is
 recorded here rather than smoothed over.**
 
-**Build measured (a).** `C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe` —
+**Build measured (a).** `C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe` —
 **FileVersion 0.2.368, ProductVersion 0.2.368** (exe `LastWriteTime 2026-10-30 10:42:52`); registry
 `DisplayVersion 0.2.368`. `desktop-latest` (read-only `gh release view`) is **Jarvis Desktop 0.2.368
 from commit `bd30231` on main**, i.e. the installed app is the published 0.2.368 build.
@@ -706,14 +706,14 @@ from commit `bd30231` on main**, i.e. the installed app is the published 0.2.368
 
 1. At 18:44 PDT the desktop app was **not running** (`Get-Process jarvis*` → none); the Python
    backend was running and listening (`python` pid 48324 on `127.0.0.1:4719` and
-   `100.75.21.228:4719`, from `netstat -ano`).
+   `100.64.0.7:4719`, from `netstat -ano`).
 2. Five launch attempts all failed with the **same hard crash**: three direct `Start-Process`
    attempts, once via the Desktop `.lnk` shortcut, and once through the `Shell.Application` COM
    server (`ShellExecute`). Each produced a Windows `Application Error` id 1000:
    `Faulting application name: jarvis-desktop.exe, version: 0.2.368.0 … Exception code: 0xc0000409
    … Fault offset: 0x000000000073fbc5` (BEX64 fail-fast). Five events between **18:45:28 and
    18:49:21 PDT**, recorded in `pass5\desktop-calendar-ui-evidence.txt`.
-3. The app's own log (`C:\Users\pcadmin\AppData\Local\com.jarvis.desktop\logs\jarvis-desktop.log`,
+3. The app's own log (`C:\Users\alex\AppData\Local\com.jarvis.desktop\logs\jarvis-desktop.log`,
    UTC timestamps) shows **no new "===== Jarvis Desktop 0.2.0 starting =====" line for any of the
    five attempts** — the process dies before its logger initialises. Its last successful start was
    `00:57:49Z` (= **17:57:49 PDT**, `HUD window created for http://127.0.0.1:4719`, backend pid
@@ -751,11 +751,11 @@ period line, the **Month/Week/Day** tabs, and the side list **"Today"** plus any
 "Field test" event was deleted, so an empty day is expected). That is one click plus one read.
 
 **For the later F6 update run (read-only note, no token).** **Jarvis backend IS running** —
-`python` pid 48324, listening on `127.0.0.1:4719` and `100.75.21.228:4719`. **The desktop app is NOT
+`python` pid 48324, listening on `127.0.0.1:4719` and `100.64.0.7:4719`. **The desktop app is NOT
 running** (all launch attempts from this session crash as above; it was last started successfully at
 17:57:49 PDT). **The phone `f0a5b32b` is connected** (`adb devices` → `f0a5b32b device`); it was
 shown `Connected` in the app at 18:20 and the Devices page lists `OnePlus (this phone) · paired
-10 Oct`, and `C:\Users\pcadmin\.openjarvis\devices\registry.json` was last written 18:48:32 — i.e.
+10 Oct`, and `C:\Users\alex\.openjarvis\devices\registry.json` was last written 18:48:32 — i.e.
 paired and talking to the backend. Nothing was approved, changed, installed or pushed in this pass.
 
 **Raw evidence in `pass5\`**: `desktop-calendar-ui-evidence.txt` (build, launch attempts, five WER

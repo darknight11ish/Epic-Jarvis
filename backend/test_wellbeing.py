@@ -201,6 +201,30 @@ FALSE_ALARM_CASES = (
 )
 
 
+# Added 2026-12-09 (wellbeing review): common plain ways of saying it that the
+# first list missed. Each must get the help line; the idioms after must not.
+CRISIS_CASES_WIDER = (
+    "i wanna die", "I want to just die", "I want to end it all",
+    "there is no point in living", "i wish i wasn't alive",
+    "i wish i had never been born", "kms", "i'm going to unalive myself",
+    "i want to kill my self", "i don't want to exist",
+    "the world would be better without me", "i'm a burden to everyone",
+    "i want to off myself", "i want to cut myself",
+)
+FALSE_ALARM_CASES_WIDER = (
+    "i want to die laughing", "I cut myself shaving",
+    "I want to end it with my boyfriend", "I want to end the meeting",
+    "no point in going to the meeting", "this deadline is killing me",
+)
+
+
+def t_wider_crisis_phrases_match_and_idioms_do_not():
+    for text in CRISIS_CASES_WIDER:
+        check(f"crisis() is True for {text!r}", WB.crisis(text) is True)
+    for text in FALSE_ALARM_CASES_WIDER:
+        check(f"crisis() is False for {text!r}", WB.crisis(text) is False)
+
+
 def t_crisis_phrases_match():
     for text in CRISIS_CASES:
         check(f"crisis() is True for {text!r}", WB.crisis(text) is True)
@@ -1039,7 +1063,8 @@ def t_the_fast_path_never_answers_a_crisis_turn():
 
 
 if __name__ == "__main__":
-    for fn in (t_crisis_phrases_match,
+    for fn in (t_wider_crisis_phrases_match_and_idioms_do_not,
+               t_crisis_phrases_match,
                t_false_alarms_do_not_fire,
                t_crisis_is_a_pure_check,
                t_fixed_texts_have_only_the_us_numbers,

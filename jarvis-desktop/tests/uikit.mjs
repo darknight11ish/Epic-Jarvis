@@ -333,7 +333,7 @@ export function makeGraph(scale = 1) {
     push({ id, label: `Entity ${i}`, group: "entity", weight: 1 });
     links.push({ source: `fact:${i % (60 * scale)}`, target: id, kind: "about" });
   }
-  return { nodes, links, counts: {}, sources: {}, config_dir: "C:\\Users\\pcadmin\\.openjarvis" };
+  return { nodes, links, counts: {}, sources: {}, config_dir: "C:\\Users\\alex\\.openjarvis" };
 }
 
 /**
@@ -394,7 +394,7 @@ export const BRAIN = {
   // fails if this fixture names a field the real status() does not send - it
   // used to invent documents/chunks/path/model, which hid that the pane read
   // fields that never arrive.
-  memory: { available: true, db: "C:\\Users\\pcadmin\\.openjarvis\\memory.db",
+  memory: { available: true, db: "C:\\Users\\alex\\.openjarvis\\memory.db",
             facts: 612, current: 590, retired: 22,
             embedder: "BAAI/bge-small-en-v1.5", semantic: true, vector_search: true,
             unembedded: 0, erased: 0, entities: 40,
@@ -545,11 +545,11 @@ export const UPDATE_NONE = {
  */
 export const UPDATE_BOTH = {
   where: {
-    repo: "C:\\Users\\pcadmin\\Epic-Jarvis",
-    backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+    repo: "C:\\Users\\alex\\Epic-Jarvis",
+    backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
     backendTyped: null,
     backendSource: "the folder this app starts Jarvis from",
-    script: "C:\\Users\\pcadmin\\Epic-Jarvis\\scripts\\apply-patches.ps1",
+    script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
     blocked: null,
     // The three paces, as tools/update_backend.py --modes-json answers them and
     // backend_update.rs reads them back. A scenario can replace this table to
@@ -570,7 +570,7 @@ export const UPDATE_BOTH = {
   },
   notTold: {
     repo: null,
-    backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+    backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
     backendTyped: null,
     backendSource: "the folder this app starts Jarvis from",
     script: null,
@@ -784,7 +784,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
                      bindAddress: window.__apiSettings.bindAddress,
                      baseProblem: window.__apiSettings.baseProblem || null,
                      bindAddressProblem: window.__apiSettings.bindAddressProblem || null,
-                     store: "C:\\Users\\pcadmin\\AppData\\Roaming\\jarvis-desktop.json" };
+                     store: "C:\\Users\\alex\\AppData\\Roaming\\jarvis-desktop.json" };
           }
           case "reveal_pairing_token": {
             const s = window.__apiSettings;
@@ -1229,11 +1229,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const ub = window.__updateBoth || {};
             if (ub.statusFails) throw new Error(ub.statusFails);
             return ub.where || {
-              repo: "C:\\Users\\pcadmin\\Epic-Jarvis",
-              backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+              repo: "C:\\Users\\alex\\Epic-Jarvis",
+              backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
               backendTyped: null,
               backendSource: "the folder this app starts Jarvis from",
-              script: "C:\\Users\\pcadmin\\Epic-Jarvis\\scripts\\apply-patches.ps1",
+              script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
               blocked: null,
               modes: window.__updateModes || [],
               modesNote: null,
@@ -1246,11 +1246,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (ub.saveFails) throw new Error(ub.saveFails);
             return ub.afterSave || {
               repo: args.repo || null,
-              backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+              backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
               backendTyped: args.backend || null,
               backendSource: args.backend ? "set on this card"
                 : "the folder this app starts Jarvis from",
-              script: "C:\\Users\\pcadmin\\Epic-Jarvis\\scripts\\apply-patches.ps1",
+              script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
               blocked: null,
               modes: window.__updateModes || [],
               modesNote: null,
@@ -1886,7 +1886,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             window.__memoryWrites.push({ cmd });
             return window.__exportCancelled
               ? { cancelled: true }
-              : { saved: "C:\\Users\\pcadmin\\Documents\\jarvis-memory-2026-09-23.json", facts: 3 };
+              : { saved: "C:\\Users\\alex\\Documents\\jarvis-memory-2026-09-23.json", facts: 3 };
           case "brain_memory_as_of":
             // The server echoes the moment it answered for; one that could
             // not use the date answers today's list with no `known_at`.

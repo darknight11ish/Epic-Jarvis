@@ -18,7 +18,7 @@ the 8 GB card to fit.
 ## 1. The one line you asked to be confirmed
 
 **`max_download_gb` is 20.** Line 539 of
-`C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis-framework.toml`.
+`C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\jarvis-framework.toml`.
 The sibling's backup beside it still says 12. Nothing was restored, nothing was
 changed.
 

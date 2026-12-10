@@ -577,7 +577,7 @@ and passwords taken out (`docs/INSTALL.md:1074-1075`).
 repository folder:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
 ```
 
 Its **"Can your phone reach Jarvis?"** lines check the phone address, Tailscale
@@ -652,7 +652,7 @@ take.
 **Check the PC is on the network the phone can see.** The phone reaches the PC only
 by a name ending `.ts.net` or `.nord` (never a bare number —
 `jarvis-client/app/src/main/java/com/jarvis/client/data/PhoneAddress.kt`). Measured
-2026-10-28 on the owner's PC: its `100.75.21.228` address was on the **NordLynx**
+2026-10-28 on the owner's PC: its `100.64.0.7` address was on the **NordLynx**
 interface, while `tailscale status` answered **"Logged out."** — so a phone paired by
 a `.ts.net` name had nothing to reach, and no amount of re-pairing on the phone could
 have fixed it.

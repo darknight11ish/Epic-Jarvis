@@ -63,7 +63,7 @@ await check("the list is the PC's: kind, target and mode in its own words", asyn
   assert.equal(v.items.length, 3);
   assert.equal(v.items[0].kindWords, KINDS.folder);
   assert.equal(v.items[0].modeWords, MODE_BLOCKED);
-  assert.equal(v.items[0].target, "C:\\Users\\pcadmin\\Documents\\Taxes");
+  assert.equal(v.items[0].target, "C:\\Users\\alex\\Documents\\Taxes");
   assert.equal(v.items[1].modeWords, MODE_READONLY);
   assert.equal(v.items[2].kindWords, KINDS.program);
   assert.match(v.items[2].modeHint, /See it, never act/);
@@ -100,8 +100,8 @@ await check("the running programs are names only, lower-cased, unique and sorted
 });
 
 await check("a picker answers a path or a cancelled dialog, never a file system", async () => {
-  assert.equal(readPick({ ok: true, path: "C:\\Users\\pcadmin\\Documents\\Taxes" }),
-    "C:\\Users\\pcadmin\\Documents\\Taxes");
+  assert.equal(readPick({ ok: true, path: "C:\\Users\\alex\\Documents\\Taxes" }),
+    "C:\\Users\\alex\\Documents\\Taxes");
   assert.equal(readPick({ cancelled: true }), "");
   assert.equal(readPick(null), "");
 });
@@ -258,7 +258,7 @@ if (K) {
     const errors = page.__errors;
     await page.close();
     assert.equal(rows.length, 3);
-    assert.equal(rows[0][0], "C:\\Users\\pcadmin\\Documents\\Taxes");
+    assert.equal(rows[0][0], "C:\\Users\\alex\\Documents\\Taxes");
     assert.match(rows[0][1], /Folder · Blocked — no access/);
     assert.match(rows[1][1], /File · Read-only/);
     assert.match(text, /See it, never act/);
@@ -267,7 +267,7 @@ if (K) {
   });
 
   await check("Settings: Add a folder asks the picker, then the mode, then ONE add", async () => {
-    const page = await settings({ pick: { ok: true, path: "C:\\Users\\pcadmin\\Documents\\Taxes" } });
+    const page = await settings({ pick: { ok: true, path: "C:\\Users\\alex\\Documents\\Taxes" } });
     await page.locator("#pr-add-folder").click();
     await page.waitForFunction(() =>
       document.querySelector("#pr-choice") && !document.querySelector("#pr-choice").hidden,
@@ -280,17 +280,17 @@ if (K) {
       (document.querySelector("#pr-status") || {}).textContent || ""), null, { timeout: 5000 });
     const calls = await page.evaluate(() => window.__protectionCalls);
     await page.close();
-    assert.equal(target, "C:\\Users\\pcadmin\\Documents\\Taxes");
+    assert.equal(target, "C:\\Users\\alex\\Documents\\Taxes");
     assert.match(hint, /writes|refused/);
     const pick = calls.find((c) => c[0] === "protection_pick");
     assert.deepEqual(pick[1], { kind: "folder" });
     const added = calls.find((c) => c[0] === "add_protection");
-    assert.deepEqual(added[1], { kind: "folder", target: "C:\\Users\\pcadmin\\Documents\\Taxes",
+    assert.deepEqual(added[1], { kind: "folder", target: "C:\\Users\\alex\\Documents\\Taxes",
                                  mode: "readonly" });
   });
 
   await check("Settings: Add a file defaults to Blocked (the recommended mode)", async () => {
-    const page = await settings({ pick: { ok: true, path: "C:\\Users\\pcadmin\\notes\\budget.md" } });
+    const page = await settings({ pick: { ok: true, path: "C:\\Users\\alex\\notes\\budget.md" } });
     await page.locator("#pr-add-file").click();
     await page.waitForFunction(() =>
       document.querySelector("#pr-choice") && !document.querySelector("#pr-choice").hidden,
@@ -303,7 +303,7 @@ if (K) {
       .find((c) => c[0] === "add_protection"));
     await page.close();
     assert.equal(blockedChecked, true);
-    assert.deepEqual(added[1], { kind: "file", target: "C:\\Users\\pcadmin\\notes\\budget.md",
+    assert.deepEqual(added[1], { kind: "file", target: "C:\\Users\\alex\\notes\\budget.md",
                                  mode: "blocked" });
   });
 
@@ -380,7 +380,7 @@ if (K) {
   });
 
   await check("Settings: a protected path is text, never markup", async () => {
-    const nasty = "C:\\Users\\pcadmin\\<img src=x onerror=alert(1)>";
+    const nasty = "C:\\Users\\alex\\<img src=x onerror=alert(1)>";
     const view = JSON.parse(JSON.stringify(body("view_list")));
     view.items[0].target = nasty;
     const page = await settings({ view });

@@ -220,7 +220,7 @@ duration: "13m 32s"
 duration_seconds: 812
 source: "phone call, speaker recording"
 speakers: ["You", "Speaker 1"]
-audio: "C:\\Users\\pcadmin\\.openjarvis\\call-recordings\\call_...\\audio.wav"
+audio: "C:\\Users\\alex\\.openjarvis\\call-recordings\\call_...\\audio.wav"
 session: "call_..."
 consent: "Recorded locally; tell the other person"
 speaker_labels: "owner-print+clusters"
@@ -240,7 +240,7 @@ Speakers: You, Speaker 1.
 [13:36:09] You: hello?
 [13:36:12] Speaker 1: hi, can you hear me?
 ...
-Audio: C:\Users\pcadmin\.openjarvis\call-recordings\call_...\audio.wav
+Audio: C:\Users\alex\.openjarvis\call-recordings\call_...\audio.wav
 ```
 
 Every line's time is the **time of day** it was said (the call's start plus the

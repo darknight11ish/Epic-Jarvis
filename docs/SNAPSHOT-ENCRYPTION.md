@@ -20,16 +20,16 @@ there to type anything.**
 
 Encrypted, and verified file by file:
 
-* **`C:\Users\pcadmin\jarvis-data-snapshots`** - the folder the weekly task
+* **`C:\Users\alex\jarvis-data-snapshots`** - the folder the weekly task
   writes to. 230 paths, every one of them encrypted.
-* **`C:\Users\pcadmin\Documents\Jarvis Backups`** - the folder you chose in
+* **`C:\Users\alex\Documents\Jarvis Backups`** - the folder you chose in
   Jarvis. 177 paths, every one encrypted. That includes the **four
   `.jbak` archives** from the older backup tool, and every snapshot folder
   inside it.
 
 Deliberately **not** encrypted, and this is the important half of the list:
 
-* **`C:\Users\pcadmin\.openjarvis`** - the live databases Jarvis is using right
+* **`C:\Users\alex\.openjarvis`** - the live databases Jarvis is using right
   now. Encrypting these would put EFS in the path of the running app: every read
   and write, by every part of Jarvis and by any other tool that opens them. It
   is not needed for this job (the snapshots are the copy that leaves the
@@ -59,7 +59,7 @@ says "plain".
 So each folder was done twice, second command first in effect:
 
 ```powershell
-cipher /e "C:\Users\pcadmin\jarvis-data-snapshots" ; cipher /e /s:"C:\Users\pcadmin\jarvis-data-snapshots"
+cipher /e "C:\Users\alex\jarvis-data-snapshots" ; cipher /e /s:"C:\Users\alex\jarvis-data-snapshots"
 ```
 
 The first line is what makes **future** snapshots encrypted; the second, with
@@ -77,7 +77,7 @@ And what an individual file says now - `E` means Encrypted, `U` would mean
 plain:
 
 ```
-C:\Users\pcadmin\jarvis-data-snapshots\jarvis-snap-20261014-001555\
+C:\Users\alex\jarvis-data-snapshots\jarvis-snap-20261014-001555\
 New files added to this directory will be encrypted.
 
 E manifest.json
@@ -110,7 +110,7 @@ Two things there matter more than the rest:
 
 The scheduled task itself was then read back and is **unchanged**: `Jarvis
 Personal Data Backup`, next run `10/18/2026 3:00:00 AM`, state `Ready`, running
-as `pcadmin` through `pythonw.exe` with no administrator and no stored password.
+as `alex` through `pythonw.exe` with no administrator and no stored password.
 Nothing about it needed to change for EFS, because EFS is tied to that same
 account.
 
@@ -129,7 +129,7 @@ snapshot being encrypted, and none changed.
 
 EFS encrypts each file with a random key, and then locks that key with a
 certificate and private key belonging to your Windows account
-(`CN=pcadmin`, valid until 2126). Files encrypted that way can be read by your
+(`CN=alex`, valid until 2126). Files encrypted that way can be read by your
 account and by nothing else - not by another account on this PC, not by you
 after a Windows reinstall, not by a repair shop, not by Microsoft.
 
@@ -144,7 +144,7 @@ is not printed anywhere and this assistant did not choose one - a password that
 has been through a chat window is not a secret.
 
 ```powershell
-$pw = Read-Host "New password for the key file" -AsSecureString ; Export-PfxCertificate -Cert Cert:\CurrentUser\My\22A53F1F46CD7134C6888458290A983A8AC2C8EF -FilePath "$env:USERPROFILE\Desktop\pcadmin-efs-key.pfx" -Password $pw
+$pw = Read-Host "New password for the key file" -AsSecureString ; Export-PfxCertificate -Cert Cert:\CurrentUser\My\22A53F1F46CD7134C6888458290A983A8AC2C8EF -FilePath "$env:USERPROFILE\Desktop\alex-efs-key.pfx" -Password $pw
 ```
 
 One line, ready to paste. It asks once for a password (nothing appears as you
@@ -152,7 +152,7 @@ type, and it is not stored anywhere), then writes the key file. **Run it
 yourself, and choose your own password** - a password that has been through a
 chat window is not a secret, and this assistant did not choose one for you.
 
-* **Where the file lands:** your **Desktop**, as `pcadmin-efs-key.pfx`. The full
+* **Where the file lands:** your **Desktop**, as `alex-efs-key.pfx`. The full
   path is printed on screen as well.
 * **Then move it off this PC.** A password manager entry (attach the file), or a
   USB key you keep somewhere else. **A key stored beside the backup protects
@@ -162,7 +162,7 @@ chat window is not a secret, and this assistant did not choose one for you.
   itself encrypted beyond the password you just chose. Delete the Desktop copy
   once it is safely stored elsewhere.
 * Windows' own equivalent, if you would rather use the built-in menu: run
-  `cipher /x "%USERPROFILE%\Desktop\pcadmin-efs-key.pfx"` in a terminal and type
+  `cipher /x "%USERPROFILE%\Desktop\alex-efs-key.pfx"` in a terminal and type
   the password twice in the window that appears. (`cipher /x` writes the file
   the moment you press Enter and then waits in a small dialog for the password -
   so in a script with no screen to answer it, it looks like it hung. The
@@ -192,9 +192,9 @@ recommendation. **Not set up, on purpose.**
 
 EFS is a property of a folder. Nothing in Jarvis sets it.
 
-* `C:\Users\pcadmin\jarvis-data-snapshots` stays encrypted for every future
+* `C:\Users\alex\jarvis-data-snapshots` stays encrypted for every future
   snapshot, forever, with no further action - the folder is flagged.
-* `C:\Users\pcadmin\Documents\Jarvis Backups` is the same.
+* `C:\Users\alex\Documents\Jarvis Backups` is the same.
 * **A third folder you choose later starts out plain, and nothing will warn
   you.** Snapshots would be written into it unencrypted and every check in the
   backup tool would still pass, because the backup is fine - it is just not
