@@ -88,4 +88,37 @@ class SkillsTest {
         assertTrue(Skills.failure(ApiError.NotFound)!!.contains("cannot remove skills"))
         assertNull(Skills.failure(ApiError.BadToken))
     }
+
+    @Test
+    fun turnedOffSkillsAreReadFromTheMenu() {
+        val off = Skills.readOff(
+            obj("""{"skills":[{"name":"a"}],"off":[{"name":"weather","description":"Forecast"},{"name":"mailer"},{"description":"no name"}]}"""),
+        )
+        assertEquals(listOf("weather", "mailer"), off.map { it.name })
+        assertEquals("Forecast", off[0].description)
+        assertNull(off[1].description)
+        assertTrue(Skills.readOff(null).isEmpty())
+        assertTrue(Skills.readOff(obj("""{"skills":[]}""")).isEmpty())
+    }
+
+    @Test
+    fun theStateBodyIsTheDesktopsAndNeverRemoves() {
+        val body = obj(Skills.stateBody("weather", false))
+        assertEquals(setOf("name", "on"), body.keys)
+        assertFalse(body["on"]!!.jsonPrimitive.boolean)
+        assertTrue(obj(Skills.stateBody("weather", true))["on"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun whatIsSaidAfterASwitchFollowsTheAnswer() {
+        assertTrue(Skills.stateSaid("w", false, DesktopWrite.Outcome.Done(null)).contains("nothing was deleted"))
+        assertEquals("w is on again.", Skills.stateSaid("w", true, DesktopWrite.Outcome.Done(null)))
+        val waiting = Skills.stateSaid("w", true, DesktopWrite.Outcome.Waiting(null))
+        assertTrue(waiting.contains(Approvals.WHERE))
+        assertTrue(waiting.contains("stays off until you do"))
+        assertEquals("Not turned on. Changed on disk.", Skills.stateSaid("w", true, DesktopWrite.Outcome.Refused("Changed on disk.")))
+        assertEquals("Not turned off. No such skill.", Skills.stateSaid("w", false, DesktopWrite.Outcome.Refused("No such skill.")))
+        assertTrue(Skills.stateFailure(ApiError.NotFound)!!.contains("/api/skills/state"))
+        assertNull(Skills.stateFailure(ApiError.BadToken))
+    }
 }

@@ -3632,6 +3632,12 @@ backend routes, in both directions; the rest are listed here only.
   editor, so a phone toggle for `/api/skills/state` is the one piece of this
   that could reasonably go on both apps next - `install` and `edit` should
   not, for the reasons above.
+  **Closed 2026-12-11:** the phone now has that toggle - a Turn off button on
+  each installed skill, and a "Turned off" list (read from
+  `GET /api/skills/menu`) with a Turn on button, both over `POST
+  /api/skills/state` with `{name, on}`. Turning on waits for the PC's one
+  approval card and says so; the phone never sends `remove`, and install and
+  edit stay PC-only. The phone's lack of a toggle is no longer deliberate.
 - **A turned-off skill can be removed on the PC only, and the phone must not
   remove one** (2026-11-05; JARVIS-API §178). The copy the PC's menu parks in
   `skills-off\` is deleted by `POST /api/skills/state {"remove": true}` - the
