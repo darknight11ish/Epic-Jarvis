@@ -10,7 +10,7 @@ Your private material stays on your own machine. The everyday model runs on your
 
 It is also **working software with honest gaps**, not a finished product. See [Honest limits](#honest-limits).
 
-**Last refreshed 2026-12-08.**
+**Last refreshed 2026-12-09.**
 
 ## Contents
 
@@ -51,70 +51,51 @@ Everything that touches private material (email, files, credentials, stored memo
 
 ## Quick start
 
-These are the shortest steps to a first chat. Each one has a full section in [docs/INSTALL.md](docs/INSTALL.md), which is the walking version - read that when something does not go as written.
+**The short version: one line to install Atlas on the PC, one tap to pair the phone.** Everything below runs on your own PC and changes only your own user account. The full walking guide, for when something does not go as written, is [docs/INSTALL.md](docs/INSTALL.md).
 
-1. **Install the programs.** Download [Git](https://git-scm.com/), [Python 3.12](https://www.python.org/downloads/) and [Ollama](https://ollama.com/) on the PC. One line does all three:
+### 1. Install Atlas on the PC (one step)
 
-   ```powershell
-   winget install --id Git.Git -e; winget install --id Python.Python.3.12 -e; winget install --id Ollama.Ollama -e
-   ```
+You need a Windows 11 PC and an internet connection. Nothing else has to be installed first: no Git, no clone, no administrator window. Open PowerShell (Start menu, type `PowerShell`, Enter).
 
-   Then close PowerShell and open a new one.
+First, read the plan. This line changes nothing: it looks at your PC (graphics card, memory, free disk), says which model it would pick and how much it would download.
 
-2. **Get this repository.**
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/darknight11ish/Epic-Jarvis/main/scripts/install-atlas.ps1'))) -Print
+```
 
-   ```powershell
-   git clone https://github.com/darknight11ish/Epic-Jarvis.git "$env:USERPROFILE\Epic-Jarvis"; cd "$env:USERPROFILE\Epic-Jarvis"
-   ```
+If you are happy with the plan, run the same line without `-Print`. It asks once, then installs Python and Ollama if they are missing, downloads Atlas and the local model, and hands over to `scripts\setup-jarvis.ps1`, which sets Atlas up and starts it. It is safe to run again if it stops: what is done is recognised and skipped. **Honest notes:** it installs only a checked, published `atlas-v*` release, and none has been published yet, so until one is it stops and says so (`-AllowUnpinned` installs the newest `main` with no check; [docs/INSTALL.md](docs/INSTALL.md) explains). It has also been tested up to its plan screen but not run end to end on a clean PC, so if a step fails, it says which one, and the manual route in [docs/INSTALL.md](docs/INSTALL.md) is the fallback.
 
-3. **Run the one setup script.** It copies the backend into `Documents\jarvis-backend`, sets it up, tells you the model command, installs the desktop app (from the signed published installer, or builds it), starts Atlas and checks it. It changes only that folder and your own user account:
+*Prefer to see each part?* The manual route is: install Git, Python 3.12 and Ollama with `winget`, `git clone https://github.com/darknight11ish/Epic-Jarvis.git`, run `powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1`, then `ollama pull` the model. [docs/INSTALL.md](docs/INSTALL.md) gives each line, the environment settings for Ollama, and the desktop app's own installer (the signed `.msi` or `-setup.exe` on the [desktop-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/desktop-latest); Windows may say it "protected your PC": click **More info**, then **Run anyway**).
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1
-   ```
+### 2. Check it is up, and say hello
 
-4. **Get the models.** The everyday model, `qwen3.5:9b` (the one the Documents & Notes and Agentic + Vision presets use), is about 6.5 GB, downloaded into Ollama's own folder. Then quit Ollama from its tray icon and start it again:
+- Open [http://127.0.0.1:4719/](http://127.0.0.1:4719/) in a browser: you should see Atlas's own page.
+- Press `Alt+Space` (or tray icon, then **Show or hide the Atlas bar**, if another program took that key), type `hello`, and press Enter. An answer means the whole chain works.
+- For a full health check, [docs/INSTALL.md](docs/INSTALL.md) has the one-line preflight.
 
-   ```powershell
-   [Environment]::SetEnvironmentVariable('OLLAMA_KV_CACHE_TYPE','q8_0','User'); [Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE','-1','User'); [Environment]::SetEnvironmentVariable('OLLAMA_CONTEXT_LENGTH','16384','User'); ollama pull qwen3.5:9b
-   ```
+### 3. Pair your phone (optional, by QR code)
 
-   Fast uses the smaller `qwen3.5:4b` (`ollama pull qwen3.5:4b`). Typed chat still names the older **legacy** `jarvis-primary` copy (built from `qwen3:8b`) by default and Live names plain `qwen3:8b`, and `scripts\setup-jarvis.ps1` waits for `jarvis-primary` before starting Atlas, so a fresh install needs that about-5-GB line too:
+Atlas never uses a public tunnel, so the phone and the PC meet on a private network. Do these in order:
 
-   ```powershell
-   ollama pull qwen3:8b; ollama create jarvis-primary -f backend\jarvis-primary.Modelfile
-   ```
+1. **Private network first.** Install **Tailscale** (or **NordVPN Meshnet**) on the PC and the phone and sign in to the same account on both. Without it the phone only says "Your PC isn't answering".
+2. **One-time PC setup.** In the desktop app, **Settings → Connection → Let my phone reach this** (type the PC's `100.` address) and save, then run the one firewall line in [docs/INSTALL.md](docs/INSTALL.md) section 3.2 and restart Atlas.
+3. **Install the phone app.** Open the [client-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/client-latest) in the phone's browser and tap the `.apk` (Android asks once to allow installs from that browser). It is sideloaded, never on Google Play.
+4. **Show the code.** On the PC: **Settings → Devices → Pair a phone**. A QR code and an 8-character code appear.
+5. **Scan it.** In the phone app tap **Scan the code on your PC** (or **Type the code instead** if the camera is not an option), check the PC name it shows, and tap **Connect**.
+6. **Approve on the PC.** A card shows four words. If the phone shows the same four, approve it; the card asks for Windows Hello (a PIN is enough), so Windows Hello must be set up on the PC.
 
-   **Settings → Focus presets** says which of the ten uses which model (and [docs/INSTALL.md](docs/INSTALL.md) section 1.8 explains the legacy copy); once the app is running, **Settings → Brain → Model** switches between models the PC already has.
-
-5. **Check the backend is up.** Open [http://127.0.0.1:4719/](http://127.0.0.1:4719/) in a browser: you should see Atlas's own page. For a full check of everything at once, run this line (it changes nothing and saves `preflight.txt` on your Desktop):
-
-   ```powershell
-   $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\jarvis-backend"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
-   ```
-
-6. **Install the desktop app**, if the setup script did not: download the **signed** `.msi` or `-setup.exe` from the [desktop-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/desktop-latest), or build it from this folder - needs Visual Studio Build Tools with the C++ workload, Rust and Node.js:
-
-   ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis\jarvis-desktop"; npm install; npm run tauri build
-   ```
-
-   The installer lands in `jarvis-desktop\src-tauri\target\release\bundle\nsis\`. Windows may say it "protected your PC": click **More info**, then **Run anyway**. Updates after that come from the same signed release (`scripts\update-jarvis.ps1`, or **Settings → Updates**, which says which version you are running and whether it is the newest published). Both download tags - `desktop-latest` for the PC and `client-latest` for the phone - are **rolling**: every build's own release notes name its exact version and the commit on `main` it came from (0.2.374 and 0.2.3303, the versions the 2026-10-31 field pass used), so that page, not this one, is where a version number belongs.
-
-7. **Pair the phone.** Install **Tailscale** (or **NordVPN Meshnet**) on the PC and the phone and sign in with the same account. In the desktop app: **Settings → Connection → Let my phone reach this** (type the PC's `100.` address) and save; then the one firewall line in [docs/INSTALL.md](docs/INSTALL.md) section 3.2, and restart Atlas. Install the APK from the [client-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/client-latest), open it, and on the pairing screen type the PC's Tailscale name (`yourpc.tailnet.ts.net:4719`) and the token from **Settings → Connection → Show the token for my phone**. Two things are worth knowing before you start: **pairing needs Windows Hello set up on the PC** (a PIN is enough), because the card that lets a phone in is a PC-only card that always asks for it; and if the phone already holds a token from an earlier try - a rotated key, a reinstalled PC, a moved address - it will not show the pairing screen again on its own, so open **Settings → Devices → Pair with your PC** in the phone app and start from there. **Unpair & clear the token** sits right below it and only takes the pairing away. If the phone's Devices card cannot reach the PC it now says exactly that, instead of calling a PC that is off or asleep an old one.
-
-8. **Your first chat.** Press `Alt+Space` (or click **Re-claim `Alt+Space`** in **Settings → Shortcuts**, or tray icon → **Show or hide the Atlas bar** if another program took that key), type `hello`, and press Enter. An answer means the whole chain works.
+No token to copy or type. If the phone already holds an old key (a reinstalled PC, a changed address), open **Settings → Devices → Pair with your PC** in the phone app and start from there. The older address-plus-token form is still on the pairing screen under the QR options, and is described in [docs/INSTALL.md](docs/INSTALL.md) section 3.3.
 
 ## Your first ten minutes
 
-Once `hello` gets an answer (step 8), these are good first things to try. All of them are in the shipped app; nothing here needs a cloud account.
+Once `hello` gets an answer (step 2), these are good first things to try. All of them are in the shipped app; nothing here needs a cloud account.
 
 - **Ask Atlas about itself.** Try *"what can you do?"* or *"how do I set a reminder?"*. Atlas answers from its own generated feature list and tutorials, not from the model's guess, and the same list is in **Settings → Abilities & commands** on both apps.
 - **Meet your first approval card.** Ask for something that changes things, such as setting a reminder or reading a file. A card appears on the desktop (and on the phone once paired) saying exactly what will happen. Nothing runs until you press Approve, and Deny always works.
 - **See what asks first.** Open **Settings → What asks first** to read, in plain words, which actions always raise a card. You can make it stricter there.
 - **Look at what it remembers.** Atlas learns facts only from your own words, lists every one in both apps, and gives each a **Forget** button.
 - **Pick how it talks.** **Settings → How Atlas talks** has built-in personalities, and **Settings → Focus presets** switches the local model for the job (the first switch to a large preset downloads that model).
-- **Pair the phone** (step 7) when you want Atlas away from the desk. Pairing needs Windows Hello (a PIN is enough) set up on the PC.
+- **Pair the phone** (step 3 above) when you want Atlas away from the desk. Pairing needs Windows Hello (a PIN is enough) set up on the PC.
 
 If something does not go as written, [docs/INSTALL.md](docs/INSTALL.md) is the walking version and its **Known rough edges** list is the place to look first.
 

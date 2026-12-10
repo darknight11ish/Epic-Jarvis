@@ -202,10 +202,12 @@ so keep it there where you see it.
 
 11. **Install the app and pair** (section 3.3). Install the APK from the
     [`client-latest` release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/client-latest).
-    On the pairing screen, type the PC's Tailscale **name** (it ends in
-    `.ts.net`), then the token from Jarvis Desktop's Settings →
-    **Connection** → **Show the token for my phone**. Spaces do not matter.
-    **Show token** under the box shows what you typed, to check it.
+    Easiest: on the PC open **Settings → Devices → Pair a phone**, then on the
+    phone tap **Scan the code on your PC** (section 3.3 has the details).
+    The older way still works: on the pairing screen, type the PC's Tailscale
+    **name** (it ends in `.ts.net`), then the token from Jarvis Desktop's
+    Settings → **Connection** → **Show the token for my phone**. Spaces do not
+    matter. **Show token** under the box shows what you typed, to check it.
 
 12. **If the phone does not connect**, run step 8's line again: its "Can your
     phone reach Jarvis?" lines check the phone address, Tailscale on the PC,
@@ -1249,12 +1251,19 @@ into both apps too).
    means the file is old, not that the release is broken. **Do not uninstall
    to get past it**: that is the message's whole cost - an uninstall wipes
    the app's data and the pairing token with it.
-3. Open it → Pairing → host `yourpc.tailnet.ts.net:4719` (Tailscale) or
-   `yourpc.nord:4719` (Meshnet, e.g. `my-pc.nord:4719`), then the
+3. **Easiest way - the QR code.** On the PC, open the desktop app's
+   **Settings → Devices → Pair a phone**. A QR code and an 8-character code
+   appear. On the phone, open the app and tap **Scan the code on your PC**
+   (or **Type the code instead**), check the PC name it shows, and tap
+   **Connect**. A card then appears on the PC showing four words; if the
+   phone shows the same four, approve it (it asks for Windows Hello - a PIN is
+   enough). No token to copy.
+4. **The older way - address and token.** Open the phone app → Pairing →
+   "Use the old shared key instead" → host `yourpc.tailnet.ts.net:4719`
+   (Tailscale) or `yourpc.nord:4719` (Meshnet, e.g. `my-pc.nord:4719`), then the
    token: on the PC, the desktop app's **Settings → Connection → Show the
    token for my phone** (or `py -3 jarvis_token_store.py show` in the
-   backend folder).
-4. Connect.
+   backend folder). Connect.
 
 #### Before you pair: the private network comes first
 
