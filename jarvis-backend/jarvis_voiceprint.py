@@ -991,11 +991,19 @@ SCORE_PATH = "/api/voiceprint/score"
 TYPES_PATH = "/api/voiceprint/types"
 TYPES_REMOVE_PATH = "/api/voiceprint/types/remove"
 PATHS = (LIST_PATH, TRAINING_PATH)
-#: Routes that write the owner's OWN words or the kinds he named: this PC only.
-PC_ONLY_PATHS = (SAMPLE_PATH, EDIT_PATH, FORGET_PATH, TYPES_PATH, TYPES_REMOVE_PATH)
+#: Routes that delete what the owner kept: this PC only (audit 2C, 2026-10-20,
+#: kept in full for these two).
+PC_ONLY_PATHS = (FORGET_PATH, TYPES_REMOVE_PATH)
+#: Routes that ADD to what the owner kept, which his own paired phone may now use
+#: too (the owner's decision, 2026-12-10, "Yes, allow your phone"): a sample, his
+#: edit of a draft, and a new kind of writing. They sit behind the same origin and
+#: pairing-token check as every other route, so only a phone he has paired can
+#: reach them; they delete nothing, and every sample still goes through the
+#: scrubber and the secret check first.
+PHONE_WRITE_PATHS = (SAMPLE_PATH, EDIT_PATH, TYPES_PATH)
 #: Routes the paired phone may also use: they keep no words of his (a test
 #: keeps two scores and a pick), and the drafts they return are model output.
-OPEN_POST_PATHS = (ENABLED_PATH, DRAFT_PATH, PICK_PATH, SCORE_PATH)
+OPEN_POST_PATHS = (ENABLED_PATH, DRAFT_PATH, PICK_PATH, SCORE_PATH) + PHONE_WRITE_PATHS
 
 WORDS = {
     "no_confirm": ("Forgetting cannot be undone, so it asks first. Send "
@@ -1798,8 +1806,8 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
     return 404, {"ok": False, "error": "not_found"}
 
 
-NOT_THIS_PC = ("Adding or forgetting your own writing samples is for this PC "
-               "only, so nothing was changed.")
+NOT_THIS_PC = ("Forgetting your own writing samples, or removing a kind of "
+               "writing, is for this PC only, so nothing was changed.")
 
 
 def _peer_local(handler) -> tuple:

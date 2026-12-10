@@ -42,8 +42,9 @@ import kotlinx.coroutines.launch
  * Rules kept here: one tap is one change, no approval card, every change goes
  * through [JarvisRuntime] (held on a stale link) and the PC checks it again; the
  * draft text lives in this plate's memory only and is never written anywhere by
- * the phone. Adding a sample, a kind or an edit is this-PC-only on the PC, so a
- * refusal shows as the PC's own sentence.
+ * the phone. Adding a sample, a kind or an edit is allowed from his paired phone (his
+ * decision, 2026-12-10); removing a kind stays this-PC-only and shows as the PC's own
+ * sentence.
  */
 @Composable
 internal fun VoiceprintTrainingPlate(canAct: Boolean, onChanged: () -> Unit) {

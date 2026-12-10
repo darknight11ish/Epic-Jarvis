@@ -25967,9 +25967,10 @@ routes, all on the existing plugin install:
 |---|---|---|
 | `GET /api/voiceprint` | now also `types`, `profiles` (per kind: count, `enough`, plain `lines`), `lines`, `habits` (greetings, sign-offs, repeated phrases), `summary` | token |
 | `GET /api/voiceprint/training?type=<slug>` | the guided plan: 5 steps, up to 3 writing prompts, fixed test tasks, `summary` for that kind. No `type` picks the kind with the fewest samples | token |
-| `POST /api/voiceprint/sample` | body now takes `register` (a made-up one is a 400) | this PC only |
-| `POST /api/voiceprint/learn_edit` | body takes `register`; keeps how much changed (`change_pct`), never the draft | this PC only |
-| `POST /api/voiceprint/types` `{label}` / `.../types/remove` `{slug, confirm:true}` | add or remove a kind (max 12 added; removing keeps its samples under "Anything else") | this PC only |
+| `POST /api/voiceprint/sample` | body now takes `register` (a made-up one is a 400) | token (his paired phone too, since 2026-12-10) |
+| `POST /api/voiceprint/learn_edit` | body takes `register`; keeps how much changed (`change_pct`), never the draft | token (his paired phone too) |
+| `POST /api/voiceprint/types` `{label}` | add a kind (max 12 added) | token (his paired phone too) |
+| `POST /api/voiceprint/types/remove` `{slug, confirm:true}` | remove a kind; its samples are kept under "Anything else" | this PC only |
 | `POST /api/voiceprint/training/draft` `{type, task}` | two drafts of one fixed task, plain and in his voice, random order; nothing stored but two scores | token (phone too) |
 | `POST /api/voiceprint/training/pick` `{trial, pick: a/b/neither}` | records the pick, reveals which was the voice draft | token (phone too) |
 | `POST /api/voiceprint/score` `{text, type}` | how closely a text reads like him (0 to 1, with what is close and what is off) | token (phone too) |
@@ -25980,10 +25981,10 @@ sent anywhere. **Both apps now draw the guided flow** (desktop `src/voiceprint-t
 via the Tauri commands `voiceprint_training` and `voiceprint_action`, whose
 route comes from a closed list in `voiceprint.rs`; phone
 `VoiceprintTrainingPlate.kt` over `WriteLikeMe.kt`, same words on both).
-**Open question for the owner:** the "this PC only" write routes (sample, edit,
-kinds, forget) still refuse the paired phone (audit 2C, 2026-10-20), so on the
-phone those taps come back as the PC's own sentence; reading, switching,
-testing and scoring work from the phone.
+**The owner's decision, 2026-12-10 ("Yes, allow your phone"):** his own
+paired phone may now ADD a sample, an edit of a draft and a new kind. Deleting
+stays this PC only (audit 2C, kept): forgetting a sample and removing a kind
+still come back from the PC as "this PC only" on the phone.
 
 **V2 UI slice (2026-10-20; PR #665, wired).** The desktop page
 (`jarvis-desktop/src/voiceprint-settings.js`) and its Rust bridge

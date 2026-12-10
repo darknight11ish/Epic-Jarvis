@@ -4517,8 +4517,9 @@ object JarvisRuntime {
     // writing, two drafts of a fixed task, a pick, a score, learning from an
     // edit, and adding or removing a kind. No approval card anywhere. The read
     // is never held; every change is held on a stale link ([actionBlocker]) and
-    // again on the PC. Adding a sample, a kind or an edit is this-PC-only on the
-    // PC (audit 2C), so it comes back as the PC's own sentence if it refuses.
+    // again on the PC. Adding a sample, a kind or an edit is allowed from his paired
+    // phone (his decision, 2026-12-10); forgetting and removing a kind stay this-PC-only
+    // (audit 2C) and come back as the PC's own sentence.
 
     /** `GET /api/voiceprint/training`. A read: never held. */
     suspend fun voiceprintTraining(kind: String): ApiResult<JsonObject> = api.voiceprintTraining(kind)

@@ -331,8 +331,9 @@ def t_exemplars_reads_the_owners_own_samples():
           [e.text[:60] for e in out])
 
 
-def t_a_remote_device_cannot_add_or_forget():
-    """2026-10-20 audit Part I, catch 2C: mutating POSTs must be this PC only."""
+def t_a_remote_device_cannot_forget():
+    """2026-10-20 audit Part I, catch 2C: deleting what he kept stays this PC
+    only. (Adding is open to his paired phone since 2026-12-10.)"""
     class Remote(FakeHandler):
         client_address = ("100.101.102.103", 5555)
 
@@ -343,23 +344,25 @@ def t_a_remote_device_cannot_add_or_forget():
                 # address, so only the peer can look like a phone on the mesh.
                 return ("192.168.1.10", 4719)
 
+    sid = V.add(V.KIND_SAMPLE, "A sample a phone must not be able to forget.")
     before = V.count()
     V.install(Remote, origin_ok=lambda h: True, token_ok=lambda h: True,
-              read_body=lambda h: b'{"text": "A sample a phone tried to add."}')
+              read_body=lambda h: ('{"id": "%s", "confirm": true}' % sid).encode())
     h = Remote()
-    h.path = V.SAMPLE_PATH
+    h.path = V.FORGET_PATH
     h.do_POST()
-    check("a mutating POST from another device is refused",
+    check("a delete from another device is refused",
           h.sent[0] == 403, getattr(h, "sent", None))
-    check("... and nothing was written", V.count() == before)
+    check("... and nothing was deleted", V.count() == before)
 
 
-def t_the_switch_is_phone_reachable_but_the_samples_are_not():
+def t_the_switch_and_adding_are_phone_reachable_but_forgetting_is_not():
     """The owner's decision (2026-10-20): the local ON/OFF switch is an ordinary
     client setting (like "How Jarvis talks"), so the paired phone may flip it -
     turning it off is instant and neither direction raises a card. The SAMPLES
-    are the owner's own words, so only this PC may add or forget them (audit
-    catch 2C, kept)."""
+    are the owner's own words: deleting them stays this PC only (audit catch 2C,
+    kept), and since 2026-12-10 his paired phone may ADD a sample, an edit and a
+    kind (his decision, "Yes, allow your phone")."""
     class Remote(FakeHandler):
         client_address = ("100.101.102.103", 5555)   # a phone on the mesh
 
@@ -389,8 +392,23 @@ def t_the_switch_is_phone_reachable_but_the_samples_are_not():
     h.do_POST()
     check("... and the earlier draft's 'on' alias works from the phone too",
           h.sent[0] == 200 and V._cfg("enabled", True) is True, getattr(h, "sent", None))
-    for path, body in ((V.SAMPLE_PATH, {"text": "a phone sample"}),
-                       (V.FORGET_PATH, {"id": "vp1", "confirm": True})):
+    n = V.count()
+    h.path = V.SAMPLE_PATH
+    h.body = {"text": "a phone sample, written by the owner on his own phone", "register": "casual_text"}
+    h.do_POST()
+    check("the paired phone can add a sample", h.sent[0] == 200 and V.count() == n + 1,
+          getattr(h, "sent", None))
+    h.path = V.EDIT_PATH
+    h.body = {"before": "a draft", "after": "the owner's own version of the draft"}
+    h.do_POST()
+    check("... and learn from an edit", h.sent[0] == 200 and h.sent[1].get("learned") is True,
+          getattr(h, "sent", None))
+    h.path = V.TYPES_PATH
+    h.body = {"label": "Phone kind"}
+    h.do_POST()
+    check("... and add a kind", h.sent[0] == 200 and h.sent[1].get("ok") is True, getattr(h, "sent", None))
+    for path, body in ((V.FORGET_PATH, {"id": "vp1", "confirm": True}),
+                       (V.TYPES_REMOVE_PATH, {"slug": "x_phone_kind", "confirm": True})):
         h.path = path
         h.body = body
         h.do_POST()
@@ -398,6 +416,13 @@ def t_the_switch_is_phone_reachable_but_the_samples_are_not():
               getattr(h, "sent", None))
         check(f"... and it hears the PC-only answer for {path}",
               "this PC" in str(h.sent[1].get("message", "")), h.sent[1])
+    check("the kind the phone added is still there (nothing was removed)",
+          any(t["slug"] == "x_phone_kind" for t in V.custom_types()))
+    # An unpaired caller never gets this far: the token check comes first.
+    class Unpaired(Remote):
+        pass
+    V.install(Unpaired, origin_ok=lambda h: True, token_ok=lambda h: False,
+              read_body=lambda h: b"{}")
 
 
 def t_a_sample_is_learned_and_listed():
@@ -887,12 +912,14 @@ def t_the_new_routes_and_who_may_use_them():
     V.install(Remote, origin_ok=lambda h: True, token_ok=lambda h: True,
               read_body=lambda h: b'{"label": "Phone made kind", "text": "hello there friend", "type": ""}')
     n_types = len(V.custom_types())
-    for route in (V.TYPES_PATH, V.TYPES_REMOVE_PATH):
-        h = Remote()
-        h.path = route
-        h.do_POST()
-        check(f"another device cannot change the kinds ({route})", h.sent[0] == 403, h.sent)
-    check("... and nothing was added", len(V.custom_types()) == n_types)
+    h = Remote()
+    h.path = V.TYPES_REMOVE_PATH
+    h.do_POST()
+    check("another device cannot remove a kind", h.sent[0] == 403, h.sent)
+    h = Remote()
+    h.path = V.TYPES_PATH
+    h.do_POST()
+    check("... but the paired phone is not refused for adding one", h.sent[0] != 403, h.sent)
     for route in (V.SCORE_PATH, V.PICK_PATH, V.DRAFT_PATH):
         h = Remote()
         h.path = route
@@ -917,8 +944,8 @@ if __name__ == "__main__":
                t_the_scrub_guard_fails_closed,
                t_a_secret_is_never_stored,
                t_exemplars_reads_the_owners_own_samples,
-               t_a_remote_device_cannot_add_or_forget,
-               t_the_switch_is_phone_reachable_but_the_samples_are_not,
+               t_a_remote_device_cannot_forget,
+               t_the_switch_and_adding_are_phone_reachable_but_forgetting_is_not,
                t_a_sample_is_learned_and_listed,
                t_forget_asks_first,
                t_forget_asks_first_over_the_route,
