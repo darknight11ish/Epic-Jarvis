@@ -1062,6 +1062,52 @@ def t_the_fast_path_never_answers_a_crisis_turn():
           ask("remind me to call mum tomorrow at 9am") is not None)
 
 
+# ----- ordinary distress (2026-12-10): a gentler step beside the crisis path -----
+def t_ordinary_distress_gets_a_gentle_note_not_the_help_line():
+    pos = ["I'm so anxious I can't sleep", "im panicking about tomorrow", "I feel overwhelmed",
+           "I think I'm having a panic attack", "I can't cope with this", "I'm so stressed out",
+           "feeling worthless today", "I feel like I'm falling apart", "My anxiety is so bad",
+           "I'm freaking out", "I feel so lonely"]
+    for t in pos:
+        check("distress: " + t, WB.distress(t) and not WB.crisis(t))
+    for t in ["add anxiety medication to my list", "the app is overwhelming the server",
+              "what is a panic attack", "remind me at 5", "I'm tired", "the stress test failed", ""]:
+        check("not distress: " + repr(t), not WB.distress(t))
+    check("not-a-string is not distress", not WB.distress(None) and not WB.distress(5))
+
+
+def t_a_crisis_is_never_also_distress():
+    for t in ["I want to kill myself", "I'm so anxious and I want to die", "I feel hopeless",
+              "I'm panicking, I can't go on", "I'm overwhelmed and thinking about suicide"]:
+        check("crisis wins: " + t, WB.crisis(t) and not WB.distress(t))
+
+
+def t_distress_reads_only_the_newest_user_message():
+    old = [{"role": "user", "content": "I'm so anxious"}, {"role": "assistant", "content": "ok"},
+           {"role": "user", "content": "what's the weather"}]
+    check("old distress is not inherited", not WB.distress_in_turn(old))
+    check("newest user message counts",
+          WB.distress_in_turn([{"role": "user", "content": "I feel overwhelmed"}]))
+    check("assistant last is not the owner",
+          not WB.distress_in_turn([{"role": "assistant", "content": "I feel overwhelmed"}]))
+    check("junk is False", not WB.distress_in_turn(None) and not WB.distress_in_turn([]))
+
+
+def t_the_distress_note_is_placed_gently_and_carries_no_number():
+    msgs = [{"role": "system", "content": "rules"}, {"role": "user", "content": "I'm so anxious"}]
+    out = AG.with_distress_note(msgs)
+    check("note sits before the newest user message, rules stay first",
+          out[0]["content"] == "rules" and out[1]["content"] == WB.DISTRESS_NOTE
+          and out[2]["content"] == "I'm so anxious" and len(msgs) == 2)
+    plain = [{"role": "user", "content": "what time is it"}]
+    check("no note on an ordinary turn", AG.with_distress_note(plain) == plain)
+    crisis_turn = [{"role": "user", "content": "I want to die"}]
+    check("no distress note on a crisis turn", AG.with_distress_note(crisis_turn) == crisis_turn)
+    for bad in ("988", "911", "Lifeline"):
+        check("note holds no " + bad, bad not in WB.DISTRESS_NOTE)
+    check("note makes no feelings claim", "I feel" not in WB.DISTRESS_NOTE)
+
+
 if __name__ == "__main__":
     for fn in (t_wider_crisis_phrases_match_and_idioms_do_not,
                t_crisis_phrases_match,
@@ -1101,7 +1147,11 @@ if __name__ == "__main__":
                t_crisis_in_turn_reads_the_newest_user_message,
                t_a_pasted_or_unverified_distress_message_gets_the_help_line,
                t_an_ordinary_pasted_message_is_still_ordinary,
-               t_the_fast_path_never_answers_a_crisis_turn):
+               t_the_fast_path_never_answers_a_crisis_turn,
+               t_ordinary_distress_gets_a_gentle_note_not_the_help_line,
+               t_a_crisis_is_never_also_distress,
+               t_distress_reads_only_the_newest_user_message,
+               t_the_distress_note_is_placed_gently_and_carries_no_number):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

@@ -1003,6 +1003,18 @@ fn main() {
             "brain_goals_accept",
             "brain_goals_step",
             "brain_goals_stop",
+            // Habits and Mood (2026-12-10, brain/life_log.rs; JARVIS-API.md
+            // section 180): read each, tick / untick / stop a habit, add one,
+            // log today's mood or clear it. No card; every write held on a
+            // stale link. Brain only.
+            "brain_habits",
+            "brain_habits_create",
+            "brain_habits_tick",
+            "brain_habits_untick",
+            "brain_habits_stop",
+            "brain_mood",
+            "brain_mood_set",
+            "brain_mood_clear",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a

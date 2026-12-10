@@ -1179,6 +1179,32 @@ fun BrainScreen(
                     }
                 }
 
+                // "Habits" and "Mood" (2026-12-10, docs/JARVIS-API.md section 180;
+                // HabitsMoodPlate.kt): the same two stores chat already writes
+                // ("I did stretching", "log my mood as 4"), with buttons on them -
+                // the desktop's Brain -> Work cards of the same names. No card,
+                // no score or streak, nothing learned; held on a stale link.
+                if (menus.shows("brain.work.habits")) plate("habits", drawn = { true }) {
+                    MenuFrame(menus, "brain.work.habits") {
+                        HabitsSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                        )
+                    }
+                }
+                if (menus.shows("brain.work.mood")) plate("mood", drawn = { true }) {
+                    MenuFrame(menus, "brain.work.mood") {
+                        MoodSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                        )
+                    }
+                }
+
                 // "Spending" (the owner's decision of 2026-09-30, docs/JARVIS-API.md
                 // section 100): READ-ONLY - "Set up on the PC", the saved bank
                 // layouts and the category words (SpendingPlate.kt). The columns

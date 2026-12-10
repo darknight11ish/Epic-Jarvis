@@ -2053,6 +2053,72 @@ body {
   font-size: var(--text-xs);
 }
 
+/* Habits and Mood (life-log.js): a habit is a title, a row of the last days
+   as filled or empty circles (a sign you can read without colour) and its
+   buttons; mood is five number buttons and the last days as plain rows. No bar,
+   percentage or streak - rows only. */
+.habit-block {
+  padding: 10px 0;
+  border-top: var(--stroke-hair) solid var(--border);
+}
+
+.habit-block:first-child {
+  border-top: none;
+}
+
+.habit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.habit-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.habit-dots {
+  display: flex;
+  gap: 3px;
+  margin: 6px 0;
+  letter-spacing: 1px;
+  color: var(--text-faint);
+}
+
+.habit-dot[data-state="done"] {
+  color: var(--accent);
+}
+
+.habit-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mood-scale {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.mood-scale .btn[aria-pressed="true"] {
+  outline: var(--stroke-hair) solid var(--accent);
+}
+
+.mood-days {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
 /* Step locks (goals.js stepRow): a locked step is greyed by a quieter ink
    but stays readable, and says "locked" and why in words - grey is never
    the only signal. The lock sentence takes its own line under the step. */

@@ -31145,6 +31145,7 @@ so it filled the gap with a generic limitation.
 | `calendar_caldav` | username + password | `Jarvis Backend/CalDAV username`, `Jarvis Backend/CalDAV password` (**new**) | one `PROPFIND` with Basic auth on the CalDAV address already saved in Settings, Accounts: 200 or 207 |
 | `github` | a personal access token | `Jarvis Backend/GitHub token` (**new**) | `GET https://api.github.com/user`: 200, and the login name GitHub answers with |
 | `gmail` (**added 2026-11-25, DEF-096**) | the mail address + an App Password (NOT the Google password) | `Jarvis Backend/IMAP username`, `Jarvis Backend/IMAP password` (the mail tools' own entries since 2026-10-06) | one IMAP connection to the mail server already saved in Settings (else `imap.gmail.com:993` for a Gmail address): LOGIN, open the mailbox **read-only**, ask how many messages there are, disconnect. No `FETCH` at all - no sender, subject, date or body - and nothing is marked as read |
+| `slack` (**added 2026-12-10**) | a Slack bot token (`xoxb-`) | `Jarvis Backend/slack-bot-token` (the messaging module's own entry; **no environment variable can supply it**) | `POST https://slack.com/api/auth.test`: HTTP 200 and `ok: true`, with the workspace name |
 
 **The Gmail row, and why it is an App Password and not Google OAuth (2026-11-25,
 DEF-096).** The owner said *"i would like to connect you to my gmail"* and the
@@ -35347,9 +35348,16 @@ therapy record.
 
 ### 180.5 What is deliberately not built here
 
-- **No screen on either app yet** - a Habits/Mood section on the Reminders
-  screen and the chart are the next lane, so `features/features.json` says so
-  in its `where`.
+- **Screens (added 2026-12-10)** - both apps now have a Habits card and a Mood
+  card: the PC under Brain, Work (`brain/life_log.rs`, `life-log.js`) and the
+  phone under Brain, Money and time (`net/LifeLog.kt`, `HabitsMoodPlate.kt`).
+  They call the list, tick, untick, stop and mood routes above and nothing
+  else: no score, streak, percentage or average is drawn, no approval card is
+  raised, every change is held on a stale link, and the owner's own words come
+  back blank while the private lists are hidden. Not wired to any screen: reading
+  one habit by id (the list already carries every habit) and the week-in-review
+  routes, which still have their chat words. The chart of judgement stays unbuilt
+  on purpose; the mood card shows the last days as plain rows.
 - **No intervention, no unprompted "how are you feeling?"**, no sentiment
   model, no diagnosis, no therapy record, no advice - the module counts and
   stores, and the Reflective Coach's own wording rules govern the talking.

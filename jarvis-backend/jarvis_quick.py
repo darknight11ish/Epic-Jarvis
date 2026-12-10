@@ -46575,6 +46575,10 @@ _JH_SAVE = re.compile(r"^\W*(?:save|store|keep)\s+(?:this\s+as\s+)?my\s+(?:maste
 _JH_TAILOR = re.compile(
     r"^\W*(?:tailor|adapt|tweak|rewrite)\s+my\s+(?:master\s+)?(?:resume|cv)\s+(?:to|for)\s+(?:this|the)\s+"
     r"(?:job|role|posting|post|vacancy|ad)\s*[:\-]\s*(.{40,})$", re.I | re.S)
+_JH_PROFILE = re.compile(
+    r"^\W*set\s+my\s+job\s+(roles|keywords|avoid(?:\s+(?:list|words))?)\s*(?:to|as|:)\s*:?\s*(.{1,400})$", re.I)
+_JH_RANK = re.compile(r"^\W*(?:rank|shortlist|sort)\s+these\s+(?:jobs|postings|posts)\s*[:\-]\s*(.{20,})$", re.I | re.S)
+_JH_FIND = re.compile(r"^\W*(?:find|search\s+for|look\s+for)\s+(?:me\s+)?(?:some\s+|new\s+)?jobs(?:\s+for\s+me)?\W*$", re.I)
 _JH_FORGET = re.compile(r"^\W*(?:forget|delete|remove)\s+my\s+(?:saved\s+|master\s+)?(?:resume|cv)\W*$", re.I)
 
 
@@ -46590,11 +46594,27 @@ def _job_hunt_phrase(text) -> Optional[Intent]:
             return Intent("job_hunt", {"do": "save", "resume": m.group(1).strip()})
         if _JH_FORGET.match(head):
             return Intent("job_hunt", {"do": "forget"})
+        m = _JH_RANK.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "rank", "text": m.group(1)})
         m = _JH_TAILOR.match(head)
+        if m:        m = _JH_TAILOR.match(head)
         if m:
             return Intent("job_hunt", {"do": "tailor", "posting": m.group(1).strip()})
         if len(head) > 300:
             return None
+        m = _JH_PROFILE.match(head)
+        if m:
+            key = m.group(1).lower().split()[0]
+            return Intent("job_hunt", {"do": "profile", "key": key, "terms": m.group(2).strip()})
+        if _JH_FIND.match(head):
+            try:
+                import jarvis_job_shortlist as _JS
+                if _JS.mode() == "off":
+                    return None          # not switched on: leave "find me jobs" to the normal paths
+            except Exception:                                # noqa: BLE001
+                return None
+            return Intent("job_hunt", {"do": "find"})
         m = _JH_APPLIED.match(head)
         if m:
             return Intent("job_hunt", {"do": "add", "role": m.group(1).strip(), "company": m.group(2).strip(),
@@ -46699,6 +46719,24 @@ def _run_job_hunt(f: dict) -> Result:
             r = JH.vault_set(resume=f.get("resume"))
             return Result(r["message"] + (" Say \"forget my resume\" to delete it." if r.get("ok") else ""),
                           "job_hunt", private=True)
+        if do == "profile":
+            return Result(JH.profile_set(f.get("key"), f.get("terms"))["message"], "job_hunt", private=True)
+        if do in ("rank", "find"):
+            import jarvis_job_shortlist as JS
+            m = JS.mode()
+            if m == "off":
+                return Result(JS.OFF_MESSAGE, "job_hunt", private=True)
+            if do == "find":
+                if m == "search":
+                    qs = JS.search_queries(JH.vault_get()["profile"])
+                    tail = (" I would search for: " + "; ".join(qs[:3])) if qs else \
+                        " Tell me what to look for first: \"set my job roles to ...\"."
+                    return Result(JS.SEARCH_NOT_CONNECTED + tail, "job_hunt", private=True)
+                return Result(JS.NOT_CONNECTED if m == "feeds" else
+                              "In paste mode I rank what you paste: \"rank these jobs: ...\", with --- between postings.",
+                              "job_hunt", private=True)
+            posts = [{"text": t} for t in JS.split_postings(f.get("text"))]
+            return Result(JS.render(JS.rank(posts, JH.vault_get()["profile"])), "job_hunt", private=True)
         if do == "tailor":
             return Result(JH.render_tailored(JH.tailor(f.get("posting"), JH.local_model)),
                           "job_hunt", private=True)

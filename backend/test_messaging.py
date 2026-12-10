@@ -197,5 +197,59 @@ check("one-time codes and pings are hidden", "483920" not in out["messages"][0][
 check("read asks for at most the cap and only that channel", b"limit=20" in calls[0][2] and CH.encode() in calls[0][2])
 check("read creates no draft", refused(lambda: M.card_for("msg_none"), "unknown"))
 
+
+# ---- the Slack connect card: the token lives only in Credential Manager
+import os  # noqa: E402
+import jarvis_connect_account as C  # noqa: E402
+import jarvis_token_store as TS  # noqa: E402
+
+
+class FakeStore:
+    saved = {}
+
+    def __init__(self, target):
+        self.target = target
+
+    def read(self):
+        return FakeStore.saved.get(self.target)
+
+
+old_factory = TS._STORE_FACTORY
+TS._STORE_FACTORY = FakeStore
+try:
+    reset(); M._token_source["get"] = None
+    FakeStore.saved = {}
+    os.environ["JARVIS_SLACK_TOKEN"] = "xoxb-FROM-ENV"
+    check("nothing saved and an env var set: still no token", M._token() == "")
+    FakeStore.saved = {M.TOKEN_TARGET: " xoxb-FROM-STORE "}
+    check("the saved Credential Manager token is used", M._token() == "xoxb-FROM-STORE")
+    check("the connect card names the same entry", C.targets("slack") == {"token": M.TOKEN_TARGET})
+    check("slack has no environment variable that wins", C.env_names("slack") == {})
+    check("the card resolves the stored value only", C._resolved("slack") == {"token": "xoxb-FROM-STORE"})
+    check("slack is in the connect list and its words resolve", C.service_from_words("connect Slack") == "slack")
+finally:
+    TS._STORE_FACTORY = old_factory
+    os.environ.pop("JARVIS_SLACK_TOKEN", None)
+
+seen = []
+
+
+def fake_request(method, url, **kw):
+    seen.append((method, url, dict(kw.get("headers") or {})))
+    return 200, json.dumps({"ok": True, "team": "Home"})
+
+
+C._REQUEST = fake_request
+try:
+    ok, words = C.verify("slack", {"token": "xoxb-TESTING-123"})
+    check("verify asks auth.test on slack.com only", ok and seen[0][1] == "https://slack.com/api/auth.test" and seen[0][0] == "POST")
+    check("verify words carry no token", "xoxb" not in words and "Home" in words)
+    C._REQUEST = lambda m, u, **kw: (200, json.dumps({"ok": False, "error": "invalid_auth"}))
+    ok, words = C.verify("slack", {"token": "xoxb-BAD"})
+    check("a refused token is not connected, and says why", not ok and "invalid_auth" in words and "xoxb" not in words)
+    check("no token saved is said plainly", C.verify("slack", {"token": ""})[1] == "no Slack token is saved yet")
+finally:
+    C._REQUEST = None
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

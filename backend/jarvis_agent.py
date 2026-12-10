@@ -18282,6 +18282,27 @@ def with_crisis_note(msgs: list, active: bool) -> list:
     return list(msgs[:at]) + [note] + list(msgs[at:])
 
 
+def with_distress_note(msgs: list) -> list:
+    """A new list: `msgs` with jarvis_wellbeing.DISTRESS_NOTE just before the
+    newest user message, when that message names ordinary distress (and is
+    not a crisis - the crisis note covers that). Never first; `msgs` itself
+    is not changed; anything odd returns a plain copy. Never raises."""
+    try:
+        import jarvis_wellbeing
+        if not jarvis_wellbeing.distress_in_turn(msgs):
+            return list(msgs)
+        note = {"role": "system", "content": jarvis_wellbeing.DISTRESS_NOTE}
+    except Exception:
+        return list(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users:
+        return list(msgs)
+    at = users[-1]
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, note] + list(msgs)
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
 def crisis_reply(*, repeat: bool = False, spoken: bool = False) -> str:
     """The words Jarvis appends after its own answer on a crisis turn (the
     full help message, or the short repeat line - jarvis_wellbeing.reply()),
@@ -19172,6 +19193,10 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # The crisis help line (jarvis_wellbeing.py): nearest the question
         # of every note here, never first.
         out = with_crisis_note(out, True)
+    else:
+        # Ordinary distress (jarvis_wellbeing.distress): a gentler note,
+        # no help line, no calm panel, tools untouched.
+        out = with_distress_note(out)
     # The runtime identity (surface, model, preset, cloud, vault, phone), only
     # when the request context knows the surface. Nothing known -> no line.
     out = with_runtime_identity_note(out)
