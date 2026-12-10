@@ -1231,6 +1231,26 @@ class ChatSession(
         return mine
     }
 
+
+    /**
+     * An answer the PHONE's own model gave while the PC could not be reached
+     * ([com.jarvis.client.localai.PhoneFallback]). It replaces the failure on
+     * screen and joins the on-screen thread, but NEVER [_history]: that is the
+     * conversation sent to the PC, and a small on-phone model's words must not
+     * be handed back to Atlas as if Atlas had said them. [answer] already
+     * carries its "on this phone" label.
+     */
+    fun showPhoneAnswer(question: String, answer: String) {
+        if (question.isBlank() || answer.isBlank()) return
+        _problem.value = null
+        _error.value = null
+        _reply.value = answer
+        _thread.update {
+            ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null), answer)
+        }
+        lastTurnAt = System.currentTimeMillis()
+    }
+
     /**
      * One finished answer replaced with what really happened, or nothing at
      * all - the one way a chat line changes after it has been shown

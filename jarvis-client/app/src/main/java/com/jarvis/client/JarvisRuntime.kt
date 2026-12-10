@@ -10331,6 +10331,48 @@ object JarvisRuntime {
             screenRuns = screenReads,
         )
 
+    private var phoneFallbackHolder: com.jarvis.client.localai.PhoneFallback? = null
+
+    @Synchronized
+    private fun phoneFallback(app: Context): com.jarvis.client.localai.PhoneFallback =
+        phoneFallbackHolder ?: com.jarvis.client.localai.PhoneFallback(
+            newController = {
+                com.jarvis.client.localai.LocalAiController(
+                    engineFactory = { com.jarvis.client.localai.LlamaEngine() },
+                    store = com.jarvis.client.localai.ModelStoreAndroid.forApp(app),
+                    tier = com.jarvis.client.localai.DeviceTiersAndroid.read(app),
+                    settings = com.jarvis.client.localai.LocalAiSettings(
+                        com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+                    ),
+                )
+            },
+            scope = scope,
+        ).also { phoneFallbackHolder = it }
+
+    /**
+     * The phone's own model, when the question just failed because the PC
+     * cannot be reached ([com.jarvis.client.localai.PhoneFallbackPolicy]).
+     * Null means "not tried or could not answer": the failure notice stays.
+     */
+    private suspend fun phoneFallbackAnswer(question: String, hasPicture: Boolean, hasFile: Boolean): String? {
+        val app = appContext ?: return null
+        val on = com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+        ).enabled
+        if (!com.jarvis.client.localai.PhoneFallbackPolicy.eligible(chat.problem.value?.kind, on, hasPicture, hasFile)) {
+            return null
+        }
+        setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
+        return runCatching { phoneFallback(app).answer(question) }.getOrNull()
+            .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
+    }
+
+    /** Frees the fallback's model; called as the Local AI screen opens, so two are never loaded. */
+    fun releasePhoneFallback() {
+        val held = phoneFallbackHolder ?: return
+        scope.launch { held.release() }
+    }
+
     /**
      * One TYPED question, with the read-aloud facts recorded. A wrapper for
      * [com.jarvis.client.net.ChatSession.send] so the phone knows which tool
@@ -10368,6 +10410,15 @@ object JarvisRuntime {
             onRoute = { route -> header = route },
             attachment = attachment,
         )
+        // The PC could not be reached and the owner has Local AI on: answer
+        // with the phone's own small model, labelled as such. Never kept in
+        // the conversation sent to the PC, never read aloud through the PC.
+        if (answer.isNullOrBlank()) {
+            phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
+                chat.showPhoneAnswer(message, labelled)
+                return labelled
+            }
+        }
         val now = readAloudWatch()
         // routeOrNull, NOT route: null is "the PC did not say", and the gate must
         // fail CLOSED on it. `route(header)` always answers a Route (SILENT_ROUTE
