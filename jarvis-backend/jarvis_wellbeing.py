@@ -356,6 +356,89 @@ def crisis(text: str) -> bool:
     return bool(_CRISIS_RX.search(masked))
 
 
+# --------------------------------------------------------------------------
+#   Ordinary distress (added 2026-12-10) - a gentler middle step
+# --------------------------------------------------------------------------
+#
+# "I'm so anxious I can't sleep" is not a crisis, and the help-line message
+# (988, 911) would be the wrong answer to it: loud, and it treats an ordinary
+# bad day as an emergency. So this is a SECOND, separate check that only ever
+# does one small thing: it adds DISTRESS_NOTE for the model (kind, short, no
+# lecture, offer "help me breathe" or "ground me" once). It adds no help
+# message, draws no calm panel, drops no tools, and changes nothing about the
+# crisis path:
+#
+#   * crisis() is asked FIRST and always wins. distress() answers False for
+#     anything crisis() accepts, so the two can never both fire.
+#   * Nothing in CRISIS_PHRASES_EN or FALSE_ALARMS_EN was changed.
+#   * It needs the owner talking about themselves ("I'm", "I feel", "I keep")
+#     or a plain named event ("panic attack", "can't cope"), so "anxiety
+#     medication list" or "the app is overwhelming the server" stay ordinary.
+#   * Nothing is stored, logged or counted here, same as crisis().
+#
+# English only, a floor like the crisis check: a miss just means a normal
+# answer, which is today's behaviour.
+
+_SELF = r"(?:i\s+am|i'?m|im|i\s+feel|i\s+felt|i'?ve\s+been|i\s+have\s+been|feeling|i\s+keep\s+feeling|i\s+just\s+feel|i\s+get)"
+_ADV = r"(?:\s+(?:so|really|very|just|super|too|totally|completely|extremely|always|constantly|kind\s+of|sort\s+of|pretty|quite|a\s+bit|a\s+little))*"
+DISTRESS_PHRASES_EN = (
+    _SELF + _ADV + r"\s+(?:anxious|panicking|panicky|panicked|overwhelmed|stressed\s+out|burnt\s+out|burned\s+out"
+    r"|worthless|lonely|miserable|falling\s+apart|scared|terrified|so\s+sad|depressed|numb|exhausted\s+by\s+everything|a\s+failure|useless)",
+    r"(?:i\s+am|i'?m|im)\s+(?:having|in)\s+(?:a\s+)?(?:panic\s+attack|anxiety\s+attack|meltdown|breakdown)",
+    r"(?:i\s+)?(?:think\s+)?(?:i'?m|i\s+am|im)\s+(?:about\s+to\s+)?(?:having\s+)?(?:a\s+)?(?:panic\s+attack|anxiety\s+attack)",
+    r"i\s+can'?t\s+(?:cope|handle\s+(?:this|it|anything)|deal\s+with\s+(?:this|it|anything)"
+    r"|stop\s+(?:worrying|panicking|crying|shaking)|calm\s+down|breathe)",
+    r"i\s+feel\s+like\s+(?:i'?m|i\s+am)\s+(?:drowning|falling\s+apart|losing\s+it|going\s+crazy)",
+    r"my\s+(?:anxiety|panic)\s+(?:is|has\s+been|got)\s+(?:so\s+)?(?:bad|high|out\s+of\s+control|through\s+the\s+roof)",
+    r"(?:i\s+am|i'?m|im)\s+(?:so\s+)?(?:freaking|freaked)\s+out",
+    r"i\s+(?:can'?t|cannot)\s+(?:sleep|stop\s+thinking)\s+(?:because|from)\s+(?:the\s+)?(?:anxiety|stress|worry)",
+)
+_DISTRESS_RX = _words(DISTRESS_PHRASES_EN)
+
+#: What the model is told on an ordinary-distress turn. Plain, kind, short;
+#: no numbers (the crisis path owns those), no therapist role.
+DISTRESS_NOTE = (
+    "The owner sounds anxious, stressed or low - an ordinary hard moment, "
+    "not an emergency. Answer first with a short, warm acknowledgement in "
+    "plain words, then help with what they asked, if anything. Do not "
+    "diagnose, lecture, list tips, or act as a therapist, and do not write "
+    "phone numbers. You may offer once, in one short sentence, that they can "
+    "say \"help me breathe\" or \"ground me\" for a guided exercise, and "
+    "that you can listen or help with the next small step. If they seem to "
+    "be in danger or mention harming themselves, say you want them to talk "
+    "to a person right now, and ask whether they are safe.")
+
+
+def distress(text: str) -> bool:
+    """True when `text` names ordinary distress (anxious, panicking,
+    overwhelmed, can't cope...) about the owner themselves - and is NOT a
+    crisis. A crisis always answers False here: the help line owns it.
+    Never raises, never logs, never writes anything."""
+    if not isinstance(text, str):
+        return False
+    folded = _fold(text)
+    if not folded.strip() or len(folded) > 2000:
+        return False
+    if crisis(text):
+        return False
+    return bool(_DISTRESS_RX.search(folded))
+
+
+def distress_in_turn(messages) -> bool:
+    """True when the LAST message is a user message naming ordinary distress
+    and is not a crisis - the same "newest user message only" rule as
+    crisis_in_turn, so an old bad moment is never inherited."""
+    try:
+        if not isinstance(messages, (list, tuple)) or not messages:
+            return False
+        last = messages[-1]
+    except TypeError:
+        return False
+    if not isinstance(last, dict) or last.get("role") != "user":
+        return False
+    return distress(_message_text(last.get("content")))
+
+
 def _message_text(content) -> str:
     """One message's `content` as text: a string, or OpenAI's list of parts.
 
