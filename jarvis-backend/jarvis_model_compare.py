@@ -298,7 +298,7 @@ def part_tools(base, model, *, tool_eval_dir=None,
     folder = find_tool_eval(tool_eval_dir)
     if not folder:
         return {"status": "not_run",
-                "why": ("the repository's tools/tool_eval folder was not found, so "
+                "why": ("the tool-test files that come with the repository were not found, so "
                         "tool use was NOT tested (this is not a pass)")}
     import importlib.util
     import sys
