@@ -59,6 +59,11 @@
   Which version of Atlas to download: a branch name or tag on GitHub.
   Default: main.
 
+.PARAMETER AllowUnpinned
+  Install from -Ref (default main) with no fingerprint check. Without this
+  switch the script installs only the newest atlas-v* release whose SHA-256
+  matches the .sha256 file published beside it, and refuses otherwise.
+
 .PARAMETER FromFolder
   Use an Atlas download that is already on this PC (the folder that holds
   scripts\ and jarvis-backend\) instead of downloading one. Mostly for testing.
@@ -100,6 +105,7 @@ param(
     [switch] $Yes,
     [string] $Model = '',
     [string] $Ref = 'main',
+    [switch] $AllowUnpinned,
     [string] $FromFolder = '',
     [string] $BackendPath = '',
     [switch] $SkipModels,
@@ -312,9 +318,33 @@ if ($FromFolder) {
 } else {
     New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
     $zip = Join-Path $workRoot 'atlas.zip'
-    $url = "$repoUrl/archive/$Ref.zip"
-    Say "  downloading $url"
-    Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+    if ($AllowUnpinned) {
+        # The old way: whatever $Ref points at today, with nothing to check it against.
+        $url = "$repoUrl/archive/$Ref.zip"
+        Say "  downloading $url" Yellow
+        Say "  WARNING: -AllowUnpinned. This download is NOT checked against a fingerprint." Yellow
+        Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+    } else {
+        # Pinned: the newest published source release (tag atlas-v*), whose
+        # fingerprint file sits beside it. Nothing is unpacked or run until the
+        # SHA-256 of the zip matches.
+        $api = 'https://api.github.com/repos/darknight11ish/Epic-Jarvis/releases?per_page=30'
+        $rels = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'atlas-installer' }
+        $rel = @($rels | Where-Object { $_.tag_name -like 'atlas-v*' -and -not $_.draft -and -not $_.prerelease }) | Select-Object -First 1
+        if (-not $rel) { Fail "There is no published Atlas source release (a tag starting atlas-v) to check against, so I will not install. Re-run with -AllowUnpinned to install from '$Ref' without a check." }
+        $zipAsset = @($rel.assets | Where-Object { $_.name -like 'atlas-source-*.zip' }) | Select-Object -First 1
+        $shaAsset = @($rel.assets | Where-Object { $_.name -like 'atlas-source-*.zip.sha256' }) | Select-Object -First 1
+        if (-not $zipAsset -or -not $shaAsset) { Fail "Release $($rel.tag_name) has no zip with a .sha256 file beside it, so I will not install it." }
+        Say "  downloading $($zipAsset.name) from release $($rel.tag_name)"
+        Invoke-WebRequest -Uri $zipAsset.browser_download_url -OutFile $zip -UseBasicParsing
+        $want = ((New-Object System.Net.WebClient).DownloadString($shaAsset.browser_download_url)).Trim().Split()[0].ToLowerInvariant()
+        $got = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($want -notmatch '^[0-9a-f]{64}$' -or $got -ne $want) {
+            Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+            Fail "The download's SHA-256 ($got) does not match the published one ($want). It was deleted and nothing was installed."
+        }
+        Say "  SHA-256 matches the published fingerprint: $got" Green
+    }
     $unpack = Join-Path $workRoot 'unpacked'
     if (Test-Path -LiteralPath $unpack) { Remove-Item -LiteralPath $unpack -Recurse -Force }
     Expand-Archive -LiteralPath $zip -DestinationPath $unpack -Force
