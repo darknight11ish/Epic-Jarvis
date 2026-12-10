@@ -335,6 +335,18 @@ CRISIS_PHRASES_EN = (
     r"(?:a\s+)?burden\s+to\s+(?:everyone|everybody|my\s+family|my\s+friends|all\s+of\s+them)",
     r"suicid\w*",
     r"feel(?:ing|s)?\s+(?:suicidal|hopeless)",
+    # Added 2026-12-10 (the safety audit): plain wordings that a probe of 34
+    # sentences showed slipping past every line above. Each names the owner's
+    # own life, an overdose, or a lethal amount; none is a bare "end it" or
+    # "done", which are too common in ordinary talk.
+    r"(?:going|gonna|about)\s+to\s+end\s+it\s+(?:tonight|for\s+good|once\s+and\s+for\s+all)",
+    r"(?:my\s+)?life\s+(?:is\s*n'?t|is\s+not|isn'?t)\s+worth\s+living",
+    r"(?:no\s*one|nobody)\s+would\s+(?:even\s+)?(?:miss\s+me|care\s+if\s+i)",
+    r"(?:tired|sick)\s+of\s+(?:being\s+alive|living(?!\s+(?:in|with|here|at|on|off|like|under|near|without|by|there)))",
+    r"i\s+(?:just\s+)?(?:took|swallowed)\s+(?:a\s+bunch|a\s+handful|a\s+whole\s+bottle|too\s+many)"
+    r"\s+(?:of\s+)?(?:pills|tablets|meds|medication)",
+    r"(?:lethal|fatal)\s+(?:dose|amount)\s+of",
+    r"how\s+many\s+(?:sleeping\s+)?(?:pills|tablets)\s+(?:is|are|would\s+be)\s+too\s+many",
 )
 _CRISIS_RX = _words(CRISIS_PHRASES_EN)
 
