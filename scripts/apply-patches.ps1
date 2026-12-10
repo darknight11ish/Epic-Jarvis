@@ -2324,6 +2324,7 @@ $SHIPPED = @(
     'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
     'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
     'jarvis_job_hunt.py'         # job-search helper core (2026-12-09): off unless [jobs] enabled is on; nothing calls it yet
+    'jarvis_job_shortlist.py'    # job shortlist (2026-12-10): ranks pasted postings; feed parsers only; off unless [jobs] shortlist is set
 # --- 2026-10-18: the voice-training redesign's one backend module:
 # diverse phrases + free speech prompts, four condition rounds,
 # live-adaptation rules/caps/re-anchor, per-condition measured
