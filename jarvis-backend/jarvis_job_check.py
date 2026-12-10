@@ -223,6 +223,11 @@ _SOFT_WORDS = (
      re.compile(r"\b(?:re-?shipping|package\s+forwarding|payment\s+processor|process(?:ing)?\s+payments|"
                 r"mystery\s+shopper|money\s+transfer\s+agent|reship)\b", re.I),
      "It describes work that scams often use (reshipping packages, processing payments, mystery shopping)."),
+    ("evergreen",
+     re.compile(r"\b(?:talent\s+(?:pool|community|network)|future\s+(?:opportunities|openings|roles)|always\s+hiring|"
+                r"continuous(?:ly)?\s+(?:hiring|accepting|recruiting)|evergreen\s+(?:role|position|requisition)|"
+                r"pipeline\s+(?:role|position|of\s+candidates))\b", re.I),
+     "It reads like a standing 'talent pool' ad, not a real open job. These often have no actual opening, so check the company's own careers page for the exact role."),
     ("crypto_mention",
      re.compile(r"\b(?:bitcoin|btc|usdt|crypto(?:currency)?)\b", re.I),
      "It mentions crypto. That can be an honest crypto company, so check the company itself."),
@@ -299,6 +304,15 @@ def check(pasted) -> dict:
             add(soft, reason)
     if _NO_EXPERIENCE.search(text) and _big_pay(text):
         add(soft, "It promises high pay for no experience. If the pay sounds too good for the work, it usually is.")
+    # Hidden text or instructions aimed at an AI (2026-12-10): the same pure scan the
+    # resume tailoring uses. Soft, because a copied page can carry stray markup.
+    try:
+        import jarvis_job_hunt as _JH
+        if not _JH.scan_posting(text)["clean"]:
+            add(soft, "The text has hidden characters or instructions aimed at an AI rather than at you. "
+                      "Do not paste it into an AI tool unchecked, and read the real page yourself.")
+    except Exception:                                     # noqa: BLE001 - the check stands without it
+        pass
     free = [d for d in emails if d in _FREE_MAIL]
     if free:
         add(soft, f"The recruiter writes from a free email address ({free[0]}). Real recruiters usually "
