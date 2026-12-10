@@ -318,10 +318,22 @@ def _token() -> str:
         return ""
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: urllib would re-send the Authorization header to
+    wherever a 3xx points. A 3xx comes back as an HTTPError, which `_default_post`
+    already reports as a failure (the same rule jarvis_google_calendar uses)."""
+
+    def redirect_request(self, *a, **k):                 # noqa: D102
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def _default_post(url: str, headers: dict, body: bytes, timeout: float = 15.0) -> tuple:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:      # noqa: S310 - host pinned by caller
+        with _OPENER.open(req, timeout=timeout) as resp:                # host pinned by caller
             return resp.status, resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         return exc.code, ""

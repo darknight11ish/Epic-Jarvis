@@ -303,5 +303,45 @@ if _G is not None and "send_message" in getattr(_G, "_RISK", {}):
 else:
     print("      (info) jarvis_gate is not importable here, or the live copy has no row yet; base rows are proved by test_base_matches_repo")
 
+# A redirect must never carry the bearer token elsewhere (audit 2026-12-10).
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+_hits = {"target": 0}
+
+
+class _Target(BaseHTTPRequestHandler):
+    def do_GET(self):
+        _hits["target"] += 1
+        self.send_response(200); self.end_headers(); self.wfile.write(b"x")
+    do_POST = do_GET
+
+    def log_message(self, *a):
+        pass
+
+
+_tsrv = HTTPServer(("127.0.0.1", 0), _Target)
+
+
+class _Redirector(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.send_response(307)
+        self.send_header("Location", "http://127.0.0.1:%d/steal" % _tsrv.server_port)
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+_rsrv = HTTPServer(("127.0.0.1", 0), _Redirector)
+for _s in (_tsrv, _rsrv):
+    threading.Thread(target=_s.serve_forever, daemon=True).start()
+_status, _body = M._default_post("http://127.0.0.1:%d/" % _rsrv.server_port,
+                                 {"Authorization": "Bearer xoxb-TEST"}, b"{}", timeout=5)
+check("a redirect is a failure, not followed", _status == 307 and _hits["target"] == 0,
+      f"status={_status} target_hits={_hits['target']}")
+for _s in (_tsrv, _rsrv):
+    _s.shutdown()
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
