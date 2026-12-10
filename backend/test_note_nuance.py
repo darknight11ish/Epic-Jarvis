@@ -31,7 +31,7 @@ def seed():
     T.put("Trip 2025.md", "# Trip 2025\n\nParis\n")
     T.put("Work/Meeting notes.md", "# Meeting notes\n\n## Agenda\n\n- budget\n")
     T.put("Home/Meeting notes.md", "# Meeting notes\n\nlandlord\n")
-    T.put("Recipes.md", "# Recipes\n\n## Pasta\n\nboil\n")
+    T.put("Recipes.md", "# Recipes\n\n## Pasta\n\nboil\n\n## Soup\n\nsimmer\n")
 
 
 def ask(text, conv=CONV):
@@ -110,6 +110,28 @@ def main() -> int:
     # --- the ordinary sentences still just work -------------------------------
     acts("add eggs to my shopping note", "Shopping.md")
     acts("change milk to oat milk in my shopping note", "Shopping.md")
+
+    # --- reading notes back -------------------------------------------------
+    def reads(text, *needles, intent="note_read"):
+        res, changed = run(text)
+        said = T.said(res)
+        T.check(f"READ {text!r}", T.intent_of(res) == intent and not changed
+                and all(n in said for n in needles), f"{T.intent_of(res)} {said[:200]} {changed}")
+    reads("read my shopping note", "milk")
+    reads("read my shopping note aloud", "milk")
+    reads("what's under the Pasta heading in Recipes", "boil")
+    reads("read me the Soup section of my Recipes note", "simmer")
+    reads("show the last 2 lines of my Recipes note", "boil", "simmer")
+    reads("read the last line of my shopping note", "#work")
+    reads("read my latest note", "most recent note")
+    reads("show my recent notes", "notes")
+    reads("read all my notes", "won't read every note")
+    Q._NOTE_RECENT.clear()
+    reads("read that note back to me", "Which note")
+    seed()
+    ask("add eggs to my shopping note")
+    res = ask("read that note back to me")
+    T.check("'that note' after a change reads that note", "eggs" in T.said(res), T.said(res)[:160])
 
     # --- tidying a pile of notes: plan first, cards after the choice ----------
     seed()

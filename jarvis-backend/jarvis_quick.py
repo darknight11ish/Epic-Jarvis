@@ -24360,8 +24360,34 @@ def _note_part_name(name: str) -> str:
     return name
 
 
+_NOTE_COUNT_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+                     "eight": 8, "nine": 9, "ten": 10}
+#: "what's under the Pasta heading in Recipes" = the same read as "the Pasta section".
+_NOTE_PART_UNDER = re.compile(
+    r"(?:(?:please\s+)?(?:read|show)(?:\s+me)?|what(?:'s|\s+is)|tell\s+me\s+what(?:'s|\s+is))\s+"
+    r"(?:what(?:'s|\s+is)\s+)?(?:under|beneath|below)\s+(?:the\s+)?(?P<section>.+?)\s+"
+    r"(?:heading|header|title)\s+(?:in|of|on)\s+(?:my\s+|the\s+)?(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+#: "show the last 3 lines of my Recipes note".
+_NOTE_PART_LASTN = re.compile(
+    r"(?:(?:please\s+)?(?:read|show)(?:\s+me)?|what\s+are)\s+(?:the\s+)?last\s+"
+    r"(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?P<unit>lines|paragraphs)\s+"
+    r"(?:of|in|from)\s+(?:my\s+|the\s+)?(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+
+
 def _note_part_asking(s: str):
     """One part of a note, or "read my note called X". None for anything else."""
+    m = _NOTE_PART_UNDER.fullmatch(s)
+    if m and _note_there(m.group("name").strip()):
+        return Intent("note_read_part", {"title": m.group("name").strip(), "section": m.group("section").strip(),
+                                         "unit": "", "ord": ""})
+    m = _NOTE_PART_LASTN.fullmatch(s)
+    if m and _note_there(m.group("name").strip()):
+        raw = m.group("n").lower()
+        n = int(raw) if raw.isdigit() else _NOTE_COUNT_WORDS.get(raw, 0)
+        if 1 <= n <= 50:
+            return Intent("note_read_part", {"title": m.group("name").strip(), "section": "",
+                                             "unit": m.group("unit").lower().rstrip("s"),
+                                             "ord": "last", "count": n})
     m = _NOTE_PART.fullmatch(s)
     if m:
         name = m.group("name")
@@ -24451,8 +24477,14 @@ def _run_note_read_part(f: dict) -> Result:
             return Result('"{0}" has {1} {2}{3}.'.format(
                 name, len(rows), unit, "" if len(rows) == 1 else "s"),
                 "note_read", read=["notes_search"])
-        said = 'The {0} {1} of "{2}"'.format(which, unit, name)
-        text = rows[n - 1] if n > 0 else rows[-1]
+        count = int(f.get("count") or 0)
+        if count > 1:
+            picked = rows[-count:]
+            said = 'The last {0} {1}s of "{2}"'.format(len(picked), unit, name)
+            text = "\n".join(picked)
+        else:
+            said = 'The {0} {1} of "{2}"'.format(which, unit, name)
+            text = rows[n - 1] if n > 0 else rows[-1]
     if not text:
         return Result(said + " is empty.", "note_read", read=["notes_search"])
     most = 4000
@@ -26182,7 +26214,8 @@ _NOTE_READ_BARE = re.compile(
 _NOTE_LIST_WORDS = re.compile(
     r"(?:what|which)\s+notes\s+(?:do\s+i\s+have|do\s+you\s+have|have\s+you\s+got|"
     r"are\s+there|you\s+have)"
-    r"|(?:list|show)\s+(?:me\s+)?(?:my|all|the)\s+notes"
+    r"|(?:list|show)\s+(?:me\s+)?(?:my|all|the)\s+(?:(?:recent|latest|newest|last)\s+)?notes"
+    r"|what\s+are\s+my\s+(?:recent|latest|newest)\s+notes"
     r"|my\s+notes\s+list\s*[.!?]?$", re.I)
 #: A LINE inside a note is still not deletable (2026-11-23): only a WHOLE note
 #: is, so "delete this line" and a delete that named nothing get two different
@@ -29661,6 +29694,26 @@ def _run_note_read(title: str) -> Result:
         return Result(NOTES_READ_HIDDEN, "note_read")
     if not str(title or "").strip():
         return _note_choices_said("")
+    key = _note_name_key(title)
+    lead = ""
+    if key in ("latest", "last", "newest", "most recent", "recent", "latest one", "last one",
+               "newest one", "most recent one"):
+        near = _note_nearest("note", 1)            # the notes changed most recently
+        if not near:
+            return _note_choices_said("")
+        title, lead = near[0][0], "Your most recent note is " + near[0][1] + ". "
+    elif key in ("that", "it", "this", "that one", "this one", "back", "back my", "that back",
+                 "that to me", "it back", "that back to me"):
+        recent = _recent_note_name(30 * 60)
+        if recent:
+            title = recent
+        else:
+            return Result("Which note should I read back? These changed most recently.\n"
+                          + "\n".join(f"- {t}" for _p, t in _note_nearest("note", 3))
+                          + '\nSay "read my <name> note".', "note_read")
+    elif key in ("all", "all my", "everything", "every", "all of my", "all of them", "back my notes"):
+        return Result("I won't read every note out at once. " + _note_choices_said("").reply,
+                      "note_read")
     try:
         import jarvis_notes_edit as NE
         code, body = NE.chat_read_note(title)
@@ -29672,7 +29725,7 @@ def _run_note_read(title: str) -> Result:
         return Result(_note_no_match(title), "note_read")
     if code != 200:
         return Result(_note_unreadable(body), "note_read")
-    said = '"{0}" says:\n\n{1}'.format(body["title"], body["text"])
+    said = lead + '"{0}" says:\n\n{1}'.format(body["title"], body["text"])
     if body.get("more"):
         said += "\n\n\u2026and {0} more characters.".format(body["more"])
     # The reply QUOTES a file on this PC, so it carries the outside-text fact
