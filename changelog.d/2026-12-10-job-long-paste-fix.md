@@ -1,0 +1,1 @@
+- **Fix: "save my resume: ..." now works with a real, long resume.** The first version only read short one-line messages, so a pasted resume (many lines) never reached the job helper. Long messages that start with the job helper's own words are now read; other long text is still left to the model.
