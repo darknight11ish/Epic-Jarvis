@@ -593,6 +593,8 @@ data class Heard(
     @SerialName("live_hint") val liveHint: String = "",
     /** A FIXED line to say now ("Say a bit more, so I can tell it's you.") - never anything heard. */
     @SerialName("live_say") val liveSay: String = "",
+    /** FIXED line to say if Live's answer to this clip cannot be had; "" while the PC's switch is off (default). */
+    @SerialName("live_fail_say") val liveFailSay: String = "",
     /** Why the owner's words ended Live ("bye"). */
     @SerialName("live_ended") val liveEnded: String = "",
     /** A too-short Live clip, checked without words: "owner" or "other". */

@@ -600,6 +600,9 @@ class VoiceSession(
         @Volatile var live = false
         @Volatile var question = ""
 
+        /** The PC's fixed "I couldn't answer" line for this Live turn ("" = switch off). */
+        @Volatile var failSay = ""
+
         /** The reply has made a sound: a second thought no longer joins the question. */
         @Volatile var sounded = false
 
@@ -787,7 +790,7 @@ class VoiceSession(
             running.join()
         }
         _liveChips.value = emptyList()
-        val turn = Turn().also { it.live = true }
+        val turn = Turn().also { it.live = true; it.failSay = heard.liveFailSay }
         current = turn
         _notice.value = null
         _transcript.value = null
@@ -1380,6 +1383,7 @@ class VoiceSession(
                 return heard
             }
             turn.live = source == JarvisApi.SOURCE_LIVE
+            if (turn.live) turn.failSay = heard.liveFailSay
         }
 
         if (source == JarvisApi.SOURCE_WAKE_WORD) {
@@ -1643,6 +1647,14 @@ class VoiceSession(
             }
             queue.close()
             drainJob.join()
+            // Live could not get an answer (nothing came back, nothing was
+            // said): one FIXED line, if the PC's switch is on. Never the reply.
+            if (turn.live && !sideTalk && !spokeAny && remainder.isEmpty() &&
+                reply.isNullOrBlank() && turn.failSay.isNotBlank() && !turn.silenced
+            ) {
+                setNotice(turn, turn.failSay)
+                runCatching { sayLine(turn.failSay) }
+            }
         } finally {
             // A no-op if `join()` above already returned; the real job here is
             // covering the path where `chat` itself threw (a cancellation,
