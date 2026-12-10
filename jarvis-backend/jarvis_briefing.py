@@ -1247,12 +1247,15 @@ def _todo_section(sched, now: float) -> dict:
 MAX_GOAL_ITEMS = 3
 
 
-def _goals_section(now: float) -> Optional[dict]:
+def _goals_section(now: float, cal_lines: Optional[list] = None,
+                   todo_lines: Optional[list] = None) -> Optional[dict]:
     """The owner's own active goals, each with its next step, and a plain
     notice when one has not moved for two weeks (2026-12-08). Reads goals.db
     only: no model, no network, no card, nothing learned, nothing acted on. No
     section at all when there are no active goals or the read fails, so a
-    briefing never fails on this."""
+    briefing never fails on this. With the "goals and your day" part on
+    (2026-12-10), each line also says whether today's calendar or the to-do
+    list already mentions that goal's next step."""
     try:
         import jarvis_goals
         rows = jarvis_goals.get().brief_lines(now, MAX_GOAL_ITEMS + 1)
@@ -1260,7 +1263,13 @@ def _goals_section(now: float) -> Optional[dict]:
         return None
     if not rows:
         return None
-    items = [_clean(r["line"], 240) for r in rows[:MAX_GOAL_ITEMS]]
+    link = goal_links_on() and cal_lines is not None and todo_lines is not None
+    items = []
+    for r in rows[:MAX_GOAL_ITEMS]:
+        line = _clean(r["line"], 240)
+        if link:
+            line = _clean(line + " " + goal_link_note(r, cal_lines, todo_lines), 360)
+        items.append(line)
     if len(rows) > MAX_GOAL_ITEMS:
         items.append("... and more on the Goals screen")
     stalled = sum(1 for r in rows if r.get("stalled_days"))
@@ -1394,7 +1403,18 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     else:
         warnings, prep_cards = [], []
     sections.extend([today, todo])
-    goals_sec = _goals_section(now)
+    goal_cal, goal_todo = None, None
+    if goal_links_on():
+        # Only when the part is on: today's calendar lines (the same read the
+        # Calendar section already made) and the open to-do lines.
+        if "calendar" in got and got["calendar"].get("state") == "ok":
+            goal_cal = [str(x) for x in (got["calendar"].get("items") or [])]
+        try:
+            goal_todo = [str(t.get("text") or "") for t in sched.todos()
+                         if not t.get("list")]
+        except Exception:
+            goal_todo = None
+    goals_sec = _goals_section(now, goal_cal, goal_todo)
     if goals_sec is not None:
         sections.append(goals_sec)
     sections.append(approvals)
@@ -2490,6 +2510,9 @@ def parse_changes_phrase(sentence: str):
                      (_C_STATUS, "status")):
         if rx.fullmatch(s):
             return kind, {}
+    for rx, kind in ((_G_ON, "goals_on"), (_G_OFF, "goals_off"), (_G_STATUS, "goals_status")):
+        if rx.fullmatch(s):
+            return kind, {}
     sig = parse_signal_phrase(s)
     if sig is not None:
         return "signal_" + sig[0], sig[1]
@@ -2497,6 +2520,8 @@ def parse_changes_phrase(sentence: str):
 
 
 def run_changes_phrase(kind: str, fields: dict) -> str:
+    if kind.startswith("goals_"):
+        return run_goal_links_phrase(kind[len("goals_"):])
     if kind.startswith("signal_"):
         return run_signal_phrase(kind[len("signal_"):], fields)
     if kind == "status":
@@ -2509,6 +2534,244 @@ def run_changes_phrase(kind: str, fields: dict) -> str:
                 if forget_changes() else
                 "I could not delete what was kept. Try again, or turn it off.")
     code, body = request_changes(kind == "on")
+    return str(body.get("message") or body.get("error") or "That did not work.")
+
+
+# --------------------------------------------------------------------------
+#   "Goals and your day" (2026-12-10, owner's "All of them"): does today's
+#   calendar or to-do list already mention each goal's next step?
+# --------------------------------------------------------------------------
+# OFF by default; turning it ON raises ONE approval card, turning it off is at
+# once. It reads nothing new: the goals (goals.db), the calendar lines this
+# briefing already read, and the open to-do lines. The match is plain words
+# in plain code (a word of four letters or more that both share), no model.
+# It only SAYS what it found: "On today's calendar: 15:00 Gym" or "Nothing on
+# today's calendar or to-do list for this yet." - it never adds an event or a
+# to-do and never nudges. Nothing is kept and nothing is learned as memory.
+
+GOAL_LINKS_CARD = "\n".join([
+    "Show, under each goal in the morning briefing, whether today's calendar or "
+    "your to-do list already mentions its next step?",
+    "",
+    "It only reads your goals, today's calendar lines and your to-do list, and "
+    "compares words. It adds nothing to your calendar or list, keeps nothing, and "
+    "nothing goes to the AI model or off this PC.",
+    "",
+    "If you did not just do this, say no.",
+    "",
+    "If you say no: nothing changes.",
+])
+GOAL_LINKS_LAST_WORDS = {
+    "enabled": "You approved the card, so each goal now says whether today's calendar or to-do list mentions its next step.",
+    "denied": "The card was turned down, so nothing changed.",
+    "timed_out": "Nobody answered the card in time, so nothing changed.",
+    "refused": "Your PC's settings do not let this be approved, so nothing changed.",
+    "withdrawn": "You turned it off while the card waited, so approving it changed nothing.",
+    "failed": "It was approved, but the setting could not be saved, so nothing changed.",
+}
+_GL_STOP = frozenset((
+    "with", "that", "this", "from", "have", "will", "your", "into", "about", "then",
+    "them", "they", "when", "what", "some", "more", "make", "each", "step", "goal",
+    "start", "finish", "first", "next", "work", "today", "week", "time"))
+_GL_WORD = re.compile(r"[a-z0-9]{4,}")
+_GL_LOCK = threading.Lock()
+_GL_SWITCH = threading.Lock()
+_GL_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
+
+
+def goal_links_path():
+    return _config_dir() / "brief-goal-links.json"
+
+
+def goal_links_on() -> bool:
+    """Off unless the file says true. A damaged or unreadable file is off."""
+    import json
+    try:
+        doc = json.loads(goal_links_path().read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    return isinstance(doc, dict) and doc.get("on") is True
+
+
+def _write_goal_links_setting(on: bool) -> dict:
+    import json
+    import os
+    with _SETTINGS_LOCK:
+        p = goal_links_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"on": bool(on), "changed": time.time()}),
+                       encoding="utf-8")
+        os.replace(tmp, p)
+    return {"ok": True, "on": bool(on)}
+
+
+def _gl_words(text) -> set:
+    return {w for w in _GL_WORD.findall(str(text or "").lower()) if w not in _GL_STOP}
+
+
+def goal_link_note(row: dict, cal_lines: list, todo_lines: list) -> str:
+    """One short sentence: where today's calendar or to-do list mentions this
+    goal's next step (or its name). Words of the step count first; the goal's
+    own name is used only when the step shares nothing."""
+    def first_hit(lines, words):
+        for ln in lines or ():
+            if words & _gl_words(ln):
+                return _clean(ln, 80)
+        return ""
+    step_w = _gl_words(row.get("step"))
+    name_w = _gl_words(row.get("text"))
+    cal = first_hit(cal_lines, step_w) or first_hit(cal_lines, name_w)
+    todo = first_hit(todo_lines, step_w) or first_hit(todo_lines, name_w)
+    if not cal and not todo:
+        return "Nothing on today's calendar or to-do list for this yet."
+    parts = []
+    if cal:
+        parts.append(f"On today's calendar: {cal}.")
+    if todo:
+        parts.append(f"On your to-do list: {todo}.")
+    return " ".join(parts)
+
+
+def goal_links_status() -> dict:
+    with _GL_LOCK:
+        waiting = bool(_GL_STATE["pending"])
+        last = dict(_GL_STATE["last"]) or None
+    return {"on": goal_links_on(), "waiting": waiting, "last": last}
+
+
+def _goal_links_finish(pid: str, outcome: str, why: str = "") -> None:
+    s = _GL_STATE
+    with _GL_LOCK:
+        if s["pending"].get("id") == pid:
+            s["pending"].clear()
+        s["withdrawn"].discard(pid)
+        if s["latest"].get("id") not in (None, pid):
+            return
+        s["last"].clear()
+        s["last"].update(outcome=outcome, why=why, at=time.time(),
+                         message=GOAL_LINKS_LAST_WORDS.get(outcome, ""))
+    _audit("briefing.goal_links.card", {"outcome": outcome})
+
+
+def _goal_links_decide(pid: str, apply: Callable[[bool], dict], gate: Callable,
+                       tier_of: Callable[[str], str]) -> None:
+    detail = {"text": GOAL_LINKS_CARD, "what": "show whether today's calendar or to-do "
+                                               "list mentions each goal's next step",
+              "setting": "briefing goals and your day", "to": True}
+    try:
+        v = gate(CHANGES_ACTION, detail, GOAL_LINKS_CARD)
+    except Exception as exc:
+        return _goal_links_finish(pid, "refused", f"the approval gate failed "
+                                                  f"({type(exc).__name__})")
+    vtier = getattr(v, "tier", "unknown")
+    allowed = getattr(v, "allowed", False) is True
+    outcome = getattr(v, "outcome", None)
+    if outcome is None:
+        outcome = "approved" if (allowed and vtier == "ask") else "refused"
+    if vtier != "ask" or tier_of(CHANGES_ACTION) != "ask":
+        return _goal_links_finish(pid, "refused", f"the gate answered at tier {vtier!r}, "
+                                                  f"which is not a person saying yes")
+    if not (allowed and outcome == "approved"):
+        if outcome in ("denied", "timed_out"):
+            return _goal_links_finish(pid, outcome)
+        return _goal_links_finish(pid, "refused", str(getattr(v, "reason", "refused"))[:200])
+    with _GL_SWITCH:
+        with _GL_LOCK:
+            withdrawn = pid in _GL_STATE["withdrawn"]
+        if withdrawn:
+            return _goal_links_finish(pid, "withdrawn")
+        try:
+            out = apply(True) or {}
+        except Exception as exc:
+            return _goal_links_finish(pid, "failed", type(exc).__name__)
+        if out.get("ok") is False or out.get("on") is not True:
+            return _goal_links_finish(pid, "failed")
+        _goal_links_finish(pid, "enabled")
+
+
+def request_goal_links(enabled, *, gate: Optional[Callable] = None,
+                       tier_of: Optional[Callable[[str], str]] = None,
+                       spawn: Optional[Callable] = None,
+                       apply: Optional[Callable[[bool], dict]] = None) -> tuple:
+    """Turn the part on (one card) or off (at once). Returns (code, body)."""
+    gate = gate or _senders_gate
+    tier_of = tier_of or _senders_tier
+    spawn = spawn or _spawn
+    apply = apply or _write_goal_links_setting
+    s = _GL_STATE
+    if not isinstance(enabled, bool):
+        return 400, {"ok": False, "error": 'need {"enabled": true|false}'}
+    if not enabled:
+        with _GL_SWITCH:
+            with _GL_LOCK:
+                if s["pending"]:
+                    s["withdrawn"].add(s["pending"]["id"])
+                    s["pending"].clear()
+            try:
+                apply(False)
+            except Exception as exc:
+                return 500, {"ok": False, "error": f"could not save the setting "
+                                                   f"({type(exc).__name__})"}
+        _audit("briefing.goal_links.off", {})
+        return 200, dict(ok=True, goal_links=goal_links_status(), waiting=False,
+                         message="Done - the briefing no longer compares your goals "
+                                 "with today's calendar and to-do list.")
+    with _GL_LOCK:
+        waiting = bool(s["pending"])
+    if goal_links_on() and not waiting:
+        return 200, dict(ok=True, goal_links=goal_links_status(), waiting=False,
+                         message="The briefing already compares your goals with today.")
+    tier = tier_of(CHANGES_ACTION)
+    if tier != "ask":
+        return 503, {"ok": False, "error": (
+            f"{CHANGES_ACTION} is tier {tier!r} in jarvis-framework.toml; this needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _GL_LOCK:
+        pid = None if s["pending"] else uuid.uuid4().hex
+        if pid is not None:
+            s["pending"].update(id=pid, since=time.time())
+            s["latest"]["id"] = pid
+    if pid is None:
+        return 202, dict(ok=True, goal_links=goal_links_status(), waiting=True,
+                         message="A card to turn this on is already waiting for your "
+                                 "approval.")
+    try:
+        spawn(lambda: _goal_links_decide(pid, apply, gate, tier_of))
+    except Exception:
+        with _GL_LOCK:
+            s["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, dict(ok=True, goal_links=goal_links_status(), waiting=True,
+                     message="Waiting for your approval on a card, on your PC or phone.")
+
+
+def _goal_links_reset_for_tests() -> None:
+    with _GL_LOCK:
+        for v in _GL_STATE.values():
+            v.clear()
+
+
+_G_ON = re.compile(r"(?:turn|switch)\s+on\s+(?:the\s+)?goals\s+and\s+(?:my\s+)?day"
+                   r"(?:\s+(?:in|of|for|to)\s+(?:my\s+)?(?:morning\s+)?briefing)?"
+                   r"|add\s+(?:the\s+)?goals\s+and\s+(?:my\s+)?day\s+to\s+(?:my\s+)?"
+                   r"(?:morning\s+)?briefing")
+_G_OFF = re.compile(r"(?:turn|switch)\s+off\s+(?:the\s+)?goals\s+and\s+(?:my\s+)?day"
+                    r"(?:\s+(?:in|of|for|to|from)\s+(?:my\s+)?(?:morning\s+)?briefing)?"
+                    r"|(?:remove|drop)\s+(?:the\s+)?goals\s+and\s+(?:my\s+)?day\s+from\s+"
+                    r"(?:my\s+)?(?:morning\s+)?briefing")
+_G_STATUS = re.compile(r"is\s+(?:the\s+)?goals\s+and\s+(?:my\s+)?day\s+(?:part\s+)?on"
+                       r"(?:\s+in\s+my\s+(?:morning\s+)?briefing)?")
+
+
+def run_goal_links_phrase(kind: str) -> str:
+    if kind == "status":
+        return ("Yes, each goal in the briefing says whether today's calendar or "
+                "to-do list mentions its next step."
+                if goal_links_on() else
+                "No, it is off. Say \"turn on goals and my day in my briefing\" to add "
+                "it (it asks you to approve a card first).")
+    code, body = request_goal_links(kind == "on")
     return str(body.get("message") or body.get("error") or "That did not work.")
 
 

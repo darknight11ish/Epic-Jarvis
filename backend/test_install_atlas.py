@@ -104,6 +104,12 @@ def t_it_hands_over_to_setup_jarvis():
     check("... and the Modelfile it builds the fallback from is here too",
           "jarvis-primary.Modelfile" in body and (REPO / "backend" / "jarvis-primary.Modelfile").is_file())
     check("it needs no Git (it downloads a zip)", "archive/$Ref.zip" in body and "git clone" not in body)
+    check("by default it installs only a release whose SHA-256 matches",
+          "Get-FileHash" in body and "atlas-v*" in body and "-ne $want" in body)
+    check("the unchecked download needs the explicit -AllowUnpinned switch",
+          re.search(r"if \(\$AllowUnpinned\) \{[^}]*archive/\$Ref\.zip", body, re.S) is not None)
+    check("a mismatch deletes the zip and stops before unpacking",
+          body.find("-ne $want") < body.find("Expand-Archive") and "Remove-Item -LiteralPath $zip" in body)
 
 
 def t_nothing_changes_before_the_question():

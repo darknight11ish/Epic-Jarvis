@@ -4950,7 +4950,16 @@ object JarvisRuntime {
                 return VoiceRounds.Result(false, it)
             }
         }
-        return when (val result = api.voiceEnroll(VoiceRounds.body(plan, index, clips, VoiceTraining.MIC))) {
+        // A long round goes in small parts (VoiceRounds.bodies): one 4 MB
+        // request stalled on the owner's private link while the PC saw nothing.
+        // The first request that fails or is refused ends the send.
+        var sent: ApiResult<VoiceStrict.Answer>? = null
+        for (b in VoiceRounds.bodies(plan, index, clips, VoiceTraining.MIC, voice.strict.value.parts)) {
+            val r = api.voiceEnroll(b)
+            sent = r
+            if (r is ApiResult.Failed || (r is ApiResult.Ok && !r.value.accepted)) break
+        }
+        return when (val result = sent!!) {
             is ApiResult.Ok -> {
                 val a = result.value
                 if (a.accepted && last) {

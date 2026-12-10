@@ -1373,11 +1373,23 @@ def stage_round(doc: dict, *, gate, tier_of, enroll, spawn, wake_check,
                 arm: Optional[Callable[[], None]] = None) -> tuple:
     """{"mode": "train", "round": n, "clips": [...], "finish": bool}. Holds
     the round (replacing an earlier take of the same round); with `finish`,
-    raises ONE card for every held round."""
+    raises ONE card for every held round.
+
+    `append: true` (2026-12-09) puts the clips AFTER the ones already held for
+    this round instead of replacing them, so the phone can send a round in
+    several small requests: one 4 MB request stalled on a slow private link
+    (the PC never saw a byte of it), a 1 MB one does not. The first part is
+    sent without `append` (it replaces any earlier take, so a retry starts
+    clean) and may be any size from MIN_CLIPS; later parts may be any size
+    from one clip. The whole round is still capped at MAX_CLIPS and
+    MAX_TOTAL_SECONDS. `state()` says `parts: true` so a phone only does this
+    to a PC that understands it - an older one would REPLACE the round with
+    each part."""
     global _SESSION
     mic = _mic(doc)
     add = doc.get("add") is True
     finish = doc.get("finish") is True
+    append = doc.get("append") is True
     r = doc.get("round", 1)
     if isinstance(r, bool) or not isinstance(r, int) or r not in ROUNDS:
         return 400, {"error": f"round must be one of {', '.join(str(k) for k in ROUNDS)}"}
@@ -1385,7 +1397,7 @@ def stage_round(doc: dict, *, gate, tier_of, enroll, spawn, wake_check,
     clips, free = [], []
     if has:
         try:
-            clips = _parse(doc)
+            clips = _parse(doc, lo=1 if append else MIN_CLIPS)
             # Checked after the clips: a clip error names the clip, and a
             # free_speech error names the entry; one bad list never hides the
             # other. Optional and aligned, see _free_speech.
@@ -1417,7 +1429,25 @@ def stage_round(doc: dict, *, gate, tier_of, enroll, spawn, wake_check,
             sess = {"id": uuid.uuid4().hex, "mic": mic, "add": add, "rounds": {},
                     "free_speech": {}, "touched": now}
         held = sess.setdefault("free_speech", {})
-        if has:
+        if has and append:
+            before = sess["rounds"].get(r)
+            if not before:
+                clips.clear()
+                return 400, {"error": (f"no earlier part of round {r} is held on this "
+                                       "PC - send the first part (without append) first"),
+                             "round": r}
+            secs = sum(x for _, x in before) + sum(x for _, x in clips)
+            if len(before) + len(clips) > MAX_CLIPS or secs > MAX_TOTAL_SECONDS:
+                clips.clear()
+                return 400, {"error": (f"round {r} would hold more than {MAX_CLIPS} clips "
+                                       f"or {MAX_TOTAL_SECONDS:g} seconds with this part - "
+                                       "start the round again"),
+                             "round": r}
+            labels = list(held.pop(r, None) or [""] * len(before)) + list(free)
+            before.extend(clips)
+            if any(labels):
+                held[r] = labels
+        elif has:
             old = sess["rounds"].pop(r, None)
             if old:
                 old.clear()
@@ -1469,6 +1499,7 @@ def state() -> dict:
         # plan's prompts only when this is true.
         out = {"available": True, "pending": p is not None, "calibrate": True,
                "rounds": True, "settings": True, "measure": True, "clear": True,
+               "parts": True,
                "free_speech": bool(_free_speech_ids())}
         if p is not None:
             out["clips"] = p.get("count", 0)

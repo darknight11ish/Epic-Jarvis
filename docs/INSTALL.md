@@ -49,6 +49,14 @@ that line downloads.) The recommendation is 9 GB-class `qwen3.5:9b` for a card
 with 10 GB or more and `qwen3.5:4b` otherwise; add `-Model <name>` to choose
 another. Installing the phone app and pairing are not part of it (part 3).
 
+It installs only a **published, checked release**: the newest `atlas-v*` release
+on GitHub, whose zip it compares with the SHA-256 published beside it, and it
+deletes the download and stops on a mismatch. If no such release exists yet it
+refuses; `-AllowUnpinned` installs from `-Ref` (default `main`) with no check, and
+says so. The release is made by pushing a tag, for example `git tag atlas-v0.2.1;
+git push origin atlas-v0.2.1` (`.github/workflows/atlas-source-release.yml`).
+Not yet run: no release tag exists, so the pinned path is untested end to end.
+
 The long way, step by step, follows - use it if the one-step way stops, or if
 you want to see each part.
 

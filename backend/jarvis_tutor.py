@@ -334,6 +334,9 @@ def mark_answer(passage: str, question: str, key_points, answer: str, *, quotes=
         return {"level": "unclear", "quote": "", "comment": WORDS["unclear"], "hint": "",
                 "notes": ["nothing_said"], "model": ""}
     Q = _quiz()
+    if Q.orders_the_mark(answer):       # an answer that orders the mark is not an answer
+        return {"level": "not_yet", "quote": "", "comment": Q.ORDER_COMMENT, "hint": "",
+                "notes": ["orders_the_mark"], "model": ""}
     a = _ask_mark(_MARK_A, passage, question, key_points, answer)
     b = _ask_mark(_MARK_B, passage, question, key_points, answer)
     out = combine(a, b, passage, quotes)
