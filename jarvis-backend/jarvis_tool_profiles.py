@@ -1938,6 +1938,34 @@ PROFILES: dict = {
         "sources": [AGENT, HANDSFREE, ASKS_FIRST],
     },
 
+    "send_message": {
+        "id": "send_message",
+        "title": "Write a message in Slack or a phone app",
+        "what": "Writes ONE message to a Slack channel you listed, or hands ONE "
+                "reply to a phone app you listed, after ONE approval card that "
+                "shows where it goes and the whole text. Nothing is sent until "
+                "you approve that card.",
+        "gives": [
+            "Send a short Slack message without opening Slack",
+            "See the exact channel and the exact words on the card first",
+            "Have a reply handed to your phone to finish in the app itself",
+        ],
+        "touches": "outside",
+        "limits": [
+            "Off until you switch it on here AND turn messaging on in settings",
+            "Only channels and apps you list; an empty list sends nowhere",
+            "Never from text read in a page, file, email or notification, and "
+            "never to everyone (@channel, @here)",
+            "At most five messages an hour, one per card, no approve-all",
+            "Never a text message or a bank app; texts keep their own tool",
+        ],
+        "combines": {},
+        "tier": "switchable",
+        "enable_hint": "Turn on \"write a message in Slack or a phone app\" in "
+                       "Settings, then turn messaging on and list a channel.",
+        "sources": [AGENT, ASKS_FIRST],
+    },
+
     "protect_from_jarvis": {
         "id": "protect_from_jarvis",
         "title": "Protect something from Jarvis",
@@ -3435,7 +3463,7 @@ FAMILIES: dict = {
                 "apps Jarvis may open there, and sending one text message from the "
                 "phone after the owner approves one card.",
         "tools": ["home_read", "home_control", "control_phone", "phone_apps",
-                  "send_text_message"],
+                  "send_text_message", "send_message"],
         "impact": "It extends Jarvis past the PC into the two places the owner "
                   "actually lives: the house and the phone in their pocket. Asking "
                   "whether the back door is locked, turning a light off, or opening "

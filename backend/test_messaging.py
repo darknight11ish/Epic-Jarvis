@@ -251,5 +251,52 @@ try:
 finally:
     C._REQUEST = None
 
+
+# ---- the agent's tool door (2026-12-10)
+require_shipped("jarvis_agent.py")
+import types  # noqa: E402
+import jarvis_agent as AG  # noqa: E402
+
+check("the tool is registered and its action is itself", AG.SEND_MESSAGE_TOOL == "send_message" and "send_message" in AG.TOOLS)
+check("it is not offered while messaging is off", "send_message" not in AG.offered_tools({"send_message"}))
+clean = types.SimpleNamespace(tainted=False, read={}, provenance=None, app_context=None)
+for label, w in (("an outside read this turn", types.SimpleNamespace(tainted=False, read={"read_web_page": 1}, provenance=None, app_context=None)),
+                 ("a tainted chat", types.SimpleNamespace(tainted=True, read={}, provenance=None, app_context=None)),
+                 ("a pasted or shared message", types.SimpleNamespace(tainted=False, read={}, provenance="shared", app_context=None)),
+                 ("no turn to look at", None)):
+    try:
+        AG._prepare_send_message({"channel": "slack", "to": CH, "text": "hi"}, w)
+        check(f"no draft after {label}", False)
+    except ValueError as exc:
+        check(f"no draft after {label}", "own words" in str(exc) or "outside" in str(exc) or "text" in str(exc), str(exc))
+
+import jarvis_messaging as _M2  # noqa: E402
+_M2.reset_for_tests()
+_orig_fw = _M2._framework
+_M2._framework = lambda fw=None: fw if fw is not None else ON
+try:
+    state, words = AG._prepare_send_message({"channel": "slack", "to": CH, "text": "Ship it"}, clean)
+    check("a clean typed turn makes a draft whose card shows the whole text", "Ship it" in words and CH in words)
+    sent = []
+    _M2._default_post_orig = _M2._default_post
+    _M2._default_post = lambda url, headers, body, timeout=15.0: (sent.append(url) or (200, json.dumps({"ok": True})))
+    _M2.install_token_source(lambda: TOK)
+    res = AG._run_send_message({}, state)
+    check("the approved draft sends once", res.get("ok") is True and sent == ["https://slack.com/api/chat.postMessage"], str(res))
+    res2 = AG._run_send_message({}, state)
+    check("a second run of the same card does not send again", res2.get("ok") is False and len(sent) == 1, str(res2))
+    check("a run with no draft sends nothing", AG._run_send_message({}, None).get("ok") is False and len(sent) == 1)
+    st2, _ = AG._prepare_send_message({"channel": "slack", "to": CH, "text": "second"}, clean)
+    check("the approval is forgotten after the run", (st2["draft_id"], st2["sha"]) not in AG._MESSAGE_CARD_YES)
+finally:
+    _M2._framework = _orig_fw
+    _M2._default_post = _M2._default_post_orig
+
+import re as _re  # noqa: E402
+gate_src = (HERE.parent / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
+for name, rx in (("_RISK row", r'"send_message": \("no", "outbound"'), ("tool action", r'"send_message": "send_message"'),
+                 ("no-rule entry", r'"send_message",\s+# jarvis_messaging')):
+    check(f"base gate carries the {name}", _re.search(rx, gate_src) is not None)
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

@@ -43049,3 +43049,7 @@ stage-1 sign-in only viewed, so the owner signs in once more) and `writes_need_a
 There is no update or delete route. Chat: "add X to my google tasks", "tick off X in my
 google tasks", "what's on my google tasks" (`jarvis_quick._gtasks_phrase`; each phrase
 must say "google tasks", so Atlas's own to-do list is never touched).
+
+## The `send_message` tool (2026-12-10)
+
+Not a route: a model tool, offered only when both its Tools-page switch and `[messaging] enabled` are on (both ship off). `channel` is `slack` or `phone_reply`; `to` is a Slack channel id listed in `[messaging] slack_channels`, or a phone-app package listed in `[messaging] reply_apps` (never a text-message or bank app); `text` is the whole message. It raises ONE approval card (action `send_message`, tier `ask`, "no"/"outbound") whose detail is where it goes and the whole text, and nothing is sent until the owner approves it. It is refused before any card when the turn read outside text, the chat is tainted, or the newest message was not typed or said; broadcast pings (`@channel`, `@here`, `@everyone`, any Slack `<!...>`) are refused; at most five sends an hour. A Slack send posts to `https://slack.com/api/chat.postMessage` with the token from Credential Manager (the `slack` connect card). A `phone_reply` approval returns a hand-off for the phone to finish in the app itself; the phone does not act on it yet. Both apps show it as an ordinary approval card, so no new screen was needed.

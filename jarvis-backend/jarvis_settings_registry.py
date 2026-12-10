@@ -1712,6 +1712,7 @@ _TOOL_TARGETS = {
     'pack_install': ('the pack install tool', 'pack install tool', 'the pack install', 'pack install'),
     'pack_remove': ('the pack remove tool', 'pack remove tool', 'the pack remove', 'pack remove'),
     'send_text_message': ('the send text message tool', 'send text message tool', 'the send text message', 'send text message'),
+    'send_message': ('the send message tool', 'send message tool', 'the send message', 'send message'),
     'refresh_abilities': ('the refresh abilities tool', 'refresh abilities tool', 'the refresh abilities', 'refresh abilities'),
     'self_portrait': ('the self portrait tool', 'self portrait tool', 'the self portrait', 'self portrait'),
     'setup_quiz': ('the setup quiz tool', 'setup quiz tool', 'the setup quiz', 'setup quiz'),

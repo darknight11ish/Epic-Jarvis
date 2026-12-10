@@ -263,6 +263,31 @@ def _card(d: dict) -> dict:
     }
 
 
+def draft_sha(draft_id: str) -> str:
+    with _lock:
+        d = _drafts.get(draft_id)
+        return d["sha"] if d else ""
+
+
+def prepare(args: Any, *, outside: bool, framework: Optional[dict] = None,
+            clock: Callable[[], float] = time.time) -> tuple:
+    """prepare() for the `send_message` tool: make ONE draft and return
+    `(state, the card's words)`. Refuses, before any card, in one plain sentence.
+
+    `outside` is True when this turn read text from outside (a page, a file, an
+    email, a notification) or the conversation holds such text or the newest
+    message was not typed or said: then nothing is drafted at all."""
+    if not isinstance(args, dict):
+        raise MessagingRefused("empty")
+    if outside:
+        raise MessagingRefused("outside_text")
+    channel = str(args.get("channel") or CHANNEL_SLACK).strip().lower()
+    card = create_draft(channel, str(args.get("to") or ""), args.get("text"),
+                        origin="typed", framework=framework,
+                        label=str(args.get("label") or ""), clock=clock)
+    return {"draft_id": card["draft_id"], "sha": draft_sha(card["draft_id"])}, card["words"]
+
+
 def card_for(draft_id: str, *, clock: Callable[[], float] = time.time) -> dict:
     with _lock:
         _prune(clock())
@@ -310,7 +335,7 @@ def _host_ok(url: str) -> bool:
 
 
 def send(draft_id: str, *, framework: Optional[dict] = None,
-         post: Callable[..., tuple] = _default_post,
+         post: Optional[Callable[..., tuple]] = None,
          clock: Callable[[], float] = time.time) -> dict:
     """Send ONE approved draft. Approval and taint come from the installed gate,
     never from the caller; with no gate installed this refuses."""
@@ -360,7 +385,7 @@ def send(draft_id: str, *, framework: Optional[dict] = None,
             raise MessagingRefused("token")
         d["sent"] = True              # claimed before the call, so a retry cannot double-send
         text, to = d["text"], d["to"]
-    ok, why = _slack_post(token, to, text, post)
+    ok, why = _slack_post(token, to, text, post or _default_post)
     with _lock:
         if ok:
             _sent_at.append(now)
@@ -398,7 +423,7 @@ def _tidy(text: str) -> str:
 
 
 def read_channel(channel: str, limit: int = 10, *, framework: Optional[dict] = None,
-                 post: Callable[..., tuple] = _default_post) -> dict:
+                 post: Optional[Callable[..., tuple]] = None) -> dict:
     """Read the latest messages of ONE allow-listed channel, on request.
 
     Returned as outside text: the model may summarise it for the owner but must
@@ -411,7 +436,7 @@ def read_channel(channel: str, limit: int = 10, *, framework: Optional[dict] = N
     if not token:
         raise MessagingRefused("token")
     n = max(1, min(MAX_READ, int(limit or 10)))
-    status, raw = post(SLACK_HISTORY_URL, {"Authorization": "Bearer " + token,
+    status, raw = (post or _default_post)(SLACK_HISTORY_URL, {"Authorization": "Bearer " + token,
                                           "Content-Type": "application/x-www-form-urlencoded"},
                        f"channel={channel}&limit={n}".encode("utf-8"))
     if status == 0:

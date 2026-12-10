@@ -4315,3 +4315,21 @@ _RISK.update({
     "home_control": ("no", "outbound", "changes something in your home exactly as the card lists - a light, plug or fan, or a lock, door, alarm or other device; a door or lock that opens stays open until it is changed back"),
     "send_file_to_phone": ("no", "outbound", "sends the one file named on the card to your own paired phone; a copy then stays on the phone until you delete it there"),
 })
+
+# --------------------------------------------------------------------------
+#   Writing a message in Slack or a phone app (jarvis_messaging.py, 2026-12-10)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per message, naming where it goes and the whole
+# text; the tool's own name IS its action, the shape `send_text_message` uses.
+# "no"/"outbound": a sent message cannot be unsent from here, and other people
+# read it. The denial rule keeps one "no" from becoming a standing rule.
+_TOOL_ACTIONS.update({
+    "send_message": "send_message",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "send_message",  # jarvis_messaging.py acts only on tier "ask": ONE card per message, naming where it goes and the whole text; a denial answers that one card and must not become a standing rule (2026-12-10)
+}
+_RISK.update({
+    "send_message": ("no", "outbound", "sends one message in your name to the Slack channel or phone app named on the card, word for word as the card shows it; a sent message cannot be unsent or edited from here, and other people will read it"),
+})

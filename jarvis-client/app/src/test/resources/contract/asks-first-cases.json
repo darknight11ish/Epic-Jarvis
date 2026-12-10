@@ -1304,6 +1304,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -2110,6 +2121,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -2468,6 +2480,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -4379,6 +4399,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -5185,6 +5216,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -5543,6 +5575,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -7450,6 +7490,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -8256,6 +8307,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -8614,6 +8666,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -10533,6 +10593,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -11340,6 +11411,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -11698,6 +11770,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -13617,6 +13697,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -14424,6 +14515,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -14782,6 +14874,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -16697,6 +16797,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -17503,6 +17614,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -17861,6 +17973,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -19771,6 +19891,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -20577,6 +20708,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -20935,6 +21067,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -22850,6 +22990,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -23671,6 +23822,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -24029,6 +24181,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -25940,6 +26100,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -26756,6 +26927,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -27114,6 +27286,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -29020,6 +29200,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -29826,6 +30017,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -30184,6 +30376,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -32107,6 +32307,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -32914,6 +33125,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -33272,6 +33484,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -35187,6 +35407,17 @@
        "windows_hello": false
       },
       {
+       "action": "send_message",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "send_message",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Send a message in Slack or a phone app",
+       "windows_hello": false
+      },
+      {
        "action": "receive_uploaded_document",
        "confirmations": 1,
        "fixed": false,
@@ -35993,6 +36224,7 @@
      },
      {
       "ids": [
+       "send_message",
        "calculator",
        "memory_search",
        "file_read",
@@ -36351,6 +36583,14 @@
       "last": null,
       "on": false,
       "title": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "send_message",
+      "last": null,
+      "on": false,
+      "title": "Sending one message in Slack or a phone app (one card each)",
       "waiting": false
      },
      {
@@ -37031,6 +37271,7 @@
   "connect_account",
   "rea_investigate",
   "android_app",
+  "send_message",
   "calculator",
   "memory_search",
   "file_read",
