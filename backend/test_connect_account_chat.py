@@ -758,6 +758,26 @@ def t_disconnect_sentences_raise_a_remove_card_and_questions_do_not():
           "not connected" in got.reply and C.pending_cards() == [], got.reply)
 
 
+def t_google_signin_sentences_reach_the_signin_card():
+    for sentence, ask in (("connect my google tasks", "signin"),
+                          ("can you sign in to google tasks?", "signin"),
+                          ("is my google tasks connected?", "signin_status")):
+        intent = Q.match(sentence)
+        check(f"{sentence!r} -> {ask}",
+              intent is not None and intent.name == "connect_account"
+              and intent.f.get("ask") == ask and intent.f.get("service") == "google_tasks",
+              None if intent is None else (intent.name, intent.f))
+    for sentence in ("add milk to my google tasks", "show my google tasks"):
+        intent = Q.match(sentence)
+        check(f"{sentence!r} keeps its own Tasks answer",
+              intent is not None and intent.name == "gtasks",
+              None if intent is None else (intent.name, intent.f))
+    intent = Q.match("connect my google calendar")
+    check("with no Google client saved the calendar keeps the older four-way answer",
+          intent is not None and intent.name == "accounts_connect",
+          None if intent is None else (intent.name, intent.f))
+
+
 def main() -> int:
     try:
         for fn in (
@@ -778,6 +798,7 @@ def main() -> int:
             t_a_save_records_the_receipt_and_never_the_value,
             t_connect_sentences_still_raise_the_card,
             t_disconnect_sentences_raise_a_remove_card_and_questions_do_not,
+            t_google_signin_sentences_reach_the_signin_card,
         ):
             print(f"\n--- {fn.__name__} ---")
             try:

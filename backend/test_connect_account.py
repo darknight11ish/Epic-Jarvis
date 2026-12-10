@@ -1392,6 +1392,77 @@ def t_a_remove_card_confirms_before_anything_is_deleted():
     without_env(lambda: with_store(shelf, run))
 
 
+def t_a_google_signin_card_opens_the_browser_only_when_pressed():
+    """"connect my google tasks" (2026-12-10): ONE Sign in card. Raising it opens
+    nothing; it refuses in words while the Google client is not saved; only
+    {"confirm": "signin"} starts the module's flow, once."""
+    class StubTasks:
+        SETUP_DOC = "docs/GOOGLE-TASKS-SETUP.md"
+        TARGET_REFRESH = "Jarvis Backend/google-tasks-refresh-token"
+        have_client = False
+        signed_in = False
+        started = 0
+
+        @classmethod
+        def client_id(cls): return "id" if cls.have_client else ""
+        @classmethod
+        def client_secret_present(cls): return cls.have_client
+        @classmethod
+        def refresh_token_present(cls): return cls.signed_in
+        @classmethod
+        def write_scope(cls): return True
+        @classmethod
+        def enabled(cls): return False
+        @classmethod
+        def start(cls):
+            cls.started += 1
+            return {"auth_url": "https://accounts.example/SECRET-URL", "browser_opened": True,
+                    "expires_in": 300}
+
+    real = C._signin_module
+    C._signin_module = lambda sid: StubTasks
+    try:
+        try:
+            C.raise_signin_card("google_tasks")
+            check("no client saved: no card", False, "card raised")
+        except C.ConnectAccountError as exc:
+            check("no client saved: says what is missing and where the guide is",
+                  "client ID" in str(exc) and "GOOGLE-TASKS-SETUP" in str(exc), str(exc))
+        check("the status answer says the same", "not connected" in C.signin_words("google_tasks"))
+        StubTasks.have_client = True
+        card = C.raise_signin_card("google_tasks")
+        check("the card is a sign-in card with no boxes",
+              card["kind"] == "signin_account" and card["fields"] == [], json.dumps(card))
+        check("raising it started nothing", StubTasks.started == 0)
+        try:
+            C.save_card(card["card_id"], {"confirm": "remove"})
+            check("the wrong word is refused", False, "accepted")
+        except C.ConnectAccountError:
+            check("the wrong word is refused", True)
+        check("... and started nothing", StubTasks.started == 0)
+        out = C.save_card(card["card_id"], {"confirm": "signin"})
+        check("Sign in starts the flow once", StubTasks.started == 1 and out["ok"] is True,
+              json.dumps(out))
+        check("the receipt never carries the sign-in address",
+              "SECRET-URL" not in json.dumps(out) and "opened in your browser" in out["verify_words"],
+              json.dumps(out))
+        check("it notes the feature switch is still off", "switched off" in out["verify_words"])
+        try:
+            C.save_card(card["card_id"], {"confirm": "signin"})
+            check("the card is spent once", False, "second press accepted")
+        except C.ConnectAccountVoided:
+            check("the card is spent once", True)
+        StubTasks.signed_in = True
+        check("signed in: the status says so", "signed in" in C.signin_words("google_tasks"))
+        try:
+            C.raise_signin_card("google_tasks")
+            check("already signed in: no second card", False, "card raised")
+        except C.ConnectAccountError as exc:
+            check("already signed in: no second card", "already signed in" in str(exc), str(exc))
+    finally:
+        C._signin_module = real
+
+
 def t_an_unknown_service_refuses_by_name():
     """Nothing called "email" is on THIS module's card table (email is a
     Settings family, not a connect-card service), and a made-up name is no
@@ -1951,6 +2022,7 @@ if __name__ == "__main__":
             t_disconnect_removes_exactly_its_own_entries,
             t_a_refusing_store_removes_nothing,
             t_a_remove_card_confirms_before_anything_is_deleted,
+            t_a_google_signin_card_opens_the_browser_only_when_pressed,
             t_an_unknown_service_refuses_by_name,
             t_removability_says_the_honest_way,
             t_the_accounts_route_is_read_by_another_machine_and_carries_no_value,

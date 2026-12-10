@@ -9382,6 +9382,9 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # (2026-10-29, the HUD field test): it names two different things with two
     # different real paths, and one card cannot be the answer to both. Nothing
     # else moves - "connect my calendar" still raises the iCal card.
+    got = _google_signin(s)
+    if got is not None:
+        return got
     got = _accounts_connect(s)
     if got is not None:
         return got
@@ -23529,6 +23532,40 @@ def _connect(s: str) -> Optional[Intent]:
     return None
 
 
+#: "connect my google tasks", "can you sign in to google calendar", "is my google
+#: tasks connected?" (2026-12-10). Whole sentences only.
+_GOOGLE_SIGNIN = re.compile(
+    r"(?:(?:can|could|would)\s+you\s+|please\s+|i\s+(?:want|need|would\s+like)\s+(?:you\s+)?to\s+)*"
+    r"(?:connect|set\s*up|link|hook\s+up|sign\s+(?:me\s+)?in(?:to)?|log\s+(?:me\s+)?in(?:to)?)\s+"
+    r"(?:to\s+)?(?:my|the)?\s*google\s+(?P<which>tasks?|calendar)(?:\s+(?:account|login|sign-?in))?")
+_GOOGLE_SIGNIN_STATUS = re.compile(
+    r"(?:is|are)\s+(?:my|the)\s+google\s+(?P<which>tasks?|calendar)\s+"
+    r"(?:account\s+)?(?:connected|linked|set\s*up|signed\s+in|working)")
+
+
+def _google_signin(s: str) -> Optional[Intent]:
+    """The Google sign-in card. Google Tasks always; Google Calendar only once
+    the Google client is saved, because before that the older four-way answer
+    (private iCal link or the one-time setup) is the more useful one."""
+    text = " ".join(str(s or "").lower().replace("?", " ").split())
+    m = _GOOGLE_SIGNIN_STATUS.fullmatch(text)
+    ask = "signin_status"
+    if m is None:
+        m = _GOOGLE_SIGNIN.fullmatch(text)
+        ask = "signin"
+    if m is None:
+        return None
+    sid = "google_tasks" if m.group("which").startswith("task") else "google_calendar"
+    if sid == "google_calendar":
+        try:
+            import jarvis_connect_account as C
+            if not C.signin_ready(sid):
+                return None
+        except Exception:                   # noqa: BLE001 - module absent
+            return None
+    return Intent("connect_account", {"ask": ask, "service": sid})
+
+
 def _run_connect(f: dict) -> Result:
     """"connect my calendar" / "set up github" / "is my calendar connected?".
 
@@ -23551,6 +23588,18 @@ def _run_connect(f: dict) -> Result:
             "Accounts on the PC, because none of them has a test I can run to prove it "
             "works. A password or a token is never typed into the chat, there or anywhere "
             "else.",
+            "connect_account")
+    if ask == "signin_status":
+        return Result(C.signin_words(sid), "connect_account")
+    if ask == "signin":
+        try:
+            card = C.raise_signin_card(sid)
+        except C.ConnectAccountError as exc:
+            return Result(str(exc), "connect_account")
+        return Result(
+            f"{card['service_label']}: one Sign in card is waiting in the HUD window on "
+            "this PC. Press Sign in there and Google's own page opens in your browser. "
+            "Your Google password is never typed here, and I never see it.",
             "connect_account")
     if ask == "remove":
         try:

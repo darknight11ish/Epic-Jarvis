@@ -541,6 +541,8 @@ def card_view(p: _Pending) -> dict:
     note is in its own field, marked untrusted."""
     if p.kind == "remove":
         return _remove_view(p)
+    if p.kind == "signin":
+        return _signin_view(p)
     svc = SERVICES[p.service_id]
     return {
         "kind": "connect_account",
@@ -1254,6 +1256,8 @@ def save_card(card_id: str, values: object, *,
             "That connect card is unknown, used or expired; nothing was saved.")
     if p.kind == "remove":
         return _confirm_remove(cid, p, values, now)
+    if p.kind == "signin":
+        return _confirm_signin(cid, p, values, now)
     svc = SERVICES[p.service_id]
     if (now - p.created) > CARD_TTL_S:
         cancel_card(cid)
@@ -1819,6 +1823,188 @@ def _confirm_remove(cid: str, p: _Pending, values: object, now: float) -> dict:
             "needs_pc": True}
 
 
+# --------------------------------------------------------------------------
+#   Signing in to Google by chat: a Sign in / Not now card (2026-12-10)
+# --------------------------------------------------------------------------
+#
+# Google Calendar and Google Tasks have no box to type into: the owner signs in
+# on Google's own page and Google sends a one-time code back to a loopback
+# address on this PC (jarvis_google_tasks / jarvis_google_calendar own all of
+# that - PKCE, the checked state, HTTPS-only). Before this, chat could only
+# print setup commands. Now "connect my Google Tasks" raises ONE card; Sign in
+# posts {"confirm": "signin"} to the same save route, which asks the module to
+# open the browser. This module never sees a token, a code or the sign-in
+# address; the receipt says only that the page was opened.
+
+def _signin_gaps(tid: str) -> list:
+    """What must exist BEFORE a sign-in can start, in plain words ([] = ready)."""
+    mod = _signin_module(tid)
+    gaps = []
+    if not mod.client_id():
+        gaps.append("the Google client ID")
+    if not mod.client_secret_present():
+        gaps.append("the Google client secret")
+    return gaps
+
+
+def signin_ready(tid: str) -> bool:
+    """True when the Google client ID and secret are saved, so a card can work."""
+    try:
+        return tid in SIGNINS and not _signin_gaps(tid)
+    except Exception:                       # noqa: BLE001 - module absent
+        return False
+
+
+def _setup_doc(tid: str) -> str:
+    try:
+        return str(_signin_module(tid).SETUP_DOC)
+    except Exception:                       # noqa: BLE001
+        return "the Google setup guide in docs/"
+
+
+def signin_words(tid: str) -> str:
+    """The honest state of one Google sign-in, from the module's own status."""
+    name = _target_name(tid)
+    try:
+        mod = _signin_module(tid)
+        signed_in = bool(mod.refresh_token_present())
+        switched_on = bool(mod.enabled()) if tid == "google_tasks" else True
+    except Exception as exc:                # noqa: BLE001 - the NAME only
+        return name + ": not available on this PC (" + type(exc).__name__ + ")."
+    if signed_in:
+        said = name + ": signed in on this PC."
+        if not switched_on:
+            said += " Google Tasks is still switched off in Settings, so nothing reads it."
+        return said
+    gaps = _signin_gaps(tid)
+    if gaps:
+        return (name + ": not connected. It first needs " + _and_list(gaps) +
+                " saved on this PC (one-time setup: " + _setup_doc(tid) + ").")
+    return name + ": not connected yet. Say \"connect my " + \
+        ("Google Tasks" if tid == "google_tasks" else "Google Calendar") + \
+        "\" and one card opens Google's sign-in page."
+
+
+def _signin_view(p: _Pending) -> dict:
+    name = _target_name(p.service_id)
+    return {
+        "kind": "signin_account",
+        "card_id": p.card_id,
+        "service": p.service_id,
+        "service_label": name,
+        "summary": ("Atlas will open Google's own sign-in page in your browser on this "
+                    "PC. You sign in and approve there. Google then sends a one-time "
+                    "code to an address only this PC can reach, and the permission is "
+                    "saved straight into Windows Credential Manager. Atlas never sees "
+                    "your Google password."),
+        "note": ("Good to know: the sign-in link works for a few minutes, and you can "
+                 "take the permission away any time by saying \"disconnect my " +
+                 ("Google Tasks" if p.service_id == "google_tasks" else "Google Calendar")
+                 + "\"."),
+        "fields": [],
+        "confirm_value": "signin",
+        "agent_claimed_note": "",
+        "agent_note_is_untrusted": True,
+        "stores_where": "Windows Credential Manager, on this PC",
+        "store_entries": [],
+        "from_this_pc_only": True,
+        "expires_in_seconds": int(CARD_TTL_S),
+    }
+
+
+def raise_signin_card(target_id: str, *, clock: Callable[[], float] = time.time) -> dict:
+    """Raise ONE Sign in / Not now card. Raising it opens nothing.
+
+    Refuses in words when the Google client is not saved yet (a sign-in cannot
+    work without it) or when the account is already signed in."""
+    tid = str(target_id or "").strip()
+    if tid not in SIGNINS:
+        raise ConnectAccountError("I can sign in to " +
+                                  " and ".join(v[0] for v in SIGNINS.values()) + ".")
+    name = _target_name(tid)
+    try:
+        gaps = _signin_gaps(tid)
+    except Exception as exc:                # noqa: BLE001 - module absent
+        raise ConnectAccountError(name + " is not available on this PC (" +
+                                  type(exc).__name__ + ").") from None
+    if gaps:
+        raise ConnectAccountError(
+            name + " cannot start yet: " + _and_list(gaps) + " " +
+            ("has" if len(gaps) == 1 else "have") + " not been saved on this PC. "
+            "That is a one-time setup in Google Cloud, written out step by step in " +
+            _setup_doc(tid) + ". Once it is saved, say \"connect my " +
+            ("Google Tasks" if tid == "google_tasks" else "Google Calendar") +
+            "\" again.")
+    if _signin_present(tid):
+        read_only = False
+        if tid == "google_tasks":
+            try:
+                read_only = not _signin_module(tid).write_scope()
+            except Exception:               # noqa: BLE001
+                read_only = False
+        if not read_only:
+            raise ConnectAccountError(
+                name + " is already signed in on this PC. Say \"disconnect my " +
+                ("Google Tasks" if tid == "google_tasks" else "Google Calendar") +
+                "\" first if you want to sign in again.")
+    now = clock()
+    with _LOCK:
+        _prune_locked(now)
+        for cid in [c for c, p in _PENDING.items() if p.service_id == tid]:
+            _PENDING.pop(cid, None)
+        if len(_PENDING) >= MAX_PENDING_CARDS:
+            raise ConnectAccountError(
+                "Too many cards are already waiting; finish or cancel one first.")
+        card_id = _CARD_ID_PREFIX + secrets.token_hex(12)
+        p = _Pending(card_id=card_id, service_id=tid, label="", created=now,
+                     kind="signin")
+        _PENDING[card_id] = p
+    return card_view(p)
+
+
+def _confirm_signin(cid: str, p: _Pending, values: object, now: float) -> dict:
+    """The owner pressed Sign in: spend the card once, then ask the module to
+    open the browser. Nothing from Google passes through here."""
+    if (now - p.created) > CARD_TTL_S:
+        cancel_card(cid)
+        raise ConnectAccountVoided("That card expired; nothing was started.")
+    if values != {"confirm": "signin"}:
+        raise ConnectAccountError("That card only takes a Sign in or a Not now; "
+                                  "nothing was started.")
+    with _LOCK:
+        if _PENDING.get(cid) is not p:
+            raise ConnectAccountVoided(
+                "That card is unknown, used or expired; nothing was started.")
+        del _PENDING[cid]
+    tid = p.service_id
+    name = _target_name(tid)
+    try:
+        out = _signin_module(tid).start() or {}
+    except Exception as exc:                # noqa: BLE001 - the module's own words
+        word = str(exc)[:200] if type(exc).__name__ == "FlowError" else \
+            "(" + type(exc).__name__ + ")"
+        raise ConnectAccountError(name + " sign-in did not start: " + word +
+                                  " Nothing was saved.") from None
+    minutes = max(1, int(out.get("expires_in") or 300) // 60)
+    if out.get("browser_opened"):
+        said = ("Google's sign-in page was opened in your browser on this PC. Finish "
+                "it there within about " + str(minutes) + " minutes, then ask me "
+                "\"is my " + name.replace(" sign-in", "") + " connected?\".")
+    else:
+        said = ("The sign-in is ready, but this PC would not open a browser by itself. "
+                "Start it from Settings, Accounts instead; it waits for about " +
+                str(minutes) + " minutes.")
+    if tid == "google_tasks":
+        try:
+            if not _signin_module(tid).enabled():
+                said += " Google Tasks is also switched off in Settings; turn it on to use it."
+        except Exception:                   # noqa: BLE001
+            pass
+    return {"ok": True, "kind": "signin", "service": tid, "service_label": name,
+            "removed": [], "still_wins": [], "verified": False, "verify_words": said,
+            "needs_pc": True}
+
+
 __all__ = [
     "CARD_TTL_S", "MAX_PENDING_CARDS", "MAX_VALUE_CHARS", "VERIFY_TIMEOUT_S",
     "IMAP_TEST_TIMEOUT_S", "GMAIL_IMAP_HOST", "MAIL_ACTION", "MAIL_SERVICES",
@@ -1827,6 +2013,6 @@ __all__ = [
     "raise_card", "pending_cards", "cancel_card", "card_view", "save_card",
     "verify", "status", "status_of", "status_words", "reset_for_tests",
     "disconnect", "removability", "raise_remove_card", "removal_target_from_words",
-    "forget_receipt", "SIGNINS", "tier_of", "tier_problem", "mail_domain",
+    "forget_receipt", "SIGNINS", "raise_signin_card", "signin_ready", "signin_words", "tier_of", "tier_problem", "mail_domain",
     "mail_settings",
 ]
