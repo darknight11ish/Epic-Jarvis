@@ -1,0 +1,1 @@
+- **Slack sending no longer follows redirects.** If Slack's address ever answered with a redirect, Python would have re-sent the bot token to wherever it pointed. A redirect is now treated as a failure, the same rule the Google calendar and Tasks code already used.
