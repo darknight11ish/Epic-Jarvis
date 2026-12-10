@@ -1,6 +1,13 @@
-"""jarvis_google_tasks.py - read the owner's Google Tasks (stage 1: READ ONLY).
+"""jarvis_google_tasks.py - the owner's Google Tasks: read (stage 1), add and tick off (stage 2).
 
-WHAT THIS IS, AND WHAT IT IS NOT YET
+STAGE 2 (2026-12-10) ADDS WRITES: add one task, and tick one off. Each raises
+ONE approval card (`google_tasks_write`, tier ask) showing the exact task, and
+nothing is sent to Google until the person says yes. Ticking off needs a read
+of the lists in the last five minutes that SAW that task (rule 4). The scope
+widens to `tasks`, so a sign-in made in stage 1 (view only) must be repeated
+once: `write_scope` in the settings file records whether this one can write.
+
+WHAT THIS IS, AND WHAT IT IS NOT YET (the stage-1 text, kept for the record)
 
 Atlas has its own to-do list (`todo_add`, `todo_done`). The owner chose Google
 Tasks as the one outside task app (2026-12-09, `design/app-integrations-design`
@@ -55,6 +62,9 @@ ROUTES (installed by `install()`, called from plugins/ready/google-tasks)
     POST /api/google-tasks/enable       {"enabled": true|false} the switch
     POST /api/google-tasks/client       {"client_id", "client_secret"} (optional;
                                         Calendar's client is used if absent)
+    POST /api/google-tasks/add          {"title", "notes"?, "due"?} ONE card
+    POST /api/google-tasks/complete     {"id"} ONE card; the id must be in the
+                                        last read, taken within five minutes
 """
 from __future__ import annotations
 
@@ -83,9 +93,12 @@ TOKEN_ENDPOINT = _gc.TOKEN_ENDPOINT
 REVOKE_ENDPOINT = _gc.REVOKE_ENDPOINT
 API_BASE = "https://tasks.googleapis.com/tasks/v1"
 
-#: Stage 1 asks to VIEW tasks and nothing more. Stage 2 widens it to
-#: `.../auth/tasks`. A test pins this tuple to exactly this one entry.
-SCOPES = ("https://www.googleapis.com/auth/tasks.readonly",)
+#: Stage 1 asked to VIEW tasks (`tasks.readonly`). Stage 2 adds and ticks off
+#: tasks, which needs `tasks`; that one scope also covers listing, so it is the
+#: only one asked for. A test pins this tuple to exactly this one entry.
+SCOPES = ("https://www.googleapis.com/auth/tasks",)
+READ_SCOPE = "https://www.googleapis.com/auth/tasks.readonly"
+ACTION_WRITE = "google_tasks_write"
 
 TARGET_REFRESH = "Jarvis Backend/Google Tasks refresh token"
 TARGET_CLIENT_SECRET = "Jarvis Backend/Google Tasks client secret"
@@ -140,6 +153,8 @@ def _write_settings(doc: dict) -> None:
             raise ValueError(f"{key} is never written to {SETTINGS_NAME} - "
                              f"secrets live in Windows Credential Manager")
     clean = {}
+    if "write_scope" in doc:
+        clean["write_scope"] = bool(doc["write_scope"])
     if "enabled" in doc:
         clean["enabled"] = bool(doc["enabled"])
     if "client_id" in doc:
@@ -193,6 +208,11 @@ def client_source() -> str:
     return ""
 
 
+def write_scope() -> bool:
+    """True only when the saved sign-in was granted the WRITE scope."""
+    return _read_settings().get("write_scope") is True
+
+
 def refresh_token_present() -> bool:
     return bool(_gc._read_secret(TARGET_REFRESH))
 
@@ -224,6 +244,9 @@ def set_client(client_id_value: Optional[str] = None,
 
 _ACCESS: dict = {"token": "", "expires_at": 0.0}
 _LOCK = threading.RLock()
+#: What the last read saw, by task id: its title and list, so a tick-off card
+#: shows the task the person saw and a stale or unseen id is refused.
+_SNAPSHOT: dict = {"last_read": 0.0, "tasks": {}}
 _PENDING: dict = {"flow": None}
 _PENDING_LOCK = threading.Lock()
 _START_LOCK = threading.Lock()
@@ -235,6 +258,7 @@ def _reset_for_tests() -> None:
     cancel()
     with _LOCK:
         _ACCESS["token"], _ACCESS["expires_at"] = "", 0.0
+        _SNAPSHOT["last_read"], _SNAPSHOT["tasks"] = 0.0, {}
     with _PENDING_LOCK:
         _PENDING["flow"] = None
     _OPENER = None
@@ -346,6 +370,16 @@ def exchange_code(code: str, verifier: str, redirect_uri: str, *,
         raise FlowError("the refresh token could not be saved to Windows Credential "
                         "Manager, so nothing was kept")
     _keep_access(body)
+    # Remember whether Google granted the WRITE scope (a stage-1 sign-in only
+    # ever had the view one). Best effort: a settings file that cannot be
+    # written must not undo a real sign-in.
+    granted = str(body.get("scope") or "").split()
+    try:
+        doc = _read_settings()
+        doc["write_scope"] = SCOPES[0] in granted
+        _write_settings(doc)
+    except Exception:
+        pass
     return {"expires_at": _ACCESS.get("expires_at", 0.0)}
 
 
@@ -505,6 +539,13 @@ def disconnect(*, revoke: bool = True,
     had = _gc._delete_secret(TARGET_REFRESH)
     with _LOCK:
         _ACCESS["token"], _ACCESS["expires_at"] = "", 0.0
+        _SNAPSHOT["last_read"], _SNAPSHOT["tasks"] = 0.0, {}
+    try:
+        doc = _read_settings()
+        doc["write_scope"] = False
+        _write_settings(doc)
+    except Exception:
+        pass
     if not refresh:
         message = "There was nothing to disconnect."
     elif not revoke:
@@ -527,8 +568,9 @@ def _text(value: Any, cap: int = 300) -> str:
     return _gc._outside_plain(value)[:cap]
 
 
-def _task_row(item: dict, list_title: str) -> dict:
+def _task_row(item: dict, list_title: str, list_id: str = "") -> dict:
     return {
+        "list_id": str(list_id or "")[:200],
         "id": str(item.get("id") or "")[:200],
         "title": _text(item.get("title") or "(no title)"),
         "due": _text(item.get("due") or "", 40),
@@ -545,9 +587,8 @@ def _not_ready(message: str, **extra) -> dict:
 def list_tasks(*, transport: Optional[Callable] = None) -> dict:
     """The owner's open (not ticked-off) tasks, grouped by list. Never raises."""
     if not enabled():
-        return _not_ready("Google Tasks is switched off. Turn it on in Settings, "
-                          "Accounts, or run `py -3 jarvis_google_tasks.py enable` "
-                          "in the backend folder.", switched_off=True)
+        return _not_ready("Google Tasks is switched off. Turn it on with `py -3 "
+                          "jarvis_google_tasks.py enable` in the backend folder.", switched_off=True)
     try:
         token = access_token(transport=transport)
     except NotConnected as exc:
@@ -583,7 +624,7 @@ def list_tasks(*, transport: Optional[Callable] = None) -> dict:
                               "problem": "Google answered with error number {}"
                               .format(st)})
                 continue
-            rows = [_task_row(t, title) for t in (tb.get("items") or [])
+            rows = [_task_row(t, title, item["id"]) for t in (tb.get("items") or [])
                     if isinstance(t, dict) and t.get("status") != "completed"
                     and not t.get("deleted")][:_MAX_TASKS_PER_LIST]
             room = _MAX_TASKS_TOTAL - len(flat)
@@ -592,10 +633,260 @@ def list_tasks(*, transport: Optional[Callable] = None) -> dict:
             flat.extend(rows)
     except (FlowError, NotConnected) as exc:
         return _not_ready(str(exc))
+    with _LOCK:
+        _SNAPSHOT["last_read"] = time.monotonic()
+        _SNAPSHOT["tasks"] = {r["id"]: {"title": r["title"], "list": r["list"],
+                                        "list_id": r["list_id"]}
+                              for r in flat if r["id"]}
     return {"ok": True, "connected": True, "lists": lists, "tasks": flat,
-            "count": len(flat), "read_only": True,
+            "count": len(flat), "read_only": False,
             "message": ("You have {} open task(s) in Google Tasks.".format(len(flat))
                         if flat else "Google Tasks has no open tasks.")}
+
+
+# --------------------------------------------------------------------------
+#   Writes - add one task, tick one off, ONE card each
+# --------------------------------------------------------------------------
+
+LAST_WORDS = {
+    "approved": "Done - and it is in your Google Tasks.",
+    "denied": "Nothing was changed - you said no.",
+    "timed_out": "Nothing was changed - the card timed out.",
+    "refused": "Nothing was changed.",
+    "failed": "Nothing was changed - Google refused or the PC could not send it.",
+    "stale": "Nothing was changed - I have not read your tasks just now. Ask me to "
+             "list them first.",
+}
+
+CARD_TITLES = {
+    "add": "Atlas wants to add a task to your Google Tasks",
+    "complete": "Atlas wants to tick off a task in your Google Tasks",
+}
+CARD_WHY = ("Nothing is sent to Google until you say yes. The card shows the exact "
+            "task.")
+_WAIT_AFTER_GATE = 30.0
+_GATE_TIMEOUT_FALLBACK = 600.0
+
+
+def _gate_timeout() -> float:
+    try:
+        import jarvis_gate
+        seconds = float(getattr(jarvis_gate, "APPROVAL_TIMEOUT", 0) or 0)
+        return seconds if seconds > 0 else _GATE_TIMEOUT_FALLBACK
+    except Exception:
+        return _GATE_TIMEOUT_FALLBACK
+
+
+def _gate(action: str, detail: dict, prompt: str):
+    """jarvis_gate.check(), failing closed."""
+    import jarvis_gate
+    return jarvis_gate.check(action, detail, prompt=prompt)
+
+
+def _tier_of(action: str) -> str:
+    try:
+        return str(_gc._fw().action_tier(action))
+    except Exception:
+        return "ask"
+
+
+def _spawn(fn: Callable[[], None]) -> None:
+    threading.Thread(target=fn, name="jarvis-google-tasks-card", daemon=True).start()
+
+
+def _words(kind: str, task: dict) -> str:
+    lines = [CARD_TITLES[kind], "", CARD_WHY, "",
+             "Task: " + str(task.get("title") or "(no title)"),
+             "List: " + str(task.get("list") or "your default list")]
+    if task.get("due"):
+        lines.append("Due:  " + str(task["due"])[:10])
+    if task.get("notes"):
+        lines.append("Notes: " + str(task["notes"])[:300])
+    return "\n".join(lines)
+
+
+def _card_says_yes(kind: str, task: dict, *, gate=None, tier_of=None,
+                   spawn=None) -> tuple:
+    """(True, "") only on a person's yes; (False, outcome) otherwise. Blocks
+    until the card is answered or the gate gives up."""
+    detail = {
+        "what": "{} a Google Tasks task".format(kind),
+        "kind": kind,
+        "title": task.get("title", ""),
+        "list": task.get("list", ""),
+        "due": task.get("due", ""),
+        "task_id": task.get("id", ""),
+        "leaves_this_pc": True,
+        "text": CARD_TITLES[kind],
+        "card": _words(kind, task),
+    }
+    gate, tier_of, spawn = gate or _gate, tier_of or _tier_of, spawn or _spawn
+    box: dict = {}
+
+    def ask() -> None:
+        try:
+            box["verdict"] = gate(ACTION_WRITE, detail, detail["card"])
+        except Exception as exc:
+            box["error"] = type(exc).__name__
+
+    try:
+        spawn(ask)
+    except Exception:
+        return False, "refused"
+    deadline = time.time() + _gate_timeout() + _WAIT_AFTER_GATE
+    while "verdict" not in box and "error" not in box and time.time() < deadline:
+        time.sleep(0.02)
+    if "error" in box or "verdict" not in box:
+        return False, "refused"
+    v = box["verdict"]
+    # A person's yes and nothing weaker: tier "ask" AND outcome "approved".
+    if not (getattr(v, "allowed", False) is True and getattr(v, "tier", None) == "ask"
+            and getattr(v, "outcome", None) == "approved"):
+        outcome = getattr(v, "outcome", None)
+        return False, outcome if outcome in ("denied", "timed_out") else "refused"
+    if tier_of(ACTION_WRITE) != "ask":
+        return False, "refused"
+    return True, ""
+
+
+def _refuse(code: int, why: str, outcome: str = "refused") -> tuple:
+    return code, {"ok": False, "outcome": outcome, "error": why,
+                  "message": LAST_WORDS.get(outcome, LAST_WORDS["refused"])}
+
+
+def _need_write() -> None:
+    if not enabled():
+        raise NotConnected("Google Tasks is switched off - turn it on first")
+    if not refresh_token_present():
+        raise NotConnected("Google Tasks is not connected yet - see " + SETUP_DOC)
+    if not write_scope():
+        raise NotConnected("the saved Google sign-in can only view tasks - sign in "
+                           "again to allow adding and ticking off (" + SETUP_DOC + ")")
+
+
+def stale_reason(*, now: Optional[float] = None) -> str:
+    """Why a tick-off must not be sent, or "". Rule 4."""
+    with _LOCK:
+        last = float(_SNAPSHOT.get("last_read") or 0.0)
+    if not last:
+        return "I have not read your tasks this run"
+    current = time.monotonic() if now is None else float(now)
+    if current - last > _gc.STREAM_MAX_AGE:
+        return ("I read your tasks {:.0f} minutes ago, which is too long to act on"
+                .format((current - last) / 60.0))
+    return ""
+
+
+def _due_value(raw: Any) -> str:
+    """A plain YYYY-MM-DD becomes Google's RFC 3339 midnight; anything else is
+    refused rather than guessed."""
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text + "T00:00:00.000Z"
+    return "?"
+
+
+def _send_json(method: str, url: str, body: dict, *,
+               transport: Optional[Callable] = None) -> tuple:
+    token = access_token(transport=transport)
+    return _gc._call(method, url, form=body, headers={
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"}, transport=transport)
+
+
+def add_task(fields: dict, *, gate=None, tier_of=None, spawn=None,
+             transport: Optional[Callable] = None) -> tuple:
+    """POST /api/google-tasks/add - ONE task, after ONE card."""
+    try:
+        _need_write()
+    except NotConnected as exc:
+        return _refuse(409, str(exc))
+    fields = fields if isinstance(fields, dict) else {}
+    title = _text(fields.get("title") or "", 200).strip()
+    if not title:
+        return _refuse(400, "a task needs a title")
+    due = _due_value(fields.get("due"))
+    if due == "?":
+        return _refuse(400, "the due date must look like 2026-12-31")
+    notes = _text(fields.get("notes") or "", _MAX_NOTE_CHARS)
+    shown = {"title": title, "notes": notes, "due": due, "list": "your default list"}
+    yes, outcome = _card_says_yes("add", shown, gate=gate, tier_of=tier_of, spawn=spawn)
+    if not yes:
+        return _refuse(403 if outcome in ("denied", "timed_out") else 503,
+                       "nothing was sent to Google", outcome)
+    body = {"title": title}
+    if notes:
+        body["notes"] = notes
+    if due:
+        body["due"] = due
+    try:
+        status, out = _send_json("POST", API_BASE + "/lists/@default/tasks", body,
+                                 transport=transport)
+    except NotConnected as exc:
+        return _refuse(409, str(exc))
+    except FlowError as exc:
+        return _refuse(503, str(exc), "failed")
+    if status not in (200, 201):
+        return _refuse(502, "Google refused the new task (error number {})"
+                       .format(status), "failed")
+    with _LOCK:                                   # the lists are now out of date
+        _SNAPSHOT["last_read"], _SNAPSHOT["tasks"] = 0.0, {}
+    return 200, {"ok": True, "outcome": "approved",
+                 "task": _task_row(out if isinstance(out, dict) else {}, "your default list"),
+                 "message": LAST_WORDS["approved"]}
+
+
+def complete_task(fields: dict, *, gate=None, tier_of=None, spawn=None,
+                  transport: Optional[Callable] = None) -> tuple:
+    """POST /api/google-tasks/complete - tick off ONE task the last read saw."""
+    try:
+        _need_write()
+    except NotConnected as exc:
+        return _refuse(409, str(exc))
+    fields = fields if isinstance(fields, dict) else {}
+    task_id = str(fields.get("id") or "").strip()
+    if not task_id:
+        return _refuse(400, "say which task (its id from the list)")
+    why = stale_reason()
+    if why:
+        return _refuse(409, why, "stale")
+    with _LOCK:
+        seen = dict(_SNAPSHOT["tasks"].get(task_id) or {})
+    if not seen:
+        return _refuse(409, "that task was not in the last read of your lists", "stale")
+    shown = {"title": seen["title"], "list": seen["list"], "id": task_id}
+    yes, outcome = _card_says_yes("complete", shown, gate=gate, tier_of=tier_of,
+                                  spawn=spawn)
+    if not yes:
+        return _refuse(403 if outcome in ("denied", "timed_out") else 503,
+                       "nothing was sent to Google", outcome)
+    url = (API_BASE + "/lists/" + quote(seen["list_id"], safe="") + "/tasks/"
+           + quote(task_id, safe=""))
+    try:
+        status, _out = _send_json("PATCH", url, {"status": "completed"},
+                                  transport=transport)
+    except NotConnected as exc:
+        return _refuse(409, str(exc))
+    except FlowError as exc:
+        return _refuse(503, str(exc), "failed")
+    if status != 200:
+        return _refuse(502, "Google refused to tick it off (error number {})"
+                       .format(status), "failed")
+    with _LOCK:
+        _SNAPSHOT["last_read"], _SNAPSHOT["tasks"] = 0.0, {}
+    return 200, {"ok": True, "outcome": "approved", "message": LAST_WORDS["approved"]}
+
+
+def find_open_task(words: str) -> list:
+    """Tasks in the last read whose title contains `words` (case-insensitive)."""
+    needle = str(words or "").strip().lower()
+    if not needle:
+        return []
+    with _LOCK:
+        items = list(_SNAPSHOT["tasks"].items())
+    return [dict(v, id=k) for k, v in items if needle in str(v["title"]).lower()]
 
 
 # --------------------------------------------------------------------------
@@ -614,6 +905,9 @@ def status() -> dict:
         needs.append("a Google sign-in")
     if not on:
         needs.append("the switch turned on")
+    if refresh and not write_scope():
+        needs.append("a new sign-in to allow adding and ticking off tasks "
+                     "(the saved one can only view)")
     with _LOCK:
         held = bool(_ACCESS.get("token"))
     return {
@@ -627,7 +921,9 @@ def status() -> dict:
         "access_token_in_memory": held,
         "needs": needs,
         "flow": (flow.outcome() if flow is not None else {"outcome": "none"}),
-        "read_only": True,
+        "read_only": not (refresh and write_scope()),
+        "can_write": bool(refresh and write_scope()),
+        "writes_need_a_card": True,
         "scope": " ".join(SCOPES),
         "token_store": ("Windows Credential Manager, under \"" + TARGET_REFRESH
                         + "\" - never a file, never the environment, never the phone"),
@@ -669,7 +965,7 @@ def _main(argv, *, getpass_fn: Optional[Callable[[str], str]] = None) -> int:
         return 0
     if cmd in ("enable", "disable"):
         set_enabled(cmd == "enable")
-        print("Google Tasks is now " + ("ON (read-only)." if cmd == "enable" else "OFF."))
+        print("Google Tasks is now " + ("ON." if cmd == "enable" else "OFF."))
         return 0
     if cmd == "list":
         out = list_tasks()
@@ -718,7 +1014,7 @@ def _main(argv, *, getpass_fn: Optional[Callable[[str], str]] = None) -> int:
         print("Waiting for the sign-in to come back to this PC...")
         result = wait(FLOW_SECONDS + 30)
         if result.get("outcome") == "connected":
-            print("Connected (read-only). Next: py -3 jarvis_google_tasks.py enable")
+            print("Connected. Next: py -3 jarvis_google_tasks.py enable")
             return 0
         print("Nothing was saved (" + str(result.get("outcome")) + ")"
               + ((": " + str(result.get("error"))) if result.get("error") else "."))
@@ -738,8 +1034,10 @@ CANCEL_PATH = "/api/google-tasks/cancel"
 DISCONNECT_PATH = "/api/google-tasks/disconnect"
 ENABLE_PATH = "/api/google-tasks/enable"
 CLIENT_PATH = "/api/google-tasks/client"
+ADD_PATH = "/api/google-tasks/add"
+COMPLETE_PATH = "/api/google-tasks/complete"
 ROUTES = (STATUS_PATH, TASKS_PATH, START_PATH, CANCEL_PATH, DISCONNECT_PATH,
-          ENABLE_PATH, CLIENT_PATH)
+          ENABLE_PATH, CLIENT_PATH, ADD_PATH, COMPLETE_PATH)
 
 
 def handle_get(route: str, query: str = "", *,
@@ -752,8 +1050,15 @@ def handle_get(route: str, query: str = "", *,
 
 
 def handle_post(route: str, body: dict, *, transport: Optional[Callable] = None,
-                opener: Optional[Callable[[str], Any]] = None) -> tuple:
+                opener: Optional[Callable[[str], Any]] = None,
+                gate=None, tier_of=None, spawn=None) -> tuple:
     body = body if isinstance(body, dict) else {}
+    if route == ADD_PATH:
+        return add_task(body, gate=gate, tier_of=tier_of, spawn=spawn,
+                        transport=transport)
+    if route == COMPLETE_PATH:
+        return complete_task(body, gate=gate, tier_of=tier_of, spawn=spawn,
+                             transport=transport)
     if route == START_PATH:
         try:
             return 200, dict(start(opener=opener), ok=True)
@@ -835,7 +1140,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
     on = enabled()
-    return ("  tasks      Google Tasks (read-only): "
+    return ("  tasks      Google Tasks (add and tick off behind a card): "
             + ("on" if on and refresh_token_present()
                else "on, but not signed in" if on
                else "off - run enable in the backend folder when ready"))

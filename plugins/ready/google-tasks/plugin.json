@@ -1,6 +1,6 @@
 {
   "name": "google-tasks",
-  "summary": "Google Tasks, read-only (stage 1): its own Google sign-in and a card-free read of your open tasks. Off until you switch it on; adding and ticking off tasks comes in stage 2, behind approval cards.",
+  "summary": "Google Tasks: its own Google sign-in, a card-free read of your open tasks, and adding or ticking off one task at a time behind an approval card. Off until you switch it on.",
   "module": "jarvis_google_tasks",
   "install": "handler",
   "stack_order": 191
