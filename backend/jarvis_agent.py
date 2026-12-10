@@ -1386,7 +1386,12 @@ def _prepare_github_issue_labels(args: dict):
 
 
 def _prepare_github_edit_pr(args: dict):
+    """Plan ONE title/body edit of a pull request, or (kind "issue") of an issue.
+    For an issue the card's "before" is read from GitHub, not taken from the
+    model (the same rule as close/reopen)."""
     import jarvis_github as GH
+    if GH._edit_kind_is_issue(args or {}):
+        return _github_plan(GH.live_edit_issue_plan, args)
     return _github_plan(GH.plan_edit_pr, args)
 
 
@@ -7585,21 +7590,21 @@ TOOLS: dict = {
     # Editing ONE pull request's title and/or body (2026-11-10 22:30 ruling).
     "github_edit_pr": Tool(
         "github_edit_pr",
-        "Edit ONE pull request's title and/or body, showing the exact before and "
-        "after on the card. Pass the CURRENT values as old_title/old_body "
-        "(exactly as the pull request read tool printed them) so the card can show "
-        "both and "
-        "Jarvis can refuse if the pull request changed. No other field is "
-        "editable; it never closes, merges or approves anything.",
+        "Edit ONE pull request's or issue's title and/or body; the card shows the "
+        "exact before and after. A pull request needs the CURRENT values as "
+        'old_title/old_body; an issue needs kind "issue" and no old values. It '
+        "never closes, merges or approves anything.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
-            "number": {"type": "string", "description": "the pull request number"},
+            "number": {"type": "string", "description": "the pull request or issue number"},
+            "kind": {"type": "string", "enum": ["pull request", "issue"],
+                     "description": 'default pull request; "issue" for an issue'},
             "title": {"type": "string", "description": "the NEW title"},
             "body": {"type": "string", "description": "the NEW body"},
             "old_title": {"type": "string",
-                          "description": "the current title, as github_pr_detail printed it"},
+                          "description": "pull request only: the current title"},
             "old_body": {"type": "string",
-                         "description": "the current body, as github_pr_detail printed it"}},
+                         "description": "pull request only: the current body"}},
          "required": ["repo", "number"]},
         _prepare_github_edit_pr, _run_github,
         instead={"github_pr_detail": "To read the current title and body first, "

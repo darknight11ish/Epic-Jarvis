@@ -38093,7 +38093,7 @@ existing repository) and `github_list`'s `repos` scope are the only rows without
 | `github_open_pr` | prepares a NEW branch in the isolated copy, then pushes that one branch and opens ONE pull request | `git clone`/`checkout -b`/`push`; `POST .../pulls` |
 | `github_workflow` | cancels ONE running workflow run, or re-runs only its FAILED jobs - it never dispatches one | `POST .../actions/runs/{id}/cancel` or `.../rerun-failed-jobs` |
 | `github_issue_labels` | adds and/or removes labels on ONE issue or pull request, in ONE request | `PUT .../issues/{n}/labels` |
-| `github_edit_pr` | edits ONE pull request's title and/or body, showing the exact before and after | `PATCH .../pulls/{n}` |
+| `github_edit_pr` | edits ONE pull request's title and/or body, showing the exact before and after (with `kind: "issue"`, ONE issue's instead, the before read from GitHub) | `PATCH .../pulls/{n}`, or `.../issues/{n}` for an issue |
 | `github_pr_review` | posts ONE review that is COMMENT or REQUEST_CHANGES - never APPROVE | `POST .../pulls/{n}/reviews` |
 | `github_issue_state` | closes ONE issue or reopens ONE closed issue, with an optional reason shown on the card | `PATCH .../issues/{n}` |
 
