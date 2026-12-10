@@ -331,8 +331,9 @@ def t_exemplars_reads_the_owners_own_samples():
           [e.text[:60] for e in out])
 
 
-def t_a_remote_device_cannot_add_or_forget():
-    """2026-10-20 audit Part I, catch 2C: mutating POSTs must be this PC only."""
+def t_a_remote_device_cannot_forget():
+    """2026-10-20 audit Part I, catch 2C: deleting what he kept stays this PC
+    only. (Adding is open to his paired phone since 2026-12-10.)"""
     class Remote(FakeHandler):
         client_address = ("100.101.102.103", 5555)
 
@@ -343,23 +344,25 @@ def t_a_remote_device_cannot_add_or_forget():
                 # address, so only the peer can look like a phone on the mesh.
                 return ("192.168.1.10", 4719)
 
+    sid = V.add(V.KIND_SAMPLE, "A sample a phone must not be able to forget.")
     before = V.count()
     V.install(Remote, origin_ok=lambda h: True, token_ok=lambda h: True,
-              read_body=lambda h: b'{"text": "A sample a phone tried to add."}')
+              read_body=lambda h: ('{"id": "%s", "confirm": true}' % sid).encode())
     h = Remote()
-    h.path = V.SAMPLE_PATH
+    h.path = V.FORGET_PATH
     h.do_POST()
-    check("a mutating POST from another device is refused",
+    check("a delete from another device is refused",
           h.sent[0] == 403, getattr(h, "sent", None))
-    check("... and nothing was written", V.count() == before)
+    check("... and nothing was deleted", V.count() == before)
 
 
-def t_the_switch_is_phone_reachable_but_the_samples_are_not():
+def t_the_switch_and_adding_are_phone_reachable_but_forgetting_is_not():
     """The owner's decision (2026-10-20): the local ON/OFF switch is an ordinary
     client setting (like "How Jarvis talks"), so the paired phone may flip it -
     turning it off is instant and neither direction raises a card. The SAMPLES
-    are the owner's own words, so only this PC may add or forget them (audit
-    catch 2C, kept)."""
+    are the owner's own words: deleting them stays this PC only (audit catch 2C,
+    kept), and since 2026-12-10 his paired phone may ADD a sample, an edit and a
+    kind (his decision, "Yes, allow your phone")."""
     class Remote(FakeHandler):
         client_address = ("100.101.102.103", 5555)   # a phone on the mesh
 
@@ -389,8 +392,23 @@ def t_the_switch_is_phone_reachable_but_the_samples_are_not():
     h.do_POST()
     check("... and the earlier draft's 'on' alias works from the phone too",
           h.sent[0] == 200 and V._cfg("enabled", True) is True, getattr(h, "sent", None))
-    for path, body in ((V.SAMPLE_PATH, {"text": "a phone sample"}),
-                       (V.FORGET_PATH, {"id": "vp1", "confirm": True})):
+    n = V.count()
+    h.path = V.SAMPLE_PATH
+    h.body = {"text": "a phone sample, written by the owner on his own phone", "register": "casual_text"}
+    h.do_POST()
+    check("the paired phone can add a sample", h.sent[0] == 200 and V.count() == n + 1,
+          getattr(h, "sent", None))
+    h.path = V.EDIT_PATH
+    h.body = {"before": "a draft", "after": "the owner's own version of the draft"}
+    h.do_POST()
+    check("... and learn from an edit", h.sent[0] == 200 and h.sent[1].get("learned") is True,
+          getattr(h, "sent", None))
+    h.path = V.TYPES_PATH
+    h.body = {"label": "Phone kind"}
+    h.do_POST()
+    check("... and add a kind", h.sent[0] == 200 and h.sent[1].get("ok") is True, getattr(h, "sent", None))
+    for path, body in ((V.FORGET_PATH, {"id": "vp1", "confirm": True}),
+                       (V.TYPES_REMOVE_PATH, {"slug": "x_phone_kind", "confirm": True})):
         h.path = path
         h.body = body
         h.do_POST()
@@ -398,6 +416,13 @@ def t_the_switch_is_phone_reachable_but_the_samples_are_not():
               getattr(h, "sent", None))
         check(f"... and it hears the PC-only answer for {path}",
               "this PC" in str(h.sent[1].get("message", "")), h.sent[1])
+    check("the kind the phone added is still there (nothing was removed)",
+          any(t["slug"] == "x_phone_kind" for t in V.custom_types()))
+    # An unpaired caller never gets this far: the token check comes first.
+    class Unpaired(Remote):
+        pass
+    V.install(Unpaired, origin_ok=lambda h: True, token_ok=lambda h: False,
+              read_body=lambda h: b"{}")
 
 
 def t_a_sample_is_learned_and_listed():
@@ -628,9 +653,14 @@ def t_drafting_request_and_register_are_narrow():
     check("pushback register", V.infer_register("write a reply to decline the offer") == "firm_pushback")
     check("technical register", V.infer_register("write the api spec document") == "technical_doc")
     check("default register", V.infer_register("write this in my voice") == "general")
-    check("the register set is the closed one the audit names",
+    check("the built-in register set is the audit's five plus the two added 2026-12-10",
           set(V.REGISTERS) == {"general", "casual_text", "work_email",
-                               "technical_doc", "firm_pushback"})
+                               "technical_doc", "firm_pushback",
+                               "job_application", "cover_letter"})
+    check("a cover letter is not read as a work email",
+          V.infer_register("write a cover letter for this job") == "cover_letter")
+    check("a job application is its own register",
+          V.infer_register("help me apply for this role, my cv is attached") == "job_application")
 
 
 def t_drafting_block_is_guarded_and_latches_only_when_used():
@@ -700,9 +730,203 @@ def t_the_enabled_switch_is_one_local_setting():
     wrapper = inspect.getsource(V.install)
     post = wrapper[wrapper.index("def do_POST"):]
     check("the page's POST path is hand_routed to this module's handler",
-          "ENABLED_PATH" in post and "handle_post(route, body)" in post)
+          "OPEN_POST_PATHS" in post and "handle_post(route, body)" in post
+          and V.ENABLED_PATH in V.OPEN_POST_PATHS)
     check("the enabled route is the one path",
           V.ENABLED_PATH == "/api/voiceprint/enabled")
+def _fresh_store():
+    """A new empty scratch store, so one test's samples never reach the next."""
+    for f in SCRATCH.glob("voiceprint.db*"):
+        f.unlink()
+
+
+def t_kinds_of_writing_keep_their_own_samples_and_profiles():
+    """The owner, 2026-12-10: "several levels of writing - text messages,
+    emails, job applications, cover letters". Each kind has its own samples,
+    its own profile, and the examples for a draft come from the same kind."""
+    _fresh_store()
+    texts = {
+        "casual_text": ["hey running late, be there soon", "yo are you free sat?",
+                        "cheers for the lift, really appreciate it", "ok see you there"],
+        "cover_letter": ["I am writing to apply for the support role, and I believe my experience fits it well.",
+                         "Over the past years I have led a small team and delivered projects on time.",
+                         "I would welcome the chance to discuss how I could contribute to your team."],
+    }
+    for reg, items in texts.items():
+        for item in items:
+            check(f"a {reg} sample is kept", V.add(V.KIND_SAMPLE, item, register=reg) != "")
+    rows = V.samples()
+    check("each sample remembers its kind",
+          {r["register"] for r in rows} == {"casual_text", "cover_letter"}, rows)
+    casual, letter = V.type_profile("casual_text"), V.type_profile("cover_letter")
+    check("the two kinds measure differently",
+          casual["mean_words_per_sentence"] < letter["mean_words_per_sentence"], (casual, letter))
+    check("a kind with no samples has an empty profile", V.type_profile("technical_doc") == {})
+    got = {p["slug"]: p for p in V.profiles()}
+    check("profiles lists only kinds that have samples",
+          set(got) == {"casual_text", "cover_letter"}, sorted(got))
+    check("a kind with three or more samples can stand alone", got["cover_letter"]["enough"] is True)
+    check("... and its lines are plain sentences", all(isinstance(x, str) for x in got["cover_letter"]["lines"]))
+    # Retrieval: the same words in both kinds, the register decides.
+    V.add(V.KIND_SAMPLE, "thanks again for the help with the move, it meant a lot to me", register="casual_text")
+    V.add(V.KIND_SAMPLE, "thanks again for the help with the move, it meant a lot to me and my family", register="cover_letter")
+    ranked = V._stored_exemplars("thanks for the help with the move", "cover_letter")
+    check("a draft of one kind ranks that kind's sample first",
+          "family" in ranked[0][1], ranked[0][1])
+    ranked = V._stored_exemplars("thanks for the help with the move", "casual_text")
+    check("... and the other kind ranks its own first", "family" not in ranked[0][1], ranked[0][1])
+    check("an unknown kind is stored as no kind",
+          V.samples()[0]["register"] in V.REGISTERS or V.samples()[0]["register"] == "")
+    sid = V.add(V.KIND_SAMPLE, "A sample with a made up kind of writing in it.", register="nonsense")
+    check("a made-up kind is dropped, the sample kept",
+          [r for r in V.samples() if r["id"] == sid][0]["register"] == "")
+
+
+def t_the_owner_can_add_and_remove_a_kind_of_writing():
+    _fresh_store()
+    out = V.add_type("Grant applications")
+    check("a new kind is added", out.get("ok") is True and out["slug"].startswith("x_"), out)
+    slug = out["slug"]
+    check("... and listed after the built-in ones", V.all_types()[-1]["slug"] == slug)
+    check("... and accepted as a register", V.valid_register(slug))
+    check("a repeat is refused", V.add_type("grant applications").get("error") == "exists")
+    check("an empty name is refused", V.add_type("  ").get("error") == "empty")
+    check("a long name is refused", V.add_type("x" * 80).get("error") == "too_long")
+    check("a built-in name cannot be added twice", V.add_type("Cover letters").get("error") == "exists")
+    for i in range(V.MAX_CUSTOM_TYPES + 2):
+        V.add_type(f"Kind number {i}")
+    check("the number of added kinds is capped",
+          len(V.custom_types()) == V.MAX_CUSTOM_TYPES, len(V.custom_types()))
+    check("a draft that names the new kind is read as that kind",
+          V.infer_register("please write my grant applications intro") == slug)
+    sid = V.add(V.KIND_SAMPLE, "We seek funding to extend the community garden through the next two seasons.", register=slug)
+    check("a sample can be filed under it", sid != "")
+    plan = V.training_plan(slug)
+    check("a kind the owner added gets writing prompts", len(plan["prompts"]) >= 2, plan["prompts"])
+    check("... and fixed test tasks", len(plan["tasks"]) >= 2)
+    check("removing asks first", V.remove_type(slug).get("needs") == "confirm")
+    check("a built-in kind cannot be removed", V.remove_type("work_email", True).get("error") == "builtin")
+    check("removing keeps the sample, under no kind",
+          V.remove_type(slug, True).get("ok") is True
+          and [r for r in V.samples() if r["id"] == sid][0]["register"] == "")
+    check("... and the kind is gone", not V.valid_register(slug))
+
+
+def t_habits_and_plain_words():
+    docs = ["Hi Sam, can you send the report by Friday? Cheers", "Hi Jo, thanks for the quick reply, I will check. Cheers",
+            "hey, quick one - can you send the report today? thanks"]
+    h = V.habits(docs)
+    check("a repeated greeting is a habit", h["greetings"] and h["greetings"][0][0] == "hi", h)
+    check("a repeated sign-off is a habit", h["signoffs"] and h["signoffs"][0][0] == "cheers", h)
+    check("a phrase said twice is a habit", any("send the report" in g for g, _c in h["phrases"]), h)
+    check("one greeting once is not called a habit", V.habits(["Hi Sam, ok."])["greetings"] == [])
+    lines = V.describe(V.compute_voiceprint(docs), h)
+    check("the plain sentences name the greeting", any('"hi"' in x for x in lines), lines)
+    check("... and say nothing for an empty voiceprint", V.describe({}, {}) == [])
+    check("the new numbers are in the voiceprint",
+          {"emoji_per_100_words", "lowercase_start_pct", "greeting_pct", "signoff_pct"} <= set(V.compute_voiceprint(docs)))
+
+
+def t_the_guided_flow_blind_picks_and_before_after():
+    _fresh_store()
+    import jarvis_polish as P
+    check("no samples, no test", V.make_trial("casual_text", 0).get("error") == "no_samples")
+    for t in ("hey, running late, be there soon", "yo are you free sat? food?",
+              "cheers for the lift mate, really appreciate it", "ok see you there, nice one"):
+        V.add(V.KIND_SAMPLE, t, register="casual_text")
+    calls = []
+
+    def fake(system, user):
+        calls.append(system)
+        voice = "Examples" in system or "written about similar" in system
+        return {"text": "hey, running late, back soon" if voice else
+                "Dear friend, I am writing to inform you that I shall be delayed by ten minutes."}
+    P.configure(call=fake)
+    try:
+        plan = V.training_plan("casual_text")
+        check("the plan names the kind and its fixed tasks", plan["type"] == "casual_text" and plan["tasks"])
+        check("... and has the five steps", [s["id"] for s in plan["steps"]] ==
+              ["baseline", "paste", "test", "fix", "result"])
+        trials = []
+        for i in range(6):
+            tr = V.make_trial("casual_text", i % len(plan["tasks"]))
+            check(f"test {i} writes two versions", tr.get("ok") is True and tr["a"] != tr["b"], tr)
+            trials.append(tr)
+        check("the voice draft got the style block, the plain one did not",
+              any("owner has written" in c for c in calls) and any("owner has written" not in c for c in calls))
+        check("no draft text is stored",
+              "Dear friend" not in str(open(V.db_path(), "rb").read()))
+        # He always picks the casual one (the voice one), so every pick is a win.
+        for tr in trials:
+            voice_side = "a" if "hey" in tr["a"] else "b"
+            res = V.pick_trial(tr["trial"], voice_side)
+            check("a pick reveals the voice side", res.get("ok") and res["picked_voice"] is True, res)
+        check("a trial cannot be picked twice", V.pick_trial(trials[0]["trial"], "a").get("error") == "already")
+        check("a bad pick is refused", V.pick_trial(trials[0]["trial"], "c").get("error") == "bad_pick")
+        check("neither is a valid pick", V.pick_trial(V.make_trial("casual_text", 0)["trial"], "neither").get("picked_voice") is None)
+        s = V.trial_summary("casual_text")
+        check("the summary counts the rounds", s["rounds"] == 7 and s["voice_picked"] == 6, s)
+        check("... compares early and late", s["first"]["rounds"] >= 2 and s["latest"]["rounds"] >= 2, s)
+        check("... and says it in one sentence", "voice draft" in s["line"], s["line"])
+        check("the voice drafts scored closer than the plain ones",
+              (s["avg_voice_score"] or 0) > (s["avg_plain_score"] or 0), s)
+    finally:
+        P.configure()
+    # Edits: how much he changes a draft, kept as a number only.
+    for i, after in enumerate(["hey running a bit late, sorry", "yo running late, sorry mate",
+                               "running late sorry", "hey late sorry, see you soon"]):
+        V.add_owner_edit("Dear friend, I am writing to inform you that I shall be delayed.", after, register="casual_text")
+    e = V.trial_summary("casual_text")["edits"]
+    check("edits are counted with how much changed", e["count"] == 4 and "latest_avg_change_pct" in e, e)
+    check("the edited draft's words are not kept",
+          "Dear friend" not in str(open(V.db_path(), "rb").read()))
+    out = V.score_text("hey running late, sorry", "casual_text")
+    check("the score route scores against the kind", out["ok"] and out["score"] is not None, out)
+    check("... and refuses nothing-to-score", V.score_text("  ").get("error") == "empty")
+
+
+def t_the_new_routes_and_who_may_use_them():
+    _fresh_store()
+    code, out = V.handle_get(V.LIST_PATH)
+    check("the list carries kinds, profiles and the summary",
+          code == 200 and {"types", "profiles", "summary", "lines", "habits"} <= set(out), sorted(out))
+    code, out = V.handle_get(V.TRAINING_PATH, "type=cover_letter")
+    check("the training read answers for the kind asked", out["type"] == "cover_letter" and out["ok"])
+    code, out = V.handle_get(V.TRAINING_PATH, "")
+    check("... and picks the emptiest kind when none is asked", out["type"] in V.REGISTERS and out["type"] != "general")
+    check("a sample can carry a kind over the route",
+          V.handle_post(V.SAMPLE_PATH, {"text": "A note to my team about the plan for next week, please read.", "register": "work_email"})[0] == 200)
+    check("... and a made-up kind is refused",
+          V.handle_post(V.SAMPLE_PATH, {"text": "A note to my team about the plan.", "register": "bogus"})[0] == 400)
+    check("a kind is added over the route", V.handle_post(V.TYPES_PATH, {"label": "Newsletters"})[0] == 200)
+    check("a blank kind is a 400", V.handle_post(V.TYPES_PATH, {"label": ""})[0] == 400)
+    check("the score route answers", V.handle_post(V.SCORE_PATH, {"text": "hello there", "type": ""})[0] in (200, 400))
+
+    class Remote(FakeHandler):
+        client_address = ("100.101.102.103", 5555)
+
+        class connection:                     # noqa: N801
+            @staticmethod
+            def getsockname():
+                return ("192.168.1.10", 4719)
+    V.install(Remote, origin_ok=lambda h: True, token_ok=lambda h: True,
+              read_body=lambda h: b'{"label": "Phone made kind", "text": "hello there friend", "type": ""}')
+    n_types = len(V.custom_types())
+    h = Remote()
+    h.path = V.TYPES_REMOVE_PATH
+    h.do_POST()
+    check("another device cannot remove a kind", h.sent[0] == 403, h.sent)
+    h = Remote()
+    h.path = V.TYPES_PATH
+    h.do_POST()
+    check("... but the paired phone is not refused for adding one", h.sent[0] != 403, h.sent)
+    for route in (V.SCORE_PATH, V.PICK_PATH, V.DRAFT_PATH):
+        h = Remote()
+        h.path = route
+        h.do_POST()
+        check(f"the paired phone may use the test routes ({route})", h.sent[0] != 403, h.sent)
+
+
 if __name__ == "__main__":
     # The routes need the real wrapper in place for the two route tests.
     V.install(FakeHandler, origin_ok=lambda h: True, token_ok=lambda h: True,
@@ -720,8 +944,8 @@ if __name__ == "__main__":
                t_the_scrub_guard_fails_closed,
                t_a_secret_is_never_stored,
                t_exemplars_reads_the_owners_own_samples,
-               t_a_remote_device_cannot_add_or_forget,
-               t_the_switch_is_phone_reachable_but_the_samples_are_not,
+               t_a_remote_device_cannot_forget,
+               t_the_switch_and_adding_are_phone_reachable_but_forgetting_is_not,
                t_a_sample_is_learned_and_listed,
                t_forget_asks_first,
                t_forget_asks_first_over_the_route,
@@ -734,7 +958,12 @@ if __name__ == "__main__":
                t_sentence_opening_names_are_stripped,
                t_a_leaked_placeholder_is_flagged_by_the_scorer,
                t_control_markers_never_reach_the_store,
-               t_the_enabled_switch_is_one_local_setting):
+               t_the_enabled_switch_is_one_local_setting,
+               t_kinds_of_writing_keep_their_own_samples_and_profiles,
+               t_the_owner_can_add_and_remove_a_kind_of_writing,
+               t_habits_and_plain_words,
+               t_the_guided_flow_blind_picks_and_before_after,
+               t_the_new_routes_and_who_may_use_them):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

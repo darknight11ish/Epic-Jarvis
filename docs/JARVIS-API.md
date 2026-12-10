@@ -25953,6 +25953,39 @@ here (2026-10-20). `voiceprint.db` is already in
 `jarvis_backup.SOURCE_DBS`; a global Forget hook is also BLOCKED (no safe
 per-database hook in `jarvis_forget_range.py`).
 
+**Kinds of writing, guided training and before/after (2026-12-10).** The owner
+asked for "several levels of writing - text messages, emails, job applications,
+cover letters and more", so every sample now carries a *kind*
+(`register`: `general`, `casual_text`, `work_email`, `technical_doc`,
+`firm_pushback`, `job_application`, `cover_letter`, or one the owner added, a
+slug starting `x_`). Each kind keeps its own profile; a draft ranks that kind's
+samples first (+3 shared-word bonus, never a filter) and is scored against that
+kind's profile once it has 3 samples, else against the whole voiceprint. New
+routes, all on the existing plugin install:
+
+| Route | What | Who |
+|---|---|---|
+| `GET /api/voiceprint` | now also `types`, `profiles` (per kind: count, `enough`, plain `lines`), `lines`, `habits` (greetings, sign-offs, repeated phrases), `summary` | token |
+| `GET /api/voiceprint/training?type=<slug>` | the guided plan: 5 steps, up to 3 writing prompts, fixed test tasks, `summary` for that kind. No `type` picks the kind with the fewest samples | token |
+| `POST /api/voiceprint/sample` | body now takes `register` (a made-up one is a 400) | token (his paired phone too, since 2026-12-10) |
+| `POST /api/voiceprint/learn_edit` | body takes `register`; keeps how much changed (`change_pct`), never the draft | token (his paired phone too) |
+| `POST /api/voiceprint/types` `{label}` | add a kind (max 12 added) | token (his paired phone too) |
+| `POST /api/voiceprint/types/remove` `{slug, confirm:true}` | remove a kind; its samples are kept under "Anything else" | this PC only |
+| `POST /api/voiceprint/training/draft` `{type, task}` | two drafts of one fixed task, plain and in his voice, random order; nothing stored but two scores | token (phone too) |
+| `POST /api/voiceprint/training/pick` `{trial, pick: a/b/neither}` | records the pick, reveals which was the voice draft | token (phone too) |
+| `POST /api/voiceprint/score` `{text, type}` | how closely a text reads like him (0 to 1, with what is close and what is off) | token (phone too) |
+
+The draft route asks the local model through `jarvis_polish._ask` (loopback
+only). No approval card on any of these: nothing leaves the PC and nothing is
+sent anywhere. **Both apps now draw the guided flow** (desktop `src/voiceprint-training.js`
+via the Tauri commands `voiceprint_training` and `voiceprint_action`, whose
+route comes from a closed list in `voiceprint.rs`; phone
+`VoiceprintTrainingPlate.kt` over `WriteLikeMe.kt`, same words on both).
+**The owner's decision, 2026-12-10 ("Yes, allow your phone"):** his own
+paired phone may now ADD a sample, an edit of a draft and a new kind. Deleting
+stays this PC only (audit 2C, kept): forgetting a sample and removing a kind
+still come back from the PC as "this PC only" on the phone.
+
 **V2 UI slice (2026-10-20; PR #665, wired).** The desktop page
 (`jarvis-desktop/src/voiceprint-settings.js`) and its Rust bridge
 (`src-tauri/src/voiceprint.rs`: status/add/forget/set-enabled, every request

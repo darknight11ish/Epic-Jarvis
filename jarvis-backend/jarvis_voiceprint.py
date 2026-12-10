@@ -443,7 +443,7 @@ def has_digits(text: str) -> bool:
 #   Retrieval
 # --------------------------------------------------------------------------
 
-def _stored_exemplars(about: str) -> list:
+def _stored_exemplars(about: str, register: str = "") -> list:
     """The owner's OWN saved samples, most relevant first, from voiceprint.db.
 
     Scored by plain word overlap with `about` - no embeddings, no network - and
@@ -457,7 +457,7 @@ def _stored_exemplars(about: str) -> list:
     try:
         with closing(_connect()) as c:
             rows = [dict(r) for r in c.execute(
-                "SELECT created_at, kind, text FROM voiceprint_samples"
+                "SELECT created_at, kind, text, register FROM voiceprint_samples"
                 " ORDER BY created_at DESC LIMIT ?", (MAX_SAMPLES,)).fetchall()]
     except Exception:
         return []
@@ -466,6 +466,11 @@ def _stored_exemplars(about: str) -> list:
         text = str(row.get("text") or "")
         words = {w for w in re.findall(r"[a-z0-9']+", text.lower()) if len(w) > 2}
         score = len(wanted & words)
+        if register and register != "general" and row.get("register") == register:
+            # Same kind of message (a text to a friend, a work email...): worth
+            # more than a shared word or two, so a casual draft borrows from
+            # casual samples. Never filters anything out.
+            score += REGISTER_BONUS
         scored.append(((-score, -float(row.get("created_at") or 0.0), order),
                        text, str(row.get("kind") or KIND_SAMPLE),
                        row.get("created_at")))
@@ -474,7 +479,7 @@ def _stored_exemplars(about: str) -> list:
 
 
 def exemplars(about: str, k: Optional[int] = None,
-              store: Any = None, latch: bool = True) -> list:
+              store: Any = None, latch: bool = True, register: str = "") -> list:
     """Find how the owner has written about something like this before.
 
     Reads the owner's stored samples from `voiceprint.db` FIRST (the row
@@ -496,7 +501,7 @@ def exemplars(about: str, k: Optional[int] = None,
     min_words = int(_cfg("min_words", 6) or 6)
     found = []
     seen = set()
-    for _sort, text, kind, when in _stored_exemplars(about):
+    for _sort, text, kind, when in _stored_exemplars(about, register):
         if len(text.split()) < min_words or text in seen:
             continue
         seen.add(text)
@@ -565,6 +570,12 @@ _DRAFT_REQUEST = re.compile(
 
 #: Register inference, in the order the audit names them. Defaults to general.
 _REGISTER_WORDS = (
+    # The two the owner asked for by name (2026-12-10), ahead of the older
+    # keyword rows so "cover letter for this job" is not read as a work email.
+    ("cover_letter", ("cover letter", "covering letter", "letter of motivation")),
+    ("job_application", ("job application", "apply for", "applying for", "my cv",
+                         "resume", "application for the", "job post", "job ad",
+                         "personal statement")),
     ("work_email", ("email", "subject", "regards", "dear", "meeting", "deadline",
                     "report", "invoice", "colleague", "boss", "client")),
     ("firm_pushback", ("no", "decline", "push back", "refuse", "complain",
@@ -576,7 +587,27 @@ _REGISTER_WORDS = (
 )
 
 #: The closed-world registers the UI and the audit name.
-REGISTERS = ("general", "casual_text", "work_email", "technical_doc", "firm_pushback")
+REGISTERS = ("general", "casual_text", "work_email", "technical_doc", "firm_pushback",
+             "job_application", "cover_letter")
+
+#: What each built-in kind of writing is called to the owner, in both apps. "Several
+#: levels of writing" (the owner, 2026-12-10): a text to a friend and a cover letter
+#: are not one voice, so each kind keeps its own profile and its own examples. More
+#: kinds can be added by the owner (see `add_type`).
+TYPE_LABELS = {
+    "general": "Anything else",
+    "casual_text": "Text messages and chat",
+    "work_email": "Work emails",
+    "technical_doc": "Technical writing",
+    "firm_pushback": "Firm replies and complaints",
+    "job_application": "Job applications",
+    "cover_letter": "Cover letters",
+}
+
+#: How many shared words a same-register sample is worth when examples are
+#: ranked (2026-12-10). Enough to beat a stray word match, not enough to bring
+#: in a sample about nothing at all.
+REGISTER_BONUS = 3
 
 
 def drafting_request(text: str) -> bool:
@@ -590,6 +621,10 @@ def infer_register(text: str) -> str:
     for name, words in _REGISTER_WORDS:
         if any(w in low for w in words):
             return name
+    # A kind the owner added: matched by its own name ("poetry", "newsletter").
+    for t in custom_types():
+        if t["label"].lower() in low:
+            return t["slug"]
     return "general"
 
 
@@ -635,10 +670,9 @@ def prompt_block(about: str, k: Optional[int] = None, store: Any = None,
     `rules_block`. The early return is the FIRST statement, so no future edit
     can put a rules header above an empty list.
     """
-    found = exemplars(about, k=k, store=store)
+    found = exemplars(about, k=k, store=store, register=register)
     if not found:
         return ""
-    _ = register        # accepted for the call shape; exemplars have no register yet
     lines = [rules_block(), ""]
     lines += [f"- {e.text}" for e in found]
     return "\n".join(lines)
@@ -679,6 +713,131 @@ def _sentences(text: str) -> list:
 
 def _words(text: str) -> list:
     return [w for w in re.findall(r"[A-Za-z']+", text or "") if w]
+
+
+_EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+_GREETINGS = ("hi", "hey", "hello", "dear", "morning", "good morning", "good afternoon",
+              "good evening", "yo", "hiya", "heya")
+_SIGNOFFS = ("thanks", "thank you", "cheers", "best", "best wishes", "regards",
+             "kind regards", "warm regards", "many thanks", "ta", "speak soon",
+             "see you", "take care", "talk soon", "yours", "sincerely", "love",
+             "all the best", "thanks again", "ta very much", "thx")
+
+
+def _starts_lowercase(doc: str) -> bool:
+    t = str(doc or "").lstrip()
+    return bool(t) and t[0].isalpha() and t[0].islower()
+
+
+def _greeting_of(doc: str) -> str:
+    """The greeting a piece of writing opens with ("hi", "dear"), or ""."""
+    first = re.split(r"[\s,!.:;-]+", str(doc or "").strip().lower(), maxsplit=2)
+    for n in (2, 1):
+        phrase = " ".join(first[:n])
+        if phrase in _GREETINGS:
+            return phrase
+    return ""
+
+
+def _signoff_of(doc: str) -> str:
+    """The sign-off a piece of writing closes with ("cheers"), or ""."""
+    lines = [ln.strip() for ln in str(doc or "").strip().splitlines() if ln.strip()]
+    if not lines:
+        return ""
+    tail = lines[-2:] if len(lines) > 1 else lines[-1:]
+    for ln in reversed(tail):
+        words = re.sub(r"[^a-z' ]", " ", ln.lower()).split()
+        for n in (3, 2, 1):
+            if len(words) >= n and " ".join(words[:n]) in _SIGNOFFS and len(words) <= n + 2:
+                return " ".join(words[:n])
+    # A sign-off on the end of the last line ("... by Friday? Cheers").
+    words = re.sub(r"[^a-z' ]", " ", lines[-1].lower()).split()
+    for n in (3, 2, 1):
+        if len(words) > n and " ".join(words[-n:]) in _SIGNOFFS:
+            return " ".join(words[-n:])
+    return ""
+
+
+_STOP = frozenset("""a an the and or but if so to of in on at for with from by as is are
+was were be been it its this that these those i me my we our you your he she they them
+their there here not no do does did have has had will would can could should just""".split())
+
+
+def habits(texts) -> dict:
+    """The habits the plain numbers cannot show: how he opens, how he signs off
+    and phrases he leans on. Pure and total, like `compute_voiceprint`.
+
+    Returns {"greetings": [...], "signoffs": [...], "phrases": [...]}, each a
+    short list of (text, count) pairs, most common first and only where a habit
+    repeats (twice or more), so one lucky match is never called a habit.
+    """
+    if isinstance(texts, str):
+        texts = [texts]
+    docs = [str(t or "") for t in (texts or []) if str(t or "").strip()]
+    from collections import Counter
+    greet = Counter(g for g in (_greeting_of(d) for d in docs) if g)
+    sign = Counter(g for g in (_signoff_of(d) for d in docs) if g)
+    grams = Counter()
+    for d in docs:
+        ws = [w for w in re.findall(r"[a-z']+", d.lower())]
+        seen = set()
+        for n in (3, 2):
+            for i in range(len(ws) - n + 1):
+                g = ws[i:i + n]
+                if all(w in _STOP for w in g) or g[0] in _STOP and g[-1] in _STOP:
+                    continue
+                seen.add(" ".join(g))
+        grams.update(seen)
+    # A shorter phrase inside a longer one that repeats as often is noise.
+    keep = [(g, c) for g, c in grams.most_common(60) if c >= 2]
+    phrases = []
+    for g, c in keep:
+        if any(g in h and c <= hc for h, hc in phrases):
+            continue
+        phrases.append((g, c))
+        if len(phrases) >= 5:
+            break
+    top = lambda ctr: [[g, c] for g, c in ctr.most_common(3) if c >= 2]  # noqa: E731
+    return {"greetings": top(greet), "signoffs": top(sign),
+            "phrases": [[g, c] for g, c in phrases]}
+
+
+def describe(profile: dict, habit: Optional[dict] = None) -> list:
+    """The voiceprint in plain sentences, the same ones on both apps.
+
+    Each line says one thing Atlas noticed and nothing it did not measure: no
+    line appears for a number that is missing, and a small habit is not
+    reported at all.
+    """
+    p = profile or {}
+    if not p or not p.get("documents"):
+        return []
+    out = []
+    m = p.get("mean_words_per_sentence")
+    if isinstance(m, (int, float)) and m:
+        kind = ("short" if m < 11 else "medium-length" if m < 18 else "long")
+        out.append(f"You write {kind} sentences, about {round(m)} words each.")
+    c = p.get("contractions_per_100_words")
+    if isinstance(c, (int, float)):
+        out.append("You use contractions (I'm, don't) a lot." if c >= 2.5
+                   else "You mostly write words out in full (I am, do not)." if c < 0.8
+                   else "You use contractions now and then.")
+    if (p.get("exclamations_per_100_sentences") or 0) >= 10:
+        out.append("You use exclamation marks.")
+    if (p.get("questions_per_100_sentences") or 0) >= 15:
+        out.append("You often ask questions.")
+    if (p.get("emoji_per_100_words") or 0) >= 0.5:
+        out.append("You use emoji.")
+    if (p.get("lowercase_start_pct") or 0) >= 40:
+        out.append("You often start in lowercase.")
+    h = habit or {}
+    if h.get("greetings"):
+        out.append(f"You open with \"{h['greetings'][0][0]}\".")
+    if h.get("signoffs"):
+        out.append(f"You sign off with \"{h['signoffs'][0][0]}\".")
+    if h.get("phrases"):
+        out.append("Phrases you lean on: " + ", ".join(f"\"{g}\"" for g, _c in h["phrases"][:3]) + ".")
+    return out
 
 
 def compute_voiceprint(texts) -> dict:
@@ -727,6 +886,15 @@ def compute_voiceprint(texts) -> dict:
             100.0 * sum(1 for w in words if len(w) <= 4) / n_words, 2),
         "one_sentence_documents_pct": round(
             100.0 * sum(1 for d in docs if len(_sentences(d)) == 1) / max(1, len(docs)), 2),
+        # Added 2026-12-10: what a piece of writing starts and ends with, and
+        # the small marks that give a voice away. Plain counts, like the rest.
+        "emoji_per_100_words": per_100(len(_EMOJI.findall(joined))),
+        "lowercase_start_pct": round(
+            100.0 * sum(1 for d in docs if _starts_lowercase(d)) / max(1, len(docs)), 2),
+        "greeting_pct": round(
+            100.0 * sum(1 for d in docs if _greeting_of(d)) / max(1, len(docs)), 2),
+        "signoff_pct": round(
+            100.0 * sum(1 for d in docs if _signoff_of(d)) / max(1, len(docs)), 2),
     }
 
 
@@ -816,7 +984,26 @@ LIST_PATH = "/api/voiceprint"
 SAMPLE_PATH = "/api/voiceprint/sample"
 EDIT_PATH = "/api/voiceprint/learn_edit"
 FORGET_PATH = "/api/voiceprint/forget"
-PATHS = (LIST_PATH,)
+TRAINING_PATH = "/api/voiceprint/training"
+DRAFT_PATH = "/api/voiceprint/training/draft"
+PICK_PATH = "/api/voiceprint/training/pick"
+SCORE_PATH = "/api/voiceprint/score"
+TYPES_PATH = "/api/voiceprint/types"
+TYPES_REMOVE_PATH = "/api/voiceprint/types/remove"
+PATHS = (LIST_PATH, TRAINING_PATH)
+#: Routes that delete what the owner kept: this PC only (audit 2C, 2026-10-20,
+#: kept in full for these two).
+PC_ONLY_PATHS = (FORGET_PATH, TYPES_REMOVE_PATH)
+#: Routes that ADD to what the owner kept, which his own paired phone may now use
+#: too (the owner's decision, 2026-12-10, "Yes, allow your phone"): a sample, his
+#: edit of a draft, and a new kind of writing. They sit behind the same origin and
+#: pairing-token check as every other route, so only a phone he has paired can
+#: reach them; they delete nothing, and every sample still goes through the
+#: scrubber and the secret check first.
+PHONE_WRITE_PATHS = (SAMPLE_PATH, EDIT_PATH, TYPES_PATH)
+#: Routes the paired phone may also use: they keep no words of his (a test
+#: keeps two scores and a pick), and the drafts they return are model output.
+OPEN_POST_PATHS = (ENABLED_PATH, DRAFT_PATH, PICK_PATH, SCORE_PATH) + PHONE_WRITE_PATHS
 
 WORDS = {
     "no_confirm": ("Forgetting cannot be undone, so it asks first. Send "
@@ -845,7 +1032,31 @@ CREATE TABLE IF NOT EXISTS voiceprint_samples (
 );
 CREATE INDEX IF NOT EXISTS ix_voiceprint_created
     ON voiceprint_samples (created_at DESC);
+CREATE TABLE IF NOT EXISTS voiceprint_types (
+    slug        TEXT PRIMARY KEY,
+    label       TEXT NOT NULL,
+    created_at  REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS voiceprint_trials (
+    id          TEXT PRIMARY KEY,
+    created_at  REAL NOT NULL,
+    task        INTEGER NOT NULL,
+    register    TEXT NOT NULL DEFAULT '',
+    voice_is    TEXT NOT NULL DEFAULT '',
+    picked      TEXT NOT NULL DEFAULT '',
+    voice_score REAL,
+    plain_score REAL,
+    samples     INTEGER NOT NULL DEFAULT 0
+);
 """
+
+#: Columns added after the first release. Applied one by one in `_connect`,
+#: each ignored when the column is already there, so an older store upgrades in
+#: place and nothing already kept is touched.
+_ADDED_COLUMNS = (
+    ("voiceprint_samples", "register", "TEXT NOT NULL DEFAULT ''"),
+    ("voiceprint_samples", "change_pct", "REAL"),
+)
 
 
 def _config_dir() -> Path:
@@ -883,6 +1094,11 @@ def _connect() -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=10000")
     conn.executescript(SCHEMA)
+    for table, column, decl in _ADDED_COLUMNS:
+        try:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+        except sqlite3.OperationalError:
+            pass                                  # already there
     return conn
 
 
@@ -939,7 +1155,8 @@ def _new_id() -> str:
     return "vp" + uuid.uuid4().hex[:12]
 
 
-def add(kind: str, text: str, *, prompt: str = "") -> str:
+def add(kind: str, text: str, *, prompt: str = "", register: str = "",
+        change_pct: Optional[float] = None) -> str:
     """Learn one piece of the owner's own writing. Returns its id, "" if not.
 
     Never raises, never writes an unscrubbed word, and never writes anything at
@@ -975,12 +1192,13 @@ def add(kind: str, text: str, *, prompt: str = "") -> str:
             return ""
         sample_id = _new_id()
         numbers = json.dumps(compute_voiceprint(clean))
+        register = register if valid_register(register) else ""
         with closing(_connect()) as c:
             c.execute(
-                "INSERT INTO voiceprint_samples (id, created_at, kind, prompt, text, numbers)"
-                " VALUES (?,?,?,?,?,?)",
+                "INSERT INTO voiceprint_samples (id, created_at, kind, prompt, text, numbers,"
+                " register, change_pct) VALUES (?,?,?,?,?,?,?,?)",
                 (sample_id, time.time(), kind, str(prompt or "")[:MAX_TEXT],
-                 clean[:MAX_TEXT], numbers))
+                 clean[:MAX_TEXT], numbers, register, change_pct))
             # Keep the store bounded: the oldest go first, and the list still
             # says how many there were.
             c.execute(
@@ -996,7 +1214,8 @@ def add(kind: str, text: str, *, prompt: str = "") -> str:
         return ""
 
 
-def add_owner_edit(before: str, after: str, *, prompt: str = "") -> str:
+def add_owner_edit(before: str, after: str, *, prompt: str = "",
+                   register: str = "") -> str:
     """Learn from the owner changing a draft: HIS final words are the sample.
 
     The draft itself is kept only as a length, never as text - what teaches the
@@ -1005,7 +1224,13 @@ def add_owner_edit(before: str, after: str, *, prompt: str = "") -> str:
     """
     if str(before or "").strip() == str(after or "").strip():
         return ""
-    sample_id = add(KIND_EDIT, after, prompt=prompt)
+    # How much of the draft the owner changed, as a share (0 = nothing, 100 =
+    # everything). Only the NUMBER is kept - the draft's words never are.
+    import difflib
+    change = round(100.0 * (1.0 - difflib.SequenceMatcher(
+        None, str(before or "").strip(), str(after or "").strip()).ratio()), 1)
+    sample_id = add(KIND_EDIT, after, prompt=prompt, register=register,
+                    change_pct=change)
     if sample_id:
         _audit("voiceprint.edit_learned", {"before_chars": len(str(before or "")),
                                           "after_chars": len(str(after or ""))})
@@ -1022,12 +1247,13 @@ def samples(limit: int = DEFAULT_LIMIT) -> list:
         limit = max(1, min(int(limit or DEFAULT_LIMIT), MAX_LIMIT))
         with closing(_connect()) as c:
             rows = c.execute(
-                "SELECT id, created_at, kind, prompt, text FROM voiceprint_samples"
+                "SELECT id, created_at, kind, prompt, text, register FROM voiceprint_samples"
                 " ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
     except Exception:
         return []
     return [{"id": r["id"], "created_at": r["created_at"], "kind": r["kind"],
-             "prompt": r["prompt"], "text": r["text"]} for r in rows]
+             "prompt": r["prompt"], "text": r["text"],
+             "register": r["register"] or ""} for r in rows]
 
 
 def count() -> int:
@@ -1077,6 +1303,396 @@ def forget(sample_id: str, confirm: bool = False) -> dict:
 
 
 # --------------------------------------------------------------------------
+#   Kinds of writing: built in, and added by the owner
+# --------------------------------------------------------------------------
+
+MAX_CUSTOM_TYPES = 12
+MAX_TYPE_LABEL = 40
+#: A kind needs this many samples before it is used on its own; below that,
+#: drafts and scores fall back to the whole voiceprint rather than to a
+#: profile built from one message.
+MIN_PER_TYPE = 3
+
+
+def custom_types() -> list:
+    """The kinds of writing the owner added, oldest first. Never raises."""
+    try:
+        with closing(_connect()) as c:
+            rows = c.execute("SELECT slug, label FROM voiceprint_types"
+                             " ORDER BY created_at, slug").fetchall()
+    except Exception:
+        return []
+    return [{"slug": r["slug"], "label": r["label"], "builtin": False} for r in rows]
+
+
+def all_types() -> list:
+    """Every kind, built in first, with its label. The order the apps list them."""
+    out = [{"slug": k, "label": TYPE_LABELS.get(k, k), "builtin": True} for k in REGISTERS]
+    return out + custom_types()
+
+
+def valid_register(slug: str) -> bool:
+    slug = str(slug or "")
+    return slug in REGISTERS or any(t["slug"] == slug for t in custom_types())
+
+
+def _slug_for(label: str) -> str:
+    base = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:24] or "type"
+    return "x_" + base
+
+
+def add_type(label: str) -> dict:
+    """Add a kind of writing ("Newsletters", "Grant applications"). Plain words
+    only: a label with a password or key in it is refused, and so is a repeat."""
+    label = " ".join(str(label or "").split())
+    if not label:
+        return {"ok": False, "error": "empty", "message": "Give the kind of writing a name first."}
+    if len(label) > MAX_TYPE_LABEL:
+        return {"ok": False, "error": "too_long",
+                "message": f"Keep the name to {MAX_TYPE_LABEL} characters or fewer."}
+    if _secret_in(label):
+        return {"ok": False, "error": "secret", "message": WORDS["secret"]}
+    existing = all_types()
+    if any(t["label"].lower() == label.lower() for t in existing):
+        return {"ok": False, "error": "exists", "message": "That kind of writing is already on the list."}
+    if len(custom_types()) >= MAX_CUSTOM_TYPES:
+        return {"ok": False, "error": "full",
+                "message": f"You can add up to {MAX_CUSTOM_TYPES} kinds. Remove one first."}
+    slug = _slug_for(label)
+    taken = {t["slug"] for t in existing}
+    n = 2
+    while slug in taken:
+        slug = f"{_slug_for(label)}_{n}"
+        n += 1
+    try:
+        with closing(_connect()) as c:
+            c.execute("INSERT INTO voiceprint_types (slug, label, created_at) VALUES (?,?,?)",
+                      (slug, label, time.time()))
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__,
+                "message": "the store could not be opened, so nothing was added"}
+    _audit("voiceprint.type_added", {"slug": slug})
+    return {"ok": True, "slug": slug, "label": label}
+
+
+def remove_type(slug: str, confirm: bool = False) -> dict:
+    """Remove a kind the owner added. Its samples are kept and move to "Anything
+    else", so nothing he wrote is lost. Asks first, like Forget."""
+    slug = str(slug or "")
+    if not confirm:
+        return {"ok": False, "needs": "confirm", "error": "not_confirmed",
+                "message": WORDS["no_confirm"]}
+    if slug in REGISTERS:
+        return {"ok": False, "error": "builtin", "message": "The built-in kinds cannot be removed."}
+    try:
+        with closing(_connect()) as c:
+            gone = c.execute("DELETE FROM voiceprint_types WHERE slug = ?", (slug,)).rowcount
+            c.execute("UPDATE voiceprint_samples SET register = '' WHERE register = ?", (slug,))
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__,
+                "message": "the store could not be opened, so nothing was removed"}
+    if not gone:
+        return {"ok": False, "error": "unknown", "message": WORDS["unknown"]}
+    _audit("voiceprint.type_removed", {"slug": slug})
+    return {"ok": True, "removed": slug,
+            "message": "Removed. The samples you wrote under it are kept under Anything else."}
+
+
+def _label_of(slug: str) -> str:
+    for t in all_types():
+        if t["slug"] == slug:
+            return t["label"]
+    return TYPE_LABELS["general"]
+
+
+def type_profile(slug: str) -> dict:
+    """The voiceprint of ONE kind of writing: its own samples only. Empty when
+    there is none. `profile()` (no argument) stays the whole voiceprint."""
+    rows = [r["text"] for r in samples(limit=MAX_LIMIT) if (r.get("register") or "") == slug]
+    return compute_voiceprint(rows) if rows else {}
+
+
+def profiles() -> list:
+    """One entry per kind that has any sample: its count, whether it has
+    enough to stand alone, and what Atlas noticed, in plain sentences."""
+    rows = samples(limit=MAX_LIMIT)
+    out = []
+    for t in all_types():
+        mine = [r["text"] for r in rows if (r.get("register") or "") == t["slug"]
+                or (t["slug"] == "general" and not r.get("register"))]
+        if not mine:
+            continue
+        out.append({"slug": t["slug"], "label": t["label"], "samples": len(mine),
+                    "enough": len(mine) >= MIN_PER_TYPE,
+                    "lines": describe(compute_voiceprint(mine), habits(mine))})
+    return out
+
+
+def _profile_for(slug: str) -> dict:
+    """The profile a draft of this kind is judged against: the kind's own when
+    it has enough samples, else the whole voiceprint."""
+    if slug and slug != "general":
+        n = sum(1 for r in samples(limit=MAX_LIMIT) if (r.get("register") or "") == slug)
+        if n >= MIN_PER_TYPE:
+            return type_profile(slug)
+    return profile()
+
+
+# --------------------------------------------------------------------------
+#   The guided training: prompts, fixed test tasks, blind picks
+# --------------------------------------------------------------------------
+
+#: The ten calibration prompts above, each filed under the kind of writing it
+#: asks for (same order), plus prompts for the two kinds added 2026-12-10.
+CALIBRATION_REGISTERS = ("work_email", "casual_text", "firm_pushback", "work_email",
+                         "work_email", "casual_text", "firm_pushback", "casual_text",
+                         "general", "casual_text")
+
+_EXTRA_PROMPTS = (
+    ("job_application", "The opening paragraph of an application for a job you would like."),
+    ("job_application", "Two sentences on why you are a good fit for a role you know well."),
+    ("job_application", "A short note following up on an application you sent last week."),
+    ("cover_letter", "The first paragraph of a cover letter for a job you want."),
+    ("cover_letter", "A paragraph about one thing you are proud of, for a cover letter."),
+    ("cover_letter", "The closing paragraph of a cover letter, asking for an interview."),
+    ("technical_doc", "A short note explaining how something you built works."),
+    ("technical_doc", "A bug report: what you did, what you expected, what happened."),
+)
+
+#: Fixed test tasks, so before and after are the same questions. (kind, task)
+TEST_TASKS = (
+    ("casual_text", "Text a friend to say you are running ten minutes late."),
+    ("casual_text", "Text a friend to ask if they want to get food on Saturday."),
+    ("casual_text", "Text someone a quick thank you for helping you move."),
+    ("work_email", "Email a colleague to ask for an update on a report that is due."),
+    ("work_email", "Email a client to say a delivery will be a day late."),
+    ("work_email", "Email your manager to ask for next Friday off."),
+    ("firm_pushback", "Reply to a company that charged you twice and wants you to wait."),
+    ("firm_pushback", "Politely turn down a request to take on extra work."),
+    ("job_application", "Write the opening paragraph of an application for a junior developer job."),
+    ("job_application", "Write a short note following up on a job application."),
+    ("cover_letter", "Write a cover letter opening for a customer support role."),
+    ("cover_letter", "Write the closing paragraph of a cover letter."),
+    ("technical_doc", "Explain what a README should say to someone new to a project."),
+    ("general", "Write a short note thanking a neighbour for watching your house."),
+    ("general", "Write a short message inviting people to a small get-together."),
+)
+
+
+def prompts_for(slug: str) -> list:
+    """The writing prompts for one kind, falling back to a generic pair for a
+    kind the owner added."""
+    out = [p for p, r in zip(CALIBRATION_PROMPTS, CALIBRATION_REGISTERS) if r == slug]
+    out += [p for r, p in _EXTRA_PROMPTS if r == slug]
+    if not out:
+        label = _label_of(slug).lower()
+        out = [f"Write a typical piece of {label} the way you normally would.",
+               f"Write another piece of {label}, about something different."]
+    return out
+
+
+def tasks_for(slug: str) -> list:
+    """The fixed test tasks for one kind, as [{"index", "task"}]. `index` counts
+    within the kind, so it stays the same when other kinds are added."""
+    mine = [t for k, t in TEST_TASKS if k == slug]
+    if not mine:
+        label = _label_of(slug).lower()
+        mine = [f"Write a short piece of {label} about a plain everyday thing.",
+                f"Write a short piece of {label} that asks someone for something."]
+    return [{"index": i, "task": t} for i, t in enumerate(mine)]
+
+
+def sample_counts() -> dict:
+    out: dict = {}
+    for r in samples(limit=MAX_LIMIT):
+        k = r.get("register") or "general"
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def training_plan(slug: str = "") -> dict:
+    """What the guided flow shows for one kind of writing. With no kind asked
+    for, the kind with the fewest samples (not "anything else") comes first.
+    A read: nothing is written."""
+    counts = sample_counts()
+    types = all_types()
+    slugs = [t["slug"] for t in types]
+    if slug not in slugs:
+        pool = [t["slug"] for t in types if t["slug"] != "general"]
+        slug = min(pool, key=lambda k: (counts.get(k, 0), pool.index(k)))
+    n = counts.get(slug, 0)
+    return {
+        "type": slug, "label": _label_of(slug), "samples_of_type": n,
+        "enough": n >= MIN_PER_TYPE, "min_samples": MIN_PER_TYPE,
+        "prompts": [{"index": i, "prompt": p} for i, p in enumerate(prompts_for(slug)[:3])],
+        "tasks": tasks_for(slug),
+        "types": [{**t, "samples": counts.get(t["slug"], 0)} for t in types],
+        "steps": [
+            {"id": "baseline", "title": "Write a few in your own words",
+             "text": "Write the first three in the way you normally would. Names and numbers are removed before anything is kept."},
+            {"id": "paste", "title": "Add real ones (optional)",
+             "text": "Paste messages you really wrote. Names and numbers are removed, and you can see and forget anything kept."},
+            {"id": "test", "title": "Which sounds more like you?",
+             "text": "Atlas writes two versions of the same message. Pick the one that sounds more like you."},
+            {"id": "fix", "title": "Fix one",
+             "text": "Change a draft until it is right. Atlas can learn from the change."},
+            {"id": "result", "title": "How it went",
+             "text": "Your picks and Atlas's own score, before and after."},
+        ],
+    }
+
+
+def _coin() -> bool:
+    import random
+    return random.random() < 0.5
+
+
+def _ask_model(system: str, user: str) -> Optional[str]:
+    """One local-model call through jarvis_polish's own loopback-only helper.
+    None on any failure, never an exception. The reply is data to show."""
+    try:
+        import jarvis_polish
+        return jarvis_polish._ask(system, user)
+    except Exception:
+        return None
+
+
+_PLAIN_SYSTEM = ("You write short drafts of messages for someone. Write only the "
+                 "message itself, as plain text, with no preface and no quotes. "
+                 "Stay under 120 words.")
+
+
+def make_trial(slug: str, task_index: int) -> dict:
+    """Two drafts of one fixed task, one plain and one in the owner's voice, in
+    a random order. Which is which stays on the PC until he has picked.
+
+    Refused when there is nothing to learn from yet. Only the two scores are
+    kept - the drafts' words are returned and never stored."""
+    if not valid_register(slug):
+        return {"ok": False, "error": "unknown_type", "message": "Pick a kind of writing first."}
+    tasks = tasks_for(slug)
+    if not (isinstance(task_index, int) and 0 <= task_index < len(tasks)):
+        return {"ok": False, "error": "unknown_task", "message": "That test does not exist."}
+    n = count()
+    if n <= 0:
+        return {"ok": False, "error": "no_samples", "message": WORDS["no_voiceprint"]}
+    task = tasks[task_index]["task"]
+    block = prompt_block(task, register=slug)
+    if not block:
+        return {"ok": False, "error": "no_examples",
+                "message": "Atlas has no usable examples yet. Write a few first."}
+    _latch("voiceprint_exemplars")
+    plain = _ask_model(_PLAIN_SYSTEM, task)
+    voice = _ask_model(_PLAIN_SYSTEM + "\n\n" + block, task)
+    if not plain or not voice:
+        return {"ok": False, "error": "model_unavailable",
+                "message": "Atlas could not write the two versions just now. Nothing was kept."}
+    prof = _profile_for(slug)
+    vs = score_style_compliance(voice, prof).get("score")
+    ps = score_style_compliance(plain, prof).get("score")
+    voice_is = "a" if _coin() else "b"
+    trial_id = "tr" + uuid.uuid4().hex[:12]
+    try:
+        with closing(_connect()) as c:
+            c.execute("INSERT INTO voiceprint_trials (id, created_at, task, register, voice_is,"
+                      " voice_score, plain_score, samples) VALUES (?,?,?,?,?,?,?,?)",
+                      (trial_id, time.time(), task_index, slug, voice_is, vs, ps, n))
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__, "message": "nothing was kept"}
+    a, b = (voice, plain) if voice_is == "a" else (plain, voice)
+    return {"ok": True, "trial": trial_id, "task": task, "type": slug, "a": a, "b": b}
+
+
+def pick_trial(trial_id: str, pick: str) -> dict:
+    """Record which draft he picked ("a", "b" or "neither") and reveal which
+    was the voice one. A trial can be picked once."""
+    pick = str(pick or "").lower()
+    if pick not in ("a", "b", "neither"):
+        return {"ok": False, "error": "bad_pick", "message": "Pick a, b or neither."}
+    try:
+        with closing(_connect()) as c:
+            row = c.execute("SELECT * FROM voiceprint_trials WHERE id = ?",
+                            (str(trial_id or ""),)).fetchone()
+            if row is None:
+                return {"ok": False, "error": "unknown", "message": "That test is not there any more."}
+            if row["picked"]:
+                return {"ok": False, "error": "already", "message": "You already picked for that one."}
+            c.execute("UPDATE voiceprint_trials SET picked = ? WHERE id = ?", (pick, row["id"]))
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__, "message": "nothing was kept"}
+    won = None if pick == "neither" else (pick == row["voice_is"])
+    _audit("voiceprint.trial", {"voice_picked": won})
+    return {"ok": True, "voice_is": row["voice_is"], "picked_voice": won,
+            "voice_score": row["voice_score"], "plain_score": row["plain_score"]}
+
+
+def _batch(rows: list) -> dict:
+    n = len(rows)
+    return {"rounds": n, "voice_picked": sum(1 for r in rows if r["picked"] == r["voice_is"])}
+
+
+def trial_summary(slug: str = "") -> dict:
+    """The before-and-after, from his own picks: the first five rounds against
+    the latest five, his edits getting smaller, and Atlas's own scores. Empty
+    numbers, not zeros, when there is nothing to compare yet."""
+    try:
+        with closing(_connect()) as c:
+            q = "SELECT * FROM voiceprint_trials WHERE picked != ''"
+            args: tuple = ()
+            if slug:
+                q += " AND register = ?"
+                args = (slug,)
+            rows = [dict(r) for r in c.execute(q + " ORDER BY created_at", args).fetchall()]
+            eq = ("SELECT change_pct FROM voiceprint_samples WHERE kind = 'edit'"
+                  " AND change_pct IS NOT NULL")
+            eargs: tuple = ()
+            if slug:
+                eq += " AND register = ?"
+                eargs = (slug,)
+            edits = [r["change_pct"] for r in c.execute(eq + " ORDER BY created_at", eargs).fetchall()]
+    except Exception:
+        rows, edits = [], []
+    out: dict = {"rounds": len(rows), "voice_picked": _batch(rows)["voice_picked"]}
+    if len(rows) >= 4:
+        half = min(5, len(rows) // 2)
+        out["first"], out["latest"] = _batch(rows[:half]), _batch(rows[-half:])
+    vs = [r["voice_score"] for r in rows if r["voice_score"] is not None]
+    ps = [r["plain_score"] for r in rows if r["plain_score"] is not None]
+    out["avg_voice_score"] = round(sum(vs) / len(vs), 3) if vs else None
+    out["avg_plain_score"] = round(sum(ps) / len(ps), 3) if ps else None
+    out["edits"] = {"count": len(edits)}
+    if len(edits) >= 4:
+        half = min(5, len(edits) // 2)
+        out["edits"]["first_avg_change_pct"] = round(sum(edits[:half]) / half, 1)
+        out["edits"]["latest_avg_change_pct"] = round(sum(edits[-half:]) / half, 1)
+    out["line"] = _summary_line(out)
+    return out
+
+
+def _summary_line(s: dict) -> str:
+    if not s.get("rounds"):
+        return "No side-by-side tests yet."
+    first, latest = s.get("first"), s.get("latest")
+    if first and latest:
+        return (f"Early on you picked Atlas's voice draft {first['voice_picked']} of "
+                f"{first['rounds']} times. Lately it is {latest['voice_picked']} of {latest['rounds']}.")
+    return f"You picked Atlas's voice draft {s['voice_picked']} of {s['rounds']} times so far."
+
+
+def score_text(text: str, slug: str = "") -> dict:
+    """How closely a piece of writing reads like the owner, against the kind
+    of writing named (or the whole voiceprint). Pure; stores nothing."""
+    text = str(text or "")
+    if not text.strip():
+        return {"ok": False, "error": "empty", "message": WORDS["empty"]}
+    if len(text) > MAX_TEXT:
+        return {"ok": False, "error": "too_long", "message": WORDS["too_long"]}
+    out = score_style_compliance(text, _profile_for(slug))
+    out["ok"] = True
+    return out
+
+
+# --------------------------------------------------------------------------
 #   Routes
 # --------------------------------------------------------------------------
 
@@ -1094,6 +1710,7 @@ def _status() -> dict:
                  "taints the turn local. No weights are changed and nothing is "
                  "learned in the background."),
         "calibration_prompts": list(CALIBRATION_PROMPTS),
+        "types": all_types(),
     }
 
 
@@ -1102,10 +1719,21 @@ def handle_get(route: str, query: str = "") -> tuple:
     if route == LIST_PATH:
         rows = samples()
         prof = profile()
+        every = [r["text"] for r in samples(limit=MAX_LIMIT)]
         out = {"ok": True, "samples": rows, "count": len(rows),
-               "voiceprint": prof, "status": _status()}
+               "voiceprint": prof, "status": _status(),
+               "habits": habits(every), "lines": describe(prof, habits(every)),
+               "types": all_types(), "profiles": profiles(),
+               "summary": trial_summary()}
         if not prof:
             out["message"] = WORDS["no_voiceprint"]
+        return 200, out
+    if route == TRAINING_PATH:
+        from urllib.parse import parse_qs
+        slug = (parse_qs(query or "").get("type") or [""])[0]
+        out = training_plan(slug)
+        out["ok"] = True
+        out["summary"] = trial_summary(out["type"])
         return 200, out
     return 404, {"ok": False, "error": "not_found"}
 
@@ -1129,7 +1757,11 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
             return 400, {"ok": False, "error": "secret", "message": WORDS["secret"]}
         if _scrubber() is None:
             return 503, {"ok": False, "error": "no_scrubber", "message": WORDS["no_scrubber"]}
-        sample_id = add(KIND_SAMPLE, text, prompt=str(body.get("prompt") or ""))
+        reg = str(body.get("register") or "")
+        if reg and not valid_register(reg):
+            return 400, {"ok": False, "error": "unknown_type",
+                         "message": "That kind of writing is not on the list."}
+        sample_id = add(KIND_SAMPLE, text, prompt=str(body.get("prompt") or ""), register=reg)
         if not sample_id:
             return 503, {"ok": False, "error": "not_written", "message": WORDS["no_scrubber"]}
         return 200, {"ok": True, "id": sample_id, "count": count()}
@@ -1142,7 +1774,9 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
             return 400, {"ok": False, "error": "secret", "message": WORDS["secret"]}
         if _scrubber() is None:
             return 503, {"ok": False, "error": "no_scrubber", "message": WORDS["no_scrubber"]}
-        sample_id = add_owner_edit(before, after, prompt=str(body.get("prompt") or ""))
+        reg = str(body.get("register") or "")
+        sample_id = add_owner_edit(before, after, prompt=str(body.get("prompt") or ""),
+                                   register=reg if valid_register(reg) else "")
         return 200, {"ok": True, "id": sample_id, "learned": bool(sample_id)}
     if route == ENABLED_PATH:
         # The ruling's field name is "enabled"; "on" stays as an alias so a
@@ -1151,11 +1785,29 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
         return 200, set_enabled(value)
     if route == FORGET_PATH:
         return 200, forget(str(body.get("id") or ""), bool(body.get("confirm")))
+    if route == TYPES_PATH:
+        out = add_type(body.get("label"))
+        return (200 if out.get("ok") else 400), out
+    if route == TYPES_REMOVE_PATH:
+        return 200, remove_type(str(body.get("slug") or ""), bool(body.get("confirm")))
+    if route == DRAFT_PATH:
+        try:
+            idx = int(body.get("task"))
+        except (TypeError, ValueError):
+            idx = -1
+        out = make_trial(str(body.get("type") or ""), idx)
+        return (200 if out.get("ok") else 400), out
+    if route == PICK_PATH:
+        out = pick_trial(str(body.get("trial") or ""), str(body.get("pick") or ""))
+        return (200 if out.get("ok") else 400), out
+    if route == SCORE_PATH:
+        out = score_text(str(body.get("text") or ""), str(body.get("type") or ""))
+        return (200 if out.get("ok") else 400), out
     return 404, {"ok": False, "error": "not_found"}
 
 
-NOT_THIS_PC = ("Adding or forgetting your own writing samples is for this PC "
-               "only, so nothing was changed.")
+NOT_THIS_PC = ("Forgetting your own writing samples, or removing a kind of "
+               "writing, is for this PC only, so nothing was changed.")
 
 
 def _peer_local(handler) -> tuple:
@@ -1237,7 +1889,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         from urllib.parse import urlsplit
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
-        if route not in (SAMPLE_PATH, EDIT_PATH, FORGET_PATH, ENABLED_PATH):
+        if route not in PC_ONLY_PATHS + OPEN_POST_PATHS:
             return post0(self)
         if not _allowed(self):
             return None
@@ -1251,7 +1903,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         # client setting like "How Jarvis talks" (which the paired phone may
         # also change), and the phone plate's switch has to keep working -
         # turning it off is instant, and neither direction raises a card.
-        if route != ENABLED_PATH:
+        if route in PC_ONLY_PATHS:
             peer, local = _peer_local(self)
             if not _from_this_pc(peer, local):
                 return self._send(403, {"ok": False, "error": "not_this_pc",

@@ -290,15 +290,22 @@ internal fun MannerSection(canAct: Boolean) {
                         )
                         vpView == null -> Text("Reading…",
                             style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
-                        else -> VoiceprintPlate(
-                            canAct = canAct,
-                            view = vpView,
-                            busy = vpBusy,
-                            said = vpSaid,
-                            onToggle = { on -> voiceprintWrite { JarvisRuntime.setVoiceprintEnabled(on) } },
-                            onAdd = { text -> voiceprintWrite { JarvisRuntime.addVoiceprint(text) } },
-                            onForget = { sample -> voiceprintWrite { JarvisRuntime.forgetVoiceprint(sample.id) } },
-                        )
+                        else -> {
+                            VoiceprintPlate(
+                                canAct = canAct,
+                                view = vpView,
+                                busy = vpBusy,
+                                said = vpSaid,
+                                onToggle = { on -> voiceprintWrite { JarvisRuntime.setVoiceprintEnabled(on) } },
+                                onAdd = { text -> voiceprintWrite { JarvisRuntime.addVoiceprint(text) } },
+                                onForget = { sample -> voiceprintWrite { JarvisRuntime.forgetVoiceprint(sample.id) } },
+                            )
+                            // The guided training (2026-12-10): kinds of writing, two
+                            // drafts, a pick, a score. Its own state; a change re-reads
+                            // the list above.
+                            Gap(8)
+                            VoiceprintTrainingPlate(canAct = canAct, onChanged = { vpReads += 1 })
+                        }
                     }
                 }
             }
