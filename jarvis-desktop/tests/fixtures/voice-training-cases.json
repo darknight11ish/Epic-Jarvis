@@ -2480,6 +2480,7 @@
               "too_short": 2
             }
           },
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
