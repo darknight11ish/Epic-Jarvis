@@ -473,10 +473,10 @@ def t_what_is_backed_up_and_what_is_excluded():
     # the pairing token and search keys are excluded.
     targets = re.findall(r"WindowsStore\(target=([\w.]+)\)", src)
     check("the ONLY Credential Manager targets this module ever opens are jarvis_chat_log's, "
-          "jarvis_decks's and jarvis_medical_advocate's own KEY_TARGETs (never the pairing "
+          "jarvis_decks's, jarvis_medical_advocate's and jarvis_job_hunt's own KEY_TARGETs (never the pairing "
           "token's or a search provider's key)",
           targets == ["jarvis_chat_log.KEY_TARGET", "jarvis_decks.KEY_TARGET",
-                      "jarvis_medical_advocate.KEY_TARGET"], targets)
+                      "jarvis_medical_advocate.KEY_TARGET", "jarvis_job_hunt.KEY_TARGET"], targets)
     import jarvis_decks
     check("jarvis_decks.KEY_TARGET really is the study decks' own key, not the chat-history one",
           jarvis_decks.KEY_TARGET == "Jarvis Backend/study decks key"
@@ -4480,6 +4480,72 @@ def t_the_spending_limits_travel_and_restore_and_nothing_else_from_chatbot():
           json.loads(money.read_text(encoding="utf-8")) == {"limits": {"x": 1}}, ap)
     check("a sibling nested name is skipped and never written",
           not (conf / "chatbot" / "evil.json").exists() and not (conf / "evil.json").exists(), ap)
+
+
+def t_the_sealed_job_files_travel_with_their_key_and_open_on_a_new_pc():
+    """The resume vault and job tracker (2026-12-10): scrambled with their own
+    key, the key rides inside the encrypted archive, a restore on a PC with an
+    empty Credential Manager can open them - and a backup never mints a key."""
+    import base64
+    import jarvis_job_hunt as J
+
+    conf, backups = fresh_conf()
+    make_memory_db(conf)
+    secret = "JOB-VAULT-SECRET-MARKER-5521"
+    saved = (os.environ.get("JARVIS_JOB_VAULT"), os.environ.get("JARVIS_JOB_TRACKER"),
+             J.seal_enabled, J._LOCK)
+    os.environ["JARVIS_JOB_VAULT"] = str(conf / "job_vault.json")
+    os.environ["JARVIS_JOB_TRACKER"] = str(conf / "job_tracker.json")
+    J.seal_enabled = lambda framework=None: True
+    ON = {"jobs": {"enabled": "on"}}
+    try:
+        with _FakeCredentials() as cm:
+            J.vault_set(resume=secret, framework=ON)
+            J.track_add("Acme", "Analyst", framework=ON)
+            on_disk = (conf / "job_vault.json").read_bytes()
+            check("the vault on disk is scrambled and the key is in Credential Manager",
+                  secret.encode() not in on_disk and J.KEY_TARGET in cm.items)
+            key_text = cm.items[J.KEY_TARGET]
+            out = B.backup_now(str(backups))
+            code = out["recovery_code"]
+            zip_bytes = B.decrypt_blob((backups / out["name"]).read_bytes(), code)
+        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+            names = set(zf.namelist())
+            embedded = zf.read("secrets/job-files-key.b64")
+            manifest = json.loads(zf.read("manifest.json"))
+            vault_in = zf.read("settings/job_vault.json")
+        check("the archive carries both sealed files and the key, with a manifest flag",
+              "settings/job_vault.json" in names and "settings/job_tracker.json" in names
+              and manifest.get("job_files_key") is True and embedded.decode() == key_text
+              and secret.encode() not in vault_in, sorted(names))
+        # THE NEW PC: no job files, empty Credential Manager.
+        (conf / "job_vault.json").unlink()
+        (conf / "job_tracker.json").unlink()
+        with _FakeCredentials() as new_pc:
+            applied = B._apply_restore(zip_bytes)
+            check("restore writes the key under the job files' own target",
+                  applied["job_files_key"] is True and new_pc.items.get(J.KEY_TARGET) == key_text
+                  and "job-files-key" in applied["restored"]["keys"], applied)
+            check("the restored resume and tracker open on the new PC",
+                  J.vault_get()["resume"] == secret and J.track_list()[0]["company"] == "Acme")
+        # A sealed file whose key cannot be read is LEFT OUT and named, never shipped dead.
+        with _FakeCredentials() as lost:
+            out2 = B.backup_now(str(backups))
+            zb2 = B.decrypt_blob((backups / out2["name"]).read_bytes(), out2["recovery_code"])
+        with zipfile.ZipFile(io.BytesIO(zb2)) as zf:
+            n2 = set(zf.namelist())
+            man2 = json.loads(zf.read("manifest.json"))
+        check("with no key on this PC the sealed files are left out and named, and no key is minted",
+              "settings/job_vault.json" not in n2 and "secrets/job-files-key.b64" not in n2
+              and any("job_vault.json" in x for x in man2.get("excluded_settings", []))
+              and J.KEY_TARGET not in lost.items, man2.get("excluded_settings"))
+    finally:
+        for var, v in (("JARVIS_JOB_VAULT", saved[0]), ("JARVIS_JOB_TRACKER", saved[1])):
+            if v is None:
+                os.environ.pop(var, None)
+            else:
+                os.environ[var] = v
+        J.seal_enabled = saved[2]
 
 
 if __name__ == "__main__":

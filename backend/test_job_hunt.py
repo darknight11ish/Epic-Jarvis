@@ -140,5 +140,87 @@ check("no network, no sender, no memory or learner import",
 check("backend and published base copies are identical",
       (HERE / "jarvis_job_hunt.py").read_bytes() == (HERE.parent / "jarvis-backend" / "jarvis_job_hunt.py").read_bytes())
 
+
+# ---- sealing the files (2026-12-10) ----
+import base64 as _b64
+import json as _json
+
+
+class _Store:
+    items = {}
+
+    def __init__(self):
+        pass
+
+    def read(self):
+        return _Store.items.get("k")
+
+    def write(self, t):
+        _Store.items["k"] = t
+
+
+J._KEY_STORE_FACTORY = _Store
+SEAL = {"jobs": {"enabled": "on", "seal_files": "on"}}
+check("sealing is off by default", J.seal_enabled({}) is False and J.seal_enabled(SEAL) is True)
+J.vault_forget()
+J.vault_set(resume=MASTER, framework=ON)
+J.track_add("Acme", "Analyst", framework=ON)
+check("off: files stay plain and no key is made",
+      b"Brightwater" in Path(J.vault_path()).read_bytes() and not _Store.items)
+res = J.seal_now()
+vb = Path(J.vault_path()).read_bytes()
+check("seal_now scrambles both files, keeps verified plain copies, and nothing is readable on disk",
+      res["ok"] and len(res["sealed"]) == 2 and vb.startswith(J.MAGIC) and b"Brightwater" not in vb
+      and b"Acme" not in Path(J.tracker_path()).read_bytes() and len(J.plain_copies()) == 2, res)
+check("reads work through the key", J.vault_get()["resume"] == MASTER and J.track_list()[0]["company"] == "Acme")
+J.seal_enabled_saved = J.seal_enabled
+J.seal_enabled = lambda framework=None: False
+J.track_add("Beta", "Dev", framework=ON)
+check("a sealed file stays sealed on write even if the switch is later turned off",
+      J.is_sealed(J.tracker_path()) and len(J.track_list()) == 2)
+J.seal_enabled = J.seal_enabled_saved
+J.vault_set(resume=MASTER + " x", framework=ON)
+check("a second sealed write uses a fresh nonce",
+      Path(J.vault_path()).read_bytes() != vb)
+# moved file does not open (associated data is the file name)
+moved = Path(tmp) / "other.json"
+moved.write_bytes(Path(J.vault_path()).read_bytes())
+try:
+    J._load(moved)
+    ok = False
+except J.SealedFileUnavailable:
+    ok = True
+check("a sealed file renamed to another name will not open", ok)
+# tampered
+raw = bytearray(Path(J.vault_path()).read_bytes())
+raw[-1] ^= 1
+Path(J.vault_path()).write_bytes(bytes(raw))
+check("a tampered file reads as nothing and a save refuses, leaving it alone",
+      J.vault_get()["resume"] == "" and J.vault_set(resume="new", framework=ON)["ok"] is False
+      and Path(J.vault_path()).read_bytes() == bytes(raw))
+# key lost
+Path(J.vault_path()).write_bytes(vb)
+good_key = dict(_Store.items)
+_Store.items.clear()
+r = J.track_add("Gamma", "Dev", framework=ON)
+check("with the key gone nothing is read, written or re-keyed, and the words are plain",
+      r["ok"] is False and "key" in r["message"] and not _Store.items and J.track_list() == []
+      and J.track_remove(1) is False)
+_Store.items.update(good_key)
+check("the key coming back reopens the files", len(J.track_list()) == 2)
+# rollback
+check("unseal_now writes plain JSON back", J.unseal_now()["ok"] and not J.is_sealed(J.tracker_path())
+      and _json.loads(Path(J.tracker_path()).read_text())[0]["company"] == "Acme")
+# damaged plain file is moved aside, not overwritten
+Path(J.vault_path()).write_text("{not json", encoding="utf-8")
+J.vault_set(resume="Fresh", framework=ON)
+check("a damaged file is kept aside, not lost on the next save",
+      any(p.name.startswith("vault.json.damaged-") for p in Path(J.vault_path()).parent.iterdir()))
+# plain copies: delete, and forget removes leftovers
+check("delete_plain_copies removes the leftovers", J.delete_plain_copies() >= 2 and not list(
+    Path(J.vault_path()).parent.glob("*.plain-*")))
+J.vault_forget()
+J._KEY_STORE_FACTORY = None
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
