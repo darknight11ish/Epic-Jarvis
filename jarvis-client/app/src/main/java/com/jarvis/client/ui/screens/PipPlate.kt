@@ -41,7 +41,7 @@ internal fun PipSection(
     Section(PipWords.TITLE) {
         Plate {
             Text(
-                "A small Jarvis window that stays on screen while you use other apps - like the " +
+                "A small Atlas window that stays on screen while you use other apps - like the " +
                     "next-turn box in Google Maps. It can never approve anything. Tapping it brings " +
                     "Jarvis back.",
                 style = MaterialTheme.typography.bodySmall,
@@ -89,7 +89,7 @@ internal fun PipSection(
             Text(
                 "It never approves anything and it cannot change a setting: a card still waits for " +
                     "you in Atlas, and the notification is unchanged. It also shows nothing while " +
-                    "Jarvis is locked or \"Hide memory lists and chat history\" is on - it says " +
+                    "Atlas is locked or \"Hide memory lists and chat history\" is on - it says " +
                     "\"${PipWords.LOCKED}\" instead, so an empty window never looks like a broken one.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textLo,

@@ -25,7 +25,7 @@ The same thing as one line, if you are not already in that folder
 (adjust the path if yours differs):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\measure-cards.ps1
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\measure-cards.ps1
 ```
 
 To add a row to the card scoreboard as well:
@@ -305,7 +305,7 @@ one.
 
 | When | Machine | Cards | Model | Size | PROCESSOR | Context | UNTIL |
 |---|---|---|---|---|---|---|---|
-| **2026-10-05 09:33 PDT** | owner's PC (`MARIOSBEASTDESK`), Windows 11, NVIDIA driver 616.56, CUDA UMD 13.4 | #0 RTX 2060 12,288 MiB; #1 RTX 2080 SUPER 8,192 MiB | qwen3:8b | 5.6 GB | **100% GPU** | **4,096** | **Forever** |
+| **2026-10-05 09:33 PDT** | owner's PC (`EXAMPLE-PC`), Windows 11, NVIDIA driver 616.56, CUDA UMD 13.4 | #0 RTX 2060 12,288 MiB; #1 RTX 2080 SUPER 8,192 MiB | qwen3:8b | 5.6 GB | **100% GPU** | **4,096** | **Forever** |
 | 2026-10-05 09:48 PDT | the same PC, read by `scripts\measure-cards.ps1` itself | #0 RTX 2060 12,288 MiB (5,435 used, 6,627 free); #1 RTX 2080 SUPER 8,192 MiB (1,098 used, 6,890 free) | qwen3:8b | 5.6 GB | 100% GPU | 4,096 | Forever |
 | **2026-10-05 14:35 PDT** | the same PC, after `ollama create jarvis-primary -f backend\jarvis-primary.Modelfile` (`ollama ps`, then `/api/ps` for the exact bytes) | #0 RTX 2060 7,181 used / 4,881 free; #1 RTX 2080 SUPER 1,358 used / 6,630 free | **jarvis-primary:latest** | **7.4 GB** | **100% GPU** | **16,384** | **Forever** |
 | **2026-10-05 14:55 PDT** | the same PC, `qwen3.5:9b` freshly pulled, loaded by `POST /api/generate` and read by `/api/ps` (`keep_alive` 180, then unloaded) | #0 RTX 2060 6,319 used / 5,743 free; #1 RTX 2080 SUPER 1,436 used / 6,552 free | **qwen3.5:9b** | **5.6 GB** | **100% GPU** | **4,096** | 3 min (test only - unloaded after) |
@@ -565,7 +565,7 @@ ollama list
 as long as loading the model once:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"
 ollama create jarvis-primary -f backend\jarvis-primary.Modelfile
 ollama run jarvis-primary "hi"     # loads it, so ollama ps can show it
 ```

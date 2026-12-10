@@ -11,7 +11,7 @@ and `B-reminder-create` / `B-reminder-cancel` were written on those words alone 
 existed, or really went away. Both rows now read `GET /api/schedule` themselves.
 
 **Which tree / backend was asked.** The **LIVE install** on this PC — backend
-`http://127.0.0.1:4719`, folder `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`,
+`http://127.0.0.1:4719`, folder `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`,
 HUD window `Jarvis`, desktop **`0.2.387`** (read from the running `jarvis-desktop.exe` at proof
 time; the last field-test gate recorded `0.2.386`). **Not** a repo worktree, and not a copy.
 

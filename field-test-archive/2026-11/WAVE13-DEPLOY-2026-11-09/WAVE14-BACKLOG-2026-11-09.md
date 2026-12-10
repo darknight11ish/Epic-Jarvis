@@ -52,7 +52,7 @@ after the sweep).
 
 ## E. Deferred housekeeping (owner's call, not during a deploy)
 
-- **C: cleanup:** `C:\Users\pcadmin\.lmstudio` holds about 232.7 GB of models untouched since
+- **C: cleanup:** `C:\Users\alex\.lmstudio` holds about 232.7 GB of models untouched since
   10 Oct. The owner was offered move-to-D: (recommended) vs leave; decision deferred until
   after the deploy. C: free space is monitored in the deploy gates.
 - **Old worktree pruning** beyond the ones already removed by earlier cleanup passes.

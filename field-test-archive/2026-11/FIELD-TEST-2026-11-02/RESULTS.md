@@ -1,9 +1,9 @@
 # FIELD TEST — 2026-11-02, results only (what is on the machine NOW)
 
 Machine: the owner's Windows 11 PC. Deploy #8 (pin F3 = `fc852e1a7c990e19c869c22e16ce847697ccdb52`).
-Backend live at `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program` (HUD `http://127.0.0.1:4719`,
+Backend live at `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program` (HUD `http://127.0.0.1:4719`,
 token resolved read-only through `jarvis_token_store.resolve(...)`; **the token was never printed or logged**).
-Phone: OnePlus CPH2419, adb `f0a5b32b`. Desktop: `C:\Users\pcadmin\AppData\Local\Jarvis Desktop`.
+Phone: OnePlus CPH2419, adb `f0a5b32b`. Desktop: `C:\Users\alex\AppData\Local\Jarvis Desktop`.
 Run window: 2026-11-02 14:16 – 15:10 PT. Phone UI read from `adb shell uiautomator dump` XML (screenshots are black
 under FLAG_SECURE); no screenshot was relied on for any row.
 

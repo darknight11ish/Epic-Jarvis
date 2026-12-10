@@ -8,7 +8,7 @@ evening, before the F6-A deploy and before PR #1129.
   `git grep … origin/main`. My own checkout's HEAD is `dba25cc7d`, a **different
   tree** — nothing below is a claim about it.
 - **What I read on the live PC, READ-ONLY:** the five files under
-  `C:\Users\pcadmin\.openjarvis\` named in §1.4 and the audit log
+  `C:\Users\alex\.openjarvis\` named in §1.4 and the audit log
   `logs\jarvis-2026-11-03.jsonl`. Plain `Get-Content` / `Select-String`, no
   writes, no HTTP, no model call, no card.
 - **What I did NOT do:** no write, no deploy, no push, no card, no model switch,
@@ -116,7 +116,7 @@ report — **no field-test document records it**:
 22:10:11Z  tripwire.after_swap model qwen3.5:9b, broke 5, total 8
 ```
 
-and in the files (`C:\Users\pcadmin\.openjarvis\`):
+and in the files (`C:\Users\alex\.openjarvis\`):
 
 - `model-state.json` — `switches` records `qwen3.5:9b → qwen3-coder-30b…` at
   **22:05:47Z** and `qwen3-coder-30b… → qwen3.5:9b` at **22:09:09Z**, both
@@ -572,7 +572,7 @@ run — not this one):
   the next.
 - **Never treat a card that names something unexpected as the expected card.** If
   the text does not match §3.1, that is a stop.
-- **Never write to `C:\Users\pcadmin\.openjarvis\` from this test** except what
+- **Never write to `C:\Users\alex\.openjarvis\` from this test** except what
   the product itself writes through its own UI.
 
 ### 6.2 Stop on surprise — any one of these ends the run

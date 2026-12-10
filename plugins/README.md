@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **61 drop-in modules**, in [`ready/`](ready/) -
+- **62 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **32** replace no patch: they were born as folders, and
+  - **33** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **150 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 32 were never patches. There is nothing in the core
+These 33 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -98,6 +98,7 @@ it is one `apply-patches.ps1` copies in.
 | 188 | `update` | ask for a desktop update from the phone, and ONE card decides: the same `desktop_update` card the chat already raises, the phone's own fingerprint or PIN to approve it, and the PC's own updater runs only after that yes. |
 | 189 | `answer-style` | how a TYPED answer is laid out: GET/POST /api/answer-style, so the Settings picker and chat read and change the one value - bullet points when an answer has several parts, always bullets, or plain paragraphs. Never a spoken answer, and no card either way. |
 | 190 | `ui-layout` | rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened. |
+| 191 | `google-tasks` | Google Tasks, read-only (stage 1): its own Google sign-in and a card-free read of your open tasks. Off until you switch it on; adding and ticking off tasks comes in stage 2, behind approval cards. |
 
 ## What stays in the core
 

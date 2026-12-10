@@ -19,7 +19,7 @@ Open PowerShell in this repository's folder (the one with `backend` and
 `scripts` in it) and paste:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --learner-model qwen3:8b; explorer "$env:USERPROFILE\jarvis-memory-eval"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --learner-model qwen3:8b; explorer "$env:USERPROFILE\jarvis-memory-eval"
 ```
 
 **Run `apply-patches.ps1` first** (docs/INSTALL.md), if you have not since
@@ -31,7 +31,7 @@ repository, so an older copy there gives older numbers
 It takes about 5-15 minutes. The first run downloads the re-ranker model once
 (about 80 MB). None of your data is sent anywhere. When it finishes, it opens
 the `jarvis-memory-eval` folder in your home folder
-(`C:\Users\pcadmin\jarvis-memory-eval`). Send back the `.md` file in that
+(`C:\Users\alex\jarvis-memory-eval`). Send back the `.md` file in that
 folder, and its numbers go in the table below.
 
 **Trying other memory-search models** (a different meaning model or

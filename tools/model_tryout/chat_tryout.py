@@ -432,7 +432,7 @@ def run_tool_test(E, make_model, model: str, sampling: dict, repeat: int, lists,
     for i in range(repeat):
         say(f"  tool test, run {i + 1} of {repeat} ...")
         result = E.run_all(make_model(model, sampling["temperature"], sampling["top_p"]),
-                           E.SUITES, lists, cases=cases)
+                           E.CORE_SUITES, lists, cases=cases)
         tries.append(E.summary(result))
     scored = [(tools_score(s), s) for s in tries]
     scored = [x for x in scored if x[0]]

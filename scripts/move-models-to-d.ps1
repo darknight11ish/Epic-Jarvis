@@ -13,23 +13,23 @@
 #   models from this very store.
 #
 # WHAT IT MOVES (names as of 2026-10-10; measured, not assumed)
-#   ollama  45.70 GB  C:\Users\pcadmin\.lmstudio\models
+#   ollama  45.70 GB  $env:USERPROFILE\.lmstudio\models
 #                     -> DOES-NOT-MOVE-C: it is Ollama's store AND LM Studio's
 #                        store. They share one blobs folder, so they move
 #                        together and both programs get repointed in one step.
-#   ai     36.76 GB  C:\Users\pcadmin\Documents\AI Models
+#   ai     36.76 GB  $env:USERPROFILE\Documents\AI Models
 #                     -> D:\Jarvis Models\AI-Models   (hand-downloaded files)
-#   hf      0.19 GB  C:\Users\pcadmin\.cache\huggingface
+#   hf      0.19 GB  $env:USERPROFILE\.cache\huggingface
 #                     -> D:\Jarvis Models\HuggingFace\cache
-#   voice   1.14 GB  C:\Users\pcadmin\.openjarvis\voice-models
+#   voice   1.14 GB  $env:USERPROFILE\.openjarvis\voice-models
 #                     -> D:\Jarvis Models\Jarvis-Voice\voice-models
-#   mem     0.06 GB  C:\Users\pcadmin\.openjarvis\models
+#   mem     0.06 GB  $env:USERPROFILE\.openjarvis\models
 #                     -> D:\Jarvis Models\Jarvis-Memory-Search\models
 #
 # THE FOUR PLACES THAT POINT AT THE OLLAMA STORE (all four change together)
 #   1. OLLAMA_MODELS, saved for the owner's account (the desktop app reads it)
-#   2. C:\Users\pcadmin\AppData\Local\JarvisOllama\model-store.txt (the lanes)
-#   3. C:\Users\pcadmin\.lmstudio\settings.json  key "downloadsFolder"
+#   2. $env:USERPROFILE\AppData\Local\JarvisOllama\model-store.txt (the lanes)
+#   3. $env:USERPROFILE\.lmstudio\settings.json  key "downloadsFolder"
 #   4. any shell that starts `ollama serve` by hand
 #   The two scheduled lanes already resolve the store through #1 and #2, so
 #   nothing in the scheduled tasks needs editing.

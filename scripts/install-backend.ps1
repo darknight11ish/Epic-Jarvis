@@ -6,7 +6,7 @@
 .DESCRIPTION
   Twenty-odd commands in this repository start with the same eleven words:
 
-      $env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+      $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 
   That path is the author's own PC. On any other PC it is at best wrong and
   at worst points at somebody else's files. Setting the variable ONCE, here,
@@ -61,7 +61,7 @@
 
 [CmdletBinding()]
 param(
-    [string] $BackendPath = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program",
+    [string] $BackendPath = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program",
     [switch] $Print
 )
 

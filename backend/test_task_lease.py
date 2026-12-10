@@ -210,7 +210,7 @@ def t_a_host_outside_the_allowed_sites_is_a_step_up():
         "a host that merely ENDS with an allowed name": "https://notexample.com/x",
         "an allowed name used as a PREFIX of another site": "https://example.com.evil.com/x",
         "a scheme that is not http(s)": "javascript:alert(1)",
-        "a file:// address": "file:///C:/Users/pcadmin/notes.txt",
+        "a file:// address": "file:///C:/Users/alex/notes.txt",
         "an address with no host at all": "about:blank",
     }
     for what, url in outside.items():

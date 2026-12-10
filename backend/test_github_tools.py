@@ -918,7 +918,7 @@ def t_the_ci_answer_tells_the_truth_about_logs():
 def t_nothing_private_is_ever_sent():
     # Values that must never appear in a request this module builds. They are
     # marked so a leak is unmistakable.
-    PRIVATE = ("sister@example.com", "C:\\Users\\pcadmin\\Documents\\tax.pdf",
+    PRIVATE = ("sister@example.com", "C:\\Users\\alex\\Documents\\tax.pdf",
                "my saved memory: the owner is buying a house",
                "correct-horse-battery-staple", "sk-EMAIL-ACCOUNT-PASSWORD")
     sent = []

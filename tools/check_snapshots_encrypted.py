@@ -119,7 +119,7 @@ INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF
 #: is the one he actually looks at.
 DEFAULT_DESTS = (
     Path.home() / "jarvis-data-snapshots",
-    Path(r"C:\Users\pcadmin\Documents\Jarvis Backups"),
+    Path.home() / r"Documents\Jarvis Backups",
 )
 
 

@@ -42,7 +42,7 @@ the five rules.
    explorer "$env:USERPROFILE\jarvis-gemini-audit"
    ```
 
-   The six files are in that folder (`C:\Users\pcadmin\jarvis-gemini-audit`).
+   The six files are in that folder (`C:\Users\alex\jarvis-gemini-audit`).
 
 2. Open https://gemini.google.com, choose the strongest model offered, and
    start a **new chat for each session** - never two files in one chat.

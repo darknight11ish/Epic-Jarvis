@@ -442,7 +442,7 @@ object Quiz {
         messageFor(code)?.let { return it }
         return when {
             reply.code == 404 || reply.code == 501 -> TOO_OLD
-            reply.code == 503 -> "$lead Your PC's Jarvis cannot do this right now."
+            reply.code == 503 -> "$lead Your PC's Atlas cannot do this right now."
             else -> {
                 val own = reply.body?.text("message")
                 "$lead " + (own?.replaceFirstChar { it.uppercase() } ?: "Your PC answered ${reply.code}.")

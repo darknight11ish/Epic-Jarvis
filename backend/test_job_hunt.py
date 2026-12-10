@@ -117,6 +117,21 @@ check("bad status refused", J.track_set(a["id"], "banana", ON)["ok"] is False)
 check("remove works", J.track_remove(a["id"]) and J.track_list() == [] and not J.track_remove(a["id"]))
 J._CLOCK["now"] = __import__("time").time
 
+# the real local model call only ever posts to this PC
+import jarvis_quiz as _Q
+_posted = {}
+_Q._lane = lambda: ("http://127.0.0.1:11434", "m")
+_Q._post_json = lambda url, body: (_posted.update(url=url, body=body) or {"message": {"content": "ok"}, "done_reason": "stop"})
+check("local_model posts to the loopback lane and returns text", J.local_model("hi") == "ok" and _posted["url"].startswith("http://127.0.0.1"))
+__import__("importlib").reload(_Q)
+_Q._lane = lambda: ("http://example.com:11434", "m")
+try:
+    J.local_model("hi")
+    msg = ""
+except Exception as exc:
+    msg = str(exc)
+check("a non-local address is refused by the loopback check", "only ever asked on this PC" in msg, msg)
+
 # hard limits of the module
 src = (HERE / "jarvis_job_hunt.py").read_text(encoding="utf-8")
 check("no network, no sender, no memory or learner import",

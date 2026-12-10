@@ -598,7 +598,7 @@ proof.**
 | `docs/README.md`'s document count, to make room for this record | not a change to the machine; a two-digit edit on this branch | `main` stated **380** while its tree held **381** (§8.1), so the count was written as **382** — `main`'s real 381 plus this record. **The size figure was left exactly as it was**, per the rule that only the count is bumped by hand and the size is refreshed on its own branch. `python -B tools/check_docs_map.py` exits **0** on this branch |
 
 **Not touched, on purpose:** no card was approved; no privacy switch was moved; no Windows Hello
-prompt was completed; no fingerprint prompt was answered; `C:\Users\pcadmin\.openjarvis\config.toml`
+prompt was completed; no fingerprint prompt was answered; `C:\Users\alex\.openjarvis\config.toml`
 was **not** edited by hand (the route wrote `jarvis-framework.toml`, the module's own settings
 file, and it was restored); `scripts/apply-patches.ps1` was **never run**;
 `.github/workflows/ci.yml` was not touched; **no service was restarted**.

@@ -25,31 +25,31 @@ whole point is a person's decision as PARTIAL or BLOCKED - never PASS.
 From the repository root. Everything below is one line, ready to paste.
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py rows
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py rows
 ```
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py preflight --feature-sha <a row's merge commit> --backend-sha <the commit the update log names>
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py preflight --feature-sha <a row's merge commit> --backend-sha <the commit the update log names>
 ```
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-a
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-a
 ```
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-b
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-b
 ```
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-c
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-c
 ```
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-d
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-d
 ```
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-e --allow-live-turns
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; py -3 .dsh-scratch\FIELD-TEST-2026-11-04\agent_drive.py probe-e --allow-live-turns
 ```
 
 `--help` works on the driver and on every subcommand, and every subcommand accepts the same five

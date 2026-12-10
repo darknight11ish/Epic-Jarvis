@@ -157,7 +157,7 @@ internal fun ThinkingSection(canAct: Boolean) {
                                 color = if (choice.selected) chrome.okInk else chrome.textLo,
                                 modifier = Modifier.semantics {
                                     contentDescription =
-                                        "Jarvis thinks: ${choice.label}. ${choice.why}"
+                                        "Atlas thinks: ${choice.label}. ${choice.why}"
                                 },
                                 onClick = { chooseWhen(choice.id) },
                             )

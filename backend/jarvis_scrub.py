@@ -617,7 +617,7 @@ _IDENTIFIER_SHAPES: List[Tuple[str, "re.Pattern[str]", str]] = [
      re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*"
                 r"\.[A-Za-z]{2,}\b"),
      _mark("e-mail")),
-    # The user-name part of a home folder: C:\Users\pcadmin\... ->
+    # The user-name part of a home folder: C:\Users\alex\... ->
     # C:\Users\[redacted: user]\... Public, Default and All Users are not people.
     ("home folder user name",
      re.compile(r"(?i)(\b[a-z]:[\\/]+users[\\/]+|(?<![\w.])/home/|(?<![\w.])/Users/)"

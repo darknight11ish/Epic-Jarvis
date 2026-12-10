@@ -346,7 +346,7 @@ def t_no_answer_leaks_a_path_or_a_count():
     leaks = []
     for name in TP.names():
         block = TP.context_for(_by_tool_word(name)) or ""
-        if re.search(r"[A-Za-z]:\\|/Users/|AppData|pcadmin", block):
+        if re.search(r"[A-Za-z]:\\|/Users/|AppData|alex", block):
             leaks.append(name)
     check("no dossier block contains an absolute path or a user name", not leaks, leaks)
     check("the fixed line claims no live state",

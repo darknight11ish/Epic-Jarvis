@@ -134,7 +134,7 @@
 
 [CmdletBinding()]
 param(
-    [string] $BackendPath = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program",
+    [string] $BackendPath = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program",
     [switch] $Revert,
     [switch] $SkipTests,
     [switch] $SkipMissing,
@@ -2323,6 +2323,7 @@ $SHIPPED = @(
     'jarvis_voice_enroll.py'     # voice-enroll.patch ("Train my voice")
     'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
     'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
+    'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet
     'jarvis_job_hunt.py'         # job-search helper core (2026-12-09): off unless [jobs] enabled is on; nothing calls it yet
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
 # --- 2026-10-18: the voice-training redesign's one backend module:
@@ -2979,6 +2980,11 @@ $SHIPPED = @(
 # tokens are in memory only, and every create/change/delete waits on its own
 # approval card.
 'jarvis_google_calendar.py'
+# Google Tasks, stage 1 (2026-12-09, read-only): its own Google sign-in and a
+# card-free read of the open tasks, off until the owner switches it on. Its
+# routes come from its own install(), called by plugins/ready/google-tasks, so
+# no patch of its own.
+'jarvis_google_tasks.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and

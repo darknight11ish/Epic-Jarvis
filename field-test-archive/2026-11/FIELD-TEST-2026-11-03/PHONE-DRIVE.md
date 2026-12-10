@@ -8,7 +8,7 @@ below is marked `AGENT-PASS`, `FAIL`, or `BLOCKED` and says what was actually dr
 ## What was driven, and how
 
 - **Device:** `f0a5b32b` — CPH2419 (OnePlus), Android 15 / SDK 35, `adb` from
-  `C:\Users\pcadmin\AppData\Local\Android\Sdk\platform-tools\adb.exe`.
+  `C:\Users\alex\AppData\Local\Android\Sdk\platform-tools\adb.exe`.
 - **App:** `com.jarvis.client`, **versionName `0.2.3635` / versionCode `1000003635`** (read from
   `adb shell dumpsys package com.jarvis.client`). The Home screen itself says
   *"A newer build of this app is on GitHub (main, 1c4d915). Nothing is downloaded until you

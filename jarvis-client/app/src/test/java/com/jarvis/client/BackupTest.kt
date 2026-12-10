@@ -58,7 +58,7 @@ class BackupTest {
     private val PHONE_VIEW = """{"available": true, "last_backup_at": null}"""
 
     /** Verbatim from the owner's PC, 2026-10-10 (the PC-only view). */
-    private val PC_VIEW = """{"available": true, "folder": "C:\\Users\\pcadmin\\Documents\\Jarvis Backups", "keep": 5, "pending_delete_older_card": null, "last_delete_older": null, "last_backup": null, "pending_folder_card": null, "last_folder_card": null, "pending_restore_card": null, "last_restore": null, "erase_limit": "\"Erase the words\" cannot reach into an older backup: an erased fact's original words may still be readable in a backup kept from before it was erased, until that backup ages out of the last 5 kept."}"""
+    private val PC_VIEW = """{"available": true, "folder": "C:\\Users\\alex\\Documents\\Jarvis Backups", "keep": 5, "pending_delete_older_card": null, "last_delete_older": null, "last_backup": null, "pending_folder_card": null, "last_folder_card": null, "pending_restore_card": null, "last_restore": null, "erase_limit": "\"Erase the words\" cannot reach into an older backup: an erased fact's original words may still be readable in a backup kept from before it was erased, until that backup ages out of the last 5 kept."}"""
 
     private fun obj(text: String): JsonObject = JarvisJson.parseToJsonElement(text) as JsonObject
 
@@ -123,7 +123,7 @@ class BackupTest {
         val s = Backup.parse(obj(STATUS))!!
         val words = Backup.folderLine(s)!!
         assertFalse("the owner's account must not be in the words:\n$words",
-            words.contains("\\") || words.contains("/") || words.contains("pcadmin"))
+            words.contains("\\") || words.contains("/") || words.contains("alex"))
         assertEquals("In: Jarvis Backups", words)
     }
 

@@ -56,6 +56,10 @@ data class LocalAiState(
     /** The answer as it arrives, before it becomes a [ChatLine]. */
     val streamingText: String = "",
     val generating: Boolean = false,
+    /** Past speed tests, newest first. Phone-only. */
+    val benchmarks: List<BenchmarkResult> = emptyList(),
+    /** A speed test is running right now. */
+    val benchmarking: Boolean = false,
 )
 
 /**
@@ -94,7 +98,22 @@ class LocalAiController(
     private val policy: LocalEnginePolicy = LocalEnginePolicy(),
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val temperature: Float = DEFAULT_TEMPERATURE,
+    private val history: BenchmarkHistory = BenchmarkHistory(InMemoryBenchmarkFile()),
+    private val memory: MemoryProbe = MemoryProbe { 0L },
+    private val stopwatchMillis: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val wallClockMillis: () -> Long = { System.currentTimeMillis() },
 ) {
+
+    /** How the last successful load went, for the speed test to report. */
+    private var lastLoad: LoadMeasure? = null
+
+    private class LoadMeasure(
+        val name: String,
+        val millis: Long,
+        val memoryBefore: Long,
+        val threads: Int,
+        val contextTokens: Int,
+    )
 
     private val _state = MutableStateFlow(LocalAiState(switchOn = settings.enabled))
 
@@ -169,6 +188,7 @@ class LocalAiController(
                 lines = emptyList(),
                 streamingText = "",
                 generating = false,
+                benchmarking = false,
             )
         }
     }
@@ -178,7 +198,8 @@ class LocalAiController(
         val models = withContext(dispatcher) {
             store.list().map { it.toLocalAiModel(tier) }
         }
-        _state.update { it.copy(models = models) }
+        val past = withContext(dispatcher) { history.all() }
+        _state.update { it.copy(models = models, benchmarks = past) }
     }
 
     /**
@@ -322,6 +343,8 @@ class LocalAiController(
             )
         }
 
+        val memoryBefore = withContext(dispatcher) { memory.residentBytes() }
+        val startedAt = stopwatchMillis()
         val result = withContext(dispatcher) {
             when (val made = ensureEngine()) {
                 is EngineResult.Failed -> made
@@ -346,6 +369,13 @@ class LocalAiController(
 
         when (result) {
             EngineResult.Ok -> {
+                lastLoad = LoadMeasure(
+                    name = name,
+                    millis = (stopwatchMillis() - startedAt).coerceAtLeast(0L),
+                    memoryBefore = memoryBefore,
+                    threads = tier.safeThreads,
+                    contextTokens = contextTokens,
+                )
                 policy.reset()
                 policy.requested()
                 _state.update {
@@ -381,6 +411,7 @@ class LocalAiController(
     /** Frees the loaded model but keeps the engine handle for another load. */
     suspend fun unload() {
         if (closed) return
+        lastLoad = null
         val current = engine
         withContext(dispatcher) { current?.unload() }
         if (closed) return
@@ -546,6 +577,145 @@ class LocalAiController(
     }
 
     /**
+     * Asks the loaded model one fixed short question and records how it did.
+     *
+     * Same guards as [send]: switch on, a model loaded, nothing else running,
+     * and the policy's hard cap still ends it. The question and the answer are
+     * not kept anywhere; only the timings are, in the phone-only history.
+     */
+    suspend fun runBenchmark() {
+        if (closed) return
+        val current = _state.value
+        if (!current.switchOn) {
+            notice(BenchmarkWords.TURN_ON_FIRST, problem = true)
+            return
+        }
+        val engine = engine
+        val name = current.loadedModel
+        if (engine == null || name == null || current.engine != EngineState.READY) {
+            notice(BenchmarkWords.LOAD_FIRST, problem = true)
+            return
+        }
+        if (current.generating || current.busy) return
+
+        val model = current.models.firstOrNull { it.name == name }
+        val load = lastLoad?.takeIf { it.name == name }
+        val prompt = LocalAiPrompt.build(
+            modelName = name,
+            history = emptyList(),
+            message = BenchmarkWords.PROMPT,
+        )
+
+        stopRequested = AtomicBoolean(false)
+        policy.generationStarted()
+        _state.update {
+            it.copy(
+                generating = true,
+                benchmarking = true,
+                engine = EngineState.GENERATING,
+                streamingText = "",
+                notice = null,
+                noticeIsProblem = false,
+            )
+        }
+
+        val result = try {
+            coroutineScope {
+                val watchdog = launch {
+                    delay(policy.hardCapMillis)
+                    stopRequested.set(true)
+                }
+                try {
+                    withContext(dispatcher) {
+                        engine.generate(
+                            prompt = prompt,
+                            maxTokens = minOf(replyBudget, BenchmarkWords.MAX_TOKENS),
+                            temperature = BenchmarkWords.TEMPERATURE,
+                            onToken = { },
+                            stopped = { stopRequested.get() },
+                        )
+                    }
+                } finally {
+                    watchdog.cancel()
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            if (closed || closeDeferred) shutdownEngine()
+            throw cancelled
+        } catch (failure: Throwable) {
+            GenerationResult.Failed(LlamaEngine.ANSWER_FAILED_WORDS)
+        }
+        policy.generationFinished()
+
+        when (result) {
+            is GenerationResult.Done -> {
+                val memoryAfter = withContext(dispatcher) { memory.residentBytes() }
+                val grew = if (load != null && load.memoryBefore > 0L && memoryAfter > 0L) {
+                    (memoryAfter - load.memoryBefore).takeIf { it > 0L }
+                } else {
+                    null
+                }
+                val stats = result.stats
+                val entry = BenchmarkResult(
+                    atMillis = wallClockMillis(),
+                    modelName = name,
+                    quant = model?.quant,
+                    modelBytes = model?.bytes ?: 0L,
+                    engineVersion = engine.version,
+                    threads = load?.threads ?: tier.safeThreads,
+                    contextTokens = load?.contextTokens ?: tier.contextTokens,
+                    loadMillis = load?.millis,
+                    promptTokens = stats?.promptTokens,
+                    generatedTokens = stats?.generatedTokens,
+                    generateMillis = stats?.generateMillis,
+                    memoryBytes = grew,
+                    stoppedAtTimeLimit = result.stoppedAtTimeLimit || stopRequested.get(),
+                )
+                val saved = withContext(dispatcher) { history.add(entry) }
+                _state.update {
+                    it.copy(
+                        engine = EngineState.READY,
+                        generating = false,
+                        benchmarking = false,
+                        benchmarks = saved,
+                        notice = BenchmarkWords.summary(entry),
+                        noticeIsProblem = false,
+                    )
+                }
+            }
+
+            is GenerationResult.Failed -> _state.update {
+                it.copy(
+                    engine = EngineState.READY,
+                    generating = false,
+                    benchmarking = false,
+                    notice = result.reason,
+                    noticeIsProblem = true,
+                )
+            }
+
+            is GenerationResult.NotReady -> _state.update {
+                it.copy(
+                    engine = EngineState.IDLE,
+                    generating = false,
+                    benchmarking = false,
+                    loadedModel = null,
+                    notice = result.reason,
+                    noticeIsProblem = true,
+                )
+            }
+        }
+        if (closed || closeDeferred) shutdownEngine()
+    }
+
+    /** Forgets every past speed test. Immediate; it only ever held timings. */
+    suspend fun clearBenchmarks() {
+        if (closed) return
+        withContext(dispatcher) { history.clear() }
+        _state.update { it.copy(benchmarks = emptyList()) }
+    }
+
+    /**
      * The screen's twice-a-second heartbeat: applies the five-minute idle
      * unload and makes sure a running generation has been asked to stop at the
      * cap.
@@ -607,6 +777,7 @@ class LocalAiController(
     private fun shutdownEngine() {
         val current = engine
         engine = null
+        lastLoad = null
         policy.reset()
         if (current != null) {
             engineScope.launch { runCatching { current.destroy() } }
@@ -617,6 +788,7 @@ class LocalAiController(
                 loadedModel = null,
                 busy = false,
                 generating = false,
+                benchmarking = false,
                 streamingText = "",
             )
         }

@@ -10,7 +10,7 @@ one handset until neither result was trustworthy.
 Do not touch `jarvis-desktop/`, `src-tauri/`, the desktop tests, or the merge
 pipeline — the other conversation is there right now.
 
-Repo: `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`. Read
+Repo: `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`. Read
 `CLAUDE.md` at the repo root (it is 2,000 lines of the owner's decisions, and it
 is the source of truth for what a setting must do).
 

@@ -2715,7 +2715,7 @@ def jarvis_version() -> str:
 
 
 #: The one line to run it, with the owner's folder as the example.
-RUN_LINE = ('$env:JARVIS_BACKEND = "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files'
+RUN_LINE = ('$env:JARVIS_BACKEND = "$env:USERPROFILE\\Documents\\Claude\\Open jarvis files'
             '\\Desktop program"; py -3 backend\\selftest.py')
 
 

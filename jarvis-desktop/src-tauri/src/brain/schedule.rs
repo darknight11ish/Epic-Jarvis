@@ -2936,7 +2936,7 @@ mod tests {
         for action in [
             serde_json::json!({"kind": "open-webpage", "url": "https://example.com/invoice-42"}),
             serde_json::json!({"kind": "open-file",
-                "path": "C:\\Users\\pcadmin\\Pictures\\taxes.png"}),
+                "path": "C:\\Users\\alex\\Pictures\\taxes.png"}),
             serde_json::json!({"kind": "show-note", "note": "Take the blue folder"}),
             serde_json::json!({"kind": "run-task", "task": "briefing"}),
         ] {
@@ -2948,7 +2948,7 @@ mod tests {
                 "example.com",
                 "invoice-42",
                 "taxes.png",
-                "pcadmin",
+                "alex",
                 "blue folder",
                 "briefing",
             ] {
