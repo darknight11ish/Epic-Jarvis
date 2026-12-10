@@ -2323,6 +2323,7 @@ $SHIPPED = @(
     'jarvis_voice_enroll.py'     # voice-enroll.patch ("Train my voice")
     'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
     'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
+    'jarvis_tutor_prefs.py'      # the teaching choices (2026-12-09): piece size, hints, depth in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(), called by plugins/ready/tutor-settings, so no patch. Shipped whole and in backend/_where.SHIPPED
     'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet
     'jarvis_job_hunt.py'         # job-search helper core (2026-12-09): off unless [jobs] enabled is on; nothing calls it yet
     'jarvis_job_shortlist.py'    # job shortlist (2026-12-10): ranks pasted postings; feed parsers only; off unless [jobs] shortlist is set

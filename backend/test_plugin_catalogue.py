@@ -163,6 +163,9 @@ NO_PATCH = {
     # is added to `jarvis_hud.py` - the same shape the read-aloud switch took
     # the day before it.
     "answer-style",
+    # The teaching choices (2026-12-09, jarvis_tutor_prefs.py): GET/POST
+    # /api/tutor-settings from its own install(), no patch, the same shape.
+    "tutor-settings",
 }
 
 

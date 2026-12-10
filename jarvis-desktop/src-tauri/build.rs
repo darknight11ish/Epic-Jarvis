@@ -649,6 +649,12 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
+            // GET/POST /api/tutor-settings): piece size, hints before the answer
+            // and depth. ONE cardless read and ONE cardless write for Settings;
+            // it paces a lesson and never changes how strictly it is marked.
+            "get_tutor_settings",
+            "set_tutor_settings",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
