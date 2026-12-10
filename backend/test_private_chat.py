@@ -777,7 +777,7 @@ def t_the_patch_applies():
         shutil.rmtree(d, ignore_errors=True)
     # The file apply-patches.ps1 really patches on the owner's PC. Desk-only:
     # CI has no live install, and there this prints `skip`, never a pass.
-    live = Path(r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_hud.py")
+    live = Path(r"C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\jarvis_hud.py")
     if not live.is_file():
         skip("no live jarvis_hud.py on this box; the live-apply rehearsal is desk-only")
         return

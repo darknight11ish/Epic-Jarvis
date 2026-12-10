@@ -249,13 +249,13 @@ mod tests {
         // No such file, so the first refusal is the extension for these, and
         // NOT_THERE for an allowed one: the point is what never gets through.
         for refused in [
-            "C:\\Users\\pcadmin\\Desktop\\setup.exe",
-            "C:\\Users\\pcadmin\\Desktop\\invoice.lnk",
-            "C:\\Users\\pcadmin\\Desktop\\run.bat",
-            "C:\\Users\\pcadmin\\Desktop\\run.ps1",
-            "C:\\Users\\pcadmin\\Desktop\\page.html",
-            "C:\\Users\\pcadmin\\Desktop\\page.svg",
-            "C:\\Users\\pcadmin\\Desktop\\notes.PS1",
+            "C:\\Users\\alex\\Desktop\\setup.exe",
+            "C:\\Users\\alex\\Desktop\\invoice.lnk",
+            "C:\\Users\\alex\\Desktop\\run.bat",
+            "C:\\Users\\alex\\Desktop\\run.ps1",
+            "C:\\Users\\alex\\Desktop\\page.html",
+            "C:\\Users\\alex\\Desktop\\page.svg",
+            "C:\\Users\\alex\\Desktop\\notes.PS1",
         ] {
             let problem = path_problem(refused);
             assert!(
@@ -263,7 +263,7 @@ mod tests {
                 "{refused} said {problem:?}"
             );
         }
-        let picture = "C:\\Users\\pcadmin\\Pictures\\taxes.png";
+        let picture = "C:\\Users\\alex\\Pictures\\taxes.png";
         assert_eq!(path_problem(picture), NOT_THERE);
         assert!(
             !path_problem("taxes.png").contains("will not start"),

@@ -155,7 +155,7 @@ That is professional. Gaps:
 - No first line says which version of the patches is being applied (no
   commit or date), and nothing on the PC records it afterwards.
 - The default folder is the owner's own path:
-  `[string] $BackendPath = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+  `[string] $BackendPath = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
   (line 72). It is fine for you, but odd to anyone else.
 
 **1.5 Versions across the three parts**

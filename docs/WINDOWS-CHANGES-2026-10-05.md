@@ -47,7 +47,7 @@ This is the command your own documentation gives, from `docs\INSTALL.md` and
 `docs\MODEL-TOPOLOGY.md`:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"
 ollama create jarvis-primary -f backend\jarvis-primary.Modelfile
 ```
 
@@ -206,7 +206,7 @@ settled:
 ## One thing you should know, which is NOT fixed
 
 Your saved model choice decides what Jarvis actually loads, and it is stored in
-`model-state.json` in your settings folder (`C:\Users\pcadmin\.openjarvis`). It
+`model-state.json` in your settings folder (`C:\Users\alex\.openjarvis`). It
 currently says:
 
 ```json

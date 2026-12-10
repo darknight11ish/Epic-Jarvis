@@ -57,7 +57,7 @@ text of this same patch is already applied, and apply-patches.ps1 takes that
 older text off (backend/patch-history holds it) before it puts this one on - so
 the file this reads must be the file at that moment:
 
-    $d = "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program"
+    $d = "$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program"
     cd $d
     git apply -R <the older backend/ollama-direct.patch>   # or let the script do it
     py -3 <repo>\\tools\\gen_ollama_direct_patch.py "$d\jarvis_hud.py"

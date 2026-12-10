@@ -99,10 +99,10 @@ def t_the_list_question_is_answered_from_the_module():
               and "no folders yet" in r.reply.lower()
               and "settings" in r.reply.lower(),
               None if r is None else r.reply[:180])
-        D.folders = lambda: ["C:\\Users\\pcadmin\\Documents"]
+        D.folders = lambda: ["C:\\Users\\alex\\Documents"]
         r = _ran("which folders may you look in?", sched)
         check("a real list is named, with the card rule",
-              r is not None and "C:\\Users\\pcadmin\\Documents" in r.reply
+              r is not None and "C:\\Users\\alex\\Documents" in r.reply
               and "card" in r.reply.lower(),
               None if r is None else r.reply[:200])
     finally:
@@ -121,8 +121,8 @@ def t_the_add_sentence_reaches_the_real_request_add():
     for sentence, want in (
             ("add my downloads folder to the folders jarvis may look in", downloads),
             ("let jarvis look in my downloads folder", downloads),
-            ("add C:/Users/pcadmin/Downloads to the folders jarvis may look in",
-             "C:/Users/pcadmin/Downloads")):
+            ("add C:/Users/alex/Downloads to the folders jarvis may look in",
+             "C:/Users/alex/Downloads")):
         m = Q.match(sentence)
         check(f"{sentence!r} resolves the folder it means",
               m is not None and m.name == "folder_add"
@@ -153,7 +153,7 @@ def t_the_add_sentence_reaches_the_real_request_add():
         D.request_add = lambda body, **kw: (403, {"ok": False, "error": D.PC_ONLY,
                                                   "pc_only": True})
         refused = _ran("add my downloads folder to the folders jarvis may look in",
-                       sched, peer="100.75.21.228", local=False)
+                       sched, peer="100.64.0.7", local=False)
         check("a phone ask gets the PC-only refusal, relayed",
               refused is not None and D.PC_ONLY in refused.reply,
               None if refused is None else refused.reply[:200])

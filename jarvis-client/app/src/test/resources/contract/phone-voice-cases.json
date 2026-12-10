@@ -27721,7 +27721,7 @@
             ],
             "default": "af_heart",
             "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
-            "make_line": "Push-Location \"C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
+            "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
             "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
             "pack": {
               "kind": "v1",
@@ -34375,7 +34375,7 @@
           ],
           "default": "af_heart",
           "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
-          "make_line": "Push-Location \"C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
+          "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
           "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
           "pack": {
             "kind": "v1",
@@ -35644,7 +35644,7 @@
           ],
           "default": "af_heart",
           "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
-          "make_line": "Push-Location \"C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
+          "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
           "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
           "pack": {
             "kind": "v1",

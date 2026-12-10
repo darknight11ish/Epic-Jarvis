@@ -115,7 +115,7 @@ and - with `JARVIS_BACKEND` set - checks `_open` in your real file.
 ## Test it (task-control)
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_task_control.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_task_control.py
 ```
 ```
 (and, better, move the `test_cloud_one_turn.py` "Test it" block up into the

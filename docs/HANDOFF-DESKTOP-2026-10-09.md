@@ -14,7 +14,7 @@ built **twice** by two sessions, and two agents fought over one handset until
 neither result was trustworthy. **Your files are yours.** If you need something
 in `jarvis-client/`, do not edit it — report it instead.
 
-Repo: `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`.
+Repo: `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`.
 Read **`CLAUDE.md`** at the repo root first: 2,000 lines of the owner's
 decisions, and the source of truth for what any setting or control must do.
 

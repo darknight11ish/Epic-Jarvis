@@ -34,8 +34,8 @@ param(
   [ValidateSet('A', 'B', 'C')][string]$Option = 'A',
   [string]$Model = 'qwen3.5:9b',
   [string]$Store = 'D:\Jarvis Models\Ollama\store',
-  [string]$LiveBackend = 'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program',
-  [string]$PyExe = 'C:\Users\pcadmin\AppData\Local\Programs\Python\Python312\python.exe',
+  [string]$LiveBackend = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program",
+  [string]$PyExe = "$env:USERPROFILE\AppData\Local\Programs\Python\Python312\python.exe",
   [string]$Out = 'D:\Jarvis\ImageGen\logs',
   [int]$BigPort = 11445,          # private, pinned to the 12 GB card (2060)
   [int]$SmallPort = 11446,        # private, pinned to the 8 GB card (2080S)
@@ -52,7 +52,7 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $stamp = Get-Date -Format 'yyyy-MM-dd-HHmmss'
 $rows = New-Object System.Collections.Generic.List[object]
 $ollama = (Get-Command ollama -ErrorAction SilentlyContinue).Source
-if (-not $ollama) { $ollama = 'C:\Users\pcadmin\AppData\Local\Programs\Ollama\ollama.exe' }
+if (-not $ollama) { $ollama = "$env:USERPROFILE\AppData\Local\Programs\Ollama\ollama.exe" }
 $py = 'D:\Jarvis\ImageGen\venv\Scripts\python.exe'
 
 function Row($section, $what, $value, $note) {

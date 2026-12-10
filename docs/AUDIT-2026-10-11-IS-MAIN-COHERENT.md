@@ -167,7 +167,7 @@ were skipped rather than reported; (d) `git grep` was not used, per the brief.
 
 | checker | exit | its own last line | why |
 |---|---|---|---|
-| `tools/check_claims.py` | **1** | `says: backend/test_api_doc.py exited 1: FAIL jarvis_quick.py in C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program is not the copy in t...` | compares against **this machine's** backend copy, which lives outside the repo; the claim is about a deployment, not about main |
+| `tools/check_claims.py` | **1** | `says: backend/test_api_doc.py exited 1: FAIL jarvis_quick.py in C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program is not the copy in t...` | compares against **this machine's** backend copy, which lives outside the repo; the claim is about a deployment, not about main |
 | `tools/check_apk_16kb.py` | **1** | `error: no APK found. Build one first ...` | needs a built APK; cannot run from a source checkout |
 | `tools/check_obscura.py` | **1** | `Stopped: Obscura (the windowless browser) is not installed on this PC yet.` | needs a program on the owner's PC |
 | `tools/check_work_claims.py` | **2** | `missing: .dsh-scratch/android-verify/MODEL-BENCH-2026-10-10.md` / `They live in .dsh-scratch/, which is not in git.` | **its evidence is untracked, so it cannot pass on any clone, including CI** |

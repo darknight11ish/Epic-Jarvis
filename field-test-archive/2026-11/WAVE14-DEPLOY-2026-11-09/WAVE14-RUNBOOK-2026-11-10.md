@@ -136,7 +136,7 @@ were captured pre-deploy (`D:\jarvis-scratch\WAVE14-CACHE-CAP-2026-11-09\BASELIN
 If a clean pair is impossible, record exactly which half is missing and why.
 
 **Mechanism (live-only files; back up first to `...\WAVE14-CACHE-CAP-2026-11-09\pre-q3\`):**
-1. `C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1` — insert after the
+1. `C:\Users\alex\AppData\Local\JarvisOllama\start-lane.ps1` — insert after the
    `$env:OLLAMA_NO_CLOUD = '1'` line:
    `$env:LLAMA_ARG_CACHE_RAM   = '3072'   # Q3 2026-11-09: cap the prompt cache in system RAM at 3 GB`
    (covers 11436 and 11435 on their next start; proven by the lane log's startup env map).

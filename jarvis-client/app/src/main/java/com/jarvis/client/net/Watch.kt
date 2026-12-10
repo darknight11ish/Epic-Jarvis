@@ -211,7 +211,7 @@ object Watch {
      * sentence rather than a blank, because a body no key of ours matches is
      * exactly the case that used to be drawn as the all-clear (2026-10-09).
      */
-    const val UNREADABLE = "your PC's Jarvis sent a list this app does not recognise"
+    const val UNREADABLE = "your PC's Atlas sent a list this app does not recognise"
 
     /**
      * One read of [REPORT_PATH], as [Report]. A failure never comes back as a

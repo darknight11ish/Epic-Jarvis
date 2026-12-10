@@ -120,7 +120,7 @@ CARD_2060 = {"name": "NVIDIA GeForce RTX 2060", "uuid": U_2060,
              "pstate": "P8", "clock_mhz": 300, "max_clock_mhz": 2145,
              "idle": False, "power_capped": True, "state": "idle"}
 
-_OLLAMA = (r"C:\Users\pcadmin\AppData\Local\Programs\Ollama\lib\ollama"
+_OLLAMA = (r"C:\Users\alex\AppData\Local\Programs\Ollama\lib\ollama"
            r"\llama-server.exe")
 _EXPLORER = r"C:\Windows\explorer.exe"
 _BRAVE = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"

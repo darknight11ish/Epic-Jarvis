@@ -320,7 +320,7 @@ draft and mistaking it for the source file.
 
 - **On this PC, a green backend run from a checkout is not a green CI run yet.**
   `JARVIS_BACKEND` is set at **user level** to the live backend folder
-  (`C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`), so
+  (`C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`), so
   `backend/_where.py` reads `BACKEND` as that folder and the suites test **the
   installed copy, not the checkout**. Measured 2026-11-14: three suites in a
   worktree with a two-line change in them refused with *"Not run: this suite
@@ -347,11 +347,11 @@ draft and mistaking it for the source file.
 
 **A local Android build DOES exist on the owner's PC**, and this section used
 to say it did not. The JDK (`C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot`),
-the Android SDK (`C:\Users\pcadmin\AppData\Local\Android\Sdk`) and a warm
+the Android SDK (`C:\Users\alex\AppData\Local\Android\Sdk`) and a warm
 Gradle cache are installed, so from `jarvis-client/`:
 
 ```powershell
-$env:JAVA_HOME="C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot"; $env:ANDROID_HOME="C:\Users\pcadmin\AppData\Local\Android\Sdk"; .\gradlew.bat testDebugUnitTest --offline
+$env:JAVA_HOME="C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot"; $env:ANDROID_HOME="C:\Users\alex\AppData\Local\Android\Sdk"; .\gradlew.bat testDebugUnitTest --offline
 ```
 
 compiles the app and runs its JVM/contract unit tests in about two minutes.

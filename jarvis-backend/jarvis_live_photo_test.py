@@ -10,7 +10,7 @@ on one card".
 
 The one line to run (PowerShell, on the PC):
 
-    cd "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program"; py -3 jarvis_live_photo_test.py; Write-Host "The results are in $env:USERPROFILE\\.openjarvis\\live\\photo-test (the newest folder: results.txt)"
+    cd "$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program"; py -3 jarvis_live_photo_test.py; Write-Host "The results are in $env:USERPROFILE\\.openjarvis\\live\\photo-test (the newest folder: results.txt)"
 
 WHAT IT DOES
   1. Finds the second card's Pictures lane (jarvis_second_card.lane_for

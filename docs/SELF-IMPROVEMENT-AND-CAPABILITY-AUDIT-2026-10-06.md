@@ -43,7 +43,7 @@ unchanged.
 | What | How |
 |---|---|
 | This repository | Read the code, the 121 patches, the tests, and the last four audits ([FEATURE-REVIEW-2026-10-04.md](FEATURE-REVIEW-2026-10-04.md), [DEEP-AUDITS-2026-10-05.md](DEEP-AUDITS-2026-10-05.md), [COMPETITORS-2026-10-05.md](COMPETITORS-2026-10-05.md), [MEMORY-SCORES-2026-10-04.md](MEMORY-SCORES-2026-10-04.md)). |
-| The **live install** | `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program` — the running backend (PID 34840, `127.0.0.1:4719`) and the settings file it reads. Read-only. |
+| The **live install** | `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program` — the running backend (PID 34840, `127.0.0.1:4719`) and the settings file it reads. Read-only. |
 | The **live data** | Opened `~/.openjarvis/memory.db` read-only (twice: `immutable=1`, and a plain open of a fresh copy), plus `goals.db`, `schedule.db`, `approvals.db`. **Counts only — no fact text, no chat text, no approval text was read.** |
 | The **audit log** | Counted event *names* and JSON *keys* only across `~/.openjarvis/logs/*.jsonl`. No message content. |
 | Four code deep-dives | The learning loop, the tool surface, the agentic/autonomy surface, and the self-update surface — each read-only, each returning `file:line` evidence. Their claims that the author could disprove were dropped (see §10.3). |

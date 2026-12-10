@@ -9,14 +9,14 @@ nothing here was deployed.
 | script | `post-deploy-checks-wave14.ps1` in this folder - 45,022 B / 837 lines / sha256 `A4629C2DD64836BF0294C57B680868E89C998A8590EF5EB9D9048414F2A70918` (re-hash after any edit; the copy checked here is this one) |
 | model | `D:\jarvis-scratch\WAVE13-PREFLIGHT-2026-11-09\post-deploy-checks-wave13.ps1` (611 lines / 30,238 B / `F19DFE0D...`), kept row for row; every change carries a `# W14:` comment |
 | frozen head | `2dc899fdbd23cffce498449858b1eb7d3c153c0b` (PR #1219) |
-| frozen tree | `d98c6519eef3b33e27551cdfeb17496200e87030` - re-read with `git rev-parse 2dc899fd^{tree}` in `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`, equal to the tree named in the brief |
+| frozen tree | `d98c6519eef3b33e27551cdfeb17496200e87030` - re-read with `git rev-parse 2dc899fd^{tree}` in `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`, equal to the tree named in the brief |
 | PowerShell 5.1 parse | **PARSE OK (0 errors)** under `powershell.exe` 5.1.26100.9711, checked with `[Parser]::ParseFile`; the same checker on a deliberately broken file reports 2 errors, so the check is live, not vacuous |
 | PowerShell 5.1 execution | it also RAN under 5.1 in the dry run below (not only parsed) |
 | ASCII-only | 0 non-ASCII bytes (the wave-13 rule: a BOM-less .ps1 is read as ANSI by 5.1) |
 
 Which tree every expectation was read from: **`2dc899fd`** in the main clone
 (`git cat-file -s` / `git show`), plus `git diff 32ba251d..2dc899fd` (129 files, matching
-the brief). Which live state was measured: **`C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`**, read-only, no POST, no restart, no card.
+the brief). Which live state was measured: **`C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`**, read-only, no POST, no restart, no card.
 
 ---
 
@@ -72,7 +72,7 @@ Modelled on the wave-13 gate's postdeploy invocation
 plus `-PhoneVersion $NewPhoneVersion`):
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE14-DEPLOY-2026-11-09\post-deploy-checks-wave14.ps1" -Transcript "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE14-DEPLOY-2026-11-09\run-<stamp>\10b2-post-checks.txt" -PhoneVersion <NewPhoneVersion>
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE14-DEPLOY-2026-11-09\post-deploy-checks-wave14.ps1" -Transcript "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE14-DEPLOY-2026-11-09\run-<stamp>\10b2-post-checks.txt" -PhoneVersion <NewPhoneVersion>
 ```
 
 - `<NewPhoneVersion>` is gate 0E's `$NewPhoneVersion` (the `client-latest` run number,

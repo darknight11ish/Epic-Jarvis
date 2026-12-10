@@ -4,7 +4,7 @@ with the published base, once, with the old file kept.
 
 WHY THIS EXISTS (the owner's ruling, Q3, 2026-11-25)
 
-`C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program\\
+`C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program\\
 jarvis_gate.py` measured 236,453 bytes on 2026-11-19 and is a lineage the
 repair tool cannot recognise - `tools/repair_live_backend_gaps.py` refuses it
 by hash. Hand-patching new rows into a file whose lineage nobody can identify

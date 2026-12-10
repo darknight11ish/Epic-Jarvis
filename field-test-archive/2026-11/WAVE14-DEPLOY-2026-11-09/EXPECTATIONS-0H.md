@@ -33,7 +33,7 @@ see §8):
 
 ```
 py -3 -B "...\wt-frozen\tools\reconcile_live_backend.py" `
-  --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" `
+  --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" `
   --repo "...\wt-frozen" --ref 24a3fc9b1da913556b7ee1585d46538830cb0b80 --dry-run
 ```
 

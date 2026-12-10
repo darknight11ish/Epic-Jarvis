@@ -264,7 +264,7 @@ def durations_path(paths: Optional[dict] = None) -> Path:
     return Path(paths["model"]).with_name(DURATIONS_FILE)
 
 
-PREPARE_LINE = ('Push-Location "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\'
+PREPARE_LINE = ('Push-Location "$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\'
                 'Desktop program"; py -3 -m pip install onnx espeakng-loader; '
                 'py -3 .\\jarvis_mouth.py --prepare; Pop-Location')
 HOW_TO_PREPARE = ("One-time step not done yet: backend\\README.md, \"Mouths that match "

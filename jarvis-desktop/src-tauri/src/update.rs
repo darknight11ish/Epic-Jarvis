@@ -3607,9 +3607,7 @@ mod tests {
         let words = auto_finish_failed_words(
             "0.2.487",
             &detail,
-            Some(
-                r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-logs",
-            ),
+            Some(r"C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\_jarvis-logs"),
         );
         // What is what: the desktop IS installed; the BACKEND half is the one
         // that did not finish, and the marker still says the older version.
