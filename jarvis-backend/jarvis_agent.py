@@ -6907,7 +6907,8 @@ TOOLS: dict = {
                 "x2": {"type": "integer"}, "y2": {"type": "integer"},
                 "duration_ms": {"type": "integer",
                     "description": "long_press: 500-5000 ms"},
-                "key": {"type": "string"},
+                "key": {"type": "string", "description":
+                    "e.g. play_pause, next_track, volume_up"},
                 "value": {"type": "string", "description":
                     "text: the words to type"},
                 "why": {"type": "string"},

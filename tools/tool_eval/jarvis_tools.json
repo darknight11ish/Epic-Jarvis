@@ -250,7 +250,8 @@
          "description": "long_press: 500-5000 ms"
         },
         "key": {
-         "type": "string"
+         "type": "string",
+         "description": "e.g. play_pause, next_track, volume_up"
         },
         "value": {
          "type": "string",

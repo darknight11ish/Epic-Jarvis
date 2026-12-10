@@ -173,7 +173,7 @@ object BargeIn {
         enabled && echoCancellerAvailable ->
             "On: while Atlas talks, this phone listens through its echo canceller. Say " +
                 "\"stop\" to silence it, or \"Hey Atlas\" to cut in with something new. Or just " +
-                "start talking: Jarvis pauses, and stops if your PC hears it is you."
+                "start talking: Atlas pauses, and stops if your PC hears it is you."
         enabled ->
             "On, but this phone has no echo canceller, so it may hear Atlas's own voice " +
                 "and stop by mistake."

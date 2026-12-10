@@ -405,7 +405,7 @@ class LocalAiController(
      * flag at the hard cap, which the native loop sees at its next token. The
      * measured speed comes from the native stats, never from a Kotlin timer.
      */
-    suspend fun send(text: String) {
+    suspend fun send(text: String, systemPrompt: String = LocalAiPrompt.SYSTEM) {
         val prompt = text.trim()
         if (closed || prompt.isEmpty()) return
         val current = _state.value
@@ -435,6 +435,7 @@ class LocalAiController(
                 )
             },
             message = prompt,
+            systemPrompt = systemPrompt,
         )
 
         stopRequested = AtomicBoolean(false)

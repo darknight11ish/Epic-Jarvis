@@ -807,7 +807,7 @@ object SecondCard {
                 card = null,
                 label = "Let Ollama decide",
                 detail = cc.leaveWords.ifBlank {
-                    "Jarvis does not pin a card, and Ollama picks one by itself."
+                    "Atlas does not pin a card, and Ollama picks one by itself."
                 },
                 selected = cc.chosen == null,
             ),
