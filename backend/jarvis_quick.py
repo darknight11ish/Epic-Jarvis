@@ -20506,6 +20506,16 @@ _ACCOUNT_DISCONNECT = re.compile(
     r"|(?:disconnect|remove|unlink|revoke|delete|forget)\s+(?:my|the)\s+[\w -]{2,40}$")
 
 
+#: "disconnect my slack", "forget my github token", "can you remove my google
+#: tasks login" - the ASK to remove, as against "how do I disconnect it?" which
+#: keeps its explanation. A sentence that names a saved account raises ONE
+#: Remove / Keep card (2026-12-10); one that names none keeps the old answer.
+_ACCOUNT_REMOVE_ASK = re.compile(
+    r"(?:(?:can|could|will|would)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?"
+    r"(?:disconnect|remove|unlink|revoke|delete|forget|take\s+away|sign\s+out\s+of|"
+    r"log\s+out\s+of)\s+(?:my|the|your)?\s*[\w -]{2,40}")
+
+
 def _accounts_module():
     try:
         import jarvis_accounts as ACC
@@ -20763,6 +20773,14 @@ def _self_accounts(s: str) -> Optional[Intent]:
         return None
     if _ACCOUNTS_LIST.fullmatch(s):
         return Intent("accounts_answer", {"shape": "list"})
+    if _ACCOUNT_REMOVE_ASK.fullmatch(s):
+        try:
+            import jarvis_connect_account as C
+            target = C.removal_target_from_words(s)
+        except Exception:                   # noqa: BLE001 - module absent
+            target = None
+        if target:
+            return Intent("connect_account", {"ask": "remove", "service": target})
     if _ACCOUNT_DISCONNECT.fullmatch(s):
         account = ACC.account_from_words(s)
         if account:
@@ -23534,6 +23552,15 @@ def _run_connect(f: dict) -> Result:
             "works. A password or a token is never typed into the chat, there or anywhere "
             "else.",
             "connect_account")
+    if ask == "remove":
+        try:
+            card = C.raise_remove_card(sid)
+        except C.ConnectAccountError as exc:
+            return Result(str(exc), "connect_account")
+        return Result(
+            f"{card['service_label']}: one Remove / Keep card is waiting in the HUD "
+            "window on this PC. Nothing is removed until you press Remove there. "
+            + card.get("note", ""), "connect_account")
     if ask == "status":
         said = C.status_words(sid)
         # "Not connected yet" must lead somewhere. `_run_calendar_setup` (main,

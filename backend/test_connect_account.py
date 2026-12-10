@@ -1333,6 +1333,65 @@ def t_a_refusing_store_removes_nothing():
     without_env(run)
 
 
+def t_a_remove_card_confirms_before_anything_is_deleted():
+    """"disconnect my slack" (2026-12-10): ONE Remove / Keep card. Raising it
+    deletes nothing; Keep (cancel) deletes nothing; only a Remove with exactly
+    {"confirm": "remove"} deletes, once, only that service's own entries; and
+    nothing is raised when there is nothing saved."""
+    shelf = StoreShelf()
+    for sid in C.SERVICES:
+        for entry in C.targets(sid).values():
+            shelf.by_target[entry] = FakeStore("stored-for-" + entry)
+
+    def run():
+        tid = C.removal_target_from_words("disconnect my slack login")
+        check("the sentence resolves to the Slack service", tid == "slack", tid)
+        card = C.raise_remove_card("slack")
+        check("the card is a remove card with no boxes",
+              card["kind"] == "remove_account" and card["fields"] == []
+              and card["card_id"].startswith("ca_"), json.dumps(card))
+        check("it names the exact entries it would delete",
+              card["store_entries"] == list(C.targets("slack").values()),
+              card["store_entries"])
+        check("it says deleting is not revoking at Slack",
+              "does not revoke" in card["note"], card["note"])
+        check("raising it deleted nothing",
+              shelf.value(C.targets("slack")["token"]) is not None)
+        for bad in ({}, {"confirm": "yes"}, {"confirm": "remove", "x": "1"}):
+            try:
+                C.save_card(card["card_id"], bad)
+                check("a wrong body is refused " + str(bad), False, "accepted")
+            except C.ConnectAccountError:
+                check("a wrong body is refused " + str(bad), True)
+        check("the card survives a refused body",
+              any(c["card_id"] == card["card_id"] for c in C.pending_cards()))
+        out = C.save_card(card["card_id"], {"confirm": "remove"})
+        check("Remove deletes exactly Slack's own entries",
+              out["kind"] == "remove" and out["ok"] is True
+              and out["removed"] == list(C.targets("slack").values()), json.dumps(out))
+        check("the receipt carries no value",
+              "stored-for-" not in json.dumps(out), json.dumps(out))
+        check("another service's entry is untouched",
+              shelf.value(CAL.ICS_URL_TARGET) == "stored-for-" + CAL.ICS_URL_TARGET)
+        try:
+            C.save_card(card["card_id"], {"confirm": "remove"})
+            check("the card is spent once", False, "second press accepted")
+        except C.ConnectAccountVoided:
+            check("the card is spent once", True)
+        try:
+            C.raise_remove_card("slack")
+            check("nothing saved, nothing to confirm", False, "card raised")
+        except C.ConnectAccountError as exc:
+            check("nothing saved, nothing to confirm", "not connected" in str(exc), str(exc))
+        # Keep
+        again = C.raise_remove_card("github")
+        check("Keep drops the card", C.cancel_card(again["card_id"]) is True)
+        check("... and deletes nothing",
+              shelf.value(C.targets("github")["token"]) is not None)
+
+    without_env(lambda: with_store(shelf, run))
+
+
 def t_an_unknown_service_refuses_by_name():
     """Nothing called "email" is on THIS module's card table (email is a
     Settings family, not a connect-card service), and a made-up name is no
@@ -1389,11 +1448,11 @@ def t_removability_says_the_honest_way():
               "keeps working" in ics, ics)
         for sid in ("calendar_caldav", "github"):
             how = C.removability(sid)["how"]
-            check(f"{sid}: says plainly that no screen removes it yet",
-                  how.startswith("Nothing on any screen removes this one yet"), how)
+            check(f"{sid}: tells the owner the chat card removes it",
+                  how.startswith("Say \"disconnect my "), how)
             check(f"{sid}: does not send the owner to a Settings box that has none",
                   "Settings > Accounts" not in how, how)
-            check(f"{sid}: names the exact entry to delete by hand",
+            check(f"{sid}: names the exact entry the card removes",
                   all(e in how for e in C.targets(sid).values()), how)
         check("the GitHub answer says the token is not revoked at GitHub",
               "does not revoke it" in C.removability("github")["how"],
@@ -1891,6 +1950,7 @@ if __name__ == "__main__":
             t_this_adds_no_key_route_and_no_key_service,
             t_disconnect_removes_exactly_its_own_entries,
             t_a_refusing_store_removes_nothing,
+            t_a_remove_card_confirms_before_anything_is_deleted,
             t_an_unknown_service_refuses_by_name,
             t_removability_says_the_honest_way,
             t_the_accounts_route_is_read_by_another_machine_and_carries_no_value,

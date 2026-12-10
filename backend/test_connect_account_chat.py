@@ -735,6 +735,29 @@ def t_connect_sentences_still_raise_the_card():
               None if intent is None else (intent.name, intent.f))
 
 
+def t_disconnect_sentences_raise_a_remove_card_and_questions_do_not():
+    """2026-12-10: "disconnect my slack" is an ASK (one Remove / Keep card);
+    "how do I disconnect it" stays an explanation; a made-up name stays what it
+    was."""
+    import jarvis_connect_account as C
+    for sentence in ("disconnect my slack", "forget my github token",
+                     "can you remove my gmail", "take away my slack login"):
+        intent = Q.match(sentence)
+        check(f"{sentence!r} asks for a removal card",
+              intent is not None and intent.name == "connect_account"
+              and intent.f.get("ask") == "remove",
+              None if intent is None else (intent.name, intent.f))
+    intent = Q.match("how do i disconnect my slack")
+    check("a how-do-I question raises no removal",
+          intent is None or intent.f.get("ask") != "remove",
+          None if intent is None else (intent.name, intent.f))
+    C.reset_for_tests()
+    intent = Q.match("disconnect my slack")
+    got = Q.run(intent, S.get(), time.time())
+    check("with nothing saved it says so and raises no card",
+          "not connected" in got.reply and C.pending_cards() == [], got.reply)
+
+
 def main() -> int:
     try:
         for fn in (
@@ -754,6 +777,7 @@ def main() -> int:
             t_a_save_then_a_new_turn_answers_from_the_stored_record,
             t_a_save_records_the_receipt_and_never_the_value,
             t_connect_sentences_still_raise_the_card,
+            t_disconnect_sentences_raise_a_remove_card_and_questions_do_not,
         ):
             print(f"\n--- {fn.__name__} ---")
             try:
