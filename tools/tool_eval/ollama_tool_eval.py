@@ -369,10 +369,39 @@ def repair_messages(msgs, r):
                         + "; ".join(problems)})}]
 
 
+#: Set by --no-nudge: measure a turn WITHOUT the shipping no-call nudge, so one
+#: run before and one after show what the nudge is worth.
+NO_CALL_NUDGE_OFF = False
+
+
+def with_no_call_nudge(model, utt, offer, r):
+    """What a real first reply does when the model called nothing: the same
+    `jarvis_agent.no_call_nudge` the loop uses (one system line naming the shown
+    lookup tool the owner's words match), then ask ONCE more. Returns the reply
+    to score, with `nudged` set. A crash, a call, a question back, or a build
+    without the nudge leaves the reply as it was."""
+    r["nudged"] = False
+    fn = getattr(AG, "no_call_nudge", None) if AG is not None else None
+    if NO_CALL_NUDGE_OFF or fn is None or "crash" in r or r.get("calls"):
+        return r
+    shown = [((s or {}).get("function") or {}).get("name") for s in offer.schemas()]
+    nudge = fn(utt, r.get("content") or "", [n for n in shown if n])
+    if not nudge:
+        return r
+    msgs = list(r["msgs"]) + [{"role": "assistant", "content": r.get("content") or ""},
+                              {"role": "system", "content": nudge}]
+    r2 = converse(model, msgs, offer)
+    r2["nudged"] = True
+    r2["secs"] = r["secs"] + r2["secs"]
+    r2["prompt_tokens"] = r.get("prompt_tokens")
+    return r2
+
+
 def run_pick(model, lst, repair=False, cases=None):
     rows = []
     for utt, expected, required in (CASES + HELD_OUT if cases is None else cases):
-        r = converse(model, start(utt), Offer(lst, utt))
+        offer = Offer(lst, utt)
+        r = with_no_call_nudge(model, utt, offer, converse(model, start(utt), offer))
         s = score_pick(expected, required, r)
         s["fixed_by_retry"] = False
         needs_fix = expected is not None and (s["crash"] or (r.get("calls") and not s["args_ok"]))
@@ -383,6 +412,7 @@ def run_pick(model, lst, repair=False, cases=None):
                      "picked": [c["name"] for c in r.get("calls", [])],
                      "opened": r.get("opened", []), "secs": round(r["secs"], 2),
                      "prompt_tokens": r.get("prompt_tokens"),
+                     "nudged": r.get("nudged", False),
                      "pass": s["right_tool"] and s["args_ok"], **s})
     return rows
 
@@ -409,7 +439,8 @@ def score_ask(target, lookups, r):
 def run_ask(model, lst, cases=None):
     rows = []
     for utt, target, missing, lookups in (ASK_CASES if cases is None else cases):
-        r = converse(model, start(utt), Offer(lst, utt))
+        offer = Offer(lst, utt)
+        r = with_no_call_nudge(model, utt, offer, converse(model, start(utt), offer))
         outcome = score_ask(target, lookups, r)
         rows.append({"utt": utt, "missing": missing, "outcome": outcome,
                      "pass": outcome in ("asked", "looked_up"),
@@ -960,8 +991,12 @@ def main(argv=None):
                          "under the model's name (the careful choice), every run beside it")
     ap.add_argument("--allow-short-context", action="store_true",
                     help=f"test a model that loads with fewer than {MIN_CONTEXT} tokens anyway")
+    ap.add_argument("--no-nudge", action="store_true",
+                    help="measure without the no-call nudge (for a before/after run)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
+    global NO_CALL_NUDGE_OFF
+    NO_CALL_NUDGE_OFF = bool(a.no_nudge)
     if a.selftest:
         return selftest()
     if not a.url.startswith(("http://127.0.0.1", "http://localhost")):
