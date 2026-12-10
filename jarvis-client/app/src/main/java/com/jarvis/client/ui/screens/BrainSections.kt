@@ -293,6 +293,9 @@ internal object BrainSections {
                 // does; a Brain with no calendar still passes this line, because
                 // a plate that is not placed on the screen is not a lie.
                 Plate("calendar", guard = "brain.work.coming-up"),
+                // Habits and Mood (2026-12-10, HabitsMoodPlate.kt): beside Coming up.
+                Plate("habits", guard = "brain.work.habits"),
+                Plate("mood", guard = "brain.work.mood"),
                 Plate("spending", guard = "settings.spending"),
                 // Not guarded: the phone has no menu id for the chatbot money
                 // limits page (the desktop's own "Chatbot API keys" id is

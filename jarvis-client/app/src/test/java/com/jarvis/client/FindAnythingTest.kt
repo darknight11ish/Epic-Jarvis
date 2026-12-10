@@ -298,8 +298,11 @@ class FindAnythingTest {
             // place to add - the same shape as the Wi-Fi card above. The
             // catalogue still carries the name so the finder can say it is on
             // the PC only.
+            // 136 -> 138 (2026-12-10): Habits and Mood got their own menus,
+            // `brain.work.habits` and `brain.work.mood`, because both apps now
+            // draw a card for each.
             "the catalogue must still carry the names at all",
-            136,
+            138,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

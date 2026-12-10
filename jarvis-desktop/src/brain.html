@@ -819,6 +819,27 @@
               </form>
               <p class="note" id="today-hint">Or say "show gym bag on my Today page on Mondays and Wednesdays at 7". Delete removes a card at once; it is also under Coming up, where Pause skips it.</p>
             </div>
+            <!-- Habits and Mood (2026-12-10; JARVIS-API.md section 180; life-log.js,
+                 brain.js paintHabits / paintMood, brain/life_log.rs). The same two
+                 stores chat already writes ("I did stretching", "log my mood as 4"),
+                 with buttons on them. No score, streak or percentage anywhere, no
+                 approval card, nothing learned. The phone draws the same two cards
+                 (HabitsMoodPlate.kt). -->
+            <div class="card card-wide" id="habits-card" data-menu-id="brain.work.habits">
+              <h2>Habits</h2>
+              <p class="note" id="habits-note"></p>
+              <div id="habits-list"></div>
+              <form id="habits-new-form" class="todo-form" autocomplete="off">
+                <input id="habits-new-text" class="field todo-text" type="text" maxlength="300"
+                       placeholder="A habit, like Stretch for ten minutes" aria-label="A new habit, in your own words">
+                <button id="habits-new-add" class="btn small" type="submit">Add</button>
+              </form>
+            </div>
+            <div class="card card-wide" id="mood-card" data-menu-id="brain.work.mood">
+              <h2>Mood</h2>
+              <p class="note" id="mood-note"></p>
+              <div id="mood-body"></div>
+            </div>
             <div class="card card-wide" id="widgets-card" data-menu-id="brain.work.widgets">
               <h2>Widgets</h2>
               <p class="note" id="widgets-detail">Describe a small widget and Jarvis makes a preview: a heading, numbers, short lists, a bar and up to four buttons, from a fixed menu. You see the preview first, and nothing is added until you tap Add. Delete removes one at once.</p>

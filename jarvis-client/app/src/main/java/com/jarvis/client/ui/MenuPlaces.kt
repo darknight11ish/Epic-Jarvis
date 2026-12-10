@@ -156,6 +156,8 @@ object MenuPlaces {
         "widgets" to "brain.work.widgets",
         "coming-up" to "brain.work.coming-up",
         "goals" to "brain.work.goals",
+        "habits" to "brain.work.habits",
+        "mood" to "brain.work.mood",
         "spending" to "settings.spending",
         "retirement" to "brain.work.retirement",
         "quiz" to "brain.work.quiz",
