@@ -4237,7 +4237,19 @@ class JarvisApi(
      * Nothing here is logged: a round's body is the owner's voice.
      */
     suspend fun voiceEnroll(json: String): ApiResult<VoiceStrict.Answer> =
-        postVoice("/api/voice/enroll", json).map { (code, body) -> VoiceStrict.answer(code, body) }
+        uploadFailureInWords(json, postVoice("/api/voice/enroll", json))
+            .map { (code, body) -> VoiceStrict.answer(code, body) }
+
+    /**
+     * A big request that never got an answer was not "Atlas took too long to
+     * answer": the PC had not finished receiving it. Say that, and what to try.
+     * Small requests keep the ordinary words.
+     */
+    private fun <T> uploadFailureInWords(json: String, r: ApiResult<T>): ApiResult<T> {
+        val e = (r as? ApiResult.Failed)?.error as? ApiError.Unreachable ?: return r
+        if (json.length < UPLOAD_NOTE_BYTES || e.network !in setOf("read_timeout", "dropped")) return r
+        return ApiResult.Failed(ApiError.Unreachable(UPLOAD_STALLED, ""))
+    }
 
     /** `GET /api/voice/voices` - custom voices. Loads nothing on the PC. */
     suspend fun customVoices(): ApiResult<JsonObject> = probe(CustomVoices.PATH)
@@ -4321,7 +4333,11 @@ class JarvisApi(
             val body = json.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                client.newCall(req).execute().use { resp ->
+                // [uploadHttp], not [client]: these bodies carry recordings (up to
+                // about 4 MB), and [client]'s 15 s write window is too tight for that
+                // on a slow private-network link - the send failed with "took too
+                // long to answer" before the PC had read a byte of it (2026-12-09).
+                uploadHttp.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
                     when {
@@ -4867,6 +4883,15 @@ class JarvisApi(
         }
 
     companion object {
+        /** A request this big (characters, about bytes) that fails is an upload that did not finish. */
+        const val UPLOAD_NOTE_BYTES = 200_000
+
+        const val UPLOAD_STALLED =
+            "The recordings did not finish reaching your PC. Sending this much at once is not " +
+                "getting through, though the link is up. Nothing was changed. Try again; if it " +
+                "keeps happening, update Atlas on your PC so it can take the recordings in " +
+                "smaller pieces."
+
         private const val TAG = "JarvisApi"
 
         /**

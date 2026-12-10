@@ -3988,6 +3988,18 @@ as it is.
 ```
 {"mode": "train", "round": 1 | 2 | 3 | 4, "mic": "phone" | "desktop", "clips": [<base64 WAV>, ...],
  "free_speech": [null | "<prompt id>", ...], "add": false, "finish": false}
+
+A round may be sent in several small requests (since 2026-12-09, only when
+`gate.training.parts` is `true`): the first part as above (it replaces any
+earlier take of the round, so a retry starts clean), each later part with
+`"append": true` (its clips go after the ones held; any size from one clip; the
+round still holds at most 12 clips and 80 seconds), and, to raise the card, a
+last `{"mode": "train", "round": n, "mic", "add", "finish": true}` with no
+`clips`. A PC that does not say `parts` would REPLACE the round with every
+part, so a client sends such a PC the whole round in one request. The phone
+sends parts of at most three clips (about 1 MB) when a round has more than
+four, because one 12-clip request (about 4 MB) never finished arriving over a
+slow private link.
 ```
 
 `free_speech` (added 2026-10-19) is optional; when it is there it has exactly
