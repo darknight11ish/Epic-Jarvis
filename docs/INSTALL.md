@@ -23,6 +23,37 @@ and tests the result.
 
 ---
 
+## The one-step way (new PC, nothing installed)
+
+**Status: written and tested up to its plan screen, not yet run end to end on a
+clean PC.** If it stops, it says which step failed, and running it again is
+safe: whatever is already done is recognised and skipped.
+
+`scripts\install-atlas.ps1` is the whole install below in one go, and it needs
+no Git and no clone. It looks at the PC (Windows, graphics card and its memory,
+RAM, free disk), prints a plain plan with the model it recommends and the size
+of the download, and asks you **once**. Then it installs Python and Ollama with
+winget if they are missing, downloads Atlas as a zip, downloads the models,
+and hands over to `scripts\setup-jarvis.ps1`.
+
+Open PowerShell (Start menu, type `PowerShell`, Enter). First read the plan -
+this changes nothing:
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/darknight11ish/Epic-Jarvis/main/scripts/install-atlas.ps1'))) -Print
+```
+
+If you are happy with it, run the same line without `-Print`. (You can read the
+script first at `scripts/install-atlas.ps1` in this repository; it is the file
+that line downloads.) The recommendation is 9 GB-class `qwen3.5:9b` for a card
+with 10 GB or more and `qwen3.5:4b` otherwise; add `-Model <name>` to choose
+another. Installing the phone app and pairing are not part of it (part 3).
+
+The long way, step by step, follows - use it if the one-step way stops, or if
+you want to see each part.
+
+---
+
 ## Quick start: the shortest way to a first chat
 
 The fewest steps from a fresh Windows 11 PC to typing a question and getting
