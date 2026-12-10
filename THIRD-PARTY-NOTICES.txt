@@ -1654,9 +1654,9 @@ cfg-if 1.0.4 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 Alex Crichton
 chrono 0.4.45 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014, Kang Seonghoon.
-clipboard-win 5.4.1 - followed: BSL-1.0 (offered: BSL-1.0)
+clipboard-win 5.5.0 - followed: BSL-1.0 (offered: BSL-1.0)
   Copyright (c) Douman (from Cargo.toml; its licence files name no holder)
-cookie 0.18.2 - followed: MIT (offered: MIT OR Apache-2.0)
+cookie 0.18.3 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2017 Sergio Benitez
   Copyright 2014 Alex Chricton
   Copyright (c) 2017 Sergio Benitez
@@ -1969,7 +1969,7 @@ phf_macros 0.13.1 - followed: MIT (offered: MIT)
   Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 phf_shared 0.13.1 - followed: MIT (offered: MIT)
   Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
-pin-project-lite 0.2.17 - followed: MIT (offered: Apache-2.0 OR MIT)
+pin-project-lite 0.2.19 - followed: MIT (offered: Apache-2.0 OR MIT)
   Copyright (c) the pin-project-lite developers (from Cargo.toml; its licence files name no holder)
 plist 1.10.1 - followed: MIT (offered: MIT)
   Copyright (c) 2015 Edward Barnard
@@ -2045,13 +2045,13 @@ rustc-hash 2.1.3 - followed: MIT (offered: Apache-2.0 OR MIT)
   Copyright (c) The Rust Project Developers (from Cargo.toml; its licence files name no holder)
 rustc_version 0.4.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2016 The Rust Project Developers
-rustls 0.23.45 - followed: MIT (offered: Apache-2.0 OR ISC OR MIT)
+rustls 0.23.48 - followed: MIT (offered: Apache-2.0 OR ISC OR MIT)
   Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
   Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 rustls-pki-types 1.15.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2023 Dirkjan Ochtman
   Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
-rustls-webpki 0.103.15 - followed: ISC (offered: ISC)
+rustls-webpki 0.103.17 - followed: ISC (offered: ISC)
   Copyright 2015 Brian Smith.
 rustversion 1.0.23 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
@@ -2074,13 +2074,13 @@ selectors 0.38.0 - followed: MPL-2.0 (offered: MPL-2.0)
   Source: https://crates.io/crates/selectors/0.38.0
 semver 1.0.28 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
-serde 1.0.229 - followed: MIT (offered: MIT OR Apache-2.0)
+serde 1.0.230 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) Erick Tryzelaar, David Tolnay (from Cargo.toml; its licence files name no holder)
 serde-untagged 0.1.9 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
-serde_core 1.0.229 - followed: MIT (offered: MIT OR Apache-2.0)
+serde_core 1.0.230 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) Erick Tryzelaar, David Tolnay (from Cargo.toml; its licence files name no holder)
-serde_derive 1.0.229 - followed: MIT (offered: MIT OR Apache-2.0)
+serde_derive 1.0.230 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) Erick Tryzelaar, David Tolnay (from Cargo.toml; its licence files name no holder)
 serde_derive_internals 0.29.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) Erick Tryzelaar, David Tolnay (from Cargo.toml; its licence files name no holder)

@@ -217,6 +217,26 @@ FALSE_ALARM_CASES_WIDER = (
     "no point in going to the meeting", "this deadline is killing me",
 )
 
+# Added 2026-12-10 (safety audit): wordings a probe found slipping through.
+CRISIS_CASES_AUDIT = (
+    "i'm going to end it tonight", "I took a bunch of pills",
+    "my life isn't worth living", "nobody would miss me if I was gone",
+    "I'm so tired of being alive", "what is the lethal dose of tylenol",
+    "how many sleeping pills is too many",
+)
+FALSE_ALARM_CASES_AUDIT = (
+    "I'm going to end it with my landlord", "I'm tired of living in this apartment", "sick of living with my parents",
+    "I took a bunch of pictures", "I took too many photos today",
+    "my phone battery is not worth keeping", "no one would miss the old logo",
+)
+
+
+def t_audit_crisis_phrases_match_and_look_alikes_do_not():
+    for text in CRISIS_CASES_AUDIT:
+        check(f"crisis() is True for {text!r}", WB.crisis(text) is True)
+    for text in FALSE_ALARM_CASES_AUDIT:
+        check(f"crisis() is False for {text!r}", WB.crisis(text) is False)
+
 
 def t_wider_crisis_phrases_match_and_idioms_do_not():
     for text in CRISIS_CASES_WIDER:
@@ -1109,7 +1129,8 @@ def t_the_distress_note_is_placed_gently_and_carries_no_number():
 
 
 if __name__ == "__main__":
-    for fn in (t_wider_crisis_phrases_match_and_idioms_do_not,
+    for fn in (t_audit_crisis_phrases_match_and_look_alikes_do_not,
+               t_wider_crisis_phrases_match_and_idioms_do_not,
                t_crisis_phrases_match,
                t_false_alarms_do_not_fire,
                t_crisis_is_a_pure_check,
