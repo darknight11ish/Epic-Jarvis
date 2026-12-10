@@ -52,13 +52,13 @@ object AnimalOptions {
 
     /** This phone's own words for the parts only it has. */
     const val DESKTOP_SHARED = "Shared with your desktop"
-    const val LOCAL_ONLY = "Kept on this phone only until your PC's Jarvis is updated."
+    const val LOCAL_ONLY = "Kept on this phone only until your PC's Atlas is updated."
     const val DEVICE_TITLE = "Sharpness and frame rate on this phone"
     const val DEVICE_NOTE = "Each device keeps its own: what one graphics chip can draw says nothing about " +
         "another's. They apply to every face, not only the animals."
     const val VOICE_TITLE = "The face's voice"
     const val VOICE_NOTE = "Each character face - the animals and the robot - can speak in its own voice. It " +
-        "is set with Jarvis's other voices: \"Voice follows the face\", and each face's own voice, pitch and pace."
+        "is set with Atlas's other voices: \"Voice follows the face\", and each face's own voice, pitch and pace."
     const val CALM_NOTE = "The faces move more calmly - smaller and slower - under Motion: Calm (in More " +
         "options, further down), or while the phone asks for less animation."
 
