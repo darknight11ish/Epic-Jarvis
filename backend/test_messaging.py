@@ -55,18 +55,18 @@ def fake_post(ok=True, status=200):
 
 
 TOK = "xoxb-SECRET-TOKEN-1234"
-state = {"ok": True, "tainted": False, "token": TOK}
+state = {"ok": True, "outside": False, "token": TOK}
 
 
 def arm():
     """Install the gate and token source the way the real wiring will."""
-    M.install_gate(lambda did, sha: state["ok"], lambda: state["tainted"])
+    M.install_gate(lambda did, sha: state["ok"], lambda: state["outside"])
     M.install_token_source(lambda: state["token"])
 
 
 def reset():
     M.reset_for_tests()
-    state.update(ok=True, tainted=False, token=TOK)
+    state.update(ok=True, outside=False, token=TOK)
     arm()
 
 # ---- off by default
@@ -114,11 +114,11 @@ arm(); state["ok"] = False
 check("the card was not approved: nothing sends", block())
 state["ok"] = True
 check("a caller cannot pass its own approval flag", _raises_type(lambda: M.send(card["draft_id"], approved=True, framework=ON, post=fake_post())))
-check("a caller cannot pass its own taint flag", _raises_type(lambda: M.send(card["draft_id"], tainted=False, framework=ON, post=fake_post())))
+check("a caller cannot pass its own taint flag", _raises_type(lambda: M.send(card["draft_id"], outside=False, framework=ON, post=fake_post())))
 check("nothing was posted without approval", calls == [])
-state["tainted"] = True
-check("a tainted chat sends nothing", refused(lambda: M.send(card["draft_id"], framework=ON, post=fake_post()), "tainted"))
-state["tainted"] = False
+state["outside"] = True
+check("a tainted chat sends nothing", refused(lambda: M.send(card["draft_id"], framework=ON, post=fake_post()), "outside_text"))
+state["outside"] = False
 M.install_gate(lambda d, s: 1 / 0, lambda: False)
 check("a gate that errors means no send", block())
 M.install_gate(lambda d, s: "yes", lambda: False)

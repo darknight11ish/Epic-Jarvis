@@ -101,7 +101,7 @@ _REFUSALS = {
     "expired": "That draft expired. Ask me to write it again.",
     "sent": "That draft was already sent once. I send each approved draft one time only.",
     "unapproved": "That message has not been approved on its card, so it was not sent.",
-    "tainted": ("This conversation holds text from outside (a page, a notification, a file), "
+    "outside_text": ("This conversation holds text from outside (a page, a notification, a file), "
                 "so I will not send anything from it. Start a fresh chat and ask again."),
     "limit": "That is the most messages I will send in an hour. Try again later.",
     "token": "Slack is not connected on this PC, so nothing was sent.",
@@ -164,7 +164,7 @@ _lock = threading.Lock()
 _drafts: dict = {}
 _sent_at: list = []
 #: Installed by the gate / connect-account wiring, never passed by a caller.
-_gate: dict = {"approved": None, "tainted": None}
+_gate: dict = {"approved": None, "outside": None}
 _token_source: dict = {"get": None}
 
 
@@ -172,7 +172,7 @@ def install_gate(approved: Callable[[str, str], bool], tainted: Callable[[], boo
     """The gate's side: `approved(draft_id, sha)` is True only if the approval card
     for that draft with that exact text was approved; `tainted()` is True while the
     conversation holds outside text."""
-    _gate["approved"], _gate["tainted"] = approved, tainted
+    _gate["approved"], _gate["outside"] = approved, tainted
 
 
 def install_token_source(get: Callable[[], str]) -> None:
@@ -184,7 +184,7 @@ def reset_for_tests() -> None:
     with _lock:
         _drafts.clear()
         _sent_at.clear()
-    _gate.update(approved=None, tainted=None)
+    _gate.update(approved=None, outside=None)
     _token_source["get"] = None
 
 
@@ -309,7 +309,7 @@ def send(draft_id: str, *, framework: Optional[dict] = None,
     never from the caller; with no gate installed this refuses."""
     if not enabled(framework):
         raise MessagingRefused("off")
-    ask_approved, ask_tainted = _gate["approved"], _gate["tainted"]
+    ask_approved, ask_tainted = _gate["approved"], _gate["outside"]
     if ask_approved is None or ask_tainted is None:
         raise MessagingRefused("unapproved")
     try:
@@ -317,7 +317,7 @@ def send(draft_id: str, *, framework: Optional[dict] = None,
     except Exception:                                    # noqa: BLE001 - fail closed
         is_tainted = True
     if is_tainted:
-        raise MessagingRefused("tainted")
+        raise MessagingRefused("outside_text")
     now = clock()
     with _lock:
         _prune(now)
