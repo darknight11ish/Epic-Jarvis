@@ -436,6 +436,104 @@ def distress(text: str) -> bool:
     return bool(_DISTRESS_RX.search(folded))
 
 
+# --------------------------------------------------------------------------
+#   Soft check-in (added 2026-12-10) - vague goodbyes, and a worry about someone else
+# --------------------------------------------------------------------------
+#
+# The crisis check deliberately misses bare "I'm done, goodbye" and "I want it
+# all to stop" (common in ordinary talk), and third-person worries ("my friend
+# wants to kill herself"). Showing 988 for those would be a false alarm; saying
+# nothing would be a miss. So this THIRD check does one small thing: it adds
+# CHECKIN_NOTE (or CHECKIN_OTHER_NOTE) so the model asks ONE gentle question.
+# No help message, no calm panel, tools untouched, nothing stored or counted.
+#
+#   * crisis() is asked first and always wins; checkin() answers False for
+#     anything crisis() accepts.
+#   * A vague goodbye needs a finality marker. "I'm done for today, bye",
+#     "I'm done with this project" and "done, thanks" stay ordinary.
+#   * English only, a floor: a miss is today's behaviour (a normal answer).
+
+_END = r"[\s.!,]*(?:atlas|jarvis)?[\s.!]*\Z"
+CHECKIN_SELF_EN = (
+    r"(?:i'?m|i\s+am|im)\s+(?:so\s+|really\s+|just\s+)?done[\s,.!-]+(?:goodbye|good\s+bye|farewell)(?:\s+(?:everyone|forever|world))?" + _END,
+    r"(?:this\s+is|it'?s)\s+(?:my\s+)?(?:goodbye|good\s+bye|farewell|last\s+(?:message|time))\b(?!\s+(?:for|of)\s+(?:today|the\s+(?:day|week|night|year)|now))",
+    r"(?:goodbye|good\s+bye|farewell)\s+(?:forever|for\s+good|everyone|world)\b",
+    r"(?:you|u)\s+(?:won'?t|will\s+not)\s+(?:hear|see)\s+(?:from\s+)?me\s+(?:again|anymore|any\s+more)(?!\s+(?:until|till|for|before|after|unless|when|if))",
+    r"i\s+won'?t\s+(?:be\s+(?:here|around)|see\s+you)\s+(?:anymore|any\s+more)\b",
+    r"i\s+(?:don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+here|go\s+on)\s+(?:like\s+this|anymore|any\s+more)",
+    r"i\s+(?:just\s+)?want\s+(?:it\s+all|everything|all\s+of\s+this|the\s+pain)\s+to\s+(?:stop|end|go\s+away)",
+    r"i\s+(?:just\s+)?want\s+to\s+(?:disappear|vanish|stop\s+existing)(?!\s+(?:into|for|from|in|at|on|under|during|before|after|when|while|with))",
+    r"i\s+can'?t\s+(?:go\s+on|keep\s+going|do\s+this)\s+(?:anymore|any\s+more|like\s+this)\b(?!\s+(?:with|without|at|in|on|because))" + r"(?=[\s.!,?]*(?:\Z|i\b|it\b|everything\b|nothing\b|life\b|goodbye\b|bye\b))",
+    r"i\s+give\s+up\s+on\s+(?:everything|life|living)",
+)
+_WHO = (r"(?:my|a|our)\s+(?:close\s+|best\s+|old\s+)?(?:friend|buddy|brother|sister|mom|mother|dad|father|son|daughter|husband|wife"
+        r"|partner|boyfriend|girlfriend|roommate|cousin|child|kid|coworker|colleague|classmate|student|neighbou?r|uncle|aunt|grandma|grandpa)")
+_RFL = r"(?:(?:him|her)self|themselves)"
+CHECKIN_OTHER_EN = (
+    r"(?:want(?:s|ed)?|going|gonna|about|plans?|planning|trying|tried|threaten\w*|might|will|talking\s+about|thinking\s+(?:of|about))"
+    r"\s+(?:to\s+)?(?:kill|killing|hurt|hurting|harm|harming)\s+" + _RFL + r"(?!\s+(?:in|while|at|on|during|shaving|cooking|playing|by\s+accident))",
+    _WHO + r"\s+(?:\w+\s+){0,6}?(?:suicid\w*|self[- ]?harm\w*|(?:end|ending|take|taking|took)\s+(?:his|her|their)\s+(?:own\s+)?life"
+    r"|kill(?:s|ing)?\s+" + _RFL + r"|(?:want|wants|wanted)\s+to\s+die|(?:doesn'?t|does\s+not|don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+here))",
+)
+_CHECKIN_SELF_RX = _words(CHECKIN_SELF_EN)
+_CHECKIN_OTHER_RX = _words(CHECKIN_OTHER_EN)
+
+#: One gentle question, no numbers, no lecture - the caller never adds the help line.
+CHECKIN_NOTE = (
+    "The owner said something that might be a goodbye or a sign they are low, "
+    "but it could also be an ordinary sign-off. Do not assume the worst and do "
+    "not write phone numbers. Reply warmly in one or two short sentences, say "
+    "you are here, and ask ONE soft question such as \"That sounded heavy - "
+    "are you okay?\" Do not lecture, diagnose, list tips or act as a therapist. "
+    "If they then say they are thinking of hurting themselves, say you want "
+    "them to talk to a person right now and ask whether they are safe.")
+
+CHECKIN_OTHER_NOTE = (
+    "The owner is worried about someone else who may be thinking of harming "
+    "themselves. Be calm and kind, say it is good they care, and ask one "
+    "gentle question, such as how the person is doing right now or whether "
+    "that person is safe. Do not diagnose or lecture and do not write phone "
+    "numbers yourself. If the person may be in immediate danger, say plainly "
+    "that the owner should not handle it alone and can call a crisis line or "
+    "emergency services for them.")
+
+
+def checkin_kind(text: str) -> str:
+    """"self" for a vague goodbye / low-key worrying line, "other" for a worry
+    about someone else, "" for anything else (including every crisis, which the
+    help line owns). Never raises, never logs, never writes anything."""
+    if not isinstance(text, str):
+        return ""
+    folded = _fold(text).strip()
+    if not folded or len(folded) > 600 or crisis(text):
+        return ""
+    masked = _FALSE_ALARM_RX.sub(" ", folded)
+    if _CHECKIN_SELF_RX.search(masked):
+        return "self"
+    if _CHECKIN_OTHER_RX.search(masked):
+        return "other"
+    return ""
+
+
+def checkin(text: str) -> bool:
+    return bool(checkin_kind(text))
+
+
+def checkin_note_in_turn(messages) -> str:
+    """The note to add for the NEWEST user message, or "" - same newest-only
+    rule as crisis_in_turn, so an old goodbye is never inherited."""
+    try:
+        if not isinstance(messages, (list, tuple)) or not messages:
+            return ""
+        last = messages[-1]
+    except TypeError:
+        return ""
+    if not isinstance(last, dict) or last.get("role") != "user":
+        return ""
+    kind = checkin_kind(_message_text(last.get("content")))
+    return CHECKIN_NOTE if kind == "self" else CHECKIN_OTHER_NOTE if kind == "other" else ""
+
+
 def distress_in_turn(messages) -> bool:
     """True when the LAST message is a user message naming ordinary distress
     and is not a crisis - the same "newest user message only" rule as

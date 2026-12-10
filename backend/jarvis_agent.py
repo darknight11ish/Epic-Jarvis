@@ -18289,9 +18289,15 @@ def with_distress_note(msgs: list) -> list:
     is not changed; anything odd returns a plain copy. Never raises."""
     try:
         import jarvis_wellbeing
-        if not jarvis_wellbeing.distress_in_turn(msgs):
-            return list(msgs)
-        note = {"role": "system", "content": jarvis_wellbeing.DISTRESS_NOTE}
+        # A vague goodbye or a worry about someone else (jarvis_wellbeing.
+        # checkin_note_in_turn) gets its own one-question note instead of the
+        # ordinary-distress one - never both, never a help line.
+        text = jarvis_wellbeing.checkin_note_in_turn(msgs)
+        if not text:
+            if not jarvis_wellbeing.distress_in_turn(msgs):
+                return list(msgs)
+            text = jarvis_wellbeing.DISTRESS_NOTE
+        note = {"role": "system", "content": text}
     except Exception:
         return list(msgs)
     users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
