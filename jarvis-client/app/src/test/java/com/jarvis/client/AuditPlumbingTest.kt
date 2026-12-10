@@ -182,7 +182,7 @@ class AuditPlumbingTest {
         val home = source("ui/screens/HomeScreen.kt")
         assertTrue(
             "Send does not wait for a picture that is still being prepared",
-            home.contains("state.link == LinkState.CONNECTED && !state.pictureBusy"),
+            home.contains("!state.pictureBusy && !state.attachBusy"),
         )
     }
 

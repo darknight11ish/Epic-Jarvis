@@ -51,7 +51,7 @@ class PhoneFallbackSendTest {
     @Test
     fun `both send boxes use the fallback rule and the held line says the phone will try`() {
         val home = java.io.File("src/main/java/com/jarvis/client/ui/screens/HomeScreen.kt").readText()
-        assertEquals(2, Regex("PhoneFallbackPolicy\\.sendsWithoutLink").findAll(home).count())
+        assertEquals(2, Regex("sendsWithoutLink\\(false").findAll(home).count())
         assertTrue(home.contains("PhoneFallbackWords.HELD_LINE"))
         assertTrue(com.jarvis.client.localai.PhoneFallbackWords.HELD_LINE.contains("this phone"))
     }
