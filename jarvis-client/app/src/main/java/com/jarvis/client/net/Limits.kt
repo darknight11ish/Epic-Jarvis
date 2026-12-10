@@ -123,7 +123,7 @@ object Limits {
     /** Nothing to offer: either an older PC, or every row is one this phone may not change. */
     const val EMPTY = "There is nothing here your phone may change."
     const val MISSING =
-        "Your PC's Jarvis does not have these settings yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have these settings yet - run apply-patches.ps1 on the PC."
 
     // ------------------------------------------------------------- rows ----
 
