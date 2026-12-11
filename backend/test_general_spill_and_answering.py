@@ -150,5 +150,36 @@ check("a reader that blows up never raises", v["matches"] is None and v["why"], 
 check("/api/presets carries the block (jarvis_models lives only in the base, so read the source)",
       '"answering": answering_view(chosen_preset, lane_url)' in Path(P.__file__).read_text(encoding="utf-8"))
 
+# --- 3. "which model are you?" names what really answers (D6) -----------------
+import jarvis_model_knowledge as K  # noqa: E402
+
+_saved = (P.choice, P.by_id, P.answering_view, P._persisted_lane_url)
+
+
+class _Row:
+    title = "General"
+    model = MODEL
+
+
+try:
+    P.choice = lambda: "general"
+    P.by_id = lambda _i: _Row()
+    P._persisted_lane_url = lambda: "http://lane"
+    P.answering_view = lambda *a, **k: {"checked": True, "matches": False,
+        "model": "qwen3.5:9b", "loaded": ["qwen3.5:9b"], "wanted": MODEL, "why": ""}
+    line = K.prompt_line()
+    check("prompt line names the model really answering, not the saved one",
+          "running as qwen3.5:9b" in line and "is not loaded" in line
+          and "running as " + MODEL not in line, line)
+    P.answering_view = lambda *a, **k: {"checked": True, "matches": None,
+        "model": "", "loaded": [], "wanted": MODEL, "why": "not read"}
+    check("an unread lane is never turned into a claim",
+          K._not_loaded_view() is None)
+    P.answering_view = lambda *a, **k: 1 / 0
+    check("a reader that blows up never breaks the prompt line",
+          K._not_loaded_view() is None)
+finally:
+    P.choice, P.by_id, P.answering_view, P._persisted_lane_url = _saved
+
 print(f"\n{passed} passed, 0 skipped, {len(fails)} failed")
 sys.exit(1 if fails else 0)

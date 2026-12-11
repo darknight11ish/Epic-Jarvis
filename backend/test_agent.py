@@ -1554,6 +1554,37 @@ def t_a_model_that_cannot_use_tools_is_offered_none_and_told_plainly():
           AG.error_code(msg) is None, AG.error_code(msg))
 
 
+def t_by_default_a_live_turn_uses_typed_chats_model_and_server():
+    """own_model off (2026-12-05): the real turn_overrides answers None, so a
+    spoken Live turn asks the same model on the same server as a typed one."""
+    import jarvis_live as L
+    responses = [{"choices": [{"message": {"role": "assistant", "content": "hi"}}]}]
+    opener, calls = scripted_stream(responses)
+    urls = []
+
+    def open2(url, payload):
+        urls.append(url)
+        return opener(url, payload)
+
+    saved = L._live_cfg
+    L._live_cfg = lambda key, default=None: default
+    try:
+        with NoRealIO():
+            AG.run_local_turn(
+                [{"role": "user", "content": "hello", "live": True,
+                  "provenance": "voice"}], "typed:8b",
+                ollama_url="http://127.0.0.1:11434", stream_out=lambda b: None,
+                gate_check=allow, open_stream=open2,
+                request={"messages": [{"role": "user", "content": "hello",
+                                       "live": True, "provenance": "voice"}]})
+    finally:
+        L._live_cfg = saved
+    check("by default a Live turn asks typed chat's own model",
+          calls and calls[0].get("model") == "typed:8b", calls[:1])
+    check("...on typed chat's own server",
+          urls == ["http://127.0.0.1:11434/v1/chat/completions"], urls)
+
+
 def t_a_live_turn_uses_the_live_model_lane_and_short_tool_list():
     """Live-only: `[live]` model + the one injected lane URL + 16K context +
     the shorter top-K diet. Typed chat is untouched (the default arguments)."""
@@ -1824,6 +1855,7 @@ if __name__ == "__main__":
                t_a_second_card_turn_carries_the_jarvis_system_block,
                t_the_rules_stay_first_after_trimming_and_for_an_app_s_own_note,
                t_a_model_that_cannot_use_tools_is_offered_none_and_told_plainly,
+               t_by_default_a_live_turn_uses_typed_chats_model_and_server,
                t_a_live_turn_uses_the_live_model_lane_and_short_tool_list,
                t_a_claimed_memory_search_that_never_ran_is_corrected,
                t_a_claimed_notes_search_names_notes_not_memory,

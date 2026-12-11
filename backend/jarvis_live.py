@@ -402,14 +402,40 @@ def _installed_models(url: Optional[str] = None) -> set:
         return set()
 
 
+def own_model_on() -> bool:
+    """`[live] own_model` - OFF unless it really says true (2026-12-05).
+
+    OFF, the default and what a settings file without the key means: Live asks
+    the same model, on the same server, at the same memory size as typed chat -
+    the loaded preset's. Only one preset's model is loaded at a time, and the
+    old Live-only model was a second one. ON: the 2026-10-18 setup, where Live
+    uses `[live] model` on `lane_url()` with `[live] context_tokens`."""
+    return _live_cfg("own_model", False) is True
+
+
+def chat_lane_url() -> Optional[str]:
+    """The server typed chat's preset chose, or None for the usual one."""
+    try:
+        import jarvis_presets                                   # noqa: PLC0415
+        return str(jarvis_presets._persisted_lane_url() or "").rstrip("/") or None
+    except Exception:
+        return None
+
+
 def live_model_choice(url: Optional[str] = None) -> dict:
-    """The `[live] model` (default qwen3:8b), or the 9B fallback in words.
+    """The model Live will use. With `own_model` off: the chat's own model.
+
+    With it on: the `[live] model` (default qwen3:8b), or the 9B fallback in
+    words.
 
     Returns {"model", "fallback", "line", "available"}. Missing/unreadable
     config keeps the shipped default; the model is only changed when Ollama
     positively says the primary is absent AND the fallback is present. An
     Ollama that cannot be asked changes nothing (fail closed on the setting).
     """
+    if not own_model_on():
+        return {"model": _chat_model() or "", "fallback": False, "line": "",
+                "available": True}
     primary = str(_live_cfg("model", "qwen3:8b") or "qwen3:8b").strip() or "qwen3:8b"
     fallback = str(_live_cfg("fallback_model", "qwen3.5:9b") or "qwen3.5:9b").strip()
     models = _installed_models(url)
@@ -440,16 +466,21 @@ def current_live_model() -> str:
     return str(_live_cfg("model", "qwen3:8b") or "qwen3:8b").strip() or "qwen3:8b"
 
 
-def turn_overrides(model: str, ollama_url: str, context_length=None) -> dict:
-    """The Live-only turn settings, as one testable value.
+def turn_overrides(model: str, ollama_url: str, context_length=None) -> Optional[dict]:
+    """The Live-only turn settings, as one testable value - or None.
 
-    `model` and `ollama_url` are the typed-chat call's arguments; this replaces
+    None (`own_model` off, the default): a Live turn keeps typed chat's model,
+    server and memory size, so nothing second is loaded and nothing reloads.
+
+    With `own_model` on, `model` and `ollama_url` are the typed-chat call's arguments; this replaces
     them for a Live turn with `[live]` model and the one injected lane URL.
     Context is capped at `[live] context_tokens` (16K). The tool limit is a
     floor, never a cut: it is at least typed chat's own diet size, so a spoken
     turn is never shown a narrower tool list than a typed one (2026-11-01).
     Typed chat never calls this.
     """
+    if not own_model_on():
+        return None
     limits = live_limits()
     cap = int(limits["context_tokens"])
     ctx = cap if context_length is None else min(int(context_length), cap)
@@ -1068,15 +1099,20 @@ def _default_warm() -> None:
 
     The measured warm chain makes STT + Kokoro + the model the three cold
     loads; at Start Live this loads all three at once (STT/TTS/VAD through
-    jarvis_speech.prewarm, then the Live model through warm_everyday). The
-    model is `[live] model`, default qwen3:8b, with the one plain fallback
-    line from live_model_choice; the URL is the single injected lane_url().
-    Never on Standby (the caller decides) and never raises into the session.
+    jarvis_speech.prewarm, then the model through warm_everyday). With
+    `own_model` off that is the chat's own model on its own server
+    (warm_everyday chooses the model, and does nothing for a preset on the
+    three-card server, which applying the preset already loaded). With it on,
+    `[live] model` on lane_url(). Never on Standby (the caller decides) and
+    never raises into the session.
     """
+    own = own_model_on()
     choice = live_model_choice()
+    url = lane_url() if own else chat_lane_url()
+    model = choice["model"] if own else None
     globals().get("ENGINE")._warm = {"model": choice["model"],
         "fallback": bool(choice["fallback"]), "line": choice["line"],
-        "available": bool(choice["available"]), "lane_url": lane_url(),
+        "available": bool(choice["available"]), "lane_url": url or "",
         "warm": False}
     def run():
         out = {}
@@ -1088,7 +1124,7 @@ def _default_warm() -> None:
         try:
             import jarvis_agent
             out["model"] = bool(jarvis_agent.warm_everyday(
-                ollama_url=lane_url(), model=choice["model"]))
+                ollama_url=url, model=model))
         except Exception as exc:
             out["model"] = False
             out["model_why"] = type(exc).__name__

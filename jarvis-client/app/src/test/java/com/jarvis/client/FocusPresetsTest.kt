@@ -691,4 +691,40 @@ class FocusPresetsTest {
             (FocusPresets.readOf(ApiResult.Failed(ApiError.NotFound)) as FocusPresets.Read.Failed).words,
         )
     }
+    /**
+     * Field report 2026-12-10 (D4/D6): the chosen General model failed to load
+     * and a smaller one answered while the screen still named General. The PC's
+     * `answering` block now says what the lane really holds; only an explicit
+     * `matches: false` with a model counts, and silence is never a claim.
+     */
+    @Test
+    fun answeringNamesTheModelThatReallyAnswers() {
+        val base = FocusPresets.View(view.presets, chosen = "coding", found = null, switchPath = null)
+        val fell = FocusPresets.parse(
+            buildJsonObject {
+                put("presets", JsonArray(fixture["presets"] as JsonArray))
+                put("chosen", "coding")
+                put("answering", buildJsonObject {
+                    put("matches", false)
+                    put("model", "qwen3.5:9b")
+                })
+            },
+        )!!
+        assertTrue(fell.answering!!.mismatch)
+        assertEquals(
+            "Not loaded: you picked Coding, but qwen3.5:9b is answering instead." to false,
+            FocusPresets.statusBox(fell, null),
+        )
+        assertEquals("Coding (not running)", FocusPresets.chipLabel(fell))
+        // Not read / matches / no model named: no claim.
+        for (a in listOf(
+            FocusPresets.Answering(null, ""),
+            FocusPresets.Answering(true, "qwen3.5:9b"),
+            FocusPresets.Answering(false, ""),
+        )) {
+            assertFalse(a.mismatch)
+            assertEquals("Coding", FocusPresets.chipLabel(base.copy(answering = a)))
+        }
+        assertNull(base.answering)
+    }
 }

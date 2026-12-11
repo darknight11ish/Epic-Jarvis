@@ -239,8 +239,15 @@ def t_the_live_tool_limit_is_a_floor_not_a_cut():
               L.live_tool_limit() == 12, L.live_tool_limit())
     finally:
         L._live_int = saved
-    ov = L.turn_overrides("typed:8b", "http://127.0.0.1:11434", 196608)
-    check("a Live turn still caps the context at [live] context_tokens",
+    check("by default a Live turn changes no model, server or window (2026-12-05)",
+          L.turn_overrides("typed:8b", "http://127.0.0.1:11434", 196608) is None)
+    saved_cfg = L._live_cfg
+    L._live_cfg = lambda key, default=None: True if key == "own_model" else saved_cfg(key, default)
+    try:
+        ov = L.turn_overrides("typed:8b", "http://127.0.0.1:11434", 196608)
+    finally:
+        L._live_cfg = saved_cfg
+    check("with own_model on, a Live turn caps the context at [live] context_tokens",
           ov["context_length"] == 16384, ov)
     check("...and reports a tool limit no smaller than typed chat's",
           ov["tool_limit"] >= A.TOOL_DIET_LIMIT, ov)

@@ -355,8 +355,41 @@ def switch_model(model) -> tuple:
     return 200, {"ok": True, "model": ref, "waiting": True}
 
 
+def _not_loaded_view() -> Optional[dict]:
+    """The lane's own answer when the chosen preset's model is NOT what is loaded.
+
+    Field report 2026-12-10 (0.2.682, D6): gemma4:26b failed to load, qwen3.5:9b
+    answered, and "which model are you?" said gemma4:26b because the saved name
+    was read, not the lane. `jarvis_presets.answering_view` reads `/api/ps` (a
+    short cache keeps this cheap). Only an explicit `matches: False` with a
+    model name counts; "not read" is never turned into a claim. Never raises.
+    """
+    try:
+        import jarvis_presets as P
+        chosen = P.by_id(P.choice()) if P.choice() else None
+        if chosen is None:
+            return None
+        lane = P._persisted_lane_url() or P._active_url()
+        view = P.answering_view(chosen, lane)
+        if view.get("matches") is False and view.get("model"):
+            view = dict(view)
+            view["title"] = str(getattr(chosen, "title", "") or "")
+            return view
+    except Exception:
+        pass
+    return None
+
+
 def prompt_line() -> str:
     """The one honest line for the model's system prompt: model, and preset."""
+    fell = _not_loaded_view()
+    if fell:
+        title = fell.get("title") or "chosen"
+        return (f"You are running as {fell['model']} on this PC. The "
+                f"\"{title}\" preset is chosen, but its model "
+                f"{fell.get('wanted') or 'the one it names'} is not loaded, so "
+                f"{fell['model']} is what is really answering. Say that if "
+                "asked which model you are; do not claim the other one.")
     model = current_model()
     preset = current_preset()
     if not model and not preset:
