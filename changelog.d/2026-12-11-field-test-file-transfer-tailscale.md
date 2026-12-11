@@ -1,0 +1,1 @@
+- **A field-test page for sending files both ways and for Tailscale:** step-by-step rows for sending a file from the PC to the phone, from the phone to the PC, and for pairing, reconnecting and transferring over Tailscale. Nothing in the app changed; this is the checklist for proving it on the real devices.
