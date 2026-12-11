@@ -133,6 +133,18 @@ export function labelDone(name) {
   return `${name} is what this device is called now.`;
 }
 
+/** The heading over a phone's switches (the per-phone abilities page, 2026-12-11). */
+export const ABILITIES_TITLE = "What this phone may do";
+
+/** The sentence under the heading: what a switch does, and what it does not. */
+export const ABILITIES_HINT =
+  "Everything is on until you switch it off. A switch you turn off stops that one thing for this phone only, at once. Turning it back on is only possible here, on the PC.";
+
+/** What is said once the PC has taken a switch: the PC's own sentence, else this. */
+export function abilityDone(said) {
+  return String(said || "That is changed.");
+}
+
 /**
  * The PC's own sentence for a label it could not accept, from
  * `DEVICES_WORDS["bad_label"]`. Used when the PC is the one that refused;

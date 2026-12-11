@@ -3828,6 +3828,17 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return { ok: true, id: args.id, label: row.label, name: row.name,
                      shown: row.shown, was_this_device: false, http: 200 };
           }
+          case "devices_abilities": {
+            const d = window.__devices;
+            if (d.abilitiesFails) throw new Error(d.abilitiesFails);
+            const row = d.list.devices.find((x) => x.id === args.id);
+            if (!row) throw new Error("No such device.");
+            const a = (row.abilities || []).find((x) => x.id === args.ability);
+            if (!a) throw new Error("No such ability.");
+            a.on = args.on === true;
+            return { ok: true, id: args.id, ability: args.ability, on: a.on,
+                     abilities: row.abilities, said: `${row.shown} was changed.`, http: 200 };
+          }
           case "devices_shared": {
             const d = window.__devices;
             if (d.sharedFails) throw new Error(d.sharedFails);

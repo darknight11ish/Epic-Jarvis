@@ -3069,6 +3069,14 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The per-phone abilities switches are changed on the PC only; the phone shows them read-only**
+  (2026-12-11). A phone that could flip its own switches could widen what it may do, so
+  `POST /api/devices/abilities` refuses every caller but this PC (`pc_only`). The desktop's Settings,
+  Devices has the checkboxes; the phone's Devices screen says "Switched off on your PC: ..." under a
+  phone and, when it hits a switched-off thing, shows the PC's own sentence (the PC answers 423, not
+  401/403, so the phone does not tell the owner to pair again). Ring my phone and the PC's reads of
+  the phone are PC-to-phone and are not covered in this first slice.
+
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
