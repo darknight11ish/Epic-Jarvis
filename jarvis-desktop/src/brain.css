@@ -2146,7 +2146,7 @@ body {
   border: 1px dotted var(--text-faint);
 }
 .habit-day.pad { border-color: transparent; }
-.habit-day[data-state="done"] { background: var(--accent); border: 0; color: #fff; font-weight: 600; }
+.habit-day[data-state="done"] { background: rgb(var(--accent-rgb) / 0.35); border: 1px solid var(--accent); font-weight: 600; }
 .habit-day[data-state="future"] { opacity: 0.45; border-style: solid; }
 .habit-day.today { outline: 2px solid var(--accent); outline-offset: 1px; }
 
