@@ -3842,6 +3842,40 @@ def _load_times() -> dict:
         return {}
 
 
+def load_signature(p) -> str:
+    """What a load time is a time FOR: the model, the window and the lane/mode.
+
+    A load time only predicts the next load of the same thing. A preset whose
+    model was swapped, whose window was raised or whose lane changed loads a
+    different amount of data, so its old time must not be shown as the estimate
+    (2026-12-11, the owner's question: "does the loading bar update if the
+    preset's model changes?").
+    """
+    return f"{p.model}|{_window_of(p)}|{p.lane}|{p.mode}"
+
+
+def usual_load_seconds(p) -> Optional[float]:
+    """The estimate for loading this preset NOW, or None.
+
+    1. The last timed load of exactly this model, window and lane, on this PC.
+    2. Otherwise the cold-load time recorded for it in its own `measured`
+       receipt - only when that receipt was taken at the window in use.
+    3. Otherwise nothing: no percent, no time left, rather than a guess.
+    An old plain-number record has no model on it, so it is not trusted.
+    """
+    got = _load_times().get(p.id)
+    if isinstance(got, dict) and got.get("sig") == load_signature(p):
+        s = got.get("s")
+        if isinstance(s, (int, float)) and s > 0:
+            return float(s)
+    m = p.measured or {}
+    cold = m.get("cold_load_s")
+    if (isinstance(cold, (int, float)) and cold > 0
+            and int(m.get("context_measured") or 0) == int(_window_of(p))):
+        return float(cold)
+    return None
+
+
 class _Loading:
     def __init__(self, preset_id, *, timed: bool):
         self.pid, self.timed, self.ok = str(preset_id or ""), timed, False
@@ -3850,12 +3884,10 @@ class _Loading:
         import time
         p = by_id(self.pid)
         if p is not None:
-            usual = _load_times().get(self.pid)
             _LOADING.update({"title": p.view().get("title") or self.pid,
                              "started": time.time(),
                              "carded": not self.timed,
-                             "usual_seconds": usual if isinstance(usual, (int, float))
-                             and usual > 0 else None})
+                             "usual_seconds": usual_load_seconds(p)})
         return self
 
     def result(self, got) -> None:
@@ -3872,7 +3904,8 @@ class _Loading:
             if took >= 5:       # re-picking what is already loaded is not a load
                 try:
                     times = _load_times()
-                    times[self.pid] = took
+                    p = by_id(self.pid)
+                    times[self.pid] = {"s": took, "sig": load_signature(p) if p else ""}
                     _config_dir().mkdir(parents=True, exist_ok=True)
                     _times_path().write_text(json.dumps(times) + "\n", encoding="utf-8")
                 except Exception:

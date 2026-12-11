@@ -1262,6 +1262,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -2136,6 +2140,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": false,
@@ -2981,6 +2989,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -4076,6 +4088,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -5134,6 +5150,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -6194,6 +6214,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -7232,6 +7256,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -8292,6 +8320,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -9350,6 +9382,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -10410,6 +10446,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -11468,6 +11508,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -12528,6 +12572,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -13401,6 +13449,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -14301,6 +14353,10 @@
           "small": null,
           "strong": null
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "spectral-v1",
         "enabled": true,
         "enrolled": false,
@@ -15132,6 +15188,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -15988,6 +16048,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -17048,6 +17112,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -18106,6 +18174,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -19166,6 +19238,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -20165,6 +20241,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -21076,6 +21156,10 @@
           },
           "strong": null
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": true,
@@ -21934,6 +22018,10 @@
             "where": "shipped with Jarvis"
           }
         },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
+        },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
         "enrolled": false,
@@ -22775,6 +22863,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -23656,6 +23748,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -24542,6 +24638,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,
@@ -25608,6 +25708,10 @@
             "speakers": 300,
             "where": "shipped with Jarvis"
           }
+        },
+        "dictate": {
+          "available": true,
+          "source": "dictate"
         },
         "embedder": "sherpa-onnx:357a834f702b",
         "enabled": true,

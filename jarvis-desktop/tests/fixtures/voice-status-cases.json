@@ -35,6 +35,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -867,6 +871,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": false,
@@ -1688,6 +1696,10 @@
       "cohort": {
         "small": null,
         "strong": null
+      },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -2521,6 +2533,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -3353,6 +3369,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -4184,6 +4204,10 @@
       "cohort": {
         "small": null,
         "strong": null
+      },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -5028,6 +5052,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -5859,6 +5887,10 @@
       "cohort": {
         "small": null,
         "strong": null
+      },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
       },
       "embedder": "spectral-v1",
       "enabled": true,

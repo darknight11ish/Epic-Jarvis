@@ -5779,6 +5779,14 @@ private fun Composer(
             )
         }
     }
+    // Dictate (2026-12-10, "phone mic to PC"): speak into the box instead of
+    // typing. The PC writes the words down; they are added to the box and
+    // NOT sent - the owner reads them and taps Send. Not a voice turn.
+    if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
+        com.jarvis.client.ui.parts.DictateButton(
+            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+        )
+    }
     // The talk button's own state while a hands-free answer window is open:
     // the words are the shared constant, so the button, the notification and
     // the Settings row cannot describe the same window differently.

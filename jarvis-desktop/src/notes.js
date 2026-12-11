@@ -600,6 +600,64 @@ export function shortcutAction(event) {
  * markdown it inserts. It never saves: the caller's `plate.onDraft` only
  * remembers the words in the page.
  */
+/**
+ * Words dictated into the box: after what is before the cursor, with one
+ * space between unless that side already has whitespace (or nothing).
+ * Pure; the page puts the result in the box.
+ */
+export function insertDictated(value, start, end, words) {
+  const w = String(words || "").trim();
+  if (!w) return { text: value, cursor: end };
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+  const lead = before && !/\s$/.test(before) ? " " : "";
+  const tail = after && !/^\s/.test(after) ? " " : "";
+  const text = before + lead + w + tail + after;
+  return { text, cursor: (before + lead + w).length };
+}
+
+function dictateButton(plate, text, ui) {
+  const { button } = ui;
+  let on = false;
+  const b = button("Dictate", async () => {
+    if (!on) {
+      try {
+        await plate.dictate.start();
+        on = true;
+        b.textContent = "Done";
+        b.setAttribute("aria-pressed", "true");
+      } catch (error) {
+        if (plate.dictate.say) plate.dictate.say(String((error && error.message) || error));
+      }
+      return;
+    }
+    on = false;
+    b.disabled = true;
+    b.textContent = "Writing it down…";
+    b.setAttribute("aria-pressed", "false");
+    try {
+      const said = await plate.dictate.stop();
+      if (said) {
+        const r = insertDictated(text.value, text.selectionStart, text.selectionEnd, said);
+        text.value = r.text;
+        text.focus();
+        text.setSelectionRange(r.cursor, r.cursor);
+        if (plate.onDraft) plate.onDraft(text.value);
+      }
+    } catch (error) {
+      if (plate.dictate.say) plate.dictate.say(String((error && error.message) || error));
+    } finally {
+      b.disabled = false;
+      b.textContent = "Dictate";
+    }
+  }, {
+    title: "Speak, and your words are written in the box at the cursor. Click again to finish. "
+      + "Nothing is saved - Save asks you first.",
+  });
+  b.setAttribute("aria-pressed", "false");
+  return b;
+}
+
 function editorTools(plate, text, open, ui) {
   const { el } = ui;
   const title = String(open.path || "").split("/").pop().replace(/\.md$/i, "");
@@ -808,6 +866,9 @@ export function renderNotes(container, plate, ui) {
     // A save already waiting for its card cannot be sent twice.
     if (plate.saving || (said && said.final === false)) save.disabled = true;
     actions.append(save);
+    // Dictate (2026-12-10): speak, and the PC's words are put in the box at the
+    // cursor. Nothing is saved - Save above is still the note's own card.
+    if (plate.dictate) actions.append(dictateButton(plate, text, ui));
     actions.append(button("Open it again", () => plate.onReload(), {
       title: "Reads the note from disk again, throwing away your unsaved words in the box.",
     }));
