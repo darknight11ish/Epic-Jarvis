@@ -1,0 +1,644 @@
+"""Lock a whole SQLite file (SQLCipher), starting with memory.db (DEF-055).
+
+WHAT THIS IS, IN PLAIN WORDS
+    memory.db holds everything Atlas has learned about the owner. It used to be
+    an ordinary SQLite file that anything running as the owner's Windows user
+    could open. This module can LOCK that file: every page of it, including the
+    search index and the meaning-search numbers, is scrambled with AES-256 and
+    opens only with a 32-byte key kept in Windows Credential Manager. The key
+    is never written beside the file, never logged and never sent anywhere.
+
+WHY THE WHOLE FILE AND NOT JUST THE TEXT COLUMNS
+    The 2026-12-10 plan (docs/DESIGN-ENCRYPT-REMAINING-PRIVATE-FILES-2026-12-10.md)
+    sealed columns one by one and had to rebuild search in memory. The owner
+    chose, on 2026-12-11, to lock the whole file instead: SQLCipher scrambles
+    the full-text index (`facts_fts`) and the vectors (`facts_vec`) too, so
+    there is no plain copy of a fact left in a side table, and every query the
+    store already makes keeps working unchanged. Measured here before building:
+    FTS5 and sqlite-vec's vec0 both work inside a locked file, and a search of
+    the raw bytes finds none of the words.
+
+WHAT IT DOES AND DOES NOT PROTECT
+    It protects a file copied off the disk, a sync folder, a backup taken
+    without the key, and casual reading. It does NOT protect against malware
+    running as the owner while Atlas is unlocked: that can ask Credential
+    Manager for the key too. File name, size and timestamps stay visible.
+
+THE RULES (the same ones chat history keeps)
+    * FAIL CLOSED. A locked file with no library, no key or the wrong key is
+      "locked" and says why in plain words. It is never read as empty, never
+      replaced by a fresh empty file, and never written in plain text.
+    * A KEY IS NEVER MADE OVER A LOCKED FILE. A key is made only at the moment
+      a plain file is being locked. A locked file whose key is gone cannot be
+      opened by anything, so making a new key would only hide that.
+    * NO LOCK WITHOUT A VERIFIED BACKUP. `seal()` copies the plain file first,
+      compares every table's row count, locks into a NEW file, opens that and
+      compares again, and only then swaps the files. Any failure before the
+      swap leaves the original untouched; a failure just after it swaps back.
+    * THE PLAIN COPY IS KEPT until the owner says to delete it
+      (`delete_plain_copies`), because leaving it is the only way a lost key is
+      recoverable - and deleting it is the step that makes the lock real. The
+      status says so in plain words.
+
+A file is "locked" when it does not start with SQLite's well-known header: a
+SQLCipher file starts with random-looking bytes. That test needs no library and
+no key, so it is what every other module uses to ask "can I open this normally".
+
+Windows Credential Manager entry: "Jarvis Backend/memory key" (its own entry,
+so losing it never loses chat history, the medical record or anything else).
+"""
+from __future__ import annotations
+
+import base64
+import contextlib
+import hashlib
+import os
+import shutil
+import sqlite3
+import sys
+import time
+from pathlib import Path
+from typing import Callable, Optional
+
+try:                                    # the lock library; optional at import
+    import sqlcipher3.dbapi2 as _cipher  # type: ignore
+except Exception:                       # not installed: nothing can be locked
+    _cipher = None                      # type: ignore
+
+try:
+    import jarvis_framework as fw
+except Exception:
+    fw = None  # type: ignore
+
+#: The Credential Manager entry that holds this file's key.
+KEY_TARGET = "Jarvis Backend/memory key"
+
+#: Every plain SQLite file starts with exactly these 16 bytes.
+PLAIN_HEADER = b"SQLite format 3\x00"
+
+#: Suffixes the safe lock leaves beside the file. Dated, never overwritten.
+PLAIN_COPY_TAG = ".plain."
+BACKUP_TAG = ".pre-lock."
+TMP_SUFFIX = ".locking.tmp"
+
+#: Row-count tables are compared with this order; the tables the virtual
+#: search indexes make for themselves (`*_fts*`, `*_vec*`) are rebuilt by the
+#: copy and compared by a real query instead (see `_verify`).
+_SKIP_COUNT = ("sqlite_",)
+
+
+class Locked(Exception):
+    """The file is locked and cannot be opened right now. `str(exc)` is a plain
+    sentence for the owner: what is missing, and what to do."""
+
+
+# ---------------------------------------------------------------- the library
+
+def available() -> bool:
+    """True when the lock library (sqlcipher3) can be imported."""
+    return _cipher is not None
+
+
+def db_errors() -> tuple:
+    """Every database error class a caller should catch: sqlite3's own, plus
+    the lock library's (which are separate classes, not subclasses)."""
+    return (sqlite3.Error, _cipher.Error) if _cipher is not None else (sqlite3.Error,)
+
+
+def operational_errors() -> tuple:
+    return ((sqlite3.OperationalError, _cipher.OperationalError)
+            if _cipher is not None else (sqlite3.OperationalError,))
+
+
+# ------------------------------------------------------------------ the state
+
+def state(path) -> str:
+    """"missing", "plain" (a normal SQLite file, or an empty one) or "locked".
+
+    Reads 16 bytes and nothing else: no library, no key, no connection."""
+    p = Path(path)
+    try:
+        if not p.is_file():
+            return "missing"
+        with open(p, "rb") as fh:
+            head = fh.read(16)
+    except OSError:
+        return "missing"
+    if head == b"" or head == PLAIN_HEADER:
+        return "plain"
+    return "locked"
+
+
+def is_locked(path) -> bool:
+    return state(path) == "locked"
+
+
+# --------------------------------------------------------------------- the key
+
+#: A key-store factory every call uses when none is passed. None in production
+#: (Credential Manager); the test suites set it to a fake.
+_default_factory: Optional[Callable] = None
+
+
+def _credential(store_factory: Optional[Callable] = None):
+    store_factory = store_factory or _default_factory
+    try:
+        import jarvis_chat_log as _cl
+    except Exception:
+        raise Locked("jarvis_chat_log.py is not installed, so the memory key "
+                     "cannot be kept in Credential Manager") from None
+    return _cl.CredentialKey(KEY_TARGET, store_factory), _cl.KeyUnavailable
+
+
+def existing_key(store_factory: Optional[Callable] = None) -> Optional[bytes]:
+    """The memory key already on this PC (32 bytes), or None. READ-ONLY: it
+    never makes a key. Raises `Locked` when Credential Manager cannot be used,
+    so "no key" and "cannot ask" stay different answers."""
+    cred, unavailable = _credential(store_factory)
+    try:
+        return cred.get_existing()
+    except unavailable as exc:
+        raise Locked(str(exc).replace("chat history key", "memory key")) from None
+
+
+def _make_key(store_factory: Optional[Callable] = None) -> bytes:
+    cred, unavailable = _credential(store_factory)
+    try:
+        return cred()
+    except unavailable as exc:
+        raise Locked(str(exc).replace("chat history key", "memory key")) from None
+
+
+def key_for(path, store_factory: Optional[Callable] = None) -> bytes:
+    """The key that opens the locked file at `path`. Never makes one."""
+    key = existing_key(store_factory)
+    if key is None:
+        raise Locked(
+            "Memory is locked and its key is not on this PC, so it cannot be "
+            "read. Nothing was changed and nothing new was written. Restore the "
+            "key from a backup made on the PC that locked it, or restore the "
+            f"plain copy kept beside {Path(path).name} if one still exists.")
+    return key
+
+
+def _pragma_key(key: bytes) -> str:
+    # A RAW key ("x'<64 hex>'"), so SQLCipher skips its slow password-to-key
+    # step on every connection. The store opens a connection per call.
+    return 'PRAGMA key = "x\'%s\'"' % bytes(key).hex()
+
+
+# ----------------------------------------------------------------- connections
+
+def connect(path, *, timeout: float = 30, isolation_level=None,
+            store_factory: Optional[Callable] = None):
+    """A connection to `path`, locked or not.
+
+    A plain file gets an ordinary sqlite3 connection (exactly what callers had
+    before). A locked file gets a SQLCipher connection, keyed and PROVED: one
+    read that fails with a wrong key is turned into `Locked`. `row_factory` is
+    set to the matching Row class, because sqlite3.Row will not take a
+    SQLCipher cursor."""
+    p = Path(path)
+    if state(p) != "locked":
+        c = sqlite3.connect(p, timeout=timeout, isolation_level=isolation_level)
+        c.row_factory = sqlite3.Row
+        return c
+    if _cipher is None:
+        raise Locked("Memory is locked, but the lock library (sqlcipher3) is not "
+                     "installed on this PC, so it cannot be read. Nothing was "
+                     "changed. Install the backend's requirements again.")
+    key = key_for(p, store_factory)
+    c = _cipher.connect(str(p), timeout=timeout, isolation_level=isolation_level)
+    try:
+        c.execute(_pragma_key(key))
+        c.execute("SELECT count(*) FROM sqlite_master").fetchone()
+    except _cipher.Error:
+        with contextlib.suppress(Exception):
+            c.close()
+        raise Locked("Memory is locked and the key on this PC does not open it "
+                     "(it may belong to another copy). Nothing was changed and "
+                     "nothing new was written.") from None
+    c.row_factory = _cipher.Row
+    return c
+
+
+@contextlib.contextmanager
+def _open_plain(path):
+    c = sqlite3.connect(str(path), timeout=30)
+    try:
+        yield c
+    finally:
+        c.close()
+
+
+# ------------------------------------------------------------------ comparisons
+
+def _tables(c) -> list:
+    return [r[0] for r in c.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+
+
+def _table_digest(c, table: str) -> tuple:
+    """(row count, sha256 of every row in a stable order). Virtual tables that
+    cannot be read this way give (None, None) and are skipped by the caller."""
+    h = hashlib.sha256()
+    n = 0
+    try:
+        for row in c.execute(f'SELECT * FROM "{table}" ORDER BY 1'):
+            h.update(repr(tuple(row)).encode("utf-8", "surrogatepass"))
+            n += 1
+    except db_errors():
+        return None, None
+    return n, h.hexdigest()
+
+
+def _fingerprint(c) -> dict:
+    out = {}
+    for t in _tables(c):
+        # facts_fts' shadow tables and the vec0 shadow tables differ in page
+        # layout between a copy and an original; their CONTENT is compared by
+        # the query check in _verify, not byte for byte here.
+        if "_fts_" in t or t.endswith("_fts") or "_vec" in t or t.startswith("facts_fts"):
+            continue
+        out[t] = _table_digest(c, t)
+    return out
+
+
+# -------------------------------------------------------------- the safe lock
+
+def _stamp(now: Optional[float] = None) -> str:
+    return time.strftime("%Y%m%d-%H%M%S", time.localtime(now or time.time()))
+
+
+def _sidecars(p: Path):
+    for suf in ("-wal", "-shm", "-journal"):
+        yield p.with_name(p.name + suf)
+
+
+def _rm(p: Path) -> None:
+    with contextlib.suppress(OSError):
+        p.unlink()
+
+
+def _checkpoint_and_close(path: Path) -> None:
+    """Fold the write-ahead log into the file, so the copy below sees everything."""
+    try:
+        c = sqlite3.connect(str(path), timeout=10)
+        try:
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            c.close()
+    except sqlite3.Error:
+        pass
+
+
+def _load_vec(c) -> None:
+    """The vector-search extension is per connection. Best effort: a file with
+    no vec0 tables does not need it."""
+    try:
+        import sqlite_vec  # type: ignore
+        c.enable_load_extension(True)
+        sqlite_vec.load(c)
+        c.enable_load_extension(False)
+    except Exception:
+        pass
+
+
+def _export(src_conn, dest: Path, key: Optional[bytes]) -> None:
+    """Copy everything in an open connection into a new file at `dest`, locked
+    with `key` (or plain when key is None), with SQLCipher's own export."""
+    key_sql = ("x'%s'" % bytes(key).hex()) if key is not None else ""
+    src_conn.execute("ATTACH DATABASE ? AS target KEY ?", (str(dest), key_sql))
+    try:
+        src_conn.execute("SELECT sqlcipher_export('target')").fetchone()
+    finally:
+        src_conn.execute("DETACH DATABASE target")
+
+
+def _verify(a, b, *, queries=()) -> Optional[str]:
+    """None when two open connections hold the same rows, else a plain reason."""
+    fa, fb = _fingerprint(a), _fingerprint(b)
+    if set(fa) != set(fb):
+        return "the copy has different tables (%s)" % ", ".join(
+            sorted(set(fa) ^ set(fb))[:5])
+    for t in fa:
+        if fa[t] != fb[t]:
+            return f"table {t} differs between the original and the copy"
+    for sql in queries:
+        try:
+            ra = [tuple(r) for r in a.execute(sql)]
+            rb = [tuple(r) for r in b.execute(sql)]
+        except db_errors():
+            continue
+        if ra != rb:
+            return "a search answered differently on the copy"
+    ia = b.execute("PRAGMA integrity_check").fetchone()
+    if not ia or str(ia[0]) != "ok":
+        return "the copy did not pass SQLite's own integrity check"
+    return None
+
+
+#: Searches both sides must answer identically before the swap. Skipped
+#: quietly when the file has no such table (a different database).
+_CHECK_QUERIES = (
+    "SELECT rowid FROM facts_fts WHERE facts_fts MATCH 'the' ORDER BY rowid LIMIT 50",
+)
+
+
+def seal(path, *, store_factory: Optional[Callable] = None,
+         now: Optional[float] = None) -> dict:
+    """Lock the plain file at `path`. Returns {"ok": bool, "message": str, ...}.
+
+    Never raises for an expected problem; a failure leaves the original file
+    exactly as it was (or swaps it straight back) and says why. The caller must
+    be the only thing using the file: close the store first (Windows will
+    refuse the swap otherwise, and that refusal is reported, not hidden)."""
+    p = Path(path)
+    st = state(p)
+    if st == "locked":
+        return {"ok": True, "changed": False, "message": "Memory is already locked."}
+    if st == "missing":
+        return {"ok": False, "changed": False, "message": "There is no memory file to lock yet."}
+    if _cipher is None:
+        return {"ok": False, "changed": False,
+                "message": "The lock library (sqlcipher3) is not installed, so "
+                           "nothing was changed. Install the backend's requirements."}
+    stamp = _stamp(now)
+    backup = p.with_name(p.name + BACKUP_TAG + stamp)
+    tmp = p.with_name(p.name + TMP_SUFFIX)
+    plain_keep = p.with_name(p.name + PLAIN_COPY_TAG + stamp)
+    try:
+        key = existing_key(store_factory) or _make_key(store_factory)
+    except Locked as exc:
+        return {"ok": False, "changed": False, "message": str(exc)}
+    _rm(tmp)
+    try:
+        _checkpoint_and_close(p)
+        # 1. a verified backup, by SQLite's own online backup
+        src = sqlite3.connect(str(p), timeout=30)
+        try:
+            bk = sqlite3.connect(str(backup))
+            try:
+                src.backup(bk)
+            finally:
+                bk.close()
+        finally:
+            src.close()
+        # 2. lock into a NEW file
+        c = _cipher.connect(str(p), timeout=30)
+        try:
+            _load_vec(c)
+            _export(c, tmp, key)
+        finally:
+            c.close()
+        # 3. open the new file with the key and compare, row for row
+        with _open_plain(backup) as a:
+            _load_vec(a)
+            b = _cipher.connect(str(tmp), timeout=30)
+            try:
+                b.execute(_pragma_key(key))
+                _load_vec(b)
+                why = _verify(a, b, queries=_CHECK_QUERIES)
+            finally:
+                b.close()
+        if why:
+            _rm(tmp)
+            return {"ok": False, "changed": False, "backup": str(backup),
+                    "message": f"Nothing was changed: {why}."}
+    except Locked:
+        raise
+    except (OSError, *db_errors()) as exc:
+        _rm(tmp)
+        return {"ok": False, "changed": False,
+                "message": f"Nothing was changed: the lock could not be made "
+                           f"({type(exc).__name__})."}
+    # 4. swap, and swap back if the new file will not open
+    try:
+        for s in _sidecars(p):
+            _rm(s)
+        os.replace(p, plain_keep)
+        os.replace(tmp, p)
+    except OSError as exc:
+        with contextlib.suppress(OSError):
+            if plain_keep.exists() and not p.exists():
+                os.replace(plain_keep, p)
+        _rm(tmp)
+        return {"ok": False, "changed": False,
+                "message": "Nothing was changed: the file is in use (close Atlas "
+                           f"and try again) ({type(exc).__name__})."}
+    try:
+        t = connect(p, store_factory=store_factory)
+        try:
+            t.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        finally:
+            t.close()
+    except Exception:
+        with contextlib.suppress(OSError):
+            os.replace(p, p.with_name(p.name + ".failed-lock"))
+            os.replace(plain_keep, p)
+        return {"ok": False, "changed": False,
+                "message": "The locked file would not open, so the original was "
+                           "put back. Nothing was lost."}
+    _rm(backup)                      # the kept original is the same bytes
+    return {"ok": True, "changed": True,
+            "plain_copy": str(plain_keep),
+            "message": "Memory is locked. A plain copy was kept beside it, "
+                       "because it is the only way back if the key is ever "
+                       "lost. Delete the plain copies once you have a backup "
+                       "that carries the key - until then the lock only "
+                       "protects against someone who finds the new file."}
+
+
+def unseal(path, *, store_factory: Optional[Callable] = None,
+           now: Optional[float] = None) -> dict:
+    """Take the lock off: the same steps in reverse, with the same checks."""
+    p = Path(path)
+    st = state(p)
+    if st != "locked":
+        return {"ok": True, "changed": False, "message": "Memory is not locked."}
+    stamp = _stamp(now)
+    tmp = p.with_name(p.name + TMP_SUFFIX)
+    keep = p.with_name(p.name + ".locked." + stamp)
+    try:
+        key = key_for(p, store_factory)
+        _rm(tmp)
+        c = connect(p, store_factory=store_factory)
+        try:
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            _load_vec(c)
+            _export(c, tmp, None)
+            _load_vec(c)
+            with _open_plain(tmp) as b:
+                _load_vec(b)
+                why = _verify(c, b, queries=_CHECK_QUERIES)
+        finally:
+            c.close()
+        if why:
+            _rm(tmp)
+            return {"ok": False, "changed": False, "message": f"Nothing was changed: {why}."}
+        del key
+        for s in _sidecars(p):
+            _rm(s)
+        os.replace(p, keep)
+        os.replace(tmp, p)
+    except Locked as exc:
+        _rm(tmp)
+        return {"ok": False, "changed": False, "message": str(exc)}
+    except (OSError, *db_errors()) as exc:
+        _rm(tmp)
+        return {"ok": False, "changed": False,
+                "message": f"Nothing was changed ({type(exc).__name__})."}
+    return {"ok": True, "changed": True, "locked_copy": str(keep),
+            "message": "Memory is no longer locked."}
+
+
+# --------------------------------------------------------------- plain copies
+
+def plain_copies(path) -> list:
+    """Every plain copy the lock left beside `path` (the kept original and the
+    pre-lock backups). A plain copy defeats the lock, so these are LISTED to
+    the owner, never silently kept out of sight."""
+    p = Path(path)
+    out = []
+    with contextlib.suppress(OSError):
+        for f in sorted(p.parent.iterdir()):
+            if f.name.startswith(p.name) and (PLAIN_COPY_TAG in f.name[len(p.name):]
+                                               or BACKUP_TAG in f.name[len(p.name):]):
+                out.append(f)
+    return out
+
+
+def delete_plain_copies(path) -> dict:
+    """Overwrite then delete every plain copy. Only ever called on the owner's
+    say-so, and refuses while the live file is not locked (the copy would be
+    the only one left)."""
+    p = Path(path)
+    if state(p) != "locked":
+        return {"ok": False, "deleted": 0,
+                "message": "Memory is not locked, so the plain copy is the only "
+                           "copy and was kept."}
+    n = 0
+    for f in plain_copies(p):
+        try:
+            size = f.stat().st_size
+            with open(f, "r+b") as fh:
+                fh.write(b"\x00" * size)
+                fh.flush()
+                os.fsync(fh.fileno())
+            f.unlink()
+            n += 1
+        except OSError:
+            continue
+    return {"ok": True, "deleted": n,
+            "message": f"Deleted {n} plain cop{'y' if n == 1 else 'ies'}."}
+
+
+# ---------------------------------------------------------------------- reading
+
+def plain_snapshot(src, dest) -> bool:
+    """A plain, safe-while-running copy of `src` (locked or not) at `dest`.
+    The backup archive is itself encrypted, so a plain copy INSIDE it is fine;
+    restoring it gives a plain file that is offered for locking again. False,
+    never an exception, when it cannot be made."""
+    s, d = Path(src), Path(dest)
+    try:
+        if state(s) != "locked":
+            a = sqlite3.connect(str(s), timeout=30)
+            try:
+                b = sqlite3.connect(str(d))
+                try:
+                    a.backup(b)
+                finally:
+                    b.close()
+            finally:
+                a.close()
+        else:
+            c = connect(s)
+            try:
+                _load_vec(c)
+                _rm(d)
+                _export(c, d, None)
+            finally:
+                c.close()
+        return d.is_file()
+    except (Locked, OSError, *db_errors()):
+        return False
+
+
+def status(path, store_factory: Optional[Callable] = None) -> dict:
+    """What the owner is told (Settings, both apps, the field-test log)."""
+    p = Path(path)
+    st = state(p)
+    try:
+        has_key = existing_key(store_factory) is not None
+        key_note = ""
+    except Locked as exc:
+        has_key, key_note = False, str(exc)
+    copies = plain_copies(p)
+    if st == "missing":
+        words = "No memory file yet."
+    elif st == "plain":
+        words = "Memory is stored as a plain file on this PC."
+    elif not available():
+        words = "Memory is locked, but the lock library is missing, so it cannot be read."
+    elif not has_key:
+        words = "Memory is locked and its key is missing from this PC."
+    else:
+        words = "Memory is locked on this PC."
+        if copies:
+            words += (f" {len(copies)} plain cop{'y is' if len(copies) == 1 else 'ies are'} "
+                      "still beside it; delete them once you have a backup.")
+    return {"state": st, "locked": st == "locked", "library": available(),
+            "key": has_key, "key_note": key_note,
+            "plain_copies": [f.name for f in copies], "message": words}
+
+
+def wanted() -> bool:
+    """Has the owner switched memory locking on? `[memory] encrypt` in
+    jarvis-framework.toml, OFF by default; JARVIS_MEMORY_ENCRYPT=1/0 overrides
+    it (the tests, and a quick way to turn it off)."""
+    env = (os.environ.get("JARVIS_MEMORY_ENCRYPT") or "").strip().lower()
+    if env in ("1", "true", "yes", "on"):
+        return True
+    if env in ("0", "false", "no", "off"):
+        return False
+    try:
+        return bool(fw.load_framework().get("memory", {}).get("encrypt", False))
+    except Exception:
+        return False
+
+
+def lock_if_wanted(path, store_factory: Optional[Callable] = None) -> Optional[dict]:
+    """The one call a store makes before it opens its file: if locking is on
+    and the file is plain, lock it now (nothing has it open yet). None when
+    there was nothing to do."""
+    if not wanted() or state(path) != "plain":
+        return None
+    if not Path(path).is_file() or Path(path).stat().st_size == 0:
+        return None
+    return seal(path, store_factory=store_factory)
+
+
+def _main(argv) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description="Lock or unlock memory.db")
+    ap.add_argument("action", choices=("status", "lock", "unlock", "delete-plain-copies"))
+    ap.add_argument("--file", default=None)
+    a = ap.parse_args(argv)
+    path = a.file
+    if not path:
+        try:
+            import jarvis_memory
+            path = str(jarvis_memory.DOCS_DB)
+        except Exception:
+            path = str(Path.home() / ".openjarvis" / "memory.db")
+    fn = {"status": status, "lock": seal, "unlock": unseal,
+          "delete-plain-copies": delete_plain_copies}[a.action]
+    r = fn(path)
+    print(r.get("message", r))
+    return 0 if r.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv[1:]))

@@ -3069,6 +3069,16 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The memory lock is PC-only on purpose** (2026-12-11, DEF-055). `memory.db` is locked
+  as a whole file on the PC (`jarvis_sealed_db.py`, `[memory] encrypt`). The phone holds
+  no copy of that database - it asks the PC over `JARVIS-API` and gets the same JSON as
+  before - so there is nothing to lock on the phone and it needs no key. What is still owed
+  to both apps is one line in Settings that says "Memory is locked on this PC" (read from
+  the PC), and a switch that raises an approval card; neither exists yet because the
+  backend route that would carry them is not built. Until it is, the switch is one line in
+  the settings file or `python jarvis_sealed_db.py lock`. The phone's own plain cache of
+  upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
+
 - **The "Teaching" picker is desktop-only for now** (2026-12-09). Piece size, hints
   before the answer and depth for "teach me" are one PC-wide setting
   (`GET/POST /api/tutor-settings`, `jarvis_tutor_prefs.py`) with a picker in the

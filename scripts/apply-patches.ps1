@@ -2329,6 +2329,7 @@ $SHIPPED = @(
     'jarvis_job_shortlist.py'    # job shortlist (2026-12-10): ranks pasted postings; feed parsers only; off unless [jobs] shortlist is set
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
+    'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
 # --- 2026-10-18: the voice-training redesign's one backend module:
 # diverse phrases + free speech prompts, four condition rounds,
