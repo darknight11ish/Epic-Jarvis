@@ -1163,7 +1163,7 @@
     {
      "asks": "-",
      "id": "phone_push",
-     "line": "When a card waits, it pushes \"Jarvis wants to ...\" to your phone - never the details, and never while the conversation holds private text.",
+     "line": "When a card waits, it pushes \"Jarvis wants to ...\" to your phone - never the details, and never while the conversation holds private text or while Lockdown is on.",
      "name": "Phone notifications (ntfy)",
      "on": true,
      "state": "on",
