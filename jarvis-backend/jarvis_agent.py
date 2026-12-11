@@ -11109,6 +11109,76 @@ def owner_ask_nudge(owner_words: str, answer_text: str, shown) -> str:
     return ""
 
 
+#: The no-call nudge (2026-12-10; the tool-matching review). The eval's biggest
+#: pick failure is not a WRONG tool: on 2026-12-08 jarvis-primary called NO tool
+#: at all in 16 of the 23 full-list misses and in 43 of the 44 short-list misses -
+#: "I don't have access to your calendar", or a made-up answer - while the right
+#: tool was on the list and the owner's own words matched its hint table. This is
+#: the general form of the one-off phrase nudges above: on the FIRST reply, when
+#: the model called nothing, the owner's own words match a SHOWN lookup tool's
+#: hints, and the reply is not a question back, say so once and name the tool.
+#: Only tools that read (or whose call merely raises the owner's own card) are
+#: named, so the nudge never makes a change the gate would not already stop.
+NO_CALL_NUDGE_TOOLS = (
+    "calendar_read", "email_check", "memory_search", "notes_search", "my_files",
+    "home_read", "github_search", "coming_up", "goals_list",
+    "send_email",          # raises a send card; nothing is sent until approved
+)
+NO_CALL_NUDGE = (
+    "You called no tool, but the owner's request is one {tools} answers. Call it "
+    "now in this round and answer from what it returns - do not say you cannot "
+    "see it or answer from memory. If a detail it needs is missing, ask for that "
+    "one detail instead.")
+
+
+#: Requests that begin with a change, not a lookup ("Forget this fact", "Delete my
+#: note", "Turn on search my notes"): their words match a lookup tool's hints, but
+#: the honest answer is often in words (no tool forgets one fact; a switch is a
+#: setting), so the no-call nudge leaves them alone.
+_NOT_A_LOOKUP = re.compile(
+    r"^\W*(?:(?:please|kindly|can you|could you|would you|will you)\s+)*"
+    r"(?:forget|delete|remove|erase|clear|wipe|turn|switch|enable|disable|change|set|"
+    r"cancel|stop|add|save|put|create|update|rename|move|stop|start|install|open)\b",
+    re.I)
+
+
+def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
+    """The one system line when the model answered a request that one of the
+    SHOWN lookup tools plainly covers without calling anything, or "".
+
+    "" when: the reply is empty, ends in a question (asking first can be right),
+    or no shown tool in NO_CALL_NUDGE_TOOLS has a hint hit on the owner's words.
+    Names at most two tools, most hint hits first, shown order as the tie-break.
+    A refusal ("I can't see your calendar") is NOT a reason to skip for a read:
+    that is exactly the failure. For send_email an honest refusal still wins.
+    """
+    said = str(answer_text or "").strip()
+    words = str(owner_words or "")
+    if not said or not words.strip() or said.endswith("?") or _NOT_A_LOOKUP.search(words):
+        return ""
+    refusal = bool(_REFUSAL_GUARD.search(said))
+    scored = []
+    for order, name in enumerate(shown or ()):
+        if name not in NO_CALL_NUDGE_TOOLS:
+            continue
+        if name == "send_email" and refusal:
+            continue
+        hits = 0
+        for pattern in (TOOL_HINTS.get(name) or ()):
+            try:
+                if re.search(pattern, words, re.I):
+                    hits += 1
+            except re.error:
+                continue
+        if hits:
+            scored.append((-hits, order, name))
+    if not scored:
+        return ""
+    scored.sort()
+    names = [item[2] for item in scored[:2]]
+    return NO_CALL_NUDGE.format(tools=" or ".join(names))
+
+
 def _tokens_for_turn(messages, base: int) -> int:
     """The answer budget for a turn that did not ask for one: `base`, moved by
     how hard the newest owner message looks (2026-10-06; the idea is
@@ -21376,6 +21446,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # an intermediate tool result gets one system line; a second promise
         # ends the turn, exactly as before.
         continuation_used = False
+        # True once the model has asked for ANY tool this turn (even one that was
+        # refused and left no step): the no-call nudge is only for a turn where
+        # it never asked for one.
+        any_call_made = False
         for _round in range(max_rounds + 1):
             final = _round == max_rounds
             if final:
@@ -21412,6 +21486,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 calls = text_tool_calls("".join(last.text), [
                     str(((sc or {}).get("function") or {}).get("name") or "")
                     for sc in offer["schemas"]])
+            if calls:
+                any_call_made = True
             if final or not calls:
                 first_reply = not steps
                 if (not final and not calls and not continuation_used
@@ -21430,6 +21506,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     if not nudge and first_reply:
                         nudge = owner_ask_nudge(_newest_user_text(messages),
                                                 "".join(last.text), offer["shown"])
+                    if not nudge and first_reply and not any_call_made:
+                        nudge = no_call_nudge(_newest_user_text(messages),
+                                              "".join(last.text), offer["shown"])
                     if nudge:
                         continuation_used = True
                         convo.append({"role": "assistant", "content": "".join(last.text)})
