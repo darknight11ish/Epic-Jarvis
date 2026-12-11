@@ -122,13 +122,12 @@ Differences from the plan, said plainly:
   `python jarvis_sealed_db.py lock` with Atlas closed. A card needs a backend route and a gate row (through the repair tool).
 - **Both apps' Settings line** ("Memory is locked on this PC") is not built (it needs that route).
 
-Still plain: `schedule.db`, `habits.db`, `mood.db`, `receipts.db`. The same module can lock them
-(`seal()` takes any path) once each store opens through it.
+**Update, same day (second pull request):** `schedule.db`, `habits.db`, `mood.db` and `receipts.db` can now be locked the same way, each with its OWN key ("Jarvis Backend/schedule key", "... habits key", "... mood key", "... receipts key"). Their stores open through `jarvis_sqlite.connect` (receipts through its own `_connect`), which hands a locked file a keyed connection that still closes at the end of `with` and raises sqlite3's own error classes. There is no per-file switch: the file's own state is the truth, and the owner locks with `python jarvis_sealed_db.py lock --all` (Atlas closed). Habits and mood stay out of the agent: the key names are built inside `jarvis_sealed_db.py`, which no agent or router module imports.
 
 ### Field test the owner runs on the PC (nothing here was driven on a real PC)
 
 1. Close Atlas. In PowerShell: `python jarvis_sealed_db.py status` - it should say memory is a plain file.
-2. `python jarvis_sealed_db.py lock`. It prints that memory is locked and a plain copy was kept.
+2. `python jarvis_sealed_db.py lock` (or `lock --all` for memory, reminders, habits, mood and receipts). It prints that memory is locked and a plain copy was kept.
 3. Start Atlas. Ask it something it learned about you. It should answer as before.
 4. Open Settings -> memory in the desktop app and the phone's memory list: the same facts show.
 5. Take a backup, then restore it on a spare folder or account: memory comes back.

@@ -32,6 +32,7 @@ sqlcipher3 is not installed on this machine.
 from __future__ import annotations
 
 import base64
+import json
 import os
 import sqlite3
 import sys
@@ -49,7 +50,8 @@ os.environ.pop("JARVIS_MEMORY_ENCRYPT", None)
 from _where import REPO, require_shipped  # noqa: E402
 
 require_shipped("rebuilt/jarvis_memory.py", "jarvis_sealed_db.py", "jarvis_chat_log.py",
-                "jarvis_backup.py", "jarvis_data_health.py")
+                "jarvis_backup.py", "jarvis_data_health.py", "jarvis_habits.py", "jarvis_mood.py",
+                "jarvis_receipts.py", "jarvis_schedule.py", "jarvis_sqlite.py")
 
 try:
     import jarvis_memory as M
@@ -383,6 +385,89 @@ def t_backup_and_health_know_a_locked_file():
         S._default_factory = None
 
 
+def t_the_other_private_files_lock_the_same_way():
+    """schedule.db, habits.db, mood.db and receipts.db: each its own key, each
+    opened by its own module through jarvis_sqlite, words gone from the bytes."""
+    import jarvis_habits as H
+    import jarvis_mood as MD
+    import jarvis_receipts as R
+    import jarvis_schedule as SC
+    WORD = "Quillbarrow"
+    d = fresh("private")
+    os.environ["JARVIS_HABITS_DB"] = str(d / "habits.db")
+    os.environ["JARVIS_MOOD_DB"] = str(d / "mood.db")
+    os.environ["JARVIS_RECEIPTS_DB"] = str(d / "receipts.db")
+    shared = {}
+    fac = None
+    stores = {}
+
+    class PerTarget:
+        """One fake Credential Manager entry per target name."""
+        def __init__(self, target):
+            self.t = target
+
+        def read(self):
+            return stores.get(self.t)
+
+        def write(self, text):
+            stores[self.t] = text
+
+    import jarvis_chat_log as CL
+    real_cred = S._credential
+
+    def cred(store_factory=None, path=None):
+        return CL.CredentialKey(S.target_for(path), lambda: PerTarget(S.target_for(path))), CL.KeyUnavailable
+
+    S._credential = cred
+    try:
+        sched = SC.Scheduler(path=d / "schedule.db")
+        sched.add_todo(f"buy {WORD} bread")
+        h = H.create(f"practise {WORD} scales")
+        MD.record(4, words=f"felt {WORD}")
+        rid = R.record("test_tool", f"did a {WORD} thing")
+        for name in ("schedule.db", "habits.db", "mood.db", "receipts.db"):
+            check(f"{name}: the word is in the plain file first", raw_hits(d / name, WORD) > 0)
+            r = S.seal(d / name)
+            check(f"{name}: lock succeeds", r.get("ok") and r.get("changed"), str(r))
+            check(f"{name}: no word left in the file or its -wal", raw_hits(d / name, WORD) == 0)
+        check("each file has its OWN key", len({v for v in stores.values()}) == 4 and len(stores) == 4,
+              str(sorted(stores)))
+        check("the key names are the documented ones",
+              sorted(stores) == sorted(["Jarvis Backend/schedule key", "Jarvis Backend/habits key",
+                                        "Jarvis Backend/mood key", "Jarvis Backend/receipts key"]))
+        # the modules still read AND write
+        sched2 = SC.Scheduler(path=d / "schedule.db")
+        check("schedule: the to-do is still listed", WORD in json.dumps(sched2.listed_of("todo"), default=str))
+        sched2.add_todo("another thing after the lock")
+        check("schedule: a new to-do can be added", "another thing" in json.dumps(sched2.listed_of("todo"), default=str))
+        check("habits: the habit is still listed", WORD in json.dumps(H.list_habits(), default=str))
+        check("mood: the entry is still there", WORD in json.dumps(MD.history(30), default=str))
+        check("receipts: the receipt is still listed", WORD in json.dumps(R.list_view(10, app_locked=False,
+                                                                                       hide_memory_lists=False), default=str))
+        for name in ("schedule.db", "habits.db", "mood.db", "receipts.db"):
+            check(f"{name}: still no word on disk after use", raw_hits(d / name, WORD) == 0)
+        # a store with its key gone fails closed, in plain words, and writes nothing
+        stores.pop("Jarvis Backend/mood key")
+        before = (d / "mood.db").read_bytes()
+        try:
+            MD.history(30)
+            check("mood with no key refuses", False)
+        except S.Locked as exc:
+            check("mood with no key refuses in plain words", "Mood notes is locked" in str(exc) and "key" in str(exc), str(exc))
+        check("... and wrote nothing", (d / "mood.db").read_bytes() == before)
+        # an sqlite3 error handler still works on a locked file (translated errors)
+        try:
+            with S.locked_connect(d / "habits.db") as c:
+                c.execute("SELECT * FROM no_such_table")
+            check("a missing table raises", False)
+        except sqlite3.OperationalError:
+            check("a missing table raises sqlite3.OperationalError (translated)", True)
+    finally:
+        S._credential = real_cred
+        for k in ("JARVIS_HABITS_DB", "JARVIS_MOOD_DB", "JARVIS_RECEIPTS_DB"):
+            os.environ.pop(k, None)
+
+
 def t_seal_an_empty_or_missing_file():
     d = fresh("nothing")
     r = S.seal(d / "memory.db")
@@ -394,7 +479,8 @@ TESTS = [t_state_reads_the_header_only, t_seal_an_empty_or_missing_file,
          t_swap_back_when_the_new_file_will_not_open,
          t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,
          t_the_switch_is_off_by_default, t_plain_copies_and_their_deletion,
-         t_backup_snapshot_of_a_locked_file, t_backup_and_health_know_a_locked_file]
+         t_backup_snapshot_of_a_locked_file, t_backup_and_health_know_a_locked_file,
+         t_the_other_private_files_lock_the_same_way]
 
 
 def main() -> int:

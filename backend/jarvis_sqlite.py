@@ -84,7 +84,19 @@ def connect(path, timeout: float = 30) -> sqlite3.Connection:
     away. A caller that needs its own subclass wants its own module, and
     test_sqlite_close_guard.py will have something to say about that.
     """
-    conn = sqlite3.connect(path, timeout=timeout, factory=_ClosingConnection)
+    # A LOCKED file (jarvis_sealed_db.py, 2026-12-11) is opened with its key
+    # and still closes at the end of `with`; a plain file - every file until
+    # the owner locks one - takes the line below exactly as before. A locked
+    # file whose key is missing raises `Locked` in plain words, never an empty
+    # database.
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:                                      # noqa: BLE001 - optional
+        _sealed = None
+    if _sealed is not None and _sealed.is_locked(path):
+        conn = _sealed.locked_connect(path, timeout=timeout)
+    else:
+        conn = sqlite3.connect(path, timeout=timeout, factory=_ClosingConnection)
     apply_pragmas(conn)
     return conn
 
