@@ -1433,7 +1433,7 @@
   "type": "function",
   "function": {
    "name": "my_files",
-   "description": "Find and read the owner's own files, only in folders they listed. find: file names. search: words inside notes/text. read: one part of one file (PDF, Word, Excel, PowerPoint, EPUB, Markdown, text, CSV). map: a folder's files and symbols, ranked for the question. read_media: one recording's words. search_media: stored spoken and on-screen recording words. convert: pictures to one PDF, or one picture to another format. For Obsidian or Joplin notes, use notes_search. For a PDF or Word file, use this, not file_read.",
+   "description": "Find and read the owner's own files, only in folders they listed. find: file names. search: words inside notes/text. read: one part of one file (PDF, Word, Excel, PowerPoint, EPUB, Markdown, text, CSV). map: a folder's files and symbols, ranked for the question. read_media: one recording's words. search_media: stored spoken and on-screen recording words. convert: pictures to one PDF, or one picture to another format. make_file: a NEW spreadsheet, document or slides file. For Obsidian or Joplin notes, use notes_search. For a PDF or Word file, use this, not file_read.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1446,7 +1446,8 @@
        "map",
        "read_media",
        "search_media",
-       "convert"
+       "convert",
+       "make_file"
       ]
      },
      "words": {
@@ -1479,6 +1480,39 @@
        "tiff"
       ],
       "description": "convert: the target"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "spreadsheet",
+       "document",
+       "slides"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "description": "make_file: file name"
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "description": "spreadsheet rows"
+     },
+     "text": {
+      "type": "string",
+      "description": "document text"
+     },
+     "slides": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "[{title, bullets}]"
      }
     },
     "required": [

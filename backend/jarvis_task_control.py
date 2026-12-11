@@ -418,7 +418,7 @@ def _preset_items(now: float) -> list:
         # Past the estimate, "about 0 s left" is a claim nobody can back (seen on
         # the owner's PC, 2026-12-08: "1 min 32 s so far, about 0 s left"). Say
         # only the seconds so far.
-        left = usual - elapsed if elapsed < usual else None
+        left = usual - elapsed if usual - elapsed >= 1 else None
     return [_item("preset", f'Loading the "{got["title"]}" preset', elapsed=elapsed,
                   percent=percent, left=left, estimated=usual is not None)]
 

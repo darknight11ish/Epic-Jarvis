@@ -169,6 +169,24 @@ def safe_ref(*args, **kwargs):
 def switch_to(*args, **kwargs):
     """Declared cross-file name (fixture stub)."""
     return None
+
+
+OLLAMA = "http://127.0.0.1:11434"
+
+
+def _get(*args, **kwargs):
+    """Declared cross-file name (fixture stub)."""
+    return None
+
+
+def _pull_lines(*args, **kwargs):
+    """Declared cross-file name (fixture stub)."""
+    return iter(())
+
+
+def is_installed(*args, **kwargs):
+    """Declared cross-file name (fixture stub)."""
+    return False
 '''
 
 ADDED_BLOCK = ('def added_by_patch() -> str:\n'

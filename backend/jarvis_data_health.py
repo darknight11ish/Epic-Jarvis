@@ -81,6 +81,27 @@ def _sqlite_problem(path: Path) -> Optional[str]:
     has never been written to, is never mistaken for a broken one."""
     if not path.is_file():
         return None
+    # A locked memory.db (jarvis_sealed_db.py) is not "damaged" because plain
+    # sqlite3 cannot read it: open it the way the store does, or say plainly
+    # that it is locked and the key is the problem.
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:  # noqa: BLE001 - optional module
+        _sealed = None
+    if _sealed is not None and _sealed.is_locked(path):
+        try:
+            conn = _sealed.connect(path, timeout=10.0)
+            try:
+                row = conn.execute("PRAGMA integrity_check").fetchone()
+            finally:
+                conn.close()
+        except _sealed.Locked as exc:
+            return str(exc)
+        except _sealed.db_errors() as exc:
+            return f"{type(exc).__name__}: {exc}"
+        if row and str(row[0]) != "ok":
+            return str(row[0])[:300]
+        return None
     try:
         conn = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=10.0)
         try:

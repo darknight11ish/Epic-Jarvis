@@ -107,6 +107,7 @@ THIRD_PARTY = {
     "tokenizers": "tokenizers",
     "huggingface_hub": "huggingface-hub",
     "sqlite_vec": "sqlite-vec",
+    "sqlcipher3": "sqlcipher3",          # jarvis_sealed_db.py (2026-12-11, DEF-055): the whole-file lock for memory.db
     "uiautomation": "uiautomation",
     "tomli": "tomli",
     "playwright": "playwright",

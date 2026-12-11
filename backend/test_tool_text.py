@@ -295,7 +295,18 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # picks the target. The cost is paid only on a turn that
                    # opens the `documents` group, never on the sixteen
                    # measured above.
-                   "my_files": 445,
+                   # RAISED 445 -> 605 on 2026-12-11, by the same rule and with the
+                   # measurement beside it, for the office files (`make_file`: a NEW
+                   # spreadsheet, document or slide file in a listed folder, after
+                   # one card; jarvis_office.py). Measured 593 on this tree with
+                   # this module's own estimate_tokens rule: the action name, the
+                   # enum, the title, and the three content shapes (rows, text,
+                   # slides) are the ~160 tokens. No smaller shape stays honest: a
+                   # spreadsheet needs rows, a deck needs slides with bullets, and
+                   # one free-text field would make the model hand-write a format
+                   # it gets wrong. Paid only on a turn that opens the `documents`
+                   # group, never on the sixteen measured above.
+                   "my_files": 605,
                    # set_reminder (2026-11-09, wave 13): the parameter text now
                    # carries the rule that fixed the owner's live bug - the
                    # whole sentence became the reminder's title - so it says the
