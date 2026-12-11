@@ -1,0 +1,1 @@
+- **The phone can now set how much Atlas teaches.** Settings -> How Jarvis talks on the phone has a "Teaching" card with the same four choices as the desktop: piece size, hints before the answer, depth, and how much to cover (Quick, Normal or Deep). Each tap changes one choice on your PC, and the card shows the PC's own answer, not the tap.
