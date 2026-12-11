@@ -488,9 +488,17 @@ def t_habits_today_is_a_count_never_a_name():
     bad = W.fill({"type": "progress", "source": "habits_today"}, _readers_for_new(habits=boom))
     check("an unreadable habits file gives the usual note and never raises",
           "Could not read" in bad.get("note", ""), bad)
-    src = (HERE / "jarvis_widgets.py").read_text(encoding="utf-8")
+    # Structural (ast), not a text search: no `h.get("text")` call and no name
+    # called habit_text anywhere in the module.
+    import ast
+    tree = ast.parse((HERE / "jarvis_widgets.py").read_text(encoding="utf-8"))
+    copies_text = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get"
+                      and isinstance(n.func.value, ast.Name) and n.func.value.id == "h"
+                      and n.args and isinstance(n.args[0], ast.Constant) and n.args[0].value == "text"
+                      for n in ast.walk(tree))
+    has_habit_text = any(isinstance(n, ast.Name) and n.id == "habit_text" for n in ast.walk(tree))
     check("the reader asks for counts only (no habit text is copied out)",
-          'h.get("text")' not in src and "habit_text" not in src)
+          not copies_text and not has_habit_text)
 
 
 def t_jobs_tracked_is_a_private_count():
@@ -504,9 +512,12 @@ def t_jobs_tracked_is_a_private_count():
     bad = W.fill({"type": "number", "source": "jobs_tracked"}, _readers_for_new(jobs=boom))
     check("a tracker that cannot be read gives the usual note",
           "Could not read" in bad.get("note", ""), bad)
-    src = (HERE / "jarvis_widgets.py").read_text(encoding="utf-8")
-    check("the reader is the job tracker's own list, counted",
-          "jarvis_job_hunt.track_list()" in src)
+    import ast
+    tree = ast.parse((HERE / "jarvis_widgets.py").read_text(encoding="utf-8"))
+    calls_tracker = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                        and n.func.attr == "track_list" and isinstance(n.func.value, ast.Name)
+                        and n.func.value.id == "jarvis_job_hunt" for n in ast.walk(tree))
+    check("the reader is the job tracker's own list, counted", calls_tracker)
 
 
 def t_the_new_sources_are_on_the_menu_and_the_model_may_pick_them():
