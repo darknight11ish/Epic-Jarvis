@@ -299,6 +299,11 @@ def t_quiet_and_standby_hold_offers_for_later():
         jarvis_power.current = saved
     # The overnight-tidy card waits too, and is offered later the same day.
     import jarvis_sleep as SL
+    # The shipped file has the tidy ON since 2026-12-11; these checks are about
+    # the OFFER, which only exists while it is off, as on an existing PC.
+    import jarvis_framework as _FW
+    _keep_fw = _FW.load_framework
+    _FW.load_framework = lambda *a, **k: {"memory": {"sleep_time": {"enabled": False}}}
     now["mode"] = "quiet"
     bo4, c4 = fresh_backoff(t=time.time(), name="sleepq", mode=lambda: now["mode"])
     saved_one = BO._ONE
@@ -314,6 +319,7 @@ def t_quiet_and_standby_hold_offers_for_later():
     finally:
         BO._ONE = saved_one
         SL._seen.clear()
+        _FW.load_framework = _keep_fw
 
 
 def t_a_no_is_heard_for_1_then_7_then_30_days():
@@ -380,6 +386,11 @@ def t_it_never_approves_or_acts():
 
 def t_the_overnight_card_follows_the_back_off():
     import jarvis_sleep as SL
+    # The shipped file has the tidy ON since 2026-12-11; these checks are about
+    # the OFFER, which only exists while it is off, as on an existing PC.
+    import jarvis_framework as _FW
+    _keep_fw = _FW.load_framework
+    _FW.load_framework = lambda *a, **k: {"memory": {"sleep_time": {"enabled": False}}}
     bo, c = fresh_backoff(t=time.time(), name="sleep")
     saved = BO._ONE
     BO._ONE = bo
@@ -411,6 +422,7 @@ def t_the_overnight_card_follows_the_back_off():
     finally:
         BO._ONE = saved
         SL._seen.clear()
+        _FW.load_framework = _keep_fw
 
 
 # --------------------------------------------------------------------------
