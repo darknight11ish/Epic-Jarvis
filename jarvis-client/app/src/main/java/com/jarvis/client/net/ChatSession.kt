@@ -1296,9 +1296,6 @@ class ChatSession(
     }
 
     /** Interrupts generation. Safe to call when nothing is in flight. */
-    /** Called when the owner starts a new conversation; the runtime empties the follow-up list with it. */
-    var onFreshConversation: (() -> Unit)? = null
-
     fun cancel() {
         call?.cancel()
         call = null
@@ -1318,8 +1315,6 @@ class ChatSession(
      * does not touch it.
      */
     fun newConversation() {
-        // Messages waiting in line belong to the conversation they were typed in.
-        onFreshConversation?.invoke()
         conversation++
         conversationId = ChatHistory.newConversationId()
         lastTurnAt = 0L
