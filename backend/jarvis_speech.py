@@ -2114,6 +2114,131 @@ def clean_dictation(text: str) -> str:
     out = _collapse_stutters(out)
     return _MULTI_SPACE.sub(" ", out).strip()
 
+# ---------------------------------------------------------------------------
+# Dictation finishing (2026-12-10): the owner's own words, and spoken layout.
+#
+# The speech-to-text model (Parakeet) has no word list to bias it, so a name
+# or a project word it has never seen comes out as the nearest common words.
+# These two steps run on the TEXT, after the model, on dictation clips only
+# (talk-to-type). Neither adds a word the owner did not say, nor reaches a
+# network: they are fixed rules over a list in `[voice] dictation_words`.
+#
+#   dictation_words = ["Atlas", "Tailscale", "Kokoro", "Mario", "Aida=Ayda"]
+#
+# A plain entry fixes the spelling and capitals of that word when the model
+# heard it with at most one letter wrong (words of 5+ letters only, so short
+# real words are never rewritten). "heard=meant" replaces exactly what the
+# model tends to write, whole words, any capitals.
+# ---------------------------------------------------------------------------
+
+_LAYOUT_PATTERNS = (
+    (re.compile(r"[ \t]*\bnew[ -]?paragraph\b[,.]?[ \t]*", re.I), "\n\n"),
+    (re.compile(r"[ \t]*\b(?:new|next)[ -]?line\b[,.]?[ \t]*", re.I), "\n"),
+    (re.compile(r"[ \t]*[,.]?[ \t]*\bquestion mark\b[,.]?", re.I), "?"),
+    (re.compile(r"[ \t]*[,.]?[ \t]*\bexclamation (?:point|mark)\b[,.]?", re.I), "!"),
+    (re.compile(r"[ \t]*[,.]?[ \t]*\bfull stop\b[,.]?", re.I), "."),
+)
+
+
+def apply_spoken_layout(text: str) -> str:
+    """"new line" / "new paragraph" / "question mark" / "exclamation point" /
+    "full stop" spoken in the middle of dictation become the thing itself.
+    "period" and "comma" are NOT touched: they are real words too ("the
+    Jurassic period"), and the model already punctuates by itself."""
+    out = str(text or "")
+    for pat, repl in _LAYOUT_PATTERNS:
+        out = pat.sub(repl, out)
+    # What follows a break or a mark starts a sentence.
+    out = re.sub(r"([.?!]|\n)([ \t]*)([a-z])",
+                 lambda m: m.group(1) + m.group(2) + m.group(3).upper(), out)
+    out = re.sub(r"[ \t]+\n", "\n", out)
+    out = re.sub(r"\n[ \t]+", "\n", out)
+    return out.strip()
+
+
+def _dictation_entries() -> list:
+    raw = _cfg("dictation_words", [])
+    if not isinstance(raw, (list, tuple)):
+        return []
+    out = []
+    for item in raw[:500]:
+        item = str(item or "").strip()
+        if 0 < len(item) <= 60:
+            out.append(item)
+    return out
+
+
+def _one_letter_off(a: str, b: str) -> bool:
+    """True when a and b (same case-folding) differ by one insert, delete or
+    substitute, or one adjacent swap."""
+    if a == b:
+        return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1:
+        return False
+    if la == lb:
+        diffs = [i for i in range(la) if a[i] != b[i]]
+        if len(diffs) == 1:
+            return True
+        return (len(diffs) == 2 and diffs[1] == diffs[0] + 1
+                and a[diffs[0]] == b[diffs[1]] and a[diffs[1]] == b[diffs[0]])
+    if la > lb:
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i:] == b[i + 1:]
+
+
+_WORD_RE = re.compile(r"[A-Za-z][A-Za-z'\u2019-]*")
+
+
+def apply_dictation_words(text: str, entries: Optional[list] = None) -> str:
+    """Spell the owner's own words the way the owner spells them. Never adds,
+    removes or reorders a word."""
+    entries = _dictation_entries() if entries is None else entries
+    if not entries or not text:
+        return text
+    mapped, plain = {}, []
+    for e in entries:
+        if "=" in e:
+            heard, meant = (x.strip() for x in e.split("=", 1))
+            if heard and meant:
+                mapped[heard.lower()] = meant
+        else:
+            plain.append(e)
+    exact = {w.lower(): w for w in plain}
+
+    def fix(m):
+        word = m.group(0)
+        low = word.lower()
+        if low in mapped:
+            return mapped[low]
+        if low in exact:
+            return exact[low]
+        if len(low) >= 5:
+            for target_low, target in exact.items():
+                if len(target_low) >= 5 and _one_letter_off(low, target_low):
+                    return target
+        return word
+
+    out = _WORD_RE.sub(fix, text)
+    # A multi-word "heard=meant" (e.g. "tail scale=Tailscale").
+    for heard_low, meant in mapped.items():
+        if " " in heard_low:
+            out = re.sub(r"\b" + re.escape(heard_low).replace(r"\ ", r"\s+") + r"\b",
+                         lambda _m, meant=meant: meant, out, flags=re.I)
+    return out
+
+
+def finish_dictation(text: str) -> str:
+    """The two steps above, in order. Used for talk-to-type only."""
+    try:
+        return apply_spoken_layout(apply_dictation_words(text))
+    except Exception:
+        return text
+
+
 #: A clip longer than this (the VAD's speech span, which keeps 0.3 s either
 #: side - so about 1.4 s of words) is never a stop: "Hey Jarvis, stop the
 #: timer" is a request, and goes through every check.
@@ -3803,7 +3928,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         # kept here.
         quiet = {**common, "private_aloud": False, "memory_aloud": False,
                  "sensitive_aloud": False, "screen_aloud": False}
-        cleaned = clean_dictation(text)
+        cleaned = apply_dictation_words(clean_dictation(text))
         if source != SOURCE_TALK_TYPE:
             try:
                 import jarvis_polish
@@ -3813,10 +3938,12 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 # which is what talk-to-type has always typed.
                 done = None
             if done is not None:
+                if not done.get("rewrite"):
+                    done = {**done, "text": finish_dictation(done["text"])}
                 return Heard(True, text=done["text"], engine=engine, reason=done["reason"],
                              polished=done["polished"], rewrite=done["rewrite"],
                              replaces_chars=done["replaces_chars"], **quiet)
-        return Heard(True, text=cleaned, engine=engine, **quiet)
+        return Heard(True, text=finish_dictation(cleaned), engine=engine, **quiet)
 
     if not wake or via_window:
         if via_question:
