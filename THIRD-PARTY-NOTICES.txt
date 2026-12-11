@@ -2436,7 +2436,7 @@ zune-jpeg 0.5.15 - followed: MIT (offered: MIT OR Apache-2.0 OR Zlib)
 3. PYTHON PACKAGES THE BACKEND INSTALLS (generated)
 ====================================================
 
-80 pinned releases, from backend/requirements.lock (every one pinned exactly,
+81 pinned releases, from backend/requirements.lock (every one pinned exactly,
 with the sha256 of each file PyPI publishes for it). A licence here is the one
 the package's own published metadata declares for exactly that version, read
 from PyPI's JSON API - the same source tools/check_python_advisories.py reads.
@@ -2466,7 +2466,7 @@ MIT-CMU (1): pillow
 MPL-2.0 (2): certifi, pikepdf
 MPL-2.0 AND MIT (1): tqdm
 PSF-2.0 (2): defusedxml, typing-extensions
-unknown (1): espeakng-loader
+unknown (2): espeakng-loader, sqlcipher3
 
 FULL LIST
 ---------
@@ -2533,6 +2533,7 @@ sherpa-onnx 1.13.8 - Apache licensed, as found in the LICENSE file
 sherpa-onnx-core 1.13.8 - Apache-2.0
 six 1.17.0 - MIT
 soupsieve 4.0.1 - MIT
+sqlcipher3 0.6.5 - unknown
 sqlite-vec 0.1.9 - MIT License, Apache License, Version 2.0
 tokenizers 0.23.2 - Apache Software License
 tqdm 4.70.1 - MPL-2.0 AND MIT
@@ -2594,6 +2595,11 @@ LICENCES A PERSON MUST CONFIRM
     file can write down. A person has to read the package's own licence file
     and record what it says.
     https://pypi.org/project/sherpa-onnx/1.13.8/
+  sqlcipher3 0.6.5 - UNKNOWN
+    Its published metadata states no licence at all: no licence expression, no
+    licence field and no OSI classifier. This has to be found out before the
+    package can be relied on.
+    https://pypi.org/project/sqlcipher3/0.6.5/
   sqlite-vec 0.1.9 - "MIT License, Apache License, Version 2.0"
     Too vague to state as a fact here: it does not name a single licence this
     file can write down. A person has to read the package's own licence file

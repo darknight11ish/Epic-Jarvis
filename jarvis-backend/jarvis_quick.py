@@ -10157,8 +10157,19 @@ _CAP_TOOL_UPDATES = re.compile(
     # "do I have any tool updates"
     r"|do\s+i\s+have\s+(?:any\s+)?tool\s+updates?"
     # "update your tools"
-    r"|(?:can\s+you\s+)?(?:please\s+)?update\s+(?:your|my|the)\s+tools?"
     r")(?:\s+please)?$")
+
+#: "Update my tools" / "update my models" / "update the pip package" (2026-12-11,
+#: the owner: update every applicable tool, "but ask with a card first"). This
+#: used to be a capability question that only ran the CHECK. It now starts the
+#: updates: one approval card per update, one after another, and only for what
+#: the last check listed as outdated (`jarvis_tool_updates.request_apply`).
+_TOOL_UPDATE_APPLY = re.compile(
+    r"^(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?update\s+"
+    r"(?:(?:all\s+)?(?:of\s+)?(?:your|my|the)\s+(?:outdated\s+)?"
+    r"(?P<grp>tools?|python\s+packages?|packages?|models?)"
+    r"|(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._:/-]*)\s+(?P<k>package|model))"
+    r"(?:\s+please)?\??$")
 
 _CAP_CAN_YOU_NAMED = (
     # "Can you send a file from my PC to my phone?" - the mirror of the
@@ -11088,6 +11099,66 @@ def _run_tool_updates_chat(f: dict) -> "Result":
     return Result("Checking for tool updates now. Ask me \"check for tool "
                   "updates\" again in a minute and I will read you the result. "
                   "Nothing is installed; it only reports.", "tool_updates_run")
+
+
+def _run_tool_updates_apply_chat(f: dict) -> "Result":
+    """"Update my tools" (2026-12-11): raises ONE approval card per outdated
+    Python package or Ollama model from the last check, one after another.
+    Never updates anything the check has not listed, and never without that
+    update's own yes."""
+    try:
+        import jarvis_tool_updates as TU
+    except Exception:
+        return Result("The tool updater is not installed on this PC yet, so "
+                      "nothing was updated. Updating Atlas brings it back.",
+                      "tool_updates_apply")
+    kind, name = str(f.get("kind") or "all"), str(f.get("name") or "")
+    try:
+        report = (TU.view() or {}).get("report")
+    except Exception:
+        report = None
+    if not report:
+        return Result("I have no tool check to go by yet. Ask me \"check for tool "
+                      "updates\" first, then ask me to update them.",
+                      "tool_updates_apply")
+    has_models = any(g.get("ecosystem") == "Ollama models"
+                     for g in report.get("groups") or ())
+    if kind in ("model", "all") and not has_models:
+        try:
+            TU._spawn(lambda: TU.request_models_check())
+            raised = True
+        except Exception:
+            raised = False
+        if kind == "model":
+            return Result(("I raised a card asking if I may look up newer model versions "
+                           "in Ollama's library. Once you approve it, ask me to update your "
+                           "models again.") if raised else
+                          "I could not start the model check, so no model was updated.",
+                          "tool_updates_apply")
+    try:
+        code, out = TU.request_apply({"kind": kind, "name": name})
+    except Exception as exc:
+        return Result(f"The updater could not start ({type(exc).__name__}), so nothing "
+                      "was updated.", "tool_updates_apply")
+    if code >= 400 or not out.get("ok"):
+        why = str(out.get("error") or "it was refused")
+        skipped = "; ".join(f"{s.get('name')}: {s.get('why')}"
+                            for s in out.get("skipped") or ())
+        return Result(f"Nothing was updated: {why}."
+                      + (f" ({skipped})" if skipped else "")
+                      + (" " + str(out.get("not_updated")) if out.get("not_updated") else ""),
+                      "tool_updates_apply")
+    if out.get("already_running"):
+        return Result("Updates are already waiting on your cards. Answer those first.",
+                      "tool_updates_apply")
+    words = [f"I raised {out.get('cards')} approval card(s), one at a time. Each one names "
+             "exactly what changes, and nothing is installed unless you say yes to it. "
+             "A no stops the rest."]
+    if out.get("skipped"):
+        words.append("Held back: " + "; ".join(
+            f"{s.get('name')} ({s.get('why')})" for s in out["skipped"]) + ".")
+    words.append(str(out.get("not_updated") or ""))
+    return Result(" ".join(w for w in words if w), "tool_updates_apply")
 
 
 def _tool_updates_words(report: dict) -> str:
@@ -14095,6 +14166,13 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # 4), before the explicit "feature" shapes because these sentences do not
     # say "feature". Each lead is a named question (see `_CAP_CAN_YOU_NAMED`)
     # and this lane runs last, so it cannot take a sentence an action path owns.
+    _mu = _TOOL_UPDATE_APPLY.match(text)
+    if _mu:
+        _g = (_mu.group("grp") or _mu.group("k") or "").split()[0]
+        _kind = ("python" if _g in ("python", "package", "packages") else
+                 "model" if _g in ("model", "models") else "all")
+        return Intent("tool_updates_apply", {"kind": _kind,
+                                             "name": _mu.group("name") or ""})
     for pattern, row_id, ask in _CAP_CAN_YOU_NAMED:
         if pattern.search(text):
             # The READ flag rides on each entry (see the block comment): True
@@ -33064,6 +33142,29 @@ def _run_model_before() -> Result:
     return Result(said, "model_before")
 
 
+def _loaded_chat_model() -> str:
+    """The model Ollama really holds on the chat lane right now, or "".
+
+    The record (`_model_record`) is what was last CHOSEN; the lane's own
+    `/api/ps` is what is loaded and so what answers (field test 0.2.770: "which
+    model are you" said qwen3.5:9b while General / gemma4:26b was chosen).
+    Never raises; "" when nothing can be read or nothing is loaded.
+    """
+    try:
+        read = _chat_ollama_read()
+        if not read.get("url"):
+            return ""
+        import jarvis_bench as B
+        rows = [r for r in (B.ps_models(read["url"]) or []) if isinstance(r, dict)]
+        for r in rows:
+            name = str(r.get("name") or r.get("model") or "").strip()
+            if name:
+                return name
+    except Exception:                       # noqa: BLE001 - said as unknown
+        pass
+    return ""
+
+
 def _run_model_current() -> Result:
     model = _model_record()
     try:
@@ -33071,21 +33172,29 @@ def _run_model_current() -> Result:
         preset = K.current_preset()
     except Exception:
         preset = None
+    # What is REALLY loaded beats what was last chosen; when they differ, say so.
+    loaded = _loaded_chat_model()
+    differs = ""
+    if loaded and model and loaded != model:
+        differs = (f" The record says {model}, but {loaded} is what is loaded and "
+                   "answering right now, so that is the one I am running on.")
+    if loaded:
+        model = loaded
     if not model and not preset:
         return Result(MODEL_CURRENT_UNKNOWN, "model_current")
     if model and preset:
-        # "SET TO USE", not "running" (the awareness audit, 2026-11-15): the
-        # model is a CONFIGURED choice, and `ollama ps` showed nothing loaded at
-        # the moment this answer claimed to be running it. The audit's rule is
-        # the project's own: do not claim more than the evidence supports.
-        said = (f'Jarvis is set to use {model} on this PC, under the "{preset.get("title")}" '
-                "preset. That is the model it answers with: Ollama loads it when you talk "
+        # "SET TO USE", not "running" (the awareness audit, 2026-11-15) - unless the
+        # lane itself showed the model loaded, which is then said as loaded.
+        verb = "am running on" if loaded else "am set to use"
+        said = (f'I am Atlas, and I {verb} {model} on this PC, under the "{preset.get("title")}" '
+                "preset. Ollama loads it when you talk "
                 "to it and unloads it when it sits idle. Brain, Models lists every "
-                "installed model and its measured speed.")
+                "installed model and its measured speed." + differs)
     elif model:
-        said = (f"Jarvis is set to use {model} on this PC - the model it answers with, "
-                "loaded when you talk to it and unloaded when idle. Brain, Models lists "
-                "every installed model and its measured speed.")
+        verb = "am running on" if loaded else "am set to use"
+        said = (f"I am Atlas, and I {verb} {model} on this PC - the model I answer with, "
+                "loaded when you talk to me and unloaded when idle. Brain, Models lists "
+                "every installed model and its measured speed." + differs)
     elif preset.get("model"):
         said = (f'The preset chosen on this PC is "{preset.get("title")}", which uses '
                 f'{preset.get("model")} - but this PC does not record which model is '
@@ -33239,7 +33348,7 @@ def _run_models_loaded() -> Result:
             # "SET TO USE", never "running": the configured choice is not a
             # loaded model, and this PC's keep-alive can keep one resident for
             # days, so the answer claims neither.
-            said += (f" Jarvis is set to use {current}; that is the configured "
+            said += (f" Atlas is set to use {current}; that is the configured "
                      "choice, not proof it is loaded.")
         return Result(said, "models_loaded")
     shown = loaded[:4]
@@ -42057,6 +42166,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_pinned(f)
     if n == "tool_updates_run":
         return _run_tool_updates_chat(f)
+    if n == "tool_updates_apply":
+        return _run_tool_updates_apply_chat(f)
     if n == "note_rename":
         return _run_note_rename(f)
     if n == "note_move":

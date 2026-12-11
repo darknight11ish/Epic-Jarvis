@@ -1886,6 +1886,56 @@ PRODUCT_CHECK_ENABLE_NO_RULE = Repair(
 )
 
 
+#: Making a new office file (jarvis_office.py, 2026-12-11): the `my_files` tool's
+#: `make_file` is asked under `office_create_file`. Three rows, all copied from
+#: the published base's end-of-file blocks; a live install predates them, and
+#: without them the card would read as an unclassified action that leaves the
+#: PC (Windows Hello) and a denial would offer a standing "no".
+OFFICE_FILE_TOOL_ACTION = Repair(
+    name="office-file-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"office_create_file": "office_create_file"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-11): the office file write\n"
+        "    # maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "office_create_file": "office_create_file",\n'
+    ),
+    why="without the mapping the make_file action resolves to unclassified_tool",
+)
+
+OFFICE_FILE_RISK = Repair(
+    name="office-file-risk",
+    filename="jarvis_gate.py",
+    probes=('"office_create_file": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-11): making a new office file.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "office_create_file": ("yes", "local", "writes ONE new spreadsheet, document or slide file in a folder you listed, with exactly the text the card shows; no existing file is changed or overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),\n'
+    ),
+    why="without this row a local, reversible file write is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+OFFICE_FILE_NO_RULE = Repair(
+    name="office-file-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"office_create_file",  # jarvis_office.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-11): a denied file card\n"
+        "    # answers that one file, never a standing rule.\n"
+        '    "office_create_file",  # jarvis_office.py acts only on tier "ask": ONE card per new file; a denial answers that file, never a standing rule (2026-12-11)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering to make a file again",
+)
+
+
 #: 2026-12-05: neither action had a `_RISK` row, so their cards said
 #: "Unclassified action", and without a row the owner's choice that a light or
 #: a file to his phone needs only the card cannot apply.
@@ -1981,6 +2031,7 @@ REPAIRS = {r.name: r for r in (MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSA
                               CONNECT_MAIL_RISK,
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
                               PRODUCT_CHECK_ENABLE_RISK, PRODUCT_CHECK_ENABLE_NO_RULE,
+                              OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

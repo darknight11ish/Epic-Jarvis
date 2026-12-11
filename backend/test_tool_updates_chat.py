@@ -62,7 +62,7 @@ def reply(text):
 
 def t_the_sentence_runs_the_check():
     for said in ("check for tool updates", "are my tools up to date",
-                 "can you check for tool updates", "update my tools"):
+                 "can you check for tool updates"):
         i = Q.match(said)
         check(f"{said!r} is the run, not the description",
               i is not None and i.name == "tool_updates_run", repr(i))

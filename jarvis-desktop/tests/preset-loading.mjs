@@ -24,6 +24,8 @@ assert.equal(
 );
 assert.match(loadingLine({ kind: "preset", title: "" }), /^Loading a preset$/);
 
+assert.doesNotMatch(loadingLine({ kind: "preset", title: "T", seconds: 97, seconds_left: 0, estimated: true }), /left/);
+
 // The wiring: the page node, its script, the event name on both sides.
 assert.match(read("../src/index.html"), /id="preset-loading"[^>]*aria-live="polite"/);
 assert.match(read("../src/index.html"), /preset-loading-bar\.js/);

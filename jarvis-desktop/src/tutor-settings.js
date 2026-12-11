@@ -2,10 +2,11 @@
  * Settings -> "How Jarvis talks" -> "Teaching" (2026-12-09; jarvis_tutor_prefs.py,
  * GET/POST /api/tutor-settings).
  *
- * Three choices for "teach me": how big each piece is, how many hints before Atlas
- * tells you the answer, and how deep it goes. TWO Rust commands
+ * Four choices for "teach me": how big each piece is, how many hints before Atlas
+ * tells you the answer, how deep it goes, and (2026-12-11) how much to cover - Quick,
+ * Normal or Deep, which also sizes quizzes and study notes. TWO Rust commands
  * (src-tauri/src/tutor_settings.rs): get_tutor_settings and set_tutor_settings
- * {chunk | hints | depth}. The labels are the PC's own words, the value is the
+ * {chunk | hints | depth | length}. The labels are the PC's own words, the value is the
  * PC's (no copy here), cardless both ways, and it never changes how strictly an
  * answer is marked. The state is painted from the PC's answer, never from the click.
  *

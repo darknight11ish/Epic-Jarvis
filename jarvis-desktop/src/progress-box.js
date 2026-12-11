@@ -15,7 +15,7 @@ function line(item) {
   const parts = [];
   if (item.step) parts.push(item.of ? `${item.step} of ${item.of}` : String(item.step));
   if (Number.isFinite(item.seconds)) parts.push(`${span(item.seconds)} so far`);
-  if (Number.isFinite(item.seconds_left)) {
+  if (Number.isFinite(item.seconds_left) && item.seconds_left >= 1) {
     parts.push(`about ${span(item.seconds_left)} left${item.estimated ? " (estimate)" : ""}`);
   }
   return parts.join(" · ");

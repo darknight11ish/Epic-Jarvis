@@ -22,7 +22,7 @@ export function loadingLine(item) {
   if (!item || typeof item !== "object" || item.kind !== "preset") return "";
   const parts = [String(item.title || "").trim() || LOADING_TITLE_FALLBACK];
   if (Number.isFinite(item.seconds)) parts.push(`${span(item.seconds)} so far`);
-  if (Number.isFinite(item.seconds_left)) {
+  if (Number.isFinite(item.seconds_left) && item.seconds_left >= 1) {
     parts.push(`about ${span(item.seconds_left)} left${item.estimated ? " (estimate)" : ""}`);
   }
   return parts.join(" · ");

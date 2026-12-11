@@ -13,16 +13,24 @@ THE TWO STEPS (the approval card sits between them)
                  approved=True, which only an approved card may do.
 
 THE RULES IT KEEPS
-    * Off by default: `[office] enabled = "on"` in jarvis-framework.toml.
-    * One output folder (`[office] folder`, else "Atlas documents" in the
-      Documents folder). Never a drive's top, never Windows, Program Files or
-      AppData. The file name is made safe; an existing file is never
-      overwritten (a second one gets " (2)").
+    * Off until you give it a folder: the chat door (`my_files` action
+      `make_file`) writes only inside a folder you listed under "Folders Jarvis
+      may look in", which is empty by default, and every file asks first (the
+      gate action `office_create_file`, tier ask, refused at any other tier).
+      `[office] enabled = "off"` in jarvis-framework.toml switches the door off
+      even then. (The first version said "on to enable"; 2026-12-11 the owner
+      chose the chat door, and a feature with no way to switch it on is no
+      feature - see decisions.d/2026-12-11-office-files-chat-door.md.)
+    * Without a listed folder (the core's own tests), one output folder
+      (`[office] folder`, else "Atlas documents" in the Documents folder).
+      Never a drive's top, never Windows, Program Files or AppData. The file
+      name is made safe; an existing file is never overwritten (a second one
+      gets " (2)").
     * Spreadsheet cells are written as plain text, never as formulas, so a
       cell that starts with = + - or @ cannot run anything when opened.
     * Local only: no network, no import of any sender, memory or learner.
     * Size caps on rows, columns, slides, paragraphs and characters.
-    Nothing calls this yet; the chat door and its approval row come next.
+    The chat door is `prepare()` and `make()` below, reached from jarvis_agent.py.
 """
 from __future__ import annotations
 
@@ -53,8 +61,13 @@ MAX_TEXT = 500
 ACTION = "office_create_file"           # the gate action the door will use (ask tier)
 
 _LOCK = threading.RLock()
-OFF_MESSAGE = ("The office helpers are switched off. Turn them on in the settings file "
-               "(`[office] enabled = \"on\"`) and I will make new files in one folder on this PC.")
+OFF_MESSAGE = ("The office helpers are switched off in the settings file "
+               "(`[office] enabled = \"off\"`). Remove that line and I will make new files "
+               "in a folder you listed.")
+NO_FOLDER = ("I have no folder to put it in. Add a folder under \"Folders Jarvis may look in\" "
+             "(Settings), then ask again - I only make new files inside a folder you listed.")
+NOT_ASKED = ("I will not make a file unless it asks you first, and \"What asks first\" is set "
+             "to {tier} for this. Put it back to ask.")
 
 _BAD_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 _BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -63,7 +76,9 @@ _REFUSED_PARTS = ("windows", "program files", "program files (x86)", "appdata", 
 
 
 def enabled(framework: Optional[dict] = None) -> bool:
-    """Off unless `[office] enabled` says "on"."""
+    """On unless `[office] enabled` says "off". The real switch is that a file
+    is only ever made inside a folder the owner listed (empty by default) and
+    that every file asks first; this line is the kill switch on top."""
     try:
         if framework is None:
             import jarvis_framework
@@ -71,7 +86,7 @@ def enabled(framework: Optional[dict] = None) -> bool:
         raw = (framework.get("office") or {}).get("enabled")
     except Exception:                               # noqa: BLE001 - fail closed
         return False
-    return str(raw if raw is not None else "").strip().lower() == "on"
+    return str(raw if raw is not None else "on").strip().lower() not in ("off", "false", "no", "0")
 
 
 def _clean(text, limit: int) -> str:
@@ -303,13 +318,21 @@ def _normalise(kind: str, content):
         for s in list(content)[:MAX_SLIDES]:
             if not isinstance(s, dict):
                 return None, "Every slide must be {title, bullets}."
-            bullets = [_clean(b, MAX_TEXT) for b in list(s.get("bullets") or [])[:MAX_BULLETS] if str(b).strip()]
+            raw = s.get("bullets") or []
+            if isinstance(raw, str):                 # a model may send one string
+                raw = [x for x in raw.splitlines() if x.strip()]
+            bullets = [_clean(b, MAX_TEXT) for b in list(raw)[:MAX_BULLETS] if str(b).strip()]
             slides.append((_clean(s.get("title"), MAX_TEXT) or "Untitled", bullets))
         return slides, f"{len(slides)} slides"
     return None, "Kind must be spreadsheet, document or slides."
 
 
-PREVIEW_CHARS = 6000
+PREVIEW_CHARS = 3000
+#: The gate stores a card's detail as json.dumps(detail)[:4000]; a card longer
+#: than that would be cut mid-text and the agent refuses it (_card_would_be_cut).
+#: So the preview shrinks until the whole card fits under this, and says how
+#: much it hid; the fingerprint covers all of it either way.
+CARD_JSON_LIMIT = 3800
 
 
 def _text_of(kind: str, clean) -> str:
@@ -325,7 +348,8 @@ def _digest(kind: str, clean) -> str:
     return hashlib.sha256(json.dumps([kind, clean], ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
-def plan(kind: str, title: str, content, framework: Optional[dict] = None) -> dict:
+def plan(kind: str, title: str, content, framework: Optional[dict] = None,
+         folder: Optional[Path] = None) -> dict:
     """Check a request and return the preview for the card. Writes nothing."""
     if not enabled(framework):
         return {"ok": False, "message": OFF_MESSAGE}
@@ -334,21 +358,27 @@ def plan(kind: str, title: str, content, framework: Optional[dict] = None) -> di
     clean, summary = _normalise(kind, content)
     if clean is None:
         return {"ok": False, "message": summary}
-    folder = output_folder(framework)
+    folder = Path(folder) if folder else output_folder(framework)
     why = folder_check(folder)
     if why:
         return {"ok": False, "message": why}
     path = _free_path(folder, safe_name(title, kind))
     full = _text_of(kind, clean)
-    shown = full[:PREVIEW_CHARS] + (f"\n... and {len(full) - PREVIEW_CHARS} more characters (hash below covers all of it)"
-                                    if len(full) > PREVIEW_CHARS else "")
     digest = _digest(kind, clean)
+    head = (f"Make a new {kind} called {path.name} in {folder}: {summary}. "
+            "Nothing existing is changed or overwritten.\nExactly what will be written:\n")
+    keep = min(len(full), PREVIEW_CHARS)
+    while True:
+        shown = full[:keep] + (f"\n... and {len(full) - keep} more characters not shown here "
+                               "(the fingerprint below covers all of it)" if keep < len(full) else "")
+        card = f"{head}{shown}\n(content fingerprint {digest[:16]})"
+        if len(json.dumps({"text": card})) < CARD_JSON_LIMIT or keep <= 200:
+            break
+        keep = int(keep * 0.8)
     return {"ok": True, "action": ACTION, "kind": kind, "title": _clean(title, 200) or "Atlas file",
             "path": str(path), "folder": str(folder), "summary": summary,
             "preview": shown, "sha256": digest,
-            "card": f"Make a new {kind} called {path.name} in {folder}: {summary}. "
-                    "Nothing existing is changed or overwritten.\n"
-                    f"Exactly what will be written:\n{shown}\n(content fingerprint {digest[:16]})",
+            "card": card,
             "_content": clean}
 
 
@@ -379,3 +409,83 @@ def create(plan_: dict, approved: bool = False, framework: Optional[dict] = None
         except Exception as exc:                      # noqa: BLE001
             return {"ok": False, "message": f"Could not write the file: {type(exc).__name__}."}
     return {"ok": True, "path": str(path), "bytes": len(data), "message": f"Made {path.name} in {folder}."}
+
+
+# ------------------------------------------------------------- the chat door --
+
+def _listed_folders() -> list:
+    try:
+        import jarvis_documents as DOCS
+        return [f for f in DOCS.folders() if f]
+    except Exception:                               # noqa: BLE001
+        return []
+
+
+def _inside_listed(folder: str) -> bool:
+    try:
+        import jarvis_documents as DOCS
+        return bool(DOCS.allowed_path(os.path.abspath(folder)))
+    except Exception:                               # noqa: BLE001
+        return False
+
+
+def _tier(action: str) -> str:
+    try:
+        import jarvis_framework as _fw
+        return str(_fw.action_tier(action))
+    except Exception:                               # noqa: BLE001
+        return "ask"
+
+
+def prepare(args: dict, *, tier_of=None, listed=None, framework: Optional[dict] = None):
+    """(state, the card's words) for one new file, or ValueError with ONE plain
+    sentence. Writes nothing and raises no card: `make()` runs only after the
+    ordinary approval card said yes. `args`: kind (spreadsheet, document or
+    slides), title, and the content as `rows`, `text` or `slides`; `folder`
+    optionally names one listed folder."""
+    if not enabled(framework):
+        raise ValueError(OFF_MESSAGE)
+    tier = (tier_of or _tier)(ACTION)
+    if tier != "ask":
+        # A belt under the card (the shape jarvis_image_convert uses): a file
+        # write is asked every time, whatever a hand-edited settings file says.
+        raise ValueError(NOT_ASKED.format(tier=tier))
+    kind = str(args.get("kind") or "").strip().lower()
+    kind = {"spreadsheet": "spreadsheet", "sheet": "spreadsheet", "excel": "spreadsheet",
+            "document": "document", "doc": "document", "word": "document",
+            "slides": "slides", "deck": "slides", "presentation": "slides",
+            "powerpoint": "slides"}.get(kind, "")
+    if not kind:
+        raise ValueError("Say what to make: a spreadsheet, a document or slides.")
+    roots = list(listed) if listed is not None else _listed_folders()
+    if not roots:
+        raise ValueError(NO_FOLDER)
+    want = str(args.get("folder") or "").strip()
+    if want:
+        folder = os.path.abspath(want)
+        if not os.path.isdir(folder):
+            raise ValueError("That folder is not there.")
+        if listed is None and not _inside_listed(folder):
+            raise ValueError("I only make files inside a folder you listed under "
+                             "\"Folders Jarvis may look in\".")
+    else:
+        folder = os.path.abspath(roots[0])
+        if not os.path.isdir(folder):
+            raise ValueError("The first folder you listed is not there any more.")
+    content = {"spreadsheet": args.get("rows"), "document": args.get("text"),
+               "slides": args.get("slides")}[kind]
+    p = plan(kind, str(args.get("title") or ""), content, framework, folder=Path(folder))
+    if not p.get("ok"):
+        raise ValueError(p.get("message") or "That could not be planned.")
+    if not os.access(folder, os.W_OK):
+        raise ValueError(f"I cannot write in {folder}.")
+    return p, p["card"]
+
+
+def make(state: dict, framework: Optional[dict] = None) -> dict:
+    """Write the file `prepare()` planned, after the card said yes."""
+    out = create(state, approved=True, framework=framework)
+    if not out.get("ok"):
+        return {"ok": False, "error": out.get("message") or "Nothing was written."}
+    return {"ok": True, "path": out["path"], "bytes": out["bytes"],
+            "say": f"Made {os.path.basename(out['path'])} in {os.path.dirname(out['path'])}."}

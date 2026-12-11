@@ -1808,13 +1808,17 @@ PROFILES: dict = {
             "Search the text inside notes and text files",
             "Read one part of a big PDF or a spreadsheet without losing the thread",
             "Search what was said in recordings, and read one recording's words",
+            "Make a NEW spreadsheet, Word document or slide deck from text you give it, "
+            "after one card that shows the full text",
         ],
         "touches": "files",
         "limits": [
             "Only inside \"Folders Jarvis may look in\". With no folder listed the "
             "tool is not offered at all",
             "One part of one file per call - a long document comes back in pieces",
-            "Reading only: it never writes, renames, moves or deletes a file",
+            "Reading, except two actions that each ask first: turning pictures into a PDF "
+            "and making a new office file. Both write ONE NEW file only; it never "
+            "overwrites, renames, moves or deletes a file",
             "A file or folder on the \"Protected from Jarvis\" list is refused "
             "before it is opened",
         ],

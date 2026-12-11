@@ -1433,7 +1433,7 @@
   "type": "function",
   "function": {
    "name": "my_files",
-   "description": "Find and read the owner's own files, only in folders they listed. find: file names. search: words inside notes/text. read: one part of one file (PDF, Word, Excel, PowerPoint, EPUB, Markdown, text, CSV). map: a folder's files and symbols, ranked for the question. read_media: one recording's words. search_media: stored spoken and on-screen recording words. convert: pictures to one PDF, or one picture to another format. For Obsidian or Joplin notes, use notes_search. For a PDF or Word file, use this, not file_read.",
+   "description": "Find and read the owner's own files, only in folders they listed. find: file names. search: words inside notes/text. read: one part of one file (PDF, Word, Excel, PowerPoint, EPUB, Markdown, text, CSV). map: a folder's files and symbols, ranked for the question. read_media: one recording's words. search_media: stored spoken and on-screen recording words. convert: pictures to one PDF, or one picture to another format. make_file: a NEW spreadsheet, document or slides file. For Obsidian or Joplin notes, use notes_search. For a PDF or Word file, use this, not file_read.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1446,7 +1446,8 @@
        "map",
        "read_media",
        "search_media",
-       "convert"
+       "convert",
+       "make_file"
       ]
      },
      "words": {
@@ -1479,6 +1480,39 @@
        "tiff"
       ],
       "description": "convert: the target"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "spreadsheet",
+       "document",
+       "slides"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "description": "make_file: file name"
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "description": "spreadsheet rows"
+     },
+     "text": {
+      "type": "string",
+      "description": "document text"
+     },
+     "slides": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "[{title, bullets}]"
      }
     },
     "required": [
@@ -1904,7 +1938,7 @@
   "type": "function",
   "function": {
    "name": "quiz_me",
-   "description": "Quiz the owner one question at a time, marking each answer against its own passage. `op` start (ONE of `notes` = what their notes are about, `video` = a YouTube link, `text` = pasted words), answer, skip, status or finish. Say each `say` as it stands. \"Teach me\": `mode` teach (one of those, or `transcript`, `topic`); then pass every word the owner says as `answer`.",
+   "description": "Quiz the owner one question at a time. `op` start (ONE of `notes` = what their notes are about, `video` = YouTube link, `text`), answer, skip, status, finish; `notes` = study notes after (then vault_write `study_notes_id`). Say each `say` as is. \"Teach me\": `mode` teach (those, or `transcript`, `topic`); pass every word they say as `answer`.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1915,20 +1949,26 @@
        "answer",
        "skip",
        "status",
-       "finish"
+       "finish",
+       "notes"
+      ]
+     },
+     "length": {
+      "type": "string",
+      "enum": [
+       "quick",
+       "normal",
+       "deep"
       ]
      },
      "notes": {
-      "type": "string",
-      "description": "what the notes are about"
+      "type": "string"
      },
      "video": {
-      "type": "string",
-      "description": "a YouTube link"
+      "type": "string"
      },
      "text": {
-      "type": "string",
-      "description": "the words to quiz on"
+      "type": "string"
      },
      "mode": {
       "type": "string",
@@ -1938,12 +1978,10 @@
       ]
      },
      "topic": {
-      "type": "string",
-      "description": "teach: a topic"
+      "type": "string"
      },
      "transcript": {
-      "type": "string",
-      "description": "teach: a pasted transcript"
+      "type": "string"
      },
      "answer": {
       "type": "string",
@@ -1962,7 +2000,7 @@
   "type": "function",
   "function": {
    "name": "vault_write",
-   "description": "Change ONE place in the owner's Obsidian vault: `op` create, append, edit (replace), tag, rename, move or copy. ONE approval card first; append/edit/tag need the sha256 a read returned. For today's daily note, append_obsidian_daily is shorter.",
+   "description": "Change ONE place in the owner's vault: `op` create, append, edit, tag, rename, move, copy. One approval card first; append/edit/tag need read's sha256. For today's daily note, append_obsidian_daily is shorter.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -2016,6 +2054,9 @@
       ]
      },
      "as": {
+      "type": "string"
+     },
+     "study_notes_id": {
       "type": "string"
      }
     },
