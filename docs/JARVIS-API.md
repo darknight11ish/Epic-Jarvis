@@ -952,6 +952,8 @@ quickbar used to guess from each chunk's `model` name and the HUD page tested
 `gate == "privacy"`, a gate the router never returns - so every answer there
 was painted as cloud.
 
+**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave; the app should open its "what leaves" card (the newest question word for word, plus what is never sent) and, on the owner's tap, resend with `cloud_yes: true`. It is absent on every other turn. `gate: "checked"` means the local answer passed its quick check, so the cloud was not offered. **Built in the router and `jarvis_cloud_check.py` only: the live chat relay does not yet pass the answer or `words_shown`, and neither app shows the card, so nothing here changes today.**
+
 **`gate: "cloud_model"` in `X-Jarvis-Route`** (security audit H1, 2026-09-25):
 the everyday model is one of Ollama's cloud models (`-cloud` / `:cloud`,
 answered on ollama.com, not on this PC). Nothing is sent to it: the answer

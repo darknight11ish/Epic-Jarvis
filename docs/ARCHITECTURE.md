@@ -3062,6 +3062,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Cloud answer check and "what leaves" card (2026-12-11), not yet two-sided.** The router side is built (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`), but neither app shows the card yet and the chat relay does not call it. That is unfinished work, not a decision to leave one app out: the card must land on the desktop AND the phone, with the same words, before this is switched on.
+
 The two apps are meant to do the same things. These are the exceptions, each
 with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
