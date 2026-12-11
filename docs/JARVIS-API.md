@@ -25953,6 +25953,52 @@ here (2026-10-20). `voiceprint.db` is already in
 `jarvis_backup.SOURCE_DBS`; a global Forget hook is also BLOCKED (no safe
 per-database hook in `jarvis_forget_range.py`).
 
+**Kinds of writing, guided training and before/after (2026-12-10).** The owner
+asked for "several levels of writing - text messages, emails, job applications,
+cover letters and more", so every sample now carries a *kind*
+(`register`: `general`, `casual_text`, `work_email`, `technical_doc`,
+`firm_pushback`, `job_application`, `cover_letter`, or one the owner added, a
+slug starting `x_`). Each kind keeps its own profile; a draft ranks that kind's
+samples first (+3 shared-word bonus, never a filter) and is scored against that
+kind's profile once it has 3 samples, else against the whole voiceprint. New
+routes, all on the existing plugin install:
+
+| Route | What | Who |
+|---|---|---|
+| `GET /api/voiceprint` | now also `types`, `profiles` (per kind: count, `enough`, plain `lines`), `lines`, `habits` (greetings, sign-offs, repeated phrases), `summary` | token |
+| `GET /api/voiceprint/training?type=<slug>` | the guided plan: 5 steps, up to 3 writing prompts, fixed test tasks, `summary` for that kind. No `type` picks the kind with the fewest samples | token |
+| `POST /api/voiceprint/sample` | body now takes `register` (a made-up one is a 400) | token (his paired phone too, since 2026-12-10) |
+| `POST /api/voiceprint/learn_edit` | body takes `register`; keeps how much changed (`change_pct`), never the draft | token (his paired phone too) |
+| `POST /api/voiceprint/types` `{label}` | add a kind (max 12 added) | token (his paired phone too) |
+| `POST /api/voiceprint/types/remove` `{slug, confirm:true}` | remove a kind; its samples are kept under "Anything else" | this PC only |
+| `POST /api/voiceprint/training/draft` `{type, task}` | two drafts of one fixed task, plain and in his voice, random order; nothing stored but two scores | token (phone too) |
+| `POST /api/voiceprint/training/pick` `{trial, pick: a/b/neither}` | records the pick, reveals which was the voice draft | token (phone too) |
+| `POST /api/voiceprint/score` `{text, type}` | how closely a text reads like him (0 to 1, with what is close and what is off) | token (phone too) |
+
+The draft route asks the local model through `jarvis_polish._ask` (loopback
+only). No approval card on any of these: nothing leaves the PC and nothing is
+sent anywhere. **Both apps now draw the guided flow** (desktop `src/voiceprint-training.js`
+via the Tauri commands `voiceprint_training` and `voiceprint_action`, whose
+route comes from a closed list in `voiceprint.rs`; phone
+`VoiceprintTrainingPlate.kt` over `WriteLikeMe.kt`, same words on both).
+**The owner's decision, 2026-12-10 ("Yes, allow your phone"):** his own
+paired phone may now ADD a sample, an edit of a draft and a new kind. Deleting
+stays this PC only (audit 2C, kept): forgetting a sample and removing a kind
+still come back from the PC as "this PC only" on the phone.
+
+**Stage 2: an optional style model (2026-12-10).** A second ruler beside the plain
+numbers: StyleDistance (MIT, about 0.1B parameters) run as an int8 ONNX file through
+onnxruntime on the CPU. **Off and absent by default.** It is used only when
+`[voiceprint] style_model = true`, the three files are in
+`<settings folder>/models/styledistance/` (`model.onnx`, `tokenizer.json`,
+`manifest.json`, made by `tools/export_style_model.py`, which the owner agrees to
+before anyone runs it) and every file matches the manifest's sha256. Otherwise the
+status block's `style_model` says why in one sentence and nothing else changes.
+It adds `style_similarity` (0 to 1) to `POST /api/voiceprint/score`, and
+`voice_similarity` / `plain_similarity` to a pick's reveal and `avg_voice_similarity` /
+`avg_plain_similarity` to the summary. A sample's vector is worked out when needed and
+held in memory only; no vector is ever written to the store.
+
 **V2 UI slice (2026-10-20; PR #665, wired).** The desktop page
 (`jarvis-desktop/src/voiceprint-settings.js`) and its Rust bridge
 (`src-tauri/src/voiceprint.rs`: status/add/forget/set-enabled, every request
@@ -31234,6 +31280,8 @@ logged, echoed or stored).**
 |---|---|
 | `GET /api/connect-account/pending` | the cards waiting for the owner, metadata only. Never a value - none exists yet. |
 | `POST /api/connect-account/save` | body `{"card_id": "ca_...", "values": {"<field>": "<value>", ...}}`. Refuses any field the card did not declare (by name), an empty or oversized value (by label), and an unknown, expired or used card - none of those sentences ever contains a value. The card is spent exactly once, and the re-check and the removal are **one step under the lock**, so two submits of the same card at the same moment cannot both save (one receipt, one write; the other is refused as voided). Then: each value goes to `jarvis_token_store.store_secret` (Credential Manager **and nowhere else**), the service is tested with the values that will actually be used, and the receipt names the store entries, the source that won, and the verdict. **Wave 10 (2026-11-08): that verdict is also remembered.** One non-secret record per service (which service, when it was saved, whether the one test ran, its words, and how long they count) is kept in the settings folder's `connect-receipts.json` - never a value and never a token, and a damaged or absent file reads as "no record" - so a later chat turn ("i added a token", "did the token work?", "what did the github test prove?") answers from what the host measured instead of a model's guess; it is never exposed by `GET /api/connect-account/pending`. |
+| `POST /api/connect-account/save` with `{"confirm": "remove"}` | **A remove card (2026-12-10).** "disconnect my Slack" raises a card of kind `remove_account` (no boxes) in the same table; Remove posts exactly `{"card_id": "ca_...", "values": {"confirm": "remove"}}` to this route and Keep is `/cancel`. Any other body is refused and the card stays. The card is spent once, then `disconnect()` deletes only that service's own Credential Manager entries (a Google Calendar / Tasks sign-in calls its own `disconnect(revoke=True)`) and the receipt (`kind: "remove"`, `removed`, `still_wins`, `verify_words`) holds names and a sentence, never a value. The remembered test verdict for that service is dropped. |
+| `POST /api/connect-account/save` with `{"confirm": "signin"}` | **A Google sign-in card (2026-12-10).** "connect my Google Tasks" raises a card of kind `signin_account` (no boxes); Sign in posts exactly `{"card_id": "ca_...", "values": {"confirm": "signin"}}` here and Not now is `/cancel`. The card is refused in words while the Google client ID or secret is unsaved, or when already signed in. Pressing it spent the card once and calls the module's `start()` (browser opens on this PC). The receipt (`kind: "signin"`, `verify_words`) never carries the sign-in address or any token. |
 | `POST /api/connect-account/cancel` | body `{"card_id": "ca_..."}`. The owner pressed Cancel. |
 
 Both POST routes refuse a non-loopback caller **before the body is read** (403),
@@ -34983,6 +35031,8 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
 | `POST /api/skills/state` | `{"name", "on"}`: off moves the folder to `skills-off\` and drops its index row; on runs the scanner and the card again. `{"name", "remove": true}` deletes ONE skill that is ALREADY turned off - the parked copy `uninstall` cannot see - and refuses an installed name | on: **ONE**; off and remove: none |
+
+**Phone (2026-12-11):** the phone now calls `GET /api/skills/menu` (only its `off` list, to show turned-off skills) and `POST /api/skills/state` with `{name, on}` (Turn off / Turn on). It never sends `remove`. A failed menu read just hides the "Turned off" list. "What skills and connectors do you have?" is answered by `jarvis_quick.py` (`skills_connectors`) from the skills index, the menu's off list and `jarvis_mcp.reach_status()`.
 | `POST /api/skills/edit` | `{"name", "text"}`: the new `SKILL.md`, scanned and installed through the same path | **ONE** |
 
 `GET /api/skills` (the list) and `POST /api/skills/decide` (removal, with its
@@ -38093,7 +38143,7 @@ existing repository) and `github_list`'s `repos` scope are the only rows without
 | `github_open_pr` | prepares a NEW branch in the isolated copy, then pushes that one branch and opens ONE pull request | `git clone`/`checkout -b`/`push`; `POST .../pulls` |
 | `github_workflow` | cancels ONE running workflow run, or re-runs only its FAILED jobs - it never dispatches one | `POST .../actions/runs/{id}/cancel` or `.../rerun-failed-jobs` |
 | `github_issue_labels` | adds and/or removes labels on ONE issue or pull request, in ONE request | `PUT .../issues/{n}/labels` |
-| `github_edit_pr` | edits ONE pull request's title and/or body, showing the exact before and after | `PATCH .../pulls/{n}` |
+| `github_edit_pr` | edits ONE pull request's title and/or body, showing the exact before and after (with `kind: "issue"`, ONE issue's instead, the before read from GitHub) | `PATCH .../pulls/{n}`, or `.../issues/{n}` for an issue |
 | `github_pr_review` | posts ONE review that is COMMENT or REQUEST_CHANGES - never APPROVE | `POST .../pulls/{n}/reviews` |
 | `github_issue_state` | closes ONE issue or reopens ONE closed issue, with an optional reason shown on the card | `PATCH .../issues/{n}` |
 
@@ -43060,6 +43110,10 @@ stage-1 sign-in only viewed, so the owner signs in once more) and `writes_need_a
 There is no update or delete route. Chat: "add X to my google tasks", "tick off X in my
 google tasks", "what's on my google tasks" (`jarvis_quick._gtasks_phrase`; each phrase
 must say "google tasks", so Atlas's own to-do list is never touched).
+
+## The `send_message` tool (2026-12-10)
+
+Not a route: a model tool, offered only when both its Tools-page switch and `[messaging] enabled` are on (both ship off). `channel` is `slack` or `phone_reply`; `to` is a Slack channel id listed in `[messaging] slack_channels`, or a phone-app package listed in `[messaging] reply_apps` (never a text-message or bank app); `text` is the whole message. It raises ONE approval card (action `send_message`, tier `ask`, "no"/"outbound") whose detail is where it goes and the whole text, and nothing is sent until the owner approves it. It is refused before any card when the turn read outside text, the chat is tainted, or the newest message was not typed or said; broadcast pings (`@channel`, `@here`, `@everyone`, any Slack `<!...>`) are refused; at most five sends an hour. A Slack send posts to `https://slack.com/api/chat.postMessage` with the token from Credential Manager (the `slack` connect card). A `phone_reply` approval returns a hand-off for the phone to finish in the app itself; the phone does not act on it yet. Both apps show it as an ordinary approval card, so no new screen was needed.
 
 ## 238. Teaching settings and teaching from a video or transcript (2026-12-09)
 

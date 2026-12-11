@@ -128,7 +128,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 91] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 92] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -175,6 +175,8 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 91] = [
     "connect_account",
     "rea_investigate",
     "android_app",
+    // Write one message in Slack or a phone app (2026-12-10): off until switched on
+    "send_message",
     // The everyday helpers that used to be "not this slice" (9: wave 14 added
     // the cardless project_read, decided under file_read's own action)
     "calculator",

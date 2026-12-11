@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-dictate-start"
+description = "Enables the brain_dictate_start command without any pre-configured scope."
+commands.allow = ["brain_dictate_start"]
+
+[[permission]]
+identifier = "deny-brain-dictate-start"
+description = "Denies the brain_dictate_start command without any pre-configured scope."
+commands.deny = ["brain_dictate_start"]

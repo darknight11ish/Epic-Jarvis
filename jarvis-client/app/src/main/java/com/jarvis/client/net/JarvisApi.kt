@@ -861,6 +861,14 @@ class JarvisApi(
     suspend fun removeSkill(name: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(Skills.DECIDE_PATH, Skills.removeBody(name))
 
+    /**
+     * Turns one skill off or back on: `{"name": ..., "on": ...}` to
+     * `POST /api/skills/state`, as the desktop's Skills card does. Never sends
+     * `remove` - a turned-off skill's parked copy is deleted on the PC alone.
+     */
+    suspend fun setSkillOn(name: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Skills.STATE_PATH, Skills.stateBody(name, on))
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))
@@ -3405,6 +3413,18 @@ class JarvisApi(
     suspend fun forgetVoiceprint(json: String): ApiResult<JsonObject> =
         postExplained(WriteLikeMe.FORGET_PATH, json)
 
+    /** `GET /api/voiceprint/training?type=` - the guided plan for one kind of writing. */
+    suspend fun voiceprintTraining(kind: String): ApiResult<JsonObject> =
+        probe(WriteLikeMe.trainingPath(kind))
+
+    /**
+     * ONE guided-training change on a route from [WriteLikeMe]'s own list: two
+     * drafts, a pick, a score, an edit, a kind added or removed. The answer is
+     * the PC's, `ok` or a plain-words `message`.
+     */
+    suspend fun voiceprintAction(path: String, json: String): ApiResult<JsonObject> =
+        postExplained(path, json)
+
     /** `POST /api/voiceprint/enabled` - the local ON/OFF switch. */
     suspend fun setVoiceprintEnabled(json: String): ApiResult<JsonObject> =
         postExplained(WriteLikeMe.ENABLED_PATH, json)
@@ -4916,6 +4936,9 @@ class JarvisApi(
         val JOB_KEYS = listOf("jobs", "items")
 
         const val SOURCE_PUSH_TO_TALK = "push_to_talk"
+
+        /** Dictation into a text box (2026-12-10): words only, never a chat turn. */
+        const val SOURCE_DICTATE = "dictate"
         const val SOURCE_WAKE_WORD = "wake_word"
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */

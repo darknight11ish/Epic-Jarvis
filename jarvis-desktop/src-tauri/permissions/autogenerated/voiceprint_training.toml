@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-voiceprint-training"
+description = "Enables the voiceprint_training command without any pre-configured scope."
+commands.allow = ["voiceprint_training"]
+
+[[permission]]
+identifier = "deny-voiceprint-training"
+description = "Denies the voiceprint_training command without any pre-configured scope."
+commands.deny = ["voiceprint_training"]

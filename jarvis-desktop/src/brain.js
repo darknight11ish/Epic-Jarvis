@@ -5520,6 +5520,19 @@ function paintNotes() {
     // A vault template is read through the same notes_read command as any
     // note; the menu only inserts its words in the box, never writes a file.
     readTemplate: readNotesTemplate,
+    // Dictate into the note box (2026-12-10): the push-to-talk microphone with
+    // the source fixed to `dictate` on the Rust side; only on the owner's click.
+    dictate: IS_TAURI ? {
+      start: () => invoke("brain_dictate_start"),
+      stop: async () => {
+        const heard = await invoke("brain_dictate_stop");
+        if (!heard || heard.silent || !heard.available || heard.tooShort || !heard.isOwner) {
+          throw new Error((heard && heard.reason) || "That did not sound like you, so nothing was written.");
+        }
+        return String(heard.text || "").trim();
+      },
+      say: (words) => announce(words, "assertive"),
+    } : null,
   }, { el, row, button });
   wireNotesSearch();
 }

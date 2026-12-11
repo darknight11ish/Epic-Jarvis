@@ -553,6 +553,9 @@ send_file_to_phone       = "ask"
 # (see [handsfree] at the end of this file), and it refuses before any card when
 # the mode is off or no phone is paired. Keep this line at "ask".
 send_text_message        = "ask"
+# Writing ONE message in a listed Slack channel or phone app (jarvis_messaging.py,
+# 2026-12-10): ONE card shows where it goes and the whole text. Keep at "ask".
+send_message             = "ask"
 # The one card that turns hands-free mode on (jarvis_handsfree.py;
 # handsfree.patch). A loosening setting: while it is on a spoken yes may
 # answer a card, including one that would otherwise wait for Windows Hello,
@@ -1062,6 +1065,10 @@ price_radar_enable       = "ask"
 # is the SWITCH's card; reading a product page keeps its own PC-only card
 # (product_check, above).
 product_check_enable     = "ask"
+
+# Making a new spreadsheet, document or slide file (jarvis_office.py, 2026-12-09): one card
+# showing the full text, then the write. Off until [office] enabled is "on".
+office_create_file       = "ask"
 
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
@@ -1801,6 +1808,7 @@ stt_engine = "sherpa-onnx"
 # sherpa_stt_kind = "nemo_transducer"   # or "sense_voice"; normally guessed from the files
 # sherpa_stt_parakeet_v3 = false        # true: read the local multilingual Parakeet TDT 0.6B v3 out of voice-models/stt/parakeet-tdt-0.6b-v3/; off keeps today's English model. Jarvis never downloads it, so the folder has to be there already.
 # stt_threads = 4                       # CPU threads for speech-to-text (default: 4, or 2 on a small PC)
+# dictation_words = ["Atlas", "Tailscale", "cocoro=Kokoro"]   # your own words for talk-to-type: a plain word fixes its spelling and capitals when the model hears it one letter off (5+ letters); "heard=meant" replaces exactly what it tends to write. Also: say "new line", "new paragraph", "question mark", "exclamation point" or "full stop" while dictating.
 # tts_threads = 4                       # CPU threads for the voice (the same default)
 # tts_provider = "cpu"                  # "cuda" makes the built-in voice on a graphics card. Needs the graphics card build of the speech library (sherpa-onnx "+cuda") and NVIDIA's CUDA files; without them it stays on the processor and says so. Off until timed (tools/measure_tts_gpu.py)
 # tts_speaker_id = 0                    # Kokoro voice, in the OLD numbering only: 0 = American female; 9 = British male (bm_george). Better: pick a voice by name in either app (Settings / Voices) - that choice wins over this line
@@ -2741,6 +2749,19 @@ enabled = false
 # config folder, and Jarvis never sees or types the password.
 [product_check]
 enabled = false
+
+# ------------------------------------------------------------------------
+# MESSAGING - write ONE message in Slack or a phone app (2026-12-10)
+#
+# OFF by default. When "on", the model may draft ONE message to a Slack channel
+# id in slack_channels, or hand ONE reply to a phone app package in reply_apps;
+# each needs the owner's approval card, which shows the whole text. Empty lists
+# send nowhere. The Slack token lives only in Windows Credential Manager.
+# ------------------------------------------------------------------------
+[messaging]
+enabled = "off"
+slack_channels = []
+reply_apps = []
 
 # ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)

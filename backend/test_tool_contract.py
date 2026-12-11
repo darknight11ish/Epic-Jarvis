@@ -227,6 +227,7 @@ CATALOGUE = [
     "self_portrait",
     "send_email",
     "send_file_to_phone",
+    "send_message",
     "send_text_message",
     "set_reminder",
     "set_timer",

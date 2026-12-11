@@ -533,6 +533,10 @@ TIER_C = (
     "android_app",
 )
 TIER_UNLISTED = (
+    # Writing ONE message in Slack or a phone app (jarvis_messaging.py,
+    # 2026-12-10): not in the shipped [tools].enabled list, so it ships OFF, and
+    # `[messaging] enabled` is a second switch that also ships off.
+    "send_message",
     "calculator", "memory_search", "file_read", "web_search", "my_files",
     "propose_plan", "change_setting", "feature_guide",
     # Reading one file inside a listed folder (jarvis_project_read.py,
@@ -1355,6 +1359,9 @@ HARD_LIMITS = frozenset({
     # The product check's ONE switch (2026-12-03): the module refuses to raise
     # the card at any tier but "ask", so the page never offers to loosen it.
     "product_check_enable",
+    # Making a new office file (jarvis_office.py, 2026-12-09): ONE card showing the full
+    # text; a looser line would hide the only consent for a file write, so never loosened.
+    "office_create_file",
     # Updating Jarvis itself (2026-10-26): the module refuses anything but a
     # person's yes, and the card replaces this PC's executable and patches the
     # folder Jarvis runs from. It must never become a standing yes.
@@ -1613,6 +1620,8 @@ GROUPS = (
                       # The product check's ONE switch (jarvis_product_check.py,
                       # 2026-12-03). A card can name it, so the page names it.
                       "product_check_enable",
+                      # Making a new office file (jarvis_office.py, 2026-12-09): a card can name it.
+                      "office_create_file",
                       "control_browser", "browser_form_submit", "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
@@ -1731,7 +1740,7 @@ GROUPS = (
                                 # file's own "ask" line, and it is NOT in MUST_ASK
                                 # (the module calls jarvis_gate.check and does not
                                 # refuse a looser tier itself).
-                                "send_text_message",
+                                "send_text_message", "send_message",
                                 # A file arriving from the owner's phone
                                 # (jarvis_upload.py, 2026-11-05): ONE card per
                                 # file, raised before a byte is written, and the

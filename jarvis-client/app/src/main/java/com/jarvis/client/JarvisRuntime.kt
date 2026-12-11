@@ -111,6 +111,8 @@ data class BrainSnapshot(
     val memory: kotlinx.serialization.json.JsonObject? = null,
     val ledger: kotlinx.serialization.json.JsonObject? = null,
     val skills: kotlinx.serialization.json.JsonObject? = null,
+    /** `GET /api/skills/menu`: carries the turned-off skills. Null on an older PC. */
+    val skillsMenu: kotlinx.serialization.json.JsonObject? = null,
     val initiative: kotlinx.serialization.json.JsonObject? = null,
     /**
      * Unlike the others, NOT cleared by a failed read: it keeps the last
@@ -4511,6 +4513,32 @@ object JarvisRuntime {
         return com.jarvis.client.net.WriteLikeMe.forgottenLine(api.forgetVoiceprint(body))
     }
 
+    // ----------------------------------- write like me: guided training ----
+    // The guided training under "Write like me" (JARVIS-API section 133, "Kinds
+    // of writing, guided training and before/after"): the plan for one kind of
+    // writing, two drafts of a fixed task, a pick, a score, learning from an
+    // edit, and adding or removing a kind. No approval card anywhere. The read
+    // is never held; every change is held on a stale link ([actionBlocker]) and
+    // again on the PC. Adding a sample, a kind or an edit is allowed from his paired
+    // phone (his decision, 2026-12-10); forgetting and removing a kind stay this-PC-only
+    // (audit 2C) and come back as the PC's own sentence.
+
+    /** `GET /api/voiceprint/training`. A read: never held. */
+    suspend fun voiceprintTraining(kind: String): ApiResult<JsonObject> = api.voiceprintTraining(kind)
+
+    /** Keep ONE sample under a kind of writing; held on a stale link. */
+    suspend fun addVoiceprintTo(text: String, prompt: String, kind: String): com.jarvis.client.net.WriteLikeMe.Outcome =
+        voiceprintAction(
+            com.jarvis.client.net.WriteLikeMe.SAMPLE_PATH,
+            com.jarvis.client.net.WriteLikeMe.addBody(text, prompt, kind),
+        )
+
+    /** ONE guided-training change; held on a stale link. */
+    suspend fun voiceprintAction(path: String, json: String): com.jarvis.client.net.WriteLikeMe.Outcome {
+        actionBlocker()?.let { return com.jarvis.client.net.WriteLikeMe.Outcome(null, it) }
+        return com.jarvis.client.net.WriteLikeMe.outcome(api.voiceprintAction(path, json))
+    }
+
     // ------------------------------------------ thinking levels (5.5) ----
 
     /** `GET /api/thinking`. A read: never held. */
@@ -5592,6 +5620,7 @@ object JarvisRuntime {
                 val memoryFault = async { api.memoryFault().asSection() }
                 val ledger = async { api.probe("/api/ledger").asSection() }
                 val skills = async { api.probe(com.jarvis.client.net.Skills.PATH).asSection() }
+                val skillsMenu = async { api.probe(com.jarvis.client.net.Skills.MENU_PATH).let { if (it is ApiResult.Ok) it.value else null } }
                 val initiative = async { api.probe("/api/initiative").asSection() }
                 val contentRisk = async { api.probe(com.jarvis.client.net.ContentRisk.PATH).asSection() }
                 val secondCardRead = async { refreshSecondCard() }
@@ -5604,6 +5633,7 @@ object JarvisRuntime {
                 val (faultData, faultRead) = memoryFault.await()
                 val (ledgerData, ledgerRead) = ledger.await()
                 val (skillsData, skillsRead) = skills.await()
+                val skillsMenuData = skillsMenu.await()
                 val (initiativeData, initiativeRead) = initiative.await()
                 val (riskData, riskRead) = contentRisk.await()
                 val now = System.currentTimeMillis()
@@ -5613,6 +5643,7 @@ object JarvisRuntime {
                         memory = memoryData,
                         ledger = ledgerData,
                         skills = skillsData,
+                        skillsMenu = skillsMenuData,
                         initiative = initiativeData,
                         // The one section that keeps its last answer through a
                         // failed read - see BrainSnapshot.contentRisk. Absent
@@ -12926,10 +12957,29 @@ object JarvisRuntime {
         return said
     }
 
-    /** Just the skills list - all a removal can have changed. */
+    /**
+     * Turns one skill off or back on ([com.jarvis.client.net.Skills]), the
+     * same `POST /api/skills/state` the desktop's Skills card sends. OFF is
+     * immediate and deletes nothing; ON makes the PC scan it again and raise
+     * ONE approval card, which is said, never answered here. Not held on a
+     * stale link for OFF (it only takes something away); ON waits for a card
+     * either way. The lists are read again.
+     */
+    suspend fun setSkillOn(name: String, on: Boolean): String {
+        val said = when (val r = writeNoticingCards { api.setSkillOn(name, on) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.Skills.stateSaid(name, on, r.value)
+            is ApiResult.Failed -> (if (on) "Not turned on. " else "Not turned off. ") +
+                (com.jarvis.client.net.Skills.stateFailure(r.error) ?: describe(r.error))
+        }
+        refreshSkills()
+        return said
+    }
+
+    /** Just the skills lists - all a removal or a switch can have changed. */
     suspend fun refreshSkills() {
         val (skills, read) = api.probe(com.jarvis.client.net.Skills.PATH).asSection()
-        _brain.update { it.copy(skills = skills, skillsRead = read) }
+        val menu = api.probe(com.jarvis.client.net.Skills.MENU_PATH).let { if (it is ApiResult.Ok) it.value else null }
+        _brain.update { it.copy(skills = skills, skillsRead = read, skillsMenu = menu) }
     }
 
     /**

@@ -39,12 +39,13 @@ import kotlinx.serialization.json.JsonObject
  * section as before (the raw keys, "Reading…", "Not on this backend").
  */
 @Composable
-internal fun SkillsSection(data: JsonObject?, fallback: @Composable () -> Unit) {
+internal fun SkillsSection(data: JsonObject?, menu: JsonObject? = null, fallback: @Composable () -> Unit) {
     val skills = remember(data) { data?.let { Skills.read(it) } }
     if (skills == null) {
         fallback()
         return
     }
+    val off = remember(menu) { Skills.readOff(menu) }
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf<String?>(null) }
@@ -95,9 +96,44 @@ internal fun SkillsSection(data: JsonObject?, fallback: @Composable () -> Unit) 
                                     Quiet("Keep it", onClick = { confirm = null })
                                 }
                             } else {
-                                Quiet("Remove", color = chrome.badInk, enabled = !busy,
-                                    onClick = { confirm = name })
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Quiet("Turn off", enabled = !busy, onClick = {
+                                        busy = true
+                                        scope.launch {
+                                            said = JarvisRuntime.setSkillOn(name, false)
+                                            busy = false
+                                        }
+                                    })
+                                    Quiet("Remove", color = chrome.badInk, enabled = !busy,
+                                        onClick = { confirm = name })
+                                }
                             }
+                        }
+                    }
+                }
+            }
+            if (off.isNotEmpty()) {
+                Gap(12)
+                Text("Turned off", style = MaterialTheme.typography.labelSmall, color = chrome.textHi)
+                Text(
+                    "Kept on the PC, not offered to Atlas. ${Skills.TURN_ON_NOTE}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textLo,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    off.forEach { s ->
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(s.name, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+                            s.description?.let {
+                                Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                            }
+                            Quiet("Turn on", enabled = !busy, onClick = {
+                                busy = true
+                                scope.launch {
+                                    said = JarvisRuntime.setSkillOn(s.name, true)
+                                    busy = false
+                                }
+                            })
                         }
                     }
                 }

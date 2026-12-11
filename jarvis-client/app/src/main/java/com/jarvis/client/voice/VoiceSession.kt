@@ -1347,6 +1347,21 @@ class VoiceSession(
         running.cancel()
     }
 
+    /**
+     * Dictation into a text box (2026-12-10; [Dictation]). Not a voice turn:
+     * it shares only the microphone, so it is refused while a turn is in
+     * flight, and it never touches [phase], the transcript or the reply.
+     */
+    suspend fun dictate(onLevel: (Float) -> Unit, stopWhen: () -> Boolean): Dictated {
+        if (!status.value.dictateUsable) {
+            return Dictated.Nothing("Dictation needs the newest Atlas on your PC.")
+        }
+        if (_phase.value != Phase.OFF) {
+            return Dictated.Nothing("Atlas is busy with a voice turn. Try again in a moment.")
+        }
+        return Dictation.run(recorder, api, onLevel, stopWhen)
+    }
+
     private suspend fun deliver(turn: Turn, wav: ByteArray, source: String, waitedMs: Long? = null): Heard? {
         setPhase(turn, Phase.VERIFYING)
         // A new question: interrupting starts again with its answer (its own
