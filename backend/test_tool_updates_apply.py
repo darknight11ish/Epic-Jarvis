@@ -184,6 +184,21 @@ TU._reset_for_tests()
 r = Q.run(Q.match("update my tools"), None, time.time())
 check("chat without a check says to check first", "check for tool updates" in r.reply)
 
+# the finished report survives a restart (kept on disk, read once)
+TU._reset_for_tests()
+rep0 = report()
+TU._save_report(rep0)
+check("a saved report is written to the settings folder", TU.report_path().is_file())
+TU._R_STATE["report"] = None
+TU._R_STATE["loaded"] = False          # what a fresh start looks like
+back = TU.last_report()
+check("after a restart the last report is still there", back == rep0, str(back)[:120])
+TU._reset_for_tests()
+check("a reset test never reads the old file", TU.last_report() is None)
+TU.report_path().write_text("not json", encoding="utf-8")
+TU._R_STATE["loaded"] = False
+check("a damaged report file reads as no report", TU.last_report() is None)
+
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
 if FAILED:
     print("failed: " + "; ".join(FAILED))
