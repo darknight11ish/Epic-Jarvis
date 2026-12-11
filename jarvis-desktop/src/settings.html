@@ -189,7 +189,6 @@
             <span class="settings-jump-place-label">On this PC</span>
             <a href="#shortcuts">Shortcuts</a>
             <a href="#security">Security</a>
-            <a href="#lock-files">Lock private files</a>
             <a href="#learning">Learning</a>
         <a href="#wifi-reconnect">Wi-Fi reconnect</a>
             <a href="#voicestudio">A second voice program (VoiceStudio)</a>
@@ -2058,6 +2057,18 @@
         </div>
 
         <span class="status" id="sec-status" role="status"></span>
+              <!-- Lock private files (2026-12-11, DEF-055; lock-settings.js,
+             src-tauri/src/lock_settings.rs get_lock_settings/request_lock_change;
+             backend jarvis_lock_card.py, GET/POST /api/lock). One row per file with
+             its state and ONE button. A button only ASKS: the PC raises an approval
+             card and nothing is locked or unlocked without a yes; the change is made
+             the next time Atlas starts. Every sentence is the PC's own. -->
+        <div class="block" id="lock-files">
+          <h3 class="subhead" id="lf-title">Lock private files</h3>
+          <p class="note" id="lf-detail">Scrambles one of Atlas's private files so nothing else on this PC can read it. Nothing is locked unless you tap a button here and then say yes on the card that appears.</p>
+          <div id="lf-rows"></div>
+          <p class="status" id="lf-status" role="status"></p>
+        </div>
       </section>
 
       <!-- ── Learning ───────────────────────────────────────────────────────
@@ -2075,18 +2086,6 @@
            nothing here is worked out by the page. The rest of the learning
            controls - "Learn automatically" and "Saved automatically" - stay
            in the Brain, where the fact list is. -->
-      <!-- Lock private files (2026-12-11, DEF-055; lock-settings.js,
-           src-tauri/src/lock_settings.rs get_lock_settings/request_lock_change;
-           backend jarvis_lock_card.py, GET/POST /api/lock). One row per file with
-           its state and ONE button. A button only ASKS: the PC raises an approval
-           card and nothing is locked or unlocked without a yes; the change is made
-           the next time Atlas starts. Every sentence is the PC's own. -->
-      <section class="card" id="lock-files">
-        <h2 id="lf-title">Lock private files</h2>
-        <p class="note" id="lf-detail">Scrambles one of Atlas's private files so nothing else on this PC can read it. Nothing is locked unless you tap a button here and then say yes on the card that appears.</p>
-        <div id="lf-rows"></div>
-        <p class="status" id="lf-status" role="status"></p>
-      </section>
       <section class="card" id="learning">
         <h2>Learning</h2>
         <p class="note">
