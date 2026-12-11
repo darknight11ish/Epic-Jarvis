@@ -683,6 +683,8 @@ fun SettingsScreen(
                     AntislopPlate(canAct = canAct)
                     Gap(16)
                     ThinkingSection(canAct = canAct)
+                    // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
+                    AbilityTipsPlate()
                 }
             }
 

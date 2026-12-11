@@ -1070,6 +1070,10 @@ product_check_enable     = "ask"
 # showing the full text, then the write. Off until [office] enabled is "on".
 office_create_file       = "ask"
 
+# Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
+# one card naming the models, then the run. Nothing changes which model Atlas uses.
+model_compare_run        = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still
@@ -2516,12 +2520,17 @@ quiet_start = "22:00"
 quiet_end = "07:00"
 
 [live]
-# Live speed slice (2026-10-18): the spoken lane only. Typed chat is untouched.
-# The model and the context window stay Live-only. tool_limit is a FLOOR, not
+# The spoken settings. Typed chat is untouched.
+# own_model (2026-12-05) is OFF: Live uses the same model as typed chat - the
+# loaded preset's - so no second model is loaded. Set it to true to go back to
+# the old setup, where Live uses `model` below, on its own server, with
+# `context_tokens` of memory. tool_limit is a FLOOR, not
 # a cut (2026-11-01): a spoken turn is never shown fewer tools than a typed
 # one, so the value can only raise the diet size above typed chat's own 8. A
 # spoken request must be able to reach every tool a typed one can reach
 # (docs/LIVE-DESIGN.md 4.1).
+own_model = false
+# Used only while own_model is true:
 model = "qwen3:8b"
 fallback_model = "qwen3.5:9b"
 context_tokens = 16384
@@ -2809,3 +2818,9 @@ enabled = false
 # one card, exactly like every other limit; lowering it is instant.
 [grants]
 max_actions = 20
+
+[learning]
+# Owner ruling 2026-12-11: new installs keep wrong answers saved as tests in a
+# private notebook on this PC (corrections.db). Never sent anywhere. An existing
+# PC is never changed by the installer; set "off" to stop.
+keep_corrections = "on"

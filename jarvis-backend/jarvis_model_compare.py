@@ -498,3 +498,96 @@ def start(models: list, parts=PARTS, **kw) -> dict:
 
 def installed(base=DEFAULT_BASE, get=_get) -> list:
     return chat_models(get(base, "/api/tags"))
+
+
+# --------------------------------------------------------------------------
+#   The chat door: ask, get ONE approval card, then run on a thread
+# --------------------------------------------------------------------------
+
+CARD_ACTION = "model_compare_run"
+#: Chat never tests above this unless the owner raises it on the command line:
+#: 64k on a big model can spill out of video memory and take a very long time.
+CHAT_MAX_CTX = 32768
+_CHAT = {"note": ""}
+
+
+def _ask_card(models: list, parts: list, gate: Optional[Callable] = None) -> dict:
+    """The EXISTING approval gate, asked in code. A gate that cannot answer is a no."""
+    prompt = ("Compare these models on this PC: " + ", ".join(models) + ". It tests "
+              + ", ".join(PART_WORDS[p] for p in parts) + ". It loads each model one "
+              "after another on the graphics cards, so Atlas may answer slowly or not "
+              "at all until it finishes. It never changes which model Atlas uses.")
+    detail = {"models": list(models), "parts": list(parts)}
+    try:
+        if gate is None:
+            import jarvis_gate
+            gate = lambda a, d, p: jarvis_gate.check(a, detail=d, prompt=p)    # noqa: E731
+        v = gate(CARD_ACTION, detail, prompt)
+    except Exception as exc:                                     # noqa: BLE001
+        return {"allowed": False, "why": f"the approval gate could not answer ({type(exc).__name__})"}
+    ok = v.get("allowed") is True if isinstance(v, dict) else getattr(v, "allowed", False) is True
+    why = (v.get("reason") if isinstance(v, dict) else getattr(v, "reason", "")) or ""
+    return {"allowed": ok, "why": str(why)}
+
+
+def chat_start(parts=PARTS, *, models: Optional[list] = None, gate=None, busy=None,
+               base=DEFAULT_BASE, get=_get, runner=None, spawn=True, **kw) -> str:
+    """What to say when the owner asks Atlas to compare the models.
+
+    Nothing runs before the card's yes. The card is raised on a thread so this
+    chat turn is not held open for as long as the owner takes to answer."""
+    parts = [p for p in PARTS if p in parts]
+    if progress().get("state") == "running":
+        return "A model comparison is already running. Ask \"how is the model comparison going?\"."
+    held = busy() if busy else None
+    if held:
+        return f"Nothing was started: {str(held).rstrip('.')}."
+    try:
+        names = list(models) if models else installed(base, get)
+    except Exception:                                            # noqa: BLE001
+        return "Nothing was started: I cannot read the list of models from Ollama right now."
+    if not names:
+        return "Nothing was started: Ollama has no chat models installed."
+    _CHAT["note"] = ""
+
+    def work():
+        verdict = _ask_card(names, parts, gate)
+        if not verdict["allowed"]:
+            _CHAT["note"] = "Not run: the approval card was not approved" + (
+                f" ({verdict['why']})." if verdict["why"] else ".")
+            return
+        run(names, parts, base=base, max_ctx=CHAT_MAX_CTX, **kw) if runner is None else runner(names, parts)
+
+    if spawn:
+        threading.Thread(target=work, daemon=True).start()
+    else:
+        work()
+    return ("I have put one approval card in front of you. Nothing is tested until you "
+            f"approve it. It would compare {len(names)} model{'s' if len(names) != 1 else ''} "
+            f"({', '.join(names)}) on: {', '.join(PART_WORDS[p] for p in parts)}. Context "
+            f"is tested up to {CHAT_MAX_CTX // 1024}k. It takes a long time, Atlas may answer "
+            "slowly meanwhile, and it never changes which model Atlas uses. Ask "
+            "\"how is the model comparison going?\" any time.")
+
+
+def chat_progress() -> str:
+    p = progress()
+    if p.get("state") == "running":
+        return (f"The model comparison is running: {p.get('done', 0)} of {p.get('of', 0)} "
+                f"steps done, now on {p.get('now') or 'starting'}.")
+    if _CHAT["note"]:
+        return _CHAT["note"]
+    if p.get("state") in ("done", "stopped"):
+        return ("The last comparison " + ("was stopped early" if p["state"] == "stopped" else "finished")
+                + f". Saved in {p.get('saved_to', 'the model-benchmarks folder')}. "
+                "Ask \"show the model comparison\" for the table.")
+    return "No model comparison is running. Say \"compare my models\" to start one."
+
+
+def chat_results() -> str:
+    docs = load_all()
+    if not docs:
+        return "No model comparison has been saved yet. Say \"compare my models\" to start one."
+    return ("The newest result for each model I have compared:\n\n" + table(docs)
+            + "\nA dash means that part was not measured. \"not run\" means it could not run, "
+              "and that is never counted as a pass.")

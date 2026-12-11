@@ -293,6 +293,18 @@ def t_a_pasted_command_is_explained_never_run():
     with_gate(True, run)
 
 
+def t_a_colon_in_a_new_note_title_becomes_a_dash():
+    """Field test 0.2.770: the create route itself must not refuse a colon."""
+    reset_vault()
+    code, got = E.handle_create({"path": "zz test: buy birdseed.md", "text": "x"})
+    check("create with a colon: made, with a dash",
+          code == 200 and got.get("path") == "zz test - buy birdseed.md", (code, got))
+    check("... and says it changed the title",
+          "dash" in str(got.get("message")) and got.get("renamed_from") == "zz test: buy birdseed.md", got)
+    code, got = E.handle_create({"path": "C:/x.md", "text": "x"})
+    check("a drive path is still refused", code == 400, (code, got))
+
+
 TESTS = (
     t_a_title_ending_in_note_is_found,
     t_two_notes_differing_by_that_word_are_asked_about,
@@ -302,6 +314,7 @@ TESTS = (
     t_long_and_hidden_card_words,
     t_where_is_my_note,
     t_a_pasted_command_is_explained_never_run,
+    t_a_colon_in_a_new_note_title_becomes_a_dash,
 )
 
 

@@ -1864,6 +1864,31 @@ def handle_create(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
     raw, why = _one_path(body)
     if why:
         return _error(400, why, state="refused")
+    # A colon in a NEW note's title is turned into " - " and the answer says so,
+    # instead of refusing in file-name words (field test 0.2.770, "make a note
+    # named zz test: buy birdseed"). Only create does this: every other route
+    # names a note that already exists, so a colon there is still refused.
+    renamed_from = ""
+    if isinstance(raw, str) and ":" in raw and not re.match(r"^[A-Za-z]:", raw.strip()):
+        head, sep, last = raw.replace("\\", "/").rpartition("/")
+        fixed_last = re.sub(r"\s{2,}", " ", re.sub(r"\s*:\s*", " - ", last)).strip(" -")
+        if ":" in head or not fixed_last:
+            pass
+        else:
+            renamed_from = last
+            raw = head + sep + fixed_last
+    if renamed_from:
+        code, payload = handle_create(dict(body, path=raw), gate_check=gate_check,
+                                      wait_s=wait_s, by=by, provenance=provenance,
+                                      client=client)
+        if isinstance(payload, dict):
+            if isinstance(payload.get("message"), str):
+                payload = dict(payload, message=payload["message"]
+                               + " I used a dash instead of the colon, because a file name cannot hold one.")
+            payload = dict(payload, renamed_from=renamed_from,
+                           renamed_note=("A file name cannot hold a colon, so I used a dash "
+                                         "instead: " + raw.rsplit("/", 1)[-1] + "."))
+        return code, payload
     parts, why = note_parts(raw)
     if why:
         return _error(400, why, state="refused")

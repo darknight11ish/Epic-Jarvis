@@ -29,10 +29,15 @@ THE RULES IT KEEPS
   * Kept in the clear in that one file, like feedback.db - it holds the
     owner's own words, so treat the file as you treat memory.db.
 
-NOT WIRED YET, ON PURPOSE. Nothing calls `record` from the answer menu or the
-retry button yet: those routes live in the backend's patch stack, and a new
-route there is costly (CLAUDE.md, "Do NOT add a patch..."). This module is the
-tested, off-by-default store those callers will use.
+WIRED IN (2026-12-11), ONE PLACE. `jarvis_feedback.save_test_draft` - the
+owner's own yes to "keep this wrong answer as a test" - also calls `record`:
+the question and the answer that missed, plus what the owner typed as the
+answer they wanted (or the correction typed on the wrong mark). Both apps reach
+it through the same /api/feedback/test-draft route, so there is nothing
+one-sided. A bare wrong tap does NOT reach here: the PC keeps no question or
+answer text for an answer (jarvis_feedback's rule), so there is nothing to
+store until the owner sends the words. The "retry" source has no caller yet:
+neither app has a retry button that links a second answer to a first.
 
 Standard library plus jarvis_sqlite (already shipped).
 """

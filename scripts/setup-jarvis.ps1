@@ -203,7 +203,7 @@ if (-not $Print) {
 # ------------------------------------------------------------- 4. the model
 Step 4 "Ollama and Jarvis's model"
 $ollama = Get-Command ollama -ErrorAction SilentlyContinue
-$modelLine = "[Environment]::SetEnvironmentVariable('OLLAMA_KV_CACHE_TYPE', 'q8_0', 'User'); [Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE', '-1', 'User'); ollama pull qwen3:8b; ollama create jarvis-primary -f `"$modelfile`""
+$modelLine = "[Environment]::SetEnvironmentVariable('OLLAMA_KV_CACHE_TYPE', 'q8_0', 'User'); [Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE', '-1', 'User'); ollama pull qwen3.5:9b; ollama pull qwen3:8b; ollama create jarvis-primary -f `"$modelfile`""
 $modelReady = $false
 if (-not $ollama) {
     Say "  Ollama is not installed. Install it from ollama.com, then click its tray icon once." Red
@@ -237,7 +237,7 @@ if ($NoStart) {
     Say ""
     Say "    $startLine" Cyan
     Say ""
-    Say "  (The first line downloads about 5 GB and builds Jarvis's tuned copy of the" DarkGray
+    Say "  (The first line downloads about 12 GB and builds Jarvis's tuned copy of the" DarkGray
     Say "   model. Quit Ollama from its tray icon and start it again afterwards, so it" DarkGray
     Say "   reads the two settings that line sets. docs\INSTALL.md, step 1.7, says the" DarkGray
     Say "   same, and MODEL-TOPOLOGY.md says why this model.)" DarkGray
