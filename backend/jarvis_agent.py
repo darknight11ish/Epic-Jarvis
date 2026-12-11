@@ -10847,6 +10847,24 @@ def _identical_call_refusal(call: dict, convo: list, steps: list, say_step) -> N
 #: short system line, once per turn. It names only tools already shown to the
 #: model in this turn, never invents a call, and never overrides a genuine
 #: final answer or a refusal (see announcement_shape / _REFUSAL_GUARD).
+def multi_request_hint(text: str) -> str:
+    """One system line when the owner's message holds several requests, else "".
+    Pure; reads only the words. Never grants a tool or an approval."""
+    try:
+        import jarvis_quick as _q
+        parts = _q._multi_clauses(text)
+    except Exception:                               # noqa: BLE001 - a hint, never a failed turn
+        return ""
+    if len(parts) < 2:
+        return ""
+    listed = "; ".join("(%d) %s" % (i, p) for i, p in enumerate(parts[:6], 1))
+    return ("The owner's message holds %d separate requests: %s. Do every one, in the "
+            "order given, skipping none. Use the same tools and approval cards you "
+            "would for each alone. If two of them conflict or one is unclear, ask "
+            "about that one before doing it, and still do the others. Finish by "
+            "saying plainly what happened to each." % (len(parts), listed))
+
+
 CONTINUATION_NUDGE = (
     "Do it now, not describe it. You already have the tool result above; you have "
     "{tools}. Call the right one in this round. Do not ask permission or promise the "
@@ -17922,6 +17940,13 @@ def warm_everyday(ollama_url: Optional[str] = None, model: Optional[str] = None)
         _active = _P._persisted_lane_url()
         if (_active and _P._port_of_url(_active) == _P._pooled_port()
                 and _P._lane_listening(_active)):
+            # Asking the pooled server itself (Live on the preset's model,
+            # 2026-12-05): nothing is loaded, but the start of a turn can
+            # still be read ahead - warm_prefix never loads a model.
+            if url == _active.rstrip("/"):
+                return warm_prefix(name, ollama_url=url,
+                                   enabled_tools=enabled_tools_for_turn(),
+                                   why="live").get("state") == "warmed"
             return False
         if _P.is_pooled_model(name):
             return False
@@ -20408,21 +20433,22 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                 + list(messages))
         except Exception:
             pass
-    # Jarvis Live's own speed slice (2026-10-18): the Live-only model from
-    # `[live]`, the one injected lane URL (the preset-lane patch supplies
-    # :11435 later - jarvis_model_lanes.py is not edited here) and a 16K
-    # context. Its tool list is no longer shorter (2026-11-01: the Live limit is
-    # a floor, typed chat is the baseline), so typed chat is untouched.
+    # Jarvis Live uses typed chat's own model, server and memory size
+    # (2026-12-05): turn_overrides answers None, so nothing second is loaded.
+    # Only with `[live] own_model = true` does it answer the 2026-10-18 set
+    # (`[live] model`, its own server, a 16K context). The tool list is never
+    # shorter than typed chat's (2026-11-01), and typed chat is untouched.
     live_turn = bool(getattr(watch, "live", False))
     if live_turn:
         try:
             import jarvis_live
             _ov = jarvis_live.turn_overrides(model, ollama_url, context_length)
-            model, ollama_url = _ov["model"], _ov["ollama_url"]
-            context_length = _ov["context_length"]
-            # Live's lane is the one injected value; do not let the typed
-            # chat's second-card choice move this turn to another lane.
-            lane_choice = None
+            if _ov:
+                model, ollama_url = _ov["model"], _ov["ollama_url"]
+                context_length = _ov["context_length"]
+                # Live's own lane is the one injected value; do not let the
+                # typed chat's second-card choice move this turn elsewhere.
+                lane_choice = None
         except Exception:
             pass
     # The owner's manner (jarvis_manner.py): "auto" reads the setting, or a
@@ -20452,6 +20478,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                    enabled=set(offered_tools(enabled_tools)))
         if _off_hint:
             convo = list(convo) + [{"role": "system", "content": _off_hint}]
+    # SEVERAL REQUESTS IN ONE MESSAGE (2026-12-11): the quick path hands a message
+    # here whole when any part is not its own. One plain line so the model does
+    # every part, in the order spoken, and says what happened to each - and asks
+    # when two parts conflict - instead of answering the first and dropping the rest.
+    if not watch.crisis:
+        _multi_hint = multi_request_hint(_newest_user_text(messages))
+        if _multi_hint:
+            convo = list(convo) + [{"role": "system", "content": _multi_hint}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:

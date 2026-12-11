@@ -111,6 +111,11 @@ object FocusPresets {
             return "Loading $name... this can take a few minutes." to false
         }
         val chosen = view.current ?: return null
+        // The PC read its own lane and found a DIFFERENT model loaded (field
+        // report 2026-12-10, D6): say which one is really answering.
+        view.answering?.takeIf { it.mismatch }?.let {
+            return "Not loaded: you picked ${chosen.title}, but ${it.model} is answering instead." to false
+        }
         if (runningKey(view) == null) return null
         return if (chosenNotRunning(view)) {
             "Not loaded: you picked ${chosen.title}, but your PC is running something else." to false
@@ -323,6 +328,16 @@ object FocusPresets {
         val why: String,
     )
 
+    /**
+     * `answering: {matches, model}` - what the PC's own lane really holds
+     * (2026-12-08). [mismatch] is true ONLY for an explicit `matches: false`
+     * with a model named; a missing or null `matches` is "not known", never a
+     * claim either way.
+     */
+    data class Answering(val matches: Boolean?, val model: String) {
+        val mismatch: Boolean get() = matches == false && model.isNotBlank()
+    }
+
     data class View(
         val presets: List<Preset>,
         val chosen: String?,
@@ -347,6 +362,8 @@ object FocusPresets {
          * sentence from it and offers no control.
          */
         val cloud: Cloud? = null,
+        /** What the lane really holds; null on an older PC. */
+        val answering: Answering? = null,
     ) {
         fun preset(id: String): Preset? = presets.firstOrNull { it.id == id }
         val current: Preset? get() = chosen?.let(::preset)
@@ -425,6 +442,9 @@ object FocusPresets {
             activeLane = parseActiveLane(root.obj("active_lane")),
             laneNow = parseLaneNow(root.obj("lane") ?: root.obj("lane_status")),
             applyPath = root.str("apply_path"),
+            answering = root.obj("answering")?.let { a ->
+                Answering(a.bool("matches"), a.str("model").orEmpty())
+            },
             cloud = root.obj("cloud")?.let { c ->
                 val escalate = c.obj("escalate")
                 Cloud(
@@ -505,6 +525,7 @@ object FocusPresets {
      */
     fun chipLabel(view: View?): String {
         val chosen = view?.current ?: return NO_CHOICE
+        if (view.answering?.mismatch == true) return "${chosen.title} ($NOT_RUNNING)"
         return if (chosenNotRunning(view)) "${chosen.title} ($NOT_RUNNING)" else chosen.title
     }
 
