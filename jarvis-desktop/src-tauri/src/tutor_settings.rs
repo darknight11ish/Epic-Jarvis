@@ -1,5 +1,5 @@
-//! The "teach me" choices (2026-12-09): piece size, hints before the answer and
-//! depth. One route, `GET`/`POST /api/tutor-settings` (`jarvis_tutor_prefs.py`;
+//! The "teach me" choices (2026-12-09): piece size, hints before the answer,
+//! depth and (2026-12-11) how much to cover (quick, normal, deep). One route, `GET`/`POST /api/tutor-settings` (`jarvis_tutor_prefs.py`;
 //! the module installs it through its own drop-in folder, so no patch carries it).
 //!
 //! * [`get_tutor_settings`] - the three settings with the PC's own labels and the
@@ -68,9 +68,15 @@ pub(crate) fn change_body(
     chunk: Option<&str>,
     hints: Option<&str>,
     depth: Option<&str>,
+    length: Option<&str>,
 ) -> serde_json::Value {
     let mut body = serde_json::Map::new();
-    for (key, value) in [("chunk", chunk), ("hints", hints), ("depth", depth)] {
+    for (key, value) in [
+        ("chunk", chunk),
+        ("hints", hints),
+        ("depth", depth),
+        ("length", length),
+    ] {
         if let Some(v) = value {
             body.insert(key.to_string(), serde_json::Value::from(v));
         }
@@ -100,6 +106,7 @@ pub async fn set_tutor_settings(
     chunk: Option<String>,
     hints: Option<String>,
     depth: Option<String>,
+    length: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
@@ -109,6 +116,7 @@ pub async fn set_tutor_settings(
             chunk.as_deref(),
             hints.as_deref(),
             depth.as_deref(),
+            length.as_deref(),
         ))
         .send()
         .await
@@ -138,12 +146,16 @@ mod tests {
     #[test]
     fn a_change_sends_only_what_was_given() {
         assert_eq!(
-            change_body(Some("long"), None, None),
+            change_body(Some("long"), None, None, None),
             serde_json::json!({ "chunk": "long" })
         );
         assert_eq!(
-            change_body(None, Some("1"), Some("beginner")),
+            change_body(None, Some("1"), Some("beginner"), None),
             serde_json::json!({ "hints": "1", "depth": "beginner" })
+        );
+        assert_eq!(
+            change_body(None, None, None, Some("deep")),
+            serde_json::json!({ "length": "deep" })
         );
     }
 

@@ -2605,6 +2605,20 @@ def _prepare_vault_write(args: dict):
     op = str(arg.get("op") or "").strip().lower()
     if op not in _VAULT_WRITE_OPS:
         return None, "Change a note: op must be one of " + ", ".join(_VAULT_WRITE_OPS) + "."
+    if op == "create" and str(arg.get("study_notes_id") or "").strip():
+        # Checked study notes (quiz_me op=notes): the words come from the held proposal,
+        # byte for byte, never from the model's retelling; the card shows them in full.
+        try:
+            import jarvis_study_notes as _sn
+            held = _sn.get_proposal(str(arg["study_notes_id"]).strip())
+        except Exception:                                  # noqa: BLE001
+            held = None
+        if not held:
+            return None, ("Change a note: those study notes are no longer held. Ask quiz_me "
+                          "for notes again.")
+        arg["text"] = held["markdown_preview"]
+        if not str(arg.get("path") or "").strip():
+            arg["path"] = _sn.note_path(held["title"])
     missing = [k for k in _VAULT_NEEDS[op] if not str(arg.get(k) or "").strip()]
     if missing:
         return None, f"Change a note: op={op} needs {', '.join(missing)}."
@@ -2693,9 +2707,12 @@ def _prepare_quiz_me(args: dict):
     if not op:
         op = "start" if any(str(arg.get(k) or "").strip()
                             for k in ("notes", "video", "text", "topic", "transcript")) else "status"
-    if op not in ("start", "answer", "skip", "status", "finish"):
-        return None, ("Quiz: op must be start, answer, skip, status or finish "
+    if op not in ("start", "answer", "skip", "status", "finish", "notes"):
+        return None, ("Quiz: op must be start, answer, skip, status, finish or notes "
                       f"(got {op!r}).")
+    length = str(arg.get("length") or "").strip().lower()
+    if length and length not in ("quick", "normal", "deep"):
+        return None, f"Quiz: length must be quick, normal or deep (got {length!r})."
     arg["op"] = op
     mode = str(arg.get("mode") or "").strip().lower()
     if mode not in ("", "quiz", "teach"):
@@ -2716,11 +2733,15 @@ def _prepare_quiz_me(args: dict):
                           "about), video (a YouTube link) or text (the words themselves).")
     if op == "answer" and not str(arg.get("answer") or "").strip():
         return None, "Quiz: answer needs the owner's answer to the question being asked."
-    if mode == "teach":
+    if mode == "teach" and op != "notes":
         return {"op": op, "args": arg}, "No card for this step: " + {
             "start": "start a lesson", "answer": "mark the owner's answer in the lesson",
             "skip": "skip this lesson step", "status": "check where the lesson is",
             "finish": "end the lesson and sum it up"}[op]
+    if op == "notes":
+        return {"op": op, "args": arg}, ("No card for this step: make study notes from the "
+                                         "quiz or lesson just done (nothing is saved until "
+                                         "vault_write's own card)")
     words = {"start": "start a quiz",
              "answer": "mark the owner's answer to the quiz question",
              "skip": "skip this quiz question",
@@ -8115,19 +8136,20 @@ TOOLS: dict = {
                                  "notes_search; this is for reading or listing."}),
     "quiz_me": Tool(
         "quiz_me",
-        "Quiz the owner one question at a time, marking each answer against its own "
-        "passage. `op` start (ONE of `notes` = what their notes are about, `video` = "
-        "a YouTube link, `text` = pasted words), answer, skip, status or finish. Say "
-        "each `say` as it stands. \"Teach me\": `mode` teach (one of those, or "
-        "`transcript`, `topic`); then pass every word the owner says as `answer`.",
+        "Quiz the owner one question at a time. `op` start (ONE of `notes` = what "
+        "their notes are about, `video` = YouTube link, `text`), answer, skip, status, "
+        "finish; `notes` = study notes after (then vault_write `study_notes_id`). Say "
+        "each `say` as is. \"Teach me\": `mode` teach (those, or `transcript`, "
+        "`topic`); pass every word they say as `answer`.",
         {"type": "object", "properties": {
-            "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish"]},
-            "notes": {"type": "string", "description": "what the notes are about"},
-            "video": {"type": "string", "description": "a YouTube link"},
-            "text": {"type": "string", "description": "the words to quiz on"},
+            "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish", "notes"]},
+            "length": {"type": "string", "enum": ["quick", "normal", "deep"]},
+            "notes": {"type": "string"},
+            "video": {"type": "string"},
+            "text": {"type": "string"},
             "mode": {"type": "string", "enum": ["quiz", "teach"]},
-            "topic": {"type": "string", "description": "teach: a topic"},
-            "transcript": {"type": "string", "description": "teach: a pasted transcript"},
+            "topic": {"type": "string"},
+            "transcript": {"type": "string"},
             "answer": {"type": "string", "description": "the owner's answer"},
             "count": {"type": "integer", "description": "questions, 1 to 10"}},
          "required": []},
@@ -8135,9 +8157,9 @@ TOOLS: dict = {
         gate_lookup_name=lambda args: "quiz_me"),
     "vault_write": Tool(
         "vault_write",
-        "Change ONE place in the owner's Obsidian vault: `op` create, append, "
-        "edit (replace), tag, rename, move or copy. ONE approval card first; "
-        "append/edit/tag need the sha256 a read returned.",
+        "Change ONE place in the owner's vault: `op` create, append, "
+        "edit, tag, rename, move, copy. One approval card first; append/edit/tag "
+        "need read's sha256.",
         {"type": "object", "properties": {
             "op": {"type": "string",
                    "enum": ["create", "append", "edit", "tag", "rename", "move", "copy"]},
@@ -8150,7 +8172,8 @@ TOOLS: dict = {
             "tag": {"type": "string"},
             "tag_action": {"type": "string", "enum": ["add", "remove"]},
             "where": {"type": "string", "enum": ["auto", "frontmatter", "line"]},
-            "as": {"type": "string"}},
+            "as": {"type": "string"},
+            "study_notes_id": {"type": "string"}},
          "required": ["op"]},
         _prepare_vault_write, _run_vault_write,
         gate_lookup_name=lambda args: "vault_write",
