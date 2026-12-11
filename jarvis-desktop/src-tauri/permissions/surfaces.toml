@@ -198,6 +198,9 @@ permissions = [
   "allow-start-voice-capture",
   "allow-stop-voice-capture",
   "allow-cancel-voice-capture",
+  # Dictate (2026-12-10): the bar reads `dictate` from the voice status to
+  # decide whether to show its Dictate button. A read; records nothing.
+  "allow-get-voice-status",
   "allow-start-automatic-listening",
   "allow-stop-automatic-listening",
   "allow-speak-reply",
@@ -1416,6 +1419,23 @@ permissions = [
   "allow-brain-goals-accept",
   "allow-brain-goals-step",
   "allow-brain-goals-stop",
+]
+
+# Dictation into the Brain's notes editor (2026-12-10, "phone mic to PC" and
+# the standing phone/desktop parity rule). THREE commands, and only these: the
+# push-to-talk microphone with the source FIXED to `dictate`, so the Brain page
+# can ask for words to put in the note box and for nothing else - not a chat
+# turn, nothing read aloud, nothing sent or saved (Save is still the note's own
+# approval card). The microphone opens only when the owner clicks Dictate.
+# This is NOT the `voice` set: no automatic listening, no spoken reply, no
+# barge-in.
+[[set]]
+identifier = "brain-dictate"
+description = "Dictate into the notes box: start, stop (words come back, source fixed to dictate) or cancel the push-to-talk microphone."
+permissions = [
+  "allow-brain-dictate-start",
+  "allow-brain-dictate-stop",
+  "allow-brain-dictate-cancel",
 ]
 
 # Habits and Mood (2026-12-10; brain/life_log.rs, backend jarvis_habits.py and

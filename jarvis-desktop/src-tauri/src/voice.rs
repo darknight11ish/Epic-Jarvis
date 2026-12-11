@@ -1282,6 +1282,39 @@ pub(crate) fn capture_source(asked: Option<&str>) -> &'static str {
     }
 }
 
+/// Dictation from the Brain window's notes editor (2026-12-10). These three
+/// are the push-to-talk microphone commands with the source FIXED to
+/// `dictate`, so the Brain page - which holds no other recording command -
+/// can only ever ask for "words to put in this box": the PC answers a
+/// `dictate` clip with the words and nothing else (not a chat turn, nothing
+/// read aloud, nothing kept). Same single microphone, same refusals (Live,
+/// Settings' recorder, talk-to-type, automatic listening), same owner check
+/// on the PC; the page opens the microphone only on the owner's click.
+#[tauri::command]
+pub fn brain_dictate_start(
+    app: AppHandle,
+    state: State<VoiceCaptureState>,
+    auto: State<AutoListenState>,
+    training: State<crate::voice_training::SampleState>,
+) -> Result<(), String> {
+    start_voice_capture(app, state, auto, training)
+}
+
+/// See [`brain_dictate_start`]: stops, sends the clip as `source=dictate`.
+#[tauri::command]
+pub async fn brain_dictate_stop(
+    app: AppHandle,
+    state: State<'_, VoiceCaptureState>,
+) -> Result<HeardReply, String> {
+    stop_voice_capture(app, state, Some("dictate".to_string())).await
+}
+
+/// See [`brain_dictate_start`]: throws the clip away, sends nothing.
+#[tauri::command]
+pub fn brain_dictate_cancel(state: State<VoiceCaptureState>) -> Result<(), String> {
+    cancel_voice_capture(state)
+}
+
 impl VoiceCaptureState {
     /// Discards the recording in progress, if any, and closes the microphone.
     ///
