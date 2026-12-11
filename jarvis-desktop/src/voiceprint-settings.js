@@ -24,6 +24,8 @@
  * @module voiceprint-settings
  */
 
+import { mountTraining } from "./voiceprint-training.js";
+
 export const TITLE = "Write like me";
 export const DETAIL =
   "Teach Atlas how you write - sentence length, contractions, words you never use, " +
@@ -143,6 +145,8 @@ export function mount(root, {
   const hint = node(doc, "p", "quiet", SAMPLE_HINT);
   const list = node(doc, "div", "vp-list");
   const said = node(doc, "p", "vp-said", "");
+  const trainRoot = node(doc, "div", "vp-training");
+  let training = null;
 
   const live = () => {
     try { return !isStale(); } catch { return false; }
@@ -162,6 +166,7 @@ export function mount(root, {
     }
     if (!on) said.textContent = STALE;
     else if (said.textContent === STALE) said.textContent = "";
+    if (training) training.syncLive();
   };
 
   let samples = [];
@@ -220,7 +225,12 @@ export function mount(root, {
   });
 
   root.append(node(doc, "h3", "", TITLE), node(doc, "p", "quiet", DETAIL),
-              switchLine, detail, area, add, hint, status, said, list);
+              switchLine, detail, trainRoot, area, add, hint, status, said, list);
+  training = mountTraining(trainRoot, {
+    call: (command, args) => boundedInvoke(invoke, command, args),
+    confirm, isStale, problemWords, document: doc,
+    onChanged: () => { refresh(); },
+  });
   refresh();
-  return { refresh, samples: () => samples, syncLive };
+  return { refresh, samples: () => samples, syncLive, training };
 }

@@ -1858,6 +1858,8 @@ pub fn run() {
             voiceprint::voiceprint_add,
             voiceprint::voiceprint_forget,
             voiceprint::voiceprint_set_enabled,
+            voiceprint::voiceprint_training,
+            voiceprint::voiceprint_action,
             // Interrupting by talking and "One moment." (voice_flow.rs).
             voice_flow::judge_barge_in,
             voice_flow::get_voice_flow,

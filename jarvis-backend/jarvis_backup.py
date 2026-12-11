@@ -1473,6 +1473,33 @@ def _medical_key_b64() -> Optional[str]:
         return None
 
 
+#: The job helper's two private files (2026-12-10). When sealed, the key that
+#: opens them travels inside this encrypted archive, or the files are left out
+#: (and named): a sealed file nobody can open is not a backup.
+JOB_FILES = ("job_vault.json", "job_tracker.json")
+JOB_FILES_KEY_ARCHIVE = "secrets/job-files-key.b64"
+
+
+def _job_files_key_b64() -> Optional[str]:
+    """The job files' key, base64, or None. READ-ONLY: a backup never mints a key."""
+    try:
+        import jarvis_job_hunt
+        key = jarvis_job_hunt.get_key(create=False)
+        if not isinstance(key, (bytes, bytearray)) or len(bytes(key)) != 32:
+            return None
+        return base64.b64encode(bytes(key)).decode("ascii")
+    except Exception:                              # noqa: BLE001 - reported by absence
+        return None
+
+
+def _is_sealed_job_file(path: Path) -> bool:
+    try:
+        import jarvis_job_hunt
+        return path.name.casefold() in JOB_FILES and jarvis_job_hunt.is_sealed(path)
+    except Exception:                              # noqa: BLE001
+        return False
+
+
 def _toml_source() -> Optional[Path]:
     try:
         if fw is not None:
@@ -1657,6 +1684,7 @@ def build_archive() -> tuple:
                 "chat_history_key": False,
                 "excluded_dbs": [],
                 "study_decks_key": False, "medical_key": False,
+                "job_files_key": False,
                 "framework_toml": False,
                 "source_files": 0, "named_settings": {}}
     buf = io.BytesIO()
@@ -1766,6 +1794,17 @@ def build_archive() -> tuple:
                     manifest.setdefault("excluded_settings", []).append(
                         f"{jf.name} ({ATTACHMENT_BODY_REFUSED})")
                     continue
+                if _is_sealed_job_file(jf):
+                    # Sealed (2026-12-10): carry the key too, or leave it out
+                    # AND name it - the same rule as the other sealed stores.
+                    job_key_b64 = _job_files_key_b64()
+                    if not job_key_b64:
+                        manifest.setdefault("excluded_settings", []).append(
+                            f"{jf.name} ({SEALED_KEY_UNREADABLE})")
+                        continue
+                    if not manifest["job_files_key"]:
+                        zf.writestr(JOB_FILES_KEY_ARCHIVE, job_key_b64)
+                        manifest["job_files_key"] = True
                 try:
                     zf.write(jf, arcname=f"settings/{jf.name}")
                     manifest["settings_files"] += 1
@@ -3348,7 +3387,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     conf.mkdir(parents=True, exist_ok=True)
     applied = {"databases": 0, "settings_files": 0, "notes_files": 0, "voice_files": 0,
                "framework_toml": False, "chat_history_key": False, "study_decks_key": False,
-               "medical_key": False,
+               "medical_key": False, "job_files_key": False, "job_files_key_failed": False,
                "source_files": 0,
                # Backup-Gap 1 (2026-10-23): an OLDER archive may still carry
                # sealed voice files. They are counted here only when they could
@@ -3371,6 +3410,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     key_data = None
     study_key_data = None
     medical_key_data = None
+    job_key_data = None
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
         # REFUSE an unsafe archive BEFORE a single byte is read or written
         # (Backup-Gap 2, 2026-10-23). The `_inside` guard below still runs per
@@ -3488,6 +3528,8 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                 study_key_data = data
             elif name == "secrets/medical-key.b64":
                 medical_key_data = data
+            elif name == JOB_FILES_KEY_ARCHIVE:
+                job_key_data = data
     tag = uuid.uuid4().hex[:8]
     staged: list = []            # (dest, temp, is_database, group, shown name)
     swapped: list = []           # (dest, copy of the old file or None)
@@ -3638,6 +3680,17 @@ def _apply_restore(zip_bytes: bytes) -> dict:
         except Exception:
             # The files ARE restored; the outcome says the record may not open.
             applied["medical_key_failed"] = True
+    if job_key_data is not None:
+        try:
+            import jarvis_token_store as ts
+            import jarvis_job_hunt
+            ts.WindowsStore(target=jarvis_job_hunt.KEY_TARGET).write(
+                job_key_data.decode("ascii"))
+            applied["job_files_key"] = True
+            applied["restored"]["keys"].append("job-files-key")
+        except Exception:
+            # The files ARE restored; the outcome says they may not open.
+            applied["job_files_key_failed"] = True
     for group, names in done.items():
         if group == "keys":
             # `done` starts as one empty list per restored group, so the loop

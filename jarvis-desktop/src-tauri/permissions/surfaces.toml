@@ -2028,6 +2028,8 @@ permissions = [
   "allow-voiceprint-add",
   "allow-voiceprint-forget",
   "allow-voiceprint-set-enabled",
+  "allow-voiceprint-training",
+  "allow-voiceprint-action",
 ]
 
 [[set]]

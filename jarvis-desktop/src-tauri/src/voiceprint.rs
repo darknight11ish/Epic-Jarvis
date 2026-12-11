@@ -6,6 +6,9 @@
 //! set names the four `allow-*` permissions and `capabilities/settings.json`
 //! grants that set to the Settings window, and to no other. Settings only.
 //!
+//! Two more commands (2026-12-10) carry the guided training: `voiceprint_training`
+//! (a read) and `voiceprint_action` (one change, to a route from a closed list).
+//!
 //! The four commands are thin: the PC owns the truth (`GET /api/voiceprint`,
 //! `POST /api/voiceprint/sample|forget|enabled`), the phone and the desktop render
 //! the same words, and nothing here approves a card or applies anything by itself.
@@ -25,6 +28,28 @@ const LIST: &str = "/api/voiceprint";
 const SAMPLE: &str = "/api/voiceprint/sample";
 const FORGET: &str = "/api/voiceprint/forget";
 const ENABLED: &str = "/api/voiceprint/enabled";
+const TRAINING: &str = "/api/voiceprint/training";
+const EDIT: &str = "/api/voiceprint/learn_edit";
+
+/// The guided-training writes the page may ask for, and the route each one
+/// maps to. A closed list: the page never names a path, so a bug or a hostile
+/// page cannot make this command talk to any other route.
+///
+/// Two of them (`draft`, `pick`, `score`) keep none of the owner's words and
+/// may also come from the paired phone; `edit`, `add_type` and `remove_type`
+/// write his own words or the kinds he named, and the PC answers those for
+/// this PC only.
+fn action_route(action: &str) -> Option<&'static str> {
+    match action {
+        "draft" => Some("/api/voiceprint/training/draft"),
+        "pick" => Some("/api/voiceprint/training/pick"),
+        "score" => Some("/api/voiceprint/score"),
+        "edit" => Some(EDIT),
+        "add_type" => Some("/api/voiceprint/types"),
+        "remove_type" => Some("/api/voiceprint/types/remove"),
+        _ => None,
+    }
+}
 
 /// Writes are held while the link catches up (CLAUDE.md rule 4): the same
 /// sentence every other Settings write uses, and the page greys its controls
@@ -149,6 +174,7 @@ pub async fn voiceprint_add(
     app: AppHandle,
     text: String,
     prompt: Option<String>,
+    register: Option<String>,
 ) -> Result<serde_json::Value, String> {
     if let Some(why) = held(&app) {
         return Err(why.to_string());
@@ -163,7 +189,11 @@ pub async fn voiceprint_add(
     let response = client
         .post(url)
         .headers(commands::jarvis_headers(&app)?)
-        .json(&serde_json::json!({ "text": text, "prompt": prompt.unwrap_or_default() }))
+        .json(&serde_json::json!({
+            "text": text,
+            "prompt": prompt.unwrap_or_default(),
+            "register": register.unwrap_or_default(),
+        }))
         .send()
         .await
         .map_err(send_error)?;
@@ -196,6 +226,85 @@ pub async fn voiceprint_forget(
     answer(response).await
 }
 
+/// `GET /api/voiceprint/training?type=<kind>`: the guided plan for one kind of
+/// writing (or the emptiest kind when none is named). A read: never held.
+#[tauri::command]
+pub async fn voiceprint_training(
+    app: AppHandle,
+    kind: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let Some(client) = client() else {
+        return Err("Could not build an HTTP client.".into());
+    };
+    let slug = kind.unwrap_or_default();
+    if !kind_ok(&slug) {
+        return Err("That kind of writing is not valid.".into());
+    }
+    let url = format!("{}{TRAINING}", commands::jarvis_base(&app));
+    let response = client
+        .get(url)
+        .query(&[("type", slug.as_str())])
+        .headers(commands::jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(send_error)?;
+    answer(response).await
+}
+
+/// ONE guided-training change: write two drafts, record a pick, score a text,
+/// learn from an edit, add or remove a kind. Held while the link catches up,
+/// like every write here. The body is the page's own small object; the route
+/// comes only from `action_route`, so the page cannot choose a path.
+#[tauri::command]
+pub async fn voiceprint_action(
+    app: AppHandle,
+    action: String,
+    body: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    if let Some(why) = held(&app) {
+        return Err(why.to_string());
+    }
+    let Some(route) = action_route(&action) else {
+        return Err("That is not something Write like me can do.".into());
+    };
+    if let Some(problem) = body_problem(&body) {
+        return Err(problem);
+    }
+    let Some(client) = client() else {
+        return Err("Atlas could not start that request.".into());
+    };
+    let url = format!("{}{route}", commands::jarvis_base(&app));
+    let response = client
+        .post(url)
+        .headers(commands::jarvis_headers(&app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(send_error)?;
+    answer(response).await
+}
+
+/// A kind is a short slug (`work_email`, `x_newsletters`) or empty. Anything
+/// else never reaches the URL.
+fn kind_ok(kind: &str) -> bool {
+    kind.len() <= 40
+        && kind
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// A body must be a small JSON object. The PC checks every field again; this
+/// only keeps a runaway page from sending a document.
+fn body_problem(body: &serde_json::Value) -> Option<String> {
+    if !body.is_object() {
+        return Some("That request was not shaped correctly.".into());
+    }
+    if body.to_string().chars().count() > 20_000 {
+        return Some("That is too much to send at once.".into());
+    }
+    None
+}
+
 /// The local-only ON/OFF switch: no card, no model, one small JSON file on the PC.
 /// Held while the link catches up, like the two writes above.
 #[tauri::command]
@@ -204,7 +313,7 @@ pub async fn voiceprint_set_enabled(app: AppHandle, on: bool) -> Result<serde_js
         return Err(why.to_string());
     }
     let Some(client) = client() else {
-        return Err("Could not build an HTTP client.".into());
+        return Err("Atlas could not start that request.".into());
     };
     let url = format!("{}{ENABLED}", commands::jarvis_base(&app));
     let response = client
@@ -233,6 +342,35 @@ mod tests {
         assert!(forget_problem("vp1", false).is_some());
         assert!(forget_problem("", true).is_some());
         assert!(forget_problem("vp1", true).is_none());
+    }
+
+    #[test]
+    fn the_page_cannot_choose_a_route() {
+        assert_eq!(
+            action_route("draft"),
+            Some("/api/voiceprint/training/draft")
+        );
+        assert_eq!(action_route("pick"), Some("/api/voiceprint/training/pick"));
+        assert_eq!(action_route("add_type"), Some("/api/voiceprint/types"));
+        assert_eq!(action_route("/api/models/install"), None);
+        assert_eq!(action_route(""), None);
+    }
+
+    #[test]
+    fn a_kind_is_a_short_slug_or_nothing() {
+        assert!(kind_ok(""));
+        assert!(kind_ok("work_email"));
+        assert!(kind_ok("x_grant_applications_2"));
+        assert!(!kind_ok("../etc"));
+        assert!(!kind_ok("Work Email"));
+        assert!(!kind_ok(&"a".repeat(41)));
+    }
+
+    #[test]
+    fn a_body_is_a_small_object() {
+        assert!(body_problem(&serde_json::json!({ "task": 1 })).is_none());
+        assert!(body_problem(&serde_json::json!("text")).is_some());
+        assert!(body_problem(&serde_json::json!({ "text": "x".repeat(21_000) })).is_some());
     }
 
     #[test]

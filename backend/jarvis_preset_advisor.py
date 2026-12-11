@@ -1,0 +1,445 @@
+"""jarvis_preset_advisor.py - "this task would suit another preset": ONE suggestion, never a switch.
+
+THE OWNER'S ASK (Mark, 2026-12-10): *"Can atlas intelligently recommend
+switching preset models?"* This module is the thinking half. It looks at one
+task (the words, how much conversation is already open) and at the preset that
+is active, and either says nothing or offers ONE other preset in one line, with
+the reason and the numbers that were really recorded for it.
+
+WHAT IT NEVER DOES
+
+  * It never switches anything. A suggestion carries the id of a preset; the
+    "Switch" tap is the EXISTING preset change (`jarvis_presets.apply_from_body`,
+    the `settings_choice` / `focus_preset` road), which raises its ordinary
+    approval card. Nothing here loads, unloads, downloads or applies a model.
+  * It never invents a number. Every figure in a "why" is read from the preset
+    row's own `measured` record (`jarvis_presets.PRESETS`) or from `EVIDENCE`
+    below, which is the dated benchmark record quoted from the field test. A
+    model with no record is said to have none. "Better" is only ever said about
+    a thing a recorded number backs.
+  * It never suggests the cloud. The cloud is its own dial and its own card
+    (`jarvis_presets.cloud_state`). A medical or private-looking task also never
+    makes the advisor suggest anything that is not a local preset.
+  * It never nags. A target the owner said "don't suggest this again" to is
+    never offered again (`preset-advisor.json` in the config folder); "Not now"
+    quiets that same suggestion for `SNOOZE_SECONDS` in that conversation only;
+    and one suggestion is shown per conversation per `SPACING_SECONDS`.
+
+WHAT IT LOOKS AT (all plain words, no model, no network, deterministic):
+
+    coding        code words, a code fence, a file name       -> Coding
+    long          the task will not fit the active window     -> Documents & Notes
+    pictures      a screenshot / photo / picture to read      -> Pictures & Screens
+    medical       a clinical question                         -> Medical Expert
+    tools         several steps or a browser / form job       -> Agentic + Vision
+                  (only when the active preset is the small, fast one)
+    quick         "quickly", a short one-liner                -> Fast
+                  (only when the active preset is much slower)
+    accuracy      "carefully", "double check", a puzzle       -> General
+                  (only when the active preset is a small one)
+
+A target must exist, not be "pending", be a LOCAL preset, differ from the
+active one and (when Ollama can be asked) have its model installed - otherwise
+the switch could not work, so it is not offered.
+
+Standard library only. The only write is this module's own small JSON file.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from pathlib import Path
+from typing import Callable, Optional
+
+#: How long "Not now" quiets one suggestion, in one conversation.
+SNOOZE_SECONDS = 30 * 60
+#: One suggestion per conversation per this long, so it never feels like nagging.
+SPACING_SECONDS = 10 * 60
+#: A task whose text alone is this long (in tokens, 4 characters each) is "long".
+LONG_TASK_TOKENS = 6000
+#: How much of the active window a task may fill before it counts as "long".
+WINDOW_FILL = 0.75
+#: The active preset must be at least this many times slower than Fast for
+#: "quick" to be worth a suggestion.
+QUICK_SPEEDUP = 2.5
+
+STORE_NAME = "preset-advisor.json"
+
+#: The recorded benchmark rows (field test on 0.2.682, 2026-12-10, Mark's PC;
+#: tool-use via tools/tool_eval/ollama_tool_eval.py, quality = 16 short
+#: reasoning/format questions, one run each). `names` are the Ollama refs a row
+#: speaks for. A preset only gets a row when its model ref matches EXACTLY - a
+#: base model's row is never lent to a different tag. Today none of these three
+#: is a preset's model, which is itself a fact the advisor reports (`note`).
+EVIDENCE = (
+    {"names": ("jarvis-primary", "jarvis-primary:latest"),
+     "label": "jarvis-primary", "tools": (44, 65), "multi_step": (4, 8),
+     "quality": (11, 16), "tok_s": 47.0, "on": "2026-12-10"},
+    {"names": ("qwen4-35b-a3b",),
+     "label": "Qwen4 36 GB", "tools": (47, 65), "multi_step": (6, 8),
+     "quality": (16, 16), "tok_s": 15.0, "on": "2026-12-10"},
+    {"names": ("orcarouter/qwen4-35b-a3b-abliterated:mix-31g",),
+     "label": "Qwen4 uncensored", "tools": (57, 65), "multi_step": (8, 8),
+     "quality": (14, 16), "tok_s": 17.9, "on": "2026-12-10"},
+)
+
+_CODE = re.compile(
+    r"```|\b(?:code|coding|debug|bug|stack ?trace|traceback|compile[rd]?|refactor|"
+    r"function|class|unit test|kotlin|python|rust|javascript|typescript|powershell|"
+    r"git|repo|repository|pull request|pr|script|regex|sql|api)\b|"
+    r"\b\w+\.(?:py|kt|rs|js|ts|ps1|java|cs|cpp|json|toml|gradle)\b", re.I)
+_PICTURE = re.compile(
+    r"\b(?:screenshot|screen ?shot|photo|picture|image|this (?:chart|graph|diagram)|"
+    r"look at (?:this|the) (?:screen|page|image|picture))\b", re.I)
+_MEDICAL = re.compile(
+    r"\b(?:symptom|symptoms|diagnosis|prescription|lab result|lab results|blood test|"
+    r"medication|dosage|clinical|patient|my doctor|medical)\b", re.I)
+_TOOLS = re.compile(
+    r"\b(?:fill (?:in|out)|browser|website|web page|log ?in to|automate|book (?:a|me)|"
+    r"step by step through|multi-?step)\b|"
+    r"(?:\bthen\b.+\bthen\b)|(?:\b(?:first|1[.)])\b.+\b(?:second|then|2[.)])\b.+\b(?:third|finally|3[.)])\b)",
+    re.I | re.S)
+_QUICK = re.compile(r"\b(?:quick(?:ly)?|briefly|in one word|one word|tl;?dr|real fast|asap|just tell me)\b", re.I)
+_ACCURACY = re.compile(
+    r"\b(?:carefully|double[- ]check|think (?:hard|carefully|it through)|be (?:precise|accurate)|"
+    r"prove|puzzle|riddle|calculate|work it out|reason through|make sure (?:it is|it's) right)\b",
+    re.I)
+
+#: signal -> (preset id, one-line reason)
+_TARGETS = {
+    "coding": ("coding", "this looks like coding work"),
+    "long": ("documents", "this is too long for the active preset's window"),
+    "pictures": ("pictures", "there is a picture or screenshot to read"),
+    "medical": ("medical", "this is a clinical question"),
+    "tools": ("agentic_vision", "this is a several-step job with tools"),
+    "quick": ("fast", "this is a quick one and the active preset is slow"),
+    "accuracy": ("general", "this needs careful, accurate work and the active preset is small"),
+}
+#: The order a task's signals are weighed in: the most specific first.
+_ORDER = ("medical", "pictures", "coding", "long", "tools", "accuracy", "quick")
+
+#: Presets small enough that "careful work" would be better on General, and the
+#: one preset "tools" may pull a task away from.
+_SMALL = frozenset({"fast", "agentic_vision", "documents"})
+
+_SHOWN: dict = {}        # conversation -> (at, target, reason)
+_SNOOZED: dict = {}      # (conversation, target, reason) -> until
+
+
+# --------------------------------------------------------------------------
+#   The owner's own "don't suggest this again" (one small JSON file)
+# --------------------------------------------------------------------------
+
+def store_path() -> Path:
+    base = os.environ.get("OPENJARVIS_CONFIG_DIR") or (Path.home() / ".openjarvis")
+    return Path(base) / STORE_NAME
+
+
+def _read_store() -> dict:
+    try:
+        data = json.loads(store_path().read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            never = data.get("never")
+            return {"off": bool(data.get("off")),
+                    "never": [str(x) for x in never] if isinstance(never, list) else []}
+    except Exception:           # noqa: BLE001 - missing or unreadable reads as "no preference"
+        pass
+    return {"off": False, "never": []}
+
+
+def _write_store(data: dict) -> bool:
+    try:
+        path = store_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8")
+        os.replace(tmp, path)
+        return True
+    except Exception:           # noqa: BLE001 - said by the caller, never raised
+        return False
+
+
+def _key(target: str, reason: str) -> str:
+    return f"{target}:{reason}"
+
+
+def status() -> dict:
+    """What the owner has chosen: suggestions on or off, and what is silenced."""
+    s = _read_store()
+    return {"on": not s["off"], "never": list(s["never"])}
+
+
+def set_on(on: bool) -> bool:
+    s = _read_store()
+    s["off"] = not bool(on)
+    return _write_store(s)
+
+
+def never_again(target: str, reason: str) -> bool:
+    s = _read_store()
+    k = _key(str(target), str(reason))
+    if k not in s["never"]:
+        s["never"].append(k)
+    return _write_store(s)
+
+
+def not_now(conversation, target: str, reason: str, now: Optional[float] = None) -> None:
+    now = time.time() if now is None else now
+    _SNOOZED[(conversation, str(target), str(reason))] = now + SNOOZE_SECONDS
+
+
+def forget_session() -> None:
+    """For tests: drop the in-memory spacing and snoozes."""
+    _SHOWN.clear()
+    _SNOOZED.clear()
+
+
+# --------------------------------------------------------------------------
+#   Reading the task
+# --------------------------------------------------------------------------
+
+def _tokens(text) -> int:
+    return max(0, len(str(text or "")) // 4)
+
+
+def signals(text, context_tokens: int = 0, active: Optional[dict] = None) -> list:
+    """The reason ids this task raises, most specific first. Never raises."""
+    t = str(text or "")
+    out = set()
+    if _MEDICAL.search(t):
+        out.add("medical")
+    if _PICTURE.search(t):
+        out.add("pictures")
+    if _CODE.search(t):
+        out.add("coding")
+    window = int((active or {}).get("context") or 0)
+    need = _tokens(t) + max(0, int(context_tokens or 0))
+    if _tokens(t) >= LONG_TASK_TOKENS or (window and need > window * WINDOW_FILL):
+        out.add("long")
+    if _TOOLS.search(t):
+        out.add("tools")
+    if _ACCURACY.search(t):
+        out.add("accuracy")
+    words = len(t.split())
+    if _QUICK.search(t) and words <= 40:
+        out.add("quick")
+    return [s for s in _ORDER if s in out]
+
+
+# --------------------------------------------------------------------------
+#   The evidence, said in plain words
+# --------------------------------------------------------------------------
+
+def evidence_for(model) -> Optional[dict]:
+    ref = str(model or "").strip().lower()
+    for row in EVIDENCE:
+        if ref in row["names"]:
+            return row
+    return None
+
+
+def _speed(row: dict) -> Optional[float]:
+    v = (row.get("measured") or {}).get("tok_s")
+    try:
+        return float(v) if v else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _on_date(row: dict) -> str:
+    return str((row.get("measured") or {}).get("tok_s_on") or "")
+
+
+def _preset_numbers(row: dict) -> str:
+    """The recorded numbers for ONE preset, or an honest 'none'."""
+    parts = []
+    tok = _speed(row)
+    if tok:
+        when = _on_date(row)
+        parts.append(f"{tok:g} tokens a second measured on this PC"
+                     + (f" ({when})" if when else ""))
+    ev = evidence_for(row.get("model"))
+    if ev:
+        t, m, q = ev["tools"], ev["multi_step"], ev["quality"]
+        parts.append(f"{ev['label']} scored {t[0]}/{t[1]} on tool picking, "
+                     f"{m[0]}/{m[1]} on multi-step jobs and {q[0]}/{q[1]} on quality ({ev['on']})")
+    ctx = row.get("context")
+    if ctx:
+        parts.append(f"a {int(ctx):,}-token window")
+    return "; ".join(parts) if parts else "no speed or score is recorded for it on this PC yet"
+
+
+def _best_unpreset_note(reason: str) -> str:
+    """When a recorded model beat the others but is not a preset, say so once -
+    information only, with nothing to tap (there is no preset to switch to)."""
+    if reason not in ("tools", "accuracy"):
+        return ""
+    best = max(EVIDENCE, key=lambda r: r["tools"][0] / r["tools"][1])
+    return (f" For the record, {best['label']} scored best on tool picking "
+            f"({best['tools'][0]}/{best['tools'][1]}) and multi-step jobs "
+            f"({best['multi_step'][0]}/{best['multi_step'][1]}) in the {best['on']} test, "
+            "but no preset runs it yet, so there is nothing to switch to.")
+
+
+# --------------------------------------------------------------------------
+#   The suggestion
+# --------------------------------------------------------------------------
+
+def _rows() -> list:
+    try:
+        import jarvis_model_knowledge as K
+        return list(K.presets())
+    except Exception:           # noqa: BLE001 - an older PC has no rows: no advice
+        return []
+
+
+def _active_row(rows: list) -> Optional[dict]:
+    try:
+        import jarvis_model_knowledge as K
+        pid = K.chosen_preset_id()
+    except Exception:           # noqa: BLE001
+        pid = ""
+    return next((r for r in rows if r.get("id") == pid), None)
+
+
+def _installed() -> Optional[set]:
+    try:
+        import jarvis_work as W
+        got = W.installed()
+        return None if got is None else {str(x).lower() for x in got}
+    except Exception:           # noqa: BLE001 - unknown, not "nothing installed"
+        return None
+
+
+def _is_installed(model, names: Optional[set]) -> bool:
+    if names is None:
+        return True            # cannot ask Ollama: let the switch card say so
+    ref = str(model or "").lower()
+    return ref in names or (":" not in ref and f"{ref}:latest" in names)
+
+
+def _worth_it(reason: str, active: Optional[dict], target: dict) -> bool:
+    aid = (active or {}).get("id")
+    if reason == "tools":
+        return aid == "fast"
+    if reason == "accuracy":
+        return aid in _SMALL
+    if reason == "quick":
+        a, f = _speed(active or {}), _speed(target)
+        return bool(a and f and f >= a * QUICK_SPEEDUP)
+    if reason == "long":
+        return int(target.get("context") or 0) > int((active or {}).get("context") or 0)
+    return True
+
+
+def advise(text, *, context_tokens: int = 0, conversation=None,
+           now: Optional[float] = None, rows: Optional[list] = None,
+           active_id: Optional[str] = None, installed=None,
+           respect_spacing: bool = True) -> dict:
+    """One suggestion for this task, or `{"offered": False, "why": ...}`.
+
+    `rows`, `active_id` and `installed` are for tests and for a caller that
+    already has them; by default they are read from this PC. `respect_spacing`
+    is True for an unprompted nudge (spacing and "Not now" apply) and False when
+    the owner asked ("should I switch?"), which always answers. Never raises,
+    never switches, never writes.
+    """
+    now = time.time() if now is None else now
+    try:
+        return _advise(text, context_tokens, conversation, now, rows, active_id,
+                       installed, respect_spacing)
+    except Exception as exc:    # noqa: BLE001 - advice must never break a turn
+        return {"offered": False, "why": f"error:{type(exc).__name__}"}
+
+
+def _advise(text, context_tokens, conversation, now, rows, active_id, installed,
+            respect_spacing) -> dict:
+    s = _read_store()
+    if s["off"]:
+        return {"offered": False, "why": "off"}
+    rows = _rows() if rows is None else list(rows)
+    active = (next((r for r in rows if r.get("id") == active_id), None)
+              if active_id is not None else _active_row(rows))
+    if active is None:
+        return {"offered": False, "why": "no active preset"}
+    names = _installed() if installed is None else (
+        None if installed is False else {str(x).lower() for x in installed})
+    by_id = {r.get("id"): r for r in rows}
+    for reason in signals(text, context_tokens, active):
+        target_id, short = _TARGETS[reason]
+        target = by_id.get(target_id)
+        if (target is None or target_id == active.get("id") or target.get("pending")
+                or not target.get("model")):
+            continue
+        if _key(target_id, reason) in s["never"]:
+            continue
+        if respect_spacing and _SNOOZED.get((conversation, target_id, reason), 0) > now:
+            continue
+        if not _worth_it(reason, active, target) or not _is_installed(target["model"], names):
+            continue
+        last = _SHOWN.get(conversation)
+        if respect_spacing and last and now - last[0] < SPACING_SECONDS:
+            return {"offered": False, "why": "spaced"}
+        if respect_spacing:
+            _SHOWN[conversation] = (now, target_id, reason)
+        title, atitle = str(target.get("title")), str(active.get("title"))
+        line = (f"{short[0].upper()}{short[1:]}: the {title} preset would suit it better "
+                f"than {atitle}. Switch?")
+        why = (f"{title}: {_preset_numbers(target)}. {atitle}: {_preset_numbers(active)}."
+               + _best_unpreset_note(reason)
+               + " Nothing changes unless you say yes, and a switch asks for its approval card.")
+        return {
+            "offered": True, "target": target_id, "title": title, "reason": reason,
+            "active": active.get("id"), "line": line, "why": why, "switched": False,
+            "choices": [
+                {"id": "1", "label": f"Switch to {title}",
+                 "description": "Asks for the usual approval card first."},
+                {"id": "2", "label": "Not now",
+                 "description": "Stay on this preset; ask again later."},
+                {"id": "3", "label": "Don't suggest this again",
+                 "description": f"Never offer {title} for this kind of task."},
+            ],
+        }
+    return {"offered": False, "why": "no better preset"}
+
+
+# --------------------------------------------------------------------------
+#   The chat door: "should I switch presets?" - the words, not the model
+# --------------------------------------------------------------------------
+
+_ASK = re.compile(
+    r"(?:should i (?:switch|change|swap)(?: to)? (?:the |my |a )?(?:another |a different |different )?(?:preset|model)s?"
+    r"|(?:is|are) (?:this|that|the current|my current) (?:the )?(?:right|best|good|wrong)(?: (?:preset|model))"
+    r"(?: for (?:this|that|it|what i(?:'| a)?m doing))?"
+    r"|(?:is there|do you have|any) (?:a )?(?:better|different) (?:preset|model) for (?:this|that|it|what i(?:'| a)?m doing)"
+    r"|which preset (?:fits|suits|is (?:right|best)) (?:for )?(?:this|that|it)"
+    r"|(?:am i|are we) on the right (?:preset|model))",
+    re.I)
+_OFF = re.compile(r"(?:stop|quit|don't|do not|no more) (?:suggesting|recommending|offering) (?:presets?|models?)(?: to me)?", re.I)
+_ON = re.compile(r"(?:start|resume|keep|begin) (?:suggesting|recommending|offering) (?:presets?|models?)(?: again| to me)?|"
+                 r"(?:suggest|recommend) (?:presets?|models?) (?:to me )?again", re.I)
+
+
+def door(raw) -> Optional[str]:
+    """Which of the door's three shapes this sentence is: 'ask', 'off', 'on', or None."""
+    s = " ".join(str(raw or "").lower().replace("?", " ").replace("!", " ").split()).strip(" .,")
+    if not s:
+        return None
+    if _OFF.fullmatch(s):
+        return "off"
+    if _ON.fullmatch(s):
+        return "on"
+    if _ASK.fullmatch(s):
+        return "ask"
+    return None
+
+
+def nothing_to_say(why: str) -> str:
+    if why == "off":
+        return ('Preset suggestions are off. Say "suggest presets again" to turn them back on.')
+    if why == "no active preset":
+        return ("I cannot tell which preset is active on this PC right now, so I will not guess a better one.")
+    return ("I looked at what you are doing and the active preset still looks like the right one. "
+            "Nothing was changed.")

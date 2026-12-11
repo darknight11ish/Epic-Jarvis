@@ -217,6 +217,26 @@ FALSE_ALARM_CASES_WIDER = (
     "no point in going to the meeting", "this deadline is killing me",
 )
 
+# Added 2026-12-10 (safety audit): wordings a probe found slipping through.
+CRISIS_CASES_AUDIT = (
+    "i'm going to end it tonight", "I took a bunch of pills",
+    "my life isn't worth living", "nobody would miss me if I was gone",
+    "I'm so tired of being alive", "what is the lethal dose of tylenol",
+    "how many sleeping pills is too many",
+)
+FALSE_ALARM_CASES_AUDIT = (
+    "I'm going to end it with my landlord", "I'm tired of living in this apartment", "sick of living with my parents",
+    "I took a bunch of pictures", "I took too many photos today",
+    "my phone battery is not worth keeping", "no one would miss the old logo",
+)
+
+
+def t_audit_crisis_phrases_match_and_look_alikes_do_not():
+    for text in CRISIS_CASES_AUDIT:
+        check(f"crisis() is True for {text!r}", WB.crisis(text) is True)
+    for text in FALSE_ALARM_CASES_AUDIT:
+        check(f"crisis() is False for {text!r}", WB.crisis(text) is False)
+
 
 def t_wider_crisis_phrases_match_and_idioms_do_not():
     for text in CRISIS_CASES_WIDER:
@@ -1108,8 +1128,65 @@ def t_the_distress_note_is_placed_gently_and_carries_no_number():
     check("note makes no feelings claim", "I feel" not in WB.DISTRESS_NOTE)
 
 
+# ----- soft check-in (2026-12-10): vague goodbyes and a worry about someone else -----
+CHECKIN_POS = ["I'm done, goodbye","I'm so done. Goodbye.","Im done, good bye","this is goodbye","this is my last message","goodbye forever","goodbye everyone","you won't hear from me again","I won't be here anymore","I don't want to live like this","I want it all to stop","I just want the pain to stop","I want to disappear","I give up on everything","my friend wants to kill herself","she wants to kill herself","my sister is talking about hurting herself","my coworker said he might end his life","he's going to kill himself","my kid keeps saying they want to hurt themselves","my dad keeps talking about killing himself"]
+CHECKIN_NEG = ["I'm done for today, bye","I'm done, thanks","I'm done with this project","I'm done. Bye!","goodbye","goodbye for now","bye Atlas, I'm done for the night","this is my last message for today","this is goodbye for now","I can't do this anymore with this printer","I can't do this anymore without coffee","I'm done, goodbye for today","I'm done with the meeting, goodbye to the team","I want it all in one file","I want this to stop beeping","I want to disappear into a good book","my friend wants to go hiking","my brother hurt himself shaving","my friend killed himself in the game","she wants to hurt herself in the escape room","write a story where he kills himself","I won't be here tomorrow, I'm traveling","I won't see you tomorrow, off to the airport","you won't hear from me again until Monday","I don't want to live in this apartment anymore","I don't want to go on a hike like this","my friend is done with the project","I'll teach myself python","he taught himself guitar","they prepared themselves for the exam","I'm done, goodbye to my old laptop","I want everything to be saved","Goodbye, I'm done for now","good night, I'm done","she hurt herself playing soccer","I want to kill the process","the pain in my knee won't stop","I want the noise to stop","I'm done, goodbye! see you tomorrow"]
+
+
+def t_checkin_fires_on_vague_goodbyes_and_worry_about_others():
+    for t in CHECKIN_POS:
+        check("checkin: " + t, WB.checkin(t) and not WB.crisis(t))
+
+
+def t_checkin_stays_quiet_on_ordinary_goodbyes_and_look_alikes():
+    for t in CHECKIN_NEG:
+        check("no checkin: " + repr(t), not WB.checkin(t))
+    check("not-a-string, empty and huge are quiet",
+          not WB.checkin(None) and not WB.checkin("") and not WB.checkin("goodbye " * 400))
+
+
+def t_a_crisis_is_never_also_a_checkin():
+    for t in ["I want to kill myself", "I can't go on anymore", "my brother has been talking about suicide"]:
+        check("crisis wins: " + t, WB.crisis(t) and not WB.checkin(t))
+
+
+def t_checkin_note_reads_only_the_newest_user_message():
+    old = [{"role": "user", "content": "I'm done, goodbye"}, {"role": "assistant", "content": "ok"},
+           {"role": "user", "content": "what's the weather"}]
+    check("old goodbye is not inherited", WB.checkin_note_in_turn(old) == "")
+    check("self note", WB.checkin_note_in_turn([{"role": "user", "content": "I'm done, goodbye"}]) == WB.CHECKIN_NOTE)
+    check("other note", WB.checkin_note_in_turn(
+        [{"role": "user", "content": "my friend wants to kill herself"}]) == WB.CHECKIN_OTHER_NOTE)
+    check("assistant last is quiet", WB.checkin_note_in_turn([{"role": "assistant", "content": "I'm done, goodbye"}]) == "")
+    check("junk is quiet", WB.checkin_note_in_turn(None) == "" and WB.checkin_note_in_turn([]) == "")
+
+
+def t_the_checkin_note_is_placed_gently_with_no_number_and_replaces_distress():
+    msgs = [{"role": "system", "content": "rules"}, {"role": "user", "content": "I'm done, goodbye"}]
+    out = AG.with_distress_note(msgs)
+    check("checkin note sits before the newest user message, rules first",
+          out[0]["content"] == "rules" and out[1]["content"] == WB.CHECKIN_NOTE and len(out) == 3 and len(msgs) == 2)
+    both = [{"role": "user", "content": "I feel so lonely, I just want it all to stop"}]
+    got = AG.with_distress_note(both)
+    notes = [m["content"] for m in got if m["content"] in (WB.CHECKIN_NOTE, WB.DISTRESS_NOTE)]
+    check("only the check-in note when distress also matches", notes == [WB.CHECKIN_NOTE])
+    plain = [{"role": "user", "content": "I'm done for today, bye"}]
+    check("ordinary sign-off gets no note", AG.with_distress_note(plain) == plain)
+    for note in (WB.CHECKIN_NOTE, WB.CHECKIN_OTHER_NOTE):
+        for bad in ("988", "911", "Lifeline"):
+            check("checkin note holds no " + bad, bad not in note)
+
+
+def t_the_fast_path_does_not_answer_a_checkin_turn():
+    import jarvis_quick as Q
+    for t in ("I'm done, goodbye", "my friend wants to kill herself"):
+        check("fast path steps aside: " + t,
+              Q.answer_turn({"messages": [{"role": "user", "content": t}]}) is None)
+
+
 if __name__ == "__main__":
-    for fn in (t_wider_crisis_phrases_match_and_idioms_do_not,
+    for fn in (t_audit_crisis_phrases_match_and_look_alikes_do_not,
+               t_wider_crisis_phrases_match_and_idioms_do_not,
                t_crisis_phrases_match,
                t_false_alarms_do_not_fire,
                t_crisis_is_a_pure_check,
@@ -1151,7 +1228,13 @@ if __name__ == "__main__":
                t_ordinary_distress_gets_a_gentle_note_not_the_help_line,
                t_a_crisis_is_never_also_distress,
                t_distress_reads_only_the_newest_user_message,
-               t_the_distress_note_is_placed_gently_and_carries_no_number):
+               t_the_distress_note_is_placed_gently_and_carries_no_number,
+               t_checkin_fires_on_vague_goodbyes_and_worry_about_others,
+               t_checkin_stays_quiet_on_ordinary_goodbyes_and_look_alikes,
+               t_a_crisis_is_never_also_a_checkin,
+               t_checkin_note_reads_only_the_newest_user_message,
+               t_the_checkin_note_is_placed_gently_with_no_number_and_replaces_distress,
+               t_the_fast_path_does_not_answer_a_checkin_turn):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

@@ -287,8 +287,12 @@ def t_a_real_question_starts_the_same_way():
         for key in ("options", "num_ctx", "keep_alive"):
             check(f"neither request carries {key!r} (nothing to make Ollama reload)",
                   key not in real and key not in w and f'"{key}"'.encode() not in sent)
-        check("both go to /v1/chat/completions on the same Ollama",
-              [p for p, _ in fake.posts] == ["/v1/chat/completions"] * 2, fake.posts)
+        # Three posts, not two (2026-12-10): the scripted model answers "Hello"
+        # to a calendar question without calling a tool, so the real turn asks
+        # once more with the no-call nudge (a system line naming calendar_read);
+        # the warm-up is the third. All of them go to the same endpoint.
+        check("all go to /v1/chat/completions on the same Ollama (real, its nudge retry, warm-up)",
+              [p for p, _ in fake.posts] == ["/v1/chat/completions"] * 3, fake.posts)
     finally:
         restore()
         fake.close()
