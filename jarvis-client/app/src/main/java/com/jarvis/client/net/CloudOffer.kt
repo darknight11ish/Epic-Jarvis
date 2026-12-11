@@ -60,6 +60,23 @@ object CloudOffer {
         return obj.str("offer")?.takeIf { it.isNotBlank() }?.take(80)
     }
 
+    /**
+     * True when the PC HELD an automatic cloud send only so the words can be
+     * shown first (`show_words: true` on a gate-"offer" route, 2026-12-11): the
+     * owner asked for the cloud, so the offer shows whatever the local answer
+     * looked like. False on every other header, and on no header at all.
+     */
+    fun heldFromHeader(header: String?): Boolean {
+        if (header.isNullOrBlank()) return false
+        val obj = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }
+            .getOrNull() ?: return false
+        if (obj.str("gate") != "offer") return false
+        return (obj["show_words"] as? JsonPrimitive)?.contentOrNull == "true"
+    }
+
+    /** What the card needs for ONE offered question: its exact words, and whether the PC held it. */
+    data class Card(val words: String, val held: Boolean)
+
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 }

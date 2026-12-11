@@ -1300,8 +1300,9 @@ await check("the escalate checkbox is drawn from the PC, and a click posts ONE b
   assert.equal(after.checkbox.checked, true, "the refetched PC answer did not tick the box");
   assert.equal(after.checkbox.disabled, false, "the box is still disabled after the answer");
   assert.match(after.line, /Escalating when the work is complex is on/, after.line);
-  // The chat body says yes ONLY because the PC's own answer now says on.
-  assert.equal(body.cloud_yes, true, "the turn did not carry the PC-approved cloud yes");
+  // 2026-12-11: the switch is on, and the page STILL sends no automatic yes -
+  // the PC holds the send until the owner has seen the words and tapped "Send it".
+  assert.equal(body.cloud_yes, undefined, "the page sent an automatic cloud yes");
   assert.deepEqual(problems, []);
 });
 

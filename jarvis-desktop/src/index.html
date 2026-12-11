@@ -1130,6 +1130,19 @@
               <button class="text-button" type="button" id="cloud-offer-dismiss">Not now</button>
               <p class="answer-cloud-offer-micro">Sends only this question - nothing else from this conversation.</p>
             </div>
+            <!-- "What leaves" (2026-12-11, the owner's ruling: the exact words
+                 are shown before EVERY cloud send, even with the standing
+                 switch on). Opened by "Try the cloud model"; nothing is sent
+                 until "Send it". The words are drawn with textContent from the
+                 question this bar already holds. Same sentences as the phone's
+                 net/CloudCheck.kt and the HUD page. -->
+            <div class="answer-cloud-confirm" id="answer-cloud-confirm" role="group" aria-label="What would be sent to the cloud" hidden>
+              <p class="answer-cloud-offer-label">This exact text would be sent to the cloud:</p>
+              <blockquote class="answer-cloud-confirm-words" id="cloud-confirm-words"></blockquote>
+              <p class="answer-cloud-offer-micro" id="cloud-confirm-notsent"></p>
+              <button class="text-button" type="button" id="cloud-confirm-send">Send it</button>
+              <button class="text-button" type="button" id="cloud-confirm-cancel">Cancel</button>
+            </div>
           </div>
 
           <!-- The PC is answering and its own model is not (2026-10-13: both of
