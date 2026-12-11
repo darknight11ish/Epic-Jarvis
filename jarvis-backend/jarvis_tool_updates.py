@@ -1417,9 +1417,11 @@ def _default_runner(item: dict) -> dict:
     if item["kind"] == "python":
         import subprocess
         import sys
+        import jarvis_child_env
         proc = subprocess.run(
             [sys.executable, "-m", "pip", "install", f"{item['name']}=={item['target']}"],
-            capture_output=True, text=True, timeout=PIP_TIMEOUT, shell=False)
+            capture_output=True, text=True, timeout=PIP_TIMEOUT, shell=False,
+            env=jarvis_child_env.inherited())
         now = _installed_version(item["name"])
         ok = proc.returncode == 0 and now == item["target"]
         return {"ok": ok, "now": now,
