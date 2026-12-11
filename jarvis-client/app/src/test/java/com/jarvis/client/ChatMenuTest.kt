@@ -274,7 +274,8 @@ class ChatMenuTest {
         assertTrue(menu.contains("actions.onNewConversation()"))
         assertTrue(
             "a new chat no longer goes through the chat's own reset",
-            main.contains("onNewConversation = { chat.newConversationSaid() }"),
+            main.contains("onNewConversation = {") && main.contains("chat.newConversationSaid()") &&
+                main.contains("JarvisRuntime.followUps.clear()"),
         )
         assertEquals(
             "the two New chat doors are not one action",
@@ -446,7 +447,8 @@ class ChatMenuTest {
         assertFalse("the menu branch still sends", branch.contains("actions.onSend("))
         // The old direct paths are gone, so no path can slip past the decision.
         assertFalse("the keyboard still sends directly", composer.contains("if (canSend) actions.onSend()"))
-        assertFalse("the button still sends directly", composer.contains("else actions.onSend"))
+        val pressBody = composer.substringAfter("val sendPress: () -> Unit").substringBefore("Column(")
+        assertFalse("the button still sends directly", pressBody.contains("actions.onSend"))
     }
 
     @Test
