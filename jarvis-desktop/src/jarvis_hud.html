@@ -686,6 +686,13 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .attach-chip{color:var(--text); min-width:0;}
 .attach-chip.bad{color:var(--crit);}
 .attach-chip[hidden], .attach-clear[hidden], .attach-pick[hidden]{display:none;}
+.project-label{margin-left:6px;}
+.project-pick{
+  font:inherit; color:var(--dim); background:none; border:1px solid var(--line);
+  border-radius:3px; padding:3px 6px; max-width:220px;
+}
+.project-pick:hover, .project-pick:focus-visible{border-color:var(--line-hot); color:var(--text);}
+.project-line{color:var(--text); min-width:0;}
 
 /* ---------- BRAIN -------------------------------------------------- */
 #brain{position:relative;}
@@ -4235,6 +4242,15 @@ html[data-hud-shell="split-stage"] .dock-label{
         <button type="button" class="attach-pick" id="attach-pick">Attach a file</button>
         <span class="attach-chip" id="attach-chip" hidden></span>
         <button type="button" class="attach-clear" id="attach-clear" hidden>Remove</button>
+        <!-- Chat about a project (2026-12-11), the phone's "Chat about this
+             project". Choosing one starts a new chat that uses only that
+             project's notes and numbers (`project` on /api/chat, JARVIS-API
+             section 88.7); "No project" is the ordinary chat. -->
+        <label class="project-label" for="project-pick">Chat about</label>
+        <select class="project-pick" id="project-pick" aria-describedby="project-line">
+          <option value="">No project (an ordinary chat)</option>
+        </select>
+        <span class="project-line" id="project-line" role="status"></span>
       </div>
     </section>
 
@@ -4968,6 +4984,8 @@ function jfetch(path, opts){
  * ================================================================== */
 const S = {
   view: "talk",
+  // The project this chat is about ({id, name}), or null: an ordinary chat.
+  project: null,
   // The page's own answer to "can I talk to Jarvis", and the one boolean the
   // face and Send read. null until a read lands: "the PC has not said" is not
   // "offline", and the page must not say the second before it knows. boot()
@@ -8252,7 +8270,9 @@ async function send(){
     conversation_id: S.conversationId,
     device: "hud",
     stream: true,
-    temperature: 0.7
+    temperature: 0.7,
+    // The chosen project, only while one is chosen (see projectChat below).
+    ...(S.project ? {project: S.project.id} : {})
     // No max_tokens: the PC uses one length for every window (1,024, the
     // Modelfile's num_predict). This page used to ask for 2,048 while the
     // quickbar and the phone got 1,024.
@@ -8313,6 +8333,7 @@ async function send(){
       if(routeRaw){
         const route = JSON.parse(routeRaw);
         turnRoute = route;
+        projectChat.confirmed(route);
         // The owner's rule (2026-09-29, docs/DECISIONS.md): a crisis question
         // and its help answer show once and do NOT stay in the thread or in
         // what the model is re-sent. The PC still keeps the chat in History,
@@ -16200,6 +16221,8 @@ window.hudHistoryHost = {
     if (box) box.textContent = "";
     S.messages = [];
     S.dropped = 0;
+    // A chat opened from History is its own chat, not a project's.
+    projectChat.leaveQuietly();
     const turns = Array.isArray(c.turns) ? c.turns : [];
     // A chat that cannot be continued is READ here; the next message starts
     // a chat of its own, which is what the Brain's History tab does too.
@@ -16245,8 +16268,84 @@ window.hudHistoryHost = {
     S.dropped = 0;
     S.conversationId = newConversationId();
     window.__jarvisArchivedContinue = "";
+    projectChat.leaveQuietly();
   },
 };
+
+/* ── Chat about a project (2026-12-11) ───────────────────────────────────
+ * The phone's choice (ChatProject.kt), here. The list is read from
+ * GET /api/projects (names and ids only are used). Choosing a project, or
+ * "No project", starts a NEW conversation, so nothing said under one project
+ * is carried into another turn's context; the choice lives in this page only.
+ * "Answered inside the project X" is said ONLY when the PC's own route header
+ * names the same project - never a scope the PC did not confirm. */
+const projectChat = (function(){
+  const ID = /^[0-9a-f]{32}$/;
+  const pick = document.getElementById("project-pick");
+  const line = document.getElementById("project-line");
+  let loaded = false;
+  function say(text){ if(line) line.textContent = text || ""; }
+  async function load(){
+    if(!pick || loaded) return;
+    try{
+      const res = await jfetch("/api/projects");
+      if(!res.ok) throw new Error(String(res.status));
+      const j = await res.json();
+      const list = Array.isArray(j && j.projects) ? j.projects : [];
+      let n = 0;
+      list.forEach(function(p){
+        if(!p || typeof p.id !== "string" || !ID.test(p.id)) return;
+        const name = typeof p.name === "string" ? p.name.trim() : "";
+        if(!name) return;
+        const o = document.createElement("option");
+        o.value = p.id; o.textContent = name;
+        pick.appendChild(o); n += 1;
+      });
+      loaded = true;
+      if(!n) say("You have no projects yet. Make one in Brain, under Projects.");
+    }catch(e){
+      say("Atlas could not read your projects, so the project chat waits until the link is back.");
+    }
+  }
+  function reset(){
+    const box = document.getElementById("log");
+    if(box) box.textContent = "";
+    S.messages = []; S.dropped = 0;
+    S.conversationId = newConversationId();
+    window.__jarvisArchivedContinue = "";
+  }
+  if(pick){
+    pick.addEventListener("focus", load);
+    pick.addEventListener("mousedown", load);
+    pick.addEventListener("change", function(){
+      const id = pick.value;
+      const opt = pick.options[pick.selectedIndex];
+      if(id && ID.test(id)){
+        S.project = {id: id, name: opt ? opt.textContent : ""};
+        reset();
+        say('New chat inside the project "' + S.project.name + '". Atlas will use that project\'s notes, work list and numbers, and only that project\'s remembered facts.');
+      }else{
+        S.project = null;
+        reset();
+        say("Left the project. The next chat is an ordinary one.");
+      }
+    });
+  }
+  return {
+    leaveQuietly: function(){
+      if(!S.project) return;
+      S.project = null;
+      if(pick) pick.value = "";
+      say("");
+    },
+    confirmed: function(route){
+      if(!S.project || !route || typeof route !== "object") return;
+      const p = route.project;
+      if(!p || typeof p !== "object" || p.id !== S.project.id) return;
+      say('Answered inside the project "' + (p.name || S.project.name) + '".');
+    }
+  };
+})();
 /* ── Text size (2026-10-27 accessibility audit, finding 3): this window never
  *    called `followZoom`, so Settings' Text-size choice and Ctrl+= / Ctrl+- /
  *    Ctrl+0 reached every other window and left the HUD at 14px. It is the

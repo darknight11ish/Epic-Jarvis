@@ -2227,6 +2227,32 @@ pub(crate) fn add_chat_mode_flags(
     }
 }
 
+/// "Chat about this project" (2026-12-11; docs/JARVIS-API.md section 88.7): the
+/// `project` field, only for a well-formed project id (32 lower-case hex, what
+/// the PC's project store makes) and never beside `private` - an Incognito
+/// chat uses nothing from memory, so a project could only mislead. Anything
+/// else is left out, and the turn is an ordinary one.
+pub(crate) fn add_chat_project(
+    body: &mut serde_json::Map<String, serde_json::Value>,
+    project: Option<&str>,
+    private: bool,
+) {
+    if private {
+        return;
+    }
+    if let Some(id) = project.filter(|id| valid_project_id(id)) {
+        body.insert("project".into(), serde_json::json!(id));
+    }
+}
+
+/// A project id the PC's store makes: exactly 32 lower-case hex characters.
+pub(crate) fn valid_project_id(id: &str) -> bool {
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 /// The eight kinds a chat accepts (JARVIS-API.md section 163.1): the same
 /// list the HUD, every chat window, the quick bar and the PC enforce.
 pub(crate) const CHAT_ATTACH_KINDS: [&str; 8] = [
@@ -2372,6 +2398,7 @@ pub async fn stream_chat(
     temporary: Option<bool>,
     private: Option<bool>,
     cloud_yes: Option<bool>,
+    project: Option<String>,
     attachment: Option<ChatAttachment>,
     on_event: Channel<String>,
 ) -> Result<(), String> {
@@ -2427,6 +2454,7 @@ pub async fn stream_chat(
     if let Some(body) = payload.as_object_mut() {
         body.extend(chat_extras(conversation_id.as_deref(), device.as_deref()));
         add_chat_mode_flags(body, temporary, private, cloud_yes);
+        add_chat_project(body, project.as_deref(), private);
         // This build's own facts, for "is there an update?" and "update
         // Jarvis" answered in chat (2026-10-26). The value comes from Rust,
         // never from the page: `chat_extras` above keeps only checked page
@@ -8393,6 +8421,30 @@ mod turn_tests {
         }
         assert!(super::PRIVATE_UNAVAILABLE.contains("isn't available"));
         assert!(super::PRIVATE_UNAVAILABLE.contains("nothing was sent"));
+    }
+
+    /// The `project` field rides only as a well-formed id, and never beside
+    /// `private` (an Incognito chat uses nothing from memory).
+    #[test]
+    fn chat_project_is_sent_only_as_a_good_id_and_never_when_private() {
+        let id = "0123456789abcdef0123456789abcdef";
+        let mut body = serde_json::Map::new();
+        super::add_chat_project(&mut body, Some(id), false);
+        assert_eq!(body["project"], serde_json::json!(id));
+        for odd in ["", "ABCDEF0123456789abcdef0123456789", "../etc", "0123"] {
+            let mut b = serde_json::Map::new();
+            super::add_chat_project(&mut b, Some(odd), false);
+            assert!(!b.contains_key("project"), "{odd:?} must not be sent");
+        }
+        let mut none = serde_json::Map::new();
+        super::add_chat_project(&mut none, None, false);
+        assert!(
+            none.is_empty(),
+            "no project: the body is exactly what it was"
+        );
+        let mut private = serde_json::Map::new();
+        super::add_chat_project(&mut private, Some(id), true);
+        assert!(private.is_empty(), "never beside Incognito");
     }
 
     /// A private body carries `private: true` and NEVER `temporary: true`

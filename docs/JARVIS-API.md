@@ -43128,3 +43128,15 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 `GET /api/tutor-settings` answers `{"ok", "title", "detail", "chunk", "hints", "depth", "length", "defaults", "settings": [{"key", "title", "value", "choices": [{"id", "label"}]}]}` for the four choices of "teach me": `chunk` (`short`, `normal`, `long` = 2, 4 or 6 sentences a piece), `hints` (0, 1 or 2 before Atlas tells the answer) `depth` (`beginner`, `normal`, `challenge`) and, since 2026-12-11, `length` (`quick`, `normal`, `deep`: 3, 5 or 10 quiz questions; 5, 12 or 20 lesson parts; brief, standard or detailed study notes; `normal` is what Atlas always did). `POST /api/tutor-settings` takes any of them (`{"chunk": "long"}`) and answers the same body plus `said`; a value that is not one of the choices is `400 bad_value` with a sentence, never replaced. Cardless; it paces a lesson and never changes how strictly an answer is marked. It is saved in `tutor-prefs.json` beside the other settings, read by `jarvis_tutor.settings()` (a lesson's own arguments beat it and are not saved). Installed by the ready plug-in `tutor-settings` (`jarvis_tutor_prefs.install`), no patch.
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
+
+## Chat about a project, on the desktop too (2026-12-11)
+
+The phone has had "Chat about this project" since section 88.7; the desktop now has the same choice, with the same rules.
+
+* **Alt+Space bar:** a `Project` chip beside Incognito lists the projects (`projects_read`, i.e. `GET /api/projects`). Choosing one starts a new chat and the request carries `project: "<32-hex id>"` (`stream_chat`'s new `project` argument; Rust sends it only when it is exactly 32 lower-case hex characters and never beside `private`).
+* **HUD page:** a "Chat about" list under the composer reads `GET /api/projects` (now one of the HUD's allowed reads, `HUD_GET_PATHS`) and sends the same `project` field on `POST /api/chat` (`chat_payload` passes it on under the same id check).
+* Choosing or leaving a project starts a new conversation; a chat ending (new conversation, 30 quiet minutes, History's "continue") leaves it; it is in memory only and never sent in Incognito.
+* "Answered inside the project X" appears only when `X-Jarvis-Route`'s `project: {id, name}` names the same project the request sent. A PC without project chats ignores the field and the line never appears.
+
+Not field-tested on a real PC.
+
