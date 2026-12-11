@@ -402,6 +402,7 @@ class Deps:
     calendar_fetch: Optional[Callable] = None     # jarvis_calendar.run's `fetch`
     email_search: Optional[Callable] = None       # jarvis_email.count's `search`
     email_senders: Optional[Callable] = None      # jarvis_email.senders's `fetch`
+    email_bills: Optional[Callable] = None        # jarvis_email.bill_lines's `fetch`
     home_fetch: Optional[Callable] = None         # jarvis_home.run's `fetch` (the weather)
     #: None: the real jarvis_news.read_news() (I49, 2026-09-27). A test
     #: injects a plain function so it never opens a real socket.
@@ -1167,6 +1168,43 @@ def _read_email(deps: Deps, purpose: str = "the morning briefing") -> dict:
                     "No unread email." if n == 0 else _plural(n, "unread email") + ".", items)
 
 
+BILLS_TITLE = "Bills"
+
+
+def _read_bills(deps: Deps) -> dict:
+    """Unread mail that looks like a bill (2026-12-11, the owner's choice
+    "spot them in your mail"). Only run while the What changed part is on.
+    Subjects are matched in code and never shown; a line is "Sender: label"."""
+    import jarvis_email as MAIL
+    p = MAIL.plan(1, unread_only=True)
+    if not p.configured:
+        return _section("bills", BILLS_TITLE, "failed", "Not read: email's settings on "
+                                                        "this PC need a look.")
+    text = ("Jarvis would like to look for bills in the \"" + p.mailbox + "\" mailbox on "
+            + p.host + ":" + str(p.port) + " for the morning briefing: one connection, "
+            "read the From and Subject lines only of the newest 20 unread messages "
+            "(with PEEK, so nothing is marked as read). The subject is only matched "
+            "against words like \"bill\" and \"due\" on this PC and is never shown or kept.")
+    try:
+        v = deps.gate(EMAIL_ACTION, {"text": text, "for": "the morning briefing"}, text)
+    except Exception:
+        v = None
+    if getattr(v, "allowed", False) is not True:
+        return _section("bills", BILLS_TITLE, "refused",
+                        "Not read: the approval gate did not let this read run.")
+    out = MAIL.bill_lines(p, fetch=deps.email_bills, approved=True)
+    if not out.get("ok"):
+        return _section("bills", BILLS_TITLE, "failed",
+                        "Not read: the mail server did not answer.")
+    lines = [_clean(x, MAIL._MAX_SENDER_CHARS + 20) for x in (out.get("lines") or [])
+             if isinstance(x, str)]
+    if not lines:
+        return _section("bills", BILLS_TITLE, "empty",
+                        "No bills spotted in your unread email.")
+    return _section("bills", BILLS_TITLE, "ok",
+                    _plural(len(lines), "bill") + " in your unread email.", lines)
+
+
 def _in_thread(fn, *args) -> tuple:
     box: dict = {}
 
@@ -1345,6 +1383,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
         reads["calendar"] = _in_thread(_read_calendar, now, deps, cal_seen)
     if src["email"]["state"] == "on":
         reads["email"] = _in_thread(_read_email, deps)
+        if changes_on():
+            reads["bills"] = _in_thread(_read_bills, deps)
     if src["weather"]["state"] == "on":
         reads["weather"] = _in_thread(_read_weather, now, deps)
     if src["news"]["state"] == "on":
@@ -1371,7 +1411,7 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     for key, (thread, box) in reads.items():
         thread.join(max(0.0, deps.deadline - (time.time() - started)))
         title = {"calendar": "Calendar", "weather": WEATHER_TITLE, "news": "News feeds",
-                 "signals": SIGNALS_TITLE}.get(
+                 "signals": SIGNALS_TITLE, "bills": BILLS_TITLE}.get(
             key, "Email")
         if thread.is_alive():
             got[key] = _section(key, title, "slow", "Not read: it did not answer in time.")
@@ -1420,6 +1460,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])
+    if "bills" in got:
+        sections.append(got["bills"])
     if "news" in got:
         sections.append(got["news"])
     quiet_rows = _quiet_thread_rows(deps)
@@ -1464,7 +1506,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
         # sender wrote), under the email tool's name.
         "read": ([CALENDAR_ACTION] if any(s["key"] == "calendar" and s["items"]
                                           for s in sections) else [])
-        + ([EMAIL_TOOL] if any(s["key"] == "email" and s["items"] for s in sections) else [])
+        + ([EMAIL_TOOL] if any(s["key"] in ("email", "bills") and s["items"]
+                               for s in sections) else [])
         # The forecast is outside text too (the feasibility audit's I75
         # guardrail): Home Assistant says whatever its weather device says.
         + ([WEATHER_TOOL] if any(s["key"] in ("weather", "signals") and s["state"] == "ok"
@@ -2133,7 +2176,7 @@ def _senders_reset_for_tests() -> None:
 # memory from it (the same exclusion habits and mood have). Sources the
 # briefing could not read are left out of the snapshot, so a failed read is
 # never reported as "everything is gone". Bills have no source of their own
-# here and are NOT covered.
+# here: since 2026-12-11 they are spotted in unread mail (see _read_bills).
 
 CHANGES_TITLE = "What changed"
 CHANGES_ACTION = "change_own_config"
@@ -2141,7 +2184,9 @@ CHANGES_CARD = "\n".join([
     "Add a \"What changed\" part to the morning briefing?",
     "",
     "Jarvis would keep a short list of the briefing's own lines (today's calendar "
-    "lines, your to-do lines and how many emails are unread) from the last two days "
+    "lines, your to-do lines, how many emails are unread, and which unread emails "
+    "look like bills - only the sender and the word \"bill\", \"payment due\" or "
+    "\"overdue\", never the subject) from the last two days "
     "a briefing was made, sealed on this PC. The briefing then says only what is "
     "different since the last day: new, moved or finished items.",
     "",
@@ -2162,7 +2207,7 @@ CHANGES_LAST_WORDS = {
 }
 CHANGES_KEY_TARGET = "Jarvis brief changes key"
 CHANGES_KEEP_DAYS = 2
-CHANGES_SNAP_FIELDS = ("calendar", "todo")
+CHANGES_SNAP_FIELDS = ("calendar", "todo", "bills")
 
 _TIMED_LINE = re.compile(r"^(\d\d:\d\d) (.+)$")
 _DUE_TAIL = re.compile(r"\s*\(due [^)]*\)\s*$")
@@ -2312,6 +2357,8 @@ def changes_between(prev: dict, cur: dict) -> list:
         before, now_ = titles(prev["todo"]), titles(cur["todo"])
         out += [f"New to-do: {x}" for x in now_ if x not in before]
         out += [f"Off the to-do list: {x}" for x in before if x not in now_]
+    if "bills" in prev and "bills" in cur:
+        out += [f"New bill mail: {x}" for x in cur["bills"] if x not in prev["bills"]]
     if isinstance(prev.get("email"), int) and isinstance(cur.get("email"), int) \
             and prev["email"] != cur["email"]:
         out.append(f"Unread email: {cur['email']} now, {prev['email']} before")
