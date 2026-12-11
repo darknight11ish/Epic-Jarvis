@@ -24,7 +24,9 @@ import jarvis_quick as q  # noqa: E402
 
 NOW = time.mktime(time.strptime("2026-11-24 21:30:00", "%Y-%m-%d %H:%M:%S"))
 FAILS = []
+PASSED = []
 def check(name, ok, why=""):
+    (PASSED.append(name) if ok else None)
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else " :: " + why))
     if not ok: FAILS.append(name)
 
@@ -79,5 +81,5 @@ h = A.multi_request_hint("what is 12 times 12, what's the capital of France, and
 check("model path gets a several-requests line", "3 separate requests" in h and "(3) how many tokens" in h, h)
 check("one request gets no line", A.multi_request_hint("what's the weather") == "")
 
-print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")
+print("\n%d passed, %d skipped, %d failed" % (len(PASSED), 0, len(FAILS)))
 sys.exit(1 if FAILS else 0)
